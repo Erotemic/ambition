@@ -127,6 +127,9 @@ the same rank. Retain all three Smash skins.
   at tick 114 while still at full health. The plane and orthographic takes
   show the gun at the far hand during the aim and discharge. The held
   gun-sword supplies the projectile and firing clock.
+- From `2410,616@40`, Scout jumped over the eastern scavenger. The
+  gun-sword stayed aimed left when its wielder turned right. The
+  shot traveled left at tick 91. Scout hit at tick 93 with full health.
 - The Sandbox group room starts the Raider on the floor to the left,
   the spearman on the lower step, and the brute on the floor to the
   right. The group reaches Scout under the step on Hard. The Raider's

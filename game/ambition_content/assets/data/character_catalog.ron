@@ -1009,7 +1009,6 @@
         // a kiln sprite breathes in until its pot glows and spits a coal.
         "clay_golem_slam": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.85, active_s: 0.3, recover_s: 1.1, damage: 3, reach_px: 64.0, step_px: 0.0, rush_px: 30.0, armored: true)),
         ),
         "loom_spider_stab": (
             move_style: Walk,
@@ -1204,7 +1203,6 @@
         ),
         "kraken_arm_slam": (
             move_style: WalkHeavy,
-            melee: Some(Slam(windup_s: 0.9, active_s: 0.25, recover_s: 1.2, damage: 3, reach_px: 60.0, armored: true)),
         ),
         "privateer_cut": (
             move_style: Walk,
@@ -1952,7 +1950,6 @@
         // The cockatrice spreads its wings before a fast snap.
         "cockatrice_snap": (
             move_style: Walk,
-            melee: Some(Bite(windup_s: 0.45, active_s: 0.12, recover_s: 0.48, damage: 2, reach_px: 44.0)),
         ),
         // A light skeleton slash for early barrow encounters.
         "barrow_skeleton_slash": (
@@ -10617,7 +10614,6 @@
             composition: None,
             default_action_set: "clay_golem_slam",
             locomotion: Some((run_speed: 90.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 520.0,
@@ -10626,7 +10622,7 @@
                 chase_effort: 0.8,
                 // The fists stay on the floor a beat after the slam: that is the opening.
                 attack_cooldown_s: 1.2,
-                tactics: (notice_s: 0.6),
+                tactics: (notice_s: 0.6, backs_out_of_melee_gap: true),
             )),
             max_health: Some(10),
             mass: Some(6.0),
@@ -11790,7 +11786,6 @@
             composition: None,
             default_action_set: "kraken_arm_slam",
             locomotion: Some((run_speed: 60.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 500.0,
@@ -11799,7 +11794,7 @@
                 chase_effort: 0.6,
                 // It lies on the deck after the slam: walk over it, or hit it.
                 attack_cooldown_s: 1.3,
-                tactics: (notice_s: 0.6, footsies: Some((hold_px: 100.0, wait_s: 0.9))),
+                tactics: (notice_s: 0.6, backs_out_of_melee_gap: true, footsies: Some((hold_px: 100.0, wait_s: 0.9))),
             )),
             max_health: Some(10),
             mass: Some(6.0),
@@ -20795,10 +20790,9 @@
                 chase_effort: 0.8,
                 attack_cooldown_s: 0.8,
                 shares_sightings: false,
-                tactics: (notice_s: 0.4, waits_its_turn: true, footsies: Some((hold_px: 65.0, wait_s: 0.75))),
+                tactics: (notice_s: 0.4, waits_its_turn: true, backs_out_of_melee_gap: true, footsies: Some((hold_px: 65.0, wait_s: 0.75))),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "cockatrice", "beast"],
             barks: (hall: ["*it clacks its beak*"], idle: ["*a low hiss*"], provoked: ["*it clacks its beak*"], on_hit: ["*a sharp squawk*"]),
         ),

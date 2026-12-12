@@ -332,7 +332,8 @@ fn candidate_motion(
         SupportFact::Riding | SupportFact::Attached => -result.surface_normal,
         _ => ctx.frame.down(),
     };
-    let air_step = 8.0 * f64::from(ctx.dt.max(0.0));
+    let air_rate = if matches!(&candidate.model, MotionModel::AdhesiveCrawler(_)) { 28.0 } else { 8.0 };
+    let air_step = air_rate * f64::from(ctx.dt.max(0.0));
     let paired_support = result.support != SupportFact::Airborne
         && matches!(candidate.kinematics.material.profile(), crate::frame::EnvironmentalProfile::Paired(_));
     let max_step = if ctx.pose_owned_externally || paired_support { 0.0 }

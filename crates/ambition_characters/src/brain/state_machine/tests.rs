@@ -1996,9 +1996,14 @@ mod melee_tactics {
 
     #[test]
     fn a_ceiling_ambush_lines_up_along_the_surface_before_it_releases() {
+        use crate::brain::snapshot::{CeilingDropClearance, CrawlerGrip};
+
         let mut brain = brute(MeleeTactics { ceiling_drop_px: 125.0, ..Default::default() });
         let mut s = snap(0.0, ae::Vec2::new(80.0, 0.0));
-        s.attached_crawler_gravity = Some(ae::Vec2::X);
+        s.crawler_grip = Some(CrawlerGrip {
+            gravity_down: ae::Vec2::X,
+            drop_clearance: CeilingDropClearance::Clear,
+        });
         s.control_down = ae::Vec2::Y;
         let climb = tick(&mut brain, &s);
         assert!(climb.locomotion.x < 0.0);
@@ -2011,6 +2016,12 @@ mod melee_tactics {
         assert!(!align.special_pressed);
 
         s.target_pos.y = 0.0;
+        s.crawler_grip.as_mut().unwrap().drop_clearance = CeilingDropClearance::StepAway(-1.0);
+        let leave_wall = tick(&mut brain, &s);
+        assert!(leave_wall.locomotion.x < 0.0);
+        assert!(!leave_wall.special_pressed);
+
+        s.crawler_grip.as_mut().unwrap().drop_clearance = CeilingDropClearance::Clear;
         let drop = tick(&mut brain, &s);
         assert!(drop.special_pressed);
         assert_eq!(drop.locomotion.x, 0.0);

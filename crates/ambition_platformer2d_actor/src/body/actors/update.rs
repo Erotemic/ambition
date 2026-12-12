@@ -930,6 +930,15 @@ pub fn tick_actor_brains(
                         }
                         None => {}
                     }
+                    let reads_drop_clearance = body.policy.0.tactics.ceiling_drop_px > 0.0
+                        && snapshot.target_alive
+                        && motion_model.grips_ceiling(body.kin.material, enemy_gravity_dir);
+                    if let Some(grip) = snapshot.crawler_grip.as_mut().filter(|_| reads_drop_clearance) {
+                        grip.drop_clearance = ceiling_drop_clearance(
+                            feature_world, &open_gates, body.kin,
+                            enemy_gravity_dir, snapshot.control_down,
+                        );
+                    }
                     // OBS3: this decision ran for this body, so its module
                     // consumers get its product: the target it admitted (an
                     // `Omniscient` body's knowledge is its global target,
@@ -1014,6 +1023,50 @@ pub(crate) fn crawler_neighbor_blocks(
     let body_long = size.x * 0.5;
     let body_thick = size.y * 0.5;
     along > 0.0 && along < body_long + 6.0 && perp.abs() < body_thick + 4.0
+}
+
+pub(super) fn ceiling_drop_clearance(
+    world: &ae::World,
+    open_gates: &[&str],
+    body: &ae::BodyKinematics,
+    gravity: ae::Vec2,
+    control_down: ae::Vec2,
+) -> ambition_characters::brain::snapshot::CeilingDropClearance {
+    use ambition_characters::brain::snapshot::CeilingDropClearance;
+
+    // The corners need this much space at the start of the fall.
+    let radius = (body.canonical_size.length() * 0.5 + 2.0) * body.material.scale();
+    let fall = gravity * radius;
+    let side = ae::AccelerationFrame::new(control_down).side;
+    let obstructed = |direction: f32| {
+        let across = side * (radius * direction);
+        let origin = body.pos;
+        let bounds = ae::Aabb::new(origin + (fall + across) * 0.5, (fall.abs() + across.abs()) * 0.5);
+        let corners = [origin, origin + across, origin + across + fall, origin + fall];
+        world.blocks.near(bounds).into_iter().any(|block| {
+            ae::collision_semantics::is_full_collision_surface(block.kind)
+                && !open_gates.contains(&block.name.as_str())
+                && ae::world::convex_strictly_overlaps(&corners, block.aabb)
+        }) || world.chains.near(bounds).into_iter().any(|chain| {
+            chain.kind == ae::world::SurfaceKind::Solid && (0..chain.segment_count()).any(|index| {
+                let (from, to) = chain.segment(index);
+                let local = |point: ae::Vec2| {
+                    let delta = point - origin;
+                    ae::Vec2::new(delta.dot(side) * direction, delta.dot(gravity))
+                };
+                let from = local(from);
+                let area = ae::Aabb { min: ae::Vec2::ZERO, max: ae::Vec2::splat(radius) };
+                ae::geometry::aabb_line_interval(from, local(to) - from, area)
+                    .is_some_and(|hit| hit.enter < 1.0 && hit.exit > 0.0)
+            })
+        })
+    };
+    match (obstructed(-1.0), obstructed(1.0)) {
+        (false, false) => CeilingDropClearance::Clear,
+        (true, false) => CeilingDropClearance::StepAway(1.0),
+        (false, true) => CeilingDropClearance::StepAway(-1.0),
+        (true, true) => CeilingDropClearance::Blocked,
+    }
 }
 
 /// The per-body ACTOR movement integrator — the actor-species sibling of
@@ -2591,7 +2644,10 @@ fn build_enemy_brain_snapshot(
         // Its own box; `tick_actor_brains` widens it to a mount's.
         actor_half_width: body.kin.size().x * 0.5,
         control_down,
-        attached_crawler_gravity: crawler_attached.then_some(gravity_dir),
+        crawler_grip: crawler_attached.then_some(ambition_characters::brain::snapshot::CrawlerGrip {
+            gravity_down: gravity_dir,
+            drop_clearance: ambition_characters::brain::snapshot::CeilingDropClearance::Clear,
+        }),
         movement_frame_mode: ae::InputFrameMode::DEFAULT_MOVEMENT,
         aim_frame_mode: ae::InputFrameMode::DEFAULT_AIM,
         actor_on_ground: body.ground.on_ground,

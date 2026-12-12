@@ -731,21 +731,31 @@ fn tick_melee_brute(
         out.facing = snapshot.face_toward(toward);
         return;
     }
-    if let Some(gravity) = snapshot.attached_crawler_gravity.filter(|_| tactics.ceiling_drop_px > 0.0) {
+    if let Some(grip) = snapshot.crawler_grip.filter(|_| tactics.ceiling_drop_px > 0.0) {
+        use super::snapshot::CeilingDropClearance;
+        let gravity = grip.gravity_down;
         let alignment = snapshot.control_down.dot(gravity);
         let offset = snapshot.target_pos - snapshot.actor_pos;
         if alignment < 0.5 {
             if sees && !swinging {
                 let frame = snapshot.acceleration_frame();
-                let across = offset.dot(frame.side);
-                if alignment < -0.5 && offset.dot(gravity) >= 36.0 && across.abs() <= 28.0 {
-                    out.special_pressed = offset.dot(gravity) <= tactics.ceiling_drop_px
-                        && snapshot.attack_cooldown_remaining <= 0.0;
+                let toward = if alignment < -0.5 {
+                    let across = offset.dot(frame.side);
+                    match grip.drop_clearance {
+                        CeilingDropClearance::StepAway(direction) => direction,
+                        CeilingDropClearance::Blocked => return,
+                        CeilingDropClearance::Clear if across.abs() <= 32.0 => {
+                            out.special_pressed = (36.0..=tactics.ceiling_drop_px).contains(&offset.dot(gravity))
+                                && snapshot.attack_cooldown_remaining <= 0.0;
+                            return;
+                        }
+                        CeilingDropClearance::Clear => across,
+                    }
                 } else {
-                    let toward = if alignment < -0.5 { across } else { -frame.side.dot(gravity) };
-                    out.facing = toward.signum();
-                    out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(out.facing * cfg.chase_speed, 0.0));
-                }
+                    -frame.side.dot(gravity)
+                };
+                out.facing = toward.signum();
+                out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(out.facing * cfg.chase_speed, 0.0));
             }
             return;
         }

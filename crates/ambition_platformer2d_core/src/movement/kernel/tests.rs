@@ -1001,6 +1001,41 @@ fn a_crawler_released_under_a_chain_falls_to_the_floor() {
 }
 
 #[test]
+fn a_crawler_can_right_itself_before_a_short_ceiling_drop_lands() {
+    let world = World::new(
+        "crawler_short_drop",
+        Vec2::splat(500.0),
+        Vec2::splat(250.0),
+        vec![
+            Block::solid("ceiling", Vec2::new(0.0, 100.0), Vec2::new(500.0, 40.0)),
+            Block::solid("floor", Vec2::new(0.0, 260.0), Vec2::new(500.0, 40.0)),
+        ],
+    );
+    let frame = MotionFrame::from_direction(Vec2::Y, 1440.0);
+    let start = Vec2::new(250.0, 162.5);
+    let mut scratch = BodyClusterScratch::new_with_abilities(start, AbilitySet::default());
+    scratch.kinematics.canonical_size = Vec2::new(78.0, 45.0);
+    let mut model = MotionModel::AdhesiveCrawler(crate::movement::AdhesiveCrawlerMotion {
+        state: CrawlerState::attached(Vec2::Y),
+        ..Default::default()
+    });
+    let waiting = step(&mut model, &world, &mut scratch, frame, InputState::default());
+    assert_eq!(waiting.support, SupportFact::Attached);
+    let MotionModel::AdhesiveCrawler(crawler) = &mut model else { unreachable!() };
+    crawler.detach();
+    let mut last_air_down = Vec2::NEG_Y;
+    for _ in 0..60 {
+        let result = step(&mut model, &world, &mut scratch, frame, InputState::default());
+        if result.support != SupportFact::Airborne {
+            assert!(last_air_down.dot(Vec2::Y) > 0.85, "{last_air_down:?}");
+            return;
+        }
+        last_air_down = scratch.kinematics.material.orthogonal().y_axis;
+    }
+    panic!("the drop did not land");
+}
+
+#[test]
 fn a_rooted_crawler_lunges_and_stops_at_the_floor_edge() {
     use crate::snapshot::{Reader, SnapshotState};
     let world = World::new(

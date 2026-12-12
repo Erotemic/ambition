@@ -53,14 +53,13 @@ pub fn pocket_frontend_audio_profile(
 }
 
 pub fn install_pocket_content(app: &mut App) {
-    use ambition_platformer2d::audio::catalog::AudioCatalogAppExt;
 
     // The cast is the pack's `character_catalog`, registered with one call.
     pack::PACK
         .cast(POCKET_EXPERIENCE, Some(POCKET_CHARACTER_ID))
         .register(app);
     // Its jump and menu cues are the pack's `audio/sfx_registry.ron`.
-    app.register_audio_catalog_fragment(pack::PACK.audio(POCKET_EXPERIENCE));
+    pack::PACK.audio(POCKET_EXPERIENCE).register(app);
 }
 
 pub struct PocketExperiencePlugin;

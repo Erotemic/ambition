@@ -437,7 +437,6 @@ pub fn twintrack_room() -> RoomSpec {
 }
 
 pub fn install_twintrack_content(app: &mut App) {
-    use ambition_platformer2d::audio::catalog::AudioCatalogAppExt;
 
     // The cast is the pack's `character_catalog`: the traveler (who wears the
     // session's home avatar) and Emmy, the second participant.
@@ -445,7 +444,7 @@ pub fn install_twintrack_content(app: &mut App) {
         .cast(TWINTRACK_EXPERIENCE, Some(TWINTRACK_CHARACTER_ID))
         .register(app);
     // The teaching cues are the pack's `audio/sfx_registry.ron`.
-    app.register_audio_catalog_fragment(pack::PACK.audio(TWINTRACK_EXPERIENCE));
+    pack::PACK.audio(TWINTRACK_EXPERIENCE).register(app);
 }
 
 fn doppler_feedback_sfx(frequency: f64, accepted: bool) -> &'static str {

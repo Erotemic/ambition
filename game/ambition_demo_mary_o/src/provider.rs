@@ -203,16 +203,13 @@ impl Plugin for MaryOExperiencePlugin {
         register_world_item_art(app);
         register_projectile_looks(app);
         {
-            use ambition_platformer2d::audio::catalog::AudioCatalogAppExt;
             // Her pack states both: what her session may play, and how each
             // synth cue sounds. Her moves name bank cues as well as her own
             // voice.
-            app.register_audio_catalog_fragment(
-                crate::pack::PACK
-                    .audio(MARY_O_EXPERIENCE)
-                    .with_resident_sfx_bank(),
-            );
-            app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::audio(&crate::pack::PACK, MARY_O_EXPERIENCE));
+            crate::pack::PACK
+                .audio(MARY_O_EXPERIENCE)
+                .with_resident_sfx_bank()
+                .register(app);
         }
         PlatformerExperienceAuthoring::new(
             MARY_O_EXPERIENCE,

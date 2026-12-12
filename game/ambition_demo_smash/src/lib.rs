@@ -2175,7 +2175,6 @@ pub const SMASH_GEORGE_BOOUL: &str = "smash_george_booul";
 /// an experience whose provider registered none. The stage declares music and
 /// no SFX; the fighters bring their own cues.
 pub fn install_smash_content(app: &mut bevy::prelude::App) {
-    use ambition_platformer2d::audio::catalog::AudioCatalogAppExt;
 
     // The cast is the pack's: every catalog row, with its move table and its
     // platform-fighter facet. See `assets/data/character_catalog.ron`.
@@ -2203,12 +2202,10 @@ pub fn install_smash_content(app: &mut bevy::prelude::App) {
     ));
     // The pack states the music; it states no procedural SFX, because the
     // fighters' moves name bank cues.
-    app.register_audio_catalog_fragment(
-        crate::smash_pack::PACK
-            .audio(SMASH_EXPERIENCE)
-            .with_resident_sfx_bank(),
-    );
-    app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::audio(&crate::smash_pack::PACK, SMASH_EXPERIENCE));
+    crate::smash_pack::PACK
+        .audio(SMASH_EXPERIENCE)
+        .with_resident_sfx_bank()
+        .register(app);
 }
 
 /// Which stage the next match is played on: one of the room ids the pack's

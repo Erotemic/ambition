@@ -95,7 +95,6 @@ pub(super) fn register(app: &mut App) {
     app.add_systems(PreUpdate, place_gate_rings.run_if(the_rings_or_the_worlds_changed));
     // In the tick the network taught it.
     let sim = app.sim_schedule();
-    app.add_message::<GateAddressLearned>();
     app.add_systems(
         sim,
         remember_learned_addresses.in_set(ambition_platformer2d::world::rooms::GateAddressLearnedReaders),

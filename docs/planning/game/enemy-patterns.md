@@ -902,6 +902,8 @@ the manifest contains the active shape and the empty frame.
 In Edo on Hard, the guard cut dealt 2 at tick 79 from either side.
 Scout stepped away and hit during recovery at tick 115 with full health.
 In Bamboo Pass, the running thrust dealt 4 at tick 92 from either side.
+With the normalized frame boundary fix (`cbda11de6a`), it dealt 4 at
+tick 89 from either side. The same jump and return strike still worked.
 Scout jumped it and hit at tick 113 with full health. Backing away on the
 left also left a safe return. The right edge can drop Scout into a hazard.
 In direct stage takes, both attacks hit at a requested 53 px and missed
@@ -1017,6 +1019,57 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-at 1844,552@40 --at-tick 84 --frames 27 --stride 3 --art-snapshot \
   --player-holds left@111 --player-holds none@123 --player-holds right@132 \
   --player-holds none@143 --player-holds attack@146 --player-holds none@147
+```
+
+## Tanuki and Capybara
+
+The tanuki raises its coat, springs low and brakes. Its cheeks and
+muzzle carry the strike. On Hard in Heian and Meiji the first bound
+dealt 2 at tick 117 from opposite sides. In Heian it stopped 34 pixels
+short of stationary Scout after the hit. The old rush ended about
+105 pixels beyond Scout. Scout jumped the bound and defeated the
+tanuki with a return strike at tick 157 with full health.
+
+The capybara lowers its head and takes a short step. Its muzzle carries
+the headbutt. The capybara in Rio used to run off the promenade after
+the first attack. It now stays on the floor through tick 420 in the
+same setup. The first headbutt dealt 2 at tick 139 in Palmares and
+tick 142 in Rio on Hard. Scout stepped out and hit at tick 162 in
+Palmares. In Rio, Scout jumped and hit at tick 175. Both responses
+left Scout at full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_heian \
+  player target/tanuki-response.png 864x486 --renderer plane \
+  --player-at 649,552@40 --at-tick 91 --frames 26 --stride 3 --art-snapshot \
+  --player-holds jump@102 --player-holds none@120 \
+  --player-holds attack+aim_left@140 --player-holds none@141
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_palmares \
+  player target/capybara-response.png 864x486 --renderer orthographic \
+  --player-at 1004,552@40 --at-tick 110 --frames 24 --stride 3 --art-snapshot \
+  --player-holds left@117 --player-holds none@131 --player-holds right@147 \
+  --player-holds none@158 --player-holds attack@160 --player-holds none@161
+```
+
+## Sulawesi Warty Pig
+
+The rush used to carry the pig through Scout. Body contact could
+consume the hit before the attack reached Scout. The pig now paws the
+ground, steps forward and hooks upward. The two strike samples follow
+the tusk as it rises.
+
+On Hard in Sulawesi, the hook dealt 4 at tick 84 with Scout on the
+right and at tick 117 with Scout on the left. Scout cleared the hook
+with a step back and hit at tick 116 with full health. A jump and
+return strike defeated the pig at tick 125 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_sulawesi \
+  player target/warty-pig-response.png 864x486 --renderer plane \
+  --player-at 2129.625,552@40 --at-tick 57 --frames 24 --stride 3 --art-snapshot \
+  --player-holds right@65 --player-holds none@80 --player-holds left@98 \
+  --player-holds none@110 --player-holds attack@114 --player-holds none@115
 ```
 
 ## Shared tactics in play

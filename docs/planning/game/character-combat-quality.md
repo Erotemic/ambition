@@ -686,10 +686,11 @@ overhang gives it a route back over Scout. Use the open floor for the
 fang lunge. Check the drop's visible danger area, an evasion and
 counterattack, and the ground lunge in the Woods before closing this item.
 
-The Loom Spider already stabs with its needles and scissors. Its spool
-gives it a separate way to work above Scout. Test a short descent on
-a visible thread before giving it the Giant Spider's ground-to-wall
-route.
+The Loom Spider already stabs with its needles and scissors. It has
+fall, soft landing, and hard landing poses (sprite source `d59d25a5`).
+The source check compared every frame in the ground kit. Check the
+new rows in the game. Use the spool for a short descent on a visible
+thread.
 
 **Bellback and Manticore.** The goat lowers its horns before charging.
 The Manticore uses a forepaw at close range and locks a tail shot from

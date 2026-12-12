@@ -1081,6 +1081,32 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_brainstorm
   --player-holds none@203 --player-holds attack+aim_left@211 --player-holds none@212
 ```
 
+## Records Processing
+
+The Loan Shark lowers its head during a short rush. The jaws can hit
+while they close. It stops and opens its ledger to recover.
+
+Hedge Fund pulls its branch back before it swings. The leafy tip can
+hit as it passes from above the head down to the floor. The old body
+contact hit before the branch arrived. The branch now deals that damage.
+
+Moving Goalposts narrows the frame before it steps in. The front
+upright extends and can hit from its base to its bend. The frame then
+folds back. Scout has time to step in as it folds.
+
+On Hard, all three attacks landed in Records Processing and from both
+sides in the Sandbox. The bite dealt 6 HP. The branch and the goalpost
+each dealt 4 HP. Scout stepped clear and hit the Shark at tick 192, the
+hedge at tick 160, and the goal at tick 213. Scout kept full health
+through all three return hits.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene business_records_processing player target/goalpost-check.png 864x486 \
+  --player-at 1402,550@40 --at-tick 152 --frames 27 --stride 3 \
+  --player-holds right@168 --player-holds none@182 --player-holds left@197 \
+  --player-holds left+attack+aim_left@211 --player-holds left@212 --player-holds none@213
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it

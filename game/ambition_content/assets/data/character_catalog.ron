@@ -942,12 +942,10 @@
         // Loan Shark: open jaws, a short rush and a bite, then check the ledger.
         "loan_shark_bite": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.60, active_s: 0.24, recover_s: 0.76, damage: 3, reach_px: 48.0, step_px: 0.0, rush_px: 84.0)),
         ),
         // Hedge Fund: coil a woody arm, sweep, and pause to recover.
         "hedge_fund_sweep": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.68, active_s: 0.28, recover_s: 0.72, damage: 2, reach_px: 68.0, step_px: 8.0, rush_px: 0.0)),
         ),
         "paper_tiger_pounce": (
             move_style: Walk,
@@ -955,7 +953,6 @@
         // Moving Goalposts: narrow the goal, then extend and charge.
         "moving_goalposts_charge": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.66, active_s: 0.30, recover_s: 0.68, damage: 2, reach_px: 56.0, step_px: 0.0, rush_px: 68.0)),
         ),
         // The Amphitheatre (the performance quarter of the Art dimension). A
         // stagehand swings its sandbag over its head and down in front; a
@@ -19682,7 +19679,6 @@
             )),
             max_health: Some(8),
             mass: Some(3.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "business", "shark"],
             barks: (
                 on_hit: ["That's going on your account.", "Administrative fee!"],
@@ -19714,7 +19710,6 @@
             )),
             max_health: Some(9),
             mass: Some(4.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "business", "plant"],
             barks: (
                 on_hit: ["Unrealized losses!", "That was principal!"],
@@ -19817,7 +19812,6 @@
             )),
             max_health: Some(7),
             mass: Some(3.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "business", "machine"],
             barks: (
                 on_hit: ["That doesn't count.", "We're measuring something else now."],

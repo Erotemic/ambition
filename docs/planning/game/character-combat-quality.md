@@ -725,6 +725,11 @@ splits before the horn dive. Each attack landed in the Cathedral and
 from both sides in the Sandbox.
 [Live review](enemy-patterns.md#neural-cathedral-and-weights).
 
+**Loan Shark, Hedge Fund, and Moving Goalposts.** The Shark lowers its
+jaws for Scout's height. The hedge hits with the leafy tip. The goals
+hit along the front upright as they extend.
+[Live review](enemy-patterns.md#records-processing).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.

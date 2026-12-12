@@ -713,9 +713,12 @@ hit during recovery at full health.
 back from the drop and return while the Bugbear pulls the club up.
 [Live review](enemy-patterns.md#bugbear-club).
 
-**Dragon family.** The Dragon releases a visible fireball. The Wyvern
-bites near the floor. The Hydra uses five jaws with separate contact
-regions. Scout can escape and punish each move at full health.
+**Dragon family.** The Dragon releases a fireball or rakes low and
+then bites high. The forepaw and jaws give two contact beats in
+Brackenford's cave (`3b0c9d9721`). The Dragon backs away to turn when
+Scout is close behind it (`28474db45c`). The Wyvern bites near the floor.
+The Hydra uses five jaws with separate contact regions. Scout can
+step clear and return during recovery.
 [Live review](enemy-patterns.md#dragon-wyvern-and-hydra).
 
 **Troll and Sphinx.** Both residents fight when provoked. The Troll uses

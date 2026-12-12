@@ -744,10 +744,33 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
 
 ## Dragon, Wyvern and Hydra
 
-The Dragon raises its wings, then releases a single fireball from its
-mouth. Scout jumped the fireball in the open west lane and returned for
-a 4 HP hit during recovery. An east shot can strike the platform.
-The Dragon can still use its close attack.
+The Dragon raises its wings and releases one fireball from its mouth.
+Scout jumped it in the open west lane and returned for a 4 HP hit
+during recovery. An east shot can strike the platform.
+
+In Brackenford's cave, the Dragon draws one paw back before a low rake.
+It reaches down with its jaws on the next beat. Contact follows the
+forepaw and muzzle. The rake hit standing Scout for 4 HP on Hard.
+From farther away, Scout jumped into the bite and took 6 HP.
+Scout could step clear of both and return for a hit
+while the Dragon raised its head. The Dragon stays peaceful until
+provoked.
+
+In the Sandbox, the Dragon backed away from Scout on its rear flank
+before it turned and used the rake.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/dragon-cave-combat-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium LP_NUM_THREADS=2 target/debug/capture_scene fantasy_dragon_cave \
+  player target/dragon-cave-counter.png 864x486 --renderer plane --art-snapshot \
+  --player-at 1417.742,360@40 --at-tick 146 --frames 37 --stride 3 \
+  --player-holds right@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds left@160 --player-holds none@177 \
+  --player-holds right@213 --player-holds attack@232 --player-holds none@233
+```
 
 The Wyvern draws back its head and bites low enough to reach Scout on
 the floor. The bite dealt 4 damage on Hard from either side. Scout

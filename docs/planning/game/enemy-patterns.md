@@ -1187,8 +1187,11 @@ The Mummy plants its feet, raises both arms, and lowers its hands for
 the grab. Its hands define the reach of the strike. Mercury pulls
 back, then extends a narrow spike. Bromine rolls its mass forward
 and lashes down at Scout. Bismuth draws back its crystal fist and
-punches. The strikes follow the contact parts. The bodies can touch
-Scout without damage.
+punches. Uranium raises both fists, then strikes the floor. Its armor
+ends as the ground strike ends. Argon gathers a violet curl at one
+hand, then sends a low wave of gas. The gas fades during recovery.
+The strikes follow the contact parts. The bodies can touch Scout
+without damage.
 
 | Enemy and room | First enemy hit on Hard | Scout's return hit at full HP |
 | --- | --- | --- |
@@ -1197,6 +1200,8 @@ Scout without damage.
 | Mercury, Mine Basin, east and west | 4 HP at tick 102 from each side | Tick 130 from the east |
 | Bromine, Mine Vent, east and west | 4 HP at tick 108 from each side | Tick 138 from the east |
 | Bismuth, Mine Assay, east and west | 6 HP at tick 121 from each side | Tick 148 from the east |
+| Uranium, Lower Mine, east and west | 6 HP at tick 124 from each side | Jumped the strike and hit at tick 138 from the east |
+| Argon, Mine Vent, east and west | 2 HP at ticks 199 and 207 | Tick 227 from the east |
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_nile_valley player target/mummy-clutch.png 864x486 \
@@ -1215,6 +1220,14 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_assay pl
   --player-at 1107,485.5@40 --at-tick 103 --frames 19 --stride 3 \
   --player-holds right@108 --player-holds none@120 --player-holds left@127 \
   --player-holds left+attack@146 --player-holds left@147 --player-holds none@152
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_lower player target/uranium-slam.png 864x486 \
+  --player-at 1078,564@40 --at-tick 103 --frames 16 --stride 3 \
+  --player-holds jump@113 --player-holds none@120 --player-holds left@121 \
+  --player-holds left+attack@136 --player-holds left@137 --player-holds none@145
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_vent player target/argon-wave.png 864x486 \
+  --player-at 1369.649,579.024@40 --at-tick 175 --frames 20 --stride 3 \
+  --player-holds right@182 --player-holds none@195 --player-holds left@207 \
+  --player-holds left+attack@225 --player-holds left@226 --player-holds none@229
 ```
 
 ## Treant branch and roots

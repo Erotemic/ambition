@@ -1167,8 +1167,8 @@ fn publish_held_item_art(
 }
 
 /// The wielded item art restates Ambition's rows of the over-hand catalog,
-/// which the renderer reads each frame. A composition that draws no item art
-/// has no record, so nothing is published there.
+/// which the renderer reads each frame. A composition whose catalog holds none
+/// of Ambition's art gets none from a reload.
 fn publish_wielded_item_art(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
@@ -1184,20 +1184,19 @@ fn publish_wielded_item_art_rows(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    let Some(previous) = world.get_resource::<crate::items::wielded_visuals::AmbitionWieldedItemArt>().cloned() else {
-        return;
-    };
     let specs = if ambition_items::content_schema::wielded_item_art::lowered_wielded_item_art(pack).is_some() {
         crate::items::wielded_visuals::specs(pack)
     } else {
         Default::default()
     };
-    let restated = world
-        .get_resource_or_insert_with(ambition_render::rendering::WieldedItemVisualCatalog::default)
-        .restate(previous.0.iter().map(String::as_str), specs);
-    match restated {
-        Ok(ids) => world.insert_resource(crate::items::wielded_visuals::AmbitionWieldedItemArt(ids)),
-        Err(problem) => bevy::log::error!("the reload keeps Ambition's wielded item art: {problem}"),
+    let Some(mut catalog) = world
+        .get_resource_mut::<ambition_render::rendering::WieldedItemVisualCatalog>()
+        .filter(|catalog| catalog.states(crate::AMBITION_CONTENT_PROVIDER))
+    else {
+        return;
+    };
+    if let Err(problem) = catalog.state(crate::AMBITION_CONTENT_PROVIDER, specs) {
+        bevy::log::error!("the reload keeps Ambition's wielded item art: {problem}");
     }
 }
 

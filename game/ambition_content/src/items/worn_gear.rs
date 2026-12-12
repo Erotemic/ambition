@@ -8,7 +8,7 @@
 use ambition_items::content_schema::worn_gear::{AuthoredGearAnchor, AuthoredWornGear};
 use ambition_platformer2d_shared_tangle::worn_gear::{GearAnchor, GearFit, WornGearAppExt, WornGearEntry};
 use bevy::math::Vec2;
-use bevy::prelude::{App, Resource};
+use bevy::prelude::App;
 
 fn entry(id: &str, gear: &AuthoredWornGear) -> WornGearEntry {
     WornGearEntry {

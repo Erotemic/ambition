@@ -61,6 +61,9 @@ impl WieldedItemVisualSpec {
 #[derive(Resource, Clone, Debug, Default)]
 pub struct WieldedItemVisualCatalog {
     specs: BTreeMap<String, WieldedItemVisualSpec>,
+    /// The ids each content provider stated ([`Self::state`]), so a
+    /// provider's next statement replaces exactly its own specs.
+    stated: BTreeMap<String, Vec<String>>,
 }
 
 impl WieldedItemVisualCatalog {
@@ -68,31 +71,31 @@ impl WieldedItemVisualCatalog {
         self.specs.get(item_id)
     }
 
-    /// Replace the specs one provider stated (`previous`, the ids it
-    /// registered) with `specs`, as a content reload does: an id it no longer
-    /// states is withdrawn, and the others take their new spec. The ids it
-    /// registered now are returned, for the next reload. Nothing changes if a
-    /// spec is not valid or another provider registered its id: the startup
-    /// registration refuses both loudly, and a reload keeps the running art.
-    pub fn restate<'a>(
-        &mut self,
-        previous: impl IntoIterator<Item = &'a str>,
-        specs: BTreeMap<String, WieldedItemVisualSpec>,
-    ) -> Result<Vec<String>, String> {
-        let previous: Vec<&str> = previous.into_iter().collect();
+    /// State `provider`'s specs: they replace what it stated before, and an
+    /// id it no longer states is withdrawn. The catalog remembers which ids
+    /// are `provider`'s, so the provider keeps no list of its own. An invalid
+    /// spec, or an id another provider (or a plain registration) holds, is
+    /// refused and nothing changes.
+    pub fn state(&mut self, provider: &str, specs: BTreeMap<String, WieldedItemVisualSpec>) -> Result<(), String> {
+        let previous = self.stated.get(provider).cloned().unwrap_or_default();
         for (item_id, spec) in &specs {
             spec.validate()
                 .map_err(|message| format!("invalid wielded-item visual {item_id:?}: {message}"))?;
-            if self.specs.contains_key(item_id) && !previous.contains(&item_id.as_str()) {
+            if self.specs.contains_key(item_id) && !previous.contains(item_id) {
                 return Err(format!("wielded-item visual {item_id:?} belongs to another provider"));
             }
         }
-        for item_id in previous {
+        for item_id in &previous {
             self.specs.remove(item_id);
         }
-        let ids = specs.keys().cloned().collect();
+        self.stated.insert(provider.to_string(), specs.keys().cloned().collect());
         self.specs.extend(specs);
-        Ok(ids)
+        Ok(())
+    }
+
+    /// Whether `provider` has stated specs into this catalog.
+    pub fn states(&self, provider: &str) -> bool {
+        self.stated.contains_key(provider)
     }
 
     fn register(&mut self, item_id: String, spec: WieldedItemVisualSpec) {
@@ -120,6 +123,11 @@ pub trait WieldedItemVisualAppExt {
         item_id: impl Into<String>,
         spec: WieldedItemVisualSpec,
     ) -> &mut Self;
+
+    /// State a content provider's specs as the app is built
+    /// ([`WieldedItemVisualCatalog::state`]). A refusal is a composition
+    /// mistake, and here it panics.
+    fn state_wielded_item_visuals(&mut self, provider: &str, specs: BTreeMap<String, WieldedItemVisualSpec>) -> &mut Self;
 }
 
 impl WieldedItemVisualAppExt for App {
@@ -132,6 +140,14 @@ impl WieldedItemVisualAppExt for App {
         self.world_mut()
             .resource_mut::<WieldedItemVisualCatalog>()
             .register(item_id.into(), spec);
+        self
+    }
+
+    fn state_wielded_item_visuals(&mut self, provider: &str, specs: BTreeMap<String, WieldedItemVisualSpec>) -> &mut Self {
+        self.init_resource::<WieldedItemVisualCatalog>();
+        if let Err(problem) = self.world_mut().resource_mut::<WieldedItemVisualCatalog>().state(provider, specs) {
+            panic!("`{provider}`'s wielded item art: {problem}");
+        }
         self
     }
 }

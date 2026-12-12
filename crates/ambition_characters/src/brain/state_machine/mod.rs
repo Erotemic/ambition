@@ -896,15 +896,9 @@ impl SkirmisherCfg {
 }
 
 /// A controller's volley phase. Timers use simulation delta time only.
-/// The point fired at is fixed when the windup begins. The player can dodge
-/// the stream by leaving that lane.
+/// The driver locks its aim when the warning starts.
 ///
-/// `aim` is the foe's place from the body when the warning began (an offset,
-/// not a unit direction; the body holds still through a volley, so body +
-/// `aim` is the warned point). The shots are fired AT that point, so each one
-/// leaves its own muzzle toward it: a direction taken from the body's centre
-/// and sent from a mouth or a hand above it passes the point by the muzzle's
-/// offset, over a foe shorter than the shooter.
+/// `aim` stores the target offset or the level direction at the start of the warning.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum RangedVolleyPhase {
     #[default]
@@ -955,7 +949,12 @@ fn tick_ranged_volley(
     out: &mut crate::actor::control::ActorControlFrame,
 ) {
     use crate::actor::ai::CharacterAiMode as Mode;
+    use crate::actor::control::ActorFireRequest;
     use RangedVolleyPhase as Phase;
+    let fire = |aim| match volley.aim {
+        super::VolleyAim::Target => ActorFireRequest::world_point(body, body + aim),
+        super::VolleyAim::Level { .. } => ActorFireRequest::world_space(aim),
+    };
     // A volley commits in place. The first aim pose is also its warning.
     out.velocity_target = ae::WorldVec2::ZERO;
     out.locomotion = ae::LocalAxes::ZERO;
@@ -988,7 +987,7 @@ fn tick_ranged_volley(
                 };
                 state.mode = Mode::Attack;
                 out.ranged_aim_held = true;
-                out.fire = Some(crate::actor::control::ActorFireRequest::world_point(body, body + aim));
+                out.fire = Some(fire(aim));
             }
         }
         Phase::Firing { remaining, aim } => {
@@ -997,7 +996,7 @@ fn tick_ranged_volley(
                 state.volley_phase = Phase::Firing { remaining, aim };
                 state.mode = Mode::Attack;
                 out.ranged_aim_held = true;
-                out.fire = Some(crate::actor::control::ActorFireRequest::world_point(body, body + aim));
+                out.fire = Some(fire(aim));
             } else {
                 state.volley_phase = Phase::Recovery { remaining: volley.recovery_s.max(0.0) };
                 state.mode = Mode::Recover;
@@ -1098,7 +1097,18 @@ fn tick_skirmisher(
     let away_from_feet_center = -0.45 * cfg.standoff_px;
     let away_from_feet_amp = 0.20 * cfg.standoff_px;
     let down_offset = away_from_feet_center + sin_p * away_from_feet_amp;
-    let orbit_offset = frame_to_world(snapshot, ae::LocalAxes::new(side_offset, down_offset));
+    let level_tolerance = cfg.ranged_volley.and_then(|volley| match volley.aim {
+        super::VolleyAim::Target => None,
+        super::VolleyAim::Level { height_tolerance_px } => Some(height_tolerance_px),
+    });
+    let in_lane = level_tolerance.is_none_or(|tolerance| to_target_local.y.abs() <= tolerance);
+    let toward_side = to_target_local.x.signum_or(snapshot.actor_facing);
+    let offset = if level_tolerance.is_some() {
+        ae::LocalAxes::new(-toward_side * cfg.standoff_px, 0.0)
+    } else {
+        ae::LocalAxes::new(side_offset, down_offset)
+    };
+    let orbit_offset = frame_to_world(snapshot, offset);
     let desired_pos = snapshot.target_pos + orbit_offset.vec();
     let to_orbit = desired_pos - snapshot.actor_pos;
     let approach_dist = to_orbit.length();
@@ -1111,7 +1121,7 @@ fn tick_skirmisher(
     // instead of backing off to shoot, unless a volley is already under way.
     let volley_busy = matches!(state.volley_phase, RangedVolleyPhase::Windup { .. } | RangedVolleyPhase::Firing { .. });
     if let (Some(reach), false) = (snapshot.melee_reach, volley_busy) {
-        if raw_dist <= reach {
+        if in_lane && raw_dist <= reach {
             if cfg.backs_out_of_melee_gap {
                 if let Some(away) = melee_backstep(snapshot, to_target_local.x, out.facing) {
                     let backstep = ae::LocalAxes::new(away * cfg.strafe_speed, 0.0);
@@ -1143,10 +1153,18 @@ fn tick_skirmisher(
         out.velocity_target = ae::WorldVec2::ZERO;
     }
     if let Some(volley) = cfg.ranged_volley {
-        let approaching = matches!(state.volley_phase, RangedVolleyPhase::Ready)
-            && state.cooldown_remaining > 0.0;
+        let ready = matches!(state.volley_phase, RangedVolleyPhase::Ready);
+        if ready && !in_lane {
+            return;
+        }
+        let approaching = ready && state.cooldown_remaining > 0.0;
         let approach_frame = *out;
-        tick_ranged_volley(volley, state, snapshot.dt, (snapshot.actor_pos, to_target_raw), out);
+        let aim = if level_tolerance.is_some() {
+            frame_to_world(snapshot, ae::LocalAxes::new(toward_side, 0.0)).vec()
+        } else {
+            to_target_raw
+        };
+        tick_ranged_volley(volley, state, snapshot.dt, (snapshot.actor_pos, aim), out);
         if approaching {
             out.locomotion = approach_frame.locomotion;
             out.velocity_target = approach_frame.velocity_target;
@@ -1159,7 +1177,7 @@ fn tick_skirmisher(
         // recovery, a flyer goes back to its orbit: it does not hang there
         // catching its breath (a rider on a shark did, MEASURED, 10-31).
         let aiming = matches!(state.volley_phase, RangedVolleyPhase::Windup { .. } | RangedVolleyPhase::Firing { .. });
-        if aiming && snapshot.actor_aerial {
+        if aiming && snapshot.actor_aerial && level_tolerance.is_none() {
             let (sin_t, cos_t) = (state.orbit_phase * 3.0).sin_cos();
             out.velocity_target = frame_to_world(snapshot, ae::LocalAxes::new(cos_t * 16.0, sin_t * 16.0));
         } else if matches!(state.volley_phase, RangedVolleyPhase::Recovery { .. }) && snapshot.actor_aerial {

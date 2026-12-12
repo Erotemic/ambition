@@ -662,6 +662,13 @@ range the fan sweeps low and pushes Scout away. Scout can jump the
 gust and strike during recovery.
 [Live review](enemy-patterns.md#karasu-tengu-and-daitengu).
 
+**Faeries.** The woodland, millstream, and mountain residents fight
+after provocation. They move to Scout's height before they cast. The
+hand shows where the mote will go. At close range the faerie draws
+its hand back and strikes with its palm. Scout can jump the mote,
+close the gap, and strike while the caster recovers.
+[Live review](enemy-patterns.md#faeries).
+
 **Sea Serpent.** The serpent makes space before it snaps. The jaws
 and the fireball have separate tells. Scout can jump either attack
 and hit during the opening.

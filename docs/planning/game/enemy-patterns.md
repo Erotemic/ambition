@@ -853,6 +853,35 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
   --player-holds attack@372 --player-holds none@373
 ```
 
+## Faeries
+
+The residents in the Woods, Millstream, and Mountain Shelter fight
+when provoked. Each faerie moves to Scout's height and holds its
+outstretched hand before it sends out a mote. The mote follows that
+line. At close range the faerie draws its hand back and strikes with
+its palm. The contact region follows the painted hand.
+
+On Hard, the first mote took 2 HP in each of the three rooms. In the
+Woods it hit at tick 257 from either side. Scout jumped the mote,
+struck during recovery, and won at tick 308 with 60 HP.
+Scout can run behind the faerie during its cast to clear the mote.
+The palm took 2 HP at tick 269 when Scout stayed within reach.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/faerie-level-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_woods player target/faerie-fight.png 864x486 \
+  --renderer plane --player-at 1403,482@40 --at-tick 191 --frames 43 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@119 --player-holds none@142 \
+  --player-holds jump+left@238 --player-holds left@256 \
+  --player-holds left+aim_left+attack@267 --player-holds left@268 --player-holds none@278 \
+  --player-holds aim_left+attack@291 --player-holds none@292
+```
+
 ## Sea Serpent
 
 The Sea Serpent backs up until its jaws can reach Scout, then lowers

@@ -765,6 +765,17 @@ Argon charges a hand, sends a wave of gas, and pulls the gas back.
 Scout stepped out of the wave and hit during recovery.
 [Live review](enemy-patterns.md#mummy-and-metal-mine-elementals).
 
+**Scorpion Man, Scurvy Ghost, and Soot Sprite.** The hook strikes
+after the tail comes down. The Ghost lowers its mouth before it
+bites. The Sprite lights its ember and rushes with the front of
+its body. Scout can step out of the sting and jump the two dives.
+[Live review](enemy-patterns.md#scorpion-man-scurvy-ghost-and-soot-sprite).
+
+**Scarab Beetle.** The beetle braces behind the ball before the
+shove. The moving ball carries the strike. Scout jumped over it
+and hit the beetle as it stopped.
+[Live review](enemy-patterns.md#scarab-beetle).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

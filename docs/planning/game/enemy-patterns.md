@@ -1230,6 +1230,54 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_vent pla
   --player-holds left+attack@225 --player-holds left@226 --player-holds none@229
 ```
 
+## Scorpion Man, Scurvy Ghost, and Soot Sprite
+
+The Scorpion Man brings the hook down from over its head. It steps
+into range before it plants its feet. The hook sets the reach, and
+the strike starts when the hook comes down. The Scurvy Ghost raises
+its arms, dips its head, and snaps its gums. The Soot Sprite pulls in,
+lights its ember, and rushes. Its ember moves to the front during
+the rush, then goes out. Body contact between attacks does no damage.
+
+| Enemy | First strike in each facing on Hard | Scout's counter |
+| --- | --- | --- |
+| Scorpion Man | 4 HP at tick 192 in the Fertile Crescent and tick 184 in Uruk | Stepped out and hit at ticks 218 and 210 at full HP |
+| Scurvy Ghost | 2 HP at ticks 213 and 168 in the Age of Sail | Jumped and hit downward at tick 227 at full HP |
+| Soot Sprite | 2 HP at ticks 197 and 205 in the Industrial Age | Jumped and defeated it at tick 210. A coin from the Robber Baron had already cost 2 HP. |
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_fertile_crescent player target/scorpion-sting.png 864x486 \
+  --player-at 2507,552@40 --at-tick 164 --frames 20 --stride 3 \
+  --player-holds right@174 --player-holds none@184 --player-holds left@197 \
+  --player-holds left+attack@216 --player-holds left@217 --player-holds none@226
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_age_of_sail player target/ghost-bite.png 864x486 \
+  --player-at 1861.0361,325.84576@40 --at-tick 194 --frames 17 --stride 3 \
+  --player-holds jump@201 --player-holds none@208 \
+  --player-holds aim_down+attack@224 --player-holds none@225
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_industrial_age player target/soot-rush.png 864x486 \
+  --player-at 1540.9545,551.19586@40 --at-tick 177 --frames 15 --stride 3 \
+  --player-holds jump@184 --player-holds none@192 \
+  --player-holds aim_down+attack@207 --player-holds none@208
+```
+
+## Scarab Beetle
+
+The beetle braces behind the ball, shoves it forward, and stops.
+The strike follows the ball while it rolls. Scout can touch the
+beetle or ball between attacks without taking damage.
+
+On Hard, the ball took 2 HP at tick 166 in Aksum and Kush and
+at tick 148 in the Nile Valley. These hits came from opposite
+directions. In Aksum and Kush, Scout jumped over the ball and
+hit downward at tick 180 with full HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_aksum_and_kush player target/scarab-roll.png 864x486 \
+  --player-at 2055,551.99994@40 --at-tick 143 --frames 16 --stride 3 \
+  --player-holds jump@154 --player-holds none@162 \
+  --player-holds aim_down+attack@175 --player-holds none@176
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

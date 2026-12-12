@@ -11,9 +11,10 @@ use std::collections::BTreeMap;
 use bevy::prelude::{App, Res, ResMut, Resource};
 
 use ambition_input::{
-    InputAssignmentPolicy, LocalChannelPlan, LocalDeviceOrder, LocalSeatOffer,
-    SessionSeatingSource,
+    InputAssignmentPolicy, LocalChannelPlan, LocalDeviceOrder, LocalInputSource, LocalSeatClaims,
+    LocalSeatOffer, SessionSeatingSource,
 };
+use ambition_persistence::settings::UserSettings;
 
 use crate::{ShellRouteId, ShellRouter};
 
@@ -25,6 +26,15 @@ pub enum SeatCount {
     /// One per local source that can claim a seat under the route's policy,
     /// at least one and at most `max`.
     OnePerSource { max: u8 },
+    /// One seat on the shared source, which every device drives, and `max - 1`
+    /// claimable seats more while the player accepts local joins
+    /// (`accept_local_joins`) or a joined player still holds a seat. A
+    /// claimable seat is reserved capacity: the session holds its channel from
+    /// the start, idle until a pad claims it, so a join needs no rebase. A
+    /// standing claim keeps its channel when the setting goes off, so a joined
+    /// player stays until they leave. The route's policy and channel plan
+    /// follow from the seats; make it with [`RouteSeating::joinable`].
+    Joinable { max: u8 },
 }
 
 /// What a route offers local players while it is the active route.
@@ -51,9 +61,38 @@ impl RouteSeating {
         self
     }
 
+    /// A route that seats one player until another is let in: see
+    /// [`SeatCount::Joinable`].
+    pub fn joinable(max: u8) -> Self {
+        Self::new(SeatCount::Joinable { max }, InputAssignmentPolicy::UnifiedPrimary)
+    }
+
+    /// The seating in force: a joinable route's seats, policy and channels
+    /// from whether joins are accepted or a claim stands; any other route as
+    /// declared.
+    fn in_force(&self, joins_open: bool) -> std::borrow::Cow<'_, Self> {
+        let SeatCount::Joinable { max } = self.seats else {
+            return std::borrow::Cow::Borrowed(self);
+        };
+        let seats = if joins_open { max.max(1) } else { 1 };
+        let sources = std::iter::once(LocalInputSource::Shared)
+            .chain((1..seats).map(|_| LocalInputSource::Claimed));
+        let policy = if seats > 1 {
+            InputAssignmentPolicy::JoinToClaim
+        } else {
+            InputAssignmentPolicy::UnifiedPrimary
+        };
+        std::borrow::Cow::Owned(
+            Self::new(SeatCount::Fixed(seats), policy)
+                .with_channels(LocalChannelPlan::from_sources(sources)),
+        )
+    }
+
     fn seats_offered(&self, devices: Option<&LocalDeviceOrder>) -> u8 {
         match self.seats {
             SeatCount::Fixed(seats) => seats,
+            // Resolved by `in_force` before it is counted.
+            SeatCount::Joinable { max } => max,
             SeatCount::OnePerSource { max } => {
                 let pads = devices.map_or(0, |devices| match self.policy {
                     // A session with no declared plan gives each connected
@@ -81,20 +120,6 @@ pub struct RouteSeatingCatalog {
 impl RouteSeatingCatalog {
     pub fn get(&self, route: &ShellRouteId) -> Option<&RouteSeating> {
         self.by_route.get(route)
-    }
-
-    /// Restate the seating of a route that declared one, while the game runs:
-    /// a setting changed how many local players the route accepts.
-    /// [`project_route_seating`] carries it to the session, which rebuilds its
-    /// handles. Returns whether the statement changed.
-    pub fn restate(&mut self, route: &ShellRouteId, seating: RouteSeating) -> bool {
-        match self.by_route.get_mut(route) {
-            Some(held) if *held != seating => {
-                *held = seating;
-                true
-            }
-            _ => false,
-        }
     }
 
     /// Whether a declared route made the value `owner` names.
@@ -144,20 +169,28 @@ impl RouteSeatingAppExt for App {
 /// Each projected value is owned by [`route_seating_owner`], so the projection
 /// replaces only a value that a declared route made. An offer that no route
 /// made (a test, a tool) stands until a declaring route becomes active.
+///
+/// A [`SeatCount::Joinable`] route is resolved here, every frame, from the
+/// player's join setting and the standing claims, so a change of either
+/// reaches the session in the frame it happens.
 pub fn project_route_seating(
     router: Res<ShellRouter>,
     catalog: Option<Res<RouteSeatingCatalog>>,
     devices: Option<Res<LocalDeviceOrder>>,
+    settings: Option<Res<UserSettings>>,
+    claims: Option<Res<LocalSeatClaims>>,
     offer: Option<ResMut<LocalSeatOffer>>,
     seating: Option<ResMut<SessionSeatingSource>>,
 ) {
     let Some(catalog) = catalog else {
         return;
     };
-    let active = router
-        .active
-        .as_ref()
-        .and_then(|active| Some((&active.route_id, catalog.get(&active.route_id)?)));
+    let joins_open = settings.is_some_and(|settings| settings.gameplay.accept_local_joins)
+        || claims.is_some_and(|claims| !claims.is_empty());
+    let in_force = router.active.as_ref().and_then(|active| {
+        Some((&active.route_id, catalog.get(&active.route_id)?.in_force(joins_open)))
+    });
+    let active = in_force.as_ref().map(|(route, declared)| (*route, declared.as_ref()));
 
     if let Some(mut offer) = offer {
         match active {
@@ -198,8 +231,6 @@ pub fn project_route_seating(
 #[cfg(test)]
 mod tests {
     use bevy::prelude::{Entity, Update};
-
-    use ambition_input::LocalInputSource;
 
     use super::*;
     use crate::{ActiveShellExperience, ShellActivationId, ShellExperienceId};

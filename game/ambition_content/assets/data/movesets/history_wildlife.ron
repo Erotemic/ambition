@@ -228,6 +228,23 @@
             ))),
         ),
         (
+            id: "monsoon_squall",
+            contracts: (moveset: Some((
+                verbs: {"ranged": "rain_spit"},
+                moves: [(
+                    id: "rain_spit",
+                    display_name: Some("Rain Spit"),
+                    clip: (clip: "shoot", fallbacks: ["idle"]),
+                    duration_s: 0.265,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.033, tag: Startup, volumes: []),
+                        (start_s: 0.033, end_s: 0.265, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.033, kind: Ranged)],
+                )],
+            ))),
+        ),
+        (
             id: "silk_moth",
             contracts: (moveset: Some((
                 verbs: {"attack": "head_dive", "attack_air": "head_dive"},

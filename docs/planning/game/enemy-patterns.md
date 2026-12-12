@@ -1321,6 +1321,26 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_timbuktu_coas
   --player-holds left+attack@252 --player-holds left@253 --player-holds none@263
 ```
 
+## Monsoon Squall
+
+Two clouds start closer to the dhow so Scout can see their charge
+and reach them from the deck. A cloud darkens and shows lightning
+before it fires a drop from its mouth. The drop travels along the
+line set at the start of the charge. The cloud can touch Scout
+without dealing damage.
+
+On Hard, the drop took 2 HP to the east at tick 129 on the shore
+and to the west at tick 133 on the dhow. Scout jumped clear of the
+first shore shot in a separate take. On the dhow, Scout rode clear
+of the drop and hit the cloud at tick 159 with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_timbuktu_coast player target/monsoon-dhow.png 864x486 \
+  --player-at 1677.1042,520.38416@40 --at-tick 102 --frames 25 --stride 3 \
+  --player-holds jump@144 --player-holds aim_right+attack+jump@157 \
+  --player-holds jump@158 --player-holds none@166
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

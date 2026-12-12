@@ -5,6 +5,14 @@
 // effect at expiry (`None`: the generic impact). An edit here is drawn at the
 // next start, and after a content reload, with no Rust build.
 {
+    "monsoon_drop": (
+        source: Sheet(target: "monsoon_drop", animation: "travel", animate: false),
+        size: FixedWidth(17.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.42, 0.76, 0.92, 1.0),
+        label: "monsoon drop",
+        expiry_vfx: None,
+    ),
     // Environmental trap projectiles: presentation, not projectile behavior.
     "trap_shot_ball": (
         source: Sheet(target: "trap_shot_ball", animation: "idle", animate: false),

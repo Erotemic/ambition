@@ -788,6 +788,12 @@ strikes, and deflates during recovery. Scout stepped outside the
 rim and returned with full health.
 [Live review](enemy-patterns.md#inflated-coin).
 
+**Monsoon Squall.** The clouds spawn lower above the dhow. The
+cloud darkens before it fires one visible drop on the locked
+line. Scout rode past the drop and jumped from the deck to hit
+the cloud.
+[Live review](enemy-patterns.md#monsoon-squall).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

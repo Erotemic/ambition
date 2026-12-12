@@ -648,9 +648,12 @@ stayed; unworn, the same drop retired it.
   packs' watches use too. `candidate_shared_rows` prepares them at the
   request (`MoveReload::SharedRowsRefused`) and again at activation
   (`ActivationRefusal::SharedRowsChanged`, through the existing gate), and
-  publication restates them at that cut. Remaining: wielded item art
-  publishes only when the catalog already holds Ambition's rows, and a
-  candidate without `ambition_rules` keeps the old tuning; both still log.
+  publication restates them at that cut. Wielded item art joined them the
+  same day (its product admits nothing in a composition whose catalog holds
+  none of Ambition's art). A candidate without `ambition_rules` still keeps
+  the old tuning with a log: the reload fixtures compile partial packs
+  (a probe moveset) and rely on it, so refusing it is a contract change,
+  not a repair.
 - The SDK/demo reload path needs coherent publication of prepared domain
   products as well as App-owned selection. The bounded cut below completes
   that contract. Support for restated schemas inside a live session remains

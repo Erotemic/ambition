@@ -1111,11 +1111,14 @@ fn the_shot_a_ranged_move_fires_is_what_that_move_is_worth() {
         Some(&heavy_set),
         true,
         false,
+        false,
         Some(&brain),
         None,
         Some(&cannon),
         None,
-    None, ambition_combat::moveset::HeldMelee::Unarmed)
+        None,
+        ambition_combat::moveset::HeldMelee::Unarmed,
+    )
     .into_iter()
     .find(|c| c.move_id == "cannon")
     .expect("the cannon is the body's one move")

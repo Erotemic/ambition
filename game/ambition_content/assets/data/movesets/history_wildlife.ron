@@ -200,6 +200,34 @@
             ))),
         ),
         (
+            id: "inflated_coin",
+            contracts: (moveset: Some((
+                verbs: {"attack": "spinning_ram", "attack_air": "spinning_ram"},
+                moves: [(
+                    id: "spinning_ram",
+                    display_name: Some("Spinning Ram"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.20,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.53, tag: Startup, volumes: []),
+                        (start_s: 0.53, end_s: 0.70, tag: Active, volumes: [(
+                            shape: Circle(offset: (7.0, 1.0), radius: 18.0),
+                            damage: 1, knockback: 158.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.70, end_s: 1.20, tag: Recovery, volumes: []),
+                    ],
+                    events: [
+                        (at_s: 0.50, kind: Impulse(local: (174.0, 0.0), mode: SetSide)),
+                        (at_s: 0.50, kind: HoldVelocity(seconds: 0.20)),
+                        (at_s: 0.53, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.70, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (forbidden_while_held: true),
+                )],
+            ))),
+        ),
+        (
             id: "silk_moth",
             contracts: (moveset: Some((
                 verbs: {"attack": "head_dive", "attack_air": "head_dive"},

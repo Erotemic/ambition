@@ -1303,6 +1303,24 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_silk_road pla
   --player-holds none@141 --player-holds aim_down+attack@142 --player-holds none@143
 ```
 
+## Inflated Coin
+
+The coin swells and shakes before it moves. It rotates in its
+plane during the ram, so the edge of the strike stays visible.
+It loses air after the ram. Body contact between attacks does
+no damage.
+
+On Hard, the rim took 2 HP at tick 228 from either side on the
+Timbuktu Coast. Scout stepped out of the ram and hit at tick 254
+with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_timbuktu_coast player target/coin-ram.png 864x486 \
+  --player-at 982.1331,373.11395@40 --at-tick 203 --frames 20 --stride 3 \
+  --player-holds right@211 --player-holds none@223 --player-holds left@241 \
+  --player-holds left+attack@252 --player-holds left@253 --player-holds none@263
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

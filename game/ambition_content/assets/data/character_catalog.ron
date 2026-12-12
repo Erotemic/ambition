@@ -1173,7 +1173,6 @@
         ),
         "inflated_coin_rush": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.5, active_s: 0.2, recover_s: 0.5, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 130.0)),
         ),
         "coral_crab_pinch": (
             move_style: Walk,
@@ -11610,7 +11609,6 @@
                 tactics: (dive_tell_s: 0.5, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "monsoon", "gold"],
         barks: (
             on_hit: ["Pssssss!", "I just lost ten percent!"],

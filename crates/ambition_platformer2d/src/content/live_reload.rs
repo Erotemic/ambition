@@ -211,9 +211,10 @@ impl EmbeddedPackReloadPlugin {
     }
 
     /// The pack's `music_registry` and `sfx_registry`, registered once at
-    /// start as `provider`'s audio fragment, published again at each
-    /// publication that changes them (`publish_provider_audio`).
-    pub fn audio(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
+    /// start as `provider`'s audio fragment (`PackAudio::register`), published
+    /// again at each publication that changes them.
+    pub(crate) fn audio(pack: &'static EmbeddedPack, provider: impl Into<std::sync::Arc<str>>) -> Self {
+        let provider: std::sync::Arc<str> = provider.into();
         use crate::audio::content_schema::{
             lowered_music_registry, lowered_sfx_registry, MUSIC_REGISTRY_SCHEMA, SFX_REGISTRY_SCHEMA,
         };
@@ -232,10 +233,11 @@ impl EmbeddedPackReloadPlugin {
                 return Ok(Box::new(|_: &mut World, _: &PreparedContentPack| {}));
             };
             let revised = registry
-                .with_replaced(provider, lowered_music_registry(pack).cloned(), lowered_sfx_registry(pack).cloned())
+                .with_replaced(&provider, lowered_music_registry(pack).cloned(), lowered_sfx_registry(pack).cloned())
                 .map_err(|problem| format!("the audio of `{provider}` refuses it: {problem}"))?;
+            let provider = provider.clone();
             Ok(Box::new(move |world: &mut World, _: &PreparedContentPack| {
-                crate::audio::catalog::publish_revised_audio(world, provider, revised);
+                crate::audio::catalog::publish_revised_audio(world, &provider, revised);
             }))
         };
         Self { pack, live: &[], restated: vec![Restater { schemas, prepare: std::sync::Arc::new(prepare) }] }
@@ -1156,9 +1158,8 @@ mod tests {
         let mut app = App::new();
         app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
         app.init_resource::<crate::actor::ActiveSessionScope>();
-        app.register_audio_catalog_fragment(pack.audio("probe"));
-        app.register_audio_catalog_fragment(host.audio("host"));
-        app.add_plugins(EmbeddedPackReloadPlugin::audio(pack, "probe"));
+        pack.audio("probe").register(&mut app);
+        app.register_audio_catalog_fragment(host.audio("host").into_fragment());
         let host_music = app.world().resource::<AudioCatalogRegistry>().music_for("host").cloned();
         app.world_mut().resource_mut::<crate::actor::ActiveSessionScope>().begin();
 
@@ -1203,9 +1204,8 @@ mod tests {
             r#"(default_track: "host_theme", tracks: [(id: "host_theme", display_name: "Host Theme")])"#);
 
         let mut app = app_watching(pack, &["room_rules"]);
-        app.register_audio_catalog_fragment(pack.audio("probe"));
-        app.register_audio_catalog_fragment(host.audio("host"));
-        app.add_plugins(EmbeddedPackReloadPlugin::audio(pack, "probe"));
+        pack.audio("probe").register(&mut app);
+        app.register_audio_catalog_fragment(host.audio("host").into_fragment());
         let (rules, catalog) = (heavy(&pack.prepared()), app.world().resource::<AudioCatalogRegistry>().music_for("probe").cloned());
 
         std::fs::write(root.join("data/room_rules.ron"), "(heavy_hit_damage: Some(30))").unwrap();

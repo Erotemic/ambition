@@ -378,7 +378,6 @@ pub use provider::{
 /// The registered App-local resources are the sole composition authority.
 /// Consumers receive the assembled catalog through Bevy resources.
 pub fn install_sanic_content(app: &mut App) {
-    use ambition_platformer2d::audio::catalog::AudioCatalogAppExt;
 
     // The cast is the pack's catalog: both of his forms and the badnik, each a
     // row. What a Sanic character that states no verbs can do as an actor is
@@ -405,14 +404,10 @@ pub fn install_sanic_content(app: &mut App) {
     ));
     // His pack states his music and his SFX, his own Dash and Jump among
     // them. His moves name bank cues as well.
-    app.register_audio_catalog_fragment(
-        pack::PACK
-            .audio(provider::SANIC_EXPERIENCE)
-            .with_resident_sfx_bank(),
-    );
-    app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::audio(&pack::PACK, provider::SANIC_EXPERIENCE,
-        ),
-    );
+    pack::PACK
+        .audio(provider::SANIC_EXPERIENCE)
+        .with_resident_sfx_bank()
+        .register(app);
     // The prop sheets (the ring, the monitors' boxes, the goal post) are the
     // pack's `data/prop_sheets.ron`. Registered here, they load the same way
     // standalone or hosted (both add `SanicExperiencePlugin`).

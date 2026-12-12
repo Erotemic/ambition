@@ -624,24 +624,25 @@ pub mod content {
                 })
         }
 
-        /// The music and SFX this pack states, as `provider`'s audio catalog.
+        /// The music and SFX this pack states, as `provider`'s audio catalog,
+        /// ready to register ([`PackAudio::register`]). It reads as the
+        /// fragment it registers.
         ///
         /// A pack that states no `music_registry` or no `sfx_registry` gives
-        /// the fragment none of that kind. Register it with
-        /// `register_audio_catalog_fragment`, after any composition choice
-        /// such as `with_resident_sfx_bank`.
+        /// the fragment none of that kind.
         ///
         /// # Panics
         ///
         /// When the registries the pack states do not validate as a catalog.
-        pub fn audio(&self, provider: &str) -> crate::audio::catalog::AudioCatalogFragment {
+        pub fn audio(&'static self, provider: &str) -> PackAudio {
             let pack = self.prepared();
-            crate::audio::catalog::AudioCatalogFragment::new(
+            let fragment = crate::audio::catalog::AudioCatalogFragment::new(
                 provider,
                 crate::audio::content_schema::lowered_music_registry(&pack).cloned(),
                 crate::audio::content_schema::lowered_sfx_registry(&pack).cloned(),
             )
-            .unwrap_or_else(|error| panic!("the embedded pack `{}`: {error}", pack.id.0))
+            .unwrap_or_else(|error| panic!("the embedded pack `{}`: {error}", pack.id.0));
+            PackAudio { pack: self, fragment }
         }
 
         /// The walk-into pickup art this pack states (`world_item_art`), as
@@ -780,6 +781,43 @@ pub mod content {
                     .collect()
             })
             .unwrap_or_default()
+    }
+
+    /// A pack's audio, ready to register. See [`EmbeddedPack::audio`].
+    pub struct PackAudio {
+        pack: &'static EmbeddedPack,
+        fragment: crate::audio::catalog::AudioCatalogFragment,
+    }
+
+    impl PackAudio {
+        /// Also play the cues of the resident SFX bank (see
+        /// `AudioCatalogFragment::with_resident_sfx_bank`).
+        pub fn with_resident_sfx_bank(mut self) -> Self {
+            self.fragment = self.fragment.with_resident_sfx_bank();
+            self
+        }
+
+        /// The fragment, for a composition that registers it some other way.
+        pub fn into_fragment(self) -> crate::audio::catalog::AudioCatalogFragment {
+            self.fragment
+        }
+
+        /// Register the fragment. A build that reads the pack off disk
+        /// publishes an edit to its registries from the next session.
+        pub fn register(self, app: &mut bevy::prelude::App) {
+            use crate::audio::catalog::AudioCatalogAppExt;
+            let provider = self.fragment.provider_id().to_string();
+            app.register_audio_catalog_fragment(self.fragment);
+            app.add_plugins(live_reload::EmbeddedPackReloadPlugin::audio(self.pack, provider));
+        }
+    }
+
+    impl std::ops::Deref for PackAudio {
+        type Target = crate::audio::catalog::AudioCatalogFragment;
+
+        fn deref(&self) -> &Self::Target {
+            &self.fragment
+        }
     }
 
     /// A pack's cast, ready to register. See [`EmbeddedPack::cast`].

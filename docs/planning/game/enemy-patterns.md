@@ -642,6 +642,7 @@ the warning. Its falling body hit stationary Scout for 4 HP on Hard.
 Scout stepped left during the warning, returned, and hit the spider
 during its landing recovery with 60 HP. The ground fang lunge hit in
 both directions in the Woods.
+[Review measurements](../../../dev/ambition_dev_measurements/summaries/giant-spider-ceiling-2026-12-12.md).
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_giant_spider \

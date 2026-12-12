@@ -32,9 +32,7 @@ use crate::{link_hash, PlacedPortal, PortalChannel, PortalChannelColor, PortalLi
 
 /// Install the held pair and the lines of light in `boss_conduct`.
 pub fn install_for_boss_conduct(app: &mut App) {
-    // The adapter reads where bodies came out (a pair that closes on use); a
-    // system whose message is not registered is dropped without an error.
-    app.add_message::<crate::PortalBodyTransited>();
+    install_held_pair_crossings(app);
     app.install_extension_request::<HeldPortalPairPort, _>(
         BOSS_CONDUCT,
         "ambition_portal2d",
@@ -48,7 +46,7 @@ pub fn install_for_boss_conduct(app: &mut App) {
 /// Install the held pair in `technique_execution`: a move's special can hold
 /// a pair of portals open (a recovery).
 pub fn install_for_technique_execution(app: &mut App) {
-    app.add_message::<crate::PortalBodyTransited>();
+    install_held_pair_crossings(app);
     app.install_extension_request::<HeldPortalPairPort, _>(
         TECHNIQUE_EXECUTION,
         "ambition_portal2d",
@@ -59,6 +57,27 @@ pub fn install_for_technique_execution(app: &mut App) {
     .install_extension_observation::<ambition_portal_port::RecoverySpacePort>(
         TECHNIQUE_EXECUTION, "ambition_portal2d", recovery_space_of,
     );
+}
+
+/// What a transit does to a held pair: the record counts the crossing, and a
+/// pair that closes on use closes. It comes with the held-pair port, in the
+/// extension host's schedule, so any composition that offers the port keeps
+/// its `closes_on_use` contract. Installed once for both phases.
+fn install_held_pair_crossings(app: &mut App) {
+    #[derive(Resource)]
+    struct HeldPairCrossingsInstalled;
+    if app.world().contains_resource::<HeldPairCrossingsInstalled>() {
+        return;
+    }
+    app.insert_resource(HeldPairCrossingsInstalled);
+    app.add_message::<crate::PortalBodyTransited>();
+    let schedule = ambition_extension_host::extension_schedule(app.world())
+        .expect("add ExtensionHostPlugin before installing the held portal pair");
+    // After link resolution: a transit names its exit by channel.
+    app.add_systems(schedule, count_held_pair_crossings
+        .run_if(any_with_component::<HeldPortalPairs>)
+        .after(crate::PortalLinkResolution)
+        .in_set(crate::PortalSet::Transited));
 }
 
 fn recovery_space_of(world: &World, body: Entity) -> Option<ambition_portal_port::RecoverySpace> {

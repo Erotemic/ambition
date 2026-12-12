@@ -89,6 +89,7 @@ fn app() -> App {
         .add_systems(
             Sim,
             crate::resolve_portal_links
+                .in_set(crate::PortalLinkResolution)
                 .after(ExtensionSet::Lower(BOSS_CONDUCT)),
         )
         .add_extension_module(ModuleDescriptor {
@@ -446,6 +447,8 @@ fn collect_move_pokes(
 fn two_phase_app() -> App {
     let mut app = app();
     install_for_technique_execution(&mut app);
+    // A pair opened in this phase is linked in the same tick.
+    app.configure_sets(Sim, crate::PortalLinkResolution.after(ExtensionSet::Lower(TECHNIQUE_EXECUTION)));
     app.install_extension_trigger::<MovePoke, _>(TECHNIQUE_EXECUTION, "test", collect_move_pokes)
         .add_extension_module(ModuleDescriptor {
             key: ModuleKey::new("test", "recovery"),
@@ -542,7 +545,6 @@ fn a_pair_is_as_deep_as_it_is_asked() {
 #[test]
 fn a_pair_that_closes_on_use_closes_once_a_body_comes_out() {
     let mut app = two_phase_app();
-    app.add_systems(Sim, super::count_held_pair_crossings.after(crate::resolve_portal_links));
     let body = mover(&mut app, CLOSING);
     app.world_mut().run_schedule(Sim);
     let exit = app.world().get::<HeldPortalPairs>(body).unwrap().0[0].ends[1];
@@ -566,7 +568,6 @@ fn a_pair_that_closes_on_use_closes_once_a_body_comes_out() {
     assert_eq!(open_ends(&mut app).len(), 2, "a new slot did not open a pair");
 
     let mut app = two_phase_app();
-    app.add_systems(Sim, super::count_held_pair_crossings.after(crate::resolve_portal_links));
     let body = mover(&mut app, 1);
     app.world_mut().run_schedule(Sim);
     let exit = app.world().get::<HeldPortalPairs>(body).unwrap().0[0].ends[1];
@@ -577,7 +578,6 @@ fn a_pair_that_closes_on_use_closes_once_a_body_comes_out() {
     // Another body in the holder's room uses the pair: that is a use too,
     // counted as a visit, and the pair closes.
     let mut app = two_phase_app();
-    app.add_systems(Sim, super::count_held_pair_crossings.after(crate::resolve_portal_links));
     let body = mover(&mut app, CLOSING);
     app.world_mut().run_schedule(Sim);
     let exit = app.world().get::<HeldPortalPairs>(body).unwrap().0[0].ends[1];
@@ -865,7 +865,6 @@ fn came_out_of(app: &mut App, body: Entity, exit: Entity) {
 #[test]
 fn a_held_slot_counts_the_crossings_out_of_its_pair() {
     let mut app = two_phase_app();
-    app.add_systems(Sim, super::count_held_pair_crossings.after(crate::resolve_portal_links));
     let holder = mover(&mut app, 1);
     app.world_mut().run_schedule(Sim);
     let ends = app.world().get::<HeldPortalPairs>(holder).expect("a held pair").0[0].ends;

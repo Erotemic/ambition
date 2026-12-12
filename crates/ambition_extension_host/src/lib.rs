@@ -511,6 +511,13 @@ pub fn linked_modules(world: &World) -> Vec<DeclaredModule> {
         .unwrap_or_default()
 }
 
+/// The schedule the extension host runs in, once `ExtensionHostPlugin` is
+/// added: where a port's owner puts a consequence that must run beside its
+/// adapters.
+pub fn extension_schedule(world: &World) -> Option<Interned<dyn ScheduleLabel>> {
+    world.get_resource::<ExtensionSchedule>().map(|s| s.0)
+}
+
 fn installation(app: &mut App) -> (Interned<dyn ScheduleLabel>, Mut<'_, ExtensionInstallation>) {
     let schedule = app
         .world()

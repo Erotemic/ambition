@@ -400,6 +400,17 @@ interaction road. Witness:
 `an_accepted_toggle_spends_the_press_and_a_refused_one_keeps_it`.
 Schema 533.
 
+**Mount answers spend their press (2026-12-12).** The second slice routed
+the mount through the selection but never spent the press, so the same
+double use the toggle had remained. A body that boarded while standing in a
+door had its selection turn to the door on the next tick, and the door took
+the same tap: the rider went into the door's passage, held by
+`ControlHold::Transit`, and the shark never moved. An admitted `board`
+(`commandeer_mounts`) and an applied bail (`apply_dismount_requests`) now
+spend it through `consume_interact_in`, at the owner's acceptance; a
+refused board or a bail that finds no ride keeps it. Witnesses: the two
+commandeer tests in `player_pilots_mount_end_to_end`.
+
 Still open:
 - No witness yet exercises retirement, possession or room replay of a
   selected attempt.

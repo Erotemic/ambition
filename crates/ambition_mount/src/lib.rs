@@ -1598,6 +1598,8 @@ pub fn commandeer_mounts(
     let mut taken: Vec<Entity> = Vec::new();
     for ((pilot, _, pilot_kin, _, _), press) in pressing {
         match (press, rides.mount_of(pilot).is_some()) {
+            // The press is spent where each answer is accepted: here for a
+            // board, in `apply_dismount_requests` for a bail.
             (MountPress::Dismount, true) => {
                 dismounts.write(DismountRequested { rider: pilot, reason: DismountReason::RiderBailed });
             }
@@ -1610,7 +1612,9 @@ pub fn commandeer_mounts(
                 }
                 taken.push(mount);
                 commands.queue(move |world: &mut bevy::prelude::World| {
-                    if !board(world, pilot, mount) {
+                    if board(world, pilot, mount) {
+                        ambition_characters::control::consume_interact_in(world, pilot);
+                    } else {
                         bevy::log::debug!(target: "ambition::mount", "commandeer refused: mount={mount:?} pilot={pilot:?}");
                     }
                 });
@@ -1758,6 +1762,14 @@ pub fn apply_dismount_requests(
         // The centre only: the next publish states the footprint of the
         // restored size (see `sync_riders_to_mounts`).
         aabb.center = kin.pos;
+        // A bail answers the rider's press: spent once the ride ends, so it is
+        // not left buffered for the door the body stands in.
+        if request.reason == DismountReason::RiderBailed {
+            let rider = request.rider;
+            commands.queue(move |world: &mut bevy::prelude::World| {
+                ambition_characters::control::consume_interact_in(world, rider);
+            });
+        }
         dissolve_ride(&mut commands, request.rider, mount, request.reason,
             mounts.get_mut(mount).ok().as_deref_mut(), &mut left);
     }

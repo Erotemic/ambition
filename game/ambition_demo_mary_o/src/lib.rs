@@ -1220,11 +1220,8 @@ pub fn install_mary_o_content(app: &mut App) {
     //
     // one authored placement, one root. The engine builds every authored
     // enemy; this crate only decides what its own archetypes MEAN, keyed off
-    // `ActorConfig.brain`. The staging registry itself is
-    // untouched and still right for content a room does not author (the duel
-    // arena uses it exactly that way) — Mary-O's enemies are simply not that
-    // anymore.
-    app.init_resource::<ambition_platformer2d::publication::construction::RoomContentStagingRegistry>();
+    // `ActorConfig.brain`. Mary-O stages no room content: the staging
+    // registry is for content a room does not author (the duel arena).
     // The flagpole + warp-pipe LOOK: the construction sheets are prop sheets,
     // so the decorative props authored on the level resolve to real art instead
     // of the placeholder quad.

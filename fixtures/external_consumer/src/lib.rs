@@ -248,7 +248,6 @@ pub fn install_outlander_content(app: &mut App) {
         sentry.vitals.max_health = Some(2);
         app.register_character(sentry);
     }
-    app.init_resource::<RoomContentStagingRegistry>();
     app.world_mut()
         .resource_mut::<RoomContentStagingRegistry>()
         .register(

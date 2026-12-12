@@ -2520,6 +2520,10 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   run or uses its armored maul from a planted stance. All three opponents
   climb the review room's lower step and land a strike on top.
   [Hard-mode takes](goblin-combat-progression.md#live-review).
+- The Moor Scavenger keeps a level firing direction once it braces the
+  gun-sword. Scout can cross behind the barrel during the warning and
+  strike while the Scavenger recoils.
+  [Moor shot and counter](goblin-combat-progression.md#scavenger-shot-lane).
 - **Skirmisher notice: done 2026-11-10.** A skirmisher reads its profile's
   `tactics.notice_s` (`SkirmisherCfg::notice_s`). On first sight it stands
   and faces its foe for that long, without moving or shooting, then fights,

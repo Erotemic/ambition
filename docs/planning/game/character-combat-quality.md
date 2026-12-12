@@ -500,6 +500,10 @@ through the ordinary stance selection. All three Goblin roles can climb
 the lower review-room step and hit Scout on top.
 [Setup and input timings](goblin-combat-progression.md#live-review).
 
+The Moor Scavenger's gun-sword fires in the direction of its warning.
+Scout can jump behind the barrel and close during recoil.
+[Moor shot and counter](goblin-combat-progression.md#scavenger-shot-lane).
+
 **Primeval hunters.** The CompSci-gnathus and Raptor now use their jaws
 and claws for damage. Both used to harm Scout with their body before
 their visible attacks could hit. The CompSci-gnathus plants before its

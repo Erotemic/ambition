@@ -721,6 +721,12 @@ then raises its tusks in a short hook. Scout can clear the reach with
 a step back or a jump and return a hit.
 [Live review](enemy-patterns.md#sulawesi-warty-pig).
 
+**Hyena and Giant Moa.** The hyena raises its mane and snaps before it
+retreats. The moa lowers its neck, plants one foot and kicks with the
+other. Scout can step away from the bite or jump the kick and return a
+hit during recovery.
+[Live review](enemy-patterns.md#hyena-and-giant-moa).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

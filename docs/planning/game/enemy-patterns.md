@@ -1072,6 +1072,36 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@110 --player-holds attack@114 --player-holds none@115
 ```
 
+## Hyena and Giant Moa
+
+The hyena used to run through the target, and body contact could deal
+damage before its jaws arrived. It now rocks back, drives with its
+rear leg, and snaps. The strike follows the muzzle as the jaws close.
+In the Cradle, Ishango, and the Southern Coast on Hard, the first bite
+dealt 2 at ticks 141, 124, and 142. Scout cleared the bite and hit at
+tick 165 in the Cradle and tick 150 in Ishango with full health.
+
+In Aotearoa, the giant moa's old kick could pass above Scout while its
+body did the damage. It now plants one foot, draws up the other and
+kicks through a high and then a low pose. The toes carry the strike.
+The first kick dealt 4 at tick 145 from either side on Hard. An early
+jump landed in the second contact pose. Scout cleared both poses with
+a later jump and returned a hit at tick 176 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_cradle \
+  player target/hyena-response.png 864x486 --renderer plane \
+  --player-at 1856,552@40 --at-tick 110 --frames 23 --stride 3 --art-snapshot \
+  --player-holds left@121 --player-holds none@135 --player-holds right@149 \
+  --player-holds none@161 --player-holds attack@163 --player-holds none@164
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_aotearoa \
+  player target/moa-response.png 864x486 --renderer plane \
+  --player-at 760,552@40 --at-tick 103 --frames 30 --stride 3 --art-snapshot \
+  --player-holds jump@133 --player-holds none@154 --player-holds right@157 \
+  --player-holds none@164 --player-holds attack@174 --player-holds none@175
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

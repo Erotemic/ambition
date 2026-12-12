@@ -7,11 +7,11 @@ opening extended from y=742 to y=1286. The horns extend above that range
 during the walk. The art and the collision body have different extents.
 
 Measure the complete entrance walk from the published part frames. Use the
-boss's render basis and anchor to put those bounds in world units. Use the
-same center offset and length at both ends so the pair keeps its translation.
-Keep the walk active until the trailing art clears the exit. The revised
-opening extends from y=614 to y=1480. The Medium perspective capture shows
-the horns during the walk across the seam.
+boss's render basis and anchor to put those bounds in world units. Place
+those bounds at the frame center from the boss's render pose. GNU2's frame
+center is above its collision center. Use the same center offset and length
+at both ends so the pair keeps its translation. Keep the walk active until
+the trailing art clears the exit.
 
 The carry camera frames the current world bounds of each visible sprite in
 the family. A horn drawn by a child of the rig can extend above the collision

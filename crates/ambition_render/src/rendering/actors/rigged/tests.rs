@@ -39,7 +39,7 @@ fn a_library_wearer_asks_for_the_track_of_its_authored_fit() {
         fits: std::collections::BTreeMap::from([(target.to_owned(), GearFit {
             track: "head".into(), scale: 1.0, offset: Vec2::ZERO, turn_degrees: 0.0,
         })]),
-    }]));
+    }], Default::default()));
     app.add_systems(Update, sync_worn_gear_visuals);
 
     app.update();

@@ -12,12 +12,6 @@ use ambition_platformer2d_shared_tangle::held_item_art::{HeldItemArtAppExt, Held
 use bevy::math::Vec2;
 use bevy::prelude::{App, Resource};
 
-/// The held item art ids Ambition's pack registered: the rows a reload
-/// restates, and no other provider's. A composition that draws no item art
-/// has no record, and a reload restates nothing there.
-#[derive(Resource, Clone, Debug, Default)]
-pub(crate) struct AmbitionHeldItemArt(pub(crate) Vec<String>);
-
 /// The manifest entries `pack` states.
 pub(crate) fn entries(pack: &ambition_content_pack::PreparedContentPack) -> Vec<HeldItemArtEntry> {
     let rows = ambition_items::content_schema::held_item_art::lowered_held_item_art(pack)
@@ -37,10 +31,7 @@ pub(crate) fn entries(pack: &ambition_content_pack::PreparedContentPack) -> Vec<
 /// Contribute the selected pack's held item art to the render manifest.
 pub(crate) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
-    let entries = entries(&pack);
-    let ids = entries.iter().map(|entry| entry.item_id.clone()).collect();
-    app.register_held_item_art(entries);
-    app.insert_resource(AmbitionHeldItemArt(ids));
+    app.state_held_item_art(crate::AMBITION_CONTENT_PROVIDER, entries(&pack));
 }
 
 #[cfg(test)]

@@ -1149,13 +1149,13 @@ fn publish_projectile_looks(
 
 /// The held item art restates Ambition's rows of the render manifest, and the
 /// render layer resolves the changed manifest into new handles. A composition
-/// that draws no item art has no record, so nothing is published there.
+/// whose manifest holds none of Ambition's art gets none from a reload.
 fn publish_held_item_art(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
     use ambition_platformer2d::platformer::held_item_art::HeldItemArtManifest;
-    let Some(previous) = world.get_resource::<crate::items::held_visuals::AmbitionHeldItemArt>().cloned() else {
+    let Some(mut manifest) = world.get_resource_mut::<HeldItemArtManifest>().filter(|manifest| manifest.states(crate::AMBITION_CONTENT_PROVIDER)) else {
         return;
     };
     let entries = if ambition_items::content_schema::held_item_art::lowered_held_item_art(pack).is_some() {
@@ -1163,10 +1163,7 @@ fn publish_held_item_art(
     } else {
         Vec::new()
     };
-    let ids = world
-        .get_resource_or_insert_with(HeldItemArtManifest::default)
-        .restate(previous.0.iter().map(String::as_str), entries);
-    world.insert_resource(crate::items::held_visuals::AmbitionHeldItemArt(ids));
+    manifest.state(crate::AMBITION_CONTENT_PROVIDER, entries);
 }
 
 /// The wielded item art restates Ambition's rows of the over-hand catalog,
@@ -1206,21 +1203,17 @@ fn publish_wielded_item_art_rows(
 
 /// The worn gear restates Ambition's rows of the gear manifest, which the
 /// simulation, the observation boundary and the render read each tick. A
-/// composition with no record has none of Ambition's gear, so nothing is
-/// published there.
+/// composition whose manifest holds none of Ambition's gear gets none from a
+/// reload.
 fn publish_worn_gear(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
     use ambition_platformer2d_shared_tangle::worn_gear::WornGearManifest;
-    let Some(previous) = world.get_resource::<crate::items::worn_gear::AmbitionWornGear>().cloned() else {
+    let Some(mut manifest) = world.get_resource_mut::<WornGearManifest>().filter(|manifest| manifest.states(crate::AMBITION_CONTENT_PROVIDER)) else {
         return;
     };
-    let entries = crate::items::worn_gear::entries(pack);
-    let ids = world
-        .get_resource_or_insert_with(WornGearManifest::default)
-        .restate(previous.0.iter().map(String::as_str), entries);
-    world.insert_resource(crate::items::worn_gear::AmbitionWornGear(ids));
+    manifest.state(crate::AMBITION_CONTENT_PROVIDER, crate::items::worn_gear::entries(pack));
 }
 
 /// Ambition's own tuning is required: its readers have no engine answer to

@@ -858,14 +858,17 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
 The residents in the Woods, Millstream, and Mountain Shelter fight
 when provoked. Each faerie moves to Scout's height and holds its
 outstretched hand before it sends out a mote. The mote follows that
-line. At close range the faerie draws its hand back and strikes with
-its palm. The contact region follows the painted hand.
+line. At close range the faerie lifts its wings as it draws its hand
+back. Scout can see the wings even when the bodies overlap. The
+strike's contact region follows the painted hand.
 
 On Hard, the first mote took 2 HP in each of the three rooms. In the
 Woods it hit at tick 257 from either side. Scout jumped the mote,
 struck during recovery, and won at tick 308 with 60 HP.
 Scout can run behind the faerie during its cast to clear the mote.
-The palm took 2 HP at tick 269 when Scout stayed within reach.
+The palm took 2 HP at tick 269 from either side when Scout stayed
+within reach. Scout can step clear, return during recovery, and win
+with 60 HP.
 [Combat measurements](../../../dev/ambition_dev_measurements/summaries/faerie-level-combat-review-2026-12-12.md).
 
 ```bash

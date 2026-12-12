@@ -664,8 +664,8 @@ gust and strike during recovery.
 
 **Faeries.** The woodland, millstream, and mountain residents fight
 after provocation. They move to Scout's height before they cast. The
-hand shows where the mote will go. At close range the faerie draws
-its hand back and strikes with its palm. Scout can jump the mote,
+hand shows where the mote will go. At close range the faerie lifts
+its wings and strikes with its palm. Scout can jump the mote,
 close the gap, and strike while the caster recovers.
 [Live review](enemy-patterns.md#faeries).
 

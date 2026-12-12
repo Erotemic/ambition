@@ -554,6 +554,22 @@ Not the cause: an LDtk version change (all worlds are `jsonVersion` 1.5.3,
 Find the writer of each rewrite before you fix one: run each writer twice on
 an unchanged input and diff the second run.
 
+*Measured 2026-12-11 (map assets `b05352a`), by that method on scratch
+copies.*
+- **`write_project`.** It is idempotent: a second load and write of every
+  world changed nothing. 21 of the 24 committed worlds are already its
+  output. The three Sanic worlds (`sanic_darkness`, `sanic_highway`,
+  `sanic_speedway`) each differ by 32 diff lines and no tile. They carry
+  nullable Bool field definitions, which the validator makes non-nullable
+  with a `false` default (`validate.py`, the Bool rule). A tool edit to one
+  of them adds that small def change, not a whole-file rewrite.
+- **`sprites.sh`.** Four complete republishes on 2026-12-11 rewrote no
+  world.
+- **Unmeasured.** `allocate_iid` and the whole-world generators were not
+  measured. The validator does warn of uids allocated and never written in
+  `frontier.ldtk` (11) and `math.ldtk` (4), which fits the first suspect's
+  "allocate before checking" shape.
+
 **Q62 evidence (2026-10-04).** The 4,741-line `mary_o.ldtk` delta is the diff
 `48f8e26 → cb7062a` in `game/ambition_map_assets` ("Start git epoch 1",
 2026-09-06), and it is already in history. `semantic_diff` reports one change:

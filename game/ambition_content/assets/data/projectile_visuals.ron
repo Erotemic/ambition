@@ -211,6 +211,14 @@
         hit_vfx: Some((fx: "fireball_hit", scale: 0.8)),
         deflect_vfx: Some((fx: "fireball_deflect", scale: 0.8)),
     ),
+    "lich_bolt": (
+        source: Sheet(target: "shot_kit", animation: "lich_bolt", animate: true),
+        size: FixedWidth(32.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.55, 0.89, 0.75, 1.0),
+        label: "gravebolt",
+        expiry_vfx: Some((fx: "classic_burst", scale: 0.25)),
+    ),
     // Player kit: a comet of fire.
     "fireball": (
         source: Sheet(

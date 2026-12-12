@@ -103,5 +103,23 @@
                 )],
             ))),
         ),
+        (
+            id: "lich",
+            contracts: (moveset: Some((
+                verbs: {"ranged": "lich_cast"},
+                moves: [(
+                    id: "lich_cast",
+                    display_name: Some("Gravebolt"),
+                    clip: (clip: "cast", fallbacks: ["idle"]),
+                    duration_s: 1.04,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.455, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.455, end_s: 1.04, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.455, kind: Ranged)],
+                    gates: (roots_steering: true),
+                )],
+            ))),
+        ),
     ],
 )

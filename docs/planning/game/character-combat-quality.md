@@ -633,8 +633,12 @@ regions. Scout can escape and punish each move at full health.
 
 **Troll and Sphinx.** Both residents fight when provoked. The Troll uses
 a running fist sweep and a standing slam. The Sphinx pounces with its
-front paw. Scout can step out and punish the sweep and pounce.
+front paw. Scout can step out and punish all three moves.
 [Live review](enemy-patterns.md#troll-and-sphinx).
+
+**Lich.** The peaceful resident retaliates with one gravebolt after a
+visible cast. Scout can jump the bolt and return for a full-health hit.
+[Live review](enemy-patterns.md#lich-gravebolt).
 
 **Treant.** The branch sweeps the close ground lane. The roots crack
 the floor farther ahead before the spikes rise. Scout can jump the

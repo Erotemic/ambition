@@ -666,7 +666,8 @@ ordinary attacks. Each resident starts peaceful.
 The Troll draws one fist back before its running sweep and raises both
 fists before its standing slam. The sweep dealt 4 damage on Hard. The
 slam dealt 6. Scout drew out the sweep, moved back, then returned for a
-4 HP hit at tick 244 with full health.
+4 HP hit at tick 244 with full health. Scout also avoided the slam and
+returned for a 4 HP hit at tick 299 with full health.
 
 The Sphinx bends its forelegs and pushes into a low pounce. The front
 paw dealt 4 damage at tick 163 from either side on Hard. Scout stepped
@@ -675,6 +676,16 @@ out, then returned for a 4 HP hit at tick 211 with full health.
 Use the Sandbox rooms `npc_review_troll` and `npc_review_sphinx`.
 Both residents start peaceful and used these moves after three ordinary
 attacks from Scout.
+
+## Lich gravebolt
+
+The Lich raises one hand, gathers a green light and releases one bolt
+from that hand. The bolt left at tick 204 and dealt 4 damage at tick
+218 from either side on Hard. Scout jumped toward the Lich while the
+bolt flew below, then landed a hit at tick 247 with full health.
+
+Use the Sandbox room `npc_review_lich`. Scout provoked the resident with
+three ordinary attacks, then stepped away to draw out the cast.
 
 ## Treant branch and roots
 

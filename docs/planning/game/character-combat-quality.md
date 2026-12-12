@@ -682,6 +682,11 @@ spits a coal. Scout stepped away from the needles and jumped the
 coal, then hit both creatures at full health.
 [Live review](enemy-patterns.md#loom-spider-and-kiln-sprite).
 
+**Bookworm, Red Herring, and Paper Tiger.** The Bookworm coils before it
+bites. The Red Herring holds low before it darts. The Paper Tiger folds
+before it pounces. Scout stepped past each attack and hit during recovery.
+[Live review](enemy-patterns.md#story-stacks).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.

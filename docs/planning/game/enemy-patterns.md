@@ -852,6 +852,34 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_kiln_sprit
   --player-holds attack+aim_left@144 --player-holds none@145
 ```
 
+## Story Stacks
+
+The Bookworm coils, then snaps at floor height. The Red Herring holds
+low, then darts forward and climbs away. The Paper Tiger folds at the
+shoulders before it pounces and lands on its front paws. The bite, snout,
+and paws deal damage during their strikes. Body contact caused damage
+before the old Bookworm and Herring attacks could land. The old Tiger
+crossed the floor at 11 pixels per tick. The revised pounce starts at
+4 pixels per tick and slows before the Tiger lands.
+
+On Hard, all three struck from both sides in the Sandbox and hit a
+stationary Scout with their strikes in Story Stacks. In the Sandbox,
+Scout stepped away and hit the Bookworm at tick 123, the Herring at
+tick 192, and the Tiger at tick 168. Scout kept full health in all
+three takes.
+
+The three Origami Birds on Sketchbook Cliffs are neutral NPCs. They
+can talk and have no contact damage. Scout kept full health after
+crossing the first bird. It held its spawn position in this test,
+as it did in the baseline. Its flight route still needs review.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_paper_tiger player target/paper-tiger.png 864x486 \
+  --player-at 590.6146,376@40 --at-tick 99 --frames 27 --stride 3 \
+  --player-holds right@129 --player-holds none@139 --player-holds left@149 \
+  --player-holds left+attack+aim_left@166 --player-holds left@167 --player-holds none@176
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it

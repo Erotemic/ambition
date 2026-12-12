@@ -941,11 +941,9 @@
         // way, paws first, and needs a moment to stand up again.
         "bookworm_chomp": (
             move_style: Walk,
-            melee: Some(Bite(windup_s: 0.35, active_s: 0.1, recover_s: 0.4, damage: 1, reach_px: 28.0)),
         ),
         "red_herring_dart": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.3, active_s: 0.2, recover_s: 0.5, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 150.0)),
         ),
         // Loan Shark: open jaws, a short rush and a bite, then check the ledger.
         "loan_shark_bite": (
@@ -959,7 +957,6 @@
         ),
         "paper_tiger_pounce": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.6, active_s: 0.3, recover_s: 0.8, damage: 2, reach_px: 60.0, step_px: 0.0, rush_px: 200.0)),
         ),
         // Moving Goalposts: narrow the goal, then extend and charge.
         "moving_goalposts_charge": (
@@ -10210,11 +10207,10 @@
             body_kind: Floating,
             standing_height: Some(30.0),
             composition: None,
-            default_action_set: "swallow_dart",
+            default_action_set: "peaceful",
             locomotion: Some((run_speed: 90.0, move_style: Float, baseline_free_flight: Some(true))),
             autonomous_profile: Some((template: Wanderer)),
             max_health: Some(1),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["art", "paper"],
         barks: (
             on_hit: ["Crease!", "I will never lie flat again."],
@@ -10318,7 +10314,6 @@
                 tactics: (notice_s: 0.45),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "stacks", "book"],
         barks: (
             on_hit: ["Ow! My spectacles!", "You creased my page!"],
@@ -10351,7 +10346,6 @@
                 tactics: (dive_tell_s: 0.3, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "stacks", "fish"],
         barks: (
             on_hit: ["That was not a clue!", "Blub! Misdirection!"],
@@ -10385,7 +10379,6 @@
                 tactics: (notice_s: 0.5, footsies: Some((hold_px: 140.0, wait_s: 0.6))),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "stacks", "paper"],
         barks: (
             on_hit: ["Crrrinkle!", "Mind the folds!"],

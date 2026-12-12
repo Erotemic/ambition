@@ -55,6 +55,9 @@ headless room checks crossed each new connection in both directions.
 The western route has two loops. Enter the adit from the quarry and
 leave the reservoir at the spillway. Enter the chapel at the east end
 of the ferry landing and return from the undercroft at its west end.
+Scout completed both loops in one run from the Old Watch with full
+health at each crossing.
+[Route measurements](../../../dev/ambition_dev_measurements/summaries/fantasy-western-road-2026-12-12.md).
 
 ```bash
 python3 tools/ambition_ldtk_tools/specs/check_flat_map.py fantasy.ldtk

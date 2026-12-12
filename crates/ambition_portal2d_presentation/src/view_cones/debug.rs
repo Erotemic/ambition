@@ -1002,7 +1002,7 @@ pub fn debug_portal_view_zones(
     viewers: Option<Res<PortalViewers>>,
     frames: crate::PortalFrames,
     portals: Query<(Entity, &PlacedPortal)>,
-    rigs: Query<(&PortalViewRig, &Camera), Without<NestedPortalCapture>>,
+    rigs: Query<&PortalViewRig, Without<NestedPortalCapture>>,
     windows: Query<&Transform, With<PortalConeMesh>>,
     meshes: Option<Res<Assets<Mesh>>>,
     mut gizmos: Gizmos,
@@ -1038,8 +1038,8 @@ pub fn debug_portal_view_zones(
         if config.debug_outline {
             let along = ae::frame::tangent_of(portal.normal) * portal.opening_half_length();
             gizmos.line_2d(to_render(portal.pos - along), to_render(portal.pos + along), core);
-            if let Some((rig, _)) = rigs.iter().find(|(rig, camera)| {
-                camera.is_active && rig.drawn && rig.serves(placement.room, portal.channel)
+            if let Some(rig) = rigs.iter().find(|rig| {
+                rig.drawn && rig.serves(placement.room, portal.channel)
                     && rig.observer() == viewer.and_then(|viewer| viewer.observer)
             }) {
                 if let (Ok(place), Some(VertexAttributeValues::Float32x3(points))) = (

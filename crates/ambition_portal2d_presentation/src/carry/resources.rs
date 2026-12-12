@@ -24,6 +24,39 @@ pub(super) fn capture_plan(requested: &[u32], bytes: u64) -> Vec<u32> {
     sides
 }
 
+/// Reserve matching images before allocating. Keep the next larger size
+/// through a small change in density when the active captures can afford it.
+pub(super) fn assign_slots(sides: &mut [u32], existing: &[u32], bytes: u64) -> Vec<Option<usize>> {
+    let cost = |side| 4 * u64::from(side).pow(2);
+    let mut spare = bytes.saturating_sub(sides.iter().copied().map(cost).sum());
+    let mut free: Vec<_> = existing.iter().copied().map(Some).collect();
+    let mut assigned = vec![None; sides.len()];
+    for (index, &side) in sides.iter().enumerate().filter(|(_, side)| **side > 0) {
+        if let Some(slot) = free.iter().position(|held| *held == Some(side)) {
+            free[slot] = None;
+            assigned[index] = Some(slot);
+        }
+    }
+    for (side, assigned) in sides.iter_mut().zip(&mut assigned).filter(|(side, slot)| **side > 0 && slot.is_none()) {
+        let larger = *side * 2;
+        let extra = cost(larger) - cost(*side);
+        if extra <= spare {
+            if let Some(slot) = free.iter().position(|held| *held == Some(larger)) {
+                free[slot] = None;
+                spare -= extra;
+                *side = larger;
+                *assigned = Some(slot);
+            }
+        }
+    }
+    let mut remaining = free.iter().enumerate().filter_map(|(slot, held)| held.map(|_| slot))
+        .chain(existing.len()..);
+    for (_, assigned) in sides.iter().zip(&mut assigned).filter(|(side, slot)| **side > 0 && slot.is_none()) {
+        *assigned = remaining.next();
+    }
+    assigned
+}
+
 pub(super) fn retire_target(slot: &mut CarrySlot, images: &mut Assets<Image>,
     materials: &mut Assets<PortalClipMaterial>, pool: &mut ClipQuadPool,
 ) {

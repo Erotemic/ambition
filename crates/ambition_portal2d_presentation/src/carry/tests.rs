@@ -562,6 +562,20 @@ fn capture_resolution_tracks_the_view_without_changing_material_and_releases_idl
 }
 
 #[test]
+fn carry_targets_survive_order_and_density_changes_within_the_budget() {
+    let existing = [2048, 256];
+    let budget = (2048_u64.pow(2) + 256_u64.pow(2)) * 4;
+    let mut sides = [256, 1024];
+    assert_eq!(assign_slots(&mut sides, &existing, budget), [Some(1), Some(0)]);
+    assert_eq!(sides, [256, 2048]);
+
+    let mut sides = [256, 1024];
+    let budget = (1024_u64.pow(2) + 256_u64.pow(2)) * 4;
+    assert_eq!(assign_slots(&mut sides, &existing, budget), [Some(1), Some(0)]);
+    assert_eq!(sides, [256, 1024]);
+}
+
+#[test]
 fn storage_pressure_reduces_quality_and_keeps_more_than_sixteen_families_partitioned() {
     let mut app = warm_app();
     let bytes = 20 * 32 * 32 * 4;

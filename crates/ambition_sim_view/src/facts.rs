@@ -253,7 +253,8 @@ pub struct HeldItemFact {
     /// the hand has the holder's.
     pub material: ae::frame::BodyMaterial,
     pub ranged: bool,
-    pub aim: ae::Vec2,
+    /// The aim of a living holder. A dead holder's item turns with its hand.
+    pub aim: Option<ae::Vec2>,
     /// The swing the holder makes with the item now, when its move is the
     /// swing of an item: the item turns in the hand by it.
     pub swing: Option<ItemSwingFact>,
@@ -398,7 +399,8 @@ pub fn rebuild_held_item_view(
         .filter(|(_, _, _, _, _, _, disposition, health, _, _)| {
             drawn_in_the_hand(disposition.copied(), health.map(|health| health.alive()))
         })
-        .filter_map(|(body, kin, held, control, motion_frame, id, _, _, playback, feature)| {
+        .filter_map(|(body, kin, held, control, motion_frame, id, _, health, playback, feature)| {
+            let alive = health.is_none_or(|health| health.alive());
             let basis = motion_frame.map_or_else(
                 || ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR),
                 |frame| frame.basis(),
@@ -421,8 +423,10 @@ pub fn rebuild_held_item_view(
                     item_id: held.spec.id.clone(),
                     material,
                     ranged: held.spec.ranged.is_some(),
-                    aim: held_item_world_aim(Some(&control.0), held_move_aim(playback), kin.facing, basis),
-                    swing: playback.and_then(ItemSwingFact::of),
+                    aim: alive.then(|| {
+                        held_item_world_aim(Some(&control.0), held_move_aim(playback), kin.facing, basis)
+                    }),
+                    swing: playback.filter(|_| alive).and_then(ItemSwingFact::of),
                     room: live.of(body),
                     holder: ItemHolder {
                         body,
@@ -1831,12 +1835,8 @@ mod held_item_view_tests {
         item: &str,
         standing: Option<(ambition_combat::components::ActorDisposition, bool)>,
     ) {
-        let spec = ambition_characters::brain::HeldItemSpec {
-            id: item.to_owned(),
-            melee: None,
-            ranged: None,
-            use_behavior: Default::default(),
-        };
+        let spec = ambition_characters::brain::held_item_by_id(item)
+            .expect("the fixture names a registered item");
         let mut body = app.world_mut().spawn((
             BodyKinematics {
                 canonical_size: ae::Vec2::splat(32.0),
@@ -1965,7 +1965,11 @@ mod held_item_view_tests {
             )),
         );
         app.update();
-        assert_eq!(app.world().resource::<HeldItemView>().0.len(), 1);
+        let [item] = app.world().resource::<HeldItemView>().0.as_slice() else {
+            panic!("the fallen holder must retain one item visual");
+        };
+        assert!(item.ranged);
+        assert!(item.aim.is_none(), "the fallen holder's hand turns its gun");
     }
 
     /// A PEACEFUL holder is nobody's over-hand business either.

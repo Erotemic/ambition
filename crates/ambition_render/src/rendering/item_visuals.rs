@@ -668,7 +668,7 @@ struct InHand<'a> {
     hand: Vec2,
     facing: f32,
     ranged: bool,
-    aim: Vec2,
+    aim: Option<Vec2>,
     swing: Option<ambition_sim_view::ItemSwingFact>,
     room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
     holder: &'a ambition_sim_view::ItemHolder,
@@ -786,7 +786,7 @@ pub(crate) fn sync_held_item_visual(
                 hand: fact.support.as_ref().map_or(fact.hand_world, |support| support.geometry.anchor),
                 facing: if aim.x >= 0.0 { 1.0 } else { -1.0 },
                 ranged: fact.ranged,
-                aim,
+                aim: Some(aim),
                 swing: None,
                 room: fact.room,
                 holder: &fact.holder,
@@ -823,15 +823,11 @@ pub(crate) fn sync_held_item_visual(
         let (grip, posed_grip) = (grip.map(|(at, length)| (at, length * held.scale)),
             posed_grip.map(|(at, length)| (at, length * held.scale)));
 
-        // A ranged held item (the gun-sword) points where the subject aims,
-        // the direction it fires. Melee and thrown items only flip with
-        // facing. Aim is the subject's resolved frame (falls back to facing),
-        // so a possessed body's item follows its own aim.
-        // An item whose art says it aims (the portal gun) is turned the same way.
-        let aims = held.ranged || entry.as_ref().is_some_and(|entry| entry.aims);
-        let (rotation, flip_x, flip_y) = if aims {
-            let aim = if held.aim.length_squared() > 1e-4 {
-                held.aim.normalize()
+        // A living holder aims a ranged item or an item with aiming art.
+        let aim = held.aim.filter(|_| held.ranged || entry.as_ref().is_some_and(|entry| entry.aims));
+        let (rotation, flip_x, flip_y) = if let Some(aim) = aim {
+            let aim = if aim.length_squared() > 1e-4 {
+                aim.normalize()
             } else {
                 Vec2::new(held.facing, 0.0)
             };
@@ -1279,7 +1275,7 @@ mod tests {
             item_id: "axe".to_string(),
             material: Default::default(),
             ranged: false,
-            aim: ambition_platformer2d_core::Vec2::ZERO,
+            aim: Some(ambition_platformer2d_core::Vec2::ZERO),
             swing: None,
             room: Some(LiveRoomInstance::ACTIVATION),
             holder: ambition_sim_view::ItemHolder { body, feature: None, hand: Default::default() },

@@ -533,7 +533,7 @@ fn a_root_whose_sheet_loses_its_flipbook_draws_itself_again() {
         item_id: "axe".to_owned(),
         material: Default::default(),
         ranged: false,
-        aim: Vec2::ZERO,
+        aim: Some(Vec2::ZERO),
         swing: None,
         room: Some(LiveRoomInstance::ACTIVATION),
         holder: ItemHolder { body: root, feature: None, hand: Default::default() },

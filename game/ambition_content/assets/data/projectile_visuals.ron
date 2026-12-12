@@ -13,6 +13,14 @@
         label: "siren echo",
         expiry_vfx: None,
     ),
+    "daitengu_gust": (
+        source: Sheet(target: "daitengu_gust", animation: "travel", animate: false),
+        size: FixedWidth(42.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.66, 0.84, 0.63, 1.0),
+        label: "fan gust",
+        expiry_vfx: None,
+    ),
     "monsoon_drop": (
         source: Sheet(target: "monsoon_drop", animation: "travel", animate: false),
         size: FixedWidth(17.0),

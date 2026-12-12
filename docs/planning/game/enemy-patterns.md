@@ -674,13 +674,36 @@ slam dealt 6. Scout drew out the sweep, moved back, then returned for a
 4 HP hit at tick 244 with full health. Scout also avoided the slam and
 returned for a 4 HP hit at tick 299 with full health.
 
-The Sphinx bends its forelegs and pushes into a low pounce. The front
-paw dealt 4 damage at tick 163 from either side on Hard. Scout stepped
-out, then returned for a 4 HP hit at tick 211 with full health.
+The Sphinx plants its feet and holds its wings high before it
+beats them down. A band of dust shows the gust at floor height.
+The gust pushed Scout 20 px from either side without damage.
+Scout jumped over it and hit from above. Scout also stepped
+away and returned for a 4 HP hit at tick 227 with full health.
+
+From a run, the Sphinx bends its forelegs and pushes into a
+longer pounce. The front paw took 4 HP at tick 206 on Hard in
+the east lane. Scout stepped out of the pounce and hit at
+tick 250 with full health. In the full take, Scout countered
+the gust and the pounce, then hit again before the next
+pounce. The Sphinx was defeated by tick 431.
 
 Use the Sandbox rooms `npc_review_troll` and `npc_review_sphinx`.
 Both residents start peaceful and used these moves after three ordinary
 attacks from Scout.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_sphinx player target/sphinx-fight.png 864x486 \
+  --player-at 532,367@40 --at-tick 44 --frames 148 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@165 --player-holds none@177 --player-holds left@193 --player-holds none@205 \
+  --player-holds aim_left+attack@210 --player-holds none@211 \
+  --player-holds right@303 --player-holds none@318 --player-holds left@330 --player-holds none@344 \
+  --player-holds aim_left+attack@347 --player-holds none@348 \
+  --player-holds left@396 --player-holds none@409 --player-holds aim_left+attack@413 --player-holds none@414
+```
 
 ## Lich gravebolt
 
@@ -1459,6 +1482,38 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_winged_kob
   --player-at 324.4124,340.97467@40 --at-tick 86 --frames 111 --stride 3 --art-snapshot \
   --player-holds right@158 --player-holds none@179 --player-holds aim_left+attack@183 --player-holds none@184 \
   --player-holds left@361 --player-holds none@382 --player-holds aim_right+attack@386 --player-holds none@387
+```
+
+## Oriotoko
+
+Oriotoko stays at rest until Scout provokes it. It steps back
+when Scout stands too close to its sweeping hand. The fold in
+its face opens as it raises the hand. Its other hand stays
+on the floor. The extended fingers deal damage in the low
+lane. The hand closes and retracts during recovery.
+
+Scout provoked Oriotoko with three ordinary hits in the Sandbox.
+The sweep took 4 HP at tick 195 from both sides on Hard. Scout
+jumped and hit at tick 199 with full health. A step outside the
+sweep and a return strike dealt 4 HP at tick 239. In the rendered
+fight, a second return strike defeated Oriotoko by tick 440.
+
+The review room is east of the Winged Kobold. A take in the
+Void Heart confirmed that an approach alone leaves Oriotoko at rest.
+The resident stayed defeated after Scout left and returned.
+Use a fresh save or the capture command to repeat the fight.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/oriotoko-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_oriotoko player target/oriotoko-fight.png 864x486 \
+  --player-at 513,370@40 --at-tick 44 --frames 138 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@171 --player-holds none@188 --player-holds left@208 --player-holds none@220 \
+  --player-holds aim_left+attack@222 --player-holds none@223 \
+  --player-holds right@360 --player-holds none@368 --player-holds left@407 --player-holds none@419 \
+  --player-holds aim_left+attack@421 --player-holds none@422
 ```
 
 ## Treant branch and roots

@@ -1142,6 +1142,12 @@ fn tick_skirmisher(
                 }
             }
             out.melee_pressed = snapshot.attack_cooldown_remaining <= 0.0;
+            if out.melee_pressed && snapshot.running {
+                let along = snapshot.acceleration_frame().to_local(snapshot.actor_vel).x;
+                if along * toward_side > 0.0 {
+                    out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(along, 0.0));
+                }
+            }
             return;
         }
     }

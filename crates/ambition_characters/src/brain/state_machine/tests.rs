@@ -616,6 +616,26 @@ fn a_skirmisher_makes_space_and_finishes_a_melee_move_before_aiming() {
 }
 
 #[test]
+fn a_skirmisher_keeps_its_stride_on_a_running_melee_press() {
+    let cfg = SkirmisherCfg::RANGER_DEFAULT;
+    let mut state = SkirmisherState::default();
+    let mut snapshot = snap_at(0.0, 90.0);
+    snapshot.melee_reach = Some(100.0);
+    snapshot.running = true;
+    snapshot.actor_vel = ae::Vec2::new(110.0, 0.0);
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
+
+    tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
+    assert!(out.melee_pressed);
+    assert!(out.locomotion.x > 0.0);
+
+    snapshot.actor_vel.x = -110.0;
+    tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
+    assert!(out.melee_pressed);
+    assert_eq!(out.locomotion, ae::LocalAxes::ZERO);
+}
+
+#[test]
 fn skirmisher_volley_locks_firing_lane_and_does_not_retarget() {
     let mut sm = StateMachineCfg::Skirmisher {
         cfg: SkirmisherCfg {

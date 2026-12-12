@@ -89,6 +89,28 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
   --frames 58 --stride 2 --view-width 205 --out /tmp/goblin-smash-left
 ```
 
+## Aerial attacks
+
+The neutral spin moves its strike with the blade. The back attack uses
+the two heels. The rising cut passes over the Goblin, and the stomp
+strikes below it with both boots. The blade and boot regions follow the
+active frames. Each move applies damage once per target.
+
+With all three Smash skins, the spin hit at `(35, -56)` for 4. The
+back kick hit at `(-42, -28)` for 9. The upward cut hit at `(9, -80)`
+for 5. The stomp hit at `(8, -50)` for 8. The spin missed at
+`(75, -55)`, the kick missed in front, and the stomp missed at
+`(62, -53)`. A left-facing take hit Scout behind the Goblin at
+`(-29, -39)`. The home-clock takes used both contact poses for the
+back kick and stomp and dealt 9 and 8 damage.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes \
+  --characters goblin --skin goblin_raider --target player_robot_v3 \
+  --verbs attack_air,attack_air_back,attack_air_up,attack_air_down \
+  --target-offsets '35,-56;-42,-28;9,-80;8,-50' --out /tmp/goblin-aerials.json
+```
+
 ## Integration notes
 
 - Keep root translation and jumping owned by simulation. `running_cut` needs

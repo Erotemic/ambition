@@ -182,8 +182,8 @@
         )),
     ),
     "imp_ember": (
-        source: Sheet(target: "shot_kit", animation: "fireball", animate: true),
-        size: FixedWidth(17.0),
+        source: Sheet(target: "shot_kit", animation: "imp_ember", animate: true),
+        size: FixedWidth(24.0),
         rotation: VelocityAligned,
         debug_tint: (1.0, 0.62, 0.22, 1.0),
         label: "imp ember",

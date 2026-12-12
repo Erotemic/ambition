@@ -617,6 +617,11 @@ The Manticore uses a forepaw at close range and locks a tail shot from
 farther away. Scout jumped over each close strike and hit during recovery.
 [Live review](enemy-patterns.md#bellback-and-manticore).
 
+**Mountain imps.** The Imp spits one compact ember. The Greater Imp holds
+one lane for two visible releases. Scout jumped across each attack and
+hit during recovery at full health.
+[Live review](enemy-patterns.md#mountain-imps).
+
 **Treant.** The branch sweeps the close ground lane. The roots crack
 the floor farther ahead before the spikes rise. Scout can jump the
 branch or step inside the spike lane and hit during recovery.

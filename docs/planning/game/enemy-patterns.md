@@ -602,6 +602,28 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene fantasy_mountain_desc
   --player-holds none@124 --player-holds attack@125 --player-holds none@126
 ```
 
+## Mountain imps
+
+The Imp opens its mouth as the ember leaves. Its dark core and short spark
+trail travel with the shot. In Mountain Ascent on Hard, the ember took
+2 HP from standing Scout. Scout jumped across its path and hit the Imp at
+tick 166 with 60 HP.
+
+The Greater Imp braces its wings and opens its jaws twice during one
+move. Each bolt leaves the mouth on the corresponding pose. A bolt took
+4 HP from standing Scout in each facing. In Mountain Pass, Scout jumped
+through the gap, avoided both bolts, and hit the Greater Imp at tick 149
+with 60 HP. Touching the two imps does not cause damage.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  fantasy_mountain_pass player target/greater-imp-response.png 864x486 \
+  --renderer plane --player-at 1594.0935,312@40 --at-tick 99 --frames 25 --stride 3 \
+  --player-holds left@126 --player-holds left+jump@128 \
+  --player-holds left+jump+attack@147 --player-holds left+jump@148 \
+  --player-holds jump@149 --player-holds none@150
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

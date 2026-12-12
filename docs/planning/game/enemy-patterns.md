@@ -128,6 +128,11 @@ kicks each have a strike region over the native contact pose. The
 Kiwi's first peck replaced the contact hit on the Trailhead. The Shoebill
 landed its bill strike on the flat review floor.
 
+The Chicken and Hen lift their heads, plant their feet and peck down.
+The beak dealt 2 damage on Hard in Refinery and Trailhead. The Penguin
+raises and swings a flipper. In the Rookery, the flipper hit for 2 damage
+from both directions. Other Penguins can reach Scout during a retreat.
+
 ### Aerial approach
 
 The Treetops Vulture used to spend the rest of its dive above the
@@ -1327,6 +1332,19 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds right@143 --player-holds left@154 --player-holds attack@170 \
   --player-holds none@174
 ```
+
+## Driver Ants and Horse Archer
+
+The front ants lift their heads, rush a short distance and close their
+jaws. The first bites dealt 2 damage on Hard at tick 180 in Benin and
+at tick 158 in Kongo. In Benin, Scout stepped back, returned and killed
+the swarm at tick 223 with full health.
+
+The Horse Archer draws, releases an arrow from the bow and lowers the
+bow during recovery. The arrow hit at tick 99 on Hard in Kamakura.
+Scout jumped the arrow and hit at tick 121 with full health. The horse
+can also kick with a raised front hoof. The hoof landed for 2 damage
+in Kamakura and on the Mongol Steppe, from opposite sides.
 
 ## Noodling
 

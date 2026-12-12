@@ -645,6 +645,17 @@ the head and horns. Both Centaurs use an aimed bow and a close forehoof
 kick. Scout can jump the charge and the arrow and return for a hit.
 [Live review](enemy-patterns.md#minotaur-and-centaur).
 
+**Chicken, Hen and Penguin.** The chickens peck with the beak. The
+Penguin strikes with the raised flipper. Hard-mode takes checked
+contact in the field.
+[Live review](enemy-patterns.md#ground-birds).
+
+**Driver Ants and Horse Archer.** The lead ants close their jaws after
+a short rush. The archer releases from the bow and can defend with the
+horse's front hoof. Scout avoided the rush and the arrow and returned
+for hits at full health.
+[Live review](enemy-patterns.md#driver-ants-and-horse-archer).
+
 **Treant.** The branch sweeps the close ground lane. The roots crack
 the floor farther ahead before the spikes rise. Scout can jump the
 branch or step inside the spike lane and hit during recovery.

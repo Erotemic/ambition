@@ -1,0 +1,48 @@
+(
+    schema_version: 1,
+    entities: [(
+        id: "horse_archer",
+        contracts: (moveset: Some((
+            verbs: {"ranged": "mounted_arrow", "attack": "forehoof_strike"},
+            moves: [(
+                id: "mounted_arrow",
+                display_name: Some("Mounted Arrow"),
+                clip: (clip: "shoot", fallbacks: ["idle"]),
+                duration_s: 0.36,
+                windows: [
+                    (start_s: 0.0, end_s: 0.12, tag: Startup, volumes: [], motion_scale: 0.0),
+                    (start_s: 0.12, end_s: 0.36, tag: Recovery, volumes: [], motion_scale: 0.0),
+                ],
+                events: [(at_s: 0.12, kind: Ranged)],
+                gates: (roots_steering: true),
+            ), (
+                id: "forehoof_strike",
+                display_name: Some("Forehoof Strike"),
+                clip: (clip: "attack_side", fallbacks: ["idle"]),
+                duration_s: 0.72,
+                windows: [
+                    (start_s: 0.0, end_s: 0.27, tag: Startup, volumes: [], motion_scale: 0.0),
+                    (start_s: 0.27, end_s: 0.36, tag: Active, motion_scale: 0.0, volumes: [(
+                        shape: Rect(offset: (25.0, 24.0), half_extents: (9.0, 5.0)),
+                        damage: 1, knockback: 155.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.2)), geometry: Sprite, depicted_by_owner: true,
+                    )]),
+                    (start_s: 0.36, end_s: 0.45, tag: Active, motion_scale: 0.0, volumes: [(
+                        shape: Rect(offset: (25.0, 24.0), half_extents: (9.0, 5.0)),
+                        damage: 1, knockback: 155.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.2)), geometry: Sprite, depicted_by_owner: true,
+                    )]),
+                    (start_s: 0.45, end_s: 0.72, tag: Recovery, volumes: [], motion_scale: 0.0),
+                ],
+                events: [
+                    (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    (at_s: 0.27, kind: Impulse(local: (75.0, 0.0), mode: Set)),
+                    (at_s: 0.27, kind: HoldVelocity(seconds: 0.18)),
+                    (at_s: 0.27, kind: Sfx(cue: "swing.heavy")),
+                    (at_s: 0.45, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                ],
+                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+            )],
+        ))),
+    )],
+)

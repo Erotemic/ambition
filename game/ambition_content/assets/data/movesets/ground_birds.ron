@@ -1,0 +1,95 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "chicken",
+            contracts: (moveset: Some((
+                verbs: {"attack": "peck"},
+                moves: [(
+                    id: "peck",
+                    display_name: Some("Peck"),
+                    clip: (clip: "slash", fallbacks: ["idle"]),
+                    duration_s: 0.60,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.225, tag: Startup, volumes: []),
+                        (start_s: 0.225, end_s: 0.30, tag: Active, volumes: [(
+                            shape: Rect(offset: (34.0, 3.0), half_extents: (12.0, 8.0)),
+                            damage: 1, knockback: 108.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), hit_sfx: Some("enemy.bird.hit"),
+                            geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.30, end_s: 0.375, tag: Active, volumes: [(
+                            shape: Rect(offset: (34.0, 3.0), half_extents: (12.0, 8.0)),
+                            damage: 1, knockback: 108.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), hit_sfx: Some("enemy.bird.hit"),
+                            geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.375, end_s: 0.60, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.225, kind: Sfx(cue: "enemy.chicken.swing"))],
+                    gates: (grounded: Some(true)),
+                )],
+            ))),
+        ),
+        (
+            id: "chicken_hen",
+            contracts: (moveset: Some((
+                verbs: {"attack": "peck"},
+                moves: [(
+                    id: "peck",
+                    display_name: Some("Peck"),
+                    clip: (clip: "slash", fallbacks: ["idle"]),
+                    duration_s: 0.60,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.225, tag: Startup, volumes: []),
+                        (start_s: 0.225, end_s: 0.30, tag: Active, volumes: [(
+                            shape: Rect(offset: (34.0, 3.0), half_extents: (12.0, 8.0)),
+                            damage: 1, knockback: 108.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), hit_sfx: Some("enemy.bird.hit"),
+                            geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.30, end_s: 0.375, tag: Active, volumes: [(
+                            shape: Rect(offset: (34.0, 3.0), half_extents: (12.0, 8.0)),
+                            damage: 1, knockback: 108.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), hit_sfx: Some("enemy.bird.hit"),
+                            geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.375, end_s: 0.60, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.225, kind: Sfx(cue: "enemy.chicken.swing"))],
+                    gates: (grounded: Some(true)),
+                )],
+            ))),
+        ),
+        (
+            id: "penguin",
+            contracts: (moveset: Some((
+                verbs: {"attack": "flipper_slap"},
+                moves: [(
+                    id: "flipper_slap",
+                    display_name: Some("Flipper Slap"),
+                    clip: (clip: "slash", fallbacks: ["idle"]),
+                    duration_s: 0.60,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.225, tag: Startup, volumes: []),
+                        (start_s: 0.225, end_s: 0.30, tag: Active, volumes: [(
+                            shape: Rect(offset: (25.0, -7.0), half_extents: (12.0, 9.0)),
+                            damage: 1, knockback: 129.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.29)), hit_sfx: Some("enemy.penguin.hit"),
+                            geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.30, end_s: 0.375, tag: Active, volumes: [(
+                            shape: Rect(offset: (25.0, -7.0), half_extents: (12.0, 9.0)),
+                            damage: 1, knockback: 129.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.29)), hit_sfx: Some("enemy.penguin.hit"),
+                            geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.375, end_s: 0.60, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.225, kind: Sfx(cue: "enemy.penguin.swing"))],
+                    gates: (grounded: Some(true)),
+                )],
+            ))),
+        ),
+    ],
+)

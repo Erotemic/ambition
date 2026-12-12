@@ -229,6 +229,14 @@
         label: "gravebolt",
         expiry_vfx: Some((fx: "classic_burst", scale: 0.25)),
     ),
+    "optic_pulse": (
+        source: Sheet(target: "shot_kit", animation: "optic_pulse", animate: true),
+        size: FixedWidth(24.0),
+        rotation: VelocityAligned,
+        debug_tint: (1.0, 0.35, 0.46, 1.0),
+        label: "optic pulse",
+        expiry_vfx: None,
+    ),
     "kitsune_foxfire": (
         source: Sheet(target: "shot_kit", animation: "coldfire", animate: true),
         size: FixedWidth(27.0),

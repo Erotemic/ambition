@@ -829,7 +829,6 @@
         // and barges in; the Attention Head narrows its eye and fires a bolt.
         "intrusive_thought_barge": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.45, active_s: 0.2, recover_s: 0.6, damage: 1, reach_px: 34.0, step_px: 0.0, rush_px: 170.0)),
         ),
         // Starless Hollow: the flame flares before its dash.
         "will_o_the_wisp_dash": (
@@ -853,8 +852,11 @@
         ),
         "attention_head_bolt": (
             move_style: Float,
-            melee: Some(Bite(windup_s: 0.2, active_s: 0.08, recover_s: 0.3, damage: 1, reach_px: 26.0)),
-            ranged: Some(Rock(speed: 420.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Bolt, speed: 360.0, damage: 1, visual: Some("optic_pulse"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.10, half_extent: (7.0, 4.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.15, y: 0.035), recoil: 0.0)),
+            ))),
         ),
         "stereotyping_labels": (
             move_style: Walk,
@@ -922,7 +924,6 @@
         // Sunk Cost Fallacy: lift the chest, swing it forward, reel it back.
         "sunk_cost_chest_slam": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.80, active_s: 0.32, recover_s: 1.08, damage: 3, reach_px: 70.0, step_px: 0.0, rush_px: 0.0)),
         ),
         "brush_knight_sweep": (
             move_style: Walk,
@@ -9996,7 +9997,6 @@
             )),
             max_health: Some(8),
             mass: Some(3.5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "cognitive_bias", "diver"],
             barks: (
                 on_hit: ["I paid for that!", "*the chain rattles*"],
@@ -10027,7 +10027,6 @@
                 tactics: (dive_tell_s: 0.45, notice_s: 0.5),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "thought"],
         barks: (
             on_hit: ["*it scatters, and gathers again*", "What if you fall?"],
@@ -10047,18 +10046,16 @@
             composition: None,
             default_action_set: "attention_head_bolt",
             death_traits: Some((corpse: Some(Stay))),
-            ranged_vfx: Some("spit"),
             locomotion: Some((run_speed: 130.0, move_style: Float, baseline_free_flight: Some(true))),
             autonomous_profile: Some((
                 template: Skirmisher,
                 aggro_radius: 600.0,
-                attack_range: 320.0,
+                attack_range: 210.0,
                 patrol_effort: 0.4,
                 chase_effort: 0.8,
-                ranged_volley: Some((windup_s: 0.6, firing_s: 0.15, recovery_s: 1.2)),
+                ranged_volley: Some((windup_s: 0.27, firing_s: 0.32, recovery_s: 1.05)),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "machine"],
         barks: (
             on_hit: ["*its eye blinks*", "*whirr*"],

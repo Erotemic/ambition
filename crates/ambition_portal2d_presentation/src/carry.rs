@@ -243,7 +243,7 @@ fn room_links(portals: &[PlacedPortal]) -> Vec<PortalLink> {
 
 /// The engine-space bounds of a drawable: its local bounds placed by its
 /// global transform.
-fn engine_bounds(frame: &PortalWorldFrame, aabb: &Aabb, at: &Transform) -> (Vec2, Vec2) {
+fn engine_bounds(frame: &PortalWorldFrame, aabb: &Aabb, at: &GlobalTransform) -> (Vec2, Vec2) {
     let c = Vec3::from(aabb.center);
     let h = Vec3::from(aabb.half_extents);
     let mut min = Vec2::splat(f32::INFINITY);
@@ -399,6 +399,7 @@ fn gather_family(
     root: Entity, frame: &PortalWorldFrame, (min, max): (Vec2, Vec2), has_spatial: bool,
     families: &CarryFamilies, attached_to: &HashMap<Entity, Vec<Entity>>,
     images: &Assets<Image>, atlases: Option<&Assets<TextureAtlasLayout>>,
+    transforms: &bevy::transform::helper::TransformHelper,
 ) -> Family {
     let mut family = Family { members: Vec::new(), spatial: Vec::new(), min, max, raster: false };
     let mut has_raster = false;
@@ -426,12 +427,17 @@ fn gather_family(
                 }
             }
         }
-        if let Ok((at, shown, aabb, sprite, prepared)) = families.attachments.get(entity) {
-            if *shown != Visibility::Hidden && on_world {
+        if entity != root && on_world {
+            if let Ok((shown, aabb, sprite, prepared)) = families.pictures.get(entity) {
+                if *shown == Visibility::Hidden {
+                    continue;
+                }
                 if let Some(aabb) = current_bounds(sprite, prepared, aabb, images, atlases) {
-                    let (min, max) = engine_bounds(frame, &aabb, at);
-                    family.min = family.min.min(min);
-                    family.max = family.max.max(max);
+                    if let Ok(at) = transforms.compute_global_transform(entity) {
+                        let (min, max) = engine_bounds(frame, &aabb, &at);
+                        family.min = family.min.min(min);
+                        family.max = family.max.max(max);
+                    }
                 }
             }
         }
@@ -499,22 +505,16 @@ pub struct CarryFamilies<'w, 's> {
         ),
         Without<PortalCarryCamera>,
     >,
-    attachments: Query<
+    pictures: Query<
         'w,
         's,
         (
-            &'static Transform,
             &'static Visibility,
             Option<&'static Aabb>,
             Option<(&'static Sprite, &'static bevy::sprite::Anchor)>,
             Option<&'static PreparedSpriteFrame>,
         ),
-        (
-            With<PortalDrawnWith>,
-            Without<ChildOf>,
-            Without<PortalCarryCamera>,
-            CarryablePicture,
-        ),
+        (Without<PortalCarryCamera>, CarryablePicture),
     >,
     layers: Query<'w, 's, &'static mut RenderLayers>,
     were_carried: Query<'w, 's, Entity, With<PortalCarried>>,
@@ -530,7 +530,10 @@ pub fn carry_through_pairs(
     passages: Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
     mut atlas: ResMut<PortalCarryAtlas>,
     mut assets: CarryAssets,
-    mut cameras: CarryCameras,
+    mut camera_and_poses: bevy::ecs::system::ParamSet<(
+        CarryCameras,
+        bevy::transform::helper::TransformHelper,
+    )>,
     bodies: Query<
         (
             Entity,
@@ -597,7 +600,7 @@ pub fn carry_through_pairs(
         return;
     };
     let density = if any_portal {
-        screen_density(&cameras.main).map_or(1.0, |(density,_)| density).clamp(0.05, f32::MAX)
+        screen_density(&camera_and_poses.p0().main).map_or(1.0, |(density,_)| density).clamp(0.05, f32::MAX)
     } else { 1.0 };
     if any_portal && atlas.slots.is_empty() {
         for slot in 0..WARM_SLOTS { atlas.slots.push(spawn_slot(&mut commands, slot)); }
@@ -614,6 +617,7 @@ pub fn carry_through_pairs(
         }
     }
     if any_portal && !atlas.slots.is_empty() {
+        let transforms = camera_and_poses.p1();
         // Bodies follow physical occupancy before and during centre transit.
         for (visual, view, transit, reach) in &bodies {
             let Some(placement) = frames.of(visual) else {
@@ -661,14 +665,14 @@ pub fn carry_through_pairs(
             } else {
                 let bounds = current_bounds(sprite, prepared, aabb, images, assets.atlases.as_deref());
                 bounds.map_or((view.pos - view.size * 0.5, view.pos + view.size * 0.5), |aabb| {
-                    engine_bounds(&placement.frame, &aabb, at)
+                    engine_bounds(&placement.frame, &aabb, &GlobalTransform::from(*at))
                 })
             };
             // The whole family's picture, gathered before it is admitted: a
             // weapon drawn on its own can reach a mouth that the body and its
             // own picture do not.
             let family = gather_family(visual, &placement.frame, (min, max), has_spatial, &families, &attached_to,
-                images, assets.atlases.as_deref());
+                images, assets.atlases.as_deref(), &transforms);
             // ⛔ A PICTURE PAST ITS BODY GOES THROUGH TOO. A body whose
             // material is in no opening can still draw into one: Scout's
             // blade and the head of his lunge reached a wall pair's entry
@@ -725,7 +729,7 @@ pub fn carry_through_pairs(
                 let Some(aabb) = current_bounds(sprite, prepared, aabb, images, assets.atlases.as_deref()) else {
                     continue;
                 };
-                engine_bounds(&placement.frame, &aabb, at)
+                engine_bounds(&placement.frame, &aabb, &GlobalTransform::from(*at))
             };
             // It reaches out from its own centre, or from the point it says.
             let root = reaches_from.map_or_else(
@@ -740,7 +744,7 @@ pub fn carry_through_pairs(
                 .as_deref()
                 .map_or(PieceBudget::SINGLE_HOP, |passages| passages.budget_for(owner.map(|owner| owner.0), Some(placement.room)));
             let family = gather_family(drawable, &placement.frame, (min, max), has_spatial, &families, &attached_to,
-                images, assets.atlases.as_deref());
+                images, assets.atlases.as_deref(), &transforms);
             // The mouth it reaches first (a refused cut is carried by the
             // mouth the refusal names, so it is clipped there).
             let Some(link) = picture_link(family.min, family.max, root, links, reaches_from.is_some(), budget) else {
@@ -798,6 +802,7 @@ pub fn carry_through_pairs(
     // Each carry: its slot, its camera, its members' layers, its pieces.
     let mut used = vec![false; atlas.slots.len()];
     let fresh_quads_before = pool.0.made();
+    let mut cameras = camera_and_poses.p0();
     for (carry_index, (carry, exit_z)) in carries.iter().zip(exit_depths).enumerate() {
         let span = requested[carry_index].0;
         let capture = if let Some(slot) = slots[carry_index] {

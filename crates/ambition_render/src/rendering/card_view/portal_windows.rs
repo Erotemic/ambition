@@ -85,6 +85,7 @@ pub(super) fn install(app: &mut App) {
         sync_captures
             .run_if(resource_exists::<Assets<Image>>)
             .run_if(resource_exists::<Assets<PortalClipMaterial>>)
+            .in_set(crate::rendering::camera::coverage::OutputCameraRouting)
             .after(PortalCarrySet)
             .before(CardWorldMeshSet)
             .before(CameraUpdateSystems)

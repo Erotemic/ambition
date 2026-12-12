@@ -530,6 +530,7 @@ impl Plugin for CardViewPlugin {
             PostUpdate,
             (retire_card_outputs, gameplay::route_card_outputs)
                 .chain()
+                .in_set(super::camera::coverage::OutputCameraRouting)
                 .before(bevy::camera::CameraUpdateSystems),
         );
         app.add_systems(Last, prune_card_cache.run_if(card_outputs_enabled));

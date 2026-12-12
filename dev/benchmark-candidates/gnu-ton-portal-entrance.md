@@ -13,6 +13,12 @@ Keep the walk active until the trailing art clears the exit. The revised
 opening extends from y=614 to y=1480. The Medium perspective capture shows
 the horns during the walk across the seam.
 
+The carry camera frames the current world bounds of each visible sprite in
+the family. A horn drawn by a child of the rig can extend above the collision
+box. The carry camera includes that child when it sets the image bounds.
+The regression test puts a sprite above a body through two parent transforms
+and checks that the capture reaches the top of the sprite.
+
 ## Release
 
 The practice replay left the player at x=35.66 beside the entrance at x=16.

@@ -339,9 +339,8 @@ mod tests {
     #[cfg(feature = "portal_render")]
     #[test]
     fn a_prepared_plane_draw_keeps_the_order_of_the_picture_it_replaces() {
-        use ambition_portal2d_presentation::{PlacedPortal, PortalChannel, PortalChannelColor};
         use bevy::ecs::relationship::RelationshipTarget;
-        use bevy::prelude::{Color, Transform, Vec2};
+        use bevy::prelude::{Camera2d, Color, Transform, Vec2};
         use bevy::render::MainWorld;
         use bevy::transform::TransformPlugin;
 
@@ -352,9 +351,7 @@ mod tests {
         app.add_plugins(TransformPlugin);
         plane_raster::install(&mut app);
         let world = app.world_mut();
-        world.spawn(PlacedPortal::fixed(
-            PortalChannel::Authored(PortalChannelColor::Purple), Vec2::ZERO, Vec2::X, 32.0,
-        ).unwrap());
+        world.spawn(Camera2d);
         let frame = || PreparedSpriteFrame::colored(Color::WHITE, Vec2::splat(8.0));
         let block = |body| OrderBlock { body: Some(body), seat: 0 };
         let back = world.spawn((frame(), block(17), Transform::from_xyz(0.0, 0.0, 15.0))).id();

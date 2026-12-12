@@ -25,10 +25,11 @@ pub(super) fn raster_of(world: &World, root: Entity) -> Option<Entity> {
 pub(in crate::rendering) fn install(app: &mut App) {
     let bind = bind_plane_rasters
         .after(crate::rendering::view_isolation::isolate_live_rooms)
+        .after(crate::rendering::camera::coverage::OutputCameraRouting)
         .before(TransformSystems::Propagate)
         .before(VisibilitySystems::CalculateBounds);
     #[cfg(feature = "portal_render")]
-    let bind = bind.before(ambition_portal2d_presentation::PortalCarrySet);
+    let bind = bind.after(ambition_portal2d_presentation::PortalCarrySet);
     app.add_systems(PostUpdate, bind);
 }
 
@@ -45,10 +46,7 @@ type RasterRoot = (
 
 fn bind_plane_rasters(
     mut commands: Commands,
-    #[cfg(feature = "portal_render")] portals: Query<
-        (),
-        With<ambition_portal2d_presentation::PlacedPortal>,
-    >,
+    cameras: Query<(&Camera, Option<&RenderLayers>), (With<Camera2d>, Without<PlaneRasterOf>)>,
     owners: Query<(&RiggedPresentation, &RiggedLocalSample)>,
     roots: Query<
         (
@@ -76,20 +74,20 @@ fn bind_plane_rasters(
         With<PlaneRasterOf>,
     >,
 ) {
-    // A carry camera can start after this system.
-    #[cfg(feature = "portal_render")]
-    let portal_capture = !portals.is_empty();
-    #[cfg(not(feature = "portal_render"))]
-    let portal_capture = false;
+    let active_layers: Vec<_> = cameras.iter()
+        .filter(|(camera, _)| camera.is_active)
+        .map(|(_, layers)| layers.unwrap_or_default())
+        .collect();
 
     for (root, transform, visibility, layers, parent, rig, prepared, bound, has_plane) in &roots {
-        let source = if has_plane {
+        let layers = layers.unwrap_or_default();
+        let wanted = active_layers.iter().any(|mask| mask.intersects(layers));
+        let source = if has_plane || !wanted {
             None
         } else if let Some(rig) = rig {
             owners
                 .get(rig.owner())
                 .ok()
-                .filter(|(presentation, _)| presentation.direct || portal_capture)
                 .and_then(|(presentation, sample)| {
                     let frame = presentation
                         .composed_image()
@@ -107,9 +105,7 @@ fn bind_plane_rasters(
                     Some((Cow::Owned(sprite), Anchor(frame.anchor)))
                 })
         } else {
-            prepared
-                .filter(|_| portal_capture)
-                .map(|frame| (Cow::Borrowed(&frame.raster), frame.anchor))
+            prepared.map(|frame| (Cow::Borrowed(&frame.raster), frame.anchor))
         };
         let Some((raster, anchor)) = source else {
             if let Some(bound) = bound {
@@ -119,7 +115,6 @@ fn bind_plane_rasters(
         };
         let parent = parent.map(ChildOf::parent);
         let visibility = visibility.copied().unwrap_or(Visibility::Inherited);
-        let layers = layers.unwrap_or_default();
         if let Some((
             entity,
             (mut sprite, mut pivot, mut place, mut shown, mut draw_layers, current_parent),
@@ -174,17 +169,25 @@ fn bind_plane_rasters(
     }
 }
 
-#[cfg(all(test, feature = "portal_render"))]
+#[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_portal2d_presentation::{
-        PlacedPortal, PortalChannel, PortalChannelColor, PortalDrawnWith,
-    };
 
     #[test]
-    fn a_portal_plane_draw_follows_the_current_prepared_sprite() {
+    fn a_plane_output_binds_only_the_rasters_in_its_layers() {
         let mut app = App::new();
         install(&mut app);
+
+        #[cfg(feature = "portal_render")]
+        {
+            use ambition_portal2d_presentation::{PlacedPortal, PortalChannel, PortalChannelColor};
+            let channel = PortalChannel::Authored(PortalChannelColor::Purple);
+            for (channel, position) in [(channel, Vec2::ZERO), (channel.partner(), Vec2::X * 100.0)] {
+                app.world_mut().spawn(
+                    PlacedPortal::fixed(channel, position, Vec2::X, 32.0).unwrap(),
+                );
+            }
+        }
 
         let at = Transform::from_xyz(12.0, -18.0, 20.0);
         let layers = RenderLayers::from_layers(&[260]);
@@ -220,18 +223,13 @@ mod tests {
         app.update();
         assert!(app.world().get::<PlaneRaster>(root).is_none());
 
-        let portal = app
+        let camera = app
             .world_mut()
-            .spawn(
-                PlacedPortal::fixed(
-                    PortalChannel::Authored(PortalChannelColor::Purple),
-                    Vec2::ZERO,
-                    Vec2::X,
-                    32.0,
-                )
-                .unwrap(),
-            )
+            .spawn((Camera2d, RenderLayers::layer(261)))
             .id();
+        app.update();
+        assert!(app.world().get::<PlaneRaster>(root).is_none());
+        app.world_mut().entity_mut(camera).insert(layers.clone());
         app.update();
 
         let draw = app.world().get::<PlaneRaster>(root).unwrap().0;
@@ -245,9 +243,10 @@ mod tests {
         assert_eq!(app.world().get::<Transform>(draw), Some(&at));
         assert_eq!(app.world().get::<RenderLayers>(draw), Some(&layers));
         assert_eq!(app.world().get::<ChildOf>(draw).unwrap().parent(), parent);
+        #[cfg(feature = "portal_render")]
         assert_eq!(
-            app.world().get::<PortalDrawnWith>(draw),
-            Some(&PortalDrawnWith(root))
+            app.world().get::<ambition_portal2d_presentation::PortalDrawnWith>(draw),
+            Some(&ambition_portal2d_presentation::PortalDrawnWith(root))
         );
         assert!(app.world().get::<Sprite>(root).is_none());
 
@@ -280,8 +279,9 @@ mod tests {
         );
         assert!(app.world().get::<ChildOf>(draw).is_none());
 
-        app.world_mut().despawn(portal);
+        app.world_mut().get_mut::<Camera>(camera).unwrap().is_active = false;
         app.update();
         assert!(app.world().get_entity(draw).is_err());
+        assert!(app.world().get::<PreparedSpriteFrame>(root).is_some());
     }
 }

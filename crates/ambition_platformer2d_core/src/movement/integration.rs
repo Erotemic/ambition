@@ -1722,9 +1722,12 @@ pub fn winch_rate_for(rise: f32, lift_s: f32, release_rise: f32) -> f32 {
     if lift_s <= 0.0 {
         return 0.0;
     }
+    let direction = if rise < 0.0 { -1.0 } else { 1.0 };
+    let rise = direction * rise;
+    let release_rise = direction * release_rise;
     let tail = 1.0 - WIRE_CRUISE_FRAC;
     let numerator = rise / lift_s - release_rise * tail * (2.0 / 3.0);
-    (numerator / (WIRE_CRUISE_FRAC + tail / 3.0)).max(release_rise)
+    direction * (numerator / (WIRE_CRUISE_FRAC + tail / 3.0)).max(release_rise)
 }
 
 /// Ceiling on the speed the wire may drag the body at, in px/s.

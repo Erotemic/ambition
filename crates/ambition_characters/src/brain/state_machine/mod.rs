@@ -709,9 +709,11 @@ fn tick_melee_brute(
     }
     state.last_health = snapshot.health_fraction;
     // HIT AND RUN: when its swing ends, it backs away a while, facing its foe.
+    let overhead_move = snapshot.own_move.as_ref().is_some_and(|movement| movement.spec.gates.overhead_anchor.is_some());
     let swinging = snapshot.attack_windup_remaining > 0.0
         || snapshot.attack_active_remaining > 0.0
-        || snapshot.attack_recover_remaining > 0.0;
+        || snapshot.attack_recover_remaining > 0.0
+        || overhead_move;
     if state.was_swinging && !swinging {
         if cfg.retreat_after_swing_s > 0.0 {
             state.backing_off = cfg.retreat_after_swing_s;
@@ -722,6 +724,10 @@ fn tick_melee_brute(
         state.holding = 0.0;
     }
     state.was_swinging = swinging;
+    if overhead_move {
+        out.facing = snapshot.actor_facing;
+        return;
+    }
     if state.backing_off > 0.0 {
         state.backing_off = (state.backing_off - snapshot.dt).max(0.0);
         let toward = local_target_side(snapshot);
@@ -779,6 +785,17 @@ fn tick_melee_brute(
     if sees && tactics.lurk_px > 0.0 && out_of_reach_above(cfg, snapshot) {
         lurk(cfg, tactics.lurk_px, snapshot, out);
         return;
+    }
+    if sees && !swinging && state.swings % 2 == 0 && snapshot.attack_cooldown_remaining <= 0.0 {
+        if let Some(reach) = snapshot.overhead_attack {
+            let across = local_target_side(snapshot);
+            let down = (snapshot.target_pos - snapshot.actor_pos).dot(snapshot.control_down);
+            if (reach.near_side..=reach.far_side).contains(&across.abs()) && (-16.0..=16.0).contains(&down) {
+                out.facing = across.signum();
+                out.special_pressed = true;
+                return;
+            }
+        }
     }
     match ai.intent {
         crate::actor::ai::CharacterAiIntent::Hold => {}

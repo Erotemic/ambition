@@ -305,6 +305,29 @@ fn the_lift_decelerates_into_the_release_instead_of_stopping_dead() {
     panic!("the wire never let go");
 }
 
+#[test]
+fn a_wire_pays_out_and_releases_downward() {
+    let (world, at) = open_air();
+    let mut scratch = BodyClusterScratch::new_with_abilities(at, AbilitySet::sandbox_all());
+    let frame = crate::MotionFrame::from_direction(crate::DEFAULT_GRAVITY_DIR, TEST_TUNING.gravity);
+    let rate = crate::movement::winch_rate_for(-76.0, 0.24, -95.0);
+    assert!(crate::movement::catch_the_wire(&mut scratch.model, at, frame, 120.0, 0.24, rate, 0.0, 0.0, -95.0));
+
+    let mut previous = at.y;
+    for _ in 0..36 {
+        step_scratch(&world, &mut scratch, stick(0.0));
+        let height = scratch.kinematics.pos.y;
+        assert!((0.0..12.0).contains(&(height - previous)));
+        if wire_of(&scratch).is_none() {
+            assert!((65.0..87.0).contains(&(height - at.y)));
+            assert!(scratch.kinematics.vel.y > 0.0);
+            return;
+        }
+        previous = height;
+    }
+    panic!("the wire did not release");
+}
+
 /// ⛔⛔ THE SWING HANDS ITS OWN SPEED OVER AT THE CUT — the tangent at that
 /// angle, times the rope's length. That is the half of the horizontal recovery
 /// a player can aim; the 99px she is displaced while hanging is the half she

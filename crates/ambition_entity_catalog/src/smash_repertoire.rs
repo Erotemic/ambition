@@ -19,6 +19,7 @@ use crate::{MoveGates, MoveSpec, MovesetContract, RecoveryUse};
 const GROUNDED: MoveGates = MoveGates {
     grounded: Some(true),
     requires_ceiling_grip: false,
+    overhead_anchor: None,
     // A posture knows nothing about recoveries. The lowering loop discards
     // this neutral value for what the move or slot says (see the destructure
     // in `into_contract`).
@@ -48,6 +49,7 @@ const GROUNDED: MoveGates = MoveGates {
 const AIRBORNE: MoveGates = MoveGates {
     grounded: Some(false),
     requires_ceiling_grip: false,
+    overhead_anchor: None,
     // Move-owned fields: neutral here and discarded on lowering (see
     // `GROUNDED`).
     recovery: RecoveryUse::None,
@@ -65,6 +67,7 @@ const AIRBORNE: MoveGates = MoveGates {
 /// The specials: a move that answers its button from the ground OR the air.
 const EITHER: MoveGates = MoveGates {
     requires_ceiling_grip: false,
+    overhead_anchor: None,
     grounded: None,
     // Move-owned fields: neutral here and discarded on lowering (see
     // `GROUNDED`).
@@ -364,6 +367,7 @@ impl SmashRepertoire {
             let MoveGates {
                 grounded,
                 requires_ceiling_grip: _,
+                overhead_anchor: _,
                 roots_steering,
                 stops_at_ledge,
                 recovery: _,
@@ -415,6 +419,7 @@ mod tests {
             gates: MoveGates {
                 grounded: Some(true),
                 requires_ceiling_grip: false,
+                overhead_anchor: None,
                 roots_steering: false,
                 stops_at_ledge: false,
                 recovery_route: None,

@@ -1107,6 +1107,32 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene business_records_proc
   --player-holds left+attack+aim_left@211 --player-holds left@212 --player-holds none@213
 ```
 
+## Crag Ibex, Chupacabra, and Lightning Elemental
+
+The Crag Ibex paws the ground, lowers its horns, then rams. The two
+strike regions follow the horns as it moves. The old ram hit while
+the tips pointed up. Body contact could also hit during recovery.
+
+The Chupacabra crouches and opens its jaws. It runs a short distance
+as they close. The jaws now carry the strike. The old strike filled
+a wider band in front of the animal during the same bite.
+
+The Lightning Elemental gathers sparks in its claw. It sends one
+small forked bolt toward the place where Scout stood at the start
+of its warning. The bolt gives the player a visible point to avoid.
+
+In their Sandbox rooms on Hard, both melee attacks dealt 2 HP from
+either side. The bolt dealt 4 HP from either side. Scout stepped clear
+of the ram and bite and hit at ticks 161 and 129 at full health.
+Scout jumped the bolt before moving in and hit at tick 124 at full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_lightning_elemental player target/lightning-counter.png 864x486 \
+  --player-at 549.2683,369.716@40 --at-tick 79 --frames 22 --stride 3 \
+  --player-holds jump@86 --player-holds jump+left@99 --player-holds left@103 \
+  --player-holds left+attack+aim_left@122 --player-holds none@123
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it

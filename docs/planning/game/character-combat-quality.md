@@ -740,6 +740,11 @@ The arrow tip carries the strike. Scout stepped past its reach and hit
 while the noodle pulled back.
 [Live review](enemy-patterns.md#spaghetti-event).
 
+**Crag Ibex, Chupacabra, and Lightning Elemental.** The ram follows
+the lowered horns. The bite hits with the closing jaws. The elemental
+sends a forked bolt from its gathering claw.
+[Live review](enemy-patterns.md#crag-ibex-chupacabra-and-lightning-elemental).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.

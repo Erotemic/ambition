@@ -40,6 +40,14 @@ type GameplayCamera = Or<(With<MainCamera>, With<crate::rendering::card_view::Ca
 #[cfg(not(feature = "card_view"))]
 type GameplayCamera = With<MainCamera>;
 
+#[cfg(all(feature = "portal_render", feature = "card_view"))]
+type PortalWindowCamera = Or<(
+    With<ambition_portal2d_presentation::PortalViewRig>,
+    With<crate::rendering::card_view::SpatialPortalCamera>,
+)>;
+#[cfg(all(feature = "portal_render", not(feature = "card_view")))]
+type PortalWindowCamera = With<ambition_portal2d_presentation::PortalViewRig>;
+
 /// What a camera is for, as far as the composition says.
 ///
 /// Roles come from the markers the spawner sets, not from geometry. A camera
@@ -258,7 +266,7 @@ impl Plugin for RenderDiagnosticsPublishPlugin {
         app.register_diagnostic(Diagnostic::new(CAMERAS).with_suffix(" cameras"))
             .register_diagnostic(Diagnostic::new(WORLD_DRAWS).with_suffix(" world draws"))
             .register_diagnostic(Diagnostic::new(OFFSCREEN_TARGETS).with_suffix(" offscreen"))
-            .add_systems(Update, publish_view_diagnostics);
+            .add_systems(Last, publish_view_diagnostics);
     }
 }
 
@@ -275,10 +283,7 @@ fn publish_view_diagnostics(
         Has<FrontHudCamera>,
     )>,
     gameplay_cameras: Query<(), GameplayCamera>,
-    #[cfg(feature = "portal_render")] portal_rigs: Query<
-        (),
-        With<ambition_portal2d_presentation::PortalViewRig>,
-    >,
+    #[cfg(feature = "portal_render")] portal_rigs: Query<(), PortalWindowCamera>,
 ) {
     let mut total = 0usize;
     let mut world_rendering = 0usize;
@@ -330,10 +335,7 @@ pub fn report_view_census(
         Has<FrontHudCamera>,
     )>,
     gameplay_cameras: Query<(), GameplayCamera>,
-    #[cfg(feature = "portal_render")] portal_rigs: Query<
-        (),
-        With<ambition_portal2d_presentation::PortalViewRig>,
-    >,
+    #[cfg(feature = "portal_render")] portal_rigs: Query<(), PortalWindowCamera>,
     views: Query<&LocalViewId, With<LocalView>>,
     device: Option<Res<bevy::render::renderer::RenderDevice>>,
 ) {
@@ -606,17 +608,13 @@ pub fn report_render_target_census(
     );
 }
 
-/// Portal capture workload: how many rigs exist, how many are live, and the
-/// budget that is supposed to bound them.
-///
-/// The budget is on the row because a rig count alone cannot say whether the
-/// cost is expected: two rigs under a two-capture budget is the design; two
-/// rigs refreshing every frame under a one-per-frame budget is a bug.
+/// Count portal capture rigs, active passes, and their target payloads.
 #[cfg(feature = "portal_render")]
 pub fn report_portal_census(
     census: Res<RuntimeCensus>,
     rigs: Query<&ambition_portal2d_presentation::PortalViewRig>,
-    active: Query<&Camera, With<ambition_portal2d_presentation::PortalViewRig>>,
+    outputs: Query<(&Camera, &RenderTarget), PortalWindowCamera>,
+    images: Res<Assets<Image>>,
     config: Option<Res<ambition_portal2d_presentation::PortalViewConeConfig>>,
     quality: Option<Res<ambition_portal2d_presentation::PortalCaptureQualityBudget>>,
 ) {
@@ -624,7 +622,23 @@ pub fn report_portal_census(
         return;
     };
     let total = rigs.iter().count();
-    let live = active.iter().filter(|camera| camera.is_active).count();
+    let mut live = 0;
+    let mut targets: bevy::platform::collections::HashSet<_> = default();
+    let mut bytes = 0;
+    for (camera, target) in &outputs {
+        if !camera.is_active {
+            continue;
+        }
+        live += 1;
+        if let RenderTarget::Image(target) = target {
+            if targets.insert(target.handle.id()) {
+                if let Some(image) = images.get(&target.handle) {
+                    bytes += 4 * u64::from(image.width()) * u64::from(image.height());
+                }
+            }
+        }
+    }
+    let target_count = targets.len();
     let budget = match (config.as_deref(), quality.as_deref()) {
         (Some(config), Some(quality)) => {
             Some(ambition_portal2d_presentation::effective_portal_capture_budget(config, quality))
@@ -633,11 +647,11 @@ pub fn report_portal_census(
     };
     match budget {
         Some(budget) => eprintln!(
-            "[census] portal t={at:.3} rigs={total} active={live} max_active_captures={}",
+            "[census] portal t={at:.3} rigs={total} active={live} max_active_captures={} image_targets={target_count} target_bytes={bytes}",
             budget.max_active_captures,
         ),
         None => {
-            eprintln!("[census] portal t={at:.3} rigs={total} active={live} budget=unavailable")
+            eprintln!("[census] portal t={at:.3} rigs={total} active={live} budget=unavailable image_targets={target_count} target_bytes={bytes}")
         }
     }
 }

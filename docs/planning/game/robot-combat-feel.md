@@ -253,6 +253,9 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
    poke is to stop it, that is one flag.
 4. Enemies were tuned against a jab that rooted. The fastest string is the
    old jab's pace (one each 0.24 s; the jab was 0.25 s), and it now moves.
+   In the Hard Goblin group take, the Raider hit Scout between two
+   landed blade strikes. [Live review](goblin-combat-progression.md#live-review).
+
 ## The fireball (2026-10-24)
 
 Jon: "my fireballs aren't doing much damage", "somewhat difficult to have

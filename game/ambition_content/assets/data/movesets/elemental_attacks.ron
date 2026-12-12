@@ -1,0 +1,116 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "air_elemental",
+            contracts: (moveset: Some((
+                verbs: {"attack": "cloud_ribbon", "attack_air": "cloud_ribbon"},
+                moves: [(
+                    id: "cloud_ribbon",
+                    display_name: Some("Cloud Ribbon"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.38,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.59, tag: Startup, volumes: []),
+                        (start_s: 0.59, end_s: 0.70, tag: Active, volumes: [(
+                            shape: Rect(offset: (39.5, 4.0), half_extents: (6.5, 7.0)),
+                            damage: 1, knockback: 216.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.70, end_s: 1.38, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.59, kind: Sfx(cue: "swing.light"))],
+                    gates: (forbidden_while_held: true),
+                )],
+            ))),
+        ),
+        (
+            id: "fire_elemental",
+            contracts: (moveset: Some((
+                verbs: {"attack": "scorch_lash", "attack_air": "scorch_lash"},
+                moves: [(
+                    id: "scorch_lash",
+                    display_name: Some("Scorch Lash"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.26,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.55, tag: Startup, volumes: []),
+                        (start_s: 0.55, end_s: 0.60, tag: Active, volumes: [(
+                            shape: Rect(offset: (43.5, 15.0), half_extents: (7.0, 7.5)),
+                            damage: 2, knockback: 160.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.26)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.60, end_s: 0.64, tag: Active, volumes: [(
+                            shape: Rect(offset: (39.0, 16.0), half_extents: (7.5, 7.0)),
+                            damage: 2, knockback: 160.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.26)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.64, end_s: 1.26, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.55, kind: Sfx(cue: "ability.fire.release"))],
+                    gates: (forbidden_while_held: true),
+                )],
+            ))),
+        ),
+        (
+            id: "water_elemental",
+            contracts: (moveset: Some((
+                verbs: {"attack": "crest_slap", "attack_air": "crest_slap"},
+                moves: [(
+                    id: "crest_slap",
+                    display_name: Some("Crest Slap"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.46,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.63, tag: Startup, volumes: []),
+                        (start_s: 0.63, end_s: 0.69, tag: Active, volumes: [(
+                            shape: Rect(offset: (40.5, 12.0), half_extents: (7.5, 8.0)),
+                            damage: 2, knockback: 186.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.69, end_s: 0.74, tag: Active, volumes: [(
+                            shape: Rect(offset: (45.0, 13.0), half_extents: (7.0, 8.5)),
+                            damage: 2, knockback: 186.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.74, end_s: 1.46, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.63, kind: Sfx(cue: "swing.heavy"))],
+                    gates: (forbidden_while_held: true),
+                )],
+            ))),
+        ),
+        (
+            id: "earth_elemental",
+            contracts: (moveset: Some((
+                verbs: {"attack": "stone_fist"},
+                moves: [(
+                    id: "stone_fist",
+                    display_name: Some("Stone Fist"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.66,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.67, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.42, end_s: 0.67, tag: Armor, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.67, end_s: 0.71, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (39.0, 15.5), half_extents: (11.0, 10.0)),
+                            damage: 3, knockback: 224.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.26)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.71, end_s: 0.84, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (36.5, 19.0), half_extents: (11.0, 10.0)),
+                            damage: 3, knockback: 224.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.26)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.84, end_s: 1.66, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.67, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

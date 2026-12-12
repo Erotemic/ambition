@@ -606,6 +606,7 @@ pub struct PortalViewRig {
     shown: WindowShape,
     /// Size of the allocated target. Zero until the first capture.
     target_size: UVec2,
+    spatial_output: Option<bool>,
     mesh: Handle<Mesh>,
     material: Handle<PortalClipMaterial>,
     cone: Entity,
@@ -649,6 +650,23 @@ impl PortalViewRig {
     /// The surface that samples this rig's capture.
     pub fn window(&self) -> Entity {
         self.cone
+    }
+
+    /// Give the capture image to the selected renderer. Start with a blank
+    /// image if a different renderer filled the previous one.
+    pub fn set_spatial_output(
+        &mut self,
+        spatial: bool,
+        target: &mut ImageRenderTarget,
+        images: &mut Assets<Image>,
+        materials: &mut Assets<PortalClipMaterial>,
+    ) {
+        if self.spatial_output.replace(spatial).is_some_and(|previous| previous != spatial) {
+            target.handle = capture_image(images, self.target_size);
+            if let Some(mut material) = materials.get_mut(&self.material) {
+                material.color_texture = target.handle.clone();
+            }
+        }
     }
 
     /// Map a render-space view ray through the aperture path.
@@ -1416,6 +1434,7 @@ pub fn sync_portal_view_cones(
                         let image = capture_image(images, size);
                         *target = RenderTarget::Image(ImageRenderTarget::from(image));
                         rig.target_size = size;
+                        rig.spatial_output = None;
                     }
                     rig.captured = Some(r.capture);
                     cam_tf.translation = frame.to_render(r.capture.center, 0.0);
@@ -1479,6 +1498,7 @@ pub fn sync_portal_view_cones(
             material.color_texture = Handle::default();
         }
         rig.target_size = UVec2::ZERO;
+        rig.spatial_output = None;
         rig.captured = None;
     }
 
@@ -1609,6 +1629,7 @@ pub fn sync_portal_view_cones(
                 blend,
                 shown,
                 target_size,
+                spatial_output: None,
                 mesh,
                 material,
                 cone: cone_entity,

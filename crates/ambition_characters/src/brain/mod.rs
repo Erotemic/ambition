@@ -140,6 +140,7 @@ impl Brain {
             Brain::StateMachine(StateMachineCfg::Aerial { state, .. }) => {
                 state.phase == state_machine::AerialPhase::Dive && state.mode == crate::actor::ai::CharacterAiMode::Telegraph
             }
+            Brain::StateMachine(StateMachineCfg::ChargeCrash { state, .. }) => state.windup_remaining > 0.0,
             _ => false,
         }
     }

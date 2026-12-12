@@ -136,9 +136,11 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes \
 25 focused movement, attack, and previous tier tests pass (including the nine
 new tests). New candidate frames plus revised forward-air and landing-lag
 frames were reviewed across all six jobs. Part recording and packing were
-exercised for the raider, spear and brute candidate rows. Most generated
-volumes are aggregate convex sweeps. The flail publishes one shape per
-active frame, and the runtime reads each shape at the start of its window.
+exercised for the raider, spear and brute candidate rows. The candidate
+rows can publish one convex sweep. The selected fighter's wide aerial
+and smash attacks use multiple active windows. The flail publishes one
+shape per active frame. The runtime reads each shape at the start of its
+window. [Fighter review](goblin-combat-progression.md#fighter-review).
 The raider, spearman, and brute bundles passed the quality checks. The
 workshop raid test passed. A combat test records a hit from the moor
 spearman while Scout gives no input.

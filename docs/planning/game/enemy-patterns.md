@@ -763,6 +763,27 @@ spits one fireball. The shot left at tick 253 and hit for 2 damage
 at tick 256. Scout jumped the shot and hit for 4 damage at tick 290
 with full health. Use `npc_review_sea_serpent` to reproduce the fight.
 
+## Flying Sharks
+
+A riderless shark holds its facing before it dives along the line it
+showed. Its actual flight speed determines when it starts the chomp.
+Only the closing jaws deal bite damage. The two Flying Shark forms
+use the same move.
+
+In `npc_review_burning_shark`, the riderless shark dealt 4 HP on Hard
+from both sides. The first bites landed at ticks 90 and 83. Scout
+jumped the first dive, dealt 4 damage at tick 135 with full health,
+and the shark crashed at tick 186. The Sky Arena rider's shot still
+dealt 4 HP at tick 147. Return from the Ogre room to run the
+riderless fight again.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_burning_shark player target/shark.png 864x486 \
+  --player-at 472.74976,376@40 --at-tick 43 --frames 50 --stride 3 \
+  --player-holds jump@77 --player-holds none@81 --player-holds attack+aim_left@98 \
+  --player-holds none@99 --player-holds attack+aim_right@110 --player-holds none@111
+```
+
 ## Ogre, Orc and Kobold Shaman
 
 The Ogre plants its feet and drops the club. The Orc advances a short
@@ -819,6 +840,36 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_cockatrice
   --player-at 546.82184,376@40 --at-tick 126 --frames 24 --stride 3 \
   --player-holds right@143 --player-holds none@153 --player-holds left@163 \
   --player-holds left+attack@183 --player-holds left@184 --player-holds none@189
+```
+
+## Air, Fire, Water and Earth Elementals
+
+The Air Elemental pulls back a ribbon of wind and lashes low. The
+Fire Elemental lowers a hot tongue of flame. The Water Elemental
+folds its crest into a slap. The Earth Elemental braces and drives
+one stone fist down. Each strike starts when the part reaches the
+strike lane. The bodies can touch Scout without dealing damage.
+
+In the old flyer takes, body contact damaged Scout and the strikes
+missed. The old Earth hit landed while its fist was raised. The
+Sandbox takes used Hard difficulty.
+
+| Elemental | First hit from east and west | Scout's return hit at full HP |
+| --- | --- | --- |
+| Air | 2 HP at ticks 209 and 207 | Tick 235 |
+| Fire | 4 HP at ticks 184 and 183 | Tick 210 |
+| Water | 4 HP at ticks 188 and 186 | Tick 214 |
+| Earth | 6 HP at ticks 144 and 133 | Tick 170 |
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_air_elemental player target/air.png 864x486 \
+  --player-at 567.5121,376@40 --at-tick 168 --frames 25 --stride 3 \
+  --player-holds right@196 --player-holds none@205 --player-holds left@214 \
+  --player-holds left+attack@233 --player-holds left@234 --player-holds none@242
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_earth_elemental player target/earth.png 864x486 \
+  --player-at 576.0116,376@40 --at-tick 105 --frames 25 --stride 3 \
+  --player-holds right@131 --player-holds none@140 --player-holds left@149 \
+  --player-holds left+attack@168 --player-holds left@169 --player-holds none@177
 ```
 
 ## Treant branch and roots

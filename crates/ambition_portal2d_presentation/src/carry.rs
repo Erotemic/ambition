@@ -163,7 +163,7 @@ struct CarrySlot {
 }
 
 mod resources;
-use resources::{capture_plan, replace_target, retire_target};
+use resources::{assign_slots, capture_plan, replace_target, retire_target};
 
 /// Whether the pairs carry what goes through them. On by default; off draws
 /// each drawable whole on its side of a pair, to compare against (a
@@ -785,7 +785,9 @@ pub fn carry_through_pairs(
         };
         (span, side, wanted)
     }).collect();
-    let sides = capture_plan(&requested.iter().map(|(_,side,_)| *side).collect::<Vec<_>>(), atlas.budget.max_texture_bytes);
+    let mut sides = capture_plan(&requested.iter().map(|(_,side,_)| *side).collect::<Vec<_>>(), atlas.budget.max_texture_bytes);
+    let existing: Vec<_> = atlas.slots.iter().map(|slot| slot.side).collect();
+    let slots = assign_slots(&mut sides, &existing, atlas.budget.max_texture_bytes);
     atlas.load = PortalCarryLoad { families: carries.len(),
         reduced_resolution: sides.iter().zip(&requested).filter(|(side,(_,_,wanted))| **side > 0 && (**side as f32) < *wanted).count(),
         material_proxies: sides.iter().zip(&carries).filter(|(side, carry)| **side == 0 && carry.raster).count(), ..Default::default() };
@@ -798,16 +800,11 @@ pub fn carry_through_pairs(
     let fresh_quads_before = pool.0.made();
     for (carry_index, (carry, exit_z)) in carries.iter().zip(exit_depths).enumerate() {
         let span = requested[carry_index].0;
-        let capture = if sides[carry_index] > 0 {
-            let slot = match used.iter().position(|taken| !taken) {
-                Some(slot) => slot,
-                None => {
-                    let slot = atlas.slots.len();
-                    atlas.slots.push(spawn_slot(&mut commands, slot));
-                    used.push(false);
-                    slot
-                }
-            };
+        let capture = if let Some(slot) = slots[carry_index] {
+            if slot == atlas.slots.len() {
+                atlas.slots.push(spawn_slot(&mut commands, slot));
+                used.push(false);
+            }
             used[slot] = true;
             let image = replace_target(&mut atlas.slots[slot], sides[carry_index], images, materials, &mut pool.0);
             Some((slot, image))

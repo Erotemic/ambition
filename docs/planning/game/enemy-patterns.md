@@ -802,6 +802,7 @@ blade until the wings open again. On Hard, the cut took 4 HP at tick
 Scout crossed behind the cut and won at tick 293 from both sides with
 60 HP. On the platform, Scout stepped clear, returned, and won at tick
 334 with 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/karasu-tengu-dive-combat-review-2026-12-12.md).
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \

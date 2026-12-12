@@ -225,7 +225,7 @@ mod tests {
 
         let camera = app
             .world_mut()
-            .spawn((Camera2d, RenderLayers::layer(261)))
+            .spawn((Camera2d, RenderLayers::from_layers(&[261])))
             .id();
         app.update();
         assert!(app.world().get::<PlaneRaster>(root).is_none());

@@ -693,15 +693,6 @@ pub fn compose_versus_experience(app: &mut App) {
         );
     }
 
-    // The stage READS the device order, so the stage guarantees it exists.
-    // `ambition_platformer2d_host` owns the systems that maintain it, and a composition
-    // without the host input plugin (the lifecycle fixtures) still routes
-    // through here — an `Option<Res>` would turn "this host has no device
-    // layer" into "zero controllers", which is exactly the answer that decides
-    // player two is a CPU. `init_resource` is a no-op when the host already
-    // installed it, so there is still one writer.
-    app.init_resource::<ambition_platformer2d::input::LocalDeviceOrder>();
-
     // Run on `Update`, outside `GameplaySimulationRoot`, so leaving gameplay does
     // not disable the teardown responsible for cleaning up that transition.
     app.add_systems(

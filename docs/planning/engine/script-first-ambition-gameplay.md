@@ -201,6 +201,64 @@ new turret or one-strike creature failed it. The check already asserts that
 the built table equals the file's, so the count is the author's choice; it
 now asserts only a non-empty table with real timings, and the list is gone.
 
+### Consumer sweep (2026-12-12)
+
+Production game code (`game/ambition_content`, the demos; tests and tools
+excluded) was searched for writes to another domain's state: body position,
+velocity and size, health, combat timers, engine component removals, and
+health read as an outcome. Each hit was read in its context.
+
+- **Moved to the owner.** Sanic's roll wrote his standing box itself,
+  skipping the clearance every other shape change has. The stand-up now asks
+  `try_resize_feet_planted` (`e3a49153f`). Probed in the shipped demo with a
+  ceiling slab placed before the roll, old and new code behave identically:
+  the momentum solver seats the riding ball against the ceiling, and he
+  stands where the box already fits. That commit's "would have grown into
+  it" is reasoning, not a reproduced case.
+- **The owner already decides; the consumer applies content policy.** Smash
+  ends `RespawnGrace` under its own rules (the removal hook clears the
+  invulnerability). Sanic raises the invulnerability window on a wallet
+  spend. The versus round refills health at its own reset. Twintrack's
+  orbits are relativity worldlines in coordinate time, a mechanic of that
+  demo alone.
+- **Moved to the owner (second pass).** Sanic's dropped rings inserted
+  the items domain's `PickupCollectLock`, counted their own lock time and
+  removed it. The lock now takes a duration
+  (`PickupCollectLock::for_seconds`), and the items domain lifts it before
+  the magnet, counting the pickup's room freeze. The ring keeps only its
+  flight and its life, and a `lock_seconds` of 0 no longer leaves rings
+  locked forever.
+- **Invariants moved to their owners (third pass).** Smash's sudden-death
+  tiebreak inserted `FighterEliminated` and removed `ActiveCombatant`,
+  copying the stock spend; the marker's insert hook now takes the
+  combatant, so either eliminator writes only the fact. The move owner now
+  answers `BodyRestarted` (`end_moves_on_restart`), as combat already did
+  for the ranged refire: before, a living body reset by a room replay or a
+  hazard respawn played its move on at the new place and kept a banked
+  charge. Versus rounds and the Smash respawn keep their same-tick cancels,
+  which a respawn protection later in that tick depends on.
+- **Kept, with its ordering checked.** Mary-O's cosmic form clamps her
+  `hitstop_timer` in `GameplayEffects`. Every writer of that timer runs
+  earlier: the reaction, guard and armor writes in the damage path, and the
+  finishing-blow freeze in `CombatSet::Settle`. So the clamp sees the
+  tick's final value. A native cap would add a field to the rollback-coded
+  `BodyCombat` and route seven writers in four crates through it, for this
+  one consumer. Build it when a second consumer needs a cap, or a writer
+  moves after `GameplayEffects`.
+- **Lifecycle moved to Bevy.** Three overlay families (the FSM's sauce quad,
+  the Puppy Slug's deep dream, Mary-O's quasar) each kept a two-way
+  source/overlay link and a cleanup system that repaired it in both
+  directions. Each pair is now a one-to-one `linked_spawn` relationship: the
+  source's despawn takes its overlay, and a lost overlay removes the source's
+  target so `attach` rebuilds it. The three cleanup systems and their
+  run conditions are gone. Checked by the content and Mary-O lib tests and a
+  `capture_scene` of `proving_grounds` showing the slug's dream drawn.
+  Mary-O's cosmic barrier followed, removing its `RemovedComponents` orphan
+  sweep. The renderer's own drawables (`PresentationOf`) were measured and
+  left alone: each is a reconciler that despawns any drawable with no fact,
+  so a gone body is its ordinary miss path, and a carry string fades on
+  after its holder by design.
+
 ## First-slice receipt (2026-11-17)
 
 - The new flagship feature is the Boss of the Game's encore stage jets

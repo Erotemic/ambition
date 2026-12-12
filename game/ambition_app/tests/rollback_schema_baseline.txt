@@ -353,7 +353,7 @@ feature.name	component-clone	FeatureName	bevy_ggrs clone snapshot; not in the se
 feature.opened	component-clone	Opened	bevy_ggrs clone snapshot; not in the session checksum
 feature.pickup	component-clone	PickupFeature	bevy_ggrs clone snapshot; not in the session checksum
 feature.pickup_art	component-clone	PickupArt	bevy_ggrs clone snapshot; not in the session checksum
-feature.pickup_collect_lock	component-clone	PickupCollectLock	bevy_ggrs clone snapshot; not in the session checksum
+feature.pickup_collect_lock	component-clone	PickupCollectLock	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 feature.pickup_toss	component-clone	PickupToss	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 feature.pogo_policy	component-clone	PogoPolicy	bevy_ggrs clone snapshot; not in the session checksum
 feature.pogo_target_contributor	component-clone	PogoTargetContributor	bevy_ggrs clone snapshot; not in the session checksum

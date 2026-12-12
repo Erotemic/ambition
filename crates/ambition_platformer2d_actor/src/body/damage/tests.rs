@@ -1264,12 +1264,9 @@ fn slash_clung_surface_walker(cling_breaks_on_hit: bool) -> (App, bevy::prelude:
             .world_mut()
             .get_mut::<ambition_platformer2d_core::movement::MotionModel>(actor)
             .unwrap();
-        *model = ambition_platformer2d_core::movement::MotionModel::AdhesiveCrawler(
-            ae::AdhesiveCrawlerMotion {
-                params: ae::CrawlerParams::default(),
-                state: ae::CrawlerState::attached(ae::Vec2::new(1.0, 0.0)),
-            },
-        );
+        let mut crawler = ae::AdhesiveCrawlerMotion::default();
+        crawler.state = ae::CrawlerState::attached(ae::Vec2::X);
+        *model = ambition_platformer2d_core::movement::MotionModel::AdhesiveCrawler(crawler);
     }
     {
         app.world_mut()

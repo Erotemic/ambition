@@ -148,6 +148,9 @@ pub fn apply_post_hit_input_gates(
     // than here because it is a fact the BODY owns, like those two, and not one
     // the guard owes.
     let hard_lock_timer = body_action_lock_timer(combat, shield);
+    if hard_lock_timer > 0.0 || hitstun_timer > 0.0 {
+        input.holds_floor_edge = false;
+    }
     // The FLY TOGGLE is exempt from both gates: it is a mode-switch INTENT, not
     // movement authority (the axes are still stripped, so a toggled flyer can't
     // steer until the stagger clears). Eating an edge-triggered toggle corrupts
@@ -568,6 +571,7 @@ mod tests {
         frame.jump_held = true;
         frame.burst_pressed = true;
         frame.blink_released = true;
+        frame.holds_floor_edge = true;
         let input = engine_input_from_actor_control(
             frame,
             FeelTuning::default(),
@@ -581,11 +585,13 @@ mod tests {
         assert!(input.jump_pressed() && input.jump_held());
         assert!(input.burst_pressed());
         assert!(input.blink_released() && !input.blink_pressed());
+        assert!(input.holds_floor_edge);
 
         // Recoil lock: ALL locomotion stripped for the AI body too.
         let mut recoiled = ActorControlFrame::neutral();
         recoiled.jump_pressed = true;
         recoiled.burst_pressed = true;
+        recoiled.holds_floor_edge = true;
         let input = engine_input_from_actor_control(
             recoiled,
             FeelTuning::default(),
@@ -600,11 +606,13 @@ mod tests {
             false,
         );
         assert!(!input.jump_pressed() && !input.burst_pressed());
+        assert!(!input.holds_floor_edge);
 
         // Hitstun: eats only the jump PRESS; an in-progress jump keeps held.
         let mut stunned = ActorControlFrame::neutral();
         stunned.jump_pressed = true;
         stunned.jump_held = true;
+        stunned.holds_floor_edge = true;
         let input = engine_input_from_actor_control(
             stunned,
             FeelTuning::default(),
@@ -620,6 +628,7 @@ mod tests {
         );
         assert!(!input.jump_pressed(), "hitstun eats the jump press");
         assert!(input.jump_held(), "but an in-progress jump keeps held");
+        assert!(!input.holds_floor_edge);
     }
 
     #[test]

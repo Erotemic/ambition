@@ -285,6 +285,16 @@ impl Plugin for PlayerSchedulePlugin {
                 .in_set(PlayerInputSet::ControlGate),
         );
 
+        // A rule that reads what the gate accepted runs after the gate and
+        // before the body integrates the frame, in the gate's phase.
+        app.configure_sets(
+            sim,
+            ambition_platformer2d_actor::control::AcceptedControlReaders
+                .in_set(Platformer2dSimulationPhase::WorldPrep)
+                .after(ambition_platformer2d_actor::control::BodyControlGate)
+                .before(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::Integrate),
+        );
+
         // The content dialogue-followup slot lives in PlayerInput; the HOST
         // adds the consumer-relative edge (`.before(its replay consumer)`) —
         // the engine only gives the slot its phase home.

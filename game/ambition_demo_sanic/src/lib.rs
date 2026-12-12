@@ -633,16 +633,11 @@ impl Plugin for SanicRulesPlugin {
             .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::PlayerInput)
             .after(ambition_platformer2d::actors::control::ControlledBrainTick)
             .before(ambition_platformer2d::actors::control::BodyControlGate);
-        // After the gate: read the rev and transform from the technique edges
-        // the gate resolved. This runs in `WorldPrep`, where the gate is,
-        // because the gate must run after both control publications (D202).
-        // Pinning `PlayerInput` here would create a schedule cycle.
+        // The rev and the transform are technique edges the gate accepted.
         let sanic_post_gate = (
             ball_dash::capture_ball_dash_input,
             toggle_sanic_form)
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::WorldPrep,
-            )
-            .after(ambition_platformer2d::actors::control::BodyControlGate);
+            .in_set(ambition_platformer2d::actors::control::AcceptedControlReaders);
         // In his `RulesScopeSet`: one condition a run, not one a system
         // (findings F34, P18).
         use ambition_platformer2d::runtime::ScopedSystemsAppExt as _;
@@ -1053,8 +1048,6 @@ mod tests;
 pub struct ScatteredRing {
     /// Current scatter velocity (screen frame, px/s).
     pub vel: ae::Vec2,
-    /// Seconds left before the ring can be collected.
-    pub lock: f32,
     /// Seconds left before the ring vanishes.
     pub life: f32,
 }
@@ -1163,10 +1156,11 @@ pub fn scatter_rings_on_hit(
                 },
                 ScatteredRing {
                     vel,
-                    lock: loss.lock_seconds,
                     life: loss.life_seconds,
                 },
-                ambition_platformer2d::item_runtime::pickups::PickupCollectLock,
+                // Untouchable for a moment, then an ordinary currency pickup on
+                // the shared collection path.
+                ambition_platformer2d::item_runtime::pickups::PickupCollectLock::for_seconds(loss.lock_seconds),
             ));
         }
 
@@ -1186,8 +1180,8 @@ pub fn scatter_rings_on_hit(
     }
 }
 
-/// The whole life of a lost ring: burst, arc down, bounce, become
-/// collectible, and expire.
+/// The flight of a lost ring: burst, arc down, bounce, and expire. Its
+/// collection lock is the items domain's, timed at the burst.
 ///
 /// Ordered `.after(magnetize_pickups).before(collect_ecs_pickups)`, so the
 /// collector tests the ring at this frame's position. It adds to the ring's
@@ -1228,16 +1222,6 @@ pub fn arc_scattered_rings(
         if let Some(normal) = bounced {
             // Reflect and damp, so the ring chatters where it fell and settles.
             ring.vel = (ring.vel - normal * (2.0 * ring.vel.dot(normal))) * loss.restitution;
-        }
-        if ring.lock > 0.0 {
-            ring.lock -= dt;
-            if ring.lock <= 0.0 {
-                // Untouchable moment over: it is an ordinary currency pickup for
-                // the rest of its life, on the shared collection path.
-                commands
-                    .entity(entity)
-                    .remove::<ambition_platformer2d::item_runtime::pickups::PickupCollectLock>();
-            }
         }
     }
 }
@@ -1555,7 +1539,6 @@ mod rollback_probes {
     pub(super) fn scattered_ring(ring: &ScatteredRing) -> u64 {
         (ring.vel.x.to_bits() as u64)
             ^ ((ring.vel.y.to_bits() as u64) << 32)
-            ^ ((ring.lock.to_bits() as u64) << 1).rotate_left(13)
             ^ ((ring.life.to_bits() as u64) << 1).rotate_left(41)
     }
 }

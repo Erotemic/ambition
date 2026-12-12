@@ -2,11 +2,9 @@ use bevy::prelude::*;
 
 use ambition_content::world_preparation::{StartRoomMustResolve, StartRoomOverride};
 use ambition_platformer2d::combat::feel::FeelTuning;
-use ambition_platformer2d::sim as physics;
 use ambition_platformer2d::dev_tools::dev_tools::{
     DeveloperTools, EditableAbilitySet, EditableMovementTuning, EditablePlayerStats,
 };
-use ambition_platformer2d::input::ControlFrame;
 use ambition_platformer2d::ldtk_map as ldtk_world;
 
 use super::cli::cli_start_room_arg;
@@ -120,7 +118,6 @@ fn insert_host_resources(
     let active_tuning =
         ambition_platformer2d::engine_core::ActiveMovementTuning(sandbox_data.tuning);
     app
-        .init_resource::<physics::PhysicsSandboxSettings>()
         .insert_resource(sandbox_data)
         .insert_resource(DeveloperTools::default())
         .insert_resource(EditablePlayerStats::default())
@@ -139,17 +136,7 @@ fn insert_host_resources(
         // mirror; in a developer build `publish_editable_movement_tuning` pushes
         // its edits into this one. Nothing in the sim reads the mirror.
         .insert_resource(active_tuning)
-        .insert_resource(editable_tuning)
-        // Sim/presentation seam for input (ADR 0012): the sim reads
-        // `Res<ControlFrame>`. Visible builds populate it from leafwing in
-        // `populate_control_frame_from_actions`; headless tests can write
-        // directly. Default = no buttons pressed = idle player.
-        .init_resource::<ControlFrame>()
-        // Aggregate user settings (video/audio/controls/gameplay).
-        // Mutated by the pause menu; read by audio/video/gameplay
-        // systems and the input deadzone/hysteresis filter.
-        // The host can supply settings before it composes this game.
-        .init_resource::<ambition_platformer2d::persistence::settings::UserSettings>();
+        .insert_resource(editable_tuning);
 }
 
 /// A hub without Ambition: no Ambition world, cast, bosses or validation. The

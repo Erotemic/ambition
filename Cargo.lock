@@ -458,7 +458,6 @@ dependencies = [
  "ambition_content_schemas",
  "ambition_conversation",
  "ambition_cutscene",
- "ambition_cutscene_playback",
  "ambition_dialog",
  "ambition_encounter",
  "ambition_encounter_features",

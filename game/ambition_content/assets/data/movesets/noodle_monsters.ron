@@ -1,0 +1,39 @@
+(
+    schema_version: 1,
+    entities: [(
+        id: "npc_spaghetti_event",
+        contracts: (moveset: Some((
+            verbs: {"attack": "whip_crack"},
+            moves: [(
+                id: "whip_crack",
+                display_name: Some("Whip Crack"),
+                clip: (clip: "slash", fallbacks: ["idle"]),
+                duration_s: 1.36,
+                windows: [
+                    (start_s: 0.0, end_s: 0.68, tag: Startup, volumes: [], motion_scale: 0.0),
+                    (start_s: 0.68, end_s: 0.72, tag: Active, volumes: [(
+                        shape: Rect(offset: (44.0, -8.0), half_extents: (8.0, 6.0)),
+                        damage: 2, knockback: 148.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                    )]),
+                    (start_s: 0.72, end_s: 0.76, tag: Active, volumes: [(
+                        shape: Rect(offset: (49.0, 2.0), half_extents: (8.0, 6.0)),
+                        damage: 2, knockback: 148.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                    )]),
+                    (start_s: 0.76, end_s: 0.84, tag: Active, volumes: [(
+                        shape: Rect(offset: (47.0, 8.0), half_extents: (8.5, 7.0)),
+                        damage: 2, knockback: 148.0, knockback_growth: Some(0.0),
+                        launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                    )]),
+                    (start_s: 0.84, end_s: 1.36, tag: Recovery, volumes: [], motion_scale: 0.0),
+                ],
+                events: [
+                    (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    (at_s: 0.68, kind: Sfx(cue: "swing.light")),
+                ],
+                gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+            )],
+        ))),
+    )],
+)

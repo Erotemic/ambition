@@ -1220,11 +1220,8 @@ pub fn install_mary_o_content(app: &mut App) {
     //
     // one authored placement, one root. The engine builds every authored
     // enemy; this crate only decides what its own archetypes MEAN, keyed off
-    // `ActorConfig.brain`. The staging registry itself is
-    // untouched and still right for content a room does not author (the duel
-    // arena uses it exactly that way) — Mary-O's enemies are simply not that
-    // anymore.
-    app.init_resource::<ambition_platformer2d::publication::construction::RoomContentStagingRegistry>();
+    // `ActorConfig.brain`. Mary-O stages no room content: the staging
+    // registry is for content a room does not author (the duel arena).
     // The flagpole + warp-pipe LOOK: the construction sheets are prop sheets,
     // so the decorative props authored on the level resolve to real art instead
     // of the placeholder quad.
@@ -1697,11 +1694,8 @@ impl Plugin for MaryORulesPlugin {
                 .in_set(ambition_platformer2d::platformer::schedule::CombatSet::Materialize),
         );
         // Mary-O's locomotion POLICY and her spark's press edge. Both read the
-        // `run` technique edge, which the control gate routes (in `WorldPrep`,
-        // after both control publications), so they sit after the gate and
-        // before the shared movement phase consumes the frame — the throttle
-        // they set then flows through the ordinary body path, replay and
-        // rollback included.
+        // `run` technique edge the control gate accepted; the throttle they set
+        // flows through the ordinary body path, replay and rollback included.
         ambition_platformer2d::characters::action_scheme::declare_native_technique_route(app, movement::RUN,
             "ambition_demo_mary_o", "walk_by_default_run_while_held and fire_spark_on_run_press read the held edge");
         ambition_platformer2d::characters::action_scheme::declare_native_technique_route(app, cosmic::TRANSFORM_TECHNIQUE_ID,
@@ -1711,9 +1705,7 @@ impl Plugin for MaryORulesPlugin {
             movement::fire_spark_on_run_press,
         )
             .chain()
-            .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::WorldPrep)
-            .after(ambition_platformer2d::actors::control::BodyControlGate)
-            .before(ambition_platformer2d::platformer::schedule::WorldPrepSet::Integrate);
+            .in_set(ambition_platformer2d::actors::control::AcceptedControlReaders);
         // The bricks — the reactive-block primitive's SECOND consumer: re-arm on
         // (re)load, break the bonked one, and contribute broken bricks to the
         // collision overlay's `removed_block_names` so they stop colliding (and, via
@@ -1744,8 +1736,7 @@ impl Plugin for MaryORulesPlugin {
         app.add_scoped_systems(sim, self.scope, after_the_star);
         app.add_scoped_systems(sim, self.scope, bricks);
         app.add_scoped_systems(sim, self.scope, gait);
-        // After the gate: the press of her transformation is a technique edge
-        // that the gate resolved. The gate is in `WorldPrep`.
+        // The press of her transformation is a technique edge the gate accepted.
         app.add_scoped_systems(
             sim,
             self.scope,
@@ -1757,8 +1748,7 @@ impl Plugin for MaryORulesPlugin {
                     .run_if(bevy::prelude::any_with_component::<ambition_platformer2d::combat::transform_beat::TransformBeat>),
             )
                 .chain()
-                .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::WorldPrep)
-                .after(ambition_platformer2d::actors::control::BodyControlGate),
+                .in_set(ambition_platformer2d::actors::control::AcceptedControlReaders),
         );
         app.add_scoped_systems(
             sim,

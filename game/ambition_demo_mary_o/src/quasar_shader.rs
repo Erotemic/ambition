@@ -94,9 +94,6 @@ pub fn install(app: &mut App) {
         #[cfg(feature = "card_view")]
         ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOQuasarMaterial>(app);
     }
-    if app.world().contains_resource::<Assets<Mesh>>() {
-        app.init_resource::<PlanarUnitQuad>();
-    }
     app.init_resource::<MaryOQuasarShaderSettings>();
     app.register_type::<MaryOQuasarShaderSettings>();
     app.add_systems(
@@ -109,12 +106,9 @@ pub fn install(app: &mut App) {
         Update,
         (
             attach_quasar_overlays,
-            // Only while she shows the quasar, or a pair is left to tidy: a
-            // level she plays in another form runs neither.
+            // Only while she shows the quasar: a level she plays in another
+            // form does not run it.
             sync_quasar_overlays.run_if(any_with_component::<MaryOQuasarSource>),
-            cleanup_quasar_overlays.run_if(
-                any_with_component::<MaryOQuasarSource>.or_else(any_with_component::<MaryOQuasarOverlay>),
-            ),
         )
             .chain()
             .in_set(ActorOverlaySet)
@@ -166,15 +160,20 @@ impl Material2d for MaryOQuasarMaterial {
 /// Report a missing body image after this many frames.
 const QUASAR_ATTACH_GRACE_FRAMES: u32 = 60;
 
-#[derive(Component, Debug, Clone, Copy)]
-struct MaryOQuasarSource {
-    overlay: Entity,
-    seed: f32,
-}
+/// On her body: its quasar overlay. The overlay carries [`RoomVisual`], so a
+/// room rebuild or a sprite rebind can take it while she survives; losing it
+/// removes this, and `attach` (`Without<MaryOQuasarSource>`) builds a new
+/// one. Her despawn takes the overlay with her.
+#[derive(Component, Debug)]
+#[relationship_target(relationship = MaryOQuasarOverlay, linked_spawn)]
+struct MaryOQuasarSource(Entity);
 
-#[derive(Component, Debug, Clone, Copy)]
+#[derive(Component, Debug)]
+#[relationship(relationship_target = MaryOQuasarSource)]
 struct MaryOQuasarOverlay {
+    #[relationship]
     source: Entity,
+    seed: f32,
 }
 
 /// Build an overlay when the quasar is active and the body image is ready.
@@ -228,7 +227,7 @@ fn attach_quasar_overlays(
         let overlay_transform = image.overlay_transform(OVERLAY_Z_BIAS);
         let material = materials.add(quasar_material(image, 0.0, settings.strength, seed));
         let session_scope = SessionSpawnScope::new(session_owner.map(|owner| owner.0));
-        let overlay = commands
+        commands
             .spawn_session_scoped(
                 session_scope,
                 (
@@ -238,15 +237,12 @@ fn attach_quasar_overlays(
                     BodySurfaceOverlay::for_body(source_entity),
                     MaryOQuasarOverlay {
                         source: source_entity,
+                        seed,
                     },
                     RoomVisual,
                     Name::new("Mary-O Invincible Rainbow Quasar Overlay"),
                 ),
-            )
-            .id();
-        commands
-            .entity(source_entity)
-            .insert(MaryOQuasarSource { overlay, seed });
+            );
     }
 }
 
@@ -329,13 +325,10 @@ fn sync_quasar_overlays(
     for (source_entity, worn, health, source, source_visibility, star) in &sources
     {
         let Ok((mut overlay_transform, mut overlay_visibility, material_handle, overlay)) =
-            overlays.get_mut(source.overlay)
+            overlays.get_mut(source.0)
         else {
             continue;
         };
-        if overlay.source != source_entity {
-            continue;
-        }
 
         let source_visible = !matches!(source_visibility, Some(v) if *v == Visibility::Hidden);
         let enabled = quasar_shows(forms, worn, health, star, source_visibility, &settings);
@@ -368,37 +361,7 @@ fn sync_quasar_overlays(
         overlay_visibility.set_if_neq(Visibility::Visible);
         overlay_transform.set_if_neq(image.overlay_transform(OVERLAY_Z_BIAS));
         if let Some(mut material) = materials.get_mut(&material_handle.material) {
-            *material = quasar_material(image, *elapsed, settings.strength, source.seed);
-        }
-    }
-}
-
-/// Keep the source/overlay pair honest in BOTH directions.
-///
-/// It only ever swept one way — despawn an overlay whose source is gone — and the other way is the
-/// one that actually happened. The overlay carries [`RoomVisual`], so a room rebuild or a sprite
-/// rebind ("assets changed") takes it, while the SOURCE survives holding a `MaryOQuasarSource` that
-/// points at a dead entity. From that moment the effect is permanently dark and silent: `attach`
-/// skips the source forever (it filters `Without<MaryOQuasarSource>`), `sync` fails its overlay
-/// lookup and `continue`s before it can even log, and this system finds no overlay to complain
-/// about.
-///
-/// A back-reference to an entity that can die independently is a CACHE, and a
-/// cache whose target dies has to be invalidated. Dropping the component is the
-/// invalidation: `attach` rebuilds the pair on the next frame.
-fn cleanup_quasar_overlays(
-    mut commands: Commands,
-    sources: Query<(Entity, &MaryOQuasarSource)>,
-    overlays: Query<(Entity, &MaryOQuasarOverlay)>,
-) {
-    for (overlay_entity, overlay) in &overlays {
-        if sources.get(overlay.source).is_err() {
-            commands.entity(overlay_entity).despawn();
-        }
-    }
-    for (source_entity, source) in &sources {
-        if overlays.get(source.overlay).is_err() {
-            commands.entity(source_entity).remove::<MaryOQuasarSource>();
+            *material = quasar_material(image, *elapsed, settings.strength, overlay.seed);
         }
     }
 }
@@ -445,58 +408,33 @@ mod tests {
 
     use super::*;
 
-    /// A dead overlay must release its source, or the effect is dark forever.
-    ///
-    /// `attach_quasar_overlays` filters `Without<MaryOQuasarSource>`, so a source still holding a
-    /// back-reference to a despawned overlay is never rebuilt.
+    /// A dead overlay must release its source, or the effect is dark forever:
+    /// `attach_quasar_overlays` filters `Without<MaryOQuasarSource>`.
     #[test]
     fn a_source_whose_overlay_died_lets_go_so_the_pair_can_be_rebuilt() {
-        let mut app = App::new();
-        app.add_systems(Update, cleanup_quasar_overlays);
-
-        let overlay = app.world_mut().spawn_empty().id();
-        let source = app
-            .world_mut()
-            .spawn(MaryOQuasarSource { overlay, seed: 0.0 })
-            .id();
-        app.world_mut()
-            .entity_mut(overlay)
-            .insert(MaryOQuasarOverlay { source });
-
-        app.update();
-        assert!(
-            app.world().get::<MaryOQuasarSource>(source).is_some(),
-            "an intact pair is left alone"
-        );
+        let mut world = World::new();
+        let source = world.spawn_empty().id();
+        let overlay = world.spawn(MaryOQuasarOverlay { source, seed: 0.0 }).id();
+        assert!(world.get::<MaryOQuasarSource>(source).is_some(), "the overlay names its source");
 
         // The room rebuild takes the overlay out from under the source.
-        app.world_mut().entity_mut(overlay).despawn();
-        app.update();
+        world.entity_mut(overlay).despawn();
+        world.flush();
 
         assert!(
-            app.world().get::<MaryOQuasarSource>(source).is_none(),
+            world.get::<MaryOQuasarSource>(source).is_none(),
             "the source released its dead overlay, so `attach` will rebuild the pair"
         );
     }
 
-    /// The direction that already worked, kept honest.
     #[test]
     fn an_overlay_whose_source_died_is_despawned() {
-        let mut app = App::new();
-        app.add_systems(Update, cleanup_quasar_overlays);
+        let mut world = World::new();
+        let source = world.spawn_empty().id();
+        let overlay = world.spawn(MaryOQuasarOverlay { source, seed: 0.0 }).id();
 
-        let source = app.world_mut().spawn_empty().id();
-        let overlay = app.world_mut().spawn(MaryOQuasarOverlay { source }).id();
-        app.world_mut()
-            .entity_mut(source)
-            .insert(MaryOQuasarSource { overlay, seed: 0.0 });
+        world.entity_mut(source).despawn();
 
-        app.world_mut().entity_mut(source).despawn();
-        app.update();
-
-        assert!(
-            app.world().get_entity(overlay).is_err(),
-            "an orphaned overlay is cleaned up"
-        );
+        assert!(world.get_entity(overlay).is_err(), "an orphaned overlay is cleaned up");
     }
 }

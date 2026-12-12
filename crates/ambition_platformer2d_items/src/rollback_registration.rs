@@ -17,9 +17,10 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         "the cells bodies used from the shared bag, and what a room's conversation added to it or sold from it, within the rewind horizon, with the room and tick of each, which a room rewind takes back (ISL-2d)",
         crate::narrative::BagUsesInRooms::checksum,
     );
-    registrar.rollback_component_clone::<crate::pickups::PickupCollectLock>(
+    registrar.rollback_component_clone_probed::<crate::pickups::PickupCollectLock>(
         OWNER,
         "feature.pickup_collect_lock",
+        crate::pickups::PickupCollectLock::probe,
     );
     registrar.rollback_component_clone_probed::<crate::pickup_toss::PickupToss>(
         OWNER,

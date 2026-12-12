@@ -48,16 +48,11 @@ impl Plugin for AmbitionGameSimulationSetupPlugin {
         // included, rather than the part of it that happens to precede
         // whatever schedule we registered in.
         .add_systems(Last, ambition_platformer2d::dev_tools::profiling::report_frame_census);
-        // The image census counts decoded textures, so it reads as a
-        // presentation concern and its resource is installed with the other
-        // presentation resources — but the SYSTEM is registered here, which a
-        // headless app also runs. That split panicked every headless test with
-        // "Resource does not exist". Initialising it beside its own system is
-        // what makes the pairing local; `init_resource` is a no-op when the
-        // presentation side has already inserted it.
+        // The image census counts decoded textures, a headless app's too. Its
+        // plugin installs the census with its report; the presentation's
+        // stage plugin adds the same one, and a second add installs nothing.
         // A build without the renderer has no image census to keep.
         #[cfg(feature = "render")]
-        app.init_resource::<ambition_platformer2d::render::asset_census::ImageCensus>()
-            .add_systems(Last, ambition_platformer2d::render::asset_census::report_image_census);
+        app.add_plugins(ambition_platformer2d::render::asset_census::ImageCensusPlugin);
     }
 }

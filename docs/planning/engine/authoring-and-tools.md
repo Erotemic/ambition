@@ -46,6 +46,13 @@ prepared and ready. It includes owner, schema/version, source/provenance and
 relevant prerequisites. Do not advertise a schema as executable behavior. Do not
 build a generic runtime service locator to implement a read-only catalog.
 
+*Checked 2026-12-12; held for a consumer.* Per-domain projections exist:
+installed script ports (`script_port_reference`, read from
+`script_ports()`), installed technique support (`TechniqueSupport`), LDtk
+entity/field inspection (`tools/ambition_ldtk_tools`), and moves
+(`tools/ambition_moveset_inspector`). No authoring task has failed for want
+of a cross-domain discovery record, so none is built.
+
 ## A2 - semantic inspection before mutation
 
 The [sprite publication receipt](sprite-bundle-publication.md) records the
@@ -69,9 +76,27 @@ version and generation status; regeneration failure is visible to the consumer.
 
 ### Static source coverage
 
-**State:** PLANNED A2/A9 refinement, static audit at `00bf92c22142`,
-2026-11-22. Improve the existing navigation tools; no new index service or
-parallel source-of-truth catalog is selected.
+**State:** landed 2026-12-11 for both paths below (the audit was at
+`00bf92c22142`, 2026-11-22). Improve the existing navigation tools; no new
+index service or parallel source-of-truth catalog is selected.
+
+**Landed 2026-12-11.**
+- *Submodule source.* `generate_agent_index.py` now indexes each checked-out
+  submodule's own tracked and unignored files, under that repository's
+  ignore rules. It leaves out their `.json`, which is published or measured
+  data. The generation stamp lists every root in `.gitmodules` with the
+  revision it read, or `available: false` when the root is not checked out.
+  The index grew from about 5,500 to 10,477 files. The sprite renderer's
+  `flying_spaghetti_monster_boss.py` is in the file summaries.
+- *ECS counts.* `ecs_inventory.py --workspace` records the commit it
+  scanned. `--check-json` still compares the inventory and ignores that
+  stamp. The catalog marks the ECS corpus `available`, `stale` (scanned at
+  another commit), `unknown` (no commit recorded) or `unavailable` (no
+  inventory), with the command that regenerates it. The overview and the
+  generated README print the state beside each count. A missing inventory
+  no longer prints zero, and a scan that found nothing still prints `0`.
+  On this tree the old local inventory reports `1267 (unknown: ...)`, while
+  a fresh scan finds 1598 registered systems.
 
 Two current paths hide the boundary of their evidence:
 
@@ -536,6 +561,32 @@ Not the cause: an LDtk version change (all worlds are `jsonVersion` 1.5.3,
 Find the writer of each rewrite before you fix one: run each writer twice on
 an unchanged input and diff the second run.
 
+*Measured 2026-12-11 (map assets `b05352a`), by that method on scratch
+copies.*
+- **`write_project`.** It is idempotent: a second load and write of every
+  world changed nothing. 21 of the 24 committed worlds are already its
+  output. The three Sanic worlds (`sanic_darkness`, `sanic_highway`,
+  `sanic_speedway`) each differ by 32 diff lines and no tile. They carry
+  nullable Bool field definitions, which the validator makes non-nullable
+  with a `false` default (`validate.py`, the Bool rule). A tool edit to one
+  of them adds that small def change, not a whole-file rewrite.
+- **`sprites.sh`.** Four complete republishes on 2026-12-11 rewrote no
+  world.
+- **Generators and `allocate_iid` (measured 2026-12-12, map assets
+  `89c8d3c`).** Each of the 30 generators with a `make_specs.py` ran twice
+  on fresh scratch copies of every world (a mirrored generator tree, so a
+  generator's own scratch files stayed out of the checkout). 29 returned 0
+  both times, their second run changed no world, and every world they wrote
+  is byte-identical to the committed one, so neither the generators nor the
+  iids `allocate_iid` hands out move on a rerun. Art Dimension refused before
+  writing: `art_library_stair` is not in this machine's accepted art
+  publication. Flame Lab could not run at all until `4517c08`: it imported
+  the `edit/entities.py` that the 2026-12-07 tool rewrite removed. The
+  validator's warning of uids allocated and never written (`frontier.ldtk`
+  11, `math.ldtk` 4) is a gap in `nextUid`, which a rerun reproduces rather
+  than grows. No current writer rewrites a world it does not change; the
+  rewrites recorded above predate these fixes.
+
 **Q62 evidence (2026-10-04).** The 4,741-line `mary_o.ldtk` delta is the diff
 `48f8e26 → cb7062a` in `game/ambition_map_assets` ("Start git epoch 1",
 2026-09-06), and it is already in history. `semantic_diff` reports one change:
@@ -601,6 +652,11 @@ protocol. Validate the complete new content revision before publication. An
 incremental cache is an optimization of canonical preparation, not an alternate
 acceptance authority; invalidation follows dependency identity and tool versions.
 
+*Checked 2026-12-12; held for a consumer.* Preparation resolves typed
+references forward (for example a boss's `retreat_scene` and `intro_scene`
+against `cutscene_library`) and refuses a missing one, naming the field.
+No reverse query or rename plan exists, and no rename has yet needed one.
+
 ## Trust, publication and runtime limits
 
 Validated authored data/programs have a bounded vocabulary and declared budgets.
@@ -660,6 +716,17 @@ registered state and deterministic service contract; the two modes are not
 interchangeable. Preserve the existing LDtk/sprite/audio tool boundaries.
 
 ### Record a generated room after all authoring steps
+
+*Re-measured against source 2026-12-11; nothing here is open.* The Math
+generator records its rooms with `district_kit.make_rooms` and validates
+each world it writes. The Orbital Station generator is gone; the station is
+edited in `science.ldtk` (its README). The Ninja Village generator adds the
+gate interface only when its arrival id is missing (`unless=ARRIVAL`), so a
+re-run or a `--rooms` run cannot add a second arrival zone. A regenerated
+entity keeps its IID when the spec names its identity field
+(`area_authoring.py`;
+`test_a_moved_entity_keeps_its_iid_when_the_spec_names_its_identity_field`).
+The paragraph below is the audit as written.
 
 The room generator for Hylbert's Hotel reproduced the lobby, but the LDtk
 ownership report classified it as hand-edited until the author recorded

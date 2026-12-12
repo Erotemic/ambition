@@ -813,7 +813,7 @@ pub(crate) fn advance_body_pose_history(
                     },
                     |f| f.basis(),
                 ),
-                ambition_character_sprites::MotionSpeeds::of(model),
+                ambition_character_sprites::MotionSpeeds::of(model, kinematics.vel),
             ),
             _ => {
                 use ambition_combat::hurtbox_resolution::{Gait, POSE_IDLE};

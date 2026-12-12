@@ -483,6 +483,15 @@ with its bow up close. The attacks land from both sides where tested,
 and Scout can evade and hit each enemy during recovery with full health.
 [Live review](enemy-patterns.md#intro-barrow).
 
+The Crawler now raises its arm sooner from outside close range.
+Scout can retreat under the low arch or jump the lunge in the Watch
+Crypt. A light hit leaves the Wight's maul in motion. A heavy strike
+interrupts it.
+[Barrow counter takes](enemy-patterns.md#barrow-undead).
+The Bone Choir Archer now draws and fires along its gallery. Scout
+can jump the arrow and strike before the Archer recovers.
+[Gallery review](enemy-patterns.md#bone-choir-gallery).
+
 The Giant Rat springs with its jaws open. The Plague Rat keeps its weight
 on the floor and drives its shoulder into a bite. Their jaws now deliver
 the damage. Scout avoided both and hit each during recovery.
@@ -499,6 +508,55 @@ The spearman's new haft jab and the brute's shoulder check each land
 through the ordinary stance selection. All three Goblin roles can climb
 the lower review-room step and hit Scout on top.
 [Setup and input timings](goblin-combat-progression.md#live-review).
+
+The Moor Scavenger's gun-sword fires in the direction of its warning.
+Scout can jump behind the barrel and close during recoil.
+[Moor shot and counter](goblin-combat-progression.md#scavenger-shot-lane).
+
+The Cave Dagger closes to use a short cut or a running thrust. Scout
+stepped out of the cut and jumped the thrust. The Cave Dagger climbed
+the lower step and cut Scout on it.
+[Cave Dagger takes](goblin-combat-progression.md#cave-dagger).
+
+The Frost Sword holds outside sword range, advances with one cut, and
+steps back with the other. Scout jumped the first attack and stepped
+out of the second in separate takes.
+[Frost Sword takes](goblin-combat-progression.md#frost-sword).
+
+The Desert Skirmisher draws and releases a level arrow. It can use
+its bow to push Scout at close range, then step back. Scout can
+step out and strike during the retreat.
+[Desert Skirmisher takes](goblin-combat-progression.md#desert-skirmisher).
+
+The Goblin Shaman now marks and pulses a fixed circle ahead of its
+staff. Scout can step inside the circle to attack or step away from
+the close staff knock.
+[Goblin Shaman takes](goblin-combat-progression.md#goblin-shaman).
+When the Cave Dagger and Goblin Shaman threaten the same lane,
+Scout can jump both strikes. Scout defeated the pair on Hard.
+[Paired review](goblin-combat-progression.md#cave-dagger-and-goblin-shaman-together).
+
+**Goblin Bruiser.** The Freight Yard foreman pulls his stone club back
+for a low sweep. Up close he checks with his free forearm. Scout can
+jump the sweep or step out of the check, then return for a strike.
+[Live review](goblin-combat-progression.md#goblin-bruiser).
+
+**Fretjaw.** The Cantina host raises his gavel after provocation. He
+plants his feet for the strike. Scout can step clear and hit as he
+lowers the gavel.
+[Cantina review](goblin-combat-progression.md#fretjaw).
+
+**Dwarf Guard.** The resident raises a gauntlet for a planted blow. It uses
+a short forearm drive from a run. Both town placements block the same
+three strikes before the Guard retaliates. Scout can step out of the
+planted blow, return for a counter, and defeat the Guard at full health
+in the Sandbox.
+[Live review](enemy-patterns.md#dwarf-guard).
+
+**Pipe Lookout.** The Under-Town Pipes Goblin uses a planted kick and a
+narrow thrust. Scout can jump the kick or step out of the thrust and
+return for a heavy strike.
+[Pipe Lookout takes](goblin-combat-progression.md#pipe-lookout).
 
 **Primeval hunters.** The CompSci-gnathus and Raptor now use their jaws
 and claws for damage. Both used to harm Scout with their body before
@@ -612,6 +670,31 @@ avoid either strike and hit during recovery at full health. The
 gargoyle's rake passes below Scout on the raised Cistern footing.
 [Live review](enemy-patterns.md#woods-spider-and-gargoyle).
 
+**Spider traversal and ambush.** The Giant Spider stalks, lunges, and
+recovers on the ground. A short and a tall drop in the Cyclops review
+room confirmed the fall, soft landing, and hard landing poses in the
+game (sprite source `f9db8d02`). The ceiling warning pose keeps the rear
+legs on the surface and reaches down with the front legs. The Giant
+Spider uses the crawler body for both moves. The drop starts from a
+ceiling grip, releases on the warning beat, and ends on landing with a
+recovery. A motion test checks that the ground lunge still moves and
+stops at the edge with steering rooted.
+
+In the review room the Giant Spider climbed the east wall, waited under
+the overhang, and dropped. Scout could step out, return, and hit it
+during recovery. The fang lunge hit in both directions in the Woods.
+Near a wall, it now moves along the ceiling until it has room to turn.
+The Medium take at `fc674d93ee` shows its feet down before landing.
+[Live review](enemy-patterns.md#giant-spider-ceiling-ambush).
+
+The Loom Spider already stabs with its needles and scissors. It folds its
+needles during a fall and compresses them on landing (sprite source
+`d59d25a5`). A controlled short and tall drop in the Cyclops room played
+both landing rows. Use the spool for a short descent on a visible thread.
+The east spider in Workshop Deeps starts 176 px below the one-way
+scaffold. Use that scaffold for the first thread take and the west
+spider for the ground take.
+
 **Bellback and Manticore.** The goat lowers its horns before charging.
 The Manticore uses a forepaw at close range and locks a tail shot from
 farther away. Scout jumped over each close strike and hit during recovery.
@@ -632,9 +715,17 @@ regions. Scout can escape and punish each move at full health.
 [Live review](enemy-patterns.md#dragon-wyvern-and-hydra).
 
 **Troll and Sphinx.** Both residents fight when provoked. The Troll uses
-a running fist sweep and a standing slam. The Sphinx pounces with its
-front paw. Scout can step out and punish all three moves.
+a running fist sweep and a standing slam. The Sphinx plants its feet
+for a low wing gust and pounces with its front paw from a run.
+Scout can jump the gust or step clear and strike during recovery.
 [Live review](enemy-patterns.md#troll-and-sphinx).
+
+**Cyclops Brute and Troll Brute.** The Cyclops lifts its stone club
+overhead and drops the head to Scout's height. The Troll pulls one
+hand back and rakes forward with its long arm. Both make room to
+strike when Scout is close. Scout stepped out of the club drop,
+jumped the rake, and won both fights with full health.
+[Live review](enemy-patterns.md#cyclops-brute-and-troll-brute).
 
 **Lich.** The peaceful resident retaliates with one gravebolt after a
 visible cast. Scout can jump the bolt and return for a full-health hit.
@@ -645,15 +736,34 @@ the head and horns. Both Centaurs use an aimed bow and a close forehoof
 kick. Scout can jump the charge and the arrow and return for a hit.
 [Live review](enemy-patterns.md#minotaur-and-centaur).
 
-**Kappa and Kitsune.** The Kappa uses a webbed shove. The Kitsune
-gathers and throws foxfire from its muzzle. Scout can avoid each
-attack and win at full health.
+**Puppy Slug.** The dream effect hid the edge of this contact hazard in
+Salt Run. The effect now preserves the pale foot and the outline as the
+slug crawls along the floor and walls. Scout can stop it with a heavy
+strike or jump to the upper platform in Under-Town Pipes.
+[Live review](enemy-patterns.md#puppy-slug).
+
+**Kappa and Kitsune.** The Kappa uses a webbed shove on land and
+gathers both hands for a higher sweep in water. Scout can swim out
+of reach, return during recovery, and defeat it at full health. The
+Kitsune pounces with its forepaws up close and gathers Foxfire at its
+muzzle from farther away. Scout can clear both Kitsune attacks in
+one fight and win at full health.
 [Live review](enemy-patterns.md#kappa-and-kitsune).
 
-**Karasu-tengu and Daitengu.** The sword follows a downward cut. The
-fan sweeps low and pushes Scout away. Scout can step out and punish
-both moves.
+**Karasu-tengu and Daitengu.** The swordsman climbs, opens its wings,
+and dives into a sword cut. It can reach Scout on the review platform.
+Scout can cross the dive or step out of reach and return during recovery.
+The master raises its fan and sends a gust from midrange. At close
+range the fan sweeps low and pushes Scout away. Scout can jump the
+gust and strike during recovery.
 [Live review](enemy-patterns.md#karasu-tengu-and-daitengu).
+
+**Faeries.** The woodland, millstream, and mountain residents fight
+after provocation. They move to Scout's height before they cast. The
+hand shows where the mote will go. At close range the faerie lifts
+its wings and strikes with its palm. Scout can jump the mote,
+close the gap, and strike while the caster recovers.
+[Live review](enemy-patterns.md#faeries).
 
 **Sea Serpent.** The serpent makes space before it snaps. The jaws
 and the fireball have separate tells. Scout can jump either attack
@@ -703,6 +813,53 @@ before they clap. The Wail draws in the speaker cone and fires a sound
 ring. All three attacks hit in the Resonant Reach.
 [Live review](enemy-patterns.md#resonant-reach).
 
+**Stagehand, Mime, and Critic.** The Stagehand hits with the sandbag.
+The Mime pushes at torso height. The Critic strikes with the notepad
+at close range and throws the tomato from his throwing hand.
+[Live review](enemy-patterns.md#amphitheatre-performers).
+
+**Will-o'-the-Wisp.** The flame pulls in, flares, and darts a short
+distance. The front of the flame deals damage during the dart.
+[Live review](enemy-patterns.md#will-o-the-wisp).
+
+**Intrusive Thought, Sunk Cost Fallacy, and Attention Head.** The cloud
+draws in its speech fragments before it barges. The diver hits with
+the falling chest. The drone fires a red pulse from its optic. Scout
+avoided each attack and hit during recovery.
+[Live review](enemy-patterns.md#neural-cathedral-and-weights).
+
+**Anchoring Bias, Motor Neuron, Brainstorm, and Halo and Horns Effect.**
+The anchor hits on the way down. The drive ram starts after the coils
+charge. The storm releases one forked spark from the eye. The halo
+splits before the horn dive. Each attack landed in the Cathedral and
+from both sides in the Sandbox.
+[Live review](enemy-patterns.md#neural-cathedral-and-weights).
+
+**Loan Shark, Hedge Fund, and Moving Goalposts.** The Shark lowers its
+jaws for Scout's height. The hedge hits with the leafy tip. The goals
+hit along the front upright as they extend.
+[Live review](enemy-patterns.md#records-processing).
+
+**Void duelists.** The sword lunge keeps the point forward. The collar
+grab shows a reach and recovery. In the Coliseum it catches standing
+Scout. Scout can jump either attack and return a hit.
+[Live review](enemy-patterns.md#void-duelists).
+
+**Void Projectile Polygon.** The shot leaves at the height of the
+charge light. A standing Scout can take a hit. Scout jumped the shot
+and hit the Polygon from above.
+[Live review](enemy-patterns.md#void-coliseum).
+
+**Spaghetti Event.** The noodle coils across its face before the snap.
+The arrow tip carries the strike. Scout stepped past its reach and hit
+while the noodle pulled back.
+[Live review](enemy-patterns.md#spaghetti-event).
+
+**Crag Ibex, Chupacabra, and Lightning Elemental.** The ram follows
+the lowered horns. The bite hits with the closing jaws. The elemental
+sends a forked bolt from its gathering claw.
+[Live review](enemy-patterns.md#crag-ibex-chupacabra-and-lightning-elemental).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.
@@ -713,6 +870,91 @@ contact part. The flyers use wind, flame, or foam at the end of the
 dive. The Earth Elemental plants and brings down its stone fist.
 Scout stepped out and countered each strike.
 [Live review](enemy-patterns.md#air-fire-water-and-earth-elementals).
+
+**Surprise and Danger Elementals.** Surprise gathers its folds before
+it opens into a quick hand strike. Danger lifts both blades, descends,
+and drives forward with the blades out. The damage begins with the
+visible strike. Scout can cross the paper snap or jump above the
+charge and strike during recovery.
+[Live review](enemy-patterns.md#surprise-and-danger-elementals).
+
+**Truth Elemental.** The Elemental moves to Scout's height and forms
+parentheses around a marked firing lane. Its ink square leaves on the
+first release pose. Scout can jump the square or run inside the muzzle
+before it fires, then strike during recovery.
+[Live review](enemy-patterns.md#truth-elemental).
+
+**Mummy and Metal Mine Elementals.** The Mummy lowers both hands for
+its grab. Mercury extends a narrow spike, Bromine lashes down and
+forward, and Bismuth punches. Scout stepped out of those attacks and
+returned with full health. Uranium strikes the ground with both
+fists. Scout jumped over the strike and hit during recovery.
+Argon charges a hand, sends a wave of gas, and pulls the gas back.
+Scout stepped out of the wave and hit during recovery.
+[Live review](enemy-patterns.md#mummy-and-metal-mine-elementals).
+
+**Scorpion Man, Scurvy Ghost, and Soot Sprite.** The hook strikes
+after the tail comes down. The Ghost lowers its mouth before it
+bites. The Sprite lights its ember and rushes with the front of
+its body. Scout can step out of the sting and jump the two dives.
+[Live review](enemy-patterns.md#scorpion-man-scurvy-ghost-and-soot-sprite).
+
+**Scarab Beetle.** The beetle braces behind the ball before the
+shove. The moving ball carries the strike. Scout jumped over it
+and hit the beetle as it stopped.
+[Live review](enemy-patterns.md#scarab-beetle).
+
+**Terracotta Warrior and Desert Bandit.** The Warrior's two-handed
+chop follows the blade down to the floor. Scout stepped inside its
+reach and hit after the chop. The Bandit lowers its saber and takes
+a short step during the cut. Scout jumped over the cut and hit
+downward at full health.
+[Live review](enemy-patterns.md#terracotta-warrior-and-desert-bandit).
+
+**Inflated Coin.** The coin swells before the ram, turns as it
+strikes, and deflates during recovery. Scout stepped outside the
+rim and returned with full health.
+[Live review](enemy-patterns.md#inflated-coin).
+
+**Monsoon Squall.** The clouds spawn lower above the dhow. The
+cloud darkens before it fires one visible drop on the locked
+line. Scout rode past the drop and jumped from the deck to hit
+the cloud.
+[Live review](enemy-patterns.md#monsoon-squall).
+
+**Free Radical.** The dot charges before the forward spark. The
+spark is the only part that does damage. Scout stepped out or
+jumped over the spark and hit during recovery in Eureka Test Range.
+[Live review](enemy-patterns.md#free-radical).
+
+**Naga.** The Naga draws back a claw for a short rake. From a run
+it lifts its head, opens its jaws, and dives forward to bite. Scout
+stepped out of each attack and returned during recovery.
+[Live review](enemy-patterns.md#naga).
+
+**Siren.** The Siren draws in a breath and sends one echo along a
+set line. The echo turns and comes back. Scout can jump toward
+the Siren, strike, and move past her before it returns. A short
+claw rake covers the close lane.
+[Live review](enemy-patterns.md#siren).
+
+**Kelpie.** The Kelpie raises one hoof for a close stamp. From a
+run it draws back its head, then drops its jaws into a longer
+bite. Scout can jump the stamp or move inside the bite. Scout
+used two counters to defeat it at full health.
+[Live review](enemy-patterns.md#kelpie).
+
+**Winged Kobold.** The Kobold pauses above Scout, folds its wings
+for the dive, and extends both talons at the bottom of its approach.
+Scout crossed the strike and hit during recovery from both sides.
+[Live review](enemy-patterns.md#winged-kobold).
+
+**Oriotoko.** The resident defends itself after provocation.
+It raises one hand, opens the fold in its face, and sweeps
+forward while the other hand stays on the floor. Scout jumped
+the sweep and hit from above. Scout also stepped clear and hit
+during recovery.
+[Live review](enemy-patterns.md#oriotoko).
 
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
@@ -734,6 +976,29 @@ branch or step inside the spike lane and hit during recovery.
 Perturbation dives through a low lane, and the Decomposing Specter
 sweeps its claw. Scout can avoid each attack and return during recovery.
 [Live review](enemy-patterns.md#hotel-ghosts).
+
+**Quantum Die and Dealer's Hand.** The die links to a twin that marks the
+pulse. The hand cups and throws a die, then stays open. Scout can step
+out of the pulse or jump past the throw and return for a hit.
+[Live review](enemy-patterns.md#quantum-die-and-dealers-hand).
+
+**Cactus Cat, Snake Eyes, and Card Shark.** The cat crouches before a
+paw-first pounce. Snake Eyes draws back and bites from its coil. Card
+Shark fans a card at range and bites close to its body. Scout can
+cross the pounce, step out of the bite, or jump past the card and
+return for a strike.
+[Live review](enemy-patterns.md#cactus-cat-snake-eyes-and-card-shark).
+
+**Power Creeps.** The snap, claw rake, twin swipe, Thunderclap,
+wing pounce and lightning breath have separate tells. The two largest
+pounces follow the height of the paws. Scout can step out of a landing
+and close while the dragon commits to its shot.
+[Live review](enemy-patterns.md#power-creeps).
+
+**Gnome defenders.** The cottage resident plants a punch, the Tinker
+jabs, and the Forager kicks low. Each uses the contact frame of its own
+pose. Scout can bait each strike after provocation and return for a hit.
+[Live review](enemy-patterns.md#gnome-defenders).
 
 **Steppe Wolf and Aurochs.** The wolf springs and bites, then backs away.
 The Aurochs drives its horns through the ground lane and stops for a head
@@ -798,6 +1063,13 @@ each strike and hit during recovery.
 when he closes at speed. Each attack has its own blade samples and
 recovery. The three duelists share the move table and use their own art.
 [Live review](enemy-patterns.md#ninja-duelists).
+
+**Oni residents.** The Blue Oni bends its knees and throws a short,
+low punch. The Green Oni raises and swings a kanabo. The Gatekeeper
+holds its kanabo high for a heavier drop. The club users move back
+when Scout stands inside the swing. Scout can step away or jump
+before a strike and return as the oni recovers.
+[Live review](enemy-patterns.md#oni-residents).
 
 **Oni Leader.** In Bamboo Pass, Zorlack lifts his sword for a heavy
 cut or draws it low and steps into a rising cut. The tell and the

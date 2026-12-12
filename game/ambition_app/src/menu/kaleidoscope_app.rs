@@ -74,12 +74,7 @@ pub(crate) fn play_ui(sfx: &mut SfxWriter, id: ambition_platformer2d::sfx::SfxId
 /// the optional 3D cube backend. Keep this separate from cube installation so a
 /// Grid-only build does not spawn the cube camera/ring or register Lunex systems.
 pub fn install_unified_menu_shared(app: &mut App) {
-    app.init_resource::<ambition_platformer2d::input::SeatMenuFrames>()
-        .init_resource::<InventoryUiBackend>()
-        // The pointer-hover handlers read `SeatActiveDevices`. The input plugin
-        // also inits it; init here too so the menu remains self-sufficient
-        // (`init_resource` is idempotent).
-        .init_resource::<ambition_platformer2d::input::SeatActiveDevices>()
+    app.init_resource::<InventoryUiBackend>()
         .add_plugins(AmbitionInventoryUiPlugin);
     #[cfg(any(feature = "bevy_ui_menu", feature = "kaleidoscope_menu"))]
     if !app.is_plugin_added::<super::build_label::BuildLabelPlugin>() {

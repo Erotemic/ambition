@@ -5,6 +5,38 @@
 // effect at expiry (`None`: the generic impact). An edit here is drawn at the
 // next start, and after a content reload, with no Rust build.
 {
+    "card_shark_playing_card": (
+        source: Sheet(target: "card_shark_playing_card", animation: "travel", animate: true),
+        size: FixedWidth(13.0),
+        rotation: GravityUpright,
+        debug_tint: (0.97, 0.84, 0.66, 1.0),
+        label: "playing card",
+        expiry_vfx: None,
+    ),
+    "siren_echo": (
+        source: Sheet(target: "siren_echo", animation: "travel", animate: false),
+        size: FixedWidth(20.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.52, 0.91, 0.80, 1.0),
+        label: "siren echo",
+        expiry_vfx: None,
+    ),
+    "daitengu_gust": (
+        source: Sheet(target: "daitengu_gust", animation: "travel", animate: false),
+        size: FixedWidth(42.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.66, 0.84, 0.63, 1.0),
+        label: "fan gust",
+        expiry_vfx: None,
+    ),
+    "monsoon_drop": (
+        source: Sheet(target: "monsoon_drop", animation: "travel", animate: false),
+        size: FixedWidth(17.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.42, 0.76, 0.92, 1.0),
+        label: "monsoon drop",
+        expiry_vfx: None,
+    ),
     // Environmental trap projectiles: presentation, not projectile behavior.
     "trap_shot_ball": (
         source: Sheet(target: "trap_shot_ball", animation: "idle", animate: false),
@@ -46,6 +78,14 @@
         label: "faerie mote",
         expiry_vfx: Some((fx: "classic_burst", scale: 0.22)),
     ),
+    "halmos_square": (
+        source: Sheet(target: "halmos_square", animation: "travel", animate: false),
+        size: FixedWidth(15.0),
+        rotation: GravityUpright,
+        debug_tint: (0.92, 0.86, 0.75, 1.0),
+        label: "Halmos square",
+        expiry_vfx: Some((fx: "classic_burst", scale: 0.18)),
+    ),
     "wanda_star": (
         source: Sheet(target: "wanda_star", animation: "travel", animate: true),
         size: FixedWidth(34.0),
@@ -62,6 +102,13 @@
         label: "lightning",
         expiry_vfx: Some((fx: "classic_burst", scale: 0.3)),
         hit_vfx: Some((fx: "classic_burst", scale: 0.5)),
+    ),
+    "storm_spark": (
+        source: Sheet(target: "shot_kit", animation: "storm_spark", animate: true),
+        size: FixedWidth(36.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.45, 0.8, 1.0, 1.0),
+        label: "storm spark",
     ),
     "stereotyping_label": (
         source: SolidColor(rgba: (0.96, 0.88, 0.65, 1.0)),
@@ -221,6 +268,13 @@
         hit_vfx: Some((fx: "fireball_hit", scale: 0.6)),
         deflect_vfx: Some((fx: "fireball_deflect", scale: 0.6)),
     ),
+    "thrown_die": (
+        source: Sheet(target: "shot_kit", animation: "thrown_die", animate: true),
+        size: FixedWidth(19.0),
+        rotation: GravityUpright,
+        debug_tint: (0.64, 0.51, 0.90, 1.0),
+        label: "thrown die",
+    ),
     "lich_bolt": (
         source: Sheet(target: "shot_kit", animation: "lich_bolt", animate: true),
         size: FixedWidth(32.0),
@@ -228,6 +282,14 @@
         debug_tint: (0.55, 0.89, 0.75, 1.0),
         label: "gravebolt",
         expiry_vfx: Some((fx: "classic_burst", scale: 0.25)),
+    ),
+    "optic_pulse": (
+        source: Sheet(target: "shot_kit", animation: "optic_pulse", animate: true),
+        size: FixedWidth(24.0),
+        rotation: VelocityAligned,
+        debug_tint: (1.0, 0.35, 0.46, 1.0),
+        label: "optic pulse",
+        expiry_vfx: None,
     ),
     "kitsune_foxfire": (
         source: Sheet(target: "shot_kit", animation: "coldfire", animate: true),
@@ -727,10 +789,7 @@
             animation: "travel_tier1",
             animate: true,
         ),
-        size: Body(
-            min: 10.0,
-            scale: 2.4,
-        ),
+        size: BodyWidth(scale: 2.0),
         rotation: FlipToTravel,
         debug_tint: (0.85, 0.85, 0.85, 1.0),
         label: "void_polygon_charge_shot_tier1",
@@ -742,10 +801,7 @@
             animation: "travel_tier2",
             animate: true,
         ),
-        size: Body(
-            min: 10.0,
-            scale: 2.4,
-        ),
+        size: BodyWidth(scale: 2.0),
         rotation: FlipToTravel,
         debug_tint: (0.85, 0.85, 0.85, 1.0),
         label: "void_polygon_charge_shot_tier2",
@@ -757,10 +813,7 @@
             animation: "travel_tier3",
             animate: true,
         ),
-        size: Body(
-            min: 10.0,
-            scale: 2.4,
-        ),
+        size: BodyWidth(scale: 2.0),
         rotation: FlipToTravel,
         debug_tint: (0.85, 0.85, 0.85, 1.0),
         label: "void_polygon_charge_shot_tier3",
@@ -772,10 +825,7 @@
             animation: "travel_tier4",
             animate: true,
         ),
-        size: Body(
-            min: 10.0,
-            scale: 2.4,
-        ),
+        size: BodyWidth(scale: 2.0),
         rotation: FlipToTravel,
         debug_tint: (0.85, 0.85, 0.85, 1.0),
         label: "void_polygon_charge_shot_tier4",
@@ -787,10 +837,7 @@
             animation: "travel_tier5",
             animate: true,
         ),
-        size: Body(
-            min: 10.0,
-            scale: 2.4,
-        ),
+        size: BodyWidth(scale: 2.0),
         rotation: FlipToTravel,
         debug_tint: (0.85, 0.85, 0.85, 1.0),
         label: "void_polygon_charge_shot_tier5",

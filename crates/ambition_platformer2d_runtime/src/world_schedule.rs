@@ -173,6 +173,9 @@ impl bevy::prelude::Plugin for FeatureCollectionSchedulePlugin {
                 advance_pickup_tosses
                     .before(PickupMagnetize)
                     .run_if(any_with_component::<PickupToss>),
+                ambition_platformer2d_items::pickups::release_timed_pickup_locks
+                    .before(PickupMagnetize)
+                    .run_if(any_with_component::<ambition_platformer2d_items::pickups::PickupCollectLock>),
                 // Apply the magnet to pickups that can be collected.
                 magnetize_pickups.in_set(PickupMagnetize),
                 collect_ecs_pickups.in_set(PickupCollect),

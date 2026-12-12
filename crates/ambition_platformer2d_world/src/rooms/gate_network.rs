@@ -117,6 +117,12 @@ pub struct GateAddressLearned {
     pub ring: String,
 }
 
+/// Where a reader of [`GateAddressLearned`] runs: in the simulation tick,
+/// after the dial that writes it. The runtime places the set; a reader joins
+/// it and hears the tick's addresses that tick.
+#[derive(bevy_ecs::schedule::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct GateAddressLearnedReaders;
+
 /// A game's gate network, as its game lowered it.
 #[derive(Resource, Clone, Debug, PartialEq, Eq)]
 pub struct GateNetworkCatalog {

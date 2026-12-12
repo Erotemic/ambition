@@ -18,9 +18,16 @@ Do not maintain a simplified artwork library for the first enemy.
 | Role | Threat | Response | Next experiment |
 |---|---|---|---|
 | Raider | Standing cut and running cut | Interrupt the load or evade the cut | Retreating slash |
-| Moor scavenger | Gun-sword shot after a planted aim | Leave the aim lane and close during recoil | Approach from the upper path |
-| Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
+| Pipe Lookout | Low boot kick and an advancing point thrust | Jump the kick or step out of the thrust and return | |
+| Cave Dagger | Close cut and low running thrust | Step out of the cut or jump the thrust | [Paired fight reviewed](#cave-dagger-and-goblin-shaman-together) |
+| Frost Sword | Advancing cut and a cut with a step back | Jump the advance or step out and follow the retreat | [Paired fight reviewed](#frost-sword-and-desert-skirmisher-together) |
+| Desert Skirmisher | Level arrow and a bow shove with a step back | Jump the arrow or step out of the shove and follow | [Paired fight reviewed](#frost-sword-and-desert-skirmisher-together) |
+| Shaman | Fixed ward pulse and a close staff knock | Step inside the marked circle or jump it. Step away from the staff | [Paired fight reviewed](#cave-dagger-and-goblin-shaman-together) |
+| Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | [Upper approach reviewed](#scavenger-from-the-mound) |
+| Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | [Ledge pursuit and retreat](#forest-spearman-on-steps) |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
+| Bruiser | Low stone-club sweep from a run and a close forearm check | Jump the low sweep or step out of the check | [Freight Yard and Sandbox review](#goblin-bruiser) |
+| Fretjaw | Planted gavel rap after provocation | Step out of the rap, then strike during recovery | [Cantina review](#fretjaw) |
 | Veteran swordsman (proposed) | Parry, riposte and a choice of cuts | Bait the defense; vary attack timing | Reuse shared guard and strike paths |
 | Captain (proposed) | Mixed group pressure and strong individual moves | Manage space and isolate the leader | Shared coordination, not a goblin-only scheduler |
 
@@ -55,6 +62,39 @@ the same rank. Retain all three Smash skins.
   active frames, not the sweep from a non-active windup. Where a unique config
   binding supplies start/end markers, use those markers for the art volume.
   The kick uses the displayed foot placement, not a generic line from the knee.
+
+## Goblin Bruiser
+
+The Freight Yard foreman takes a step into a low club sweep from a run.
+At close range he keeps the club back and checks with his free forearm.
+The strike regions follow the stone and the bent arm.
+
+On Hard, the sweep dealt 4 damage from both sides. The forearm dealt 2.
+Scout jumped the sweep and struck after landing. In a close take,
+Scout stepped back from the forearm and returned for a heavy strike.
+Scout kept full health through both counters. The route from the Woods
+through the Freight Yard also reached and defeated the foreman.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/goblin-bruiser-combat-2026-12-12.md).
+
+## Fretjaw
+
+The Cantina host walks and talks before provocation. In combat he
+raises the gavel and warns with his free hand. His feet stay in place
+through the rap. Scout can step clear and strike as he lowers the gavel.
+On Hard the gavel hit from both sides. Scout stepped out of the strike
+and defeated Fretjaw at full health.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/fretjaw-cantina-combat-2026-12-12.md).
+
+## Forest Spearman on steps
+
+The Spearman jumps onto the lower step and lands before he jabs.
+He follows Scout onto the upper step and can jab there too. Scout
+can step back on the upper step and return for a heavy strike.
+
+The Spearman's backstep now stops at the west lip. He can close for
+a thrust on the same step. Scout can still knock him off with a heavy
+strike. The retreat shares the body's floor constraint.
+[Inputs and measurements](../../../dev/ambition_dev_measurements/summaries/forest-spearman-steps-2026-12-12.md).
 
 ## Live review
 
@@ -179,6 +219,214 @@ From `247.8724,376@40`, Scout held right on ticks 44–80 and pressed
 attack on ticks 55, 72, 89 and 106. The Raider took hits at ticks 57
 and 113 and hit back at tick 99. The Spearman reached Scout at tick
 230 after Scout held his position.
+
+### Scavenger shot lane
+
+In the west pair, the second Scavenger once aimed left but fired up and
+right when Scout crossed close to it. The Scavenger now locks a level
+direction. The held gun and the sword use that direction through release.
+The gun still kicks the Scavenger away from the shot.
+
+On Hard, the second Scavenger hit stationary Scout for 4 HP from each
+side. From `848,616@40`, Scout jumped behind its gun during the warning.
+The sword traveled right at tick 122. Scout hit the Scavenger at tick 140
+with full health. The plane take shows the escape and counter. The
+orthographic take shows the sword hit Scout at floor height. Scout
+defeated both west Scavengers at full health by crossing the shots
+and following their recoil. The last hit was at tick 512 on Hard.
+The gun-sword follows the hand during the defeat pose.
+[Combat measurements and full replay](../../../dev/ambition_dev_measurements/summaries/moor-scavenger-shot-lane-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_moor player target/scavenger-lane.png 864x486 \
+  --renderer plane --player-at 848,616@40 --at-tick 84 --frames 35 --stride 3 \
+  --player-holds jump@89 --player-holds left+jump@90 --player-holds jump@109 --player-holds none@110 \
+  --player-holds aim_left+attack@123 --player-holds none@124
+```
+
+#### Scavenger from the mound
+
+Scout descended the east slope and jumped over the first sword. Scout
+followed the Scavenger's recoil and hit it at tick 130. The Raider
+landed a cut at the same tick. Scout kept 58 of 60 HP in the Hard take.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_moor player target/scavenger-upper-approach.png 864x486 \
+  --renderer plane --player-at 2300,590@1 --at-tick 36 --frames 41 --stride 3 \
+  --player-holds right@34 --player-holds none@68 \
+  --player-holds jump@77 --player-holds right+jump@78 \
+  --player-holds right@93 --player-holds none@100 \
+  --player-holds aim_right+attack@113 --player-holds none@114
+```
+
+### Cave Dagger
+
+The legacy kit stood still when the Sandbox placed it as an enemy. The new
+combat profile closes to dagger reach and can climb the lower step. The
+standing cut damages on the forward blade pose. The running thrust keeps
+its narrow contact lane until the front foot stops.
+
+On Hard, the thrust dealt 2 HP at ticks 98 and 73 from opposite sides.
+The planted cut hit at tick 59. Scout stepped out of the cut and hit at
+tick 71 with full health. Scout also jumped the thrust, hit at tick 140,
+and defeated the Cave Dagger at tick 206 with full health.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/cave-dagger-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_cave_dagger player target/cave-dagger-clear.png 864x486 \
+  --renderer plane --player-at 500.69452,376@40 --at-tick 78 --frames 49 --stride 3 \
+  --player-holds left+jump@90 --player-holds jump@102 --player-holds none@108 \
+  --player-holds aim_right+attack@123 --player-holds none@124 \
+  --player-holds right@173 --player-holds none@185 --player-holds aim_right+attack@189 --player-holds none@190
+```
+
+### Frost Sword
+
+The legacy kit stood still when the Sandbox placed it as an enemy.
+The new combat profile pauses outside sword range, then closes. It
+advances with a running cut. At close range it swings and steps back
+without turning away. Both moves use the published blade poses during
+contact.
+
+On Hard, the advance hit from both sides. The retreating cut dealt
+2 HP at tick 71 from both sides and left room for Scout to step in.
+Scout stepped out and hit at tick 116 with full health. In a second
+take, Scout jumped the advance, hit at tick 158, and won at tick 245
+with full health. The Frost Sword also climbed the lower step and hit
+Scout on it.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/frost-sword-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_frost_sword player target/frost-sword-clear.png 864x486 \
+  --renderer plane --player-at 552,376@40 --at-tick 95 --frames 60 --stride 3 \
+  --player-holds left+jump@108 --player-holds jump@120 --player-holds none@126 \
+  --player-holds aim_right+attack@141 --player-holds none@142 \
+  --player-holds aim_right+attack@228 --player-holds none@229
+```
+
+### Desert Skirmisher
+
+The legacy Skirmisher stood still in the Sandbox fight. The current
+Skirmisher plants its feet, draws the bowstring to its rear hand, then
+fires along a level lane. At close range it pushes with the bow and
+steps back. Scout can step out of the push and strike during the
+retreat. The shove starts contact when the bow comes forward.
+
+The shot leaves the side where the draw started. If Scout crosses the
+archer before release, the arrow still leaves the bow on that side.
+The draw, release and recovery use one move clock.
+
+On Hard, Scout stepped out of the shove and hit on tick 80. Scout
+then jumped the arrow and defeated the Skirmisher on tick 217 with
+full health.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/desert-skirmisher-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_desert_skirmisher player target/desert-skirmisher-clear.png 864x486 \
+  --renderer plane --player-at 503,376@1 --at-tick 20 --frames 71 --stride 3 \
+  --player-holds right@22 --player-holds none@33 --player-holds left@37 --player-holds none@55 \
+  --player-holds aim_left+attack@63 --player-holds none@64 --player-holds left@156 \
+  --player-holds left+jump@164 --player-holds none@174 \
+  --player-holds aim_left+attack@200 --player-holds none@201
+```
+
+### Frost Sword and Desert Skirmisher together
+
+The room east of the Desert Skirmisher puts the Frost Sword in front
+of the archer. Both Goblins engage when Scout starts at x335. The
+Frost Sword hit a stationary Scout on tick 87. The first arrow
+reached Scout on tick 101. Scout jumped both attacks and hit the
+Frost Sword on tick 136 with full health. A second arrow hit on
+tick 167 when Scout stayed in place after the counter.
+The Hard headless take defeated both Goblins with 47 of 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/desert-skirmisher-combat-2026-12-12.md#paired-fight).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_frost_and_bow player target/frost-and-bow-counter.png 864x486 \
+  --renderer plane --player-at 335,376@1 --at-tick 65 --frames 46 --stride 2 \
+  --player-holds right+jump@80 --player-holds right@92 --player-holds none@93 \
+  --player-holds aim_left+attack@119 --player-holds none@120
+```
+
+### Cave Dagger and Goblin Shaman together
+
+The room east of the Dwarf Guard places the Cave Dagger in front.
+From the west, Scout can jump the dagger and then step between the
+Shaman and its marked ward. A closer start makes the dagger and ward
+threaten the same lane within three ticks. Scout jumped both and landed
+a counter on the Shaman.
+
+In the full Hard take, Scout hit the Cave Dagger first, stepped past the
+ward to hit the Shaman, then finished each Goblin with a second heavy
+strike. The Dagger fell at tick 254 and the Shaman fell at tick 320.
+Scout kept 58 of 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/dagger-and-ward-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_dagger_and_ward player target/dagger-and-ward-clear.png 864x486 \
+  --renderer plane --player-at 335,376@1 --at-tick 37 --frames 101 --stride 3 \
+  --player-holds right+jump@49 --player-holds right@61 --player-holds none@62 \
+  --player-holds attack+aim_left@87 --player-holds none@88 \
+  --player-holds right@165 --player-holds none@182 \
+  --player-holds attack+aim_right@184 --player-holds none@185 \
+  --player-holds attack+aim_left@237 --player-holds none@238 \
+  --player-holds right@288 --player-holds none@299 \
+  --player-holds attack+aim_right@303 --player-holds none@304
+```
+
+### Pipe Lookout
+
+Under-Town Pipes uses a lookout with the original Goblin's sword
+and rig. The lookout plants one foot to kick low or brings its
+blade forward for a short advance. It pauses outside the player's
+reach, then returns to that distance after a strike.
+
+The original Goblin dealt 24 HP with its charged swipe on Hard.
+The new attacks each deal 2 HP. Scout can jump over the kick or
+move out of the thrust and return for a heavy strike. Scout
+defeated the lookout at tick 170 with 60 HP. The lookout turns
+on the east bank when Scout crosses from the raised stone.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/pipe-lookout-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  under_town_pipes player target/pipe-lookout-clear.png 864x486 \
+  --renderer plane --player-at 1432,456@1 --at-tick 28 --frames 53 --stride 3 \
+  --player-holds left@59 --player-holds none@69 \
+  --player-holds right@75 --player-holds none@84 \
+  --player-holds attack+aim_right@85 --player-holds none@86 \
+  --player-holds right@136 --player-holds none@152 \
+  --player-holds attack+aim_right@153 --player-holds none@154
+```
+
+### Goblin Shaman
+
+The Shaman raises its staff and marks a circle above the floor. The
+Shaman stays in place while it casts. The ring lights up when the
+ward can hit. At close range the Shaman uses a staff knock with a
+short reach.
+
+On Hard both attacks hit from either side. Scout can step inside
+the circle, jump across it, or interrupt the cast before it pulses.
+Scout stepped inside, hit on tick 96, and won on tick 168 at full
+health. The Shaman could also climb the lower step and land a staff
+hit on top.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/goblin-shaman-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_goblin_shaman player target/goblin-shaman-clear.png 864x486 \
+  --renderer plane --player-at 584,376@1 --at-tick 47 --frames 45 --stride 3 \
+  --player-holds left@58 --player-holds none@71 --player-holds aim_left+attack@79 --player-holds none@80 \
+  --player-holds left@139 --player-holds none@148 --player-holds aim_left+attack@151 --player-holds none@152
+```
 
 ## Fighter review
 

@@ -64,9 +64,8 @@ pub enum CrawlAttachment {
 
 /// Crawler-private persistent state: the attachment. `None` = detached and
 /// falling. Nothing outside the kernel may author this except through the
-/// typed [`AdhesiveCrawlerMotion::detach`] operation (the cling-break hit
-/// reaction); the published support fact is the kernel result's
-/// `surface_normal`.
+/// typed [`AdhesiveCrawlerMotion::detach`] operation. The kernel publishes
+/// the support normal.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CrawlerState {
     attachment: Option<CrawlAttachment>,
@@ -115,6 +114,7 @@ impl CrawlerState {
 pub struct AdhesiveCrawlerMotion {
     pub params: CrawlerParams,
     pub state: CrawlerState,
+    pub(crate) held_velocity_timer: f32,
 }
 
 impl AdhesiveCrawlerMotion {
@@ -125,12 +125,15 @@ impl AdhesiveCrawlerMotion {
         Self {
             params,
             state: CrawlerState::DETACHED,
+            held_velocity_timer: 0.0,
         }
     }
 
-    /// Typed detach operation — the cling-break hit reaction. The body falls
-    /// under the live frame next tick; the caller applies any peel impulse to
-    /// shared velocity itself.
+    pub fn hold_velocity(&mut self, seconds: f32) {
+        self.held_velocity_timer = seconds.max(0.0);
+    }
+
+    /// Release the current attachment. Gravity moves the body on the next step.
     pub fn detach(&mut self) {
         self.state = CrawlerState::DETACHED;
     }
@@ -180,6 +183,7 @@ pub(super) fn step_crawler(
     frame: MotionFrame,
     facing_intent: f32,
     crawl_axis: f32,
+    holds_floor_edge: bool,
     dt: f32,
     contacts: &mut Vec<Contact>,
     conflicts: &mut Vec<AxisConstraintConflict>,
@@ -194,10 +198,21 @@ pub(super) fn step_crawler(
     // (`crawl_speed`); the command says whether to go. A driver that commands
     // nothing (a `stand_still` brain) keeps the crawler where it clings.
     let crawling = crawl_axis.abs() > 0.001;
+    let direction = if crawling { crawl_axis.signum() } else { 0.0 };
+    let holding_velocity = motion.held_velocity_timer > 0.0;
+    motion.held_velocity_timer = (motion.held_velocity_timer - dt).max(0.0);
+    // A floor lunge sweeps into walls, with no turn onto them.
+    if holding_velocity && motion.state.attached_normal(world)
+        .is_some_and(|normal| normal.dot(frame.down()) < -0.5)
+    {
+        fall_step(motion, world, clusters, frame, dt, holds_floor_edge, contacts, conflicts, admission, refusal);
+        publish_attachment_contact(motion, world, clusters, contacts);
+        return;
+    }
 
     let attachment = match motion.state.attachment() {
         None => {
-            fall_step(motion, world, clusters, frame, dt, contacts, conflicts, admission, refusal);
+            fall_step(motion, world, clusters, frame, dt, false, contacts, conflicts, admission, refusal);
             publish_attachment_contact(motion, world, clusters, contacts);
             return;
         }
@@ -206,7 +221,8 @@ pub(super) fn step_crawler(
     let normal = match attachment {
         CrawlAttachment::Chain { chain, s } => {
             crawl_chain(
-                motion, world, clusters, frame, crawling, dt, contacts, conflicts, chain, s, admission, refusal,
+                motion, world, clusters, frame, direction, holds_floor_edge,
+                dt, contacts, conflicts, chain, s, admission, refusal,
             );
             return;
         }
@@ -240,17 +256,29 @@ pub(super) fn step_crawler(
             finish_attached(clusters);
         } else {
             motion.detach();
-            fall_step(motion, world, clusters, frame, dt, contacts, conflicts, admission, refusal);
+            fall_step(motion, world, clusters, frame, dt, false, contacts, conflicts, admission, refusal);
         }
         publish_attachment_contact(motion, world, clusters, contacts);
         return;
     }
 
     let n = normal;
-    let facing = route_facing(clusters.kinematics.material, clusters.kinematics.facing);
     let speed = motion.params.crawl_speed;
     let step_len = speed * dt;
-    let tangent = Vec2::new(-n.y * facing, n.x * facing);
+    let tangent = Vec2::new(-n.y, n.x) * direction;
+    if holds_floor_edge && n.dot(frame.down()) < -0.5 {
+        let held = super::collision::floor_held_step(
+            world, clusters.kinematics.aabb(), frame.down(), tangent, step_len,
+            crate::collision_semantics::ContactBands::of(clusters.kinematics.material),
+        );
+        if held != step_len {
+            clusters.kinematics.pos += tangent * held;
+            clusters.kinematics.vel = Vec2::ZERO;
+            finish_attached(clusters);
+            publish_attachment_contact(motion, world, clusters, contacts);
+            return;
+        }
+    }
     // How far any search for a surface marches: the far side of the body and a
     // little more, so a crawl stays attached down a step.
     let reach = body_thick + body_long + 4.0;
@@ -323,7 +351,7 @@ pub(super) fn step_crawler(
     // Nothing to cling to: detach and free-fall under the live frame.
     clusters.kinematics.pos = original_pos;
     motion.detach();
-    fall_step(motion, world, clusters, frame, dt, contacts, conflicts, admission, refusal);
+    fall_step(motion, world, clusters, frame, dt, false, contacts, conflicts, admission, refusal);
     publish_attachment_contact(motion, world, clusters, contacts);
 }
 
@@ -343,7 +371,8 @@ fn crawl_chain(
     world: &World,
     clusters: &mut BodyClustersMut<'_>,
     frame: MotionFrame,
-    crawling: bool,
+    direction: f32,
+    holds_floor_edge: bool,
     dt: f32,
     contacts: &mut Vec<Contact>,
     conflicts: &mut Vec<AxisConstraintConflict>,
@@ -355,23 +384,25 @@ fn crawl_chain(
     let Some(surface) = world.chains.get(chain as usize) else {
         // The clung geometry is gone (room swap without a transit): fall.
         motion.detach();
-        fall_step(motion, world, clusters, frame, dt, contacts, conflicts, admission, refusal);
+        fall_step(motion, world, clusters, frame, dt, false, contacts, conflicts, admission, refusal);
         return;
     };
-    let facing = route_facing(clusters.kinematics.material, clusters.kinematics.facing);
-    let speed = if crawling { motion.params.crawl_speed } else { 0.0 };
-    let next_s = s + facing * speed * dt;
+    let speed = motion.params.crawl_speed * direction;
+    let mut next_s = s + speed * dt;
     let total = surface.total_length();
     if !surface.closed && !(0.0..=total).contains(&next_s) {
-        // Crawled off an open end: detach and free-fall under the live frame.
-        motion.detach();
-        fall_step(motion, world, clusters, frame, dt, contacts, conflicts, admission, refusal);
-        return;
+        if holds_floor_edge && surface.frame_at(s).normal.dot(frame.down()) < -0.5 {
+            next_s = next_s.clamp(0.0, total);
+        } else {
+            motion.detach();
+            fall_step(motion, world, clusters, frame, dt, false, contacts, conflicts, admission, refusal);
+            return;
+        }
     }
     let f = surface.frame_at(next_s);
     let body_thick = clusters.kinematics.size().y * 0.5;
     clusters.kinematics.pos = f.point + f.normal * body_thick;
-    clusters.kinematics.vel = f.tangent * facing * speed;
+    clusters.kinematics.vel = f.tangent * (if dt > 0.0 { (next_s - s) / dt } else { 0.0 });
     motion.state = CrawlerState::attached_to_chain(
         chain,
         if surface.closed {
@@ -402,7 +433,13 @@ fn crawl_chain(
 /// touches captures the crawler (adhesion): projection within one
 /// half-thickness (+slop) on the `+normal` side. The slop is the body's
 /// adhesion reach, so it is the canonical 2 px at the body's `scale`.
-fn chain_capture(world: &World, pos: Vec2, body_thick: f32, scale: f32) -> Option<(u32, f32)> {
+fn chain_capture(
+    world: &World,
+    pos: Vec2,
+    vel: Vec2,
+    body_thick: f32,
+    scale: f32,
+) -> Option<(u32, f32)> {
     const CAPTURE_SLOP: f32 = 2.0;
     let slop = CAPTURE_SLOP * scale;
     for (index, surface) in world.chains.iter().enumerate() {
@@ -410,7 +447,10 @@ fn chain_capture(world: &World, pos: Vec2, body_thick: f32, scale: f32) -> Optio
             continue;
         }
         let (s, signed) = surface.project(pos);
-        if signed >= 0.0 && signed <= body_thick + slop {
+        // A crawler that moves away from a chain must stay detached.
+        if signed >= 0.0 && signed <= body_thick + slop
+            && (vel - surface.velocity).dot(surface.frame_at(s).normal) <= 0.0
+        {
             return Some((index as u32, s));
         }
     }
@@ -471,20 +511,21 @@ fn publish_attachment_contact(
     });
 }
 
-/// Detached free-fall under the live frame, swept through the SAME axis
-/// collision doctrine every policy shares. On landing the crawler re-attaches
-/// with its normal opposite the frame's down axis.
+/// Sweep a fall or a floor lunge. The crawler attaches when it finds support.
 fn fall_step(
     motion: &mut AdhesiveCrawlerMotion,
     world: &World,
     clusters: &mut BodyClustersMut<'_>,
     frame: MotionFrame,
     dt: f32,
+    holds_floor_edge: bool,
     contacts: &mut Vec<Contact>,
     conflicts: &mut Vec<AxisConstraintConflict>,
     mut admission: Option<crate::frame::thread::MotionAdmission<'_>>,
     refusal: &mut Option<crate::frame::thread::Refusal>,
 ) {
+    let sliding = motion.state.is_attached();
+    motion.detach();
     clusters.ground.on_ground = false;
     let g = frame.down();
 
@@ -506,10 +547,24 @@ fn fall_step(
     let side_axis = gravity_axis.perpendicular();
     let mut sweep = |clusters: &mut BodyClustersMut<'_>, axis: Axis| {
         let prev_feet_coord = clusters.kinematics.aabb().feet_coord(g);
-        let delta_along = match axis {
-            Axis::X => clusters.kinematics.vel.x,
-            Axis::Y => clusters.kinematics.vel.y,
-        } * dt;
+        let unit = match axis {
+            Axis::X => Vec2::X,
+            Axis::Y => Vec2::Y,
+        };
+        let speed = clusters.kinematics.vel.dot(unit);
+        let delta = speed * dt;
+        let delta_along = if axis == side_axis && holds_floor_edge {
+            let stop = super::collision::floor_held_step(
+                world, clusters.kinematics.aabb(), g, unit, delta,
+                crate::collision_semantics::ContactBands::of(clusters.kinematics.material),
+            );
+            if stop != delta {
+                clusters.kinematics.vel -= unit * speed;
+            }
+            stop
+        } else {
+            delta
+        };
         // Same seam as the axis spine: a crush is REPORTED and left to the
         // body's owner to interpret.
         conflicts.extend(super::collision::sweep_player_axis_clusters(
@@ -542,7 +597,11 @@ fn fall_step(
         let pose = surface.frame_at(s);
         clusters.kinematics.pos = pose.point + pose.normal * (clusters.kinematics.canonical_size.y * 0.5 * clusters.kinematics.material.scale() as f32);
         motion.state = CrawlerState::attached_to_chain(chain, s);
-        clusters.kinematics.vel = Vec2::ZERO;
+        clusters.kinematics.vel = if sliding {
+            pose.tangent * clusters.kinematics.vel.dot(pose.tangent)
+        } else {
+            Vec2::ZERO
+        };
         clusters.ground.on_ground = true;
         return;
     }
@@ -551,9 +610,20 @@ fn fall_step(
     // crawler mid-fall — arbitrary-angle attachment through the same geometry
     // the momentum policy rides.
     let body_thick = clusters.kinematics.size().y * 0.5;
-    if let Some((chain, s)) = chain_capture(world, clusters.kinematics.pos, body_thick, clusters.kinematics.material.scale()) {
+    if let Some((chain, s)) = chain_capture(
+        world,
+        clusters.kinematics.pos,
+        clusters.kinematics.vel,
+        body_thick,
+        clusters.kinematics.material.scale(),
+    ) {
         motion.state = CrawlerState::attached_to_chain(chain, s);
-        clusters.kinematics.vel = Vec2::ZERO;
+        let tangent = world.chains[chain as usize].frame_at(s).tangent;
+        clusters.kinematics.vel = if sliding {
+            tangent * clusters.kinematics.vel.dot(tangent)
+        } else {
+            Vec2::ZERO
+        };
         clusters.ground.on_ground = true;
         return;
     }
@@ -566,7 +636,11 @@ fn fall_step(
             .map(|contact| contact.normal)
             .unwrap_or_else(|| -g.normalize_or(Vec2::new(0.0, 1.0)));
         motion.state = CrawlerState::attached(landed);
-        clusters.kinematics.vel = Vec2::ZERO;
+        if sliding {
+            clusters.kinematics.vel -= landed * clusters.kinematics.vel.dot(landed);
+        } else {
+            clusters.kinematics.vel = Vec2::ZERO;
+        }
     }
 }
 

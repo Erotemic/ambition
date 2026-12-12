@@ -189,6 +189,7 @@ pub fn tick_controlled_brains(
             // The player brain faces by the stick, never by `face_toward`.
             actor_half_width: kin.size().x * 0.5,
             control_down,
+            crawler_grip: None,
             movement_frame_mode: control_frame_modes.movement,
             aim_frame_mode: control_frame_modes.aim,
             actor_on_ground: ground.on_ground,

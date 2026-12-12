@@ -7,10 +7,10 @@ use ambition_platformer2d_shared_tangle::{
 };
 use bevy::{ecs::system::SystemParam, prelude::*};
 
-/// The shared publication seam for every native damage receiver: the
-/// reception decision ([`Self::record`]) and the move's outcome
-/// ([`Self::connect`], [`Self::block`]). A road states each once, from the hit
-/// it resolved; the reporter builds the fields.
+/// The shared publication seam for every native damage receiver. A road
+/// records its reception decision ([`Self::record`]) at the cut, then states
+/// what the body did with the hit ([`Self::finalize`]). The reporter derives
+/// the move's outcome (connect, block or neither) and builds the fields.
 #[derive(SystemParam)]
 pub struct BodyHitReporter<'w, 's> {
     messages: MessageWriter<'w, BodyHitResolved>,
@@ -44,12 +44,14 @@ impl BodyHitReporter<'_, '_> {
     }
 
     /// Publish the decision before death or travel changes the recipient.
-    pub fn record(
+    /// The returned reception is what [`Self::finalize`] completes once the
+    /// road knows the body's reaction.
+    pub fn record<'h>(
         &mut self,
         body: Entity,
-        hit: &ambition_combat::HitEvent,
+        hit: &'h ambition_combat::HitEvent,
         resolution: BodyHitResolution,
-    ) {
+    ) -> HitReception<'h> {
         let identity = self.identity(body);
         let attacker_identity = match &hit.origin {
             Some(origin) => origin.attacker.clone(),
@@ -72,6 +74,28 @@ impl BodyHitReporter<'_, '_> {
             attacker_move_instance: hit.attacker_move_instance,
             ray_jump: hit.origin.as_ref().and_then(|origin| origin.ray_jump.clone()),
         });
+        HitReception { body, hit, resolution }
+    }
+
+    /// The move's outcome, from the reception and the body's reaction.
+    ///
+    /// A guard publishes a block. A damaging or wallet-shielded hit connects
+    /// with the hitlag its reaction earned, unless the reaction returned the
+    /// body to safe ground. An ignored, protected or armored hit is neither:
+    /// armor absorbs the blow without confirming the move.
+    pub fn finalize(&mut self, reception: HitReception<'_>, reaction: HitReaction) {
+        let HitReception { body, hit, resolution } = reception;
+        match resolution {
+            BodyHitResolution::Blocked => self.block(body, hit),
+            BodyHitResolution::Damaged { .. } | BodyHitResolution::WalletShielded { .. } => match reaction {
+                HitReaction::Reset => {}
+                HitReaction::None => self.connect(body, hit, resolution, 0.0, None),
+                HitReaction::Earned { hitlag_seconds, interrupted_move } => {
+                    self.connect(body, hit, resolution, hitlag_seconds, interrupted_move)
+                }
+            },
+            BodyHitResolution::Ignored | BodyHitResolution::Protected | BodyHitResolution::Armored => {}
+        }
     }
 
     /// ⭐⭐ THE HIT LANDED: the move that made it connected. Called where the
@@ -82,7 +106,7 @@ impl BodyHitReporter<'_, '_> {
     /// resolution's, after every defence.
     ///
     /// ⛔ UNCONDITIONAL in every build: an instrument may vanish, a beat may not.
-    pub fn connect(
+    fn connect(
         &mut self,
         body: Entity,
         hit: &ambition_combat::HitEvent,
@@ -109,7 +133,7 @@ impl BodyHitReporter<'_, '_> {
     /// consumer asking "did my move connect" cannot tell a block from a
     /// not-yet-resolved overlap by absence, because the actor road resolves
     /// on the overlap frame and the player road on the next one.
-    pub fn block(&mut self, body: Entity, hit: &ambition_combat::HitEvent) {
+    fn block(&mut self, body: Entity, hit: &ambition_combat::HitEvent) {
         if let Some(blocked) = self.blocked.as_mut() {
             blocked.write(ambition_combat::hitbox::BlockedBodyHit {
                 victim: body,
@@ -118,4 +142,26 @@ impl BodyHitReporter<'_, '_> {
             });
         }
     }
+}
+
+/// A hit as its receiver decided it at the reception cut, waiting for the
+/// body's reaction.
+pub struct HitReception<'h> {
+    body: Entity,
+    hit: &'h ambition_combat::HitEvent,
+    resolution: BodyHitResolution,
+}
+
+/// What the body did with an accepted hit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum HitReaction {
+    /// No reaction: a guard, a body that takes the blow standing, or one the
+    /// hit killed. A damaging hit still connects, with zero hitlag.
+    None,
+    /// The reaction the hit earned
+    /// (`ambition_combat::hit_reaction::apply_body_hit_reaction`), and the
+    /// victim's move use it interrupted.
+    Earned { hitlag_seconds: f32, interrupted_move: Option<u32> },
+    /// The hit returned the body to safe ground: a reset, not a hurt.
+    Reset,
 }

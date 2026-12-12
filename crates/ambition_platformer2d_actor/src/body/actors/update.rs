@@ -762,6 +762,7 @@ pub fn tick_actor_brains(
                             body.resources.as_deref(),
                             action_set,
                             motion_model.shield_tuning().out_of_shield,
+                            motion_model.grips_ceiling(body.kin.material, enemy_gravity_dir),
                         ),
                         admission_reads.held_melee(this_actor_entity),
                     );
@@ -929,6 +930,15 @@ pub fn tick_actor_brains(
                         }
                         None => {}
                     }
+                    let reads_drop_clearance = body.policy.0.tactics.ceiling_drop_px > 0.0
+                        && snapshot.target_alive
+                        && motion_model.grips_ceiling(body.kin.material, enemy_gravity_dir);
+                    if let Some(grip) = snapshot.crawler_grip.as_mut().filter(|_| reads_drop_clearance) {
+                        grip.drop_clearance = ceiling_drop_clearance(
+                            feature_world, &open_gates, body.kin,
+                            enemy_gravity_dir, snapshot.control_down,
+                        );
+                    }
                     // OBS3: this decision ran for this body, so its module
                     // consumers get its product: the target it admitted (an
                     // `Omniscient` body's knowledge is its global target,
@@ -1013,6 +1023,50 @@ pub(crate) fn crawler_neighbor_blocks(
     let body_long = size.x * 0.5;
     let body_thick = size.y * 0.5;
     along > 0.0 && along < body_long + 6.0 && perp.abs() < body_thick + 4.0
+}
+
+pub(super) fn ceiling_drop_clearance(
+    world: &ae::World,
+    open_gates: &[&str],
+    body: &ae::BodyKinematics,
+    gravity: ae::Vec2,
+    control_down: ae::Vec2,
+) -> ambition_characters::brain::snapshot::CeilingDropClearance {
+    use ambition_characters::brain::snapshot::CeilingDropClearance;
+
+    // The corners need this much space at the start of the fall.
+    let radius = (body.canonical_size.length() * 0.5 + 2.0) * body.material.scale();
+    let fall = gravity * radius;
+    let side = ae::AccelerationFrame::new(control_down).side;
+    let obstructed = |direction: f32| {
+        let across = side * (radius * direction);
+        let origin = body.pos;
+        let bounds = ae::Aabb::new(origin + (fall + across) * 0.5, (fall.abs() + across.abs()) * 0.5);
+        let corners = [origin, origin + across, origin + across + fall, origin + fall];
+        world.blocks.near(bounds).into_iter().any(|block| {
+            ae::collision_semantics::is_full_collision_surface(block.kind)
+                && !open_gates.contains(&block.name.as_str())
+                && ae::world::convex_strictly_overlaps(&corners, block.aabb)
+        }) || world.chains.near(bounds).into_iter().any(|chain| {
+            chain.kind == ae::world::SurfaceKind::Solid && (0..chain.segment_count()).any(|index| {
+                let (from, to) = chain.segment(index);
+                let local = |point: ae::Vec2| {
+                    let delta = point - origin;
+                    ae::Vec2::new(delta.dot(side) * direction, delta.dot(gravity))
+                };
+                let from = local(from);
+                let area = ae::Aabb { min: ae::Vec2::ZERO, max: ae::Vec2::splat(radius) };
+                ae::geometry::aabb_line_interval(from, local(to) - from, area)
+                    .is_some_and(|hit| hit.enter < 1.0 && hit.exit > 0.0)
+            })
+        })
+    };
+    match (obstructed(-1.0), obstructed(1.0)) {
+        (false, false) => CeilingDropClearance::Clear,
+        (true, false) => CeilingDropClearance::StepAway(1.0),
+        (false, true) => CeilingDropClearance::StepAway(-1.0),
+        (true, true) => CeilingDropClearance::Blocked,
+    }
 }
 
 /// The per-body ACTOR movement integrator — the actor-species sibling of
@@ -1118,17 +1172,19 @@ fn integrate_actor_body(
     // same-kind neighbor blocks the path ahead (anti-clump). The kernel only
     // moves; the ECS resolves steering intent.
     if matches!(motion_model, MotionModel::AdhesiveCrawler(_)) {
-        let route_facing = motion_model.project_facing(em.kin.material, em.kin.facing, motion_frame.side());
+        let route_intent = brain_frame.locomotion.x;
+        let route_direction = if route_intent.abs() > 0.001 { route_intent.signum() } else { 0.0 };
         if let Some(neighbor) = steering.neighbor_by_entity.get(&actor_entity).copied() {
             if crawler_neighbor_blocks(
                 em.kin.pos,
                 em.kin.size(),
-                route_facing,
+                route_direction,
                 em.surface.surface_normal,
                 neighbor,
             ) {
                 // Submit the route turn to the same admitted movement step.
-                brain_frame.facing = -route_facing;
+                brain_frame.facing = -route_direction;
+                brain_frame.locomotion.x = -route_intent;
             }
         }
     }
@@ -1674,6 +1730,7 @@ pub fn integrate_sim_bodies(
         // Publish the semantic movement facts this step produced (ADR 0024):
         // presentation/combat consumers read THESE, never policy internals.
         *motion_facts = ambition_platformer2d_core::BodyMotionFacts::from_model(&motion_model, em.effects);
+        motion_facts.swimming = em.env_contact.is_swimming(&em.abilities.abilities);
         if !effects.is_empty() {
             scratch.effects.push((actor_entity, effects));
         }
@@ -1770,6 +1827,7 @@ pub fn integrate_sim_bodies(
             sweep.tick = tick.0;
         }
         *motion_facts = ambition_platformer2d_core::BodyMotionFacts::from_model(&motion_model, clusters.effects);
+        motion_facts.swimming = clusters.env_contact.is_swimming(&clusters.abilities.abilities);
         // Input-relative facts the model projection can't know: republished
         // here, beside the ridden-surface fact (all are per-tick projections of
         // this integration; the roll reflex and the anim picker consume them).
@@ -2075,6 +2133,7 @@ pub(super) fn attack_kit_of(
     // MISSING. Like `grounded`, never a choice: a brain that could claim it was
     // running would be picking a move its body cannot perform.
     running: bool,
+    swimming: bool,
     // A fighter reads the kit on decision ticks AND while reconsidering when
     // to release a currently charging attack. `tick_fighter` decrements both
     // countdowns before checking: 0/1 for decisions, >1 for a charge that
@@ -2167,6 +2226,7 @@ pub(super) fn attack_kit_of(
                 direction,
                 grounded,
                 running,
+                swimming,
                 held,
             };
             let selected = request.select(&moveset.0);
@@ -2248,62 +2308,6 @@ pub(super) fn attack_kit_of(
         kit.push(grab);
     }
     kit
-}
-
-/// How far the attack press of this body reaches, from the move geometry.
-///
-/// The moveset owns reach (Q35). A brain that closes to its hit band reads
-/// this number, and no profile authors one. The move is the one that
-/// `trigger_moveset_moves` starts for a forward attack press in the real
-/// posture of the body: `move_for_attack` is the resolver of that road, so a
-/// body that runs reads the reach of its dash attack. The reach is that of
-/// the Active volumes, so it is the same number before the move starts and
-/// during its startup.
-///
-/// It is a fact of the body, so it is derived for every body whatever its
-/// brain. Each brain decides if it reads it: a peaceful patroller does not,
-/// because its own distance is where it stops to talk.
-/// `None` when no move answers the press, or when the move hits nothing by
-/// itself (a move that only fires a shot has no melee reach).
-pub(super) fn melee_bounds(
-    moveset: Option<&ambition_combat::moveset::ActorMoveset>,
-    grounded: bool,
-    running: bool,
-    held: ambition_combat::moveset::HeldMelee,
-) -> Option<ambition_entity_catalog::StrikeReach> {
-    let spec = ambition_combat::moveset::MoveRequest {
-        verb: ambition_combat::moveset::RequestedVerb::Attack(ambition_characters::actor::attack_gesture::AttackStrength::Normal),
-        direction: ambition_characters::actor::attack_gesture::AttackDir::Forward,
-        grounded,
-        running,
-        held,
-    }
-    .select(&moveset?.0)
-    .spec?;
-    // A set speed held during contact carries the strike with the body.
-    let startup_s = spec.startup_s();
-    let (forward_travel, upward_travel, downward_travel) = spec
-        .events
-        .iter()
-        .filter(|event| event.at_s >= startup_s - 1e-4)
-        .filter_map(|event| match event.kind {
-            ambition_entity_catalog::MoveEventKind::Impulse { local: (side, down), mode: ambition_entity_catalog::ImpulseMode::Set } => {
-                let held = spec.events.iter().find_map(|hold| match hold.kind {
-                    ambition_entity_catalog::MoveEventKind::HoldVelocity { seconds } if (hold.at_s - event.at_s).abs() < 1e-4 => Some(seconds),
-                    _ => None,
-                })?;
-                Some((side * held, down * held))
-            }
-            _ => None,
-        })
-        .fold((0.0_f32, 0.0_f32, 0.0_f32), |(forward, up, down), (x, y)| {
-            (forward + x.max(0.0), up + (-y).max(0.0), down + y.max(0.0))
-        });
-    let mut bounds = spec.strike_bounds();
-    bounds.far_side += forward_travel;
-    bounds.up += upward_travel;
-    bounds.down += downward_travel;
-    (bounds.far_side > 0.0 || bounds.down > 0.0 || bounds.up > 0.0).then_some(bounds)
 }
 
 /// **ANSWER THE CATALOG'S REQUEST FOR THE BODY'S OWN RANGED ACTION.**
@@ -2461,6 +2465,7 @@ fn capture_candidate(
         direction: AttackDir::Neutral,
         grounded,
         running,
+        swimming: false,
         held: ambition_combat::moveset::HeldMelee::Unarmed,
     };
     let request = press.select(&moveset.0);
@@ -2620,17 +2625,15 @@ fn build_enemy_brain_snapshot(
     // jump 450 and has no air jump.
     let movement_law = movement_law_of(body.config, authored_tuning);
     // An attached crawler steers along its surface tangent.
-    let control_down = match model {
-        ae::MotionModel::AdhesiveCrawler(crawler) if crawler.state.is_attached() => {
-            -body.surface.surface_normal
-        }
-        _ => gravity_dir,
-    };
+    let crawler_attached = matches!(model, ae::MotionModel::AdhesiveCrawler(crawler) if crawler.state.is_attached());
+    let control_down = if crawler_attached { -body.surface.surface_normal } else { gravity_dir };
     let side = ae::AccelerationFrame::new(control_down).side;
     // A forward press during a reversal uses standing reach until the body runs toward the foe.
     let runs_toward_foe = motion_facts.running
         && (target_pos - body.kin.pos).dot(side) * body.kin.vel.dot(side) > 0.0;
-    let melee = melee_bounds(moveset, body.ground.on_ground, runs_toward_foe, held);
+    let melee = moveset.and_then(|moveset| {
+        moveset.forward_strike_reach(body.ground.on_ground, runs_toward_foe, motion_facts.swimming, held)
+    });
     ambition_characters::brain::BrainSnapshot {
         // The authored route's next ordered target, advanced from the body's
         // accepted arrival at the end of its last movement step.
@@ -2641,6 +2644,10 @@ fn build_enemy_brain_snapshot(
         // Its own box; `tick_actor_brains` widens it to a mount's.
         actor_half_width: body.kin.size().x * 0.5,
         control_down,
+        crawler_grip: crawler_attached.then_some(ambition_characters::brain::snapshot::CrawlerGrip {
+            gravity_down: gravity_dir,
+            drop_clearance: ambition_characters::brain::snapshot::CeilingDropClearance::Clear,
+        }),
         movement_frame_mode: ae::InputFrameMode::DEFAULT_MOVEMENT,
         aim_frame_mode: ae::InputFrameMode::DEFAULT_AIM,
         actor_on_ground: body.ground.on_ground,
@@ -2669,6 +2676,7 @@ fn build_enemy_brain_snapshot(
             moveset,
             body.ground.on_ground,
             motion_facts.running,
+            motion_facts.swimming,
             brain,
             playback,
             ranged,

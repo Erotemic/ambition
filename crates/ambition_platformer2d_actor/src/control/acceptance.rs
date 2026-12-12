@@ -94,6 +94,14 @@ pub fn drive_commanded_velocities(
 #[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct BodyControlGate;
 
+/// Rules that act on the control frame the gate accepted: a technique edge it
+/// routed (a native technique route, `declare_native_technique_route`) or a
+/// verb it kept. The runtime places this set after [`BodyControlGate`] and
+/// before the body integrates the frame, in the phase the gate runs in, so a
+/// reader joins it and names neither neighbour.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct AcceptedControlReaders;
+
 /// Apply body capabilities and room grants to the current control frame.
 /// Only a body with `DrivingParticipant` gets the room's driven techniques.
 /// Route technique edges and clear unsupported verbs before body execution.

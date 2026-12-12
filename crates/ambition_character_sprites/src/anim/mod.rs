@@ -45,10 +45,10 @@ pub struct MotionSpeeds {
 }
 
 impl MotionSpeeds {
-    pub fn of(model: Option<&ae::MotionModel>) -> Self {
+    pub fn of(model: Option<&ae::MotionModel>, velocity: ae::Vec2) -> Self {
         model.map_or_else(Self::default, |model| Self {
             top_speed: model.unboosted_top_speed(),
-            ground_speed: model.ground_speed(),
+            ground_speed: model.ground_speed(velocity),
         })
     }
 }
@@ -798,7 +798,7 @@ pub fn body_view_from_body(
         blink_out: facts.blink_telegraph,
         ledge: ledge_read(facts.ledge),
         flying: flight.fly_enabled,
-        swimming: env_contact.water.is_some() && abilities.abilities.swim,
+        swimming: env_contact.is_swimming(&abilities.abilities),
         dashing: facts.dashing,
         skidding: facts.skidding,
         // High-priority climb (ladder/vine) vs the low-priority compact silhouette

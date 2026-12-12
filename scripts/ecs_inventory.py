@@ -1457,6 +1457,24 @@ def discover_crate_roots(repo_root: pathlib.Path) -> list[pathlib.Path]:
     return roots
 
 
+def scanned_commit(repo_root: pathlib.Path) -> str | None:
+    """The short commit of the tree at `repo_root`, or None outside git."""
+    import subprocess
+
+    try:
+        proc = subprocess.run(
+            ["git", "rev-parse", "--short=12", "HEAD"],
+            cwd=repo_root,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return proc.stdout.strip() or None
+
+
 def summarize_project(inventories: Sequence[dict]) -> dict:
     total_counts: dict[str, int] = defaultdict(int)
     crates: list[dict] = []
@@ -1595,6 +1613,10 @@ def write_workspace_inventory(
         print(f"wrote {json_path}")
         print(f"wrote {md_path}")
 
+    # The commit this scan read, so a reader can tell a current inventory from
+    # one that a newer tree has left behind (`agent_query.py` reports it stale).
+    summary["generated_from_commit"] = scanned_commit(repo_root)
+
     summary_json = out_dir / "project.json"
     summary_md = out_dir / "project.md"
     summary_json.parent.mkdir(parents=True, exist_ok=True)
@@ -1605,7 +1627,9 @@ def write_workspace_inventory(
 
     if check_json:
         expected = json.loads(check_json.read_text(encoding="utf-8"))
-        if expected != summary:
+        # The inventory is compared, not the commit it was read at.
+        unstamped = lambda value: {k: v for k, v in value.items() if k != "generated_from_commit"}
+        if unstamped(expected) != unstamped(summary):
             print(f"inventory summary differs from {check_json}", file=sys.stderr)
             print(f"wrote current summary to {summary_json}", file=sys.stderr)
             return 1

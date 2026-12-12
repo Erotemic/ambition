@@ -21,6 +21,18 @@ pub struct RangedVolley {
     pub firing_s: f32,
     /// Seconds after a volley before the next windup.
     pub recovery_s: f32,
+    /// The lane the driver selects before it starts the warning.
+    #[serde(default)]
+    pub aim: VolleyAim,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub enum VolleyAim {
+    #[default]
+    Target,
+    /// Line up with the target and fire parallel to the local floor.
+    Level { height_tolerance_px: f32 },
 }
 
 /// A developer's standing override of what every AUTHORED actor's brain is.
@@ -274,6 +286,10 @@ pub struct MeleeTactics {
     /// at once.
     #[serde(default)]
     pub dive_tell_s: f32,
+    /// A crawler targets a foe up to this distance below its ceiling grip.
+    /// A value of zero disables the drop.
+    #[serde(default)]
+    pub ceiling_drop_px: f32,
 }
 
 /// The answer to a deflected strike ([`MeleeTactics::counter`]).
@@ -388,6 +404,7 @@ mod tests {
             windup_s: 0.55,
             firing_s: 0.78,
             recovery_s: 1.45,
+            aim: VolleyAim::Target,
         }));
         let parsed: BrainProfile = ron::from_str(&ron::to_string(&authored).unwrap()).unwrap();
         assert_eq!(parsed, authored);

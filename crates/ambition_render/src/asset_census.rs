@@ -741,6 +741,32 @@ pub fn stamp_first_drawn_images(
 #[derive(Resource, Clone, Copy)]
 pub struct ImageStageClock(pub Instant);
 
+/// The image census and the report that keeps it, installed together: a
+/// census nobody reports is silent, and a report with no census panics.
+/// Adding it twice installs it once. [`ImageStagePlugin`] adds it, and so
+/// does a headless App that wants the census without a render world.
+pub struct ImageCensusPlugin;
+
+/// The census's report is installed. Bevy lists a plugin as added only
+/// after its `build`, so a nested second add cannot see the first that way.
+#[derive(Resource)]
+struct ImageCensusReported;
+
+impl Plugin for ImageCensusPlugin {
+    fn build(&self, app: &mut App) {
+        if app.world().contains_resource::<ImageCensusReported>() {
+            return;
+        }
+        app.insert_resource(ImageCensusReported)
+            .init_resource::<ImageCensus>()
+            .add_systems(Last, report_image_census);
+    }
+
+    fn is_unique(&self) -> bool {
+        false
+    }
+}
+
 /// Installs the render-world half of the stage ledger. A no-op when the app
 /// has no render world (`NoWindow`, headless): then nothing is ever prepared
 /// on a GPU, and `awaiting gpu` on the census line correctly grows — that is
@@ -764,6 +790,7 @@ impl Plugin for ImageStagePlugin {
         // the set holds (pinned by `a_headless_app_is_never_awaiting`).
         let prepared_here = image_stages::AppGpuPreparedImages::default();
         app.insert_resource(prepared_here.clone());
+        app.add_plugins(ImageCensusPlugin);
 
         if app.get_sub_app(RenderApp).is_none() {
             return;

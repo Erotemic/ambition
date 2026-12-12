@@ -865,6 +865,7 @@ impl SnapshotState for crate::control::ActorControl {
     fn encode(&self, out: &mut Vec<u8>) {
         let f = &self.0;
         put_vec2(out, f.locomotion.vec());
+        put_bool(out, f.holds_floor_edge);
         put_vec2(out, f.velocity_target.vec());
         put_f32(out, f.facing);
         put_bool(out, f.melee_pressed);
@@ -949,6 +950,7 @@ impl SnapshotState for crate::control::ActorControl {
         use crate::actor::control::{ActorControlFrame, ActorFireRequest};
         use ambition_platformer2d_core::reference_frame::GameplayFramePolicy;
         let locomotion = ae::LocalAxes::from_vec(r.vec2()?);
+        let holds_floor_edge = r.bool()?;
         let velocity_target = ae::WorldVec2(r.vec2()?);
         let facing = r.f32()?;
         let melee_pressed = r.bool()?;
@@ -981,6 +983,7 @@ impl SnapshotState for crate::control::ActorControl {
         }
         Some(crate::control::ActorControl(ActorControlFrame {
             locomotion,
+            holds_floor_edge,
             // ⛔ NOT ON THE WIRE, and deliberately. `damped_by_move_motion`
             // records it on a LOCAL COPY at each integrator, after this
             // component has been read — the stored frame is always the
@@ -1025,10 +1028,21 @@ impl SnapshotState for crate::control::ActorControl {
 }
 
 #[cfg(test)]
-mod volley_control_snapshot_tests {
+mod actor_control_snapshot_tests {
     use crate::actor::control::ActorControlFrame;
     use crate::control::ActorControl;
     use ambition_platformer2d_core::snapshot::{decode_state, encode_state};
+
+    #[test]
+    fn a_retreat_preserves_its_floor_request_across_rollback() {
+        let frame = ActorControlFrame {
+            holds_floor_edge: true,
+            ..ActorControlFrame::neutral()
+        };
+        let bytes = encode_state(&ActorControl(frame));
+        let restored: ActorControl = decode_state(&bytes).expect("decode actor intent");
+        assert!(restored.0.holds_floor_edge);
+    }
 
     #[test]
     fn held_aim_and_ranged_fire_survive_a_rollback_round_trip() {

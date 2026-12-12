@@ -1458,6 +1458,12 @@ pub struct BodyEnvironmentContact {
     pub climbable: Option<ClimbableContact>,
 }
 
+impl BodyEnvironmentContact {
+    pub fn is_swimming(&self, abilities: &crate::AbilitySet) -> bool {
+        self.water.is_some() && abilities.swim
+    }
+}
+
 /// ECS-owned COMBAT action buffer: seconds of the owner's proper time each
 /// pressed combat verb stays SPENDABLE after its press edge. The MOVEMENT
 /// buffers (jump / dash / blink) are axis-policy maneuver state

@@ -1015,6 +1015,21 @@ fn a_sprint_starts_at_the_top_speed_not_below_it() {
     assert_eq!(pick(&anim, &combat, None, &c), CharacterAnim::Sprint);
 }
 
+#[test]
+fn a_crawler_uses_its_walk_pose_while_moving_up_a_wall() {
+    let (anim, combat, mut c) = pick_inputs();
+    let mut crawler = ae::AdhesiveCrawlerMotion::default();
+    crawler.state = ae::CrawlerState::attached(ae::Vec2::X);
+    let model = ae::MotionModel::AdhesiveCrawler(crawler);
+    c.ground.on_ground = true;
+    for (speed, expected) in [(80.0, CharacterAnim::Walk), (0.0, CharacterAnim::Idle)] {
+        c.kinematics.vel = ae::Vec2::NEG_Y * speed;
+        c.motion = MotionSpeeds::of(Some(&model), c.kinematics.vel);
+        assert_eq!(pick(&anim, &combat, None, &c), expected);
+        assert_eq!(pick_actor(&c, None, actor_state()), expected);
+    }
+}
+
 /// The same canonical motion selects the same rows at every body scale.
 #[test]
 fn locomotion_rows_are_invariant_under_body_scaling() {

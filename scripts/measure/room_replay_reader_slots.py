@@ -85,10 +85,9 @@ def main() -> int:
     # pattern -- but it reacts to nothing; its CALLERS do. Counting it inflates
     # the population by one and, worse, double-counts the same reader that the
     # union road already reports.
+    read_anywhere = production(git_grep(f"MessageReader<.*{MESSAGE}", "crates/", "game/"))
     direct = [
-        line for line in production(
-            git_grep(f"MessageReader<.*{MESSAGE}", "crates/", "game/")
-        )
+        line for line in read_anywhere
         if "ambition_combat/src/events.rs" not in line.split(":", 1)[0]
     ]
     # The indirect road: a parameter of the union type. Its DEFINITION holds a
@@ -108,8 +107,12 @@ def main() -> int:
     # says nothing about `MESSAGE`, so a renamed message left the total non-empty
     # and the vacuity check green -- the exact hole this check exists to close,
     # opened by teaching it a second road. The wrapper's poison caught it.
-    if not direct:
-        print(f"FAIL: no DIRECT `MessageReader<..{MESSAGE}>` anywhere -- that "
+    # The name's floor counts the owner's own reader, which every indirect
+    # road wraps. Zero DIRECT readers outside it is a legitimate population
+    # (since 2026-12-12 every consumer takes a road): only a name nothing reads
+    # at all is stale.
+    if not read_anywhere:
+        print(f"FAIL: no `MessageReader<..{MESSAGE}>` anywhere -- that "
               "name has gone stale, and every count below is about a message "
               "nothing reads.", file=sys.stderr)
         return 1

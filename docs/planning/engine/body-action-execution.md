@@ -140,7 +140,7 @@ and a damage-only tick do not. Both reactions share one armor test
 (`armor_absorbs_hit`). Each receiver asks this before the reaction runs and
 captures the victim's playing move use. The home receiver reads it in its own
 body query; the actor receiver reads it from the move query its system already
-holds. The receiver passes that use to `BodyHitReporter::connect`, which carries
+holds. The receiver passes that use to `BodyHitReporter::finalize`, which carries
 it as `ResolvedBodyHit::interrupted_move` (gameplay data in every build, not
 the `causal` outcome). `mark_move_playback_resolved_hits` retires that playback
 through `cancel_move_playback(.., Interrupted)` only when the instance still

@@ -1,0 +1,123 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "oni_blue",
+            contracts: (moveset: Some((
+                verbs: {"attack": "oni_low_punch"},
+                moves: [(
+                    id: "oni_low_punch",
+                    display_name: Some("Low Punch"),
+                    clip: (clip: "low_punch"),
+                    duration_s: 0.96,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.48, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.48, end_s: 0.52, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (19.0, 28.0), radius: 6.0),
+                            damage: 2, knockback: 166.0, launch_dir: Some((1.0, -0.15)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.52, end_s: 0.56, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (20.0, 32.0), radius: 6.5),
+                            damage: 2, knockback: 166.0, launch_dir: Some((1.0, -0.15)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.56, end_s: 0.96, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.48, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "oni_green",
+            contracts: (moveset: Some((
+                verbs: {"attack": "oni_club_cut"},
+                moves: [(
+                    id: "oni_club_cut",
+                    display_name: Some("Club Cut"),
+                    clip: (clip: "club_drop"),
+                    duration_s: 1.45,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.55, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.55, end_s: 0.60, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (40.0, 25.0), radius: 6.0),
+                            damage: 2, knockback: 186.0, launch_dir: Some((1.0, -0.2)),
+                            depicted_by_owner: true,
+                        ), (
+                            shape: Circle(offset: (53.0, 28.0), radius: 7.0),
+                            damage: 2, knockback: 186.0, launch_dir: Some((1.0, -0.2)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.60, end_s: 0.65, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (37.0, 29.0), radius: 7.0),
+                            damage: 2, knockback: 186.0, launch_dir: Some((1.0, -0.2)),
+                            depicted_by_owner: true,
+                        ), (
+                            shape: Circle(offset: (49.0, 33.0), radius: 7.0),
+                            damage: 2, knockback: 186.0, launch_dir: Some((1.0, -0.2)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.65, end_s: 1.45, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.55, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "oni_gatekeeper",
+            contracts: (moveset: Some((
+                verbs: {"attack": "oni_gatekeeper_drop"},
+                moves: [(
+                    id: "oni_gatekeeper_drop",
+                    display_name: Some("Gatekeeper's Drop"),
+                    clip: (clip: "club_drop"),
+                    duration_s: 1.60,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.70, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.70, end_s: 0.75, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (43.0, 27.0), radius: 7.0),
+                            damage: 3, knockback: 232.0, launch_dir: Some((1.0, -0.22)),
+                            depicted_by_owner: true,
+                        ), (
+                            shape: Circle(offset: (57.0, 31.0), radius: 7.5),
+                            damage: 3, knockback: 232.0, launch_dir: Some((1.0, -0.22)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.75, end_s: 0.80, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (40.0, 32.0), radius: 7.0),
+                            damage: 3, knockback: 232.0, launch_dir: Some((1.0, -0.22)),
+                            depicted_by_owner: true,
+                        ), (
+                            shape: Circle(offset: (53.0, 35.0), radius: 7.5),
+                            damage: 3, knockback: 232.0, launch_dir: Some((1.0, -0.22)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.80, end_s: 0.85, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (38.0, 34.0), radius: 7.0),
+                            damage: 3, knockback: 232.0, launch_dir: Some((1.0, -0.22)),
+                            depicted_by_owner: true,
+                        ), (
+                            shape: Circle(offset: (51.0, 39.0), radius: 7.5),
+                            damage: 3, knockback: 232.0, launch_dir: Some((1.0, -0.22)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.85, end_s: 1.60, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.70, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

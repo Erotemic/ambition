@@ -144,6 +144,12 @@ full mailbox exercises the same admission path.
 
 ## AC3 — replace a hit reaction only with an admitted capture
 
+*Checked 2026-12-12: the remaining correlation waits.* The waiver matches
+a captor's accepted hit by victim, captor and tick. Exact hit occurrence
+matters only if a captor can land two hits on one body in a tick, or once a
+home body can be a capture participant. `CaptureParticipant` requires
+`ActorSurfaceState`, which only actor bodies carry, so neither holds today.
+
 *First step landed 2026-12-01.* `lower_struck_seizes` no longer changes the
 struck body or repeats the grab's eligibility checks. It writes a named
 `CaptureAttemptRequested` with the new `replaces_reaction: true`. In

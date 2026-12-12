@@ -190,7 +190,9 @@ fn probe_what_the_refusals_tell_a_stranger() {
 
 /// ⭐ THE SDK GAME COMPOSES A REDUCED PROFILE (SDK-GAME SG3). The capabilities
 /// `OUTLANDER_PROFILE` omits are not installed, in the fixed-tick and the
-/// windowed composition; one it keeps (cutscenes) is, the control. The walk
+/// windowed composition; one it keeps (captures, a core capability) is, the
+/// control. Not cutscenes: playback is a selected domain this consumer's
+/// featureless build does not select (8f380ba05). The walk
 /// and the rollback promise run on these same builders.
 #[test]
 fn a_reduced_profile_omits_what_it_names() {
@@ -203,5 +205,5 @@ fn a_reduced_profile_omits_what_it_names() {
         .map(|capability| capability.name())
         .collect();
     assert!(installed.is_empty(), "the profile omits these and they are installed: {installed:?}");
-    assert!(Capability::Cutscenes.is_installed(&app), "control: a capability the profile keeps is installed");
+    assert!(Capability::Captures.is_installed(&app), "control: a capability the profile keeps is installed");
 }

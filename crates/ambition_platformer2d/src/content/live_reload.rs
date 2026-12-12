@@ -165,12 +165,7 @@ impl EmbeddedPackReloadPlugin {
     /// (`register_prop_sheet_rows`), restated at each publication that
     /// changes them; their sheets are loaded again.
     pub fn prop_sheets(pack: &'static EmbeddedPack, world_provider: &'static str) -> Self {
-        use crate::sprite_sheet::prop_sheets::{lowered_prop_sheets, PROP_SHEETS_SCHEMA};
-        let rows = |pack: &PreparedContentPack| lowered_prop_sheets(pack).cloned().unwrap_or_default();
-        Self::shared_rows(pack, PROP_SHEETS_SCHEMA, move |world, pack| {
-            let admitted = crate::game_assets::admit_prop_sheet_rows(world, world_provider, &rows(pack))?;
-            Ok(Box::new(move |world: &mut World| crate::game_assets::commit_prop_sheet_rows(world, admitted)))
-        })
+        Self { pack, live: &[], restated: vec![Restater::prop_sheets(world_provider)] }
     }
 
     /// The pack's `platform_looks`, stated once at start as `provider`'s
@@ -178,36 +173,21 @@ impl EmbeddedPackReloadPlugin {
     /// changes them. The looks know which kinds are `provider`'s.
     #[cfg(feature = "ambition_render")]
     pub fn platform_looks(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
-        use crate::render::rendering::moving_platforms::PlatformLooks;
-        use crate::sprite_sheet::prop_sheets::{lowered_platform_looks, PLATFORM_LOOKS_SCHEMA};
-        let rows = |pack: &PreparedContentPack| lowered_platform_looks(pack).cloned().unwrap_or_default();
-        Self::shared_rows(pack, PLATFORM_LOOKS_SCHEMA, move |world, pack| {
-            on_a_copy::<PlatformLooks>(world, |looks| looks.state(provider, &rows(pack)))
-        })
+        Self { pack, live: &[], restated: vec![Restater::platform_looks(provider)] }
     }
 
     /// The pack's `projectile_visuals`, stated once at start as `provider`'s
     /// (`state_projectile_looks`), stated again at each publication that
     /// changes them. The catalog knows which looks are `provider`'s.
     pub fn projectile_looks(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
-        use crate::projectiles::content_schema::{lowered_projectile_looks, PROJECTILE_VISUALS_SCHEMA};
-        use crate::projectiles::ProjectileVisualCatalog;
-        let rows = |pack: &PreparedContentPack| lowered_projectile_looks(pack).cloned().unwrap_or_default();
-        Self::shared_rows(pack, PROJECTILE_VISUALS_SCHEMA, move |world, pack| {
-            on_a_copy::<ProjectileVisualCatalog>(world, |catalog| catalog.state(provider, &rows(pack)))
-        })
+        Self { pack, live: &[], restated: vec![Restater::projectile_looks(provider)] }
     }
 
     /// The pack's `cutscene_library`, stated once at start as `provider`'s
     /// (`CutsceneLibrary::state`), stated again at each publication that
     /// changes it. Another provider's scripts stay.
     pub fn cutscenes(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
-        use crate::cutscene::content_schema::{lowered_cutscenes, CUTSCENE_LIBRARY_SCHEMA};
-        use crate::cutscene::CutsceneLibrary;
-        let scripts = |pack: &PreparedContentPack| lowered_cutscenes(pack).cloned().unwrap_or_default();
-        Self::shared_rows(pack, CUTSCENE_LIBRARY_SCHEMA, move |world, pack| {
-            on_a_copy::<CutsceneLibrary>(world, |library| library.state(provider, &scripts(pack)))
-        })
+        Self { pack, live: &[], restated: vec![Restater::cutscenes(provider)] }
     }
 
     /// The pack's `music_registry` and `sfx_registry`, registered once at
@@ -248,14 +228,7 @@ impl EmbeddedPackReloadPlugin {
     /// it; the render layer resolves the changed manifest again. The manifest
     /// knows which entries are `provider`'s.
     pub fn world_item_art(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
-        use crate::items::content_schema::world_item_art::WORLD_ITEM_ART_SCHEMA;
-        use crate::platformer::world_item_art::WorldItemArtManifest;
-        Self::shared_rows(pack, WORLD_ITEM_ART_SCHEMA, move |world, pack| {
-            on_a_copy::<WorldItemArtManifest>(world, |manifest| {
-                manifest.state(provider, super::world_item_art_entries(pack));
-                Ok(())
-            })
-        })
+        Self { pack, live: &[], restated: vec![Restater::world_item_art(provider)] }
     }
 
     /// The pack's cast: its character catalog, and the move tables and
@@ -302,13 +275,74 @@ impl EmbeddedPackReloadPlugin {
         Self { pack, live: &[], restated: vec![Restater { schemas, prepare: std::sync::Arc::new(prepare) }] }
     }
 
-    /// A restater for rows this pack states, as its provider, into a catalog
-    /// it shares with other providers. The catalog knows which rows are the
-    /// provider's; `admit` states them on a copy without changing the World
-    /// and returns the installation. A refusal (an id of another provider)
-    /// refuses the publication.
+}
+
+/// Owner products for rows a provider states into a catalog it shares with
+/// other providers. None names a pack: an embedded pack's watch uses them,
+/// and so does a game's own reload transaction, which prepares them at its
+/// admission and again at its activation.
+impl Restater {
+    /// Rows `schema` lowers, stated into the shared catalog `R` on a copy
+    /// of the World's: `state` admits them (a refusal, such as an id another
+    /// provider holds, refuses the publication), and the commit installs the
+    /// copy.
+    pub fn rows_in<R: Resource + Clone + Default>(
+        schema: &'static str,
+        state: impl Fn(&mut R, &PreparedContentPack) -> Result<(), String> + Send + Sync + 'static,
+    ) -> Self {
+        Self::shared_rows(schema, move |world, pack| on_a_copy::<R>(world, |catalog| state(catalog, pack)))
+    }
+
+    /// `provider`'s `prop_sheets` rows; their sheets are loaded again.
+    pub fn prop_sheets(world_provider: &'static str) -> Self {
+        use crate::sprite_sheet::prop_sheets::{lowered_prop_sheets, PROP_SHEETS_SCHEMA};
+        let rows = |pack: &PreparedContentPack| lowered_prop_sheets(pack).cloned().unwrap_or_default();
+        Self::shared_rows(PROP_SHEETS_SCHEMA, move |world, pack| {
+            let admitted = crate::game_assets::admit_prop_sheet_rows(world, world_provider, &rows(pack))?;
+            Ok(Box::new(move |world: &mut World| crate::game_assets::commit_prop_sheet_rows(world, admitted)))
+        })
+    }
+
+    /// `provider`'s `platform_looks` rows.
+    #[cfg(feature = "ambition_render")]
+    pub fn platform_looks(provider: &'static str) -> Self {
+        use crate::render::rendering::moving_platforms::PlatformLooks;
+        use crate::sprite_sheet::prop_sheets::{lowered_platform_looks, PLATFORM_LOOKS_SCHEMA};
+        Self::rows_in::<PlatformLooks>(PLATFORM_LOOKS_SCHEMA, move |looks, pack| {
+            looks.state(provider, &lowered_platform_looks(pack).cloned().unwrap_or_default())
+        })
+    }
+
+    /// `provider`'s `projectile_visuals` rows.
+    pub fn projectile_looks(provider: &'static str) -> Self {
+        use crate::projectiles::content_schema::{lowered_projectile_looks, PROJECTILE_VISUALS_SCHEMA};
+        use crate::projectiles::ProjectileVisualCatalog;
+        Self::rows_in::<ProjectileVisualCatalog>(PROJECTILE_VISUALS_SCHEMA, move |catalog, pack| {
+            catalog.state(provider, &lowered_projectile_looks(pack).cloned().unwrap_or_default())
+        })
+    }
+
+    /// `provider`'s `cutscene_library` scripts. Another provider's stay.
+    pub fn cutscenes(provider: &'static str) -> Self {
+        use crate::cutscene::content_schema::{lowered_cutscenes, CUTSCENE_LIBRARY_SCHEMA};
+        use crate::cutscene::CutsceneLibrary;
+        Self::rows_in::<CutsceneLibrary>(CUTSCENE_LIBRARY_SCHEMA, move |library, pack| {
+            library.state(provider, &lowered_cutscenes(pack).cloned().unwrap_or_default())
+        })
+    }
+
+    /// `provider`'s `world_item_art` entries; the render layer resolves the
+    /// changed manifest again.
+    pub fn world_item_art(provider: &'static str) -> Self {
+        use crate::items::content_schema::world_item_art::WORLD_ITEM_ART_SCHEMA;
+        use crate::platformer::world_item_art::WorldItemArtManifest;
+        Self::rows_in::<WorldItemArtManifest>(WORLD_ITEM_ART_SCHEMA, move |manifest, pack| {
+            manifest.state(provider, super::world_item_art_entries(pack));
+            Ok(())
+        })
+    }
+
     fn shared_rows(
-        pack: &'static EmbeddedPack,
         schema: &'static str,
         admit: impl Fn(&World, &PreparedContentPack) -> Result<Box<dyn FnOnce(&mut World) + Send>, String>
             + Send + Sync + 'static,
@@ -317,7 +351,16 @@ impl EmbeddedPackReloadPlugin {
             let install = admit(world, pack).map_err(|problem| format!("its `{schema}` rows refuse it: {problem}"))?;
             Ok(Box::new(move |world: &mut World, _: &PreparedContentPack| install(world)))
         };
-        Self { pack, live: &[], restated: vec![Restater { schemas: vec![schema], prepare: std::sync::Arc::new(prepare) }] }
+        Self { schemas: vec![schema], prepare: std::sync::Arc::new(prepare) }
+    }
+
+    /// Prepare against `world` and, admitted, install: for a caller that
+    /// already admitted this product at the same cut (its gate) and cannot
+    /// refuse now.
+    pub fn restate(&self, world: &mut World, pack: &PreparedContentPack) -> Result<(), String> {
+        let commit = (self.prepare)(world, pack)?;
+        commit(world, pack);
+        Ok(())
     }
 }
 

@@ -94,7 +94,6 @@ NOT_PER_ATTEMPT = {
         "a capture tool's wall-clock frame-wait measurement over the whole run; "
         "it times the process, not an attempt"
     ),
-    "AmbitionWornGear": "the gear ids the content pack registered; a death does not change the pack",
 
     # Rollback state, restored by the rollback registry rather than re-armed.
     "VersusMatch": "per-MATCH scoreboard, and its own doc says it is rollback state",
@@ -117,13 +116,6 @@ NOT_PER_ATTEMPT = {
     # The ids a provider's pack registered into a shared catalog, so a content
     # reload restates only that provider's rows. Written at composition and
     # at the reload's publication boundary; a death does not change the pack.
-    "AmbitionMotionTechniques": "the motion technique ids Ambition's pack registered",
-    "AmbitionHeldItemArt": "the held item art ids Ambition's pack registered",
-    "AmbitionWieldedItemArt": "the wielded item art ids Ambition's pack registered",
-    "AmbitionProjectileLooks": "the projectile look ids Ambition's pack registered",
-    "AmbitionPropSheets": "the prop sheet kinds Ambition's pack registered",
-    "AmbitionPlatformLooks": "the platform look kinds Ambition's pack registered",
-    "AmbitionGatePortals": "the gate portal zones Ambition's pack registered",
     "FlagChains": (
         "authored flag chains (`flag_chains.ron`); the chains fire from the save, "
         "which the death and replay roads restore"

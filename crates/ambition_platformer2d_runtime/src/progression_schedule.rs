@@ -127,6 +127,12 @@ impl Plugin for ProgressionSchedulePlugin {
                 .before(ambition_platformer2d_session::rooms::tick_portal_phases_system)
                 .in_set(ProgressionSet::WorldSync),
         );
+        app.configure_sets(
+            sim,
+            ambition_platformer2d_world::rooms::GateAddressLearnedReaders
+                .after(ambition_platformer2d_session::rooms::gate_network::run_gate_network)
+                .in_set(ProgressionSet::WorldSync),
+        );
         // ⭐ THE MAP OWNS ITS SIMULATION HALF, completing the split its input/view half
         // already had: this composition named both private systems and their phase.
         // ⚠ Deliberately a SEPARATE installer from `install_map_menu_systems` — that one

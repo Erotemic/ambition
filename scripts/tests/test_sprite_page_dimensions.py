@@ -97,7 +97,16 @@ RATCHET = {
     # the exotic void and sine FX strips, the rotelle mechanics, Kagero's seal.
     # 2026-12-08: 263 -> 264 over 2048 px. One NEW sheet: the amoeboid elder's
     # part page (2240 x 1817), one of the four new amoeboid characters.
-    "sprites/full": (14762, 264, 38, 2),
+    # 2026-12-11: 264 -> 278 over 2048 px. Fourteen NEW sheets, every page under
+    # 4096 (worst side, over 4096 and over 8192 did not move). Twelve are wide
+    # room skins: frontier capital civic_hall (3074 x 1001), depot (2927),
+    # heights (2677), market_block (2365), pumpworks (2562), shop_room (2562),
+    # station_walk (3138 x 386); frontier belt service_stair (2298) and
+    # station_house (2498); math garden_walkway (3058 x 389), grand_hotel_front
+    # (2431) and hotel_corridor_floor (3202 x 322). Two are Power Creep part
+    # pages: power_creep_4_parts (2112 x 1757) and power_creep_5_parts
+    # (3776 x 3150).
+    "sprites/full": (14762, 278, 38, 2),
     # 2026-10-11: 24 -> 25 over 2048 px: the same new fighter's half tier
     # (2176 x 1689).
     # 2026-10-13: 25 -> 28: the half tier of the same sheet is three pages

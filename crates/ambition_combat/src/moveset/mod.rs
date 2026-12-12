@@ -178,12 +178,14 @@ pub struct RangedUse {
     pub charge_fraction: Option<f32>,
     /// The aim captured when the use started ([`MovePlayback::aim`]).
     pub started_aim: Option<ambition_characters::actor::control::ActorFireRequest>,
+    /// The direction of the move pose on the body's side axis.
+    pub mirrored: bool,
 }
 
 impl From<ambition_characters::brain::action_set::RangedActionSpec> for RangedUse {
     /// A use that owns nothing beyond its source.
     fn from(source: ambition_characters::brain::action_set::RangedActionSpec) -> Self {
-        Self { source, shot_damage: None, charge_fraction: None, started_aim: None }
+        Self { source, shot_damage: None, charge_fraction: None, started_aim: None, mirrored: false }
     }
 }
 
@@ -1618,6 +1620,12 @@ pub fn advance_move_playback(
                     }
                     continue;
                 }
+                if let MoveEventKind::ReleaseGrip = &ev.kind {
+                    if let Some(ae::MotionModel::AdhesiveCrawler(crawler)) = motion.as_deref_mut() {
+                        crawler.detach();
+                    }
+                    continue;
+                }
                 // The body turns about. A write on the owner, as an impulse
                 // is: applied at the authored instant, never published.
                 if let MoveEventKind::TurnAround = &ev.kind {
@@ -1709,6 +1717,7 @@ pub fn advance_move_playback(
                             shot_damage: pb.spec.shot_damage,
                             charge_fraction: pb.charge_fraction(),
                             started_aim: pb.aim,
+                            mirrored: pb.facing < 0.0,
                         }),
                     kind: ev.kind.clone(),
                     world_offset,
@@ -2937,7 +2946,7 @@ fn afford_meter(
 /// What a body can pay for a move start, read without spending anything
 /// (ACT1). The trigger accepts with it and a brain's attack kit is offered
 /// from it, so the forecast and the acceptance answer one question: the body's
-/// locks, then the four affordances, then the one-hop authored variant.
+/// locks, then the move gates, then the one-hop authored variant.
 #[derive(Clone, Copy, Debug)]
 pub struct MoveAdmission<'a> {
     /// The body's reaction or guard locks take its actions away now
@@ -2947,6 +2956,8 @@ pub struct MoveAdmission<'a> {
     pub recovery_charges: Option<u8>,
     /// Something else owns this body's pose (a saddle, a hold).
     pub body_is_held: bool,
+    /// The owner's movement model grips a ceiling.
+    pub ceiling_grip: bool,
     /// The weapon's refire floor, when the body has one.
     pub refire: Option<&'a RangedRefire>,
     /// The body's own ranged action. A candidate that fires resolves the
@@ -2979,10 +2990,11 @@ impl OutOfShieldForecast<'_> {
 }
 
 impl MoveAdmission<'_> {
-    /// The four affordances, as the trigger asks them.
+    /// True when the body satisfies the move gates.
     pub fn affords(&self, spec: &ambition_entity_catalog::MoveSpec) -> bool {
         afford_recovery(spec, self.recovery_charges)
             && permitted_while_held(spec, self.body_is_held)
+            && (!spec.gates.requires_ceiling_grip || self.ceiling_grip)
             && weapon_ready(spec, self.refire, self.body_ranged, self.live_shots)
             && afford_meter(spec, self.bank)
     }
@@ -3062,6 +3074,7 @@ impl MoveAdmissionReads<'_, '_> {
         action_set: Option<&'a ambition_characters::brain::action_set::ActionSet>,
         // The body's authored out-of-shield rule (`ShieldTuning::out_of_shield`).
         out_of_shield: Option<ae::OutOfShield>,
+        ceiling_grip: bool,
     ) -> Option<MoveAdmission<'a>> {
         let (combat, refire, body_is_held) = self.locks.get(body).ok()?;
         let lock = match shield {
@@ -3072,6 +3085,7 @@ impl MoveAdmissionReads<'_, '_> {
             locked: lock > 0.0,
             recovery_charges,
             body_is_held,
+            ceiling_grip,
             refire,
             body_ranged: action_set.and_then(|actions| actions.ranged.as_ref()),
             live_shots: self.weapon_shots.iter().filter(|owner| owner.0 == body).count(),
@@ -3328,6 +3342,70 @@ pub enum RequestedVerb {
     Grab,
 }
 
+impl ActorMoveset {
+    /// How far the attack press of this body reaches, from the move geometry.
+    ///
+    /// The moveset owns reach (Q35). A brain that closes to its hit band reads
+    /// this number, and no profile authors one. The move is the one that
+    /// `trigger_moveset_moves` starts for a forward attack press in the real
+    /// posture of the body: `move_for_attack` is the resolver of that road, so a
+    /// body that runs reads the reach of its dash attack. The reach is that of
+    /// the Active volumes, so it is the same number before the move starts and
+    /// during its startup.
+    ///
+    /// It is a fact of the body, so it is derived for every body whatever its
+    /// brain. Each brain decides if it reads it: a peaceful patroller does not,
+    /// because its own distance is where it stops to talk.
+    /// `None` when no move answers the press, or when the move hits nothing by
+    /// itself (a move that only fires a shot has no melee reach).
+    ///
+    /// The snapshot builder reads it for each body; a test or a tool that
+    /// asks how far a body's press reaches asks this, not the move's
+    /// `frame_data().reach`, which is a different number.
+    pub fn forward_strike_reach(
+        &self,
+        grounded: bool,
+        running: bool,
+        swimming: bool,
+        held: HeldMelee,
+    ) -> Option<ambition_entity_catalog::StrikeReach> {
+        let spec = crate::moveset::MoveRequest {
+            verb: crate::moveset::RequestedVerb::Attack(ambition_characters::actor::attack_gesture::AttackStrength::Normal),
+            direction: ambition_characters::actor::attack_gesture::AttackDir::Forward,
+            grounded,
+            running,
+            swimming,
+            held,
+        }
+        .select(&self.0)
+        .spec?;
+        // A set speed held during contact carries the strike with the body.
+        let startup_s = spec.startup_s();
+        let (forward_travel, upward_travel, downward_travel) = spec
+            .events
+            .iter()
+            .filter(|event| event.at_s >= startup_s - 1e-4)
+            .filter_map(|event| match event.kind {
+                ambition_entity_catalog::MoveEventKind::Impulse { local: (side, down), mode: ambition_entity_catalog::ImpulseMode::Set } => {
+                    let held = spec.events.iter().find_map(|hold| match hold.kind {
+                        ambition_entity_catalog::MoveEventKind::HoldVelocity { seconds } if (hold.at_s - event.at_s).abs() < 1e-4 => Some(seconds),
+                        _ => None,
+                    })?;
+                    Some((side * held, down * held))
+                }
+                _ => None,
+            })
+            .fold((0.0_f32, 0.0_f32, 0.0_f32), |(forward, up, down), (x, y)| {
+                (forward + x.max(0.0), up + (-y).max(0.0), down + y.max(0.0))
+            });
+        let mut bounds = spec.strike_bounds();
+        bounds.far_side += forward_travel;
+        bounds.up += upward_travel;
+        bounds.down += downward_travel;
+        (bounds.far_side > 0.0 || bounds.down > 0.0 || bounds.up > 0.0).then_some(bounds)
+    }
+}
+
 /// What a held item does to an attack request: a weapon answers with its own
 /// swing, and an item with no melee answers on its own road.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -3361,6 +3439,8 @@ pub struct MoveRequest {
     pub grounded: bool,
     /// The body is running, or this tick's run ended in the attack.
     pub running: bool,
+    /// The body's published swim stance. It can overlap ground contact.
+    pub swimming: bool,
     pub held: HeldMelee,
 }
 
@@ -3398,8 +3478,17 @@ impl MoveRequest {
             },
             RequestedVerb::Attack(strength) => {
                 let base = if strength == AttackStrength::Smash { SMASH_VERB } else { ATTACK_VERB };
+                let swim_attack = if self.swimming
+                    && base == ATTACK_VERB
+                    && !matches!(self.direction, AttackDir::Up | AttackDir::Down)
+                    && self.held == HeldMelee::Unarmed
+                {
+                    moveset.move_for_verb_in_stance(ambition_entity_catalog::ATTACK_SWIM_VERB, grounded)
+                } else {
+                    None
+                };
                 // Only the ordinary attack uses the running stance.
-                let running_attack = self.running
+                let running_attack = swim_attack.is_none() && self.running
                     && grounded
                     && strength == AttackStrength::Normal
                     && !matches!(self.direction, AttackDir::Up | AttackDir::Down)
@@ -3420,7 +3509,7 @@ impl MoveRequest {
                 let spec = match self.held {
                     HeldMelee::NoMelee => None,
                     HeldMelee::Weapon => moveset.move_for_directional_verb(ATTACK_VERB, self.direction, grounded),
-                    HeldMelee::Unarmed => turned_smash
+                    HeldMelee::Unarmed => swim_attack.or(turned_smash)
                         .or_else(|| moveset.move_for_attack(base, self.direction, grounded, running_attack))
                         .or_else(|| {
                             (strength == AttackStrength::Smash && grounded && self.direction == AttackDir::Neutral)
@@ -3696,6 +3785,9 @@ pub fn trigger_moveset_moves(
             .map(|frame| frame.basis())
             .unwrap_or(ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR));
         let grounded = ground.map(|g| g.on_ground).unwrap_or(true);
+        let ceiling_grip = motion_models.get(entity).is_ok_and(|model| {
+            model.grips_ceiling(kin.material, body_frame.down)
+        });
         // The stick sign an accepted special will seed its flick memory with —
         // read through the SAME function the post-press recognizer uses, so the
         // seed and the comparison cannot drift.
@@ -3916,6 +4008,7 @@ pub fn trigger_moveset_moves(
                 direction: AttackDir::Neutral,
                 grounded,
                 running,
+                swimming: false,
                 held: HeldMelee::Unarmed,
             }
             .select(&moveset.0);
@@ -3941,6 +4034,7 @@ pub fn trigger_moveset_moves(
                     ambition_characters::actor::attack_gesture::AttackPosture::Grounded
                 ),
                 running,
+                swimming: false,
                 held: HeldMelee::Unarmed,
             }
             .select(&moveset.0);
@@ -4049,6 +4143,7 @@ pub fn trigger_moveset_moves(
                 direction: dir,
                 grounded: gesture_grounded,
                 running: running || attack_from_run,
+                swimming: motion_facts.is_some_and(|facts| facts.swimming),
                 held: held_melee,
             };
             // A pogo press alone is no press a string continues from.
@@ -4209,7 +4304,7 @@ pub fn trigger_moveset_moves(
             // ⛔ THE CANCEL ROAD OWES THE SAME REFUSAL AS THE TRIGGER ROAD — a
             // gate enforced on one of two entry paths is a gate somebody walks
             // around without meaning to — so it owes the same authored VARIANT
-            // too. Same four affordances, same one-hop fallback, one function.
+            // too. Both paths call the same admission function.
             let cancel_charges_left = jumps.get(entity).ok().map(|j| j.recovery_charges);
             let cancel_bank = meters.get(entity).ok();
             let cancel_refire = refire.as_deref();
@@ -4217,6 +4312,7 @@ pub fn trigger_moveset_moves(
                 locked: false,
                 recovery_charges: cancel_charges_left,
                 body_is_held,
+                ceiling_grip,
                 refire: cancel_refire,
                 body_ranged,
                 live_shots,
@@ -4382,6 +4478,7 @@ pub fn trigger_moveset_moves(
             locked: false,
             recovery_charges: charges_left,
             body_is_held,
+            ceiling_grip,
             refire: refire_ready_against,
             body_ranged,
             live_shots,
@@ -4809,5 +4906,22 @@ pub fn end_moves_for_bodies_out_of_play(
         if crate::util::body_is_untouchable(health, out_of_play, None) {
             cancel_move_playback(&mut commands, body, &mut playback, MoveEnd::LeftPlay);
         }
+    }
+}
+
+/// A restarted body starts with no move and no banked charge: a restart is
+/// the body leaving play ([`MoveEnd::LeftPlay`]), whichever reset performed
+/// it. A death already ends the move above; this covers the resets of a
+/// living body (a room replay, a hazard respawn, a round). A reset that needs
+/// the move gone within its own tick still cancels it there.
+pub fn end_moves_on_restart(
+    restart: bevy::prelude::On<ambition_platformer2d_core::BodyRestarted>,
+    mut commands: bevy::prelude::Commands,
+    mut playing: bevy::prelude::Query<&mut MovePlayback>,
+) {
+    if let Ok(mut playback) = playing.get_mut(restart.entity) {
+        cancel_move_playback(&mut commands, restart.entity, &mut playback, MoveEnd::LeftPlay);
+    } else {
+        commands.entity(restart.entity).try_remove::<StoredMoveCharge>();
     }
 }

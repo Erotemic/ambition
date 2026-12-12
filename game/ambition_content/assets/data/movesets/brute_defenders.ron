@@ -1,0 +1,72 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "cyclops_brute",
+            contracts: (moveset: Some((
+                verbs: {"attack": "cyclops_stone_drop"},
+                moves: [(
+                    id: "cyclops_stone_drop",
+                    display_name: Some("Stone Drop"),
+                    clip: (clip: "club_drop"),
+                    duration_s: 1.65,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.80, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.80, end_s: 0.85, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (60.0, 41.0), radius: 12.0),
+                            damage: 3, knockback: 248.0, launch_dir: Some((1.0, -0.24)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.85, end_s: 0.90, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (57.0, 44.0), radius: 12.0),
+                            damage: 3, knockback: 248.0, launch_dir: Some((1.0, -0.24)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.90, end_s: 1.00, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (56.0, 47.0), radius: 12.0),
+                            damage: 3, knockback: 248.0, launch_dir: Some((1.0, -0.24)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.00, end_s: 1.65, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.80, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "troll_brute",
+            contracts: (moveset: Some((
+                verbs: {"attack": "brute_rake"},
+                moves: [(
+                    id: "brute_rake",
+                    display_name: Some("Claw Rake"),
+                    clip: (clip: "rake"),
+                    duration_s: 1.04,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.60, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.60, end_s: 0.64, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (43.0, 34.0), radius: 9.0),
+                            damage: 2, knockback: 177.0, launch_dir: Some((1.0, -0.10)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.64, end_s: 0.72, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (41.0, 38.0), radius: 9.0),
+                            damage: 2, knockback: 177.0, launch_dir: Some((1.0, -0.10)),
+                            depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.72, end_s: 1.04, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.60, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

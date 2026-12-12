@@ -1635,12 +1635,6 @@ fn open_the_sudden_death_round(
                 commands
                     .entity(body)
                     .try_insert(ambition_platformer2d::combat::stocks::FighterEliminated);
-                // Also remove `ActiveCombatant`, as `spend_fighter_stocks`
-                // does. A marker alone leaves a body with attack state and a
-                // place on the anti-clump board.
-                commands
-                    .entity(body)
-                    .remove::<ambition_platformer2d::combat::components::ActiveCombatant>();
             }
         }
     }

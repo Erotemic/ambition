@@ -624,14 +624,40 @@ whether the prior scene is unchanged, recovered or stopped.
 
 ## Open work
 
-- **A generation that drops a worn id** (WEAR-REFUSES remainder, Q103). When
-  the cast changes and no longer holds the id a live body wears, the body keeps
-  its kit from the old generation and the refusal is reported once. That mixes
-  generation N and N+1. The repair is probably at admission: a generation that
-  drops a live body's character is not admitted.
-- **The home body of an unprepared starting id.** `session::setup` still builds
-  the home body (an empty kit, named after the id, reported). Refusing it is a
-  session-admission question: the session then has no body to drive.
+*Landed 2026-12-12: a generation that drops a worn id* (WEAR-REFUSES
+remainder, Q103). Cast admission (`admit_staged_revision`,
+`admit_revision_with_catalog`) refuses a candidate that no longer prepares
+a character a live body's `CharacterForm` names, if the active generation
+prepared it. Both reload roads admit there, so the body never keeps an N
+kit beside an N+1 cast. A temporary probe through the demo watcher
+(`an_edit_to_the_cast_is_played_by_the_next_sessions_cast`, extended and
+reverted) dropped a worn row: the publication was refused and the row
+stayed; unworn, the same drop retired it.
+
+- *Closed 2026-12-12: the home body of an unprepared starting id.*
+  Preparation already refuses it: `prepare_platformer_content`
+  (`ambition_platformer2d_provider::lifecycle`) checks the authored default
+  and the selected starting character (a `--character` override included)
+  against the assembled catalog and refuses with a `provider.defaults`
+  diagnostic, and every catalog row is prepared (AP30). The empty-kit
+  branch in `HomeBodyBundle` is reached only by a composition without that
+  preparation (a harness or fixture), where it logs. Q198 was withdrawn.
+- **Ambition's reload refuses a shared row before selection** (landed
+  2026-12-12). Projectile looks, prop sheets, platform looks, motion
+  techniques and gate portals used to log an owner's refusal at activation
+  ("the reload keeps Ambition's …") with the candidate already selected.
+  They are now the owners' `Restater` products, built per provider
+  (`Restater::projectile_looks`, `prop_sheets`, `platform_looks`, and
+  `Restater::rows_in` for a game's own shared catalog), which the embedded
+  packs' watches use too. `candidate_shared_rows` prepares them at the
+  request (`MoveReload::SharedRowsRefused`) and again at activation
+  (`ActivationRefusal::SharedRowsChanged`, through the existing gate), and
+  publication restates them at that cut. Wielded item art joined them the
+  same day (its product admits nothing in a composition whose catalog holds
+  none of Ambition's art). A candidate without `ambition_rules` still keeps
+  the old tuning with a log: the reload fixtures compile partial packs
+  (a probe moveset) and rely on it, so refusing it is a contract change,
+  not a repair.
 - The SDK/demo reload path needs coherent publication of prepared domain
   products as well as App-owned selection. The bounded cut below completes
   that contract. Support for restated schemas inside a live session remains

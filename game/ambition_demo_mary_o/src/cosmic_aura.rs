@@ -111,11 +111,6 @@ pub fn install(app: &mut App) {
         #[cfg(feature = "card_view")]
         ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOCosmicAuraMaterial>(app);
     }
-    // The quad is made now and not with the first light: Bevy does not try
-    // again to draw a quad whose mesh came late.
-    if app.world().contains_resource::<Assets<Mesh>>() {
-        app.init_resource::<PlanarUnitQuad>();
-    }
     app.add_systems(
         Update,
         light_her_while_she_is_cosmic

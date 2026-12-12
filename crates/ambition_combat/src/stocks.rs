@@ -32,8 +32,22 @@ pub struct BodyKnockedOut {
 /// is checked by rules, HUDs and the match-end condition, and three readers
 /// re-deriving the same comparison is how one of them ends up using `<= 0` on a
 /// `u32`.
+///
+/// Being out of the match is also being out of the fight: inserting this
+/// takes the body's [`ActiveCombatant`](crate::components::ActiveCombatant).
+/// The body stays standing until a ruleset removes it; without that, it would
+/// go on holding attack state and a place on the anti-clump board. Whoever
+/// eliminates a fighter (a spent stock, a ruleset's tiebreak) writes only this.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+#[component(on_insert = leave_the_fight)]
 pub struct FighterEliminated;
+
+fn leave_the_fight(mut world: bevy::ecs::world::DeferredWorld, context: bevy::ecs::lifecycle::HookContext) {
+    world
+        .commands()
+        .entity(context.entity)
+        .try_remove::<crate::components::ActiveCombatant>();
+}
 
 /// A returning fighter's protection, as a FACT ON THE BODY rather than a shape
 /// its grant happens to have.
@@ -422,14 +436,6 @@ pub fn spend_fighter_stocks(
         }
         if eliminated {
             commands.entity(knockout.body).try_insert(FighterEliminated);
-            // and it stops being IN the fight, which is the other half of
-            // being out of it. The body stays standing until a ruleset removes
-            // it, so without this it goes on holding attack state and a place on
-            // the anti-clump board — a corpse crowding the fighters who are still
-            // playing. See `ActiveCombatant`.
-            commands
-                .entity(knockout.body)
-                .remove::<crate::components::ActiveCombatant>();
         } else {
             if let Ok(mut health) = meters.get_mut(knockout.body) {
                 // A fighter coming back comes back FRESH. The meter is the reason

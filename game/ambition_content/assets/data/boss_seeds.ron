@@ -118,8 +118,8 @@
         skill_tested: "Move into the gap or jump over the cut.",
         fair_counters: [Jump, Dash, WalkOut],
         threat: Heavy,
-        telegraph: (min_s: 1.30, max_s: 1.30),
-        active: (min_s: 0.38, max_s: 0.38),
+        telegraph: (min_s: 1.22, max_s: 1.30),
+        active: (min_s: 0.36, max_s: 0.38),
         instances: ["reaper_null_space", "lode_split"],
         recipes: [
             (
@@ -340,6 +340,7 @@
             "car_charge", // A NEW CAR!: wall to wall at full speed; it brakes at the far wall (the punish)
             "car_portal_jump", // A NEW CAR!: into a portal ahead, out of one in the air at the other wall, high or low
             "car_spring_charge", // A NEW CAR!, enraged: a charge that springs over you and lands spinning out
+            "reaper_transpose", // the Gram Reaper: it dissolves and re-forms past you, on your far side
         ],
         recipes: [
             (

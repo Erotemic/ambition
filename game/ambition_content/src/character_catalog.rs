@@ -849,62 +849,6 @@ mod tests {
         );
     }
 
-    /// A character-authored `BrainProfile` must not also name a preset brain policy.
-    #[test]
-    fn a_character_states_its_policy_in_one_place() {
-        /// `(character, preset it still names, why it cannot drop it yet)`
-        const KNOWN_DOUBLE_STATED: &[(&str, &str, &str)] = &[
-            // Any temporary exception must name why the preset cannot yet be removed.
-        ];
-
-        let catalog = shipped_catalog();
-        let mut offenders = Vec::new();
-        let mut authoring = 0;
-        for id in crate::character_catalog::shipped_buildable_cast() {
-            let Some(entry) = catalog.get(id) else {
-                continue;
-            };
-            // Both shapes count: an inline `autonomous_profile` and a shared
-            // `named_autonomous_profile` (for example the goblin's
-            // `medium_striker`).
-            let authors_policy =
-                entry.autonomous_profile.is_some() || entry.named_autonomous_profile.is_some();
-            authoring += usize::from(authors_policy);
-            if authors_policy && !entry.default_brain.is_empty() {
-                offenders.push((id, entry.default_brain.clone()));
-            }
-        }
-        assert!(
-            authoring >= 25,
-            "only {authoring} buildable characters state a policy, so the check below \
-             passes over almost nothing"
-        );
-
-        let unexpected: Vec<_> = offenders
-            .iter()
-            .filter(|(id, _)| !KNOWN_DOUBLE_STATED.iter().any(|(known, ..)| known == id))
-            .collect();
-        assert!(
-            unexpected.is_empty(),
-            "these characters author a `BrainProfile` AND name a brain preset, so \
-             one of the two decides nothing and nobody can tell which: \
-             {unexpected:?}. Empty the row's `default_brain` — or, if its preset \
-             carries an `aggressiveness`, move that to the placements FIRST and \
-             add it to KNOWN_DOUBLE_STATED with the reason."
-        );
-
-        // The exemption list cannot rot: an entry that got fixed must be removed.
-        let stale: Vec<_> = KNOWN_DOUBLE_STATED
-            .iter()
-            .filter(|(id, ..)| !offenders.iter().any(|(offender, _)| offender == id))
-            .collect();
-        assert!(
-            stale.is_empty(),
-            "these are exempted as double-stated but no longer are — delete them \
-             from KNOWN_DOUBLE_STATED: {stale:?}"
-        );
-    }
-
     /// The practice target says it is one. `practice_target` has four consumers:
     /// the save sync, the path assignment and two sprite reads.
     ///

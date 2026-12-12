@@ -34,6 +34,7 @@ Two enemies differ in their pattern, not only in their numbers.
 | attack by distance | a running attack (`attack_dash` in the character's moveset file) | a body in a run reads its running attack's reach and presses it (`BrainSnapshot::running`); standing, its standing attack |
 | ranged tell | `BrainProfile::ranged_volley` (skirmisher) | `windup_s` of warning before it fires |
 | dive tell | `MeleeTactics::dive_tell_s` (flyer) | lined up over its foe, it hangs that long before it dives |
+| drop from a ceiling | `ReleaseGrip` move event (adhesive crawler) | ends the grip at the authored time. Gravity moves the body. |
 | counter, fade | `MeleeTactics::counter`, `fades` | the shock warden's answer, the spectral wolf |
 
 ## What the sound gives a character
@@ -466,19 +467,9 @@ step with the blade. Both strikes dealt 2 HP in both facings on Hard.
 Scout stepped out and struck back with 60 HP at tick 166 in the Votive
 and at tick 112 on the Bone Choir floor.
 
-On the Bone Choir balcony the Archer draws before it releases the
-arrow. It uses the bow itself to swat Scout at close range. The swat
-dealt 2 HP in both facings. The first eastbound arrow hit at tick 132.
-Scout jumped across the shot and struck the Archer at tick 166 with
-60 HP. These takes start at the placed room enemies.
-
-```bash
-AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
-  intro_barrow_bone_choir player target/archer-counter.png 864x486 \
-  --renderer plane --player-at 1169.5,248@40 --at-tick 100 --frames 29 --stride 3 \
-  --player-holds left@120 --player-holds left+jump@122 --player-holds jump@138 --player-holds none@143 \
-  --player-holds right@161 --player-holds none@162 --player-holds attack@164 --player-holds none@165
-```
+The [Bone Choir gallery](#bone-choir-gallery) has the current
+Archer take. The [Barrow undead](#barrow-undead) takes show the
+Crawler and Wight in their rooms.
 
 ### Barrow rats
 
@@ -499,6 +490,78 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game 
   --renderer plane --player-at 480.65277,408@40 --at-tick 40 --frames 20 --stride 3 \
   --player-holds jump@41 --player-holds none@60 --player-holds right@65 \
   --player-holds right+attack@72 --player-holds right@73 --player-holds none@76
+```
+
+## Puppy Slug
+
+The slug hurts Scout when their bodies touch. It moves along surfaces.
+The dream effect keeps the body edge and pale foot visible. The moving
+pattern stays strong on the mantle. The faces outside the body fade
+into the background.
+
+A heavy strike stopped the slug at tick 75 on Hard in Salt Run and
+Under-Town Pipes. Scout kept 60 HP in each take. Scout also jumped
+over the slug and onto the platform in the pipes at full health.
+In the shallow water in Salt Run, Scout's jump crossed the contact
+region during the rise. Scout lost 2 HP at tick 59.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/puppy-slug-contact-review-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_salt_run player target/puppy-slug-counter.png 864x486 \
+  --renderer plane --player-at 1118.6672,376@40 --at-tick 40 --frames 22 --stride 3 \
+  --player-holds left@45 --player-holds none@48 \
+  --player-holds aim_left+attack@58 --player-holds none@59
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  under_town_pipes player target/puppy-slug-clearance.png 864x486 \
+  --renderer plane --player-at 556.66626,392@40 --at-tick 40 --frames 24 --stride 3 \
+  --player-holds jump@43 --player-holds jump+left@53 \
+  --player-holds left@77 --player-holds none@78
+```
+
+## Goblin Bruiser
+
+The foreman pulls the club behind his hip and steps into a low sweep.
+He holds the club back when he checks at close range with his free arm.
+Scout can jump the sweep and strike after landing. A step out of the
+forearm's reach gives Scout time to move in with a heavy attack.
+[Freight Yard and Sandbox review](goblin-combat-progression.md#goblin-bruiser).
+
+## Fretjaw
+
+Fretjaw warns Scout with his free hand and raises the gavel. After
+the strike he draws the gavel back in. Scout can step out and return
+while he lowers it. Before provocation he offers the usual talk prompt.
+[Cantina review](goblin-combat-progression.md#fretjaw).
+
+## Dwarf Guard
+
+The Guard stays peaceful until Scout strikes it repeatedly. The planted
+strike lifts a gauntlet, drops it forward and leaves time to step back in.
+The running strike braces the forearm before a short advance. Scout can
+jump over the advance while the Guard stays on the ground.
+
+The Guard blocked all three provoking hits in the two town rooms and
+in the Sandbox. Its first planted blow landed from either side at tick
+155 on Hard. Scout stepped out, returned with a heavy strike and stopped
+the next drive during startup at tick 258. Scout kept 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/dwarf-guard-combat-2026-12-12.md).
+
+Run this take from the repository root with `capture_scene` built.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_dwarf_guard player target/dwarf-guard-clear.png 864x486 \
+  --renderer plane --player-at 458,376@1 --at-tick 26 --frames 62 --stride 4 \
+  --player-holds attack@36 --player-holds none@37 \
+  --player-holds attack@72 --player-holds none@73 \
+  --player-holds attack@111 --player-holds none@112 \
+  --player-holds left@147 --player-holds none@156 \
+  --player-holds right@158 --player-holds none@171 \
+  --player-holds attack+aim_right@174 --player-holds none@175 \
+  --player-holds right@224 --player-holds none@239 \
+  --player-holds attack+aim_right@241 --player-holds none@242
 ```
 
 ## Pirate cutlasses
@@ -569,6 +632,25 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_barrow_cistern 
   --player-at 1428,407.99997@40 --at-tick 96 --frames 28 --stride 3 --art-snapshot \
   --player-holds right@105 --player-holds none@113 --player-holds left@124 \
   --player-holds none@140 --player-holds attack@143 --player-holds none@144
+```
+
+### Giant Spider ceiling ambush
+
+The Giant Spider follows Scout up the east wall in its Sandbox review
+room. It grips the overhang and reaches down with its front legs for
+the warning. It makes room near the wall and turns its feet down before
+landing. Its falling body hit stationary Scout for 4 HP on Hard.
+Scout stepped left during the warning, returned, and hit the spider
+during its landing recovery with 60 HP. The ground fang lunge hit in
+both directions in the Woods.
+[Review measurements](../../../dev/ambition_dev_measurements/summaries/giant-spider-ceiling-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_giant_spider \
+  player target/spider-counter.png 864x486 --renderer plane --art-snapshot \
+  --player-at 920,288@40 --at-tick 228 --frames 58 --stride 2 \
+  --player-holds left@253 --player-holds none@267 --player-holds right@297 \
+  --player-holds right+attack+aim_right@307 --player-holds none@308
 ```
 
 ## Drake and Kobold ledge spacing
@@ -674,13 +756,66 @@ slam dealt 6. Scout drew out the sweep, moved back, then returned for a
 4 HP hit at tick 244 with full health. Scout also avoided the slam and
 returned for a 4 HP hit at tick 299 with full health.
 
-The Sphinx bends its forelegs and pushes into a low pounce. The front
-paw dealt 4 damage at tick 163 from either side on Hard. Scout stepped
-out, then returned for a 4 HP hit at tick 211 with full health.
+The Sphinx plants its feet and holds its wings high before it
+beats them down. A band of dust shows the gust at floor height.
+The gust pushed Scout 20 px from either side without damage.
+Scout jumped over it and hit from above. Scout also stepped
+away and returned for a 4 HP hit at tick 227 with full health.
+
+From a run, the Sphinx bends its forelegs and pushes into a
+longer pounce. The front paw took 4 HP at tick 206 on Hard in
+the east lane. Scout stepped out of the pounce and hit at
+tick 250 with full health. In the full take, Scout countered
+the gust and the pounce, then hit again before the next
+pounce. The Sphinx was defeated by tick 431. A six-frame
+local rollback check passed across the gust.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/sphinx-gust-combat-review-2026-12-12.md).
 
 Use the Sandbox rooms `npc_review_troll` and `npc_review_sphinx`.
 Both residents start peaceful and used these moves after three ordinary
 attacks from Scout.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_sphinx player target/sphinx-fight.png 864x486 \
+  --player-at 532,367@40 --at-tick 44 --frames 148 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@165 --player-holds none@177 --player-holds left@193 --player-holds none@205 \
+  --player-holds aim_left+attack@210 --player-holds none@211 \
+  --player-holds right@303 --player-holds none@318 --player-holds left@330 --player-holds none@344 \
+  --player-holds aim_left+attack@347 --player-holds none@348 \
+  --player-holds left@396 --player-holds none@409 --player-holds aim_left+attack@413 --player-holds none@414
+```
+
+## Cyclops Brute and Troll Brute
+
+These residents fight after provocation in the Hall of Fantasy
+Creatures. The Cyclops plants its feet, lifts its stone club, and
+drops it. The Troll pulls its claws back before it rakes forward.
+The contact regions follow the stone head and the Troll's hand.
+Both can step back to make space for the strike.
+
+On Hard, the first club hit took 6 HP at tick 209. The first rake
+took 4 HP at tick 191. Each hit from either side. Scout stepped away
+from the club and hit during recovery at tick 254. Scout jumped the rake and returned
+for a hit at tick 209. Scout won at ticks 483 and 465 with 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/brute-variant-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  hall_of_fantasy_creatures player target/troll-brute-counter.png 864x486 \
+  --renderer plane --player-at 1648,3413@40 --at-tick 149 --frames 32 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@50 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds jump@173 --player-holds none@185 \
+  --player-holds left@191 --player-holds none@198 \
+  --player-holds attack@207 --player-holds none@208 \
+  --player-holds aim_left+attack@227 --player-holds none@228
+```
 
 ## Lich gravebolt
 
@@ -691,6 +826,14 @@ bolt flew below, then landed a hit at tick 247 with full health.
 
 Use the Sandbox room `npc_review_lich`. Scout provoked the resident with
 three ordinary attacks, then stepped away to draw out the cast.
+
+## AI Slop
+
+The heap oozes along the ground. Touching the body deals damage.
+The waving hand and the sparkles extend past the contact region.
+Scout can clear the heap with an early jump or defeat it with one
+blade strike before contact.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/void-duelist-combat-2026-12-12.md#ai-slop).
 
 ## Minotaur and Centaur
 
@@ -714,10 +857,42 @@ hands dealt 2 damage at tick 166 from both sides on Hard. Scout
 stepped away and returned to defeat the Kappa at tick 216 with full
 health.
 
-The Kitsune gathers blue foxfire at its muzzle, dips its head and
-releases the shot. It left at tick 202 and hit for 4 damage at tick
-211 from either side on Hard. Scout jumped the shot and defeated
-the Kitsune at tick 245 with full health.
+In the Sandbox shallows the Kappa can follow Scout into the water.
+It gathers both hands below its chin before the higher sweep. Water
+contact and the Swim ability select the sweep, even when the feet
+touch the pool floor. The sweep took 2 HP on Hard from either side.
+Scout swam out of reach and returned during recovery. The first
+return hit landed at tick 256. The third hit defeated the Kappa
+at tick 313. Scout kept all 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/kappa-swim-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_kappa player target/kappa-fight.png 864x486 \
+  --renderer plane --player-at 522,376@40 --at-tick 206 --frames 39 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@118 --player-holds none@167 \
+  --player-holds right@225 --player-holds none@237 \
+  --player-holds left@241 --player-holds left+attack@254 --player-holds none@255 \
+  --player-holds attack@282 --player-holds none@283 \
+  --player-holds attack@310 --player-holds none@311
+```
+
+Up close the Kitsune lowers its shoulders, gathers its tails and
+pounces with both forepaws. The paws took 2 HP at tick 161 from
+either side on Hard. Scout can jump over the paws or step back.
+A return strike defeated the Kitsune at tick 189.
+
+At range the Kitsune gathers blue Foxfire at its muzzle, dips its
+head and releases the shot. The first shot left at tick 202 and took
+4 HP at tick 211 from either side on Hard. In a separate fight, Scout
+stepped away from the pounce, jumped the shot and defeated the Kitsune
+at tick 293 with full health. A six-frame local rollback check reproduced
+the Foxfire release and flight.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/kitsune-pounce-combat-review-2026-12-12.md).
 
 Use the Sandbox rooms `npc_review_kappa` and `npc_review_kitsune`.
 Both residents showed their attacks after three ordinary hits from
@@ -725,30 +900,108 @@ Scout.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
-  npc_review_kitsune player target/kitsune-counter.png 864x486 \
-  --renderer plane --player-at 509,376@40 --at-tick 146 --frames 36 --stride 3 \
+  npc_review_kitsune player target/kitsune-fight.png 864x486 \
+  --renderer plane --player-at 509,376@40 --at-tick 44 --frames 89 --stride 3 --art-snapshot \
   --player-holds left@45 --player-holds none@47 \
   --player-holds attack@52 --player-holds none@53 \
   --player-holds attack@81 --player-holds none@82 \
   --player-holds attack@110 --player-holds none@111 \
-  --player-holds right@119 --player-holds none@142 \
-  --player-holds jump+left@183 --player-holds jump@208 --player-holds none@217 \
-  --player-holds left+attack@228 --player-holds none@229
+  --player-holds right@143 --player-holds none@175 \
+  --player-holds jump+left@229 --player-holds none@253 \
+  --player-holds aim_left+attack@276 --player-holds none@277
 ```
 
 ## Karasu-tengu and Daitengu
 
-The Karasu-tengu raises its sword before cutting down. Three contact
-regions follow the blade. The cut dealt 4 damage at tick 163 from
-either side on Hard. Scout stepped clear and returned for a finishing
-hit at tick 205 with full health.
+Karasu-tengu climbs above Scout and opens its wings with its sword
+raised. It folds its wings into the descent. Contact regions follow the
+blade until the wings open again. On Hard, the cut took 4 HP at tick
+259 on the floor from either side and at tick 304 on the platform.
+Scout crossed behind the cut and won at tick 293 from both sides with
+60 HP. On the platform, Scout stepped clear, returned, and won at tick
+334 with 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/karasu-tengu-dive-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_karasu_tengu player target/karasu-tengu-fight.png 864x486 \
+  --renderer plane --player-at 510,377@40 --at-tick 154 --frames 65 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@119 --player-holds none@147 \
+  --player-holds right+jump@154 --player-holds jump@177 --player-holds none@179 \
+  --player-holds right@287 --player-holds none@298 \
+  --player-holds left@308 --player-holds none@316 \
+  --player-holds aim_left+attack@317 --player-holds none@318
+```
 
 The Daitengu sweeps its feather fan low. The fan dealt 2 damage and
 pushed Scout away at tick 170 from either side. Scout stepped out
 and then landed a 4 HP hit at tick 210 with full health.
 
+At midrange Daitengu holds the fan in front, then snaps it forward.
+The gust leaves from the fan and travels along the chosen line.
+On Hard, the first gust left at tick 190 and dealt 2 damage at tick
+205 from either side. Scout jumped the gust and landed the first
+return hit at tick 227. After the master moved back, Scout closed the
+distance again and won at tick 375 with 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/daitengu-fan-combat-review-2026-12-12.md).
+
 Use `npc_review_karasu_tengu` and `npc_review_daitengu` in the Sandbox.
 Both residents fight after provocation.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_daitengu player target/daitengu-fight.png 864x486 \
+  --renderer plane --player-at 510,376@40 --at-tick 159 --frames 75 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@119 --player-holds none@147 \
+  --player-holds jump+left@184 --player-holds left@207 --player-holds none@212 \
+  --player-holds attack@225 --player-holds none@226 \
+  --player-holds attack@253 --player-holds none@254 \
+  --player-holds attack@282 --player-holds none@283 \
+  --player-holds attack@310 --player-holds none@311 \
+  --player-holds left@322 --player-holds none@342 \
+  --player-holds attack@343 --player-holds none@344 \
+  --player-holds attack@372 --player-holds none@373
+```
+
+## Faeries
+
+The residents in the Woods, Millstream, and Mountain Shelter fight
+when provoked. Each faerie moves to Scout's height and holds its
+outstretched hand before it sends out a mote. The mote follows that
+line. At close range the faerie lifts its wings as it draws its hand
+back. Scout can see the wings even when the bodies overlap. The
+strike's contact region follows the painted hand.
+
+On Hard, the first mote took 2 HP in each of the three rooms. In the
+Woods it hit at tick 257 from either side. Scout jumped the mote,
+struck during recovery, and won at tick 308 with 60 HP.
+Scout can run behind the faerie during its cast to clear the mote.
+The palm took 2 HP at tick 269 from either side when Scout stayed
+within reach. Scout can step clear, return during recovery, and win
+with 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/faerie-level-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_woods player target/faerie-fight.png 864x486 \
+  --renderer plane --player-at 1403,482@40 --at-tick 191 --frames 43 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@119 --player-holds none@142 \
+  --player-holds jump+left@238 --player-holds left@256 \
+  --player-holds left+aim_left+attack@267 --player-holds left@268 --player-holds none@278 \
+  --player-holds aim_left+attack@291 --player-holds none@292
+```
 
 ## Sea Serpent
 
@@ -831,6 +1084,8 @@ a short step as its needles come down. Its body can touch Scout
 without dealing damage. In the old Workshop take, body contact
 damaged Scout before the needle attack resolved. The revised needles
 hit Scout in Workshop Deeps and from both sides in the Sandbox.
+In a controlled take in the Cyclops review room, a tall drop played
+`land_hard` at tick 68. A short drop played `land` at tick 112.
 
 The Kiln Sprite holds its flame down in the vessel and spits a
 single bright coal from its mouth. It recoils after the shot. On
@@ -961,6 +1216,178 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_feedback_w
   --player-holds left+attack+aim_left@112 --player-holds left@113 --player-holds none@119
 ```
 
+## Amphitheatre performers
+
+The Stagehand raises his sandbag on its rope. The bag can hit at
+the end of the swing. The Mime feels for a wall, pulls a rope, and
+steps forward with both palms at torso height. The Critic draws the
+tomato behind his shoulder, then throws it from his hand. When
+Scout gets close, the Critic lowers his notepad and strikes with it.
+
+On Hard, the sandbag and palms each dealt 4 HP from both sides in the
+Sandbox. Scout stepped clear and returned a hit at tick 145 against
+the Stagehand and tick 170 against the Mime. The Critic's notepad
+dealt 2 HP from both sides. His tomato hit from both sides in the
+Sandbox and on the Amphitheatre platform. Scout jumped the tomato
+on that platform and returned a hit at tick 118. Scout kept full
+health through all three return hits.
+
+The Stagehand, Mime, and Critic also appear in the audition. Its
+opening sends two Stagehands from opposite sides of the stage.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene art_amphitheatre player target/critic-counter.png 864x486 \
+  --player-at 1933,740.99994@40 --at-tick 77 --frames 23 --stride 3 \
+  --player-holds right@92 --player-holds right+jump@93 --player-holds right@102 \
+  --player-holds right+attack+aim_right@116 --player-holds right@117 --player-holds none@121
+```
+
+## Will-o'-the-Wisp
+
+The old Wisp dealt body damage while its flame was blue. The dart
+arrived after Scout was already in hit recovery. The flame now
+contracts and turns amber before it darts. The front of the flame
+can hit during the dart. It cools as the Wisp pulls away.
+
+The flare dealt 2 HP from both sides in the Starless Hollow and in
+the Sandbox on Hard. Scout took damage at tick 160 in the east
+take in the Hollow and at tick 176 in the west take. Scout stepped
+clear in the Sandbox and defeated the Wisp at tick 199 with full
+health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_will_o_the_wisp player target/flare-dart.png 864x486 \
+  --player-at 535.71216,355.80225@40 --at-tick 134 --frames 25 --stride 3 \
+  --player-holds right@153 --player-holds none@163 --player-holds left@177 \
+  --player-holds left+attack+aim_left@182 --player-holds left@183 --player-holds none@192
+```
+
+## Neural Cathedral and Weights
+
+Intrusive Thought draws in its speech fragments before it barges.
+The front of the cloud can hit as the cloud stretches forward.
+In the old Cathedral take, body contact hit Scout before the barge.
+
+Sunk Cost Fallacy holds the chest behind his helmet. He swings it
+overhead, hits with the falling chest, then pulls it back along the
+floor. The old strike hit a standing Scout while the chest was still
+overhead. The revised strike hit in the Cathedral after the chest
+turned down toward Scout.
+
+Attention Head pulls its brackets in and fires one red pulse from
+the optic. The pulse flies along the aimed path. The drone slows
+down during recoil.
+
+On Hard, the barge dealt 2 HP on the Cathedral's west bank and from
+both sides in the Sandbox.
+The chest dealt 6 HP from both sides there. The optic pulse dealt
+2 HP from both sides there and hit on the walk in the Weights.
+Scout stepped clear of the barge and chest and returned hits at
+ticks 242 and 190. Scout jumped the pulse on the walk and hit the
+drone at tick 117. Scout kept full health through all three return hits.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene neural_weights player target/optic-pulse.png 864x486 \
+  --player-at 1266.9232,812.19904@40 --at-tick 56 --frames 27 --stride 3 \
+  --player-holds left@91 --player-holds left+jump@92 --player-holds left@102 \
+  --player-holds left+attack+aim_left@115 --player-holds none@116
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_sunk_cost_fallacy player target/chest-drop.png 864x486 \
+  --player-at 582.2917,371@40 --at-tick 108 --frames 32 --stride 3 \
+  --player-holds right@138 --player-holds none@151 --player-holds left@165 \
+  --player-holds left+attack+aim_left@188 --player-holds left@189 --player-holds none@197
+```
+
+Anchoring Bias lifts the anchor on its chain and slams it forward.
+The strike follows the iron on the way down. On Hard, the old hit
+landed at tick 106 while the anchor was high. The new hit landed at
+tick 141, on the descent. Scout stepped clear and hit at tick 179
+while the chain went slack in the Cathedral.
+
+Motor Neuron crouches and charges its coils before the drive ram.
+The front of the body deals damage during a short burst of movement.
+The ram can go past Scout and has a stop at the end. Scout jumped over
+it and hit from behind at tick 170 in the Sandbox.
+
+The Halo and Horns Effect opens the ring at its seams to show its
+horns. The horns and brow can hit during the forward thrust. Scout
+stepped clear and hit at tick 251 while it pulled back in the Sandbox.
+
+Brainstorm builds a charge near its eye. One spark leaves the eye and
+flies toward the place where Scout stood when the warning started.
+The eye flash stays on the body. The flying spark shows where it can hit.
+Scout jumped the spark, landed close, and hit at tick 228 in the Sandbox.
+
+All four attacks dealt damage in the Cathedral. Each also hit from
+both sides in its Sandbox room. On Hard, the anchor dealt 6 HP and
+the ram, horns, and spark each dealt 4 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene neural_cathedral player target/anchor-slam.png 864x486 \
+  --player-at 800,524@40 --at-tick 110 --frames 28 --stride 3 \
+  --player-holds right@125 --player-holds none@139 --player-holds left@149 \
+  --player-holds left+attack+aim_left@177 --player-holds left@178 --player-holds none@179
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_motor_neuron player target/drive-ram.png 864x486 \
+  --player-at 572.5,382.5@40 --at-tick 103 --frames 26 --stride 3 \
+  --player-holds jump@116 --player-holds none@128 --player-holds right@145 \
+  --player-holds none@151 --player-holds attack+aim_right@153 --player-holds none@154
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_brainstorm player target/storm-spark.png 864x486 \
+  --player-at 600.3397,380.29626@40 --at-tick 164 --frames 25 --stride 3 \
+  --player-holds jump@183 --player-holds jump+left@189 --player-holds left@191 \
+  --player-holds none@203 --player-holds attack+aim_left@211 --player-holds none@212
+```
+
+## Records Processing
+
+The Loan Shark lowers its head during a short rush. The jaws can hit
+while they close. It stops and opens its ledger to recover.
+
+Hedge Fund pulls its branch back before it swings. The leafy tip can
+hit as it passes from above the head down to the floor. The old body
+contact hit before the branch arrived. The branch now deals that damage.
+
+Moving Goalposts narrows the frame before it steps in. The front
+upright extends and can hit from its base to its bend. The frame then
+folds back. Scout has time to step in as it folds.
+
+On Hard, all three attacks landed in Records Processing and from both
+sides in the Sandbox. The bite dealt 6 HP. The branch and the goalpost
+each dealt 4 HP. Scout stepped clear and hit the Shark at tick 192, the
+hedge at tick 160, and the goal at tick 213. Scout kept full health
+through all three return hits.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene business_records_processing player target/goalpost-check.png 864x486 \
+  --player-at 1402,550@40 --at-tick 152 --frames 27 --stride 3 \
+  --player-holds right@168 --player-holds none@182 --player-holds left@197 \
+  --player-holds left+attack+aim_left@211 --player-holds left@212 --player-holds none@213
+```
+
+## Crag Ibex, Chupacabra, and Lightning Elemental
+
+The Crag Ibex paws the ground, lowers its horns, then rams. The two
+strike regions follow the horns as it moves. The old ram hit while
+the tips pointed up. Body contact could also hit during recovery.
+
+The Chupacabra crouches and opens its jaws. It runs a short distance
+as they close. The jaws now carry the strike. The old strike filled
+a wider band in front of the animal during the same bite.
+
+The Lightning Elemental gathers sparks in its claw. It sends one
+small forked bolt toward the place where Scout stood at the start
+of its warning. The bolt gives the player a visible point to avoid.
+
+In their Sandbox rooms on Hard, both melee attacks dealt 2 HP from
+either side. The bolt dealt 4 HP from either side. Scout stepped clear
+of the ram and bite and hit at ticks 161 and 129 at full health.
+Scout jumped the bolt before moving in and hit at tick 124 at full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_lightning_elemental player target/lightning-counter.png 864x486 \
+  --player-at 549.2683,369.716@40 --at-tick 79 --frames 22 --stride 3 \
+  --player-holds jump@86 --player-holds jump+left@99 --player-holds left@103 \
+  --player-holds left+attack+aim_left@122 --player-holds none@123
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it
@@ -1009,6 +1436,414 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_earth_elem
   --player-holds left+attack@168 --player-holds left@169 --player-holds none@177
 ```
 
+## Surprise and Danger Elementals
+
+The old contact hit gave Scout damage immunity before either strike
+landed. Surprise now folds in its hand, opens its fans, and reaches
+with its palm. Danger raises its blades, pauses just above the floor,
+then travels about 32 px while the blades point forward. The palm and
+the blades each have their own strike region.
+
+In the Sandbox review rooms on Hard, the paper snap took 4 HP in
+either facing. The charge took 6 HP in either facing. Scout jumped
+over Surprise, landed behind it, and defeated it at tick 177 with
+60 HP. Scout jumped above Danger's charge, struck during recovery,
+and defeated it at tick 265 with 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/surprise-and-danger-elemental-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_surprise_elemental player target/surprise-counter.png 864x486 \
+  --renderer plane --player-at 566.93726,388.09988@40 --at-tick 103 --frames 30 --stride 3 \
+  --player-holds jump+left@120 --player-holds left@143 --player-holds none@144 \
+  --player-holds aim_right+attack@160 --player-holds none@161
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_danger_elemental player target/danger-counter.png 864x486 \
+  --renderer plane --player-at 581.7459,386.88904@40 --at-tick 118 --frames 53 --stride 3 \
+  --player-holds jump@154 --player-holds none@178 \
+  --player-holds aim_left+attack@198 --player-holds none@199 \
+  --player-holds left@228 --player-holds none@240 \
+  --player-holds aim_left+attack@241 --player-holds none@242
+```
+
+## Truth Elemental
+
+The old cast showed a square before a generic bolt left at an angle.
+The Truth Elemental now moves to Scout's height. Its parentheses close
+around two level rules that mark the shot. It holds that direction and
+fires an ink square from the first release pose.
+
+On Hard, the first eastbound square took 4 HP at tick 130. The
+westbound square took 4 HP at tick 125. It also hit Scout on the
+lower platform. Scout jumped the shot and won at tick 213 with 60 HP.
+In a second take Scout ran inside the muzzle, hit the Elemental during
+the warning, and won at tick 176 with 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/truth-elemental-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_truth_elemental player target/truth-jump-counter.png 864x486 \
+  --renderer plane --player-at 615.9845,392.88354@40 --at-tick 92 --frames 46 --stride 3 \
+  --player-holds jump@107 --player-holds jump+left@109 --player-holds left@131 --player-holds none@136 \
+  --player-holds aim_left+attack@146 --player-holds none@147 --player-holds left@177 --player-holds none@188 \
+  --player-holds aim_left+attack@193 --player-holds none@194
+```
+
+## Mummy and Metal Mine Elementals
+
+The Mummy plants its feet, raises both arms, and lowers its hands for
+the grab. Its hands define the reach of the strike. Mercury pulls
+back, then extends a narrow spike. Bromine rolls its mass forward
+and lashes down at Scout. Bismuth draws back its crystal fist and
+punches. Uranium raises both fists, then strikes the floor. Its armor
+ends as the ground strike ends. Argon gathers a violet curl at one
+hand, then sends a low wave of gas. The gas fades during recovery.
+The strikes follow the contact parts. The bodies can touch Scout
+without damage.
+
+| Enemy and room | First enemy hit on Hard | Scout's return hit at full HP |
+| --- | --- | --- |
+| Mummy, Nile Valley, east | 4 HP at tick 177 | Tick 197 |
+| Mummy, Aksum and Kush, west | 4 HP at tick 154 | Tick 174 |
+| Mercury, Mine Basin, east and west | 4 HP at tick 102 from each side | Tick 130 from the east |
+| Bromine, Mine Vent, east and west | 4 HP at tick 108 from each side | Tick 138 from the east |
+| Bismuth, Mine Assay, east and west | 6 HP at tick 121 from each side | Tick 148 from the east |
+| Uranium, Lower Mine, east and west | 6 HP at tick 124 from each side | Jumped the strike and hit at tick 138 from the east |
+| Argon, Mine Vent, east and west | 2 HP at ticks 199 and 207 | Tick 227 from the east |
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_nile_valley player target/mummy-clutch.png 864x486 \
+  --player-at 2570,554@40 --at-tick 150 --frames 21 --stride 3 \
+  --player-holds right@163 --player-holds none@178 --player-holds left@184 \
+  --player-holds left+attack@195 --player-holds left@196 --player-holds none@228
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_basin player target/mercury-thrust.png 864x486 \
+  --player-at 955,616@40 --at-tick 84 --frames 17 --stride 3 \
+  --player-holds right@90 --player-holds none@102 --player-holds left@109 \
+  --player-holds left+attack@128 --player-holds left@129 --player-holds none@133
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_vent player target/bromine-lash.png 864x486 \
+  --player-at 705,580@40 --at-tick 89 --frames 19 --stride 3 \
+  --player-holds right@95 --player-holds none@106 --player-holds left@115 \
+  --player-holds left+attack@136 --player-holds left@137 --player-holds none@141
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_assay player target/bismuth-fist.png 864x486 \
+  --player-at 1107,485.5@40 --at-tick 103 --frames 19 --stride 3 \
+  --player-holds right@108 --player-holds none@120 --player-holds left@127 \
+  --player-holds left+attack@146 --player-holds left@147 --player-holds none@152
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_lower player target/uranium-slam.png 864x486 \
+  --player-at 1078,564@40 --at-tick 103 --frames 16 --stride 3 \
+  --player-holds jump@113 --player-holds none@120 --player-holds left@121 \
+  --player-holds left+attack@136 --player-holds left@137 --player-holds none@145
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_vent player target/argon-wave.png 864x486 \
+  --player-at 1369.649,579.024@40 --at-tick 175 --frames 20 --stride 3 \
+  --player-holds right@182 --player-holds none@195 --player-holds left@207 \
+  --player-holds left+attack@225 --player-holds left@226 --player-holds none@229
+```
+
+## Scorpion Man, Scurvy Ghost, and Soot Sprite
+
+The Scorpion Man brings the hook down from over its head. It steps
+into range before it plants its feet. The hook sets the reach. It
+stays down through the strike. The Scurvy Ghost raises
+its arms, dips its head, and snaps its gums. The Soot Sprite pulls in,
+lights its ember, and rushes. Its ember moves to the front during
+the rush, then goes out. Body contact between attacks does no damage.
+
+| Enemy | First strike in each facing on Hard | Scout's counter |
+| --- | --- | --- |
+| Scorpion Man | 4 HP at tick 192 in the Fertile Crescent and tick 184 in Uruk | Stepped out and hit at ticks 218 and 210 at full HP |
+| Scurvy Ghost | 2 HP at ticks 213 and 168 in the Age of Sail | Jumped and hit downward at tick 227 at full HP |
+| Soot Sprite | 2 HP at ticks 197 and 205 in the Industrial Age | Jumped and defeated it at tick 210. A coin from the Robber Baron had already cost 2 HP. |
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_fertile_crescent player target/scorpion-sting.png 864x486 \
+  --player-at 2507,552@40 --at-tick 164 --frames 20 --stride 3 \
+  --player-holds right@174 --player-holds none@184 --player-holds left@197 \
+  --player-holds left+attack@216 --player-holds left@217 --player-holds none@226
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_age_of_sail player target/ghost-bite.png 864x486 \
+  --player-at 1861.0361,325.84576@40 --at-tick 194 --frames 17 --stride 3 \
+  --player-holds jump@201 --player-holds none@208 \
+  --player-holds aim_down+attack@224 --player-holds none@225
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_industrial_age player target/soot-rush.png 864x486 \
+  --player-at 1540.9545,551.19586@40 --at-tick 177 --frames 15 --stride 3 \
+  --player-holds jump@184 --player-holds none@192 \
+  --player-holds aim_down+attack@207 --player-holds none@208
+```
+
+## Scarab Beetle
+
+The beetle braces behind the ball, shoves it forward, and stops.
+The strike follows the ball while it rolls. Scout can touch the
+beetle or ball between attacks without taking damage.
+
+On Hard, the ball took 2 HP at tick 166 in Aksum and Kush and
+at tick 148 in the Nile Valley. These hits came from opposite
+directions. In Aksum and Kush, Scout jumped over the ball and
+hit downward at tick 180 with full HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_aksum_and_kush player target/scarab-roll.png 864x486 \
+  --player-at 2055,551.99994@40 --at-tick 143 --frames 16 --stride 3 \
+  --player-holds jump@154 --player-holds none@162 \
+  --player-holds aim_down+attack@175 --player-holds none@176
+```
+
+## Terracotta Warrior and Desert Bandit
+
+The Warrior raises the halberd with both hands. The strike follows
+the head of the halberd down, then ends as the blade rests on the
+floor. The armor ends with the chop. On Hard, the chop took 6 HP
+at tick 160 in each facing on the Silk Road. Scout stepped inside
+the blade and hit at tick 193, or stepped away and hit at tick 191.
+Scout kept full health in both takes.
+
+The Bandit pulls its saber back. It steps forward as the blade
+reaches Scout's torso height. The cut took 2 HP at ticks 131 and
+149 in the two facings. Scout jumped the cut and hit at tick 145.
+Scout also stepped out and countered at tick 150 with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_silk_road player target/terracotta-chop.png 864x486 \
+  --player-at 1993,554@40 --at-tick 129 --frames 24 --stride 3 \
+  --player-holds right@136 --player-holds none@148 \
+  --player-holds aim_right+attack@176 --player-holds none@177
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_silk_road player target/bandit-cut.png 864x486 \
+  --player-at 712,557@40 --at-tick 113 --frames 15 --stride 3 \
+  --player-holds jump@119 --player-holds none@127 --player-holds left@133 \
+  --player-holds none@141 --player-holds aim_down+attack@142 --player-holds none@143
+```
+
+## Inflated Coin
+
+The coin swells and shakes before it moves. It rotates in its
+plane during the ram, so the edge of the strike stays visible.
+It loses air after the ram. Body contact between attacks does
+no damage.
+
+On Hard, the rim took 2 HP at tick 228 from either side on the
+Timbuktu Coast. Scout stepped out of the ram and hit at tick 254
+with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_timbuktu_coast player target/coin-ram.png 864x486 \
+  --player-at 982.1331,373.11395@40 --at-tick 203 --frames 20 --stride 3 \
+  --player-holds right@211 --player-holds none@223 --player-holds left@241 \
+  --player-holds left+attack@252 --player-holds left@253 --player-holds none@263
+```
+
+## Monsoon Squall
+
+Two clouds start closer to the dhow so Scout can see their charge
+and reach them from the deck. A cloud darkens and shows lightning
+before it fires a drop from its mouth. The drop travels along the
+line set at the start of the charge. The cloud can touch Scout
+without dealing damage.
+
+On Hard, the drop took 2 HP to the east at tick 129 on the shore
+and to the west at tick 133 on the dhow. Scout jumped clear of the
+first shore shot in a separate take. On the dhow, Scout rode clear
+of the drop and hit the cloud at tick 159 with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_timbuktu_coast player target/monsoon-dhow.png 864x486 \
+  --player-at 1677.1042,520.38416@40 --at-tick 102 --frames 25 --stride 3 \
+  --player-holds jump@144 --player-holds aim_right+attack+jump@157 \
+  --player-holds jump@158 --player-holds none@166
+```
+
+## Free Radical
+
+The Free Radical dives toward Scout and holds a gap as the front
+dot charges. Two short arcs extend from the dot during the snap.
+The strike moves forward with the arcs. Touching the body during
+the approach or recovery does no damage.
+
+On Hard in Eureka Test Range, a snap took 4 HP at tick 210 to
+the west and at tick 397 to the east. Scout stepped out and
+hit during recovery at tick 235 with full health. A jump over
+the spark gave a second counter at tick 230 with full health.
+The Medium capture shows the arcs from ticks 208 through 214
+in the step test. The arc is gone at tick 217.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene eureka_test_range player target/free-radical-step.png 864x486 \
+  --player-at 932.249,678.12836@40 --at-tick 187 --frames 24 --stride 3 --art-snapshot \
+  --player-holds left@191 --player-holds none@208 --player-holds right@209 \
+  --player-holds right+aim_right+attack@233 --player-holds right@234 --player-holds none@244
+```
+
+## Naga
+
+The Naga pulls its claw back and drags the tips across the close lane.
+When it has room to run, it rears with its jaws open and dives into a
+bite. The claw and the jaws have separate contact regions and startup
+poses. The tail follows the torso as the Naga changes posture.
+
+In the Sandbox on Hard, the rake took 2 HP at ticks 64 and 65 from
+opposite sides. The bite took 4 HP at ticks 124 and 105. Scout stepped
+out of the rake and returned a hit at tick 81, then stepped out of the
+bite and returned a hit at tick 150 in a separate take. Scout had full
+health at both counters. A jump past each strike also gave a counter.
+Both edge exits between the Lightning Elemental and Naga rooms worked
+with Scout. Medium captures show the bite in the plane view and the
+rake in the orthographic view.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/fantasy-monster-combat-free-radical-naga-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_naga player target/naga-counter.png 864x486 \
+  --player-at 585.2445,376@40 --at-tick 89 --frames 24 --stride 3 --art-snapshot \
+  --player-holds right@109 --player-holds none@129 --player-holds left@130 \
+  --player-holds left+aim_left+attack@148 --player-holds left@149 --player-holds none@152
+```
+
+## Siren
+
+Small arcs draw in at the mouth during the breath. A bright pair of
+arcs travels out after the note. The echo slows, turns to face the
+other way, and travels back along the same line. The Siren draws
+back a claw and steps into a short rake when Scout is close.
+
+In the Sandbox on Hard, the echo took 4 HP at ticks 122 and 128
+on opposite sides. Scout jumped over the first pass at the east
+start and took 4 HP on the return at tick 163. At a closer east
+start, Scout jumped toward the Siren, hit at tick 136, and moved
+past her with full health through the first echo. The rake took
+2 HP at tick 83 on each side. Scout stepped out of a rake and
+hit at tick 96 with full health.
+
+Take the east exit from the Naga room to reach the Siren.
+Scout can swim out of the shallows and return to the dry floor.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/siren-echo-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_siren player target/siren-echo.png 864x486 \
+  --player-at 585.5,376@40 --at-tick 74 --frames 39 --stride 3 --art-snapshot \
+  --player-holds jump@110 --player-holds left+jump@111 --player-holds left@124 \
+  --player-holds aim_down+attack@131 --player-holds none@132 --player-holds left@144 --player-holds none@174
+```
+
+## Kelpie
+
+The Kelpie raises one front hoof for the stamp. A small splash
+marks the hoof's contact with the floor. When the Kelpie has room
+to run, it draws back its neck, then lowers its jaws and lunges.
+The jaws strike ahead of the front legs.
+
+On Hard, the stamp took 4 HP at tick 96 on each side. The bite
+took 6 HP at ticks 138 and 139. Scout jumped the stamp and hit
+at tick 111. In a full fight Scout ran inside the bite and hit
+at tick 168, then stepped out of the stamp and returned for the
+last hit at tick 258. Scout kept 60 HP. The Kelpie also pursued
+Scout into the shallows and stamped there.
+
+The east exit of the Siren room leads to the Kelpie. After the
+fight, Scout left and returned. The Kelpie was alive at its start
+position at tick 460.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/kelpie-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_kelpie player target/kelpie-fight.png 864x486 \
+  --player-at 635.5,376@40 --at-tick 100 --frames 60 --stride 3 --art-snapshot \
+  --player-holds left@110 --player-holds none@129 --player-holds aim_right+attack@151 \
+  --player-holds none@152 --player-holds left@200 --player-holds none@215 \
+  --player-holds right@216 --player-holds none@232 --player-holds aim_right+attack@241 --player-holds none@242
+```
+
+## Winged Kobold
+
+The Winged Kobold holds above Scout before it dives. It folds its
+wings and retracts its feet in the approach. The talons strike
+forward and down. The Kobold brakes and folds its feet again
+before it climbs.
+
+The east exit of the Kelpie room leads to the Winged Kobold.
+On Hard, the talons took 4 HP from each side. Scout can move
+across the strike after it commits and hit during recovery.
+Scout countered from both sides and won with 60 HP.
+Scout left through the west exit and returned. The Kobold
+was alive at its start position with no active strikes.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/winged-kobold-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_winged_kobold player target/winged-kobold-fight.png 864x486 \
+  --player-at 324.4124,340.97467@40 --at-tick 86 --frames 111 --stride 3 --art-snapshot \
+  --player-holds right@158 --player-holds none@179 --player-holds aim_left+attack@183 --player-holds none@184 \
+  --player-holds left@361 --player-holds none@382 --player-holds aim_right+attack@386 --player-holds none@387
+```
+
+## Oriotoko
+
+Oriotoko stays at rest until Scout provokes it. It steps back
+when Scout stands too close to its sweeping hand. The fold in
+its face opens as it raises the hand. Its other hand stays
+on the floor. The extended fingers deal damage in the low
+lane. The hand closes and retracts during recovery.
+
+Scout provoked Oriotoko with three ordinary hits in the Sandbox.
+The sweep took 4 HP at tick 195 from both sides on Hard. Scout
+jumped and hit at tick 199 with full health. A step outside the
+sweep and a return strike dealt 4 HP at tick 239. In the rendered
+fight, a second return strike defeated Oriotoko by tick 440.
+
+The review room is east of the Winged Kobold. A take in the
+Void Heart confirmed that an approach alone leaves Oriotoko at rest.
+The resident stayed defeated after Scout left and returned.
+Use a fresh save or the capture command to repeat the fight.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/oriotoko-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_oriotoko player target/oriotoko-fight.png 864x486 \
+  --player-at 513,370@40 --at-tick 44 --frames 138 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@171 --player-holds none@188 --player-holds left@208 --player-holds none@220 \
+  --player-holds aim_left+attack@222 --player-holds none@223 \
+  --player-holds right@360 --player-holds none@368 --player-holds left@407 --player-holds none@419 \
+  --player-holds aim_left+attack@421 --player-holds none@422
+```
+
+## Barrow undead
+
+The Crawler pauses, raises one arm, and slides along the floor.
+Shorter pauses let it threaten Scout from beyond close range.
+The arch stops a high jump. Scout can step back during the lunge
+and return while the Crawler lies low. In the Watch Crypt, Scout
+can jump over it and strike from behind.
+
+The Shambler reaches with its hand. Scout can retreat and hit while
+the hand comes back. The Wight raises its stone maul. In the Tally
+Vault a light hit left the swing in motion, and a heavy hit in a
+separate take interrupted it.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/barrow-undead-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_barrow player target/barrow-crawler-counter.png 864x486 \
+  --renderer plane --player-at 1422,424@1 --at-tick 98 --frames 37 --stride 3 \
+  --player-holds left@130 --player-holds none@136 \
+  --player-holds right@154 --player-holds none@166 \
+  --player-holds attack+aim_right@167 --player-holds none@168
+```
+
+## Bone Choir gallery
+
+The Skeleton Archer holds its bow level while it draws. The arrow
+stays in that lane after release. The stone below the balcony blocks
+the old downward shots, so the archer waits for a target on its level.
+Below the gallery the sword skeleton advances along the aisle.
+
+Scout can jump the arrow and close for one heavy strike. The archer can
+swat with its bow when Scout starts within close reach.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/bone-choir-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_barrow_bone_choir player target/bone-choir-archer-counter.png 864x486 \
+  --renderer plane --player-at 934.5,248@1 --at-tick 102 --frames 32 --stride 3 \
+  --player-holds jump+right@122 --player-holds right@139 --player-holds none@141 \
+  --player-holds attack+aim_right@162 --player-holds none@163
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands
@@ -1052,6 +1887,66 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene math_hotel_eigen_gall
   --player-holds right@166 --player-holds none@193 --player-holds left@196 \
   --player-holds none@212 --player-holds attack+aim_left@214 --player-holds none@215
 ```
+
+## Quantum Die and Dealer's Hand
+
+The Quantum Die forms a twin and stretches a thread toward it. The
+twin flashes where the pulse strikes. The original die dims, then
+recovers in place. The Dealer's Hand cups a die before it throws.
+It holds its fingers open while the die tumbles through the air.
+Approach contact leaves Scout unharmed in both fights.
+
+On Hard, stationary Scout took 2 HP from each attack on both sides.
+Scout stepped out of the twin pulse and defeated the Quantum Die
+with a return strike at full health. A jump past the throw gave
+Scout an opening for the overhead blade from either side.
+Both rooms are in the Sandbox combat review route.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/spectral-dice-combat-2026-12-12.md).
+
+## Cactus Cat, Snake Eyes, and Card Shark
+
+The three Sandbox residents stand down until Scout provokes them.
+The Cactus Cat crouches, crosses a short gap with its front paws
+raised, then lands. Scout can jump over the pounce and strike from
+behind. Snake Eyes rattles while it draws back. It keeps its coil
+in place through the bite. Scout can step back, wait for the fangs
+to retract, then return.
+
+Card Shark bends to snap at Scout in close combat. At range it fans
+and flicks one card at body height. Scout can jump the card and
+reach Card Shark before the next throw. The bite and the card use
+different poses. Both attacks reached Scout from either side on Hard.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/western-monster-combat-2026-12-12.md).
+
+## Power Creeps
+
+The five Sandbox rooms show the family's progression. I pulls its
+head back and snaps. II raises one paw for its rake or drops low
+for a rush. III alternates forepaws in its standing attack. IV rears
+before Thunderclap or leaps with both paws extended. V follows its
+slam with a low discharge, uses its paws on landing, and charges a
+bolt in its mouth before firing along a fixed path.
+
+The move and its art now use the same attack frames in the running
+game. The wing pounces reach the floor before their recovery frames.
+Scout can double jump over IV and turn for a hit. V keeps its stride
+if it chooses a running attack. A step away from
+the pounce draws the breath. Scout can run past the locked path while
+the shot is in flight and reach the dragon during the recovery.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/power-creep-combat-2026-12-12.md).
+
+## Gnome defenders
+
+The three gnomes defend themselves after provocation in their home rooms.
+The Hobford resident turns its shoulder into a planted punch. The
+Cooperage Tinker uses a short jab. The Cottage Forager raises its boot
+and kicks at ankle height. Each strike uses the reach of the hand or
+boot in its contact pose. The gnomes can give ground after a strike.
+
+In the Hard replays, all three attacks reached Scout from both sides.
+Scout stepped out of the punches and jumped the low kick, then defeated
+each defender with a counter at full health.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/gnome-defender-combat-2026-12-12.md).
 
 ## Steppe Wolf and Aurochs
 
@@ -1177,6 +2072,42 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene volatile_cache \
   --player-at 354.3657,466@40 --at-tick 49 --frames 28 --stride 3 --art-snapshot \
   --player-holds attack+aim_left@42 --player-holds none@43 \
   --player-holds left@74 --player-holds none@112
+```
+
+## Void Coliseum
+
+### Void duelists
+
+The Pointed Polygon draws its sword back and sends the point along
+the lunge. The Pugnacious Polygon reaches with one hand and draws its
+arm back during recovery. The Void fighters use the same poses as
+their source fighters.
+
+The lunge dealt 4 HP on either side of the swordsman on Hard. Scout
+jumped it and landed a hit at full health. In the Coliseum, the
+brawler can catch standing Scout, pummel him, and throw him down.
+Scout can jump the reach and return with an aerial strike. In the
+Wastes, Scout stepped away from the opening haymaker and returned
+with a heavy strike. The brawler can also drop from above.
+[Combat measurements and inputs](../../../dev/ambition_dev_measurements/summaries/void-duelist-combat-2026-12-12.md).
+
+### Projectile Polygon
+
+The Projectile Polygon's charge shot leaves at the height of the
+charge light. The damage region follows the dark core. The image
+keeps its shape at all charges.
+
+On Hard, the charge shot dealt 2 HP to a standing Scout on either
+side of the same ledge. Scout jumped the shot while moving in and
+hit with the downward blade at tick 92 at full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene magical_void_coliseum player target/void-shot.png 864x486 \
+  --player-at 774,1032@40 --at-tick 55 --frames 26 --stride 3
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene magical_void_coliseum player target/void-shot-counter.png 864x486 \
+  --player-at 774,1032@40 --at-tick 58 --frames 19 --stride 3 \
+  --player-holds jump+left@74 --player-holds jump+left+attack+aim_down@88 \
+  --player-holds jump+left@89 --player-holds left@92 --player-holds none@97
 ```
 
 ## Unlit Void Star
@@ -1322,6 +2253,43 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-at 734,799.1@40 --at-tick 68 --frames 24 --stride 3 --art-snapshot \
   --player-holds jump@76 --player-holds none@86 --player-holds left@92 \
   --player-holds none@98 --player-holds attack@111 --player-holds none@112
+```
+
+## Oni residents
+
+The Blue Oni, Green Oni, and Oni Gatekeeper in the Hall of Fantasy
+Creatures fight after provocation. The Blue Oni draws its fist back,
+bends its knees, and punches at Scout's height. The Green Oni swings
+its kanabo down. The Gatekeeper holds its kanabo high for a longer
+warning before a heavier drop. The clubs have space to swing after
+the oni backs away from a close target.
+
+The fist and club heads supply the contact regions. A ground strike
+can reach a shorter target at the full horizontal distance its move
+defines. An oni can resume its strike after it lands.
+
+On Hard, the first strikes took 4 HP for the Blue Oni, 4 HP for the
+Green Oni, and 6 HP for the Gatekeeper. Each hit from either side.
+Scout stepped away from the Blue Oni's fist and won at tick 263 with
+60 HP. Against the Green Oni, Scout jumped the club, returned for a
+hit at tick 212, and won at tick 285 with 60 HP. Scout stepped away
+from the Gatekeeper's drop, closed the gap after each heavy hit, and
+won at tick 363 with 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/oni-resident-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  hall_of_fantasy_creatures player target/oni-green-win.png 864x486 \
+  --renderer plane --player-at 1644,3105.5@40 --at-tick 139 --frames 52 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds jump@161 --player-holds none@174 \
+  --player-holds left@180 --player-holds none@188 \
+  --player-holds aim_left+attack@195 --player-holds none@196 \
+  --player-holds left@232 --player-holds aim_left+attack@252 --player-holds none@253 \
+  --player-holds attack@283 --player-holds none@284
 ```
 
 ## Oni Leader
@@ -1668,6 +2636,27 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@119 --player-holds attack+aim_left@129 --player-holds none@130
 ```
 
+## Spaghetti Event
+
+The Event winds its arrow-tipped strand across its face. It plants
+its feet, cracks the strand, then pulls it back. The strike follows
+the arrow from high to low. The loose strand and the body are safe
+to touch outside the snap.
+
+In the old Belfry take, Scout lost 2 HP to body contact at tick 64
+on Hard. The first swipe arrived at tick 88, during hit immunity.
+The new whip dealt 4 HP at tick 115 in the Belfry and at tick 113
+on the Fizzuvius Slopes. It also hit from both sides in the Sandbox.
+In the Belfry, Scout stepped away from the tip and hit at tick 144
+while the strand pulled back. Scout kept full health through the hit.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene noodly_belfry player target/spaghetti-whip.png 864x486 \
+  --player-at 323,1202@40 --at-tick 79 --frames 26 --stride 3 \
+  --player-holds right@104 --player-holds none@114 --player-holds left@125 \
+  --player-holds left+attack+aim_left@142 --player-holds left@143 --player-holds none@144
+```
+
 ## Doodle Imp and Ink Wisp
 
 The imp raises its arms and ducks before it scratches high and then
@@ -1710,6 +2699,30 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   run or uses its armored maul from a planted stance. All three opponents
   climb the review room's lower step and land a strike on top.
   [Hard-mode takes](goblin-combat-progression.md#live-review).
+- The Moor Scavenger keeps a level firing direction once it braces the
+  gun-sword. Scout can cross behind the barrel during the warning and
+  strike while the Scavenger recoils.
+  [Moor shot and counter](goblin-combat-progression.md#scavenger-shot-lane).
+- The Cave Dagger uses a cut when planted and a narrow thrust when it
+  runs. Scout can retreat from the cut or jump over the thrust.
+  [Cave Dagger takes](goblin-combat-progression.md#cave-dagger).
+- The Frost Sword pauses just outside reach. It commits to a running
+  cut or uses a short cut that keeps the blade forward as it steps back.
+  [Frost Sword takes](goblin-combat-progression.md#frost-sword).
+- The Desert Skirmisher draws a level arrow and holds that direction
+  through release. It pushes with the bow at close range and steps
+  back after contact.
+  [Desert Skirmisher takes](goblin-combat-progression.md#desert-skirmisher).
+- The Goblin Shaman casts a pulse inside a warning circle. Scout can
+  step between the circle and the caster. The Shaman uses its staff
+  when Scout is close.
+  [Goblin Shaman takes](goblin-combat-progression.md#goblin-shaman).
+- The Cave Dagger can thrust into the Shaman's ward lane. Scout jumped
+  both hazards and landed a counter.
+  [Paired review](goblin-combat-progression.md#cave-dagger-and-goblin-shaman-together).
+- The Pipe Lookout uses a low kick when Scout is near and a blade thrust
+  after closing the gap. Both give Scout time to move back into range.
+  [Pipe Lookout takes](goblin-combat-progression.md#pipe-lookout).
 - **Skirmisher notice: done 2026-11-10.** A skirmisher reads its profile's
   `tactics.notice_s` (`SkirmisherCfg::notice_s`). On first sight it stands
   and faces its foe for that long, without moving or shooting, then fights,

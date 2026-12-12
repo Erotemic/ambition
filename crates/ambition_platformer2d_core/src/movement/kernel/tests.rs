@@ -932,6 +932,7 @@ fn attachment_and_airborne_support_facts_are_semantic() {
     let mut model = MotionModel::AdhesiveCrawler(crate::movement::AdhesiveCrawlerMotion {
         params: CrawlerParams::default(),
         state: CrawlerState::attached(Vec2::new(-1.0, 0.0)),
+        ..Default::default()
     });
     let mut scratch =
         BodyClusterScratch::new_with_abilities(Vec2::new(276.0, 300.0), AbilitySet::default());
@@ -959,6 +960,124 @@ fn attachment_and_airborne_support_facts_are_semantic() {
     );
     assert_eq!(result.support, SupportFact::Airborne);
     assert_eq!(result.surface_normal, Vec2::new(0.0, -1.0));
+}
+
+#[test]
+fn a_crawler_released_under_a_chain_falls_to_the_floor() {
+    let ceiling = SurfaceChain::closed_loop("overhang", vec![
+        Vec2::new(200.0, 120.0),
+        Vec2::new(400.0, 120.0),
+        Vec2::new(400.0, 200.0),
+        Vec2::new(200.0, 200.0),
+    ]);
+    let world = World::new(
+        "crawler_drop",
+        Vec2::splat(1000.0),
+        Vec2::splat(500.0),
+        vec![Block::solid("floor", Vec2::new(0.0, 450.0), Vec2::new(1000.0, 40.0))],
+    ).with_chains(vec![ceiling]);
+    let frame = MotionFrame::from_direction(Vec2::Y, 900.0);
+    let start = Vec2::new(300.0, 208.0);
+    let mut scratch = BodyClusterScratch::new_with_abilities(start, AbilitySet::default());
+    scratch.kinematics.canonical_size = Vec2::new(24.0, 16.0);
+    let (s, _) = world.chains[0].project(start);
+    assert!(world.chains[0].frame_at(s).normal.dot(Vec2::Y) > 0.99);
+    let mut model = MotionModel::AdhesiveCrawler(crate::movement::AdhesiveCrawlerMotion {
+        params: CrawlerParams::default(),
+        state: CrawlerState::attached_to_chain(0, s),
+        ..Default::default()
+    });
+    let wait = step(&mut model, &world, &mut scratch, frame, InputState::default());
+    assert_eq!(wait.support, SupportFact::Attached);
+    let MotionModel::AdhesiveCrawler(crawler) = &mut model else { unreachable!() };
+    crawler.detach();
+    let release = step(&mut model, &world, &mut scratch, frame, InputState::default());
+    assert_eq!(release.support, SupportFact::Airborne);
+    for _ in 0..120 {
+        step(&mut model, &world, &mut scratch, frame, InputState::default());
+    }
+    let MotionModel::AdhesiveCrawler(crawler) = &model else { unreachable!() };
+    assert_eq!(crawler.state.attached_normal(&world), Some(Vec2::NEG_Y));
+}
+
+#[test]
+fn a_crawler_can_right_itself_before_a_short_ceiling_drop_lands() {
+    let world = World::new(
+        "crawler_short_drop",
+        Vec2::splat(500.0),
+        Vec2::splat(250.0),
+        vec![
+            Block::solid("ceiling", Vec2::new(0.0, 100.0), Vec2::new(500.0, 40.0)),
+            Block::solid("floor", Vec2::new(0.0, 260.0), Vec2::new(500.0, 40.0)),
+        ],
+    );
+    let frame = MotionFrame::from_direction(Vec2::Y, 1440.0);
+    let start = Vec2::new(250.0, 162.5);
+    let mut scratch = BodyClusterScratch::new_with_abilities(start, AbilitySet::default());
+    scratch.kinematics.canonical_size = Vec2::new(78.0, 45.0);
+    let mut model = MotionModel::AdhesiveCrawler(crate::movement::AdhesiveCrawlerMotion {
+        state: CrawlerState::attached(Vec2::Y),
+        ..Default::default()
+    });
+    let waiting = step(&mut model, &world, &mut scratch, frame, InputState::default());
+    assert_eq!(waiting.support, SupportFact::Attached);
+    let MotionModel::AdhesiveCrawler(crawler) = &mut model else { unreachable!() };
+    crawler.detach();
+    let mut last_air_down = Vec2::NEG_Y;
+    for _ in 0..60 {
+        let result = step(&mut model, &world, &mut scratch, frame, InputState::default());
+        if result.support != SupportFact::Airborne {
+            assert!(last_air_down.dot(Vec2::Y) > 0.85, "{last_air_down:?}");
+            return;
+        }
+        last_air_down = scratch.kinematics.material.orthogonal().y_axis;
+    }
+    panic!("the drop did not land");
+}
+
+#[test]
+fn a_rooted_crawler_lunges_and_stops_at_the_floor_edge() {
+    use crate::snapshot::{Reader, SnapshotState};
+    let world = World::new(
+        "crawler_lunge",
+        Vec2::splat(1000.0),
+        Vec2::splat(500.0),
+        vec![Block::solid("ledge", Vec2::new(0.0, 450.0), Vec2::new(300.0, 40.0))],
+    );
+    let frame = MotionFrame::from_direction(Vec2::Y, 900.0);
+    let mut scratch = BodyClusterScratch::new_with_abilities(Vec2::new(260.0, 430.0), AbilitySet::default());
+    scratch.kinematics.canonical_size = Vec2::new(24.0, 16.0);
+    let mut model = MotionModel::adhesive_crawler(CrawlerParams::default());
+    let input = InputState { holds_floor_edge: true, ..Default::default() };
+    for _ in 0..60 {
+        step(&mut model, &world, &mut scratch, frame, input);
+    }
+    assert_eq!(model.ground_speed(scratch.kinematics.vel), Some(0.0));
+    let start = scratch.kinematics.pos;
+
+    scratch.kinematics.vel = Vec2::new(240.0, 0.0);
+    assert!(model.hold_velocity(0.4));
+    let mut bytes = Vec::new();
+    model.encode(&mut bytes);
+    let mut model = MotionModel::decode(&mut Reader::new(&bytes)).unwrap();
+    for _ in 0..6 {
+        step(&mut model, &world, &mut scratch, frame, input);
+    }
+    assert!(scratch.kinematics.pos.x > start.x + 20.0);
+    for _ in 0..60 {
+        step(&mut model, &world, &mut scratch, frame, input);
+    }
+    assert!(scratch.kinematics.pos.x > 298.0 && scratch.kinematics.pos.x <= 300.5);
+    assert!((scratch.kinematics.pos.y - start.y).abs() < 0.5);
+    assert_eq!(model.ground_speed(scratch.kinematics.vel), Some(0.0));
+
+    let edge = scratch.kinematics.pos;
+    let retreat = InputState { axes: LocalAxes::new(-1.0, 0.0), ..input };
+    for _ in 0..12 {
+        step(&mut model, &world, &mut scratch, frame, retreat);
+    }
+    assert!(scratch.kinematics.pos.x < edge.x - 5.0);
+    assert_eq!(scratch.kinematics.facing, 1.0);
 }
 
 /// O6 evidence: attached crawling is one surface-basis algorithm — the crawler

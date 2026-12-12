@@ -3,6 +3,9 @@
 The raid swordsman uses the running cut and the planted sword cut.
 The spearman and brute each have a standing and a running attack.
 The airborne and retreating NPC rows are animation candidates.
+The Pipe Lookout plays `dirt_kick` for its planted boot strike and
+`shiv_lunge` for its advancing thrust. Its boot and blade each have
+one contact region. [Pipe Lookout takes](goblin-combat-progression.md#pipe-lookout).
 
 These use the shared goblin part rig and locomotion vocabulary. The existing
 selected Smash dash attack (rolling headbutt), forward air (overhead chop), and
@@ -62,7 +65,31 @@ shoulder check take the running press. The haft jab and maul take the
 standing press. The haft cap is active from 0.22 to 0.32 seconds. The
 shoulder is active from 0.26 to 0.40 seconds, with forward motion over the
 same interval. The cap and shoulder plate supply their contact landmarks.
+
+The Bruiser uses the running press for its low club sweep. One forward
+step carries the stone through two contact regions as it drops. The
+standing press uses a short forearm region.
+[Live review](goblin-combat-progression.md#goblin-bruiser).
 See the [Hard-mode takes](goblin-combat-progression.md#live-review).
+
+The Cave Dagger uses the existing `shiv_lunge` pose when it runs. The
+body steps during the thrust and stops before recovery. The planted
+cut hits after the blade comes forward.
+[Cave Dagger takes](goblin-combat-progression.md#cave-dagger).
+
+The Frost Sword uses `retreating_slash` for its planted attack and
+`running_cut` when it runs. The first cut starts a backward step after
+contact opens. The second carries the body forward until the cut ends.
+[Frost Sword takes](goblin-combat-progression.md#frost-sword).
+
+The Desert Skirmisher pushes with the bow on frames 6 and 7. Its
+backward step starts in recovery after the contact volume closes.
+[Desert Skirmisher takes](goblin-combat-progression.md#desert-skirmisher).
+
+The Shaman stops when it starts to draw the ward. The ward pulses
+in the marked circle. The staff knock makes contact on frames 6
+and 7 of the close swing.
+[Goblin Shaman takes](goblin-combat-progression.md#goblin-shaman).
 
 The fighter's flail, leap, and dive use their own rows across all three
 skins. The flail is active on frames 4–7. The leap is active on frames

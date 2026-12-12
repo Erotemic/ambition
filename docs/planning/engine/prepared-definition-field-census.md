@@ -58,7 +58,7 @@ uses `--workspace --all-targets`, so tests are included):
 | `ambition_match` | 3 | match activation |
 | `ambition_demo_smash` | 2 | ruleset |
 | `ambition_sim_harness` | 1 | harness |
-| `ambition_content` | 1 | `portrait`; its other reads are tests, including the content guard `a_character_states_its_policy_in_one_place` |
+| `ambition_content` | 1 | `portrait`; its other reads are tests |
 
 `ambition_app`, `ambition_demo_mary_o` and `ambition_platformer2d_provider` read
 the definition only from tests.
@@ -130,7 +130,7 @@ provider's declarations. The wear road reads the prepared cast only. There is no
 read-time fold, and no fallback: the kit compiler takes a prepared definition
 (`WornKit::of`), and a re-wear to an id outside the cast is refused and puts the
 body's previous character back (Q103, 2026-10-03; queue
-`WEAR-REFUSES-UNPREPARED`; its two remainders are open work in
+`WEAR-REFUSES-UNPREPARED`; the dropped-worn-id remainder landed 2026-12-12, the other is open work in
 [content generations](content-generation-and-reload.md#open-work)).
 
 ### Open: the autonomous profile reference is not retained

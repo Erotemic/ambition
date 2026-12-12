@@ -580,6 +580,7 @@ fn a_body_forced_hostile_swings_when_its_kit_can() {
         actor_facing: 1.0,
         actor_half_width: 0.0,
         control_down: ae::Vec2::new(0.0, 1.0),
+        crawler_grip: None,
         movement_frame_mode: ae::InputFrameMode::BodyRelativeAssist,
         aim_frame_mode: ae::InputFrameMode::ScreenRelative,
         actor_on_ground: true,

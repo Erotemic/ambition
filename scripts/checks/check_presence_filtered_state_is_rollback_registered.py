@@ -258,17 +258,17 @@ WAIVERS = {
         "portrait's texture, not a simulated fact"
     ),
     "PuppySlugDeepDreamSource": (
-        "two sites, `attach_…` and `cleanup_puppy_slug_deep_dream_overlays`, both "
-        "`Update` in `ActorOverlaySet`; the `Without<…>` is the attach pass's own "
-        "idempotence, as its doc comment states"
+        "the overlay relationship's target on the slug sprite; `attach_…`'s "
+        "`Without<…>` idempotence and `sync_…`, both `Update` in "
+        "`ActorOverlaySet`"
     ),
     "SauceOverlay": (
         "the FSM's sauce quad (`presentation/fsm_sauce.rs`); filtered by "
         "`sync_sauce_overlays` in `Update` under `ActorOverlaySet`"
     ),
     "SauceSource": (
-        "the sauce quad's back-pointer on the boss sprite; `attach_…`'s "
-        "`Without<…>` idempotence and `cleanup_sauce_overlays`, both `Update` in "
+        "the sauce relationship's target on the boss sprite; `attach_…`'s "
+        "`Without<…>` idempotence and `sync_sauce_overlays`, both `Update` in "
         "`ActorOverlaySet`"
     ),
     "GnuExhibitionFrame": (

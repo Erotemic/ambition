@@ -654,7 +654,7 @@ def build_catalog(*, quiet: bool = False) -> dict[str, Any]:
             "tools": record_count(tools, "tools"),
             "archive_docs": record_count(archive, "archive_docs"),
             "crates": len(crate_rows),
-            "ecs": ecs_project.get("counts", {}),
+            "ecs": ecs_corpus(ecs_project, source_commit()),
         },
         "entry_points": entry_points.get("start_here", []),
         "indexes": {
@@ -687,6 +687,48 @@ def build_catalog(*, quiet: bool = False) -> dict[str, Any]:
         print(f"generated {CRATE_INDEX_PATH.relative_to(ROOT)} and {len(crate_rows)} crate packets")
         print_output_location(CATALOG_PATH)
     return catalog
+
+
+ECS_GENERATE = "uv run --script scripts/ecs_inventory.py --workspace"
+
+
+def ecs_corpus(ecs_project: dict[str, Any], commit: str) -> dict[str, Any]:
+    """The ECS inventory's counts with whether they can be read as current.
+
+    A missing inventory is `unavailable`, not a scan that found nothing; one
+    read at another commit than this index is `stale`; one that does not say
+    which commit it read is `unknown`. Only an `available` inventory's zero
+    means zero.
+    """
+    if not ecs_project:
+        return {
+            "availability": "unavailable",
+            "reason": f"no ECS inventory at {ECS_DIR.relative_to(ROOT) / 'project.json'}",
+            "generate": ECS_GENERATE,
+        }
+    corpus = dict(ecs_project.get("counts", {}))
+    scanned = ecs_project.get("generated_from_commit")
+    if not scanned:
+        corpus |= {"availability": "unknown", "reason": "the inventory does not record the commit it read", "generate": ECS_GENERATE}
+    elif commit and commit != "unknown" and not (scanned.startswith(commit) or commit.startswith(scanned)):
+        corpus |= {"availability": "stale", "reason": f"read at {scanned}, the index is at {commit}", "generate": ECS_GENERATE}
+    else:
+        corpus["availability"] = "available"
+    corpus["generated_from_commit"] = scanned
+    return corpus
+
+
+def ecs_count(ecs: Any, key: str) -> str:
+    """One ECS count as a reader may take it: the number when the inventory
+    is current, else the number with its state, or the state alone."""
+    if not isinstance(ecs, dict) or ecs.get("availability") == "unavailable":
+        reason = ecs.get("reason", "no ECS inventory") if isinstance(ecs, dict) else "no ECS inventory"
+        return f"unavailable ({reason}; run `{ECS_GENERATE}`)"
+    value = ecs.get(key, 0)
+    availability = ecs.get("availability", "available")
+    if availability == "available":
+        return str(value)
+    return f"{value} ({availability}: {ecs.get('reason', '')})"
 
 
 def render_agent_readme(catalog: dict[str, Any]) -> str:
@@ -729,10 +771,10 @@ python scripts/agent_query.py crate ambition_platformer2d_runtime
 | Rust symbols | {counts.get('symbols', 0)} | `.agent/index/symbol_index.json` |
 | Tests | {counts.get('tests', 0)} | `.agent/index/test_map.json` |
 | Workspace crates | {counts.get('crates', 0)} | `.agent/index/crates/index.json` |
-| Registered ECS systems | {ecs.get('registered_systems', 0)} | `.agent/ecs_inventory/project.md` |
-| ECS resources | {ecs.get('resources', 0)} | `.agent/ecs_inventory/project.md` |
-| Message channels | {ecs.get('message_channels', 0)} | `.agent/ecs_inventory/project.md` |
-| Spawn sites | {ecs.get('spawn_sites', 0)} | `.agent/ecs_inventory/project.md` |
+| Registered ECS systems | {ecs_count(ecs, 'registered_systems')} | `.agent/ecs_inventory/project.md` |
+| ECS resources | {ecs_count(ecs, 'resources')} | `.agent/ecs_inventory/project.md` |
+| Message channels | {ecs_count(ecs, 'message_channels')} | `.agent/ecs_inventory/project.md` |
+| Spawn sites | {ecs_count(ecs, 'spawn_sites')} | `.agent/ecs_inventory/project.md` |
 
 Each `.agent/index/crates/<crate>.json` packet combines that package's files,
 symbols, tests, module map, and links to its ECS inventory. Prefer those shards
@@ -970,12 +1012,11 @@ def command_overview() -> None:
     print(f"generated at: {catalog.get('generated_at') or 'unknown'}")
     for key in ["crates", "files", "symbols", "tests", "planning_docs", "concepts", "adrs"]:
         print(f"{key}: {counts.get(key, 0)}")
-    ecs = counts.get("ecs", {})
-    if isinstance(ecs, dict):
-        print(f"registered systems: {ecs.get('registered_systems', 0)}")
-        print(f"resources: {ecs.get('resources', 0)}")
-        print(f"message channels: {ecs.get('message_channels', 0)}")
-        print(f"spawn sites: {ecs.get('spawn_sites', 0)}")
+    ecs = counts.get("ecs")
+    print(f"registered systems: {ecs_count(ecs, 'registered_systems')}")
+    print(f"resources: {ecs_count(ecs, 'resources')}")
+    print(f"message channels: {ecs_count(ecs, 'message_channels')}")
+    print(f"spawn sites: {ecs_count(ecs, 'spawn_sites')}")
     print("\nstart: python scripts/agent_query.py \"<task words>\"")
     print("guide: .agent/README.md")
 

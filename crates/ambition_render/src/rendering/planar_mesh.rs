@@ -35,6 +35,11 @@ impl PlanarUnitQuad {
     pub fn prepare<M: Asset>(&self, material: Handle<M>) -> (PreparedPlanarMesh<M>, Aabb) {
         (PreparedPlanarMesh { mesh: self.mesh.clone(), material }, self.bounds)
     }
+
+    /// The quad itself, for a draw that binds a `Mesh2d` directly.
+    pub fn mesh(&self) -> &Handle<Mesh> {
+        &self.mesh
+    }
 }
 
 #[derive(Resource, Default)]
@@ -69,8 +74,14 @@ fn collect_mesh_depths<M: Material2d>(
     }
 }
 
-/// Install the plane bindings and include their transparent paint keys.
+/// Install the plane bindings and include their transparent paint keys, and
+/// make the shared [`PlanarUnitQuad`] the planes are drawn on.
 pub fn install_planar_mesh_2d<M: Material2d>(app: &mut App) {
+    // The quad is made now and not with the first plane: Bevy does not try
+    // again to draw a quad whose mesh came late.
+    if app.world().contains_resource::<Assets<Mesh>>() {
+        app.init_resource::<PlanarUnitQuad>();
+    }
     ambition_sprite_fx::planar::install_planar_mesh_2d::<M>(app);
     if app.world().contains_resource::<PaintOrderInstalled<M>>() {
         return;

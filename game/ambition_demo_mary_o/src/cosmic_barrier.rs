@@ -98,9 +98,17 @@ impl Material2d for MaryOCosmicBarrierMaterial {
 #[derive(Resource, Default)]
 struct CosmicBarrierInstalled;
 
-/// On her visual while it has its barrier: the quad.
+/// On her visual while it has its barrier: the quad. The quad is no child of
+/// her body, but it goes with her; a quad that goes alone removes this, and
+/// she is given a new one.
 #[derive(Component)]
+#[relationship_target(relationship = CosmicBarrierOf, linked_spawn)]
 struct HasCosmicBarrier(Entity);
+
+/// On the barrier quad: whose barrier it is.
+#[derive(Component)]
+#[relationship(relationship_target = HasCosmicBarrier)]
+struct CosmicBarrierOf(Entity);
 
 /// Whether this device draws the barrier: it is a shader.
 fn barrier_is_in_budget(quality: Option<Res<ResolvedVisualQuality>>) -> bool {
@@ -128,22 +136,14 @@ pub fn install(app: &mut App) {
         #[cfg(feature = "card_view")]
         ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOCosmicBarrierMaterial>(app);
     }
-    if app.world().contains_resource::<Assets<Mesh>>() {
-        app.init_resource::<PlanarUnitQuad>();
-    }
     app.add_systems(
         Update,
-        (
-            raise_her_barrier
-                // After the rigged driver, as each overlay of a body is: the
-                // parts of this frame, not of the last.
-                .in_set(ActorOverlaySet)
-                .run_if(resource_exists::<PlanarUnitQuad>)
-                .run_if(resource_exists::<Assets<MaryOCosmicBarrierMaterial>>),
-            // Never asleep: the quad is no child of her body, and a body torn
-            // down after the router moved still leaves one to take away.
-            drop_the_barrier_of_a_body_that_is_gone,
-        ),
+        raise_her_barrier
+            // After the rigged driver, as each overlay of a body is: the
+            // parts of this frame, not of the last.
+            .in_set(ActorOverlaySet)
+            .run_if(resource_exists::<PlanarUnitQuad>)
+            .run_if(resource_exists::<Assets<MaryOCosmicBarrierMaterial>>),
     );
 }
 
@@ -246,7 +246,6 @@ fn raise_her_barrier(
             }
             if let Some(has) = has {
                 commands.entity(has.0).try_despawn();
-                commands.entity(body).try_remove::<HasCosmicBarrier>();
             }
             continue;
         }
@@ -254,7 +253,6 @@ fn raise_her_barrier(
             ask_for_parts(&mut commands, body, BARRIER_READER, &BODY_TRACKS);
         }
         let drawn = draws.and_then(|draws| barrier_of(draws, |page| images.get(page).map(|image| image.size_f32())));
-        let has = has.filter(|has| quads.contains(has.0));
         match (drawn, has) {
             (Some((uniform, page, place)), None) => {
                 let material = materials.add(MaryOCosmicBarrierMaterial { barrier: uniform, page });
@@ -262,14 +260,13 @@ fn raise_her_barrier(
                     quad.prepare(material),
                     place,
                     ambition_platformer2d::platformer::lifecycle::PresentationOf(body),
+                    CosmicBarrierOf(body),
                     Name::new("mary-o cosmic barrier"),
                 ));
                 // Where she is drawn: a room that is not live, a view of one seat.
                 if let Some(layers) = layers {
                     spawned.insert(layers.clone());
                 }
-                let spawned = spawned.id();
-                commands.entity(body).try_insert(HasCosmicBarrier(spawned));
             }
             (Some((uniform, page, place)), Some(has)) => {
                 let Ok((mut transform, mut visibility, draw, current_layers)) = quads.get_mut(has.0) else {
@@ -304,23 +301,6 @@ fn raise_her_barrier(
     }
 }
 
-/// The barrier of a body that is gone goes with it: the quad is not its child.
-fn drop_the_barrier_of_a_body_that_is_gone(
-    mut commands: Commands,
-    mut gone: RemovedComponents<HasCosmicBarrier>,
-    owners: Query<&HasCosmicBarrier>,
-    quads: Query<Entity, With<PreparedPlanarMesh<MaryOCosmicBarrierMaterial>>>,
-) {
-    if gone.read().count() == 0 {
-        return;
-    }
-    for quad in &quads {
-        if !owners.iter().any(|has| has.0 == quad) {
-            commands.entity(quad).try_despawn();
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -343,7 +323,7 @@ mod tests {
             .init_resource::<Assets<Image>>()
             .init_resource::<Assets<MaryOCosmicBarrierMaterial>>()
             .init_resource::<PlanarUnitQuad>()
-            .add_systems(Update, (raise_her_barrier, drop_the_barrier_of_a_body_that_is_gone).chain());
+            .add_systems(Update, raise_her_barrier);
         let world = app.world_mut();
         let first_page = world.resource_mut::<Assets<Image>>().add(Image::default());
         let other_page = world.resource_mut::<Assets<Image>>().add(Image::default());

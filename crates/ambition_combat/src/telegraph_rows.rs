@@ -117,7 +117,7 @@ mod tests {
 
         let brain = Brain::StateMachine(StateMachineCfg::Skirmisher {
             cfg: SkirmisherCfg {
-                ranged_volley: Some(RangedVolley { windup_s: 0.5, firing_s: 0.0, recovery_s: 1.0 }),
+                ranged_volley: Some(RangedVolley { windup_s: 0.5, firing_s: 0.0, recovery_s: 1.0, aim: ambition_characters::brain::VolleyAim::Target }),
                 ..SkirmisherCfg::RANGER_DEFAULT
             },
             state: SkirmisherState {

@@ -595,10 +595,12 @@ silently change an old read cut. See [causal world commit](causal-world-commit.m
 
 Entry failure discards its staged records and requests. That is a local
 write-set transaction. It does not roll back domains already executed earlier
-in the tick. Today a fault is counted in `ExtensionFaults` and the session
-continues; the deterministic fault policy (whether a fault stops the
-speculative session) is open in I4. No peer silently disables a faulty module
-while another peer keeps it. A native process crash remains an engine or
+in the tick. A fault is counted in `ExtensionFaults` on the first execution
+of its tick (a replayed tick does not count it again) and the session
+continues: that is the deterministic fault policy
+([I4](fast-iteration-implementation.md#i4---small-procedural-sdk-and-one-native-semantic-reference),
+`ambition_extension_host::exec::run_phase`). No peer silently disables a
+faulty module while another peer keeps it. A native process crash remains an engine or
 process failure.
 
 For the initial binding, validate bounded write sets without copying the entire

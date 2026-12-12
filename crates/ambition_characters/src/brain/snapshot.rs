@@ -26,6 +26,20 @@
 
 use ambition_platformer2d_core as ae;
 
+#[derive(Clone, Copy, Debug)]
+pub struct CrawlerGrip {
+    pub gravity_down: ae::Vec2,
+    pub drop_clearance: CeilingDropClearance,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum CeilingDropClearance {
+    Clear,
+    /// Direction along the ceiling to move before the drop.
+    StepAway(f32),
+    Blocked,
+}
+
 /// Immutable per-tick brain input. Brains write decisions to
 /// `ActorControlFrame`; body-derived facts stay on this single read channel.
 #[derive(Clone, Debug)]
@@ -59,6 +73,8 @@ pub struct BrainSnapshot {
     /// interpretation this tick. Defaults to ordinary screen-down so AI/test
     /// snapshots that do not care about human control remain inert.
     pub control_down: ae::Vec2,
+    /// The crawler's grip and its drop clearance.
+    pub crawler_grip: Option<CrawlerGrip>,
     /// Policy for mapping the raw LOCOMOTION stick into this actor's local frame.
     pub movement_frame_mode: ae::InputFrameMode,
     /// Policy for mapping raw PRECISION-AIM input (blink steer, fire aim) into this
@@ -365,6 +381,7 @@ impl BrainSnapshot {
             actor_facing: 1.0,
             actor_half_width: 0.0,
             control_down: ae::Vec2::new(0.0, 1.0),
+            crawler_grip: None,
             movement_frame_mode: ae::ControlFrameModes::default().movement,
             aim_frame_mode: ae::ControlFrameModes::default().aim,
             actor_on_ground: true,

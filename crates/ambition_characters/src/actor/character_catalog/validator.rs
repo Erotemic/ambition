@@ -164,6 +164,26 @@ pub(crate) fn findings<'a>(catalog: &'a CharacterCatalogData) -> Vec<Finding<'a>
                 },
             );
         }
+        // A brain preset beside an authored policy decides nothing: the policy
+        // is in charge. The row states one.
+        if !entry.default_brain.is_empty() {
+            let policy = if entry.autonomous_profile.is_some() {
+                Some("autonomous_profile")
+            } else if entry.named_autonomous_profile.is_some() {
+                Some("named_autonomous_profile")
+            } else {
+                None
+            };
+            if let Some(inline_field) = policy {
+                push(
+                    "default_brain",
+                    FindingKind::BothStated {
+                        inline_field,
+                        what: "policy (empty `default_brain` beside an authored one)",
+                    },
+                );
+            }
+        }
         // A named preset and the row's own value for the same fact: the row
         // must state one of them.
         for (field, table, name, inline_field, inline_stated, what) in [

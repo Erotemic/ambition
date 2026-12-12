@@ -1348,7 +1348,7 @@
                                             launch_dir: Some((1.0, -0.28)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             hit_sfx: None,
                                         ),

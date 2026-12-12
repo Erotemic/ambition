@@ -467,8 +467,8 @@ G1–G6 work.
    (its receiver drains a tick late). A moved clear or blanket
    knocked-state exemption alone is not completion.
    [Combat CR1](engine/combat-reception-and-injury.md#cr1--finalize-one-native-hit-outcome)
-   still needs one finalization from actual surface, injury and reaction
-   decisions. Its reporter-owned connect/block, damaging boss/lethal
+   finalizes each hit once from its resolution and the body's reaction
+   (2026-12-12). Its reporter-owned connect/block, damaging boss/lethal
    home-body credit, [strike origin](engine/combat-reception-and-injury.md#carry-attack-origin-through-strike-creation-and-contact),
    typed [reaction data](engine/combat-reception-and-injury.md#bind-a-hits-reaction-to-its-accepted-reception)
    and ACT1 interrupted-move occurrence are implemented. Do not restart those
@@ -476,10 +476,11 @@ G1–G6 work.
    The [earned-reaction result](engine/combat-reception-and-injury.md#publish-the-reaction-earned-by-this-hit)
    and [authored-zero scaling](engine/combat-reception-and-injury.md#preserve-authored-zero-through-outgoing-melee-scaling)
    cases landed 2026-12-01, as did [projectile flight's](engine/projectile-contact-protocol.md#complete-the-landing-decision-across-recipients)
-   one landing decision for a return-plus-splash attack. After CR1,
+   one landing decision for a return-plus-splash attack.
    [CR2](engine/combat-reception-and-injury.md#cr2--route-limb-injury-without-an-hp-mailbox)
-   replaces GNU's missing-HP transfer with one optional surface-to-recipient
-   relation. Keep one injury per opening, explicit injury cap, distinct clash
+   is held: GNU-ton no longer passes fist injury (`890fa883c`), so the
+   surface-to-recipient relation waits for a creature that routes limb
+   injury. Keep one injury per opening, explicit injury cap, distinct clash
    acceptance and the stated same-cut timing change. No general damage graph.
 
 9. [Body action ACT1/ACT2](engine/body-action-execution.md) retains the

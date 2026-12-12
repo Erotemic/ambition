@@ -286,11 +286,8 @@ pub struct InputState {
     /// `parry_window_time` seconds after activation are the parry window (full
     /// invulnerability).
     pub shield_held: bool,
-    /// The move playing holds this body on its floor: a grounded step stops
-    /// with its middle at the floor's end instead of carrying it off
-    /// (`MoveGates::stops_at_ledge`, the platform fighter's grounded attacks).
-    /// A stance fact of this tick like [`Self::shield_held`]; the stick, a
-    /// knockback or a jump still leave.
+    /// Stop a grounded side step with the body's middle over the floor.
+    /// A controller or the current move can request this constraint.
     pub holds_floor_edge: bool,
     /// Real, unscaled frame duration supplied by the presentation layer.
     ///

@@ -1,9 +1,8 @@
 // Power Creep combat: 24-sample authored attack rows, native move clocks.
 // IV/V rushes use bounded, gravity-relative launch impulses. They do not
 // grant flight, and their grounded recovery is arena/terrain dependent.
-// Each active box is measured from the visible attacking parts in that span
-// of the side view, using the authored body box and standing height. Ground
-// electricity is low; no passive body-contact damage or invisible wing hits.
+// Set the active regions from the jaws, paws and arcs in the side view.
+// Use the body box and standing height to convert the sprite coordinates.
 // V uses the native Skirmisher volley at range, MeleeBrute kin use normal/dash.
 (
     schema_version: 1,
@@ -24,7 +23,7 @@
                             (start_s: 0.360, end_s: 0.520, tag: Active, motion_scale: 0.0, volumes: [(
                                 shape: Rect(offset: (25.710, -4.710), half_extents: (7.930, 10.930)),
                                 damage: 1, knockback: 75.000, knockback_growth: None,
-                                launch_dir: Some((1.0, -0.35)),
+                                launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
                             )]),
                             (start_s: 0.520, end_s: 0.960, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
@@ -54,7 +53,7 @@
                             (start_s: 0.450, end_s: 0.650, tag: Active, motion_scale: 0.0, volumes: [(
                                 shape: Rect(offset: (37.180, 15.530), half_extents: (16.560, 7.620)),
                                 damage: 2, knockback: 160.000, knockback_growth: None,
-                                launch_dir: Some((1.0, -0.35)),
+                                launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
                             )]),
                             (start_s: 0.650, end_s: 1.200, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
@@ -73,7 +72,7 @@
                             (start_s: 0.400, end_s: 0.700, tag: Active, motion_scale: 0.0, volumes: [(
                                 shape: Rect(offset: (31.530, 15.060), half_extents: (16.560, 8.090)),
                                 damage: 2, knockback: 150.000, knockback_growth: None,
-                                launch_dir: Some((1.0, -0.35)),
+                                launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
                             )]),
                             (start_s: 0.700, end_s: 1.200, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
@@ -106,13 +105,13 @@
                             (start_s: 0.560, end_s: 0.770, tag: Active, motion_scale: 0.0, volumes: [(
                                 shape: Rect(offset: (71.810, 24.430), half_extents: (40.600, 15.200)),
                                 damage: 2, knockback: 110.000, knockback_growth: Some(0.0),
-                                launch_dir: Some((1.0, -0.35)),
+                                launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
                             )]),
                             (start_s: 0.770, end_s: 0.980, tag: Startup, volumes: [], motion_scale: 0.0),
                             (start_s: 0.980, end_s: 1.190, tag: Active, motion_scale: 0.0, volumes: [(
                                 shape: Rect(offset: (78.160, 16.120), half_extents: (41.090, 16.670)),
                                 damage: 2, knockback: 255.000, knockback_growth: None,
-                                launch_dir: Some((1.0, -0.35)),
+                                launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
                             )]),
                             (start_s: 1.190, end_s: 1.680, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
@@ -131,7 +130,7 @@
                             (start_s: 0.540, end_s: 0.900, tag: Active, motion_scale: 0.0, volumes: [(
                                 shape: Rect(offset: (57.640, 24.910), half_extents: (40.110, 17.640)),
                                 damage: 3, knockback: 230.000, knockback_growth: None,
-                                launch_dir: Some((1.0, -0.35)),
+                                launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
                             )]),
                             (start_s: 0.900, end_s: 1.440, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
@@ -164,12 +163,13 @@
                             (start_s: 0.800, end_s: 1.120, tag: Active, motion_scale: 0.0, volumes: [(
                                 shape: Rect(offset: (84.375, 45.312), half_extents: (80.729, 29.167)),
                                 damage: 7, knockback: 540.000, knockback_growth: None,
-                                launch_dir: Some((1.0, -0.35)),
+                                launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
                             )]),
                             (start_s: 1.120, end_s: 1.920, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 0.80, kind: Sfx(cue: "swing.heavy")),
                         ],
                         gates: (grounded: Some(true), forbidden_while_held: true,
                                 roots_steering: true, stops_at_ledge: true),
@@ -180,16 +180,21 @@
                         duration_s: 1.680,
                         windows: [
                             (start_s: 0.0, end_s: 0.630, tag: Startup, volumes: [], motion_scale: 0.0),
-                            (start_s: 0.630, end_s: 1.050, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (118.229, 8.854), half_extents: (88.542, 57.292)),
+                            (start_s: 0.630, end_s: 0.840, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (122.0, 19.0), half_extents: (85.0, 34.0)),
                                 damage: 5, knockback: 430.000, knockback_growth: None,
-                                launch_dir: Some((1.0, -0.35)),
+                                launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
+                            )]),
+                            (start_s: 0.840, end_s: 1.050, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (119.0, 31.0), half_extents: (81.0, 36.0)),
+                                damage: 5, knockback: 430.000, knockback_growth: None,
+                                launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
                             )]),
                             (start_s: 1.050, end_s: 1.680, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
-                            (at_s: 0.630, kind: Impulse(local: (365.000, -320.000), mode: Set)),
+                            (at_s: 0.630, kind: Impulse(local: (365.000, -280.000), mode: Set)),
                             (at_s: 0.630, kind: HoldVelocity(seconds: 0.350)),
                             (at_s: 0.980, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         ],
@@ -205,7 +210,7 @@
             contracts: (
                 body: None, hurtboxes: None, presentation: None,
                 moveset: Some((
-                    verbs: {"attack": "power_creep_5_strike", "attack_dash": "power_creep_5_rush"},
+                    verbs: {"attack": "power_creep_5_strike", "attack_dash": "power_creep_5_rush", "ranged": "storm_breath"},
                     moves: [
                     (
                         id: "power_creep_5_strike", display_name: Some("Final Escalation"),
@@ -216,18 +221,20 @@
                             (start_s: 1.000, end_s: 1.300, tag: Active, motion_scale: 0.0, volumes: [(
                                 shape: Rect(offset: (150.600, 72.600), half_extents: (122.400, 46.800)),
                                 damage: 7, knockback: 240.000, knockback_growth: Some(0.0),
-                                launch_dir: Some((1.0, -0.35)),
+                                launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
                             )]),
                             (start_s: 1.300, end_s: 1.500, tag: Startup, volumes: [], motion_scale: 0.0),
                             (start_s: 1.500, end_s: 1.800, tag: Active, motion_scale: 0.0, volumes: [(
                                 shape: Rect(offset: (165.300, 99.600), half_extents: (165.300, 18.600)),
                                 damage: 5, knockback: 770.000, knockback_growth: None,
-                                launch_dir: Some((1.0, -0.35)),
+                                launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
                             )]),
                             (start_s: 1.800, end_s: 2.400, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 1.0, kind: Sfx(cue: "swing.heavy")),
+                            (at_s: 1.5, kind: Sfx(cue: "ability.lightning.release")),
                         ],
                         gates: (grounded: Some(true), forbidden_while_held: true,
                                 roots_steering: true, stops_at_ledge: true),
@@ -238,21 +245,35 @@
                         duration_s: 1.920,
                         windows: [
                             (start_s: 0.0, end_s: 0.720, tag: Startup, volumes: [], motion_scale: 0.0),
-                            (start_s: 0.720, end_s: 1.200, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (202.200, 12.600), half_extents: (153.600, 92.400)),
+                            (start_s: 0.720, end_s: 0.960, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (215.0, 27.0), half_extents: (142.0, 52.0)),
                                 damage: 9, knockback: 650.000, knockback_growth: None,
-                                launch_dir: Some((1.0, -0.35)),
+                                launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
+                            )]),
+                            (start_s: 0.960, end_s: 1.200, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (193.0, 53.0), half_extents: (144.0, 53.0)),
+                                damage: 9, knockback: 650.000, knockback_growth: None,
+                                launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
                             )]),
                             (start_s: 1.200, end_s: 1.920, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
                         events: [
                             (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
-                            (at_s: 0.720, kind: Impulse(local: (435.000, -420.000), mode: Set)),
+                            (at_s: 0.720, kind: Impulse(local: (435.000, -335.000), mode: Set)),
                             (at_s: 0.720, kind: HoldVelocity(seconds: 0.400)),
                             (at_s: 1.120, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                         ],
                         gates: (grounded: Some(true), forbidden_while_held: true,
                                 roots_steering: true, stops_at_ledge: true),
+                    ),
+                    (
+                        id: "storm_breath", display_name: Some("Storm Breath"),
+                        clip: (clip: "shoot", fallbacks: ["idle"]),
+                        duration_s: 0.52,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.52, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [(at_s: 0.0, kind: Ranged)],
                     ),
                     ],
                 )),

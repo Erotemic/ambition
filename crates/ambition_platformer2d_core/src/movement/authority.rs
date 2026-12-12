@@ -986,6 +986,7 @@ mod tests {
         let mut crawler = MotionModel::AdhesiveCrawler(crate::movement::AdhesiveCrawlerMotion {
             params: CrawlerParams::default(),
             state: CrawlerState::attached(Vec2::new(-1.0, 0.0)),
+            ..Default::default()
         });
         transit_body(
             &mut crawler,

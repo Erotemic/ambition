@@ -1704,6 +1704,8 @@ pub enum MoveEventKind {
     HoldVelocity {
         seconds: f32,
     },
+    /// Release the surface that the owner clings to.
+    ReleaseGrip,
 }
 
 /// How a [`MoveEventKind::Impulse`] meets the velocity the body already had.
@@ -1864,6 +1866,9 @@ pub struct MoveGates {
     /// `None` = either.
     #[serde(default)]
     pub grounded: Option<bool>,
+    /// The owner must grip a ceiling when the move starts.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub requires_ceiling_grip: bool,
     /// What this move costs the airtime's one recovery, and what it costs its
     /// owner afterwards.
     ///
@@ -2773,6 +2778,7 @@ impl MoveSpec {
                 | MoveEventKind::Ranged
                 | MoveEventKind::Impulse { .. }
                 | MoveEventKind::TurnAround
+                | MoveEventKind::ReleaseGrip
                 | MoveEventKind::GravityModifier { .. }
                 | MoveEventKind::HoldVelocity { .. } => {}
             }
@@ -3797,13 +3803,14 @@ fn with_composed_verb<R>(base: &str, suffix: &str, f: impl FnOnce(&str) -> R) ->
 pub fn base_verb_of(verb: &str) -> &str {
     // Longest first: `attack_air_forward` must not reduce to `attack_air` by
     // matching `_forward`.
-    const SUFFIXES: [&str; 10] = [
+    const SUFFIXES: [&str; 11] = [
         "_air_forward",
         "_air_back",
         "_air_up",
         "_air_down",
         "_air",
         "_dash",
+        "_swim",
         "_forward",
         "_back",
         "_up",
@@ -3909,6 +3916,7 @@ impl std::borrow::Borrow<str> for CharacterId {
 /// `ambition_platformer2d::combat::moveset`.
 
 pub const ATTACK_VERB: &str = "attack";
+pub const ATTACK_SWIM_VERB: &str = "attack_swim";
 /// Strong directional attacks use the same authored verb machinery under the
 /// distinct `smash` base. A moveset that authors no smash verb falls back to its
 /// ordinary attack repertoire.

@@ -582,6 +582,36 @@ fn swat() -> MoveSpec {
         .clone()
 }
 
+#[test]
+fn a_swimmer_can_use_the_swim_attack_while_grounded() {
+    let standing = swat();
+    let mut swimming = standing.clone();
+    swimming.id = "sweep".into();
+    swimming.windows[1].volumes[0].shape = ambition_entity_catalog::VolumeShape::Rect {
+        offset: (15.0, 0.0),
+        half_extents: (7.0, 5.0),
+    };
+    let moveset = ActorMoveset(MovesetContract {
+        verbs: [
+            ("attack".into(), standing.id.clone()),
+            ("attack_swim".into(), swimming.id.clone()),
+        ].into(),
+        moves: vec![standing, swimming],
+    });
+    let request = MoveRequest {
+        verb: RequestedVerb::Attack(AttackStrength::Normal),
+        direction: AttackDir::Forward,
+        grounded: true,
+        running: false,
+        swimming: true,
+        held: HeldMelee::Unarmed,
+    };
+    assert_eq!(request.select(&moveset.0).spec.unwrap().id, "sweep");
+    assert_eq!(moveset.forward_strike_reach(true, false, true, HeldMelee::Unarmed).unwrap().far_side, 22.0);
+    assert_eq!(MoveRequest { swimming: false, ..request }.select(&moveset.0).spec.unwrap().id, "swat");
+    assert_eq!(moveset.forward_strike_reach(true, false, false, HeldMelee::Unarmed).unwrap().far_side, 44.0);
+}
+
 /// The same seed move as a full repertoire, reachable by the `"special"` AND
 /// `"attack"` verbs — the shape a body carries in an `ActorMoveset`.
 fn swat_moveset() -> MovesetContract {
@@ -826,6 +856,26 @@ fn one_tick_sfx_move(cue: &str) -> MoveSpec {
         },
     }];
     spec
+}
+
+#[test]
+fn a_move_releases_a_crawlers_grip_at_the_authored_beat() {
+    fn attached(app: &App, body: Entity) -> bool {
+        let model = app.world().get::<ae::MotionModel>(body).unwrap();
+        matches!(model, ae::MotionModel::AdhesiveCrawler(crawler) if crawler.state.is_attached())
+    }
+
+    let (mut app, _) = app_with_victim();
+    let mut spec = simple_melee(&SimpleMeleeParams::default());
+    spec.events = vec![ron::from_str("(at_s: 0.025, kind: ReleaseGrip)").unwrap()];
+    let body = spawn_attacker(&mut app, ae::Vec2::ZERO, ae::Vec2::new(24.0, 40.0), spec);
+    let mut crawler = ae::AdhesiveCrawlerMotion::default();
+    crawler.state = ae::CrawlerState::attached(ae::Vec2::Y);
+    app.world_mut().entity_mut(body).insert(ae::MotionModel::AdhesiveCrawler(crawler));
+    app.update();
+    assert!(attached(&app, body));
+    app.update();
+    assert!(!attached(&app, body));
 }
 
 #[test]
@@ -2393,7 +2443,10 @@ fn a_moves_shot_carries_the_instance_from_the_event_not_the_live_playback() {
         .id();
     app.world_mut()
         .resource_mut::<Messages<MoveEventMessage>>()
-        .write(MoveEventMessage { action_interval: None, ranged: Some(RangedActionSpec::bolt(240.0, 3).into()),
+        .write(MoveEventMessage { action_interval: None, ranged: Some(RangedUse {
+            mirrored: true,
+            ..RangedActionSpec::bolt(240.0, 3).into()
+        }),
             // The use that fires the shot. It is not 7 on purpose.
             move_instance: 3,
             world_offset: ae::Vec2::ZERO,
@@ -2414,7 +2467,7 @@ fn a_moves_shot_carries_the_instance_from_the_event_not_the_live_playback() {
     match &acts[0].request {
         ActionRequest::Ranged { commitment, .. } => assert_eq!(
             *commitment,
-            RangedCommitment::CommittedMove { instance: 3 },
+            RangedCommitment::CommittedMove { instance: 3, mirrored: true },
             "the shot must name the move use the EVENT carried (3). Instance 7 \
              is the owner's live playback, so a 7 here means the dispatcher \
              re-read the playback instead of carrying the value — which is the \
@@ -11216,6 +11269,7 @@ fn an_offer_names_the_move_the_trigger_would_start_and_spends_nothing() {
             locked,
             recovery_charges: None,
             body_is_held: false,
+            ceiling_grip: false,
             refire: None,
             body_ranged: None,
             live_shots: 0,

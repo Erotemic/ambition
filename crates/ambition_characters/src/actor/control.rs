@@ -190,6 +190,8 @@ pub struct ActorControlFrame {
     /// "controlled body's local frame" the whole time, is not something the
     /// compiler reads.
     pub locomotion: LocalAxes,
+    /// Keep the body over its current floor during this movement request.
+    pub holds_floor_edge: bool,
     /// [`Self::locomotion`] as it stood BEFORE a playing move damped it. `None`
     /// when nothing damped it — then `locomotion` IS the stick.
     ///
@@ -547,9 +549,7 @@ impl ActorControlFrame {
             interact_pressed: self.interact_pressed,
             reset_pressed: false,
             shield_held: self.shield_held,
-            // A move's fact, not the controller's: the body integrator sets it
-            // from the move playing (`MoveGates::stops_at_ledge`).
-            holds_floor_edge: false,
+            holds_floor_edge: self.holds_floor_edge,
             control_dt: 0.0,
         }
     }

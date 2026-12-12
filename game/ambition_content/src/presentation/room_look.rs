@@ -66,7 +66,7 @@ use ambition_render::rendering::label_layout::{
     layout_world_labels, StaticWorldLabel,
     WorldLabel, WorldLabelStyle,
 };
-use ambition_render::rendering::planar_mesh::{install_planar_mesh_2d, PreparedPlanarMesh};
+use ambition_render::rendering::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
 use ambition_render::rendering::terrain_skin::TerrainSkinMesh;
 use ambition_render::rendering::{
     apply_entity_art, present_live_room_visuals, BackdropSelectionSet, BlockVisual, EntityArt,
@@ -846,10 +846,6 @@ fn overlay_band_mesh(vertices: Vec<[f32; 3]>) -> Mesh {
 #[derive(Component)]
 struct RoomLookOverlay;
 
-/// The unit quad every piece of a look scales.
-#[derive(Resource)]
-struct RoomLookQuad(Handle<Mesh>);
-
 /// Every system of the looks. They run while a live room asks for a look, and
 /// on the first frame after none does, so the last pass sees the look's room
 /// gone; in another game's rooms (Mary-O's, Sanic's) they sleep.
@@ -919,14 +915,6 @@ pub fn install(app: &mut App) {
             .in_set(RoomLookSet)
             .after(present_room_look::<RoomStateMaterial>),
     );
-    // The unit quad is made now and not with the first room. A mesh that goes
-    // to the GPU in a frame whose upload budget is spent arrives late, and
-    // Bevy does not try again to draw a quad whose MESH was late (it does for
-    // a late material). Each quad of the look would stay undrawn.
-    if let Some(mut meshes) = app.world_mut().get_resource_mut::<Assets<Mesh>>() {
-        let quad = meshes.add(Rectangle::new(1.0, 1.0));
-        app.insert_resource(RoomLookQuad(quad));
-    }
     app.configure_sets(Update, RoomLookSet.run_if(a_live_room_has_a_look_or_did()));
     // In each budget: out of budget it gives each skin its plain mesh back.
     app.add_systems(
@@ -1236,7 +1224,7 @@ fn present_room_look<M: RoomLook>(
     mut commands: Commands,
     rooms: LiveRoomSpecs,
     presented: Query<&InRoomInstance, With<PresentedRoomLook>>,
-    quad: Option<Res<RoomLookQuad>>,
+    quad: Option<Res<PlanarUnitQuad>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<M>>,
     save: Option<Res<AmbitionGameSave>>,
@@ -1255,14 +1243,9 @@ fn present_room_look<M: RoomLook>(
         if !asks_for::<M>(spec) {
             continue;
         }
-        let quad = match quad.as_deref() {
-            Some(quad) => quad.0.clone(),
-            None => {
-                let handle = meshes.add(Rectangle::new(1.0, 1.0));
-                commands.insert_resource(RoomLookQuad(handle.clone()));
-                handle
-            }
-        };
+        // The planar installer made the quad at build; without it (no
+        // renderer) a look has nothing to draw on.
+        let Some(quad) = quad.as_deref() else { return };
         let scope = session_scope.in_room(Some(room));
         let world = &spec.world;
         if presented.iter().any(|stamp| stamp.0 == room) {
@@ -1276,7 +1259,7 @@ fn present_room_look<M: RoomLook>(
         if M::HAS_FRONT && front_fields_are_on() && !fields.0.contains_key(&room) {
             if let (Some(images), Some(field_materials)) = (images.as_deref_mut(), field_materials.as_deref_mut()) {
                 let slot = (0..).find(|slot| fields.0.values().all(|field| field.slot != *slot)).unwrap_or(0);
-                let field = make_front_field(&mut commands, session_scope, images, field_materials, &quad, slot, world, front);
+                let field = make_front_field(&mut commands, session_scope, images, field_materials, quad.mesh(), slot, world, front);
                 fields.0.insert(room, field);
             }
         }
@@ -1293,15 +1276,12 @@ fn present_room_look<M: RoomLook>(
             let mut quad = commands.spawn_session_scoped(
                 scope,
                 (
-                    PreparedPlanarMesh {
-                        mesh: quad.clone(),
-                        material: materials.add(M::window(
-                            Vec4::new(min.x, min.y, size.x, size.y),
-                            Vec4::new(world.size.x, world.size.y, role, kind),
-                            front,
-                            &field,
-                        )),
-                    },
+                    quad.prepare(materials.add(M::window(
+                        Vec4::new(min.x, min.y, size.x, size.y),
+                        Vec4::new(world.size.x, world.size.y, role, kind),
+                        front,
+                        &field,
+                    ))),
                     Transform::from_translation(world_to_bevy(world, center, z))
                         .with_scale(Vec3::new(size.x + pad * 2.0, size.y + pad * 2.0, 1.0)),
                     Name::new(name),
@@ -1448,7 +1428,7 @@ fn sync_room_look_sky(
     existing: Query<(Entity, &InRoomInstance, &PreparedPlanarMesh<RoomSkyMaterial>)>,
     spreads: Query<(&InRoomInstance, &RoomLookSpread)>,
     save: Option<Res<AmbitionGameSave>>,
-    quad: Option<Res<RoomLookQuad>>,
+    quad: Option<Res<PlanarUnitQuad>>,
     depth: Res<RoomLookDepth>,
     mut materials: ResMut<Assets<RoomSkyMaterial>>,
 ) {
@@ -1505,7 +1485,7 @@ fn sync_room_look_sky(
         commands.spawn_session_scoped(
             session_scope.in_room(Some(room)),
             (
-                PreparedPlanarMesh { mesh: quad.0.clone(), material },
+                quad.prepare(material),
                 Transform::from_translation(world_to_bevy(
                     world, ae::Vec2::new(room_size.x * 0.5, room_size.y * 0.5), BACKDROP_Z,
                 )).with_scale(Vec3::new(size.x, size.y, 1.0)),

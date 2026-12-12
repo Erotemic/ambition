@@ -69,3 +69,15 @@ impl ActingParticipant<'_, '_> {
         }
     }
 }
+
+/// [`ActingParticipant::consume_interact`] from a command that holds the
+/// world: an answer decided at its write cut (a mount's board) spends the
+/// press only when it is admitted. Same seat rule as the param.
+pub fn consume_interact_in(world: &mut World, body: Entity) {
+    let slot = world.get::<DrivingParticipant>(body).map_or(PlayerSlot::PRIMARY, |driver| driver.0);
+    if let Some(mut state) = world.get_resource_mut::<SlotInteractionState>() {
+        if let Some(gestures) = state.get_mut(slot) {
+            gestures.clear();
+        }
+    }
+}

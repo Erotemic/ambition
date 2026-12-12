@@ -185,6 +185,7 @@ pub fn dispatch_move_events(
                         // the defect this carries the value to avoid.
                         commitment: RangedCommitment::CommittedMove {
                             instance: ev.move_instance,
+                            mirrored: ranged.mirrored,
                         },
                         spec,
                         origin,
@@ -216,6 +217,8 @@ pub fn dispatch_move_events(
             // UNREACHABLE BY CONSTRUCTION, for the same reason: a hold is a
             // write on the owner's movement policy.
             MoveEventKind::HoldVelocity { .. } => {}
+            // Playback applies this operation to the owner's movement model.
+            MoveEventKind::ReleaseGrip => {}
         }
     }
 }

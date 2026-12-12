@@ -85,13 +85,10 @@ impl Plugin for AmbitionContentPlugin {
         super::worlds::select(app.world_mut());
 
 
-        // The bag exists in each composition that installs this plugin (the
-        // windowed app and the headless harness): pickups and dialogue read
-        // and write it whatever menu draws it. It is empty here. The starter
-        // set is the first bag of the Ambition EXPERIENCE, which declares it
-        // (`provider.rs`, `with_initial_inventory`), so a session of another
-        // experience in this App does not begin with it.
-        app.init_resource::<ambition_items::OwnedItems>();
+        // The bag is the sim core's (`sim_core_resources`) and starts empty.
+        // The starter set is the first bag of the Ambition EXPERIENCE, which
+        // declares it (`provider.rs`, `with_initial_inventory`), so a session
+        // of another experience in this App does not begin with it.
         // The item catalog, the pause menu's equipment page and the encounter
         // wave book are App-local and published from the pack by the same
         // functions a content reload uses, so startup and reload read each
@@ -177,24 +174,15 @@ impl Plugin for AmbitionContentPlugin {
         );
         #[cfg(feature = "ui")]
         {
-            app.init_resource::<ambition_dialog::YarnContentBindings>();
-            app.world_mut()
-                .resource_mut::<ambition_dialog::YarnContentBindings>()
-                .installers
-                .push(super::duel_arena::install_duel_yarn_binding);
-            app.world_mut()
-                .resource_mut::<ambition_dialog::YarnContentBindings>()
-                .installers
-                .push(super::hotel::wing_stays::install_shifting_wing_yarn_binding);
+            use ambition_dialog::YarnBindingsAppExt as _;
+            app.add_yarn_binding(super::duel_arena::install_duel_yarn_binding)
+                .add_yarn_binding(super::hotel::wing_stays::install_shifting_wing_yarn_binding);
             app.init_resource::<super::hotel::wing_stays::PendingWingStays>();
             ambition_platformer2d_shared_tangle::lifecycle::declare_session::<super::hotel::wing_stays::WingStaysSession>(app);
             app.add_systems(Update, super::hotel::wing_stays::record_begun_wing_stays);
             // the game's OWN vocabulary, pushed through the same seam as the two content
             // installers beside it.
-            app.world_mut()
-                .resource_mut::<ambition_dialog::YarnContentBindings>()
-                .installers
-                .push(super::yarn_vocabulary::install_game_bindings);
+            app.add_yarn_binding(super::yarn_vocabulary::install_game_bindings);
             // The per-frame mirror the Yarn `<<if>>` functions read. It joins the
             // CONSUMER side of `YarnStateMirrorRefreshed`, which is where a
             // game's own mirror belongs — the engine's set has one member and it

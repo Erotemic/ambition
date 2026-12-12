@@ -429,9 +429,33 @@ where
         return true;
     }
     let new_shape = new_mode.shape(base_size.base_size, forms);
+    if !try_resize_feet_planted(kinematics, new_shape.size, world, gravity_dir, predicate) {
+        return false;
+    }
+    body_mode_state.body_mode = new_mode;
+    true
+}
+
+/// Give a body a new box with its feet planted along `gravity_dir`, if the
+/// box fits. A shrink is always admitted; a growth only when the grown box
+/// overlaps no block `predicate` accepts. On refusal the body is unchanged.
+///
+/// The shape change of [`try_change_body_mode_clusters`], for a body whose
+/// box is not one of its [`BodyMode`] forms (a game's own ball, say): growing
+/// back under a low ceiling is refused here rather than embedded.
+pub fn try_resize_feet_planted<F>(
+    kinematics: &mut crate::body_clusters::BodyKinematics,
+    size: Vec2,
+    world: &crate::world::World,
+    gravity_dir: Vec2,
+    predicate: F,
+) -> bool
+where
+    F: FnMut(&crate::world::Block) -> bool,
+{
     let old_world_half = kinematics.half_extent();
     let mut candidate = *kinematics;
-    if resize_feet_planted(&mut candidate, new_shape.size, gravity_dir).is_err() { return false; }
+    if resize_feet_planted(&mut candidate, size, gravity_dir).is_err() { return false; }
     let new_world_half = candidate.half_extent();
     let new_center = candidate.pos;
 
@@ -452,8 +476,7 @@ where
         return false;
     }
     kinematics.pos = new_center;
-    kinematics.canonical_size = new_shape.size;
-    body_mode_state.body_mode = new_mode;
+    kinematics.canonical_size = size;
     true
 }
 

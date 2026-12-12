@@ -243,6 +243,7 @@ impl Plugin for CombatSchedulePlugin {
         crate::staged_actors::install(app, sim);
         // Not gated: a body can restart while gameplay is paused.
         app.add_observer(ambition_combat::attack_support::clear_ranged_refire_on_restart);
+        app.add_observer(ambition_combat::moveset::end_moves_on_restart);
         app.add_systems(
             sim,
             (

@@ -54,6 +54,31 @@
             tactics: (notice_s: 0.36),
             ranged_volley: Some((windup_s: 0.52, firing_s: 0.38, recovery_s: 1.1)),
         ),
+        "dwarf_guard_defender": (
+            template: MeleeBrute,
+            aggro_radius: 240.0,
+            attack_range: 36.0,
+            chase_effort: 0.87,
+            navigates: true,
+            tactics: (
+                notice_s: 0.28,
+                backs_out_of_melee_gap: true,
+                waits_its_turn: true,
+                footsies: Some((hold_px: 54.0, wait_s: 0.25)),
+            ),
+        ),
+        "goblin_pipe_lookout": (
+            template: MeleeBrute,
+            aggro_radius: 190.0,
+            attack_range: 37.0,
+            chase_effort: 0.88,
+            retreat_after_swing_s: 0.19,
+            tactics: (
+                notice_s: 0.28,
+                backs_out_of_melee_gap: true,
+                footsies: Some((hold_px: 55.0, wait_s: 0.24)),
+            ),
+        ),
         "cyclops_defender": (
             template: MeleeBrute,
             aggro_radius: 310.0,
@@ -95,6 +120,47 @@
             tactics: (notice_s: 0.40),
             ranged_volley: Some((windup_s: 0.44, firing_s: 0.50, recovery_s: 1.08)),
         ),
+        "cactus_cat_defender": (
+            template: MeleeBrute,
+            aggro_radius: 250.0,
+            attack_range: 59.0,
+            chase_effort: 0.85,
+            attack_cooldown_s: 0.42,
+            retreat_after_swing_s: 0.24,
+            shares_sightings: false,
+            tactics: (notice_s: 0.28, backs_out_of_melee_gap: true),
+        ),
+        "snake_eyes_defender": (
+            template: MeleeBrute,
+            aggro_radius: 190.0,
+            attack_range: 39.0,
+            chase_effort: 0.68,
+            attack_cooldown_s: 0.56,
+            shares_sightings: false,
+            tactics: (notice_s: 0.32, backs_out_of_melee_gap: true),
+        ),
+        "card_shark_defender": (
+            template: Skirmisher,
+            aggro_radius: 335.0,
+            attack_range: 168.0,
+            chase_effort: 0.74,
+            shares_sightings: false,
+            tactics: (notice_s: 0.30, backs_out_of_melee_gap: true),
+            ranged_volley: Some((
+                windup_s: 0.0, firing_s: 0.0, recovery_s: 0.84,
+                aim: Level(height_tolerance_px: 21.0),
+            )),
+        ),
+        "oriotoko_defender": (
+            template: MeleeBrute,
+            aggro_radius: 235.0,
+            attack_range: 58.0,
+            patrol_effort: 0.25,
+            chase_effort: 0.82,
+            attack_cooldown_s: 0.62,
+            shares_sightings: false,
+            tactics: (notice_s: 0.46, backs_out_of_melee_gap: true),
+        ),
         "kappa_defender": (
             template: MeleeBrute,
             aggro_radius: 260.0,
@@ -112,29 +178,46 @@
             patrol_effort: 0.35,
             chase_effort: 0.80,
             shares_sightings: false,
-            tactics: (notice_s: 0.38),
+            tactics: (notice_s: 0.38, backs_out_of_melee_gap: true),
             ranged_volley: Some((windup_s: 0.58, firing_s: 0.38, recovery_s: 1.18)),
         ),
         "tengu_swordsman": (
-            template: MeleeBrute,
+            template: Aerial,
             aggro_radius: 340.0,
-            attack_range: 51.0,
-            patrol_effort: 0.30,
-            chase_effort: 0.90,
-            attack_cooldown_s: 0.42,
-            retreat_after_swing_s: 0.28,
+            attack_range: 44.0,
             shares_sightings: false,
-            tactics: (notice_s: 0.36, backs_out_of_melee_gap: true),
+            tactics: (notice_s: 0.36, dive_tell_s: 0.48),
         ),
         "tengu_master": (
-            template: MeleeBrute,
+            template: Skirmisher,
             aggro_radius: 340.0,
-            attack_range: 45.0,
+            attack_range: 195.0,
             patrol_effort: 0.26,
             chase_effort: 0.75,
             attack_cooldown_s: 0.68,
             shares_sightings: false,
             tactics: (notice_s: 0.48, backs_out_of_melee_gap: true),
+            ranged_volley: Some((windup_s: 0.30, firing_s: 0.36, recovery_s: 1.0)),
+        ),
+        "brute_reach_defender": (
+            template: MeleeBrute,
+            aggro_radius: 310.0,
+            attack_range: 52.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.84,
+            attack_cooldown_s: 0.46,
+            shares_sightings: false,
+            tactics: (notice_s: 0.43, backs_out_of_melee_gap: true, waits_its_turn: true),
+        ),
+        "oni_defender": (
+            template: MeleeBrute,
+            aggro_radius: 290.0,
+            attack_range: 48.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.83,
+            attack_cooldown_s: 0.48,
+            shares_sightings: false,
+            tactics: (notice_s: 0.34, backs_out_of_melee_gap: true, waits_its_turn: true),
         ),
         "ogre_defender": (
             template: MeleeBrute,
@@ -247,8 +330,20 @@
             patrol_effort: 0.30,
             chase_effort: 0.90,
             attack_cooldown_s: 0.65,
+            retreat_after_swing_s: 0.24,
             shares_sightings: false,
-            tactics: (notice_s: 0.3, waits_its_turn: true),
+            tactics: (notice_s: 0.3, waits_its_turn: true, backs_out_of_melee_gap: true),
+        ),
+        "fretjaw_defender": (
+            template: MeleeBrute,
+            aggro_radius: 180.0,
+            attack_range: 34.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.78,
+            attack_cooldown_s: 0.62,
+            retreat_after_swing_s: 0.22,
+            shares_sightings: false,
+            tactics: (notice_s: 0.22, waits_its_turn: true, backs_out_of_melee_gap: true),
         ),
         // The pirate crew's three shapes, two pirates each.
         // The strikers and brutes close and swing their one cutlass stroke
@@ -405,7 +500,16 @@
             chase_effort: 0.72,
             shares_sightings: false,
             tactics: (notice_s: 0.36),
-            ranged_volley: Some((windup_s: 0.48, firing_s: 0.18, recovery_s: 0.90)),
+            ranged_volley: Some((windup_s: 0.48, firing_s: 0.18, recovery_s: 0.90, aim: Level(height_tolerance_px: 4.0))),
+        ),
+        "siren_skirmisher": (
+            template: Skirmisher,
+            aggro_radius: 142.0,
+            attack_range: 125.0,
+            chase_effort: 0.72,
+            shares_sightings: false,
+            tactics: (notice_s: 0.30, backs_out_of_melee_gap: true),
+            ranged_volley: Some((windup_s: 0.52, firing_s: 0.0, recovery_s: 1.18)),
         ),
         "patroller": (
             template: Wanderer,
@@ -699,19 +803,32 @@
         "goblin_raid_sword": (
             move_style: Walk,
         ),
+        "goblin_cave_dagger": (
+            move_style: Walk,
+        ),
+        "goblin_frost_sword": (
+            move_style: Walk,
+        ),
+        "goblin_shaman": (
+            move_style: Walk,
+        ),
+        "dwarf_guard_defense": (
+            move_style: WalkHeavy,
+        ),
+        "goblin_pipe_lookout": (
+            move_style: Walk,
+        ),
         "goblin_spear_thrust": (
             move_style: Walk,
         ),
         "goblin_brute_maul": (
             move_style: WalkHeavy,
         ),
-        // A hammer is slow and it hurts. The heavy bodies (`armored: true`
-        // here and on the charges below) go through a hit once the swing is
-        // committed, from halfway through the windup: the hit lands its
-        // damage, not its launch. Hit them early, or after.
-        "brute_hammer": (
+        "goblin_bruiser_club": (
             move_style: WalkHeavy,
-            melee: Some(Swipe(windup_s: 0.40, active_s: 0.12, recover_s: 0.42, damage: 2, reach_px: 44.0, armored: true)),
+        ),
+        "fretjaw_gavel": (
+            move_style: Walk,
         ),
         // The heavy cutlass strike can resist a hit after commitment.
         "pirate_heavy_cutlass": (
@@ -748,6 +865,9 @@
         ),
         "noodling_snap": (
             move_style: Float,
+        ),
+        "spaghetti_whip": (
+            move_style: Walk,
         ),
         // The chicken's peck: quick and short.
         "chicken_peck": (
@@ -829,12 +949,10 @@
         // and barges in; the Attention Head narrows its eye and fires a bolt.
         "intrusive_thought_barge": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.45, active_s: 0.2, recover_s: 0.6, damage: 1, reach_px: 34.0, step_px: 0.0, rush_px: 170.0)),
         ),
         // Starless Hollow: the flame flares before its dash.
         "will_o_the_wisp_dash": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.55, active_s: 0.23, recover_s: 0.65, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 120.0)),
         ),
         // Wanda's default melee and her star projectile; the full directional
         // repertoire lives in movesets/wanda.ron.
@@ -854,8 +972,11 @@
         ),
         "attention_head_bolt": (
             move_style: Float,
-            melee: Some(Bite(windup_s: 0.2, active_s: 0.08, recover_s: 0.3, damage: 1, reach_px: 26.0)),
-            ranged: Some(Rock(speed: 420.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Bolt, speed: 360.0, damage: 1, visual: Some("optic_pulse"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.10, half_extent: (7.0, 4.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.15, y: 0.035), recoil: 0.0)),
+            ))),
         ),
         "stereotyping_labels": (
             move_style: Walk,
@@ -872,21 +993,19 @@
         ),
         "anchoring_bias_slam": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.48, active_s: 0.25, recover_s: 0.92, damage: 3, reach_px: 86.0, step_px: 0.0, rush_px: 0.0)),
         ),
         "motor_neuron_ram": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.32, active_s: 0.22, recover_s: 0.58, damage: 2, reach_px: 43.0, step_px: 0.0, rush_px: 136.0)),
         ),
         "brainstorm_discharge": (
             move_style: Float,
             ranged: Some(Weapon((
                 style: Bolt,
-                speed: 520.0,
+                speed: 355.0,
                 damage: 2,
-                visual: Some("lightning"),
-                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.72, half_extent: (14.0, 5.0), boomerang_return_s: None)),
-                discharge: Some((muzzle: Offset(x: 0.62, y: 0.05), recoil: 0.0)),
+                visual: Some("storm_spark"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.82, half_extent: (13.0, 4.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.36, y: 0.02), recoil: 0.0)),
                 refire_s: 0.8,
             ))),
         ),
@@ -907,7 +1026,6 @@
         // First impressions: one halo that splits and curls into a horn-first charge.
         "halo_horns_charge": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.60, active_s: 0.24, recover_s: 0.72, damage: 2, reach_px: 52.0, step_px: 0.0, rush_px: 130.0)),
         ),
         "ink_wisp_spit": (
             move_style: Float,
@@ -923,7 +1041,6 @@
         // Sunk Cost Fallacy: lift the chest, swing it forward, reel it back.
         "sunk_cost_chest_slam": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.80, active_s: 0.32, recover_s: 1.08, damage: 3, reach_px: 70.0, step_px: 0.0, rush_px: 0.0)),
         ),
         "brush_knight_sweep": (
             move_style: Walk,
@@ -945,12 +1062,10 @@
         // Loan Shark: open jaws, a short rush and a bite, then check the ledger.
         "loan_shark_bite": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.60, active_s: 0.24, recover_s: 0.76, damage: 3, reach_px: 48.0, step_px: 0.0, rush_px: 84.0)),
         ),
         // Hedge Fund: coil a woody arm, sweep, and pause to recover.
         "hedge_fund_sweep": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.68, active_s: 0.28, recover_s: 0.72, damage: 2, reach_px: 68.0, step_px: 8.0, rush_px: 0.0)),
         ),
         "paper_tiger_pounce": (
             move_style: Walk,
@@ -958,7 +1073,6 @@
         // Moving Goalposts: narrow the goal, then extend and charge.
         "moving_goalposts_charge": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.66, active_s: 0.30, recover_s: 0.68, damage: 2, reach_px: 56.0, step_px: 0.0, rush_px: 68.0)),
         ),
         // The Amphitheatre (the performance quarter of the Art dimension). A
         // stagehand swings its sandbag over its head and down in front; a
@@ -967,16 +1081,16 @@
         // windup row), pulls an invisible rope, then shoves you for real.
         "stagehand_sandbag": (
             move_style: Walk,
-            melee: Some(Slam(windup_s: 0.35, active_s: 0.12, recover_s: 0.4, damage: 2, reach_px: 40.0)),
         ),
         "critic_tomato": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.25, active_s: 0.08, recover_s: 0.35, damage: 1, reach_px: 26.0)),
-            ranged: Some(Rock(speed: 340.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Rock, speed: 340.0, damage: 1, visual: Some("tomato"),
+                discharge: Some((muzzle: Offset(x: 0.34, y: -0.145), recoil: 0.0)),
+            ))),
         ),
         "mime_shove": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.6, active_s: 0.2, recover_s: 0.6, damage: 2, reach_px: 36.0, step_px: 16.0, rush_px: 0.0)),
         ),
         // The Resonant Reach (the music quarter of the Art dimension). A
         // discord note dives in and claps its two heads together; a feedback
@@ -1040,7 +1154,6 @@
         ),
         "scorpion_man_sting": (
             move_style: Walk,
-            melee: Some(Slam(windup_s: 0.55, active_s: 0.12, recover_s: 0.6, damage: 2, reach_px: 58.0)),
         ),
         // The Nile (`mummy.py`, `scarab_beetle.py`, `asp.py`). A mummy lifts
         // both arms high (its windup row) and brings them down in a grab, slow
@@ -1049,11 +1162,9 @@
         // distance and spits, and bites what comes close.
         "mummy_grab": (
             move_style: Walk,
-            melee: Some(Slam(windup_s: 0.7, active_s: 0.15, recover_s: 0.8, damage: 2, reach_px: 40.0)),
         ),
         "scarab_beetle_shove": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.4, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 120.0)),
         ),
         // Feature Creep: elaborate attachments and a long piston strike.
         "feature_creep_piston": (
@@ -1113,11 +1224,9 @@
         // silk moth lifts its nose and wings and dives at you nose first.
         "terracotta_chop": (
             move_style: WalkHeavy,
-            melee: Some(Slam(windup_s: 0.9, active_s: 0.2, recover_s: 1.1, damage: 3, reach_px: 80.0, armored: true)),
         ),
         "desert_bandit_slash": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.3, active_s: 0.12, recover_s: 0.35, damage: 1, reach_px: 40.0, step_px: 18.0, rush_px: 0.0)),
         ),
         "silk_moth_dive": (
             move_style: Float,
@@ -1177,19 +1286,25 @@
         // The hydroxyl radical: one charged tell, followed by a fast lunge.
         "free_radical_react": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.50, active_s: 0.20, recover_s: 0.58, damage: 2, reach_px: 48.0, step_px: 0.0, rush_px: 95.0)),
         ),
         "inflated_coin_rush": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.5, active_s: 0.2, recover_s: 0.5, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 130.0)),
         ),
         "coral_crab_pinch": (
             move_style: Walk,
         ),
         "monsoon_squall_rain": (
             move_style: Float,
-            melee: Some(Bite(windup_s: 0.2, active_s: 0.08, recover_s: 0.3, damage: 1, reach_px: 28.0)),
-            ranged: Some(Rock(speed: 360.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Bolt,
+                speed: 390.0,
+                damage: 1,
+                visual: Some("monsoon_drop"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.05, half_extent: (6.5, 3.8), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.10, y: 0.19), recoil: 0.0)),
+                refire_s: 0.80,
+                max_live: Some(1),
+            ))),
         ),
 
         // The Age of Sail (era 7 of the History dimension). A scurvy ghost
@@ -1200,7 +1315,6 @@
         // lunges a long way and cuts down in front.
         "scurvy_ghost_gum": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.5, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 150.0)),
         ),
         "kraken_arm_slam": (
             move_style: WalkHeavy,
@@ -1219,7 +1333,6 @@
         ),
         "soot_sprite_rush": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.3, active_s: 0.15, recover_s: 0.45, damage: 1, reach_px: 24.0, step_px: 0.0, rush_px: 160.0)),
         ),
         "robber_baron_coin": (
             move_style: Walk,
@@ -1528,23 +1641,21 @@
         "shift_operator_shove": (
             move_style: Float,
         ),
-        // The Quantum Die's spooky action at a distance: its entangled twin
-        // forms ahead and the thread draws taut (0-4, 65 ms), it collapses
-        // into its twin, blinking across the gap (5-7), and sits decohered
-        // after (8-11). The rush is the twin's distance.
         "quantum_die_collapse": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.33, active_s: 0.2, recover_s: 0.5, damage: 1, reach_px: 34.0, step_px: 0.0, rush_px: 110.0)),
         ),
         // The Dealer's Hand's toss: it cups and shakes a die (0-5, 65 ms),
-        // flings its fingers open (6-8), and holds open after (9-11). The
-        // throw stands in as a lobbed rock until gameplay composes the hand
-        // with the Quantum Die it throws (`quantum_die`, spawned at the
-        // release).
+        // flings its fingers open (6-8), and holds open after (9-11).
         "dealers_hand_toss": (
             move_style: Float,
             melee: None,
-            ranged: Some(Rock(speed: 340.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Rock,
+                speed: 340.0,
+                damage: 1,
+                visual: Some("thrown_die"),
+                discharge: Some((muzzle: Offset(x: 0.40, y: -0.32), recoil: 0.0)),
+            ))),
         ),
         "swallow_dart": (
             move_style: Float,
@@ -1569,10 +1680,8 @@
             ranged: None,
             special: None,
         ),
-        // Short-reach defensive strike for gnomes.
         "gnome_brawl": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.28, active_s: 0.10, recover_s: 0.36, damage: 1, reach_px: 23.0)),
         ),
         // A person who means no harm and can still defend themself: a
         // telegraphed swing of the fists, which their peaceful brain never
@@ -1622,10 +1731,14 @@
             melee: Some(Swipe(windup_s: 1.000, active_s: 0.800, recover_s: 0.600, damage: 12, reach_px: 330.600)),
             ranged: Some(Weapon((
                 style: Bolt, speed: 680.0, damage: 4,
-                visual: Some("lightning"),
+                visual: Some("storm_spark"),
                 flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false,
                     max_lifetime: 1.25, half_extent: (18.0, 7.0), boomerang_return_s: None)),
-                discharge: Some((muzzle: Offset(x: 0.978, y: -0.196), recoil: 0.0)),
+                discharge: Some((
+                    muzzle: Offset(x: 0.978, y: -0.196),
+                    recoil: 0.0,
+                    fire_sfx: Some("ability.lightning.release"),
+                )),
                 refire_s: 0.5, max_live: Some(1),
             ))),
         ),
@@ -1817,7 +1930,7 @@
                     bounces: 0,
                     bounce_on_world_contact: false,
                     max_lifetime: 2.4,
-                    half_extent: (10.0, 8.0),
+                    half_extent: (10.0, 12.0),
                     boomerang_return_s: None,
                 )),
                 charge: Some((
@@ -1832,7 +1945,7 @@
                         "void_polygon_charge_shot_tier5",
                     ],
                 )),
-                discharge: Some((muzzle: Offset(x: 0.22, y: -0.34))),
+                discharge: Some((muzzle: Offset(x: 0.22, y: -0.12))),
             ))),
         ),
         // The cellular automatons' swipe and their glider. The glider (a Conway
@@ -1895,6 +2008,34 @@
             ranged: Some(Arrow(speed: 520.0, damage: 2)),
             special: None,
         ),
+        "desert_skirmisher_bow": (
+            move_style: Strafe,
+            ranged: Some(Weapon((
+                style: Arrow,
+                speed: 420.0,
+                damage: 2,
+                refire_s: 0.86,
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false,
+                    max_lifetime: 0.93, half_extent: (16.0, 2.5), boomerang_return_s: None)),
+                discharge: Some((
+                    muzzle: Offset(x: 0.34, y: -0.04),
+                    recoil: 0.0,
+                    fire_sfx: Some("projectile.arrow.shoot"),
+                )),
+            ))),
+        ),
+        "card_shark_cards": (
+            move_style: Walk,
+            ranged: Some(Weapon((
+                style: Arrow,
+                speed: 350.0,
+                damage: 1,
+                visual: Some("card_shark_playing_card"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false,
+                    max_lifetime: 0.86, half_extent: (7.0, 7.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.28, y: 0.13), recoil: 0.0)),
+            ))),
+        ),
         // The Kernel Guide, when it was hit too many times: it hits with its
         // slate, and it sends a bolt of light from the screen of the slate.
         // With the two, its provoked mind shoots from the middle distance and
@@ -1931,12 +2072,11 @@
         // The crag ibex lowers its horns and makes a short charge.
         "crag_ibex_charge": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.65, active_s: 0.2, recover_s: 0.7, damage: 1, reach_px: 36.0, step_px: 0.0, rush_px: 90.0)),
         ),
         // A light defensive palm strike and a conjured seed of light.
         "faerie_magic": (
             move_style: Float,
-            melee: Some(Swipe(windup_s: 0.48, active_s: 0.12, recover_s: 0.36, damage: 1, reach_px: 22.0)),
+            melee: Some(Swipe(windup_s: 0.48, active_s: 0.12, recover_s: 0.36, damage: 1, reach_px: 10.0)),
             ranged: Some(Weapon((
                 style: Bolt,
                 speed: 310.0,
@@ -1946,6 +2086,22 @@
                 discharge: Some((muzzle: Offset(x: 0.38, y: -0.06), recoil: 0.0)),
                 refire_s: 0.72,
                 max_live: Some(2),
+            ))),
+        ),
+        "siren_echo": (
+            move_style: Walk,
+            ranged: Some(Weapon((
+                style: Bolt,
+                speed: 490.0,
+                damage: 2,
+                visual: Some("siren_echo"),
+                flight: Some((
+                    gravity: 0.0, bounces: 0, bounce_on_world_contact: false,
+                    max_lifetime: 1.16, half_extent: (8.0, 12.0), boomerang_return_s: Some(0.58),
+                )),
+                discharge: Some((muzzle: Offset(x: 0.177, y: -0.252), recoil: 0.0, fire_sfx: Some("enemy.siren.echo"))),
+                refire_s: 1.16,
+                max_live: Some(1),
             ))),
         ),
         // The cockatrice spreads its wings before a fast snap.
@@ -1978,7 +2134,6 @@
         // Chupacabra: a fast crouching lunge and bite. Renderer: 400/125/475 ms.
         "chupacabra_bite": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.4, active_s: 0.125, recover_s: 0.475, damage: 1, reach_px: 38.0, step_px: 0.0, rush_px: 56.0)),
         ),
         "imp_ember": (
             move_style: Float,
@@ -2043,6 +2198,19 @@
                 max_live: Some(1),
             ))),
         ),
+        "daitengu_gust": (
+            move_style: Walk,
+            ranged: Some(Weapon((
+                style: Bolt,
+                speed: 310.0,
+                damage: 1,
+                visual: Some("daitengu_gust"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.82, half_extent: (10.0, 14.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.56, y: 0.10), recoil: 0.0, fire_sfx: Some("swing.light"))),
+                refire_s: 0.82,
+                max_live: Some(1),
+            ))),
+        ),
         "manticore_spine": (
             move_style: Walk,
             ranged: Some(Weapon((
@@ -2077,14 +2245,13 @@
         "earth_elemental_slam": (
             move_style: WalkHeavy,
         ),
-        // Lightning elemental: use the existing lightning projectile look.
         "lightning_elemental_arc": (
             move_style: Float,
             ranged: Some(Weapon((
                 style: Bolt,
-                speed: 520.0,
+                speed: 460.0,
                 damage: 2,
-                visual: Some("lightning"),
+                visual: Some("storm_spark"),
                 flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.72, half_extent: (14.0, 5.0), boomerang_return_s: None)),
                 discharge: Some((muzzle: Offset(x: 0.433, y: -0.144), recoil: 0.0)),
                 refire_s: 0.8,
@@ -2093,16 +2260,13 @@
         // Mercury draws its mass back, then extends a metal spike.
         "mercury_elemental_thrust": (
             move_style: Slither,
-            melee: Some(Swipe(windup_s: 0.54, active_s: 0.16, recover_s: 0.68, damage: 2, reach_px: 65.0)),
         ),
         // Bromine gathers its liquid body and lashes forward.
         "bromine_elemental_lash": (
             move_style: Slither,
-            melee: Some(Swipe(windup_s: 0.60, active_s: 0.18, recover_s: 0.72, damage: 2, reach_px: 62.0)),
         ),
         "bismuth_elemental_strike": (
             move_style: WalkHeavy,
-            melee: Some(Swipe(windup_s: 0.66, active_s: 0.18, recover_s: 0.82, damage: 3, reach_px: 58.0)),
         ),
         "salt_elemental_strike": (
             move_style: Walk,
@@ -2115,17 +2279,14 @@
         // Argon gently but firmly displaces its opponent with a burst of gas.
         "argon_elemental_displace": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.64, active_s: 0.23, recover_s: 0.83, damage: 1, reach_px: 54.0, step_px: 0.0, rush_px: 86.0)),
         ),
         // Uranium raises both fists and slams the ground.
         "uranium_elemental_slam": (
             move_style: WalkHeavy,
-            melee: Some(Slam(windup_s: 0.78, active_s: 0.20, recover_s: 0.92, damage: 3, reach_px: 68.0, armored: true)),
         ),
         // The Element of Surprise: a short tell before the pop-up strike.
         "surprise_elemental_pop": (
             move_style: Float,
-            melee: Some(Swipe(windup_s: 0.38, active_s: 0.19, recover_s: 0.76, damage: 2, reach_px: 52.0)),
         ),
         // A compact alkali metal creature winds up and lunges with a yellow burst.
         "sodium_elemental_burst": (
@@ -2137,18 +2298,17 @@
             move_style: Float,
             ranged: Some(Weapon((
                 style: Bolt,
-                speed: 480.0,
+                speed: 385.0,
                 damage: 2,
-                visual: Some("polygon_bolt"),
-                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.85, half_extent: (10.0, 5.0), boomerang_return_s: None)),
-                discharge: Some((muzzle: Offset(x: 0.36, y: -0.023), recoil: 0.0)),
+                visual: Some("halmos_square"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.85, half_extent: (6.5, 6.5), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.36, y: 0.045), recoil: 0.0)),
                 refire_s: 1.0,
             ))),
         ),
         // The warning sign turns to charge at its target.
         "danger_elemental_charge": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.62, active_s: 0.22, recover_s: 0.74, damage: 3, reach_px: 44.0, step_px: 0.0, rush_px: 142.0)),
         ),
         // Lead rears onto its rear supports and drops its front mass.
         "lead_elemental_slam": (
@@ -2625,6 +2785,18 @@
         ),
         hall_dialogue_id: Some("hall_goblin"),
         ),
+        "npc_goblin_pipe_lookout": (
+            display_name: "Pipe Lookout",
+            manifest: "sprites/full/goblin_spritesheet.ron",
+            sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
+            tier: MainHall,
+            body_kind: Standard,
+            default_action_set: "goblin_pipe_lookout",
+            named_autonomous_profile: Some("goblin_pipe_lookout"),
+            locomotion: Some((run_speed: 153.0, move_style: Walk)),
+            max_health: Some(5),
+            tags: ["enemy", "goblin", "under_town"],
+        ),
         // A LOOK of the goblin (Jon, 2026-10-18: "Keep all 3 variants of goblins
         // ... They can be different skins for smash"): the fantasy raider: olive skin, a leather tunic, a hooked nose. Its own sheet
         // on the goblin's skeleton and moves; `smash_skin` lets Smash offer it.
@@ -2896,7 +3068,7 @@
             // His idle stands 1.18x the goblin's: 48 x 1.18.
             standing_height: Some(56.8),
             composition: None,
-            default_action_set: "brute_hammer",
+            default_action_set: "goblin_bruiser_club",
             locomotion: Some((run_speed: 75.0, move_style: WalkHeavy)),
             autonomous_profile: Some((
                 template: MeleeBrute,
@@ -2905,10 +3077,10 @@
                 patrol_effort: 0.65,
                 chase_effort: 1.0,
                 navigates: true,
-                tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0),
+                retreat_after_swing_s: 0.18,
+                tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0, backs_out_of_melee_gap: true),
             )),
             max_health: Some(8),
-            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "goblin", "heavy"],
         barks: (
             on_hit: ["Hrrk!", "Bruiser felt that. A little.", "Do it again. Bruiser dares."],
@@ -2928,7 +3100,9 @@
             standing_height: Some(46.8),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "bare_hands",
+            default_action_set: "fretjaw_gavel",
+            locomotion: Some((run_speed: 108.0, move_style: Walk)),
+            provoked_profile: Some("fretjaw_defender"),
             tags: ["hub", "faction_leader", "goblin"],
         barks: (
             on_hit: ["Oi! That's my good arm.", "Fretjaw bites back!", "Cantina rules: no free hits!"],
@@ -5725,14 +5899,15 @@
             tier: MainHall,
             body_kind: Standard,
             composition: None,
-            default_action_set: "striker_swipe",
-            // THE BODY of the placed enemy (the Noodly Temple): a knot that
-            // walks at what it sees and swipes, with the shared
-            // `medium_striker` policy. It names no preset, as the goblin
-            // names none: a placement is what makes it an enemy.
+            default_action_set: "spaghetti_whip",
             locomotion: Some((run_speed: 140.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.6, amount: 1)),
-            named_autonomous_profile: Some("medium_striker"),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 285.0,
+                chase_effort: 0.85,
+                attack_cooldown_s: 0.8,
+                tactics: (notice_s: 0.28),
+            )),
             max_health: Some(4),
             tags: ["enemy"],
         barks: (
@@ -7253,7 +7428,8 @@
             body_kind: Standard,
             standing_height: Some(101.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "striker_swipe",
+            default_action_set: "peaceful",
+            provoked_profile: Some("oni_defender"),
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "oni", "ogre", "npc", "heavy"],
             hall_dialogue_id: Some("hall_oni_blue"),
@@ -7267,7 +7443,8 @@
             body_kind: Standard,
             standing_height: Some(105.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "bugbear_club",
+            default_action_set: "peaceful",
+            provoked_profile: Some("oni_defender"),
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "oni", "ogre", "npc", "heavy"],
             hall_dialogue_id: Some("hall_oni_green"),
@@ -7281,7 +7458,8 @@
             body_kind: Standard,
             standing_height: Some(112.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "bugbear_club",
+            default_action_set: "peaceful",
+            provoked_profile: Some("oni_defender"),
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "oni", "ogre", "npc", "heavy"],
             hall_dialogue_id: Some("hall_oni_gatekeeper"),
@@ -7348,7 +7526,8 @@
             body_kind: Standard,
             standing_height: Some(146.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "bugbear_club",
+            default_action_set: "peaceful",
+            provoked_profile: Some("brute_reach_defender"),
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "cyclops", "npc", "heavy"],
             hall_dialogue_id: Some("hall_cyclops_brute"),
@@ -7381,7 +7560,8 @@
             body_kind: Standard,
             standing_height: Some(122.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "striker_swipe",
+            default_action_set: "peaceful",
+            provoked_profile: Some("brute_reach_defender"),
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "troll", "npc", "heavy"],
             hall_dialogue_id: Some("hall_troll_brute"),
@@ -7565,9 +7745,17 @@
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(42.0),
-            default_brain: "patrol_peaceful",
+            default_brain: "",
             default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
+            locomotion: Some((run_speed: 155.0, move_style: Float, baseline_free_flight: Some(true))),
+            abilities: Some([Walk, Jump, Flight, Attack]),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 340.0,
+                attack_range: 40.0,
+                shares_sightings: false,
+                tactics: (notice_s: 0.32, dive_tell_s: 0.50),
+            )),
             tags: ["fantasy", "kobold", "draconic", "humanoid", "winged"],
             hall_dialogue_id: Some("hall_kobold_winged"),
             max_health: Some(6),
@@ -7841,8 +8029,9 @@
             body_kind: Standard,
             standing_height: Some(50.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
+            default_action_set: "dwarf_guard_defense",
+            provoked_profile: Some("dwarf_guard_defender"),
+            locomotion: Some((run_speed: 126.0, move_style: WalkHeavy)),
             tags: ["humanoid", "townsfolk", "generated", "svg_rigged", "fantasy", "dwarf"],
             hall_dialogue_id: Some("hall_dwarf_guard"),
             max_health: Some(6),
@@ -8486,9 +8675,17 @@
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(45.0),
-            default_brain: "melee_brute_striker",
-            default_action_set: "striker_swipe",
-            locomotion_preset: Some("hall_walk"),
+            default_action_set: "goblin_cave_dagger",
+            locomotion: Some((run_speed: 190.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 285.0,
+                attack_range: 32.0,
+                patrol_effort: 0.28,
+                chase_effort: 0.85,
+                navigates: true,
+                tactics: (notice_s: 0.20, backs_out_of_melee_gap: true),
+            )),
             tags: ["fantasy", "goblin"],
             hall_dialogue_id: Some("hall_npc_goblin_cave_dagger"),
             max_health: Some(6),
@@ -8500,9 +8697,21 @@
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(46.0),
-            default_brain: "skirmisher_ranger",
-            default_action_set: "ranger_arrow",
-            locomotion_preset: Some("hall_walk"),
+            default_action_set: "desert_skirmisher_bow",
+            locomotion: Some((run_speed: 143.0, move_style: Strafe)),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 300.0,
+                attack_range: 138.0,
+                patrol_effort: 0.22,
+                chase_effort: 0.72,
+                navigates: true,
+                ranged_volley: Some((
+                    windup_s: 0.0, firing_s: 0.0, recovery_s: 0.88,
+                    aim: Level(height_tolerance_px: 17.0),
+                )),
+                tactics: (notice_s: 0.26, backs_out_of_melee_gap: true),
+            )),
             tags: ["fantasy", "goblin"],
             hall_dialogue_id: Some("hall_npc_ranged_skirmisher"),
             max_health: Some(6),
@@ -8514,9 +8723,21 @@
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(47.0),
-            default_brain: "melee_brute_striker",
-            default_action_set: "striker_swipe",
-            locomotion_preset: Some("hall_walk"),
+            default_action_set: "goblin_frost_sword",
+            locomotion: Some((run_speed: 155.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 310.0,
+                attack_range: 36.0,
+                patrol_effort: 0.25,
+                chase_effort: 0.82,
+                navigates: true,
+                tactics: (
+                    notice_s: 0.28,
+                    footsies: Some((hold_px: 58.0, wait_s: 0.24)),
+                    backs_out_of_melee_gap: true,
+                ),
+            )),
             tags: ["fantasy", "goblin"],
             hall_dialogue_id: Some("hall_npc_goblin_frost_sword"),
             max_health: Some(6),
@@ -8528,9 +8749,16 @@
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(47.0),
-            default_brain: "patrol_peaceful",
-            default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
+            default_action_set: "goblin_shaman",
+            locomotion: Some((run_speed: 132.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 288.0,
+                attack_range: 72.0,
+                chase_effort: 0.82,
+                navigates: true,
+                tactics: (notice_s: 0.28, backs_out_of_melee_gap: true),
+            )),
             tags: ["fantasy", "goblin"],
             hall_dialogue_id: Some("hall_npc_goblin_shaman_staff"),
             max_health: Some(6),
@@ -9651,8 +9879,7 @@
         hall_dialogue_id: Some("hall_shift_operator"),
         ),
         // The Quantum Die: a die of spectral glass in superposition; its attack
-        // is spooky action at a distance (its twin forms ahead, and it
-        // collapses into it).
+        // is a pulse from its entangled twin.
         "quantum_die": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Quantum Die",
@@ -9663,7 +9890,6 @@
             composition: None,
             default_action_set: "quantum_die_collapse",
             locomotion: Some((run_speed: 110.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.4, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 600.0,
@@ -9703,7 +9929,6 @@
                 ranged_volley: Some((windup_s: 0.39, firing_s: 0.2, recovery_s: 0.6)),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "spectral", "math", "hylberts_hotel"],
         barks: (
             on_hit: ["Bad hand!", "The house always... ow."],
@@ -10001,7 +10226,6 @@
             )),
             max_health: Some(8),
             mass: Some(3.5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "cognitive_bias", "diver"],
             barks: (
                 on_hit: ["I paid for that!", "*the chain rattles*"],
@@ -10032,7 +10256,6 @@
                 tactics: (dive_tell_s: 0.45, notice_s: 0.5),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "thought"],
         barks: (
             on_hit: ["*it scatters, and gathers again*", "What if you fall?"],
@@ -10052,18 +10275,16 @@
             composition: None,
             default_action_set: "attention_head_bolt",
             death_traits: Some((corpse: Some(Stay))),
-            ranged_vfx: Some("spit"),
             locomotion: Some((run_speed: 130.0, move_style: Float, baseline_free_flight: Some(true))),
             autonomous_profile: Some((
                 template: Skirmisher,
                 aggro_radius: 600.0,
-                attack_range: 320.0,
+                attack_range: 210.0,
                 patrol_effort: 0.4,
                 chase_effort: 0.8,
-                ranged_volley: Some((windup_s: 0.6, firing_s: 0.15, recovery_s: 1.2)),
+                ranged_volley: Some((windup_s: 0.27, firing_s: 0.32, recovery_s: 1.05)),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "machine"],
         barks: (
             on_hit: ["*its eye blinks*", "*whirr*"],
@@ -10088,10 +10309,9 @@
                 aggro_radius: 400.0,
                 attack_range: 135.0,
                 shares_sightings: false,
-                tactics: (dive_tell_s: 0.60, notice_s: 0.5),
+                tactics: (dive_tell_s: 0.30, notice_s: 0.5),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "cognitive_bias"],
             barks: (
                 on_hit: ["How dare you!", "*the halo rattles*"],
@@ -10146,7 +10366,6 @@
             )),
             max_health: Some(8),
             mass: Some(4.0),
-            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "neural", "cognitive_bias", "heavy"],
             barks: (hall: ["My first answer stands."], idle: ["My first answer stands."], provoked: ["I said right here."]),
         ),
@@ -10170,7 +10389,6 @@
                 tactics: (notice_s: 0.35),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "machine"],
             barks: (hall: ["Command received."]),
         ),
@@ -10187,14 +10405,13 @@
             autonomous_profile: Some((
                 template: Skirmisher,
                 aggro_radius: 360.0,
-                attack_range: 275.0,
+                attack_range: 198.0,
                 patrol_effort: 0.3,
                 chase_effort: 0.75,
-                ranged_volley: Some((windup_s: 0.6, firing_s: 0.15, recovery_s: 1.35)),
+                ranged_volley: Some((windup_s: 0.18, firing_s: 0.50, recovery_s: 1.20)),
                 tactics: (notice_s: 0.4),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "electric"],
             barks: (hall: ["I have another idea!"]),
         ),
@@ -10424,10 +10641,8 @@
         ),
         hall_dialogue_id: Some("hall_stagehand"),
         ),
-        // The critic: a portly man in an opera cape who throws tomatoes. He
-        // keeps his distance and throws (the `shoot` of a skirmisher): the
-        // tomato goes back over his shoulder first (his windup row). It flies
-        // as a thrown `Rock` does, and looks like a red fruit (`ranged_vfx`).
+        // The Critic raises the tomato over his shoulder before he throws.
+        // The notepad strikes when Scout gets close.
         "critic": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Critic",
@@ -10437,7 +10652,6 @@
             standing_height: Some(60.0),
             composition: None,
             default_action_set: "critic_tomato",
-            ranged_vfx: Some("tomato"),
             locomotion: Some((run_speed: 110.0, move_style: Walk)),
             autonomous_profile: Some((
                 template: Skirmisher,
@@ -10788,7 +11002,6 @@
             )),
             max_health: Some(5),
             mass: Some(3.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "crescent", "epic"],
         barks: (
             on_hit: ["Ow. Half of me felt that.", "My better half stings!"],
@@ -10856,7 +11069,6 @@
                 tactics: (notice_s: 0.7),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "nile", "undead"],
         barks: (
             on_hit: ["Mmmf! My wrappings!", "That was my good linen."],
@@ -10892,7 +11104,6 @@
                 tactics: (notice_s: 0.35, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.45)), flinch_back_s: 0.3),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "nile", "beetle"],
         barks: (
             on_hit: ["Click! Mind the ball!", "Not the ball!"],
@@ -11276,7 +11487,6 @@
                 tactics: (dive_tell_s: 0.50, notice_s: 0.45),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "molecule", "radical"],
             barks: (
                 on_hit: ["Oh!", "*the dot flickers*"],
@@ -11435,7 +11645,6 @@
             composition: None,
             default_action_set: "terracotta_chop",
             locomotion: Some((run_speed: 70.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.7, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 480.0,
@@ -11646,7 +11855,6 @@
                 tactics: (dive_tell_s: 0.5, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "monsoon", "gold"],
         barks: (
             on_hit: ["Pssssss!", "I just lost ten percent!"],
@@ -11691,10 +11899,7 @@
         ),
         hall_dialogue_id: Some("hall_coral_crab"),
         ),
-        // The monsoon squall: a small, cross storm cloud. It floats, keeps its
-        // distance and spits rain (the `shoot` of a skirmisher): it swells dark
-        // with lightning in it first (its windup row). The rain flies as a thrown
-        // `Rock` does, and looks like spit (`ranged_vfx`).
+        // The cloud darkens and shows lightning before it fires the drop.
         "monsoon_squall": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Monsoon Squall",
@@ -11704,18 +11909,16 @@
             standing_height: Some(36.0),
             composition: None,
             default_action_set: "monsoon_squall_rain",
-            ranged_vfx: Some("spit"),
             locomotion: Some((run_speed: 120.0, move_style: Float, baseline_free_flight: Some(true))),
             autonomous_profile: Some((
                 template: Skirmisher,
-                aggro_radius: 600.0,
-                attack_range: 300.0,
+                aggro_radius: 360.0,
+                attack_range: 220.0,
                 patrol_effort: 0.4,
                 chase_effort: 0.8,
                 ranged_volley: Some((windup_s: 0.6, firing_s: 0.25, recovery_s: 1.2)),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "monsoon", "weather"],
         barks: (
             on_hit: ["Hey! I was raining there!", "*a sulky rumble*"],
@@ -11749,7 +11952,6 @@
                 tactics: (dive_tell_s: 0.35, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "sail", "ghost"],
         barks: (
             on_hit: ["Ow! Me gums!", "That went right through me. Most things do."],
@@ -11885,7 +12087,6 @@
                 tactics: (dive_tell_s: 0.3, notice_s: 0.35),
             )),
             max_health: Some(1),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "industrial", "soot"],
         barks: (
             on_hit: ["*pff!*", "*it scatters, and gathers again*"],
@@ -13921,7 +14122,7 @@
                 chase_effort: 0.7,
                 attack_cooldown_s: 1.2,
                 shares_sightings: false,
-                tactics: (notice_s: 0.7, lurk_px: 40.0, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 1.6))),
+                tactics: (notice_s: 0.55, lurk_px: 40.0, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 0.65))),
             )),
             max_health: Some(2),
             tags: ["enemy", "undead", "zombie", "hobford", "barrow", "minion", "crawler"],
@@ -14248,7 +14449,10 @@
                 attack_range: 300.0,
                 patrol_effort: 0.2,
                 chase_effort: 0.65,
-                ranged_volley: Some((windup_s: 0.50, firing_s: 0.0, recovery_s: 0.95)),
+                ranged_volley: Some((
+                    windup_s: 0.50, firing_s: 0.0, recovery_s: 0.95,
+                    aim: Level(height_tolerance_px: 12.0),
+                )),
                 tactics: (backs_out_of_melee_gap: true),
             )),
             cues: (tell: Some("enemy.pirate_lookout.tell")),
@@ -15435,10 +15639,9 @@
                 aggro_radius: 390.0,
                 attack_range: 105.0,
                 shares_sightings: false,
-                tactics: (dive_tell_s: 0.55, notice_s: 0.4),
+                tactics: (dive_tell_s: 0.38, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "magical", "spirit", "flame"],
             barks: (
                 idle: ["This way!", "*a blue flame dances*"],
@@ -19701,7 +19904,6 @@
             )),
             max_health: Some(8),
             mass: Some(3.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "business", "shark"],
             barks: (
                 on_hit: ["That's going on your account.", "Administrative fee!"],
@@ -19733,7 +19935,6 @@
             )),
             max_health: Some(9),
             mass: Some(4.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "business", "plant"],
             barks: (
                 on_hit: ["Unrealized losses!", "That was principal!"],
@@ -19836,7 +20037,6 @@
             )),
             max_health: Some(7),
             mass: Some(3.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "business", "machine"],
             barks: (
                 on_hit: ["That doesn't count.", "We're measuring something else now."],
@@ -20605,7 +20805,6 @@
                 tactics: (notice_s: 0.5, waits_its_turn: true),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "animal", "quadruped", "fantasy", "mountain"],
             barks: (hall: ["*a sharp snort*"], idle: ["*it scrapes a hoof against the stone*"], provoked: ["*a sharp snort*"], on_hit: ["Maa!"]),
         ),
@@ -20830,7 +21029,10 @@
                 patrol_effort: 0.35,
                 chase_effort: 0.82,
                 tactics: (backs_out_of_melee_gap: true),
-                ranged_volley: Some((windup_s: 0.6, firing_s: 0.18, recovery_s: 1.0)),
+                ranged_volley: Some((
+                    windup_s: 0.6, firing_s: 0.18, recovery_s: 1.0,
+                    aim: Level(height_tolerance_px: 14.0),
+                )),
             )),
             max_health: Some(3),
             tags: ["enemy", "fantasy", "barrow", "undead", "skeleton", "archer"],
@@ -20945,29 +21147,28 @@
                 idle: ["*slosh*", "*drip*"],
             ),
         ),
-        // A stone monster that spreads its wings before a claw rake.
         "giant_spider": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Giant Spider",
             hall_dialogue_id: Some("hall_giant_spider"),
             manifest: "sprites/full/giant_spider_spritesheet.ron",
             tier: MainHall,
-            body_kind: Standard,
+            body_kind: Crawler,
             standing_height: Some(45.0),
             composition: None,
             default_action_set: "giant_spider_bite",
-            locomotion: Some((run_speed: 155.0, move_style: Walk)),
+            locomotion: Some((run_speed: 155.0, move_style: Walk, surface_walker: true, cling_breaks_on_hit: true, baseline_free_flight: Some(false))),
             abilities: Some([Walk, Attack]),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 340.0,
                 attack_range: 42.0,
-                patrol_effort: 0.35,
+                patrol_effort: 0.82,
                 chase_effort: 0.95,
                 retreat_after_swing_s: 0.45,
                 attack_cooldown_s: 0.85,
                 shares_sightings: false,
-                tactics: (notice_s: 0.45, waits_its_turn: true, footsies: Some((hold_px: 80.0, wait_s: 0.45)), flinch_back_s: 0.25, backs_out_of_melee_gap: true),
+                tactics: (notice_s: 0.45, waits_its_turn: true, footsies: Some((hold_px: 80.0, wait_s: 0.45)), flinch_back_s: 0.25, backs_out_of_melee_gap: true, ceiling_drop_px: 340.0),
             )),
             max_health: Some(3),
             tags: ["enemy", "fantasy", "monster", "spider", "arachnid"],
@@ -21284,7 +21485,6 @@
             )),
             default_action_set: "lightning_elemental_arc",
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "elemental", "lightning", "electric"],
             barks: (hall: ["*a faint crackle*"]),
         ),
@@ -21314,7 +21514,6 @@
             )),
             max_health: Some(6),
             mass: Some(5.5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "mercury", "liquid_metal", "no_hands"],
             barks: (hall: ["Mind the little droplets."]),
         ),
@@ -21344,7 +21543,6 @@
             )),
             max_health: Some(5),
             mass: Some(3.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "bromine", "halogen", "liquid", "no_hands"],
             barks: (hall: ["Best keep your distance."]),
         ),
@@ -21373,7 +21571,6 @@
             )),
             max_health: Some(8),
             mass: Some(6.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "bismuth", "crystal"],
             barks: (hall: ["Mind that corner."]),
         ),
@@ -21454,7 +21651,6 @@
                 tactics: (dive_tell_s: 0.64, notice_s: 0.55),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "argon", "noble_gas"],
             barks: (
                 idle: ["Pure, safe argon!", "Please remain calm."],
@@ -21489,7 +21685,6 @@
             )),
             max_health: Some(10),
             mass: Some(8.0),
-            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "uranium", "radioactive", "heavy"],
             barks: (hall: ["Ask the lead."]),
         ),
@@ -21506,6 +21701,7 @@
             default_action_set: "surprise_elemental_pop",
             death_traits: Some((corpse: Some(Vanish))),
             locomotion: Some((run_speed: 154.0, move_style: Float, baseline_free_flight: Some(true))),
+            abilities: Some([Walk, Flight, Attack]),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 350.0,
@@ -21514,7 +21710,6 @@
                 tactics: (dive_tell_s: 0.20, notice_s: 0.25),
             )),
             max_health: Some(3),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "elemental", "surprise", "paper"],
             barks: (
                 hall: ["Surprise!"],
@@ -21649,10 +21844,10 @@
                 attack_range: 240.0,
                 patrol_effort: 0.30,
                 chase_effort: 0.78,
-                ranged_volley: Some((windup_s: 0.68, firing_s: 0.18, recovery_s: 0.90)),
+                tactics: (notice_s: 0.28),
+                ranged_volley: Some((windup_s: 0.68, firing_s: 0.18, recovery_s: 0.90, aim: Level(height_tolerance_px: 10.5))),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "math", "elemental", "truth", "logic", "proof"],
             barks: (
                 hall: ["Trivial."],
@@ -21673,16 +21868,16 @@
             composition: None,
             default_action_set: "danger_elemental_charge",
             death_traits: Some((corpse: Some(Vanish))),
-            locomotion: Some((run_speed: 118.0, move_style: Float, baseline_free_flight: Some(true))),
+            locomotion: Some((run_speed: 148.0, move_style: Float, baseline_free_flight: Some(true))),
+            abilities: Some([Walk, Flight, Attack]),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 420.0,
                 attack_range: 120.0,
                 shares_sightings: false,
-                tactics: (dive_tell_s: 0.62, notice_s: 0.40),
+                tactics: (dive_tell_s: 0.32, notice_s: 0.40),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "elemental", "danger", "warning", "pictogram"],
             barks: (
                 hall: ["Caution."],
@@ -21751,13 +21946,15 @@
             standing_height: Some(36.0),
             default_brain: "stand_still",
             default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
+            abilities: Some([Walk, Attack]),
+            provoked_profile: Some("cactus_cat_defender"),
+            locomotion: Some((run_speed: 136.0, move_style: Walk)),
             cast: (importance: Background),
             tags: ["western"],
             max_health: Some(3),
             barks: (
                 hall: ["*a cat that has never once been petted, and has made peace with that*", "*its tail branches like a saguaro and holds a little water*"],
-                on_hit: ["*a hiss, and a few spines come loose*"],
+                on_hit: ["*hiss*"],
                 idle: ["*it licks a paw, carefully*"],
             ),
         ),
@@ -21770,13 +21967,15 @@
             standing_height: Some(38.0),
             default_brain: "stand_still",
             default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
+            abilities: Some([Walk, Attack]),
+            provoked_profile: Some("snake_eyes_defender"),
+            locomotion: Some((run_speed: 88.0, move_style: Walk)),
             cast: (importance: Background),
             tags: ["western"],
             max_health: Some(3),
             barks: (
                 hall: ["*it sounds its rattle, and the dice come up ones*", "*a hat, a forked tongue and a gambler's patience*"],
-                on_hit: ["*an angry rattle*"],
+                on_hit: ["*rattle*"],
                 idle: ["*the dice click together*"],
             ),
         ),
@@ -21969,15 +22168,26 @@
             ),
         ),
         "kelpie": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             hall_dialogue_id: Some("hall_kelpie"),
             display_name: "Kelpie",
             manifest: "sprites/full/kelpie_spritesheet.ron",
             tier: Basement,
             body_kind: Wide,
             standing_height: Some(86.0),
-            default_brain: "stand_still",
+            default_brain: "",
             default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
+            locomotion: Some((run_speed: 152.0, move_style: Walk)),
+            abilities: Some([Walk, Jump, Swim, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 310.0,
+                attack_range: 70.0,
+                chase_effort: 0.91,
+                attack_cooldown_s: 0.62,
+                shares_sightings: false,
+                tactics: (notice_s: 0.42, backs_out_of_melee_gap: true),
+            )),
             cast: (importance: Background),
             tags: ["equine", "fantasy"],
             max_health: Some(6),
@@ -22083,15 +22293,19 @@
             ),
         ),
         "siren": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             hall_dialogue_id: Some("hall_siren"),
             display_name: "Siren",
             manifest: "sprites/full/siren_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(72.0),
-            default_brain: "stand_still",
-            default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
+            default_brain: "",
+            default_action_set: "siren_echo",
+            locomotion: Some((run_speed: 112.0, move_style: Walk)),
+            abilities: Some([Walk, Jump, Swim, Attack]),
+            named_autonomous_profile: Some("siren_skirmisher"),
+            provoked_profile: Some("siren_skirmisher"),
             cast: (importance: Background),
             tags: ["aquatic", "fantasy"],
             max_health: Some(5),
@@ -22109,14 +22323,16 @@
             body_kind: Standard,
             standing_height: Some(76.0),
             default_brain: "stand_still",
-            default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
+            default_action_set: "card_shark_cards",
+            abilities: Some([Walk, Attack]),
+            provoked_profile: Some("card_shark_defender"),
+            locomotion: Some((run_speed: 109.0, move_style: Walk)),
             cast: (importance: Background),
             tags: ["aquatic"],
             max_health: Some(5),
             barks: (
                 hall: ["Care to cut the deck? I'll even let you see the top card.", "House always wins. I am the house. Also the shark."],
-                on_hit: ["That's a misdeal!", "Hey, I was bluffing!"],
+                on_hit: ["Misdeal!", "I was bluffing!"],
                 idle: ["*it shuffles one-handed, the cards never touching the fins*"],
             ),
         ),
@@ -22153,6 +22369,7 @@
             default_action_set: "peaceful",
             provoked_profile: Some("kappa_defender"),
             locomotion_preset: Some("hall_walk"),
+            abilities: Some([Walk, Jump, Swim, Attack]),
             cast: (importance: Background),
             tags: ["fantasy"],
             max_health: Some(4),
@@ -22194,7 +22411,8 @@
             default_brain: "stand_still",
             default_action_set: "peaceful",
             provoked_profile: Some("tengu_swordsman"),
-            locomotion_preset: Some("hall_walk"),
+            locomotion: Some((run_speed: 165.0, move_style: Float, baseline_free_flight: Some(true))),
+            abilities: Some([Walk, Jump, Flight, Attack]),
             cast: (importance: Background),
             tags: ["fantasy"],
             max_health: Some(4),
@@ -22213,7 +22431,7 @@
             body_kind: Standard,
             standing_height: Some(80.0),
             default_brain: "stand_still",
-            default_action_set: "peaceful",
+            default_action_set: "daitengu_gust",
             provoked_profile: Some("tengu_master"),
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
@@ -22227,6 +22445,7 @@
             ),
         ),
         "oriotoko": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             hall_dialogue_id: Some("hall_oriotoko"),
             display_name: "Oriotoko",
             manifest: "sprites/full/oriotoko_spritesheet.ron",
@@ -22235,26 +22454,40 @@
             standing_height: Some(70.0),
             default_brain: "stand_still",
             default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
+            provoked_profile: Some("oriotoko_defender"),
+            locomotion: Some((run_speed: 95.0, move_style: WalkHeavy)),
             cast: (importance: Background),
             tags: ["fantasy"],
             max_health: Some(8),
             barks: (
                 hall: ["*it lifts its head. Behind it, the space folds a little*", "*the opening in its body shows a room that isn't this one*"],
-                on_hit: ["*the fold in the air snaps shut*"],
+                on_hit: ["*the fold wavers*"],
+                provoked: ["*it raises a hand*"],
                 idle: ["*its long arms rest on the ground, patiently*"],
             ),
         ),
         "naga": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             hall_dialogue_id: Some("hall_naga"),
             display_name: "Naga",
             manifest: "sprites/full/naga_spritesheet.ron",
             tier: Basement,
             body_kind: Wide,
             standing_height: Some(84.0),
-            default_brain: "stand_still",
-            default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
+            default_brain: "",
+            default_action_set: "peaceful_slither",
+            locomotion: Some((run_speed: 122.0, move_style: Slither)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 320.0,
+                attack_range: 46.0,
+                patrol_effort: 0.25,
+                chase_effort: 0.95,
+                attack_cooldown_s: 0.55,
+                shares_sightings: false,
+                tactics: (notice_s: 0.38, backs_out_of_melee_gap: true),
+            )),
             cast: (importance: Background),
             tags: ["fantasy"],
             max_health: Some(7),

@@ -322,7 +322,7 @@
             // snake was too small to see). Width is the dimension a corridor
             // cares about. Derived from her row, so it moves when she does.
             posed_body: Some(TimesAsWideAs(2.0, "mary_o")),
-            default_brain: "stand_still",
+            default_brain: "",
             default_action_set: "peaceful",
             tags: ["enemy"],
             locomotion: Some((run_speed: 46.0, move_style: Walk, body_contact: Some((resistance: 1.0)))),
@@ -360,7 +360,7 @@
             // it is high (101 px) from 2026-10-12, when Jon said that the box
             // went past what he could see. 56 * 101 / 161 = 35.
             posed_body: Some(Width(35.0)),
-            default_brain: "stand_still",
+            default_brain: "",
             default_action_set: "peaceful",
             tags: ["enemy"],
             locomotion: Some((run_speed: 42.0, move_style: Walk, body_contact: Some((resistance: 1.0)))),
@@ -384,7 +384,7 @@
             body_kind: Standard,
             // It fits in the mouth of a pipe, which is three tiles wide.
             posed_body: Some(Width(44.0)),
-            default_brain: "stand_still",
+            default_brain: "",
             default_action_set: "peaceful",
             tags: ["enemy"],
             locomotion: Some((run_speed: 0.0, move_style: Walk)),
@@ -430,7 +430,7 @@
             tier: MainHall,
             body_kind: Standard,
             posed_body: Some(Width(46.0)),
-            default_brain: "stand_still",
+            default_brain: "",
             default_action_set: "peaceful",
             tags: ["enemy"],
             locomotion: Some((run_speed: 42.0, move_style: Walk)),
@@ -454,7 +454,7 @@
             tier: MainHall,
             body_kind: Wide,
             posed_body: Some(Width(92.0)),
-            default_brain: "stand_still",
+            default_brain: "",
             default_action_set: "void_orb",
             tags: ["enemy", "boss"],
             locomotion: Some((run_speed: 40.0, move_style: Walk)),

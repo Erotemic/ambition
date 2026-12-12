@@ -1200,6 +1200,34 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds attack@169 --player-holds none@171
 ```
 
+## Silk Moth and Locust Swarm
+
+The moth lifts its wings and then folds them as it dives head first.
+Only the head pose supplies the strike. The locusts draw into a tight
+cluster before they stream forward. The leading insects supply the
+contact region. Lower placements in Yellow River and Mehrgarh put each
+first warning in view. The two placements keep their identities.
+
+On Hard the Yellow River moth's dive dealt 2 at tick 158 from either
+side. Scout crossed under the strike and hit it at tick 175 with full
+health. In Mehrgarh the swarm's first strike dealt 2 at tick 151. Scout
+stepped out, returned and hit at tick 172 with full health. The swarm
+also landed the strike in the Fertile Crescent.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_yellow_river \
+  player target/moth-dive-response.png 864x486 --renderer plane \
+  --player-at 733.2674,514.00464@40 --at-tick 68 --frames 38 --stride 3 --art-snapshot \
+  --player-holds right@148 --player-holds none@160 --player-holds left@164 \
+  --player-holds attack@173 --player-holds none@176
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_mehrgarh \
+  player target/swarm-stream-response.png 864x486 --renderer orthographic \
+  --player-at 1090.4761,460.6615@40 --at-tick 77 --frames 35 --stride 3 --art-snapshot \
+  --player-holds right@143 --player-holds left@154 --player-holds attack@170 \
+  --player-holds none@174
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

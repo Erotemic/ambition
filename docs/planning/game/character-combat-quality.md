@@ -747,6 +747,12 @@ The tip sweeps down to the floor. Scout can step out of the whip and
 return a hit as the tail comes back.
 [Live review](enemy-patterns.md#green-iguana).
 
+**Silk Moth and Locust Swarm.** The moth lifts its wings, folds them, and
+strikes with its head. The swarm bunches before the leading insects stream
+forward. Scout can cross the moth's dive or step out of the swarm's path
+and hit on the return.
+[Live review](enemy-patterns.md#silk-moth-and-locust-swarm).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

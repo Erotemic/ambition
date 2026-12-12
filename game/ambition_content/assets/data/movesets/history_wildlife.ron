@@ -2,6 +2,70 @@
     schema_version: 1,
     entities: [
         (
+            id: "silk_moth",
+            contracts: (moveset: Some((
+                verbs: {"attack": "head_dive", "attack_air": "head_dive"},
+                moves: [(
+                    id: "head_dive",
+                    display_name: Some("Head Dive"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.585,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.195, tag: Startup, volumes: []),
+                        (start_s: 0.195, end_s: 0.26, tag: Active, volumes: [(
+                            shape: Rect(offset: (20.0, 7.0), half_extents: (8.0, 7.0)),
+                            damage: 1, knockback: 104.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.26, end_s: 0.325, tag: Active, volumes: [(
+                            shape: Rect(offset: (20.0, 7.0), half_extents: (8.0, 7.0)),
+                            damage: 1, knockback: 104.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.325, end_s: 0.585, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.195, kind: Sfx(cue: "swing.light"))],
+                )],
+            ))),
+        ),
+        (
+            id: "locust_swarm",
+            contracts: (moveset: Some((
+                verbs: {"attack": "swarm_stream", "attack_air": "swarm_stream"},
+                moves: [(
+                    id: "swarm_stream",
+                    display_name: Some("Swarm Stream"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.42,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.14, tag: Startup, volumes: []),
+                        (start_s: 0.14, end_s: 0.175, tag: Active, volumes: [(
+                            shape: Rect(offset: (19.0, 3.0), half_extents: (11.0, 8.0)),
+                            damage: 1, knockback: 108.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.175, end_s: 0.21, tag: Active, volumes: [(
+                            shape: Rect(offset: (19.0, 3.0), half_extents: (11.0, 8.0)),
+                            damage: 1, knockback: 108.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.21, end_s: 0.245, tag: Active, volumes: [(
+                            shape: Rect(offset: (19.0, 3.0), half_extents: (11.0, 8.0)),
+                            damage: 1, knockback: 108.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.245, end_s: 0.28, tag: Active, volumes: [(
+                            shape: Rect(offset: (19.0, 3.0), half_extents: (11.0, 8.0)),
+                            damage: 1, knockback: 108.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.28, end_s: 0.42, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.14, kind: Sfx(cue: "swing.light"))],
+                )],
+            ))),
+        ),
+        (
             id: "green_iguana",
             contracts: (moveset: Some((
                 verbs: {"attack": "tail_whip"},

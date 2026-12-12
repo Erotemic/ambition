@@ -923,7 +923,6 @@
         // row) and stings over his head into the ground in front of him.
         "locust_swarm_stream": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.2, recover_s: 0.5, damage: 1, reach_px: 34.0, step_px: 0.0, rush_px: 140.0)),
         ),
         "aurochs_charge": (
             move_style: WalkHeavy,
@@ -1016,7 +1015,6 @@
         ),
         "silk_moth_dive": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.2, recover_s: 0.5, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 150.0)),
         ),
 
         // The History dimension: the Mongol Steppe and the Monsoon Coast. A horse
@@ -10556,7 +10554,6 @@
                 tactics: (dive_tell_s: 0.35, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "crescent", "insect"],
         barks: (
             on_hit: ["Bzzt! There are fewer of us now. Slightly.", "You hit one of us. There are a billion of us."],
@@ -11352,7 +11349,6 @@
                 tactics: (dive_tell_s: 0.35, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "silk", "moth"],
         barks: (
             on_hit: ["*a puff of pale dust*", "*flutter!*"],

@@ -537,6 +537,7 @@ impl MeleeBruteCfg {
             fades: false,
             notice_s: 0.0,
             dive_tell_s: 0.0,
+            ceiling_drop_px: 0.0,
         },
     };
     pub const BRUTE_DEFAULT: Self = Self {
@@ -556,6 +557,7 @@ impl MeleeBruteCfg {
             fades: false,
             notice_s: 0.0,
             dive_tell_s: 0.0,
+            ceiling_drop_px: 0.0,
         },
     };
 }
@@ -707,9 +709,11 @@ fn tick_melee_brute(
     }
     state.last_health = snapshot.health_fraction;
     // HIT AND RUN: when its swing ends, it backs away a while, facing its foe.
+    let overhead_move = snapshot.own_move.as_ref().is_some_and(|movement| movement.spec.gates.overhead_anchor.is_some());
     let swinging = snapshot.attack_windup_remaining > 0.0
         || snapshot.attack_active_remaining > 0.0
-        || snapshot.attack_recover_remaining > 0.0;
+        || snapshot.attack_recover_remaining > 0.0
+        || overhead_move;
     if state.was_swinging && !swinging {
         if cfg.retreat_after_swing_s > 0.0 {
             state.backing_off = cfg.retreat_after_swing_s;
@@ -720,13 +724,53 @@ fn tick_melee_brute(
         state.holding = 0.0;
     }
     state.was_swinging = swinging;
+    if overhead_move {
+        out.facing = snapshot.actor_facing;
+        return;
+    }
     if state.backing_off > 0.0 {
         state.backing_off = (state.backing_off - snapshot.dt).max(0.0);
         let toward = local_target_side(snapshot);
         let away = if toward < 0.0 { 1.0 } else { -1.0 };
         out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(away * cfg.chase_speed, 0.0));
+        out.holds_floor_edge = true;
         out.facing = snapshot.face_toward(toward);
         return;
+    }
+    if let Some(grip) = snapshot.crawler_grip.filter(|_| tactics.ceiling_drop_px > 0.0) {
+        use super::snapshot::CeilingDropClearance;
+        let gravity = grip.gravity_down;
+        let alignment = snapshot.control_down.dot(gravity);
+        let offset = snapshot.target_pos - snapshot.actor_pos;
+        if alignment < 0.5 {
+            if sees && !swinging {
+                let frame = snapshot.acceleration_frame();
+                let toward = if alignment < -0.5 {
+                    let across = offset.dot(frame.side);
+                    match grip.drop_clearance {
+                        CeilingDropClearance::StepAway(direction) => direction,
+                        CeilingDropClearance::Blocked => return,
+                        CeilingDropClearance::Clear if across.abs() <= 32.0 => {
+                            out.special_pressed = (36.0..=tactics.ceiling_drop_px).contains(&offset.dot(gravity))
+                                && snapshot.attack_cooldown_remaining <= 0.0;
+                            return;
+                        }
+                        CeilingDropClearance::Clear => across,
+                    }
+                } else {
+                    -frame.side.dot(gravity)
+                };
+                out.facing = toward.signum();
+                out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(out.facing * cfg.chase_speed, 0.0));
+            }
+            return;
+        }
+        if sees && !swinging && offset.dot(gravity) < -36.0 {
+            let toward = local_target_side(snapshot).signum();
+            out.facing = toward;
+            out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(toward * cfg.chase_speed, 0.0));
+            return;
+        }
     }
     let chasing = matches!(ai.intent, crate::actor::ai::CharacterAiIntent::Chase { .. });
     if cfg.navigates {
@@ -741,6 +785,17 @@ fn tick_melee_brute(
     if sees && tactics.lurk_px > 0.0 && out_of_reach_above(cfg, snapshot) {
         lurk(cfg, tactics.lurk_px, snapshot, out);
         return;
+    }
+    if sees && !swinging && state.swings % 2 == 0 && snapshot.attack_cooldown_remaining <= 0.0 {
+        if let Some(reach) = snapshot.overhead_attack {
+            let across = local_target_side(snapshot);
+            let down = (snapshot.target_pos - snapshot.actor_pos).dot(snapshot.control_down);
+            if (reach.near_side..=reach.far_side).contains(&across.abs()) && (-16.0..=16.0).contains(&down) {
+                out.facing = across.signum();
+                out.special_pressed = true;
+                return;
+            }
+        }
     }
     match ai.intent {
         crate::actor::ai::CharacterAiIntent::Hold => {}
@@ -1142,6 +1197,12 @@ fn tick_skirmisher(
                 }
             }
             out.melee_pressed = snapshot.attack_cooldown_remaining <= 0.0;
+            if out.melee_pressed && snapshot.running {
+                let along = snapshot.acceleration_frame().to_local(snapshot.actor_vel).x;
+                if along * toward_side > 0.0 {
+                    out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(along, 0.0));
+                }
+            }
             return;
         }
     }

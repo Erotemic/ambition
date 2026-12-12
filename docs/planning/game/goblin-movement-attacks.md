@@ -65,6 +65,11 @@ shoulder check take the running press. The haft jab and maul take the
 standing press. The haft cap is active from 0.22 to 0.32 seconds. The
 shoulder is active from 0.26 to 0.40 seconds, with forward motion over the
 same interval. The cap and shoulder plate supply their contact landmarks.
+
+The Bruiser uses the running press for its low club sweep. One forward
+step carries the stone through two contact regions as it drops. The
+standing press uses a short forearm region.
+[Live review](goblin-combat-progression.md#goblin-bruiser).
 See the [Hard-mode takes](goblin-combat-progression.md#live-review).
 
 The Cave Dagger uses the existing `shiv_lunge` pose when it runs. The

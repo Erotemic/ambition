@@ -4,6 +4,28 @@
 use super::*;
 
 #[test]
+fn crawler_needs_room_for_its_corners_before_it_drops() {
+    use ambition_characters::brain::snapshot::CeilingDropClearance;
+    use super::update::ceiling_drop_clearance;
+
+    let world = ae::World::new(
+        "ceiling clearance",
+        ae::Vec2::splat(500.0),
+        ae::Vec2::splat(250.0),
+        vec![
+            ae::Block::solid("ceiling", ae::Vec2::ZERO, ae::Vec2::new(500.0, 40.0)),
+            ae::Block::solid("east wall", ae::Vec2::new(440.0, 40.0), ae::Vec2::new(60.0, 280.0)),
+        ],
+    );
+    let mut scratch = ae::BodyClusterScratch::new_with_abilities(ae::Vec2::new(401.0, 62.5), ae::AbilitySet::default());
+    scratch.kinematics.canonical_size = ae::Vec2::new(78.0, 45.0);
+    let read = |body: &ae::BodyKinematics| ceiling_drop_clearance(&world, &[], body, ae::Vec2::Y, ae::Vec2::NEG_Y);
+    assert!(matches!(read(&scratch.kinematics), CeilingDropClearance::StepAway(1.0)));
+    scratch.kinematics.pos.x -= 12.0;
+    assert!(matches!(read(&scratch.kinematics), CeilingDropClearance::Clear));
+}
+
+#[test]
 fn shark_crashes_on_a_fast_charge_blocked_on_either_axis() {
     let chase = 100.0;
     let fast = chase * 2.0; // > chase * 1.5

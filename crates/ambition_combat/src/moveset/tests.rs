@@ -859,6 +859,26 @@ fn one_tick_sfx_move(cue: &str) -> MoveSpec {
 }
 
 #[test]
+fn a_move_releases_a_crawlers_grip_at_the_authored_beat() {
+    fn attached(app: &App, body: Entity) -> bool {
+        let model = app.world().get::<ae::MotionModel>(body).unwrap();
+        matches!(model, ae::MotionModel::AdhesiveCrawler(crawler) if crawler.state.is_attached())
+    }
+
+    let (mut app, _) = app_with_victim();
+    let mut spec = simple_melee(&SimpleMeleeParams::default());
+    spec.events = vec![ron::from_str("(at_s: 0.025, kind: ReleaseGrip)").unwrap()];
+    let body = spawn_attacker(&mut app, ae::Vec2::ZERO, ae::Vec2::new(24.0, 40.0), spec);
+    let mut crawler = ae::AdhesiveCrawlerMotion::default();
+    crawler.state = ae::CrawlerState::attached(ae::Vec2::Y);
+    app.world_mut().entity_mut(body).insert(ae::MotionModel::AdhesiveCrawler(crawler));
+    app.update();
+    assert!(attached(&app, body));
+    app.update();
+    assert!(!attached(&app, body));
+}
+
+#[test]
 fn ending_side_motion_preserves_fall_in_the_owners_gravity_frame() {
     for gravity in [ae::Vec2::Y, ae::Vec2::X, ae::Vec2::new(0.6, 0.8)] {
         let (mut app, _) = app_with_victim();
@@ -11249,6 +11269,8 @@ fn an_offer_names_the_move_the_trigger_would_start_and_spends_nothing() {
             locked,
             recovery_charges: None,
             body_is_held: false,
+            ceiling_grip: false,
+            overhead_anchor_distance: None,
             refire: None,
             body_ranged: None,
             live_shots: 0,

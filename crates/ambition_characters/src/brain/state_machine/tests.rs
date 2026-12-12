@@ -616,6 +616,26 @@ fn a_skirmisher_makes_space_and_finishes_a_melee_move_before_aiming() {
 }
 
 #[test]
+fn a_skirmisher_keeps_its_stride_on_a_running_melee_press() {
+    let cfg = SkirmisherCfg::RANGER_DEFAULT;
+    let mut state = SkirmisherState::default();
+    let mut snapshot = snap_at(0.0, 90.0);
+    snapshot.melee_reach = Some(100.0);
+    snapshot.running = true;
+    snapshot.actor_vel = ae::Vec2::new(110.0, 0.0);
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
+
+    tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
+    assert!(out.melee_pressed);
+    assert!(out.locomotion.x > 0.0);
+
+    snapshot.actor_vel.x = -110.0;
+    tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
+    assert!(out.melee_pressed);
+    assert_eq!(out.locomotion, ae::LocalAxes::ZERO);
+}
+
+#[test]
 fn skirmisher_volley_locks_firing_lane_and_does_not_retarget() {
     let mut sm = StateMachineCfg::Skirmisher {
         cfg: SkirmisherCfg {
@@ -1972,6 +1992,45 @@ mod melee_tactics {
         let out = tick(&mut brain, &state);
         assert_eq!(out.facing, 1.0);
         assert!(out.melee_pressed);
+    }
+
+    #[test]
+    fn a_ceiling_ambush_lines_up_along_the_surface_before_it_releases() {
+        use crate::brain::snapshot::{CeilingDropClearance, CrawlerGrip};
+
+        let mut brain = brute(MeleeTactics { ceiling_drop_px: 125.0, ..Default::default() });
+        let mut s = snap(0.0, ae::Vec2::new(80.0, 0.0));
+        s.crawler_grip = Some(CrawlerGrip {
+            gravity_down: ae::Vec2::X,
+            drop_clearance: CeilingDropClearance::Clear,
+        });
+        s.control_down = ae::Vec2::Y;
+        let climb = tick(&mut brain, &s);
+        assert!(climb.locomotion.x < 0.0);
+        assert!(!climb.special_pressed);
+
+        s.control_down = ae::Vec2::NEG_X;
+        s.target_pos.y = 55.0;
+        let align = tick(&mut brain, &s);
+        assert!(align.locomotion.x > 0.0);
+        assert!(!align.special_pressed);
+
+        s.target_pos.y = 0.0;
+        s.crawler_grip.as_mut().unwrap().drop_clearance = CeilingDropClearance::StepAway(-1.0);
+        let leave_wall = tick(&mut brain, &s);
+        assert!(leave_wall.locomotion.x < 0.0);
+        assert!(!leave_wall.special_pressed);
+
+        s.crawler_grip.as_mut().unwrap().drop_clearance = CeilingDropClearance::Clear;
+        let drop = tick(&mut brain, &s);
+        assert!(drop.special_pressed);
+        assert_eq!(drop.locomotion.x, 0.0);
+
+        s.attack_cooldown_remaining = 0.2;
+        assert!(!tick(&mut brain, &s).special_pressed);
+        s.attack_cooldown_remaining = 0.0;
+        s.target_pos.x = 160.0;
+        assert!(!tick(&mut brain, &s).special_pressed);
     }
 
     /// Footsies: it holds just out of reach, then commits in, faster than it

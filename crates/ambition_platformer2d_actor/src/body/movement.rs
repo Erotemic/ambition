@@ -341,7 +341,7 @@ impl<'a> ActorMutIntegrationExt for ActorMut<'a> {
         }
         // The move playing may hold this body on its floor at an edge, as on
         // the human road (`body/integration.rs`).
-        input.holds_floor_edge = playing_a_move.is_some_and(|playing| playing.spec.gates.stops_at_ledge);
+        input.holds_floor_edge |= playing_a_move.is_some_and(|playing| playing.spec.gates.stops_at_ledge);
         // A crawler's params are refreshed here as `step_body` refreshes the
         // axis params: its pace is its DRIVER's, asked of the live policy like
         // the flight speed above, so a policy a provocation installs paces the

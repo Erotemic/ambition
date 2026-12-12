@@ -733,6 +733,12 @@ pub fn coast_displacement(speed: f32, decel: f32, duration: f32) -> f32 {
 }
 
 impl MotionModel {
+    /// True when the body grips a surface above it in its gravity frame.
+    pub fn grips_ceiling(&self, material: crate::frame::BodyMaterial, down: Vec2) -> bool {
+        matches!(self, Self::AdhesiveCrawler(crawler) if crawler.state.is_attached())
+            && material.orthogonal().y_axis.dot(down) < -0.5
+    }
+
     /// Convert facing between body material and the policy's control axes.
     pub fn project_facing(&self, material: crate::frame::BodyMaterial, facing: f32, reference_side: Vec2) -> f32 {
         match self {
@@ -849,7 +855,11 @@ impl MotionModel {
                 axis.state.held_velocity_timer = seconds.max(0.0);
                 true
             }
-            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => false,
+            Self::AdhesiveCrawler(crawler) => {
+                crawler.hold_velocity(seconds);
+                true
+            }
+            Self::SurfaceMomentum(_) => false,
         }
     }
 
@@ -952,18 +962,14 @@ impl MotionModel {
         }
     }
 
-    /// The speed along the surface a surface-momentum body rides (its ground
-    /// speed), or `None` when the body does not ride a surface.
-    ///
-    /// This is the speed a riding body moves at on a slope, a wall or a loop.
-    /// The run component along the gravity frame's side axis is nearly zero on
-    /// a wall, so it is not a measure of a run there.
-    pub fn ground_speed(&self) -> Option<f32> {
+    /// The speed along the surface that the body rides or clings to.
+    pub fn ground_speed(&self, velocity: Vec2) -> Option<f32> {
         match self {
             Self::SurfaceMomentum(momentum) => match momentum.state {
                 SurfaceMotion::Riding { v_t, .. } => Some(v_t.abs()),
                 _ => None,
             },
+            Self::AdhesiveCrawler(crawler) if crawler.state.is_attached() => Some(velocity.length()),
             _ => None,
         }
     }
@@ -1362,7 +1368,7 @@ mod tests {
             crate::effects::NumericOp::Mul(1.4), 8.0);
         assert_eq!(model.commanded_top_speed(&effects), params.top_speed * 1.4);
         assert_eq!(model.unboosted_top_speed(), params.top_speed);
-        assert_eq!(model.ground_speed(), None);
+        assert_eq!(model.ground_speed(Vec2::ZERO), None);
 
         let MotionModel::SurfaceMomentum(motion) = &mut model else {
             unreachable!();
@@ -1372,7 +1378,7 @@ mod tests {
             s: 0.0,
             v_t: -700.0,
         };
-        assert_eq!(model.ground_speed(), Some(700.0));
+        assert_eq!(model.ground_speed(Vec2::ZERO), Some(700.0));
     }
 
     #[test]

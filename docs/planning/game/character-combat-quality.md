@@ -28,6 +28,31 @@ Related owners: [enemy patterns](enemy-patterns.md), [goblin combat](goblin-comb
 [moveset observatory](../moveset-inspector.md), and
 [actors, brains and content](../../systems/actors-brains-and-character-content.md).
 
+## Resume the fantasy roster review
+
+1. Start in `npc_review_drake`. Repeat the ground bite and the lower
+   platform take in [Drake and Kobold ledge spacing](enemy-patterns.md#drake-and-kobold-ledge-spacing).
+   The Drake has one fixed contact rectangle through its moving bite.
+   Compare the forepaw and jaw with the actual live region in both
+   facings. Keep the ledge stop and the opening after a miss.
+2. Review the rest of the dragon family in its own terrain. Use the
+   Sandbox step for the Wyvern and Hydra and open water for the Sea
+   Serpent. Check that changes in height give each body a useful choice
+   of attack. Retest the Giant Spider and Loom Spider only if related
+   wall, ceiling, or anchor behavior changes.
+3. Use the authored fantasy rooms and the prepared roster to find the
+   next bodies with missing or weak combat behavior. Use
+   [Enemy patterns](enemy-patterns.md) to locate the existing live
+   takes. Check each creature's intended response, attack range and
+   recovery. Record new live evidence in the family section below.
+
+For each selected creature, record a hit and a full-health response with
+Scout on Hard. Use Medium for a rendered warning, contact, and recovery
+sequence. When a room controls the encounter, test there as well as in
+the Sandbox. Keep renderer and Cargo jobs bounded in memory, and run
+one Cargo writer per target. The roster review stays open until the
+combat-capable fantasy characters meet the checks in section 7.
+
 ## 1. Product goal
 
 A character's attacks must express what the character is and what it can do.
@@ -483,6 +508,15 @@ with its bow up close. The attacks land from both sides where tested,
 and Scout can evade and hit each enemy during recovery with full health.
 [Live review](enemy-patterns.md#intro-barrow).
 
+The Crawler now raises its arm sooner from outside close range.
+Scout can retreat under the low arch or jump the lunge in the Watch
+Crypt. A light hit leaves the Wight's maul in motion. A heavy strike
+interrupts it.
+[Barrow counter takes](enemy-patterns.md#barrow-undead).
+The Bone Choir Archer now draws and fires along its gallery. Scout
+can jump the arrow and strike before the Archer recovers.
+[Gallery review](enemy-patterns.md#bone-choir-gallery).
+
 The Giant Rat springs with its jaws open. The Plague Rat keeps its weight
 on the floor and drives its shoulder into a bite. Their jaws now deliver
 the damage. Scout avoided both and hit each during recovery.
@@ -526,6 +560,16 @@ the close staff knock.
 When the Cave Dagger and Goblin Shaman threaten the same lane,
 Scout can jump both strikes. Scout defeated the pair on Hard.
 [Paired review](goblin-combat-progression.md#cave-dagger-and-goblin-shaman-together).
+
+**Goblin Bruiser.** The Freight Yard foreman pulls his stone club back
+for a low sweep. Up close he checks with his free forearm. Scout can
+jump the sweep or step out of the check, then return for a strike.
+[Live review](goblin-combat-progression.md#goblin-bruiser).
+
+**Fretjaw.** The Cantina host raises his gavel after provocation. He
+plants his feet for the strike. Scout can step clear and hit as he
+lowers the gavel.
+[Cantina review](goblin-combat-progression.md#fretjaw).
 
 **Dwarf Guard.** The resident raises a gauntlet for a planted blow. It uses
 a short forearm drive from a run. Both town placements block the same
@@ -651,6 +695,35 @@ avoid either strike and hit during recovery at full health. The
 gargoyle's rake passes below Scout on the raised Cistern footing.
 [Live review](enemy-patterns.md#woods-spider-and-gargoyle).
 
+**Spider traversal and ambush.** The Giant Spider stalks, lunges, and
+recovers on the ground. A short and a tall drop in the Cyclops review
+room confirmed the fall, soft landing, and hard landing poses in the
+game (sprite source `f9db8d02`). The ceiling warning pose keeps the rear
+legs on the surface and reaches down with the front legs. The Giant
+Spider uses the crawler body for both moves. The drop starts from a
+ceiling grip, releases on the warning beat, and ends on landing with a
+recovery. A motion test checks that the ground lunge still moves and
+stops at the edge with steering rooted.
+
+In the review room the Giant Spider climbed the east wall, waited under
+the overhang, and dropped. Scout could step out, return, and hit it
+during recovery. The fang lunge hit in both directions in the Woods.
+Near a wall, it now moves along the ceiling until it has room to turn.
+The Medium take at `fc674d93ee` shows its feet down before landing.
+In the Salt Run the spider starts on the roof (`4958e96b63`). Scout can
+walk under the warning and pass, or step clear and hit it after landing.
+The spare lantern at the hatch makes the warning clear in the cave.
+[Live review](enemy-patterns.md#giant-spider-ceiling-ambush).
+
+The Loom Spider already stabs with its needles and scissors. It folds its
+needles during a fall and compresses them on landing (sprite source
+`d59d25a5`). A controlled short and tall drop in the Cyclops room played
+both landing rows. With a scaffold overhead, it reels up on its thread,
+hangs, and lowers itself with both front needles extended. The east spider
+in Workshop Deeps hit from both sides. Scout stepped clear and hit during
+recovery at full health. The ground lunge still works without an anchor
+(`d7cedfd4a1`). [Live review](enemy-patterns.md#loom-spider-and-kiln-sprite).
+
 **Bellback and Manticore.** The goat lowers its horns before charging.
 The Manticore uses a forepaw at close range and locks a tail shot from
 farther away. Scout jumped over each close strike and hit during recovery.
@@ -665,9 +738,13 @@ hit during recovery at full health.
 back from the drop and return while the Bugbear pulls the club up.
 [Live review](enemy-patterns.md#bugbear-club).
 
-**Dragon family.** The Dragon releases a visible fireball. The Wyvern
-bites near the floor. The Hydra uses five jaws with separate contact
-regions. Scout can escape and punish each move at full health.
+**Dragon family.** The Dragon releases a fireball or rakes low and
+then bites high. The forepaw and jaws give two contact beats in
+Brackenford's cave (`3b0c9d9721`). The Dragon backs away to turn when
+Scout is close behind it (`28474db45c`). The Wyvern climbs, shows its
+wings, then tucks them for a diving bite (`edcbd1ab39`). Scout can
+cross under the dive and hit while the Wyvern climbs away. The Hydra
+uses five jaws with separate contact regions.
 [Live review](enemy-patterns.md#dragon-wyvern-and-hydra).
 
 **Troll and Sphinx.** Both residents fight when provoked. The Troll uses
@@ -796,6 +873,11 @@ jaws for Scout's height. The hedge hits with the leafy tip. The goals
 hit along the front upright as they extend.
 [Live review](enemy-patterns.md#records-processing).
 
+**Void duelists.** The sword lunge keeps the point forward. The collar
+grab shows a reach and recovery. In the Coliseum it catches standing
+Scout. Scout can jump either attack and return a hit.
+[Live review](enemy-patterns.md#void-duelists).
+
 **Void Projectile Polygon.** The shot leaves at the height of the
 charge light. A standing Scout can take a hit. Scout jumped the shot
 and hit the Polygon from above.
@@ -923,17 +1005,33 @@ the floor farther ahead before the spikes rise. Scout can jump the
 branch or step inside the spike lane and hit during recovery.
 [Live review](enemy-patterns.md#treant-branch-and-roots).
 
-**Barrow undead.** The Crawler raises its arm sooner from outside
-close range. Scout can retreat under the low arch or jump across
-the lunge in the Watch Crypt. The Shambler falls to a recovery
-strike. A light hit leaves the Wight's maul in motion. A heavy strike
-interrupts it.
-[Live review](enemy-patterns.md#barrow-undead).
-
 **Hotel ghosts.** The Eigenghost stretches its vector, the Spectral
 Perturbation dives through a low lane, and the Decomposing Specter
 sweeps its claw. Scout can avoid each attack and return during recovery.
 [Live review](enemy-patterns.md#hotel-ghosts).
+
+**Quantum Die and Dealer's Hand.** The die links to a twin that marks the
+pulse. The hand cups and throws a die, then stays open. Scout can step
+out of the pulse or jump past the throw and return for a hit.
+[Live review](enemy-patterns.md#quantum-die-and-dealers-hand).
+
+**Cactus Cat, Snake Eyes, and Card Shark.** The cat crouches before a
+paw-first pounce. Snake Eyes draws back and bites from its coil. Card
+Shark fans a card at range and bites close to its body. Scout can
+cross the pounce, step out of the bite, or jump past the card and
+return for a strike.
+[Live review](enemy-patterns.md#cactus-cat-snake-eyes-and-card-shark).
+
+**Power Creeps.** The snap, claw rake, twin swipe, Thunderclap,
+wing pounce and lightning breath have separate tells. The two largest
+pounces follow the height of the paws. Scout can step out of a landing
+and close while the dragon commits to its shot.
+[Live review](enemy-patterns.md#power-creeps).
+
+**Gnome defenders.** The cottage resident plants a punch, the Tinker
+jabs, and the Forager kicks low. Each uses the contact frame of its own
+pose. Scout can bait each strike after provocation and return for a hit.
+[Live review](enemy-patterns.md#gnome-defenders).
 
 **Steppe Wolf and Aurochs.** The wolf springs and bites, then backs away.
 The Aurochs drives its horns through the ground lane and stops for a head

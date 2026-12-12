@@ -106,6 +106,7 @@ one placement:
 | blank or `Auto` | the character decides: a body that walks starts on the ground, a body that flies starts where it is placed |
 | `Ground` | on the ground, for a flyer also |
 | `Exact` | exactly where it is placed; use this for a body that must drop in |
+| `Ceiling` | at the placed box with an adhesive crawler's feet toward the ceiling. Put the box against the underside of a solid surface. |
 
 "On the ground" is the first surface under the box that a body can rest on: a
 collision block, a moving platform where it starts, or a breakable platform. A

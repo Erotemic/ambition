@@ -30,6 +30,44 @@ fn player_pos(world: &mut World) -> ae::Vec2 {
     q.single(world).expect("primary player").pos
 }
 
+#[test]
+fn a_void_brawler_can_catch_scout() {
+    use ambition_platformer2d::characters::actor::CharacterForm;
+    use ambition_platformer2d::combat::capture::CapturedBy;
+    use ambition_platformer2d::combat::moveset::MovePlayback;
+    use ambition_platformer2d::engine_core::{PoseHold, PoseOwnedExternally};
+    use ambition_platformer2d::persistence::settings::{UserSettings, gameplay::Difficulty};
+    use bevy::prelude::Entity;
+
+    let mut sim = Platformer2dSimHarness::new_with_options(
+        crate::common::fixed_60hz_room_options("magical_void_coliseum"),
+    )
+    .expect("the Coliseum boots");
+    sim.world_mut().resource_mut::<UserSettings>().gameplay.difficulty = Difficulty::Hard;
+    sim.step(AgentAction::default());
+    sim.teleport_player((1314.0, 1192.0));
+    let world = sim.world_mut();
+    let scout = world.query_filtered::<Entity, PrimaryPlayerOnly>().single(world).unwrap();
+
+    let captor = (0..160)
+        .find_map(|_| {
+            sim.step(AgentAction::default());
+            sim.world().get::<CapturedBy>(scout).map(|hold| hold.captor)
+        })
+        .expect("the brawler must catch standing Scout");
+    let world = sim.world();
+    assert_eq!(world.get::<CharacterForm>(captor).unwrap().id(), "void_pugnacious_polygon");
+    assert_eq!(world.get::<MovePlayback>(captor).unwrap().spec.id, "void_pugnacious_polygon_collar");
+    assert!(world.get::<PoseOwnedExternally>(scout).unwrap().holds(PoseHold::Capture));
+
+    let released = (0..120).any(|_| {
+        sim.step(AgentAction::default());
+        sim.world().get::<CapturedBy>(scout).is_none()
+    });
+    assert!(released, "the brawler must release Scout after its throw");
+    assert!(sim.world().get::<PoseOwnedExternally>(scout).is_none_or(|pose| !pose.holds(PoseHold::Capture)));
+}
+
 #[derive(Default, Debug)]
 struct EnemyTally {
     present_frames: usize,

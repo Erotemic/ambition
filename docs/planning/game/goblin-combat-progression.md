@@ -23,9 +23,11 @@ Do not maintain a simplified artwork library for the first enemy.
 | Frost Sword | Advancing cut and a cut with a step back | Jump the advance or step out and follow the retreat | [Paired fight reviewed](#frost-sword-and-desert-skirmisher-together) |
 | Desert Skirmisher | Level arrow and a bow shove with a step back | Jump the arrow or step out of the shove and follow | [Paired fight reviewed](#frost-sword-and-desert-skirmisher-together) |
 | Shaman | Fixed ward pulse and a close staff knock | Step inside the marked circle or jump it. Step away from the staff | [Paired fight reviewed](#cave-dagger-and-goblin-shaman-together) |
-| Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | Approach from the upper path |
-| Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
+| Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | [Upper approach reviewed](#scavenger-from-the-mound) |
+| Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | [Ledge pursuit and retreat](#forest-spearman-on-steps) |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
+| Bruiser | Low stone-club sweep from a run and a close forearm check | Jump the low sweep or step out of the check | [Freight Yard and Sandbox review](#goblin-bruiser) |
+| Fretjaw | Planted gavel rap after provocation | Step out of the rap, then strike during recovery | [Cantina review](#fretjaw) |
 | Veteran swordsman (proposed) | Parry, riposte and a choice of cuts | Bait the defense; vary attack timing | Reuse shared guard and strike paths |
 | Captain (proposed) | Mixed group pressure and strong individual moves | Manage space and isolate the leader | Shared coordination, not a goblin-only scheduler |
 
@@ -60,6 +62,39 @@ the same rank. Retain all three Smash skins.
   active frames, not the sweep from a non-active windup. Where a unique config
   binding supplies start/end markers, use those markers for the art volume.
   The kick uses the displayed foot placement, not a generic line from the knee.
+
+## Goblin Bruiser
+
+The Freight Yard foreman takes a step into a low club sweep from a run.
+At close range he keeps the club back and checks with his free forearm.
+The strike regions follow the stone and the bent arm.
+
+On Hard, the sweep dealt 4 damage from both sides. The forearm dealt 2.
+Scout jumped the sweep and struck after landing. In a close take,
+Scout stepped back from the forearm and returned for a heavy strike.
+Scout kept full health through both counters. The route from the Woods
+through the Freight Yard also reached and defeated the foreman.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/goblin-bruiser-combat-2026-12-12.md).
+
+## Fretjaw
+
+The Cantina host walks and talks before provocation. In combat he
+raises the gavel and warns with his free hand. His feet stay in place
+through the rap. Scout can step clear and strike as he lowers the gavel.
+On Hard the gavel hit from both sides. Scout stepped out of the strike
+and defeated Fretjaw at full health.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/fretjaw-cantina-combat-2026-12-12.md).
+
+## Forest Spearman on steps
+
+The Spearman jumps onto the lower step and lands before he jabs.
+He follows Scout onto the upper step and can jab there too. Scout
+can step back on the upper step and return for a heavy strike.
+
+The Spearman's backstep now stops at the west lip. He can close for
+a thrust on the same step. Scout can still knock him off with a heavy
+strike. The retreat shares the body's floor constraint.
+[Inputs and measurements](../../../dev/ambition_dev_measurements/summaries/forest-spearman-steps-2026-12-12.md).
 
 ## Live review
 
@@ -208,6 +243,22 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --renderer plane --player-at 848,616@40 --at-tick 84 --frames 35 --stride 3 \
   --player-holds jump@89 --player-holds left+jump@90 --player-holds jump@109 --player-holds none@110 \
   --player-holds aim_left+attack@123 --player-holds none@124
+```
+
+#### Scavenger from the mound
+
+Scout descended the east slope and jumped over the first sword. Scout
+followed the Scavenger's recoil and hit it at tick 130. The Raider
+landed a cut at the same tick. Scout kept 58 of 60 HP in the Hard take.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_moor player target/scavenger-upper-approach.png 864x486 \
+  --renderer plane --player-at 2300,590@1 --at-tick 36 --frames 41 --stride 3 \
+  --player-holds right@34 --player-holds none@68 \
+  --player-holds jump@77 --player-holds right+jump@78 \
+  --player-holds right@93 --player-holds none@100 \
+  --player-holds aim_right+attack@113 --player-holds none@114
 ```
 
 ### Cave Dagger

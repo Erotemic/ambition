@@ -75,7 +75,7 @@ pub(super) fn integrate_home_body(
         ),
     );
     // The move playing may hold this body on its floor at an edge.
-    input.holds_floor_edge = playing_a_move.is_some_and(|playing| playing.spec.gates.stops_at_ledge);
+    input.holds_floor_edge |= playing_a_move.is_some_and(|playing| playing.spec.gates.stops_at_ledge);
     // Ledge/platform carry is handled inside the shared simulation kernel.
     let result = ambition_characters::actor::step_body(
         motion_model,

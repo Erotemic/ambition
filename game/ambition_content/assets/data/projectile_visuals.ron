@@ -5,6 +5,14 @@
 // effect at expiry (`None`: the generic impact). An edit here is drawn at the
 // next start, and after a content reload, with no Rust build.
 {
+    "card_shark_playing_card": (
+        source: Sheet(target: "card_shark_playing_card", animation: "travel", animate: true),
+        size: FixedWidth(13.0),
+        rotation: GravityUpright,
+        debug_tint: (0.97, 0.84, 0.66, 1.0),
+        label: "playing card",
+        expiry_vfx: None,
+    ),
     "siren_echo": (
         source: Sheet(target: "siren_echo", animation: "travel", animate: false),
         size: FixedWidth(20.0),
@@ -259,6 +267,13 @@
         expiry_vfx: Some((fx: "fireball_fizzle", scale: 0.5)),
         hit_vfx: Some((fx: "fireball_hit", scale: 0.6)),
         deflect_vfx: Some((fx: "fireball_deflect", scale: 0.6)),
+    ),
+    "thrown_die": (
+        source: Sheet(target: "shot_kit", animation: "thrown_die", animate: true),
+        size: FixedWidth(19.0),
+        rotation: GravityUpright,
+        debug_tint: (0.64, 0.51, 0.90, 1.0),
+        label: "thrown die",
     ),
     "lich_bolt": (
         source: Sheet(target: "shot_kit", animation: "lich_bolt", animate: true),

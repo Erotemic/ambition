@@ -58,6 +58,7 @@ impl SnapshotState for crate::MotionModel {
                         put_f32(out, s);
                     }
                 }
+                put_f32(out, motion.held_velocity_timer);
             }
         }
     }
@@ -111,7 +112,11 @@ impl SnapshotState for crate::MotionModel {
                     2 => CrawlerState::attached_to_chain(r.u32()?, r.f32()?),
                     _ => return None,
                 };
-                MotionModel::AdhesiveCrawler(AdhesiveCrawlerMotion { params, state })
+                MotionModel::AdhesiveCrawler(AdhesiveCrawlerMotion {
+                    params,
+                    state,
+                    held_velocity_timer: r.f32()?,
+                })
             }
             _ => return None,
         })

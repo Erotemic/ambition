@@ -108,6 +108,8 @@ fn tick_peaceful(
         actor_facing: seed.kin.facing,
         actor_half_width: seed.kin.size().x * 0.5,
         control_down: gravity,
+        crawler_grip: None,
+        overhead_attack: None,
         movement_frame_mode: ae::InputFrameMode::BodyRelativeAssist,
         aim_frame_mode: ae::InputFrameMode::ScreenRelative,
         actor_on_ground: seed.body.0.ground.on_ground,

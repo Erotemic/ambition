@@ -34,6 +34,7 @@ Two enemies differ in their pattern, not only in their numbers.
 | attack by distance | a running attack (`attack_dash` in the character's moveset file) | a body in a run reads its running attack's reach and presses it (`BrainSnapshot::running`); standing, its standing attack |
 | ranged tell | `BrainProfile::ranged_volley` (skirmisher) | `windup_s` of warning before it fires |
 | dive tell | `MeleeTactics::dive_tell_s` (flyer) | lined up over its foe, it hangs that long before it dives |
+| drop from a ceiling | `ReleaseGrip` move event (adhesive crawler) | ends the grip at the authored time. Gravity moves the body. |
 | counter, fade | `MeleeTactics::counter`, `fades` | the shock warden's answer, the spectral wolf |
 
 ## What the sound gives a character
@@ -466,19 +467,9 @@ step with the blade. Both strikes dealt 2 HP in both facings on Hard.
 Scout stepped out and struck back with 60 HP at tick 166 in the Votive
 and at tick 112 on the Bone Choir floor.
 
-On the Bone Choir balcony the Archer draws before it releases the
-arrow. It uses the bow itself to swat Scout at close range. The swat
-dealt 2 HP in both facings. The first eastbound arrow hit at tick 132.
-Scout jumped across the shot and struck the Archer at tick 166 with
-60 HP. These takes start at the placed room enemies.
-
-```bash
-AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
-  intro_barrow_bone_choir player target/archer-counter.png 864x486 \
-  --renderer plane --player-at 1169.5,248@40 --at-tick 100 --frames 29 --stride 3 \
-  --player-holds left@120 --player-holds left+jump@122 --player-holds jump@138 --player-holds none@143 \
-  --player-holds right@161 --player-holds none@162 --player-holds attack@164 --player-holds none@165
-```
+The [Bone Choir gallery](#bone-choir-gallery) has the current
+Archer take. The [Barrow undead](#barrow-undead) takes show the
+Crawler and Wight in their rooms.
 
 ### Barrow rats
 
@@ -528,6 +519,21 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds jump@43 --player-holds jump+left@53 \
   --player-holds left@77 --player-holds none@78
 ```
+
+## Goblin Bruiser
+
+The foreman pulls the club behind his hip and steps into a low sweep.
+He holds the club back when he checks at close range with his free arm.
+Scout can jump the sweep and strike after landing. A step out of the
+forearm's reach gives Scout time to move in with a heavy attack.
+[Freight Yard and Sandbox review](goblin-combat-progression.md#goblin-bruiser).
+
+## Fretjaw
+
+Fretjaw warns Scout with his free hand and raises the gavel. After
+the strike he draws the gavel back in. Scout can step out and return
+while he lowers it. Before provocation he offers the usual talk prompt.
+[Cantina review](goblin-combat-progression.md#fretjaw).
 
 ## Dwarf Guard
 
@@ -628,6 +634,40 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_barrow_cistern 
   --player-holds none@140 --player-holds attack@143 --player-holds none@144
 ```
 
+### Giant Spider ceiling ambush
+
+The Giant Spider follows Scout up the east wall in its Sandbox review
+room. It grips the overhang and reaches down with its front legs for
+the warning. It makes room near the wall and turns its feet down before
+landing. Its falling body hit stationary Scout for 4 HP on Hard.
+Scout stepped left during the warning, returned, and hit the spider
+during its landing recovery with 60 HP. The ground fang lunge hit in
+both directions in the Woods.
+[Review measurements](../../../dev/ambition_dev_measurements/summaries/giant-spider-ceiling-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_giant_spider \
+  player target/spider-counter.png 864x486 --renderer plane --art-snapshot \
+  --player-at 920,288@40 --at-tick 228 --frames 58 --stride 2 \
+  --player-holds left@253 --player-holds none@267 --player-holds right@297 \
+  --player-holds right+attack+aim_right@307 --player-holds none@308
+```
+
+In the Salt Run the spider starts with its feet on the roof between the
+two rats. It follows Scout along the roof before it reaches down and
+drops. On Hard, Scout could cross the lane at full health. The drop hit
+stationary Scout from both sides. Scout also stepped away, returned for
+a hit during recovery, and left before the ground lunge. The Medium take
+uses the spare lantern from the hatch.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium LP_NUM_THREADS=2 target/debug/capture_scene intro_salt_run \
+  player target/salt-run-spider.png 864x486 --renderer plane --art-snapshot \
+  --player-at 212,168@12 --player-at 2729,376@40 --at-tick 74 --frames 41 --stride 2 \
+  --player-holds left@87 --player-holds none@100 --player-holds right@134 \
+  --player-holds right+attack+aim_right@146 --player-holds none@147 --player-holds left@155
+```
+
 ## Drake and Kobold ledge spacing
 
 After Scout jumped to the lower platform, the Drake repeatedly bit below
@@ -704,14 +744,54 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
 
 ## Dragon, Wyvern and Hydra
 
-The Dragon raises its wings, then releases a single fireball from its
-mouth. Scout jumped the fireball in the open west lane and returned for
-a 4 HP hit during recovery. An east shot can strike the platform.
-The Dragon can still use its close attack.
+The Dragon raises its wings and releases one fireball from its mouth.
+Scout jumped it in the open west lane and returned for a 4 HP hit
+during recovery. An east shot can strike the platform.
 
-The Wyvern draws back its head and bites low enough to reach Scout on
-the floor. The bite dealt 4 damage on Hard from either side. Scout
-stepped clear and returned for a 4 HP hit at tick 213 with full health.
+In Brackenford's cave, the Dragon draws one paw back before a low rake.
+It reaches down with its jaws on the next beat. Contact follows the
+forepaw and muzzle. The rake hit standing Scout for 4 HP on Hard.
+From farther away, Scout jumped into the bite and took 6 HP.
+Scout could step clear of both and return for a hit
+while the Dragon raised its head. The Dragon stays peaceful until
+provoked.
+
+In the Sandbox, the Dragon backed away from Scout on its rear flank
+before it turned and used the rake.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/dragon-cave-combat-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium LP_NUM_THREADS=2 target/debug/capture_scene fantasy_dragon_cave \
+  player target/dragon-cave-counter.png 864x486 --renderer plane --art-snapshot \
+  --player-at 1417.742,360@40 --at-tick 146 --frames 37 --stride 3 \
+  --player-holds right@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds left@160 --player-holds none@177 \
+  --player-holds right@213 --player-holds attack@232 --player-holds none@233
+```
+
+The Wyvern stays peaceful until provoked. It climbs, holds with its
+wings open, then tucks them as it dives with its jaws down. The
+descent dealt 4 HP from either side on Hard. Scout crossed under
+the Wyvern as it committed and hit it at tick 241 with full health.
+The ground bite is available to grounded controllers. The Sandbox
+resident now uses the aerial approach.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/wyvern-dive-combat-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium LP_NUM_THREADS=2 target/debug/capture_scene npc_review_wyvern \
+  player target/wyvern-dive-counter.png 864x486 --renderer plane --art-snapshot \
+  --player-at 537,376@40 --at-tick 137 --frames 44 --stride 3 \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds left@211 --player-holds none@229 \
+  --player-holds right@233 --player-holds none@236 \
+  --player-holds attack@239 --player-holds none@240
+```
 
 The Hydra sends five jaws out in order. The first and fifth reach low,
 with higher bites between them. Each jaw has its own contact region.
@@ -801,6 +881,14 @@ bolt flew below, then landed a hit at tick 247 with full health.
 
 Use the Sandbox room `npc_review_lich`. Scout provoked the resident with
 three ordinary attacks, then stepped away to draw out the cast.
+
+## AI Slop
+
+The heap oozes along the ground. Touching the body deals damage.
+The waving hand and the sparkles extend past the contact region.
+Scout can clear the heap with an early jump or defeat it with one
+blade strike before contact.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/void-duelist-combat-2026-12-12.md#ai-slop).
 
 ## Minotaur and Centaur
 
@@ -1051,6 +1139,24 @@ a short step as its needles come down. Its body can touch Scout
 without dealing damage. In the old Workshop take, body contact
 damaged Scout before the needle attack resolved. The revised needles
 hit Scout in Workshop Deeps and from both sides in the Sandbox.
+In a controlled take in the Cyclops review room, a tall drop played
+`land_hard` at tick 68. A short drop played `land` at tick 112.
+
+The east spider in Workshop Deeps can reel up to the scaffold on a
+line. It hangs with its needles tucked, then extends the front pair and
+lowers them into the lane it faced at the start. The line needs an
+overhead anchor before the move can start. The descent dealt 4 HP from
+both sides on Hard. Scout stepped away, returned, and hit it after it
+landed with 60 HP.
+[Review measurements](../../../dev/ambition_dev_measurements/summaries/loom-spider-silk-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium LP_NUM_THREADS=2 target/debug/capture_scene art_workshop_deeps \
+  player target/loom-silk.png 864x486 --renderer plane --art-snapshot \
+  --player-at 2400,936@40 --at-tick 109 --frames 54 --stride 2 \
+  --player-holds right@150 --player-holds none@163 --player-holds left@183 \
+  --player-holds left+attack+aim_left@192 --player-holds none@193
+```
 
 The Kiln Sprite holds its flame down in the vessel and spits a
 single bright coal from its mouth. It recoils after the shot. On
@@ -1790,6 +1896,25 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds attack+aim_right@167 --player-holds none@168
 ```
 
+## Bone Choir gallery
+
+The Skeleton Archer holds its bow level while it draws. The arrow
+stays in that lane after release. The stone below the balcony blocks
+the old downward shots, so the archer waits for a target on its level.
+Below the gallery the sword skeleton advances along the aisle.
+
+Scout can jump the arrow and close for one heavy strike. The archer can
+swat with its bow when Scout starts within close reach.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/bone-choir-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_barrow_bone_choir player target/bone-choir-archer-counter.png 864x486 \
+  --renderer plane --player-at 934.5,248@1 --at-tick 102 --frames 32 --stride 3 \
+  --player-holds jump+right@122 --player-holds right@139 --player-holds none@141 \
+  --player-holds attack+aim_right@162 --player-holds none@163
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands
@@ -1833,6 +1958,66 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene math_hotel_eigen_gall
   --player-holds right@166 --player-holds none@193 --player-holds left@196 \
   --player-holds none@212 --player-holds attack+aim_left@214 --player-holds none@215
 ```
+
+## Quantum Die and Dealer's Hand
+
+The Quantum Die forms a twin and stretches a thread toward it. The
+twin flashes where the pulse strikes. The original die dims, then
+recovers in place. The Dealer's Hand cups a die before it throws.
+It holds its fingers open while the die tumbles through the air.
+Approach contact leaves Scout unharmed in both fights.
+
+On Hard, stationary Scout took 2 HP from each attack on both sides.
+Scout stepped out of the twin pulse and defeated the Quantum Die
+with a return strike at full health. A jump past the throw gave
+Scout an opening for the overhead blade from either side.
+Both rooms are in the Sandbox combat review route.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/spectral-dice-combat-2026-12-12.md).
+
+## Cactus Cat, Snake Eyes, and Card Shark
+
+The three Sandbox residents stand down until Scout provokes them.
+The Cactus Cat crouches, crosses a short gap with its front paws
+raised, then lands. Scout can jump over the pounce and strike from
+behind. Snake Eyes rattles while it draws back. It keeps its coil
+in place through the bite. Scout can step back, wait for the fangs
+to retract, then return.
+
+Card Shark bends to snap at Scout in close combat. At range it fans
+and flicks one card at body height. Scout can jump the card and
+reach Card Shark before the next throw. The bite and the card use
+different poses. Both attacks reached Scout from either side on Hard.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/western-monster-combat-2026-12-12.md).
+
+## Power Creeps
+
+The five Sandbox rooms show the family's progression. I pulls its
+head back and snaps. II raises one paw for its rake or drops low
+for a rush. III alternates forepaws in its standing attack. IV rears
+before Thunderclap or leaps with both paws extended. V follows its
+slam with a low discharge, uses its paws on landing, and charges a
+bolt in its mouth before firing along a fixed path.
+
+The move and its art now use the same attack frames in the running
+game. The wing pounces reach the floor before their recovery frames.
+Scout can double jump over IV and turn for a hit. V keeps its stride
+if it chooses a running attack. A step away from
+the pounce draws the breath. Scout can run past the locked path while
+the shot is in flight and reach the dragon during the recovery.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/power-creep-combat-2026-12-12.md).
+
+## Gnome defenders
+
+The three gnomes defend themselves after provocation in their home rooms.
+The Hobford resident turns its shoulder into a planted punch. The
+Cooperage Tinker uses a short jab. The Cottage Forager raises its boot
+and kicks at ankle height. Each strike uses the reach of the hand or
+boot in its contact pose. The gnomes can give ground after a strike.
+
+In the Hard replays, all three attacks reached Scout from both sides.
+Scout stepped out of the punches and jumped the low kick, then defeated
+each defender with a counter at full health.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/gnome-defender-combat-2026-12-12.md).
 
 ## Steppe Wolf and Aurochs
 
@@ -1962,13 +2147,26 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene volatile_cache \
 
 ## Void Coliseum
 
-The Pointed Polygon's thrust and the Pugnacious Polygon's body drop
-landed in the campaign room. Scout jumped the thrust and hit from
-above at tick 112. Scout stepped away from the body drop and hit at
-tick 191. The Projectile Polygon's charge shot used to pass Scout's
-head on the same ledge. It now leaves at the height of the charge
-light. The damage region follows the dark core and is taller than
-before. The image keeps its shape at all charges.
+### Void duelists
+
+The Pointed Polygon draws its sword back and sends the point along
+the lunge. The Pugnacious Polygon reaches with one hand and draws its
+arm back during recovery. The Void fighters use the same poses as
+their source fighters.
+
+The lunge dealt 4 HP on either side of the swordsman on Hard. Scout
+jumped it and landed a hit at full health. In the Coliseum, the
+brawler can catch standing Scout, pummel him, and throw him down.
+Scout can jump the reach and return with an aerial strike. In the
+Wastes, Scout stepped away from the opening haymaker and returned
+with a heavy strike. The brawler can also drop from above.
+[Combat measurements and inputs](../../../dev/ambition_dev_measurements/summaries/void-duelist-combat-2026-12-12.md).
+
+### Projectile Polygon
+
+The Projectile Polygon's charge shot leaves at the height of the
+charge light. The damage region follows the dark core. The image
+keeps its shape at all charges.
 
 On Hard, the charge shot dealt 2 HP to a standing Scout on either
 side of the same ledge. Scout jumped the shot while moving in and

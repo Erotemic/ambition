@@ -17,6 +17,7 @@ use bevy::prelude::*;
 use ambition_platformer2d_shared_tangle::frame_env::{FrameEnv, ResolvedMotionFrame};
 
 use ambition_platformer2d_core::body_clusters::ActorSurfaceState;
+use ambition_platformer2d_core::PoseOwnedExternally;
 use ambition_platformer2d_shared_tangle::gravity::{BaseGravity, GravityField};
 use ambition_combat::actor_tuning::ActorConfig;
 
@@ -31,7 +32,7 @@ use ambition_combat::actor_tuning::ActorConfig;
 ///   `config.tuning.movement.gravity`.
 /// - A HELD body gets the same zero response: one whose pose another
 ///   authority owns ([`PoseOwnedExternally`]: a rider in the saddle, a
-///   conducted boss) or a captive ([`CapturedBy`]). The constraint moves it, so
+///   conducted boss, or a captive). The constraint moves it, so
 ///   gravity has nothing to move, and its authored scale is not written to say
 ///   so — which is why no hold keeps a copy to restore.
 ///
@@ -44,9 +45,6 @@ use ambition_combat::actor_tuning::ActorConfig;
 ///   whose speed the kernel converts the same way, peaks at the same moment
 ///   at half the height. World force zones and carried acceleration do not
 ///   convert: they are world accelerations.
-///
-/// [`PoseOwnedExternally`]: ambition_platformer2d_core::PoseOwnedExternally
-/// [`CapturedBy`]: ambition_combat::capture::CapturedBy
 pub fn resolve_body_motion_frames(
     env: FrameEnv,
     // A zone acts only on the bodies of its own live room.
@@ -57,6 +55,7 @@ pub fn resolve_body_motion_frames(
             Entity,
             &ambition_platformer2d_core::BodyKinematics,
             Option<&ambition_platformer2d_shared_tangle::frame_env::CarriedAcceleration>,
+            Has<PoseOwnedExternally>,
             &mut ResolvedMotionFrame,
         ),
         With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
@@ -71,8 +70,7 @@ pub fn resolve_body_motion_frames(
             &ActorSurfaceState,
             // `None`: a body that cannot die, so it is always alive.
             Option<&ambition_characters::actor::BodyHealth>,
-            Has<ambition_platformer2d_core::PoseOwnedExternally>,
-            Has<ambition_combat::capture::CapturedBy>,
+            Has<PoseOwnedExternally>,
             &mut ResolvedMotionFrame,
         ),
         Without<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
@@ -98,12 +96,12 @@ pub fn resolve_body_motion_frames(
     // without banning the component's legitimate uses. ⇒ The honest artifact is
     // this measurement, dated, with the mechanism — not a green test that could
     // never go red.
-    let player_response = tuning.gravity;
-    for (entity, kin, carried, mut resolved) in &mut players {
+    for (entity, kin, carried, posed, mut resolved) in &mut players {
+        let player_response = if posed { 0.0 } else { tuning.gravity };
         resolved.publish_resolved_frame(env.resolve_body(kin, || live.of(entity), player_response, carried.copied().unwrap_or_default()));
     }
-    for (entity, kin, carried, config, authored, surface, health, posed, captive, mut resolved) in &mut actors {
-        let response = if posed || captive {
+    for (entity, kin, carried, config, authored, surface, health, posed, mut resolved) in &mut actors {
+        let response = if posed {
             0.0
         } else {
             // The gravity this body is integrated against is the one its
@@ -339,18 +337,8 @@ mod tests {
             .world_mut()
             .spawn((body(90.0), ambition_platformer2d_core::PoseOwnedExternally::only(ambition_platformer2d_core::PoseHold::Ride)))
             .id();
-        let captor = app.world_mut().spawn_empty().id();
-        let captive = app
-            .world_mut()
-            .spawn((
-                body(130.0),
-                ambition_combat::capture::CapturedBy {
-                    captor,
-                    hold_offset_local: ae::Vec2::new(16.0, 0.0),
-                    hold_point: None,
-                },
-            ))
-            .id();
+        let captive = spawn_player(&mut app, ae::Vec2::new(130.0, 50.0));
+        ae::claim_pose_hold_on(&mut app.world_mut().entity_mut(captive), ae::PoseHold::Capture);
         app.update();
         assert_eq!(frame_of(&app, captive).acceleration(), ae::Vec2::ZERO, "captive: zero pull");
         assert_eq!(

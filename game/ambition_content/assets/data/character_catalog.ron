@@ -54,6 +54,27 @@
             shares_sightings: false,
             tactics: (notice_s: 0.48),
         ),
+        "troll_defender": (
+            template: MeleeBrute,
+            aggro_radius: 330.0,
+            attack_range: 47.0,
+            patrol_effort: 0.3,
+            chase_effort: 0.95,
+            attack_cooldown_s: 0.65,
+            shares_sightings: false,
+            tactics: (notice_s: 0.48, waits_its_turn: true),
+        ),
+        "sphinx_defender": (
+            template: MeleeBrute,
+            aggro_radius: 360.0,
+            attack_range: 57.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.84,
+            attack_cooldown_s: 0.5,
+            retreat_after_swing_s: 0.25,
+            shares_sightings: false,
+            tactics: (notice_s: 0.48, backs_out_of_melee_gap: true),
+        ),
         // The dragon family fights when provoked, or when a room places one
         // as a foe (`brain_profile`). Each notices, then keeps to the range
         // its strikes reach; the strikes are `movesets/dragon_family.ron`.
@@ -7218,11 +7239,16 @@
             standing_height: Some(100.0),
             default_brain: "patrol_peaceful",
             default_action_set: "peaceful",
+            provoked_profile: Some("troll_defender"),
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "troll", "humanoid", "heavy"],
             hall_dialogue_id: Some("hall_troll"),
             max_health: Some(12),
-            barks: (hall: ["The rain reaches me under the bridge only when the river rises."]),
+            barks: (
+                hall: ["The rain reaches me under the bridge only when the river rises."],
+                on_hit: ["Careful."],
+                provoked: ["Step back."],
+            ),
         ),
         "troll_brute": (
             display_name: "Troll (Brute Family)",
@@ -7322,11 +7348,16 @@
             standing_height: Some(110.0),
             default_brain: "patrol_peaceful",
             default_action_set: "peaceful",
+            provoked_profile: Some("sphinx_defender"),
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "sphinx", "quadruped", "winged", "intelligent"],
             hall_dialogue_id: Some("hall_sphinx"),
             max_health: Some(12),
-            barks: (hall: ["I ask one question of each traveler. I remember every answer."]),
+            barks: (
+                hall: ["I ask one question of each traveler. I remember every answer."],
+                on_hit: ["Stand back."],
+                provoked: ["Enough."],
+            ),
         ),
         "lich": (
             display_name: "Lich",

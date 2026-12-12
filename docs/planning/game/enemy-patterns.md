@@ -661,6 +661,21 @@ Use the Sandbox rooms `npc_review_dragon`, `npc_review_wyvern` and
 `npc_review_hydra`. In each room, I tested the resident after three
 ordinary attacks. Each resident starts peaceful.
 
+## Troll and Sphinx
+
+The Troll draws one fist back before its running sweep and raises both
+fists before its standing slam. The sweep dealt 4 damage on Hard. The
+slam dealt 6. Scout drew out the sweep, moved back, then returned for a
+4 HP hit at tick 244 with full health.
+
+The Sphinx bends its forelegs and pushes into a low pounce. The front
+paw dealt 4 damage at tick 163 from either side on Hard. Scout stepped
+out, then returned for a 4 HP hit at tick 211 with full health.
+
+Use the Sandbox rooms `npc_review_troll` and `npc_review_sphinx`.
+Both residents start peaceful and used these moves after three ordinary
+attacks from Scout.
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

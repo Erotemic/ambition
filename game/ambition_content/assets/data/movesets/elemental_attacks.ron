@@ -2,6 +2,34 @@
     schema_version: 1,
     entities: [
         (
+            id: "free_radical",
+            contracts: (moveset: Some((
+                verbs: {"attack": "electron_snap", "attack_air": "electron_snap"},
+                moves: [(
+                    id: "electron_snap",
+                    display_name: Some("Electron Snap"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.276,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.551, tag: Startup, volumes: []),
+                        (start_s: 0.551, end_s: 0.609, tag: Active, volumes: [(
+                            shape: Rect(offset: (36.0, 5.0), half_extents: (12.0, 8.0)),
+                            damage: 2, knockback: 180.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.609, end_s: 0.696, tag: Active, volumes: [(
+                            shape: Rect(offset: (47.0, 8.0), half_extents: (12.0, 9.0)),
+                            damage: 2, knockback: 180.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.696, end_s: 1.276, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.551, kind: Sfx(cue: "swing.light"))],
+                    gates: (forbidden_while_held: true),
+                )],
+            ))),
+        ),
+        (
             id: "mercury_elemental",
             contracts: (moveset: Some((
                 verbs: {"attack": "silver_thrust"},

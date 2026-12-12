@@ -19,6 +19,7 @@ Do not maintain a simplified artwork library for the first enemy.
 |---|---|---|---|
 | Raider | Standing cut and running cut | Interrupt the load or evade the cut | Retreating slash |
 | Cave Dagger | Close cut and low running thrust | Step out of the cut or jump the thrust | Test alongside another Goblin |
+| Frost Sword | Advancing cut and a cut with a step back | Jump the advance or step out and follow the retreat | Test alongside another Goblin |
 | Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | Approach from the upper path |
 | Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
@@ -225,6 +226,31 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds left+jump@90 --player-holds jump@102 --player-holds none@108 \
   --player-holds aim_right+attack@123 --player-holds none@124 \
   --player-holds right@173 --player-holds none@185 --player-holds aim_right+attack@189 --player-holds none@190
+```
+
+### Frost Sword
+
+The legacy kit stood still when the Sandbox placed it as an enemy.
+The new combat profile pauses outside sword range, then closes. It
+advances with a running cut. At close range it swings and steps back
+without turning away. Both moves use the published blade poses during
+contact.
+
+On Hard, the advance hit from both sides. The retreating cut dealt
+2 HP at tick 71 from both sides and left room for Scout to step in.
+Scout stepped out and hit at tick 116 with full health. In a second
+take, Scout jumped the advance, hit at tick 158, and won at tick 245
+with full health. The Frost Sword also climbed the lower step and hit
+Scout on it.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/frost-sword-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_frost_sword player target/frost-sword-clear.png 864x486 \
+  --renderer plane --player-at 552,376@40 --at-tick 95 --frames 60 --stride 3 \
+  --player-holds left+jump@108 --player-holds jump@120 --player-holds none@126 \
+  --player-holds aim_right+attack@141 --player-holds none@142 \
+  --player-holds aim_right+attack@228 --player-holds none@229
 ```
 
 ## Fighter review

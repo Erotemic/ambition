@@ -2527,6 +2527,9 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
 - The Cave Dagger uses a cut when planted and a narrow thrust when it
   runs. Scout can retreat from the cut or jump over the thrust.
   [Cave Dagger takes](goblin-combat-progression.md#cave-dagger).
+- The Frost Sword pauses just outside reach. It commits to a running
+  cut or uses a short cut that keeps the blade forward as it steps back.
+  [Frost Sword takes](goblin-combat-progression.md#frost-sword).
 - **Skirmisher notice: done 2026-11-10.** A skirmisher reads its profile's
   `tactics.notice_s` (`SkirmisherCfg::notice_s`). On first sight it stands
   and faces its foe for that long, without moving or shooting, then fights,

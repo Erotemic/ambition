@@ -2,7 +2,7 @@
 //! Controllers publish `ActorControl`; common gates accept it before execution.
 
 mod acceptance;
-pub use acceptance::{BodyControlGate, blank_scripted_control_frames, drive_commanded_moves, drive_commanded_velocities, gate_body_control};
+pub use acceptance::{AcceptedControlReaders, BodyControlGate, blank_scripted_control_frames, drive_commanded_moves, drive_commanded_velocities, gate_body_control};
 
 pub mod authority;
 pub mod components;

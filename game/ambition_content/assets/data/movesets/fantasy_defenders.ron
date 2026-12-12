@@ -426,7 +426,7 @@
         (
             id: "kappa",
             contracts: (moveset: Some((
-                verbs: {"attack": "webbed_shove"},
+                verbs: {"attack": "webbed_shove", "attack_swim": "kappa_swim_sweep"},
                 moves: [(
                     id: "webbed_shove",
                     display_name: Some("Webbed Shove"),
@@ -449,6 +449,28 @@
                         (at_s: 0.72, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
                     ],
                     gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                ), (
+                    id: "kappa_swim_sweep",
+                    display_name: Some("Swimming Sweep"),
+                    clip: (clip: "swim_sweep"),
+                    duration_s: 0.98,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.49, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.49, end_s: 0.63, tag: Active, volumes: [(
+                            shape: Rect(offset: (30.5, -8.5), half_extents: (8.0, 15.0)),
+                            damage: 1, knockback: 172.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.16)), depicted_by_owner: true,
+                        )], motion_scale: 0.0),
+                        (start_s: 0.63, end_s: 0.98, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.49, kind: Impulse(local: (125.0, 0.0), mode: Set)),
+                        (at_s: 0.49, kind: HoldVelocity(seconds: 0.14)),
+                        (at_s: 0.49, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.63, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (roots_steering: true),
                 )],
             ))),
         ),

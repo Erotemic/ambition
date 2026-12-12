@@ -1790,6 +1790,7 @@ fn runtime_verb_vocabulary() -> Vec<String> {
     // The grab press resolves through `move_for_flat_verb`, which prefers
     // `{base}_air` in the air (the polygon fighters' tether lash).
     vocabulary.push(format!("{}_air", ambition_entity_catalog::GRAB_VERB));
+    vocabulary.push(ambition_entity_catalog::ATTACK_SWIM_VERB.to_owned());
     vocabulary.sort();
     vocabulary.dedup();
     vocabulary

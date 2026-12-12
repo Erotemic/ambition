@@ -22134,6 +22134,7 @@
             default_action_set: "peaceful",
             provoked_profile: Some("kappa_defender"),
             locomotion_preset: Some("hall_walk"),
+            abilities: Some([Walk, Jump, Swim, Attack]),
             cast: (importance: Background),
             tags: ["fantasy"],
             max_health: Some(4),

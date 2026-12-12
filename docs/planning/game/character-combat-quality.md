@@ -670,6 +670,18 @@ avoid either strike and hit during recovery at full health. The
 gargoyle's rake passes below Scout on the raised Cistern footing.
 [Live review](enemy-patterns.md#woods-spider-and-gargoyle).
 
+**Spider traversal and ambush.** The Giant Spider's current kit covers a
+ground stalk, a fang lunge, and recovery. Add a wall approach and an
+upside-down wait where the room offers a ceiling. Use the crawler's
+surface contact for both. A drop needs a visible warning and landing
+area. Check that Scout can step clear and strike after the landing.
+Test the ground lunge again with the same body.
+
+The Loom Spider already stabs with its needles and scissors. Its spool
+gives it a separate way to work above Scout. Test a short descent on
+a visible thread before giving it the Giant Spider's ground-to-wall
+route.
+
 **Bellback and Manticore.** The goat lowers its horns before charging.
 The Manticore uses a forepaw at close range and locks a tail shot from
 farther away. Scout jumped over each close strike and hit during recovery.

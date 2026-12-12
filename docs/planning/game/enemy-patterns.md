@@ -987,6 +987,26 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene art_amphitheatre play
   --player-holds right+attack+aim_right@116 --player-holds right@117 --player-holds none@121
 ```
 
+## Will-o'-the-Wisp
+
+The old Wisp dealt body damage while its flame was blue. The dart
+arrived after Scout was already in hit recovery. The flame now
+contracts and turns amber before it darts. The front of the flame
+can hit during the dart. It cools as the Wisp pulls away.
+
+The flare dealt 2 HP from both sides in the Starless Hollow and in
+the Sandbox on Hard. Scout took damage at tick 160 in the east
+take in the Hollow and at tick 176 in the west take. Scout stepped
+clear in the Sandbox and defeated the Wisp at tick 199 with full
+health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_will_o_the_wisp player target/flare-dart.png 864x486 \
+  --player-at 535.71216,355.80225@40 --at-tick 134 --frames 25 --stride 3 \
+  --player-holds right@153 --player-holds none@163 --player-holds left@177 \
+  --player-holds left+attack+aim_left@182 --player-holds left@183 --player-holds none@192
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it

@@ -708,6 +708,10 @@ The Mime pushes at torso height. The Critic strikes with the notepad
 at close range and throws the tomato from his throwing hand.
 [Live review](enemy-patterns.md#amphitheatre-performers).
 
+**Will-o'-the-Wisp.** The flame pulls in, flares, and darts a short
+distance. The front of the flame deals damage during the dart.
+[Live review](enemy-patterns.md#will-o-the-wisp).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.

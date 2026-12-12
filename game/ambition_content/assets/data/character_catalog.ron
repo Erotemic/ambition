@@ -91,7 +91,7 @@
             attack_cooldown_s: 0.8,
             retreat_after_swing_s: 0.45,
             shares_sightings: false,
-            tactics: (notice_s: 0.4),
+            tactics: (notice_s: 0.4, backs_out_of_melee_gap: true),
         ),
         // Slow, with a long wave of bites that is its opening once spent.
         "hydra_defender": (
@@ -523,11 +523,11 @@
                 style: Bolt,
                 speed: 340.0,
                 damage: 2,
-                visual: Some("greater_imp_flame"),
+                visual: Some("dragon_breath"),
                 flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.85, half_extent: (11.0, 9.0), boomerang_return_s: None)),
-                discharge: Some((muzzle: Offset(x: 1.10, y: -0.32), recoil: 0.0)),
-                refire_s: 0.16,
-                max_live: Some(4),
+                discharge: Some((muzzle: Offset(x: 0.98, y: -0.06), recoil: 0.0, fire_sfx: Some("ability.fire.release"))),
+                refire_s: 0.7,
+                max_live: Some(1),
             ))),
         ),
         "wyvern_bite": (
@@ -7268,7 +7268,11 @@
             tags: ["fantasy", "beast", "dragon", "quadruped", "no_hands", "winged", "fire"],
             hall_dialogue_id: Some("hall_dragon"),
             max_health: Some(16),
-            barks: (hall: ["*smoke curls from its nostrils as it folds its wings*"]),
+            barks: (
+                hall: ["*smoke curls from its nostrils as it folds its wings*"],
+                on_hit: ["Rrrh."],
+                provoked: ["RRAH!"],
+            ),
         ),
         "wyvern": (
             display_name: "Wyvern",
@@ -7284,7 +7288,11 @@
             tags: ["fantasy", "beast", "dragon", "wyvern", "winged", "no_hands"],
             hall_dialogue_id: Some("hall_wyvern"),
             max_health: Some(12),
-            barks: (hall: ["*it rests on its wing wrists, tail held clear of the ground*"]),
+            barks: (
+                hall: ["*it rests on its wing wrists, tail held clear of the ground*"],
+                on_hit: ["Hss."],
+                provoked: ["Krah!"],
+            ),
         ),
         "hydra": (
             display_name: "Hydra",
@@ -7300,7 +7308,11 @@
             tags: ["fantasy", "beast", "dragon", "hydra", "quadruped", "no_hands"],
             hall_dialogue_id: Some("hall_hydra"),
             max_health: Some(16),
-            barks: (hall: ["*one head hisses, and the other four turn to see why*"]),
+            barks: (
+                hall: ["*one head hisses, and the other four turn to see why*"],
+                on_hit: ["Hss.", "Sss."],
+                provoked: ["Hssss!"],
+            ),
         ),
         "sphinx": (
             display_name: "Sphinx",

@@ -640,6 +640,27 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
   --player-holds none@172 --player-holds right+attack@174 --player-holds none@175
 ```
 
+## Dragon, Wyvern and Hydra
+
+The Dragon raises its wings, then releases a single fireball from its
+mouth. Scout jumped the fireball in the open west lane and returned for
+a 4 HP hit during recovery. An east shot can strike the platform.
+The Dragon can still use its close attack.
+
+The Wyvern draws back its head and bites low enough to reach Scout on
+the floor. The bite dealt 4 damage on Hard from either side. Scout
+stepped clear and returned for a 4 HP hit at tick 213 with full health.
+
+The Hydra sends five jaws out in order. The first and fifth reach low,
+with higher bites between them. Each jaw has its own contact region.
+The first bite dealt 2 damage at tick 179 from either side on Hard.
+Scout stepped past the first jaw, came back inside the reach of the
+last jaw, and dealt 4 damage at tick 235 with full health.
+
+Use the Sandbox rooms `npc_review_dragon`, `npc_review_wyvern` and
+`npc_review_hydra`. In each room, I tested the resident after three
+ordinary attacks. Each resident starts peaceful.
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

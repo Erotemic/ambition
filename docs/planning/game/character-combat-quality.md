@@ -626,6 +626,11 @@ hit during recovery at full health.
 back from the drop and return while the Bugbear pulls the club up.
 [Live review](enemy-patterns.md#bugbear-club).
 
+**Dragon family.** The Dragon releases a visible fireball. The Wyvern
+bites near the floor. The Hydra uses five jaws with separate contact
+regions. Scout can escape and punish each move at full health.
+[Live review](enemy-patterns.md#dragon-wyvern-and-hydra).
+
 **Treant.** The branch sweeps the close ground lane. The roots crack
 the floor farther ahead before the spikes rise. Scout can jump the
 branch or step inside the spike lane and hit during recovery.

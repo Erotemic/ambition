@@ -523,6 +523,9 @@ The Goblin Shaman now marks and pulses a fixed circle ahead of its
 staff. Scout can step inside the circle to attack or step away from
 the close staff knock.
 [Goblin Shaman takes](goblin-combat-progression.md#goblin-shaman).
+When the Cave Dagger and Goblin Shaman threaten the same lane,
+Scout can jump both strikes. Scout defeated the pair on Hard.
+[Paired review](goblin-combat-progression.md#cave-dagger-and-goblin-shaman-together).
 
 **Dwarf Guard.** The resident raises a gauntlet for a planted blow. It uses
 a short forearm drive from a run. Both town placements block the same

@@ -2567,6 +2567,9 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   step between the circle and the caster. The Shaman uses its staff
   when Scout is close.
   [Goblin Shaman takes](goblin-combat-progression.md#goblin-shaman).
+- The Cave Dagger can thrust into the Shaman's ward lane. Scout jumped
+  both hazards and landed a counter.
+  [Paired review](goblin-combat-progression.md#cave-dagger-and-goblin-shaman-together).
 - The Pipe Lookout uses a low kick when Scout is near and a blade thrust
   after closing the gap. Both give Scout time to move back into range.
   [Pipe Lookout takes](goblin-combat-progression.md#pipe-lookout).

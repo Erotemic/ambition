@@ -60,7 +60,7 @@ mod tests {
         let mut locks = DoorLockRegistry::default();
         let rows: ambition_platformer2d_world::rooms::DoorLockRows =
             [("barrow_door".to_string(), DoorLockKind::Key { key: "barrowwardkey".into() })].into();
-        locks.restate([], &rows).unwrap();
+        locks.state("game", &rows).unwrap();
         let mut owned = OwnedItems::default();
         owned.grant(&catalog, key, 1);
         app.insert_resource(locks)

@@ -127,25 +127,6 @@ selection, and today's recovery stands until this is ruled. Owner: ACT3.
 * **(c) Leave ACT3 below flagship work.** No episode until Smash floor
   recovery is selected; today's behaviour stays.
 
-## Q196 — Does a one-shot fighter portal pair still close behind whoever used it?
-
-**Context.** `close_on_transit` is a fighter portal pair that closes after one
-crossing. Its witness
-(`ambition_demo_smash` `portal::tests::a_one_shot_pair_closes_behind_whoever_used_it_and_an_ordinary_one_does_not`)
-fails on main: after a transit, a one-shot pair leaves both ends open (2, not
-0). 27ee925ec ("Keep fighter recovery portals open for pursuit", 2026-12-09)
-deliberately gave the pair active time after its opening and let any body
-cross it, and edited this test's helper in the same commit; later portal
-commits (2f4bc0455, 547242e67) followed. Not blocking: nothing else waits on
-it. Owner: the fighter recovery portal (`ambition_demo_smash_modules::portal`).
-
-* **(a) One-shot still means one crossing.** The pair closes at the first
-  transit, also during its pursuit window; the pursuit change keeps only the
-  longer life of an unused pair.
-* **(b) Pursuit wins.** A recovery pair stays open for its whole active time
-  whoever crosses; `close_on_transit` no longer applies to recovery pairs, and
-  the witness states that.
-
 ## Q197 — Does a Smash enemy press from its full reach, or from inside its strike band?
 
 **Context.** `enemy_attacks_player::a_smash_enemy_swings_from_the_reach_of_its_own_move`

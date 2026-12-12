@@ -54,12 +54,7 @@ pub(super) fn install(app: &mut App, schedule: bevy::ecs::schedule::InternedSche
         },
         ship_case,
     );
-    app.add_systems(
-        schedule,
-        observe_workshop
-            .before(ambition_cutscene_playback::drain_cutscene_triggers)
-            .in_set(Platformer2dSimulationPhase::Cutscene),
-    );
+    app.add_systems(schedule, observe_workshop.in_set(Platformer2dSimulationPhase::Cutscene));
 }
 
 fn observe_workshop(

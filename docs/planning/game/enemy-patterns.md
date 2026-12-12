@@ -810,6 +810,7 @@ On Hard, the first gust left at tick 190 and dealt 2 damage at tick
 205 from either side. Scout jumped the gust and landed the first
 return hit at tick 227. After the master moved back, Scout closed the
 distance again and won at tick 375 with 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/daitengu-fan-combat-review-2026-12-12.md).
 
 Use `npc_review_karasu_tengu` and `npc_review_daitengu` in the Sandbox.
 Both residents fight after provocation.

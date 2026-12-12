@@ -31,6 +31,8 @@ use crate::gnu_ton::conductor::{SFX_LAND, SFX_WHOOSH, outlet_contact, surface_im
 
 /// The behaviour id of the boss it conducts.
 pub const GNU2_ID: &str = "gnu2";
+/// The row drawn during the walk through the entrance.
+pub const ENTRY_WALK_ROW: &str = "armed_walk";
 
 /// The giant's stride (world units a second), as GNU-ton's giant walks.
 pub const WALK_SPEED: f32 = 135.0;
@@ -41,7 +43,7 @@ const WALKING: f32 = 20.0;
 /// Distance between the giants' bodies when they stand in formation.
 const FLANK_GAP: f32 = 144.0;
 
-/// The pair's slot, and how far each end reaches past its body's half height.
+/// The entrance pair and the clearance around its body.
 const ENTRY_PAIR_SLOT: u32 = 0;
 const ENTRY_PAD: f32 = 40.0;
 /// How far over the hall's floor its feet come out of the far end. Its
@@ -72,7 +74,7 @@ const DUST: [f32; 4] = [0.55, 0.45, 0.35, 1.0];
 
 record! {
     /// The conductor's memory, on GNU2.
-    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "gnu2.conductor", 2);
+    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "gnu2.conductor", 3);
     /// The arena's floor and walls (its predecessor's hall), once seen: the
     /// predecessor may be gone by the time it is called.
     1 arena_known: bool,
@@ -100,6 +102,25 @@ record! {
     32 punch_generation: u32,
     33 last_fist: Option<[f32; 2]>,
     34 punch_contact: bool,
+    35 entry_art_min: Option<[f32; 2]>,
+    36 entry_art_max: [f32; 2],
+}
+
+/// The entrance walk's art bounds relative to the body center, in world units.
+pub struct EntranceArtPort;
+
+impl Port for EntranceArtPort {
+    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu2.entrance_art", 1);
+    const ROLE: ambition_extension_sdk::PortRole = ambition_extension_sdk::PortRole::Observation;
+    type Value = [f32; 4];
+
+    fn encode(value: &Self::Value, bytes: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(value, bytes);
+    }
+
+    fn decode(reader: &mut ambition_extension_sdk::wire::WireReader<'_>) -> Result<Self::Value, ambition_extension_sdk::wire::WireError> {
+        ambition_extension_sdk::structure::read(reader)
+    }
 }
 
 /// GNU-ton can give the escort a turn to attack.
@@ -134,6 +155,17 @@ impl Conductor {
         self.punch_t.is_some()
     }
 
+    pub fn needs_entrance_art(&self) -> bool {
+        !self.arrived && self.entry_art_min.is_none()
+    }
+
+    fn entrance_bounds(&self, size: [f32; 2]) -> [f32; 4] {
+        self.entry_art_min.map_or_else(|| body_bounds(size), |[left, top]| {
+            let [right, bottom] = self.entry_art_max;
+            [left, top, right, bottom]
+        })
+    }
+
     /// GNU2 is in view and still approaching its place in the hall.
     pub fn exhibition(&self, y: f32) -> bool {
         self.arena().is_some_and(|hall| y < hall.floor)
@@ -146,7 +178,9 @@ impl Conductor {
     /// anticipate the arrival").
     pub fn entrance(&self, size: [f32; 2]) -> Option<([f32; 2], [f32; 2])> {
         let hall = self.arena().filter(|_| self.entry_t > 0.0 && !self.arrived)?;
-        Some(([hall.left, hall.floor - size[1]], [hall.left + size[0] * 1.2, hall.floor]))
+        let [_, top, right, _] = self.entrance_bounds(size);
+        let center = hall.floor - size[1] * 0.5 - EXIT_LIFT;
+        Some(([hall.left, center + top], [hall.left + (size[0] * 1.2).max(right), hall.floor]))
     }
 
     /// The pair's ends while it is open, for tests and inspectors.
@@ -170,7 +204,7 @@ pub fn module() -> ModuleDescriptor {
             key: "conduct".into(),
             phase: BOSS_CONDUCT,
             trigger: TriggerBinding { port: BossConductPort::KEY, selector: GNU2_ID.into() },
-            reads: vec![MountViewPort::KEY, ScholarReadyPort::KEY],
+            reads: vec![MountViewPort::KEY, ScholarReadyPort::KEY, EntranceArtPort::KEY],
             writes: vec![Conductor::KEY],
             requests: vec![
                 BossWalkPort::KEY,
@@ -216,6 +250,18 @@ fn upright(at: [f32; 2], half_length: f32, side: f32) -> PortalEnd {
     PortalEnd { at, normal: [side, 0.0], half_length, half_thickness: None }
 }
 
+fn body_bounds([width, height]: [f32; 2]) -> [f32; 4] {
+    [-width * 0.5, -height * 0.5, width * 0.5, height * 0.5]
+}
+
+/// The center offset and half length of the entrance opening.
+fn entrance_opening(height: f32, [_, art_top, _, art_bottom]: [f32; 4]) -> (f32, f32) {
+    let half = height * 0.5;
+    let top = (-half).min(art_top) - ENTRY_PAD;
+    let bottom = half.max(art_bottom) + ENTRY_PAD;
+    ((top + bottom) * 0.5, (bottom - top) * 0.5)
+}
+
 fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let b: BossConduct = inv.trigger::<BossConductPort>()?.clone();
     let dt = inv.dt();
@@ -248,13 +294,23 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     }
     // A GNU2 with no arena to come into fights where it stands.
     let arena = c.arena().or(b.hall);
-    // Its feet at the arena's floor: it is in the hall's chart, whether or
-    // not it is through.
+    if b.awake && c.needs_entrance_art() {
+        let [left, top, right, bottom] = match inv.observe::<EntranceArtPort>() {
+            Ok(bounds) => *bounds,
+            Err(Fault::MissingObservation(_)) => body_bounds(b.size),
+            Err(fault) => return Err(fault),
+        };
+        c.entry_art_min = Some([left, top]);
+        c.entry_art_max = [right, bottom];
+    }
+    let art = c.entrance_bounds(b.size);
+    let trailing = (w * 0.5).max(-art[0]);
+    // Its feet at the arena's floor: it is in the hall's chart.
     let in_hall = c.arena().is_some_and(|hall| (feet - hall.floor).abs() <= ARRIVED);
     if !c.arrived {
-        // Wholly out of the far end, in the hall.
+        // Keep walking until the trailing art clears the opening.
         c.arrived = match c.arena() {
-            Some(hall) => in_hall && x - w * 0.5 > hall.left + CLEAR && x < hall.right,
+            Some(hall) => in_hall && x - trailing > hall.left + CLEAR && x < hall.right,
             None => b.awake,
         };
     }
@@ -305,9 +361,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             // body passes an opening only whole). It comes out with its feet
             // `EXIT_LIFT` over the hall's floor. The near end is in the
             // cell's east wall, ahead of it; the far one in the hall's west wall.
-            c.half_length = h * 0.5 + ENTRY_PAD;
-            c.near_at = [x + w * 0.5 + reach[1], y];
-            c.far_at = [hall.left, hall.floor - h * 0.5 - EXIT_LIFT];
+            let (offset, half_length) = entrance_opening(h, art);
+            c.half_length = half_length;
+            c.near_at = [x + w * 0.5 + reach[1], y + offset];
+            c.far_at = [hall.left, hall.floor - h * 0.5 - EXIT_LIFT + offset];
             c.pair_open = true;
             play(inv, SFX_PORTAL_OPEN, c.far_at)?;
             play(inv, SFX_SNORT, b.position)?;
@@ -329,12 +386,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         // the pair takes it: what it is told now it does on the far side.
         let through = in_hall || c.pair_open && x > c.near_at[0];
         let to = match c.arena() {
-            Some(hall) if through => hall.left + w,
+            Some(hall) if through => hall.left + w.max(trailing + 2.0 * CLEAR),
             _ => c.near_at[0] + w,
         };
         walk(inv, to, WALK_SPEED)?;
         c.walk_t += dt;
-        row(inv, "armed_walk", c.walk_t, true)?;
+        row(inv, ENTRY_WALK_ROW, c.walk_t, true)?;
         return c.store(inv);
     }
     // Close the entrance when the whole body clears it.

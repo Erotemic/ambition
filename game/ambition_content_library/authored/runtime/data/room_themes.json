@@ -1,5 +1,11 @@
 {
   "backdrops": {
+    "boss": {
+      "base": "boss",
+      "spatial": {
+        "sky": {"center": [0.0, 0.0], "extent": [5888.0, 4096.0], "depth": 1350.0}
+      }
+    },
     "perspective_layering_exhibit": {
       "base": "math_town",
       "layers": {

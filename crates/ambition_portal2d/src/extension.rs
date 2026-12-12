@@ -329,7 +329,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
     mut portals: Query<(Entity, &HeldPortalOf, &mut PlacedPortal, &mut PortalLook)>,
     rooms: Query<&InRoomInstance>,
     others: Query<(Entity, &PlacedPortal), Without<HeldPortalOf>>,
-    straddlers: Query<(Entity, &crate::PortalTransit)>,
+    straddlers: Query<(Entity, &crate::PortalTransit, &ae::BodyKinematics)>,
     cooling: Query<(Entity, &crate::PortalTransitCooldown)>,
 ) {
     let submitted = outbox.drain::<HeldPortalPairPort>(&L::PHASE);
@@ -349,6 +349,17 @@ fn lower_held_portal_pairs<L: LowersIn>(
             && !foreign(owner, r)
             && submitted.iter().any(|s| s.scope == owner && module_of(&s.entry) == &*r.module && s.value.slot == r.slot)
     };
+    // The approach latch can start before material reaches the aperture.
+    let occupied_at = |portal: &PlacedPortal, room| {
+        portal.is_open() && straddlers.iter().any(|(body, transit, kin)| {
+            if transit.straddling != portal.channel || live.of(body) != room {
+                return false;
+            }
+            let material = kin.canonical_material()
+                .and_then(|volume| ae::frame::thread::map_volume(&volume, &kin.material_map()?));
+            material.map_or(true, |volume| ae::frame::thread::reaches_through(&volume, &portal.aperture()))
+        })
+    };
     for (owner, mut held) in &mut holders {
         // A refusal is this phase's last answer, not a hold: its slot's next
         // ask is judged again.
@@ -363,9 +374,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
         let straddled = |r: &HeldPortalPairRecord| {
             r.ends.iter().any(|end| {
                 portals.get(*end).is_ok_and(|(_, _, portal, _)| {
-                    if !portal.is_open() { return false; }
-                    let room = rooms.get(*end).ok().map(|r| r.0);
-                    straddlers.iter().any(|(body, transit)| transit.straddling == portal.channel && live.of(body) == room)
+                    occupied_at(portal, rooms.get(*end).ok().map(|r| r.0))
                 })
             })
         };
@@ -399,9 +408,14 @@ fn lower_held_portal_pairs<L: LowersIn>(
             .get(of.0)
             .is_ok_and(|(_, held)| held.0.iter().any(|r| r.ends.contains(&portal)));
         let room = rooms.get(portal).ok().map(|r| r.0);
-        let occupied = placed.is_open() && straddlers.iter().any(|(body, transit)| live.of(body) == room
-            && (transit.straddling == placed.channel || transit.straddling == placed.channel.partner()));
-        if !held && !occupied {
+        if held {
+            continue;
+        }
+        let occupied = occupied_at(placed, room) || portals.iter().any(|(end, _, partner, _)| {
+            partner.channel == placed.channel.partner() && rooms.get(end).ok().map(|r| r.0) == room
+                && occupied_at(partner, room)
+        });
+        if !occupied {
             commands.entity(portal).try_despawn();
             retiring.push(portal);
         }
@@ -505,7 +519,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
             let straddled = record.ends.iter().any(|end| {
                 portals.get(*end).is_ok_and(|(_, _, portal, _)| {
                     let room = rooms.get(*end).ok().map(|r| r.0);
-                    straddlers.iter().any(|(body, transit)| transit.straddling == portal.channel && live.of(body) == room)
+                    straddlers.iter().any(|(body, transit, _)| transit.straddling == portal.channel && live.of(body) == room)
                 })
             });
             // Held: each end is what was asked this tick, in place, normal,

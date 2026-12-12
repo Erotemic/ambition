@@ -274,6 +274,11 @@ pub(crate) fn install_conduct_observations(app: &mut App) {
         "ambition_content",
         gnu_ton::conductor::scholar_ready,
     );
+    app.install_extension_context_observation::<ambition_content_modules::gnu2::EntranceArtPort>(
+        ambition_content_modules::gnu_ton::conductor::CONDUCT_PHASE,
+        "ambition_content",
+        gnu_ton::conductor::entrance_art,
+    );
 }
 
 impl Plugin for AmbitionBossContentPlugin {

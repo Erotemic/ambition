@@ -1439,6 +1439,25 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_kelpie pla
   --player-holds right@216 --player-holds none@232 --player-holds aim_right+attack@241 --player-holds none@242
 ```
 
+## Winged Kobold
+
+The Winged Kobold holds above Scout before it dives. It folds its
+wings and retracts its feet in the approach. The talons strike
+forward and down. The Kobold brakes and folds its feet again
+before it climbs.
+
+The east exit of the Kelpie room leads to the Winged Kobold.
+On Hard, the talons took 4 HP from each side. Scout can move
+across the strike after it commits and hit during recovery.
+Scout countered from both sides and won with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_winged_kobold player target/winged-kobold-fight.png 864x486 \
+  --player-at 324.4124,340.97467@40 --at-tick 86 --frames 111 --stride 3 --art-snapshot \
+  --player-holds right@158 --player-holds none@179 --player-holds aim_left+attack@183 --player-holds none@184 \
+  --player-holds left@361 --player-holds none@382 --player-holds aim_right+attack@386 --player-holds none@387
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

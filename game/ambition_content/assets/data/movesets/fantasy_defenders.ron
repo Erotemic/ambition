@@ -2,6 +2,28 @@
     schema_version: 1,
     entities: [
         (
+            id: "kobold_winged",
+            contracts: (moveset: Some((
+                verbs: {"attack": "talon_rake", "attack_air": "talon_rake"},
+                moves: [(
+                    id: "talon_rake",
+                    display_name: Some("Talon Rake"),
+                    clip: (clip: "talon_rake"),
+                    duration_s: 0.80,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.25, tag: Startup, volumes: [], motion_scale: 1.0),
+                        (start_s: 0.25, end_s: 0.40, tag: Active, motion_scale: 1.0, volumes: [(
+                            shape: Rect(offset: (18.0, 19.0), half_extents: (8.0, 7.0)),
+                            damage: 2, knockback: 165.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.21)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.40, end_s: 0.80, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.25, kind: Sfx(cue: "swing.light"))],
+                )],
+            ))),
+        ),
+        (
             id: "kelpie",
             contracts: (moveset: Some((
                 verbs: {"attack": "kelpie_stamp", "attack_dash": "kelpie_bite"},

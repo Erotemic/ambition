@@ -873,21 +873,19 @@
         ),
         "anchoring_bias_slam": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.48, active_s: 0.25, recover_s: 0.92, damage: 3, reach_px: 86.0, step_px: 0.0, rush_px: 0.0)),
         ),
         "motor_neuron_ram": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.32, active_s: 0.22, recover_s: 0.58, damage: 2, reach_px: 43.0, step_px: 0.0, rush_px: 136.0)),
         ),
         "brainstorm_discharge": (
             move_style: Float,
             ranged: Some(Weapon((
                 style: Bolt,
-                speed: 520.0,
+                speed: 355.0,
                 damage: 2,
-                visual: Some("lightning"),
-                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.72, half_extent: (14.0, 5.0), boomerang_return_s: None)),
-                discharge: Some((muzzle: Offset(x: 0.62, y: 0.05), recoil: 0.0)),
+                visual: Some("storm_spark"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.82, half_extent: (13.0, 4.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.36, y: 0.02), recoil: 0.0)),
                 refire_s: 0.8,
             ))),
         ),
@@ -908,7 +906,6 @@
         // First impressions: one halo that splits and curls into a horn-first charge.
         "halo_horns_charge": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.60, active_s: 0.24, recover_s: 0.72, damage: 2, reach_px: 52.0, step_px: 0.0, rush_px: 130.0)),
         ),
         "ink_wisp_spit": (
             move_style: Float,
@@ -10080,10 +10077,9 @@
                 aggro_radius: 400.0,
                 attack_range: 135.0,
                 shares_sightings: false,
-                tactics: (dive_tell_s: 0.60, notice_s: 0.5),
+                tactics: (dive_tell_s: 0.30, notice_s: 0.5),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "cognitive_bias"],
             barks: (
                 on_hit: ["How dare you!", "*the halo rattles*"],
@@ -10138,7 +10134,6 @@
             )),
             max_health: Some(8),
             mass: Some(4.0),
-            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "neural", "cognitive_bias", "heavy"],
             barks: (hall: ["My first answer stands."], idle: ["My first answer stands."], provoked: ["I said right here."]),
         ),
@@ -10162,7 +10157,6 @@
                 tactics: (notice_s: 0.35),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "machine"],
             barks: (hall: ["Command received."]),
         ),
@@ -10179,14 +10173,13 @@
             autonomous_profile: Some((
                 template: Skirmisher,
                 aggro_radius: 360.0,
-                attack_range: 275.0,
+                attack_range: 198.0,
                 patrol_effort: 0.3,
                 chase_effort: 0.75,
-                ranged_volley: Some((windup_s: 0.6, firing_s: 0.15, recovery_s: 1.35)),
+                ranged_volley: Some((windup_s: 0.18, firing_s: 0.50, recovery_s: 1.20)),
                 tactics: (notice_s: 0.4),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "electric"],
             barks: (hall: ["I have another idea!"]),
         ),

@@ -1042,6 +1042,45 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_sunk_cost_
   --player-holds left+attack+aim_left@188 --player-holds left@189 --player-holds none@197
 ```
 
+Anchoring Bias lifts the anchor on its chain and slams it forward.
+The strike follows the iron on the way down. On Hard, the old hit
+landed at tick 106 while the anchor was high. The new hit landed at
+tick 141, on the descent. Scout stepped clear and hit at tick 179
+while the chain went slack in the Cathedral.
+
+Motor Neuron crouches and charges its coils before the drive ram.
+The front of the body deals damage during a short burst of movement.
+The ram can go past Scout and has a stop at the end. Scout jumped over
+it and hit from behind at tick 170 in the Sandbox.
+
+The Halo and Horns Effect opens the ring at its seams to show its
+horns. The horns and brow can hit during the forward thrust. Scout
+stepped clear and hit at tick 251 while it pulled back in the Sandbox.
+
+Brainstorm builds a charge near its eye. One spark leaves the eye and
+flies toward the place where Scout stood when the warning started.
+The eye flash stays on the body. The flying spark shows where it can hit.
+Scout jumped the spark, landed close, and hit at tick 228 in the Sandbox.
+
+All four attacks dealt damage in the Cathedral. Each also hit from
+both sides in its Sandbox room. On Hard, the anchor dealt 6 HP and
+the ram, horns, and spark each dealt 4 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene neural_cathedral player target/anchor-slam.png 864x486 \
+  --player-at 800,524@40 --at-tick 110 --frames 28 --stride 3 \
+  --player-holds right@125 --player-holds none@139 --player-holds left@149 \
+  --player-holds left+attack+aim_left@177 --player-holds left@178 --player-holds none@179
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_motor_neuron player target/drive-ram.png 864x486 \
+  --player-at 572.5,382.5@40 --at-tick 103 --frames 26 --stride 3 \
+  --player-holds jump@116 --player-holds none@128 --player-holds right@145 \
+  --player-holds none@151 --player-holds attack+aim_right@153 --player-holds none@154
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_brainstorm player target/storm-spark.png 864x486 \
+  --player-at 600.3397,380.29626@40 --at-tick 164 --frames 25 --stride 3 \
+  --player-holds jump@183 --player-holds jump+left@189 --player-holds left@191 \
+  --player-holds none@203 --player-holds attack+aim_left@211 --player-holds none@212
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it

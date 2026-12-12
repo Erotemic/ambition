@@ -2,6 +2,123 @@
     schema_version: 1,
     entities: [
         (
+            id: "anchoring_bias",
+            contracts: (moveset: Some((
+                verbs: {"attack": "anchor_slam"},
+                moves: [(
+                    id: "anchor_slam",
+                    display_name: Some("Anchor Slam"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.80,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.85, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.85, end_s: 0.90, tag: Active, volumes: [(
+                            shape: Rect(offset: (28.0, -48.0), half_extents: (16.0, 15.0)),
+                            damage: 3, knockback: 215.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.90, end_s: 0.95, tag: Active, volumes: [(
+                            shape: Rect(offset: (55.0, -32.0), half_extents: (16.0, 15.0)),
+                            damage: 3, knockback: 215.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.95, end_s: 1.05, tag: Active, volumes: [(
+                            shape: Rect(offset: (69.0, -8.0), half_extents: (18.0, 19.0)),
+                            damage: 3, knockback: 215.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.05, end_s: 1.20, tag: Active, volumes: [(
+                            shape: Rect(offset: (66.0, 22.0), half_extents: (16.0, 17.0)),
+                            damage: 3, knockback: 215.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.20, end_s: 1.80, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 1.10, kind: Sfx(cue: "hit.impact.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "halo_horns_effect",
+            contracts: (moveset: Some((
+                verbs: {"attack": "horn_dive", "attack_air": "horn_dive"},
+                moves: [(
+                    id: "horn_dive",
+                    display_name: Some("Horn Dive"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.56,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.66, tag: Startup, volumes: []),
+                        (start_s: 0.66, end_s: 0.70, tag: Active, volumes: [(
+                            shape: Rect(offset: (33.0, -9.0), half_extents: (13.0, 14.0)),
+                            damage: 2, knockback: 168.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.70, end_s: 0.86, tag: Active, volumes: [(
+                            shape: Rect(offset: (36.0, -4.0), half_extents: (15.0, 12.0)),
+                            damage: 2, knockback: 168.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.86, end_s: 1.56, tag: Recovery, volumes: [], motion_scale: 0.45),
+                    ],
+                    events: [(at_s: 0.66, kind: Sfx(cue: "swing.light"))],
+                    gates: (forbidden_while_held: true),
+                )],
+            ))),
+        ),
+        (
+            id: "motor_neuron",
+            contracts: (moveset: Some((
+                verbs: {"attack": "drive_ram"},
+                moves: [(
+                    id: "drive_ram",
+                    display_name: Some("Drive Ram"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.40,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.60, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.60, end_s: 0.65, tag: Active, volumes: []),
+                        (start_s: 0.65, end_s: 0.88, tag: Active, volumes: [(
+                            shape: Rect(offset: (26.0, 4.0), half_extents: (16.0, 13.0)),
+                            damage: 2, knockback: 178.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.88, end_s: 1.40, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.60, kind: Impulse(local: (265.0, 0.0), mode: SetSide)),
+                        (at_s: 0.60, kind: HoldVelocity(seconds: 0.28)),
+                        (at_s: 0.65, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.88, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "brainstorm",
+            contracts: (moveset: Some((
+                verbs: {"ranged": "storm_spark"},
+                moves: [(
+                    id: "storm_spark",
+                    display_name: Some("Storm Spark"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.0,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.48, tag: Startup, volumes: [], motion_scale: 0.3),
+                        (start_s: 0.48, end_s: 0.51, tag: Active, volumes: []),
+                        (start_s: 0.51, end_s: 1.0, tag: Recovery, volumes: [], motion_scale: 0.3),
+                    ],
+                    events: [(at_s: 0.48, kind: Ranged)],
+                )],
+            ))),
+        ),
+        (
             id: "intrusive_thought",
             contracts: (moveset: Some((
                 verbs: {"attack": "crowding_barge", "attack_air": "crowding_barge"},

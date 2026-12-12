@@ -673,11 +673,13 @@ gargoyle's rake passes below Scout on the raised Cistern footing.
 **Spider traversal and ambush.** The Giant Spider stalks, lunges, and
 recovers on the ground. A short and a tall drop in the Cyclops review
 room confirmed the fall, soft landing, and hard landing poses in the
-game (sprite source `f9db8d02`). Add a wall approach and an
-upside-down wait where the room offers a ceiling. Use the crawler's
-surface contact for both. A drop needs a visible warning and landing
-area. Check that Scout can step clear and strike after the landing.
-Test the ground lunge again with the same body.
+game (sprite source `f9db8d02`). The ceiling warning pose keeps the rear
+legs on the surface and reaches down with the front legs (sprite source
+`fd9715af`). In the same room, Puppy Slug reached the ceiling via the west
+wall under live movement input. Use that route to check the Giant Spider's
+wall approach and upside-down wait. Bind the warning to the drop and show
+where it will land. Check that Scout can step clear and strike after the
+landing. Test the ground lunge again with the same body.
 
 The Loom Spider already stabs with its needles and scissors. Its spool
 gives it a separate way to work above Scout. Test a short descent on

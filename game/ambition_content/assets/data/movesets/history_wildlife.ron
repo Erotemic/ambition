@@ -2,6 +2,32 @@
     schema_version: 1,
     entities: [
         (
+            id: "mummy",
+            contracts: (moveset: Some((
+                verbs: {"attack": "linen_clutch"},
+                moves: [(
+                    id: "linen_clutch",
+                    display_name: Some("Linen Clutch"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.65,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.70, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.70, end_s: 0.85, tag: Active, volumes: [(
+                            shape: Rect(offset: (24.0, 3.5), half_extents: (7.0, 5.5)),
+                            damage: 2, knockback: 138.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.85, end_s: 1.65, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.70, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "silk_moth",
             contracts: (moveset: Some((
                 verbs: {"attack": "head_dive", "attack_air": "head_dive"},

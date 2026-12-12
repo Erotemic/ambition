@@ -1046,7 +1046,6 @@
         // distance and spits, and bites what comes close.
         "mummy_grab": (
             move_style: Walk,
-            melee: Some(Slam(windup_s: 0.7, active_s: 0.15, recover_s: 0.8, damage: 2, reach_px: 40.0)),
         ),
         "scarab_beetle_shove": (
             move_style: Walk,
@@ -2087,16 +2086,13 @@
         // Mercury draws its mass back, then extends a metal spike.
         "mercury_elemental_thrust": (
             move_style: Slither,
-            melee: Some(Swipe(windup_s: 0.54, active_s: 0.16, recover_s: 0.68, damage: 2, reach_px: 65.0)),
         ),
         // Bromine gathers its liquid body and lashes forward.
         "bromine_elemental_lash": (
             move_style: Slither,
-            melee: Some(Swipe(windup_s: 0.60, active_s: 0.18, recover_s: 0.72, damage: 2, reach_px: 62.0)),
         ),
         "bismuth_elemental_strike": (
             move_style: WalkHeavy,
-            melee: Some(Swipe(windup_s: 0.66, active_s: 0.18, recover_s: 0.82, damage: 3, reach_px: 58.0)),
         ),
         "serious_bismuth_strike": (
             move_style: Walk,
@@ -10836,7 +10832,6 @@
                 tactics: (notice_s: 0.7),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "nile", "undead"],
         barks: (
             on_hit: ["Mmmf! My wrappings!", "That was my good linen."],
@@ -21288,7 +21283,6 @@
             )),
             max_health: Some(6),
             mass: Some(5.5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "mercury", "liquid_metal", "no_hands"],
             barks: (hall: ["Mind the little droplets."]),
         ),
@@ -21318,7 +21312,6 @@
             )),
             max_health: Some(5),
             mass: Some(3.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "bromine", "halogen", "liquid", "no_hands"],
             barks: (hall: ["Best keep your distance."]),
         ),
@@ -21347,7 +21340,6 @@
             )),
             max_health: Some(8),
             mass: Some(6.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "bismuth", "crystal"],
             barks: (hall: ["Mind that corner."]),
         ),

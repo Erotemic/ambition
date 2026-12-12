@@ -756,6 +756,12 @@ dive. The Earth Elemental plants and brings down its stone fist.
 Scout stepped out and countered each strike.
 [Live review](enemy-patterns.md#air-fire-water-and-earth-elementals).
 
+**Mummy and Metal Mine Elementals.** The Mummy lowers both hands for
+its grab. Mercury extends a narrow spike, Bromine lashes down and
+forward, and Bismuth drives its crystal fist forward. Scout stepped
+out of each attack and returned with full health.
+[Live review](enemy-patterns.md#mummy-and-metal-mine-elementals).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

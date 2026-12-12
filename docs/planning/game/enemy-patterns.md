@@ -1181,6 +1181,42 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_earth_elem
   --player-holds left+attack@168 --player-holds left@169 --player-holds none@177
 ```
 
+## Mummy and Metal Mine Elementals
+
+The Mummy plants its feet, raises both arms, and lowers its hands for
+the grab. Its hands define the reach of the strike. Mercury pulls
+back, then extends a narrow spike. Bromine rolls its mass forward
+and lashes down at Scout. Bismuth draws back its crystal fist and
+punches. The strikes follow the contact parts. The bodies can touch
+Scout without damage.
+
+| Enemy and room | First enemy hit on Hard | Scout's return hit at full HP |
+| --- | --- | --- |
+| Mummy, Nile Valley, east | 4 HP at tick 177 | Tick 197 |
+| Mummy, Aksum and Kush, west | 4 HP at tick 154 | Tick 174 |
+| Mercury, Mine Basin, east and west | 4 HP at tick 102 from each side | Tick 130 from the east |
+| Bromine, Mine Vent, east and west | 4 HP at tick 108 from each side | Tick 138 from the east |
+| Bismuth, Mine Assay, east and west | 6 HP at tick 121 from each side | Tick 148 from the east |
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_nile_valley player target/mummy-clutch.png 864x486 \
+  --player-at 2570,554@40 --at-tick 150 --frames 21 --stride 3 \
+  --player-holds right@163 --player-holds none@178 --player-holds left@184 \
+  --player-holds left+attack@195 --player-holds left@196 --player-holds none@228
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_basin player target/mercury-thrust.png 864x486 \
+  --player-at 955,616@40 --at-tick 84 --frames 17 --stride 3 \
+  --player-holds right@90 --player-holds none@102 --player-holds left@109 \
+  --player-holds left+attack@128 --player-holds left@129 --player-holds none@133
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_vent player target/bromine-lash.png 864x486 \
+  --player-at 705,580@40 --at-tick 89 --frames 19 --stride 3 \
+  --player-holds right@95 --player-holds none@106 --player-holds left@115 \
+  --player-holds left+attack@136 --player-holds left@137 --player-holds none@141
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene science_mine_assay player target/bismuth-fist.png 864x486 \
+  --player-at 1107,485.5@40 --at-tick 103 --frames 19 --stride 3 \
+  --player-holds right@108 --player-holds none@120 --player-holds left@127 \
+  --player-holds left+attack@146 --player-holds left@147 --player-holds none@152
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

@@ -1386,6 +1386,32 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_naga playe
   --player-holds left+aim_left+attack@148 --player-holds left@149 --player-holds none@152
 ```
 
+## Siren
+
+Small arcs draw in at the mouth during the breath. A bright pair of
+arcs travels out after the note. The echo slows, turns to face the
+other way, and travels back along the same line. The Siren draws
+back a claw and steps into a short rake when Scout is close.
+
+In the Sandbox on Hard, the echo took 4 HP at ticks 122 and 128
+on opposite sides. Scout jumped over the first pass at the east
+start and took 4 HP on the return at tick 163. At a closer east
+start, Scout jumped toward the Siren, hit at tick 136, and moved
+past her with full health through the first echo. The rake took
+2 HP at tick 83 on each side. Scout stepped out of a rake and
+hit at tick 96 with full health.
+
+Take the east exit from the Naga room to reach the Siren.
+Scout can swim out of the shallows and return to the dry floor.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/siren-echo-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_siren player target/siren-echo.png 864x486 \
+  --player-at 585.5,376@40 --at-tick 74 --frames 39 --stride 3 --art-snapshot \
+  --player-holds jump@110 --player-holds left+jump@111 --player-holds left@124 \
+  --player-holds aim_down+attack@131 --player-holds none@132 --player-holds left@144 --player-holds none@174
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

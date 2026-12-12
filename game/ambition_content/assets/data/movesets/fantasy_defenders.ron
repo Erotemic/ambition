@@ -2,6 +2,46 @@
     schema_version: 1,
     entities: [
         (
+            id: "siren",
+            contracts: (moveset: Some((
+                verbs: {"attack": "shore_rake", "attack_air": "shore_rake", "ranged": "returning_echo"},
+                moves: [(
+                    id: "shore_rake",
+                    display_name: Some("Shore Rake"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 0.77,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.385, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.385, end_s: 0.495, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (17.5, 8.0), half_extents: (5.0, 5.0)),
+                            damage: 1, knockback: 148.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.14)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.495, end_s: 0.77, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.385, kind: Impulse(local: (95.0, 0.0), mode: Set)),
+                        (at_s: 0.385, kind: HoldVelocity(seconds: 0.11)),
+                        (at_s: 0.385, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.495, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (roots_steering: true, stops_at_ledge: true),
+                ), (
+                    id: "returning_echo",
+                    display_name: Some("Returning Echo"),
+                    clip: (clip: "shoot"),
+                    duration_s: 0.77,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.14, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.14, end_s: 0.77, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.14, kind: Ranged)],
+                    gates: (roots_steering: true),
+                )],
+            ))),
+        ),
+        (
             id: "naga",
             contracts: (moveset: Some((
                 verbs: {"attack": "coil_rake", "attack_dash": "diving_bite"},

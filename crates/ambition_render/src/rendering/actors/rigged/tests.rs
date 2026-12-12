@@ -3560,7 +3560,7 @@ fn a_cart_drawn_from_parts_keeps_its_rider_between_its_panels() {
         PlayerVisual,
         BodyPoseView { pos: WorldPoint::new(100.0, 84.0), size: WorldPoint::new(16.0, 32.0), ..default() },
     ));
-    app.insert_resource(PlatformLooks(HashMap::from([("cart".into(), PlatformLook {
+    app.insert_resource(PlatformLooks::of(HashMap::from([("cart".into(), PlatformLook {
         sheet: None,
         row: "idle".into(),
         frame_px: [100.0, 60.0],

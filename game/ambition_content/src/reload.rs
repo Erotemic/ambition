@@ -1284,16 +1284,9 @@ fn publish_platform_look_rows(
 ) {
     use ambition_render::rendering::moving_platforms::PlatformLooks;
     let rows = ambition_sprite_sheet::prop_sheets::lowered_platform_looks(pack).cloned().unwrap_or_default();
-    let previous = world
-        .get_resource::<crate::prop_sheets::AmbitionPlatformLooks>()
-        .map(|owned| owned.0.clone())
-        .unwrap_or_default();
-    let restated = world
-        .get_resource_or_insert_with(PlatformLooks::default)
-        .restate(previous.iter().map(String::as_str), &rows);
-    match restated {
-        Ok(kinds) => world.insert_resource(crate::prop_sheets::AmbitionPlatformLooks(kinds)),
-        Err(problem) => bevy::log::error!("the reload keeps Ambition's platform looks: {problem}"),
+    let stated = world.get_resource_or_insert_with(PlatformLooks::default).state(crate::AMBITION_CONTENT_PROVIDER, &rows);
+    if let Err(problem) = stated {
+        bevy::log::error!("the reload keeps Ambition's platform looks: {problem}");
     }
 }
 

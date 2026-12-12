@@ -2680,7 +2680,7 @@ mod tests {
             .init_resource::<Assets<StandardMaterial>>()
             .init_resource::<CardMeshes>()
             .init_resource::<CardRootDepths>()
-            .insert_resource(PlatformLooks(HashMap::from([("cart".into(), PlatformLook {
+            .insert_resource(PlatformLooks::of(HashMap::from([("cart".into(), PlatformLook {
                 sheet: None,
                 row: "body".into(),
                 frame_px: [80.0, 60.0],

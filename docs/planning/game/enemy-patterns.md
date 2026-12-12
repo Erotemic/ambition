@@ -1278,6 +1278,31 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_aksum_and_kus
   --player-holds aim_down+attack@175 --player-holds none@176
 ```
 
+## Terracotta Warrior and Desert Bandit
+
+The Warrior raises the halberd with both hands. The strike follows
+the head of the halberd down, then ends as the blade rests on the
+floor. The armor ends with the chop. On Hard, the chop took 6 HP
+at tick 160 in each facing on the Silk Road. Scout stepped inside
+the blade and hit at tick 193, or stepped away and hit at tick 191.
+Scout kept full health in both takes.
+
+The Bandit pulls its saber back. It steps forward as the blade
+reaches Scout's torso height. The cut took 2 HP at ticks 131 and
+149 in the two facings. Scout jumped the cut and hit at tick 145.
+Scout also stepped out and countered at tick 150 with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_silk_road player target/terracotta-chop.png 864x486 \
+  --player-at 1993,554@40 --at-tick 129 --frames 24 --stride 3 \
+  --player-holds right@136 --player-holds none@148 \
+  --player-holds aim_right+attack@176 --player-holds none@177
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_silk_road player target/bandit-cut.png 864x486 \
+  --player-at 712,557@40 --at-tick 113 --frames 15 --stride 3 \
+  --player-holds jump@119 --player-holds none@127 --player-holds left@133 \
+  --player-holds none@141 --player-holds aim_down+attack@142 --player-holds none@143
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

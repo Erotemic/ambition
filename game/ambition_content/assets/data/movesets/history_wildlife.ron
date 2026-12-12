@@ -2,6 +2,67 @@
     schema_version: 1,
     entities: [
         (
+            id: "terracotta_warrior",
+            contracts: (moveset: Some((
+                verbs: {"attack": "halberd_chop"},
+                moves: [(
+                    id: "halberd_chop",
+                    display_name: Some("Halberd Chop"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 2.20,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.84, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.60, end_s: 1.05, tag: Armor, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.84, end_s: 0.88, tag: Active, volumes: [(
+                            shape: Rect(offset: (49.0, 14.0), half_extents: (11.0, 11.0)),
+                            damage: 3, knockback: 205.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.88, end_s: 1.05, tag: Active, volumes: [(
+                            shape: Rect(offset: (40.0, 29.0), half_extents: (11.0, 8.0)),
+                            damage: 3, knockback: 205.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.05, end_s: 2.20, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.84, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "desert_bandit",
+            contracts: (moveset: Some((
+                verbs: {"attack": "advancing_cut"},
+                moves: [(
+                    id: "advancing_cut",
+                    display_name: Some("Advancing Cut"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.77,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.30, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.30, end_s: 0.41, tag: Active, volumes: [(
+                            shape: Rect(offset: (35.0, 0.0), half_extents: (11.0, 7.0)),
+                            damage: 1, knockback: 134.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.14)), depicted_by_owner: true,
+                        )], motion_scale: 0.0),
+                        (start_s: 0.41, end_s: 0.77, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.30, kind: Impulse(local: (142.0, 0.0), mode: SetSide)),
+                        (at_s: 0.30, kind: HoldVelocity(seconds: 0.11)),
+                        (at_s: 0.30, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.41, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "scorpion_man",
             contracts: (moveset: Some((
                 verbs: {"attack": "overhead_sting"},

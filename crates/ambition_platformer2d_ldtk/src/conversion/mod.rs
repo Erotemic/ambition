@@ -1971,6 +1971,7 @@ mod tests {
             ("Auto", SpawnGrounding::Auto),
             ("Ground", SpawnGrounding::Ground),
             ("Exact", SpawnGrounding::Exact),
+            ("Ceiling", SpawnGrounding::Ceiling),
         ] {
             let placed = convert(&enemy(vec![
                 named("brain", "mary_o_snake"),
@@ -1985,7 +1986,7 @@ mod tests {
             named("grounding", "Floor"),
         ]));
         assert!(
-            bad_grounding.contains("not one of Auto / Ground / Exact"),
+            bad_grounding.contains("not one of Auto / Ground / Exact / Ceiling"),
             "a misspelled grounding must be refused: {bad_grounding}"
         );
 

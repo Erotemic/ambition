@@ -374,7 +374,7 @@ impl SpawnPlane {
     }
 }
 
-/// Where a placed body starts, against the ground under its placement.
+/// How a placed body starts near a surface.
 ///
 /// A placement is drawn in an editor, and it is seldom exactly on its floor.
 /// A body that starts above its floor falls to it when the room starts, and
@@ -390,6 +390,8 @@ pub enum SpawnGrounding {
     /// The body starts exactly where it is placed, and falls from there if
     /// it can fall. For a body that must drop in.
     Exact,
+    /// A crawler starts at the placement with its feet toward the ceiling.
+    Ceiling,
 }
 
 impl SpawnGrounding {
@@ -404,7 +406,7 @@ impl SpawnGrounding {
         match self {
             Self::Auto => !flies,
             Self::Ground => true,
-            Self::Exact => false,
+            Self::Exact | Self::Ceiling => false,
         }
     }
 }
@@ -436,8 +438,7 @@ pub struct EnemySpawnSpec {
     /// where the fight happens.
     #[serde(default, skip_serializing_if = "SpawnPlane::is_default")]
     pub plane: SpawnPlane,
-    /// Where this occurrence starts, against the ground under it. `Auto` (the
-    /// default) lets the character decide.
+    /// How this body starts near a surface. `Auto` lets the character decide.
     #[serde(default, skip_serializing_if = "SpawnGrounding::is_default")]
     pub grounding: SpawnGrounding,
     /// Placement-specific respawn policy. `None` means the placement did not

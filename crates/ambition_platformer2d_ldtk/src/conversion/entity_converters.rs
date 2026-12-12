@@ -999,9 +999,10 @@ pub(super) fn convert_enemy_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissio
             "" | "Auto" => SpawnGrounding::Auto,
             "Ground" => SpawnGrounding::Ground,
             "Exact" => SpawnGrounding::Exact,
+            "Ceiling" => SpawnGrounding::Ceiling,
             other => {
                 return Err(format!(
-                    "EnemySpawn `{name}` authors grounding `{other}`, which is not one of Auto / Ground / Exact"
+                    "EnemySpawn `{name}` authors grounding `{other}`, which is not one of Auto / Ground / Exact / Ceiling"
                 ))
             }
         };

@@ -1037,11 +1037,12 @@
           "values": [
             "Auto",
             "Ground",
-            "Exact"
+            "Exact",
+            "Ceiling"
           ],
           "on_invalid": "refused",
           "sample": "Exact",
-          "note": "where this occurrence starts against the ground under it. Auto (also absent or blank) lets the character decide: a body that walks starts on the ground, a body that flies starts where it is placed. Ground puts it on the ground. Exact starts it exactly where it is placed, for a body that must drop in. A body that starts above its floor falls when the room starts, and plays a landing sound."
+          "note": "Where this body starts. Auto lets the character decide. Ground puts the body on the ground. Exact starts the body at its placement. Ceiling starts an adhesive crawler with its feet toward the ceiling."
         }
       ]
     },

@@ -234,6 +234,7 @@ pub(super) struct EnemyActorSpawnPlan {
     feature_id: String,
     feature_name: String,
     enemy: ambition_body_seed::ActorClusterSeed,
+    ceiling_grip: bool,
     faction: ambition_characters::actor::ActorFaction,
     aggression: ambition_combat::components::ActorAggression,
     brain: ambition_characters::brain::Brain,
@@ -281,6 +282,7 @@ impl EnemyActorSpawnPlan {
             feature_id: feature_id.into(),
             feature_name: feature_name.into(),
             enemy,
+            ceiling_grip: false,
             faction: ambition_characters::actor::ActorFaction::Enemy,
             aggression: ambition_combat::components::ActorAggression::hostile(),
             brain,
@@ -310,8 +312,22 @@ impl EnemyActorSpawnPlan {
     ///
     /// ⭐ The root arrives inside the scope, so this can no longer be handed a
     /// `Commands` and asked to make its own.
-    pub(super) fn spawn_into(self, scope: &mut RootScope) {
-        let motion_model = self.enemy.config.tuning.motion_model(&self.enemy.policy.0);
+    pub(super) fn spawn_into(mut self, scope: &mut RootScope) {
+        use ae::movement::{CrawlerState, MotionModel};
+
+        let mut motion_model = self.enemy.config.tuning.motion_model(&self.enemy.policy.0);
+        if self.ceiling_grip {
+            if let MotionModel::AdhesiveCrawler(crawler) = &mut motion_model {
+                crawler.state = CrawlerState::attached(ae::Vec2::Y);
+                self.enemy.surface.surface_normal = ae::Vec2::Y;
+                self.enemy.kin.material = self.enemy.kin.material.turned(std::f64::consts::PI)
+                    .expect("a half turn keeps the spawn material valid");
+                // Keep the authored world facing after the half turn.
+                self.enemy.kin.facing *= -1.0;
+            } else {
+                warn!("{} has ceiling grounding but cannot cling to a surface", self.feature_id);
+            }
+        }
         let footprint = built_footprint(&self.enemy);
         let (disposition, combat) = self::conversion::enemy_component_snapshot(&self.enemy);
         let cluster_bundle = self.enemy.into_components();
@@ -1342,14 +1358,16 @@ pub(super) fn spawn_solo_enemy_into(
     // The geometry this body was BUILT from, read before the seed moves into
     // the plan: the quad from the same resolution that sized its collider.
     let (render, sprite_offset) = (enemy.render_size, enemy.posed.map(|geometry| geometry.sprite_offset));
-    EnemyActorSpawnPlan::hostile(
+    let mut plan = EnemyActorSpawnPlan::hostile(
         format!("Feature actor enemy: {}", authored.name),
         authored.id.clone(),
         authored.name.clone(),
         enemy,
     )
-    .with_faction(faction)
-    .spawn_into(&mut scope.reborrow());
+    .with_faction(faction);
+    plan.ceiling_grip = authored.payload.grounding
+        == ambition_platformer2d_world::rooms::SpawnGrounding::Ceiling;
+    plan.spawn_into(&mut scope.reborrow());
     // A named catalog character carries its authored sprite render size on the
     // shared `ActorRenderSize` (the same component the peaceful-NPC path sets), so
     // the sprite draws at the authored scale and matches the body the per-frame

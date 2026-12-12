@@ -804,6 +804,12 @@ it lifts its head, opens its jaws, and dives forward to bite. Scout
 stepped out of each attack and returned during recovery.
 [Live review](enemy-patterns.md#naga).
 
+**Siren.** The Siren draws in a breath and sends one echo along a
+set line. The echo turns and comes back. Scout can jump toward
+the Siren, strike, and move past her before it returns. A short
+claw rake covers the close lane.
+[Live review](enemy-patterns.md#siren).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

@@ -5,6 +5,14 @@
 // effect at expiry (`None`: the generic impact). An edit here is drawn at the
 // next start, and after a content reload, with no Rust build.
 {
+    "siren_echo": (
+        source: Sheet(target: "siren_echo", animation: "travel", animate: false),
+        size: FixedWidth(20.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.52, 0.91, 0.80, 1.0),
+        label: "siren echo",
+        expiry_vfx: None,
+    ),
     "monsoon_drop": (
         source: Sheet(target: "monsoon_drop", animation: "travel", animate: false),
         size: FixedWidth(17.0),

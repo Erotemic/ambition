@@ -18,12 +18,9 @@
 //            is its ranged action (the catalog row). Flight and its dive are
 //            not hooked up.
 //   wyvern   two hind legs; its forelimbs ARE its wings, weight-bearing
-//            knuckles with no hands, so it strikes with its jaws alone. The
-//            bite is drawn high (54-96 px up): it passes over a foe shorter
-//            than that. Its dive needs flight; its barbed tail has no row.
-//   hydra    four legs and five heads: a travelling wave of bites, each head
-//            its own strike at its own peak (`centre = .26 + .115 j` of the
-//            row). The heads are drawn biting high, 100-135 px up.
+//            knuckles with no hands. Its jaws drop and then reach forward.
+//   hydra    four legs and five heads. The outside heads strike low.
+//            Each jaw has two active poses and a gap before the next bite.
 //   sea      limbless body, two small clawed forelimbs: it crawls with its
 //   serpent  head low and snaps forward. Its fire is its ranged action.
 (
@@ -70,7 +67,7 @@
             contracts: (
                 body: None, hurtboxes: None, presentation: None,
                 moveset: Some((
-                    verbs: {"attack": "dragon_claw_and_bite"},
+                    verbs: {"attack": "dragon_claw_and_bite", "ranged": "dragon_breath"},
                     moves: [(
                         id: "dragon_claw_and_bite",
                         display_name: Some("Claw and Bite"),
@@ -101,6 +98,17 @@
                         events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
                         gates: (grounded: Some(true), forbidden_while_held: true,
                                 roots_steering: true, stops_at_ledge: true),
+                    ), (
+                        id: "dragon_breath",
+                        display_name: Some("Dragon Breath"),
+                        clip: (clip: "shoot", fallbacks: ["idle"]),
+                        duration_s: 0.90,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.225, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.225, end_s: 0.90, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [(at_s: 0.225, kind: Ranged)],
+                        gates: (roots_steering: true),
                     )],
                 )),
             ),
@@ -115,17 +123,28 @@
                         id: "wyvern_bite",
                         display_name: Some("Bite"),
                         clip: (clip: "attack_side", fallbacks: ["idle"]),
-                        // The row's strike peaks at 0.42 of it and holds to 0.63.
-                        duration_s: 1.3,
+                        duration_s: 1.20,
                         windows: [
                             (start_s: 0.0, end_s: 0.45, tag: Startup, volumes: [], motion_scale: 0.0),
-                            (start_s: 0.45, end_s: 0.75, tag: Active, motion_scale: 0.0, volumes: [(
-                                // The jaws: 60-102 px ahead, 54-96 px up.
-                                shape: Rect(offset: (81.0, -21.0), half_extents: (21.0, 21.0)),
+                            (start_s: 0.45, end_s: 0.525, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (72.0, 16.0), half_extents: (15.0, 13.0)),
                                 damage: 2, knockback: 200.0, knockback_growth: None,
                                 launch_dir: Some((1.0, -0.4)),
+                                geometry: Sprite, depicted_by_owner: true,
                             )]),
-                            (start_s: 0.75, end_s: 1.3, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.525, end_s: 0.60, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (85.0, 16.0), half_extents: (17.0, 13.0)),
+                                damage: 2, knockback: 200.0, knockback_growth: None,
+                                launch_dir: Some((1.0, -0.4)),
+                                geometry: Sprite, depicted_by_owner: true,
+                            )]),
+                            (start_s: 0.60, end_s: 0.675, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (92.0, 16.0), half_extents: (17.0, 13.0)),
+                                damage: 2, knockback: 200.0, knockback_growth: None,
+                                launch_dir: Some((1.0, -0.4)),
+                                geometry: Sprite, depicted_by_owner: true,
+                            )]),
+                            (start_s: 0.675, end_s: 1.20, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
                         events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
                         gates: (grounded: Some(true), forbidden_while_held: true,
@@ -144,35 +163,67 @@
                         id: "hydra_bite_wave",
                         display_name: Some("Bite Wave"),
                         clip: (clip: "attack_side", fallbacks: ["idle"]),
-                        // Head j bites at (.26 + .115 j) x 2.0 s: 0.52, 0.75,
-                        // 0.98, 1.21, 1.44. Each is its own strike (a gap
-                        // between Active windows is a fresh hit).
-                        duration_s: 2.0,
+                        // Only the jaws can hit. The gaps under the necks are safe.
+                        duration_s: 2.08,
                         windows: [
-                            (start_s: 0.0, end_s: 0.42, tag: Startup, volumes: [], motion_scale: 0.0),
-                            (start_s: 0.44, end_s: 0.6, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (119.0, -58.0), half_extents: (20.0, 18.0)),
-                                damage: 1, knockback: 140.0, knockback_growth: None, launch_dir: Some((1.0, -0.3)),
+                            (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.520, end_s: 0.585, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (79.0, 45.0), half_extents: (18.0, 15.0)),
+                                damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.3)), depicted_by_owner: true,
                             )]),
-                            (start_s: 0.67, end_s: 0.83, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (132.0, -62.0), half_extents: (20.0, 18.0)),
-                                damage: 1, knockback: 140.0, knockback_growth: None, launch_dir: Some((1.0, -0.3)),
+                            (start_s: 0.585, end_s: 0.650, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (88.0, 28.0), half_extents: (16.0, 14.0)),
+                                damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.3)), depicted_by_owner: true,
                             )]),
-                            (start_s: 0.9, end_s: 1.06, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (135.0, -76.0), half_extents: (20.0, 18.0)),
-                                damage: 1, knockback: 140.0, knockback_growth: None, launch_dir: Some((1.0, -0.3)),
+                            (start_s: 0.715, end_s: 0.780, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (133.0, 3.0), half_extents: (18.0, 17.0)),
+                                damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.3)), depicted_by_owner: true,
                             )]),
-                            (start_s: 1.13, end_s: 1.29, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (150.0, -64.0), half_extents: (20.0, 18.0)),
-                                damage: 1, knockback: 140.0, knockback_growth: None, launch_dir: Some((1.0, -0.3)),
+                            (start_s: 0.780, end_s: 0.845, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (138.0, -14.0), half_extents: (15.0, 14.0)),
+                                damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.3)), depicted_by_owner: true,
                             )]),
-                            (start_s: 1.36, end_s: 1.52, tag: Active, motion_scale: 0.0, volumes: [(
-                                shape: Rect(offset: (155.0, -42.0), half_extents: (20.0, 18.0)),
-                                damage: 1, knockback: 160.0, knockback_growth: None, launch_dir: Some((1.0, -0.3)),
+                            (start_s: 0.910, end_s: 0.975, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (113.0, -101.0), half_extents: (15.0, 16.0)),
+                                damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.3)), depicted_by_owner: true,
                             )]),
-                            (start_s: 1.52, end_s: 2.0, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.975, end_s: 1.040, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (112.0, -109.0), half_extents: (13.0, 14.0)),
+                                damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.3)), depicted_by_owner: true,
+                            )]),
+                            (start_s: 1.105, end_s: 1.170, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (145.0, -9.0), half_extents: (18.0, 17.0)),
+                                damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.3)), depicted_by_owner: true,
+                            )]),
+                            (start_s: 1.170, end_s: 1.235, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (151.0, -20.0), half_extents: (15.0, 14.0)),
+                                damage: 1, knockback: 140.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.3)), depicted_by_owner: true,
+                            )]),
+                            (start_s: 1.300, end_s: 1.365, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (145.0, 40.0), half_extents: (18.0, 15.0)),
+                                damage: 1, knockback: 160.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.3)), depicted_by_owner: true,
+                            )]),
+                            (start_s: 1.365, end_s: 1.430, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (152.0, 32.0), half_extents: (16.0, 14.0)),
+                                damage: 1, knockback: 160.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.3)), depicted_by_owner: true,
+                            )]),
+                            (start_s: 1.43, end_s: 2.08, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
-                        events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                        events: [
+                            (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 0.52, kind: Sfx(cue: "swing.light")),
+                            (at_s: 1.30, kind: Sfx(cue: "swing.heavy")),
+                        ],
                         gates: (grounded: Some(true), forbidden_while_held: true,
                                 roots_steering: true, stops_at_ledge: true),
                     )],
@@ -184,27 +235,45 @@
             contracts: (
                 body: None, hurtboxes: None, presentation: None,
                 moveset: Some((
-                    verbs: {"attack": "sea_serpent_snap"},
+                    verbs: {"attack": "sea_serpent_snap", "ranged": "sea_serpent_spit"},
                     moves: [(
                         id: "sea_serpent_snap",
                         display_name: Some("Snap"),
                         clip: (clip: "attack_side", fallbacks: ["idle"]),
-                        // The row's lunge peaks at 0.48 and holds 0.7 to 0.72.
                         duration_s: 1.2,
                         windows: [
-                            (start_s: 0.0, end_s: 0.48, tag: Startup, volumes: [], motion_scale: 0.0),
-                            (start_s: 0.48, end_s: 0.8, tag: Active, motion_scale: 0.0, volumes: [(
-                                // Head and forelimbs, low: 100-154 px ahead,
-                                // 4-50 px up.
-                                shape: Rect(offset: (127.0, 19.0), half_extents: (27.0, 23.0)),
-                                damage: 2, knockback: 200.0, knockback_growth: None,
-                                launch_dir: Some((1.0, -0.35)),
-                            )]),
-                            (start_s: 0.8, end_s: 1.2, tag: Recovery, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.0, end_s: 0.525, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.525, end_s: 0.75, tag: Active, motion_scale: 0.0, volumes: [
+                                (
+                                    shape: Rect(offset: (128.0, 0.0), half_extents: (14.0, 11.0)),
+                                    damage: 2, knockback: 200.0, knockback_growth: None,
+                                    launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
+                                ),
+                                (
+                                    shape: Rect(offset: (121.0, 17.0), half_extents: (13.0, 11.0)),
+                                    damage: 2, knockback: 200.0, knockback_growth: None,
+                                    launch_dir: Some((1.0, -0.35)), depicted_by_owner: true,
+                                ),
+                            ]),
+                            (start_s: 0.75, end_s: 1.2, tag: Recovery, volumes: [], motion_scale: 0.0),
                         ],
-                        events: [(at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide))],
+                        events: [
+                            (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                            (at_s: 0.525, kind: Sfx(cue: "swing.heavy")),
+                        ],
                         gates: (grounded: Some(true), forbidden_while_held: true,
                                 roots_steering: true, stops_at_ledge: true),
+                    ), (
+                        id: "sea_serpent_spit",
+                        display_name: Some("Spit Flame"),
+                        clip: (clip: "shoot", fallbacks: ["idle"]),
+                        duration_s: 1.05,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.30, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.30, end_s: 1.05, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [(at_s: 0.30, kind: Ranged)],
+                        gates: (roots_steering: true),
                     )],
                 )),
             ),

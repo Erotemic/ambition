@@ -290,9 +290,9 @@ fn charge_crash_brain_for_enemy(
     let aggro_radius = policy.aggro_radius * (0.85 + 0.3 * jitters.0);
     let cruise_speed = policy.chase_speed(enemy.tuning.max_run_speed) * (0.85 + 0.25 * jitters.1);
     let charge_speed = (cruise_speed * (2.0 + 0.4 * jitters.2)).max(360.0);
-    let bite_range = policy.attack_range * (0.85 + 0.15 * jitters.3);
-    let charge_duration_s = 0.38 + 0.18 * jitters.4;
-    let charge_cooldown_s = 0.75 + 0.55 * jitters.1;
+    let charge_range = policy.attack_range * (0.85 + 0.15 * jitters.3);
+    let charge_duration_s = 0.62 + 0.12 * jitters.4;
+    let charge_cooldown_s = 1.05 + 0.30 * jitters.1;
     let standoff_px =
         (policy.attack_range * 0.40).max(140.0) * (0.8 + 0.4 * jitters.2);
     let vertical_wobble_px =
@@ -304,7 +304,8 @@ fn charge_crash_brain_for_enemy(
             aggro_radius,
             cruise_speed,
             charge_speed,
-            bite_range,
+            charge_range,
+            charge_tell_s: policy.tactics.dive_tell_s,
             charge_duration_s,
             charge_cooldown_s,
             standoff_px,

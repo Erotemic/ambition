@@ -167,9 +167,8 @@ What is built (`robot_slash`, in the sprite renderer):
   `slash_fall`, in each pose. For an up strike, a rise goes from the body's
   front, over it, to its back. Stated for: the 1-2 string, the up attack
   (`blade_overhead`), the forward smash (a fall: it is a chop), the up
-  smash, and the Smash game's jab and two tilts. Not stated yet: the back
-  air, the down attack, the airs of the Smash game, the down smash (it is
-  on the two sides at one time).
+  smash, and the Smash game's jab and two tilts. The down smash covers
+  both sides at the same time.
 - The smash attacks have sheet polygons, as the tilts have (they used the
   moveset's boxes, and the art is fitted to the volume): forward 110 x 106
   (the tilt is 96 x 94), up 100 x 98 (the tilt is 87 x 84), down 155 x 39
@@ -215,6 +214,34 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
   --frames 24 --stride 1 --out target/robot-upward-cut
 ```
 
+The match-stage neutral air turns the blade through one continuous circle.
+The visible blade and its short trail supply six successive contact shapes
+with one hit. At `(29, -40)` the Goblin took 6 damage on tick 29. At
+`(-29, -72)` the Goblin took 6 damage on tick 33. At `(68, -52)` the old
+neutral air dealt 6 damage and the revised one missed. The forward and back
+airs kept their 9- and 11-damage contacts. Their trails follow the direction
+of each cut and clear during recovery. Medium captures show both facings.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
+  --character player_robot_v3 --verb attack_air --target goblin \
+  --target-offset 68,-52 --adapter software --overlay off \
+  --frames 33 --out target/robot-neutral-air
+```
+
+The charged down smash hit a Goblin at offsets `34,0` and `-34,0`.
+Both targets took 16 damage on the first sample with contact, at action
+tick 40. The cut also reached a Goblin at `78,0` and missed at
+`116,0`. The floor arc reached the target in the Medium takes on
+llvmpipe.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
+  --character player_robot_v3 --verb smash_down --target goblin \
+  --target-offset -34,0 --adapter software --overlay off \
+  --frames 39 --stride 2 --out target/robot-down-smash-back
+```
+
 ## Open
 
 1. Check the same contacts with the hardware renderer. The central hub
@@ -222,11 +249,13 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
 2. The grounded up swing and down swing differ in the body's row and in which
    end of the slash has the light. If that is too quiet, the slash rows can
    differ more.
-3. The other arcs have no direction yet (see the third pass).
-4. `blade_low` roots no one: the robot can walk in a low poke. If the low
+3. `blade_low` roots no one: the robot can walk in a low poke. If the low
    poke is to stop it, that is one flag.
-5. Enemies were tuned against a jab that rooted. The fastest string is the
+4. Enemies were tuned against a jab that rooted. The fastest string is the
    old jab's pace (one each 0.24 s; the jab was 0.25 s), and it now moves.
+   In the Hard Goblin group take, the Raider hit Scout between two
+   landed blade strikes. [Live review](goblin-combat-progression.md#live-review).
+
 ## The fireball (2026-10-24)
 
 Jon: "my fireballs aren't doing much damage", "somewhat difficult to have

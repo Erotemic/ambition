@@ -1,0 +1,80 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "ogre",
+            contracts: (moveset: Some((
+                verbs: {"attack": "ogre_club_drop"},
+                moves: [(
+                    id: "ogre_club_drop",
+                    display_name: Some("Club Drop"),
+                    clip: (clip: "club_drop", fallbacks: ["attack_side", "idle"]),
+                    duration_s: 1.60,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.70, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.70, end_s: 0.75, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (47.5, 33.5), half_extents: (10.0, 9.0)),
+                            damage: 3, knockback: 230.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.75, end_s: 0.80, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (42.5, 39.0), half_extents: (11.0, 10.0)),
+                            damage: 3, knockback: 230.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.80, end_s: 0.85, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (38.0, 42.5), half_extents: (11.0, 10.0)),
+                            damage: 3, knockback: 230.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.85, end_s: 1.60, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.70, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "orc",
+            contracts: (moveset: Some((
+                verbs: {"attack": "orc_club_advance"},
+                moves: [(
+                    id: "orc_club_advance",
+                    display_name: Some("Advancing Club"),
+                    clip: (clip: "club_drop", fallbacks: ["attack_side", "idle"]),
+                    duration_s: 1.35,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.45, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.45, end_s: 0.50, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (34.5, 16.5), half_extents: (7.0, 6.0)),
+                            damage: 2, knockback: 168.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.2)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.50, end_s: 0.55, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (31.5, 21.0), half_extents: (7.5, 7.0)),
+                            damage: 2, knockback: 168.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.2)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.55, end_s: 0.60, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (29.0, 23.5), half_extents: (7.5, 7.0)),
+                            damage: 2, knockback: 168.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.2)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.60, end_s: 1.35, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.45, kind: Impulse(local: (115.0, 0.0), mode: Set)),
+                        (at_s: 0.45, kind: HoldVelocity(seconds: 0.15)),
+                        (at_s: 0.45, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.60, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

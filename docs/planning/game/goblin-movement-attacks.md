@@ -70,6 +70,47 @@ skins. The flail is active on frames 4–7. The leap is active on frames
 each active frame. The leap uses the blade's upward reach. The dives
 share a tight region at the leading boot.
 
+## Ground smashes
+
+The forward chop lands above the floor on frames 4 and 5. The rising
+smash carries the blade overhead on frames 3 through 5. The low smash
+cuts in front on frames 3 and 4, then behind on frames 5 and 6. It does
+not add a damage region across the turn. The regions use one hit record
+per move. A Medium take shows the low smash changing sides when faced left.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes \
+  --characters goblin --skin goblin_raider --target player_robot_v3 \
+  --verbs smash_forward,smash_up,smash_down \
+  --target-offsets '42,0;2,-26;36,0;-36,0;100,0' --out /tmp/goblin-smashes.json
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
+  --character goblin --skin goblin_raider --target player_robot_v3 \
+  --verb smash_down --face-left --target-offset 36,0 --overlay strikes \
+  --frames 58 --stride 2 --view-width 205 --out /tmp/goblin-smash-left
+```
+
+## Aerial attacks
+
+The neutral spin moves its strike with the blade. The back attack uses
+the two heels. The rising cut passes over the Goblin, and the stomp
+strikes below it with both boots. The blade and boot regions follow the
+active frames. Each move applies damage once per target.
+
+With all three Smash skins, the spin hit at `(35, -56)` for 4. The
+back kick hit at `(-42, -28)` for 9. The upward cut hit at `(9, -80)`
+for 5. The stomp hit at `(8, -50)` for 8. The spin missed at
+`(75, -55)`, the kick missed in front, and the stomp missed at
+`(62, -53)`. A left-facing take hit Scout behind the Goblin at
+`(-29, -39)`. The home-clock takes used both contact poses for the
+back kick and stomp and dealt 9 and 8 damage.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes \
+  --characters goblin --skin goblin_raider --target player_robot_v3 \
+  --verbs attack_air,attack_air_back,attack_air_up,attack_air_down \
+  --target-offsets '35,-56;-42,-28;9,-80;8,-50' --out /tmp/goblin-aerials.json
+```
+
 ## Integration notes
 
 - Keep root translation and jumping owned by simulation. `running_cut` needs
@@ -95,9 +136,11 @@ share a tight region at the leading boot.
 25 focused movement, attack, and previous tier tests pass (including the nine
 new tests). New candidate frames plus revised forward-air and landing-lag
 frames were reviewed across all six jobs. Part recording and packing were
-exercised for the raider, spear and brute candidate rows. Most generated
-volumes are aggregate convex sweeps. The flail publishes one shape per
-active frame, and the runtime reads each shape at the start of its window.
+exercised for the raider, spear and brute candidate rows. The candidate
+rows can publish one convex sweep. The selected fighter's wide aerial
+and smash attacks use multiple active windows. The flail publishes one
+shape per active frame. The runtime reads each shape at the start of its
+window. [Fighter review](goblin-combat-progression.md#fighter-review).
 The raider, spearman, and brute bundles passed the quality checks. The
 workshop raid test passed. A combat test records a hit from the moor
 spearman while Scout gives no input.

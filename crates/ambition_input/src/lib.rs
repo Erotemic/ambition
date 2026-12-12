@@ -90,10 +90,12 @@ pub use control::{
 pub use glyphs::{device_picture, glyph_for, NamedControl, GLYPH_FOLDER};
 #[cfg(feature = "input")]
 pub use local_seats::{
-    assign_local_seat_devices, claim_local_seats, track_local_device_order, LocalSeatClaims,
-    LocalSeatTopology, NO_PAD,
+    assign_local_seat_devices, claim_local_seats, track_local_device_order, LocalSeatTopology,
+    NO_PAD,
 };
-pub use seating::{LocalDeviceOrder, LocalSeatOffer, PadMark, SeatingDeclared, SessionSeatingSource};
+pub use seating::{
+    LocalDeviceOrder, LocalSeatClaims, LocalSeatOffer, PadMark, SeatingDeclared, SessionSeatingSource,
+};
 
 /// Ordered participant-input pipeline. The host chains
 /// `Collect -> ResolveActions -> ResolveContext -> Route -> PublishCues -> Consume`.

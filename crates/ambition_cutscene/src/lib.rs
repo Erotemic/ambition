@@ -1399,6 +1399,8 @@ impl CutscenesInRooms {
 #[derive(Resource, Default, Clone)]
 pub struct CutsceneLibrary {
     pub scripts: BTreeMap<String, CutsceneScript>,
+    /// The script ids each content provider stated ([`Self::state`]).
+    stated: BTreeMap<String, Vec<String>>,
 }
 
 impl CutsceneLibrary {
@@ -1410,30 +1412,29 @@ impl CutsceneLibrary {
         self.scripts.get(id)
     }
 
-    /// State one provider's scripts again: remove the `previous` ids it owned
-    /// and insert `scripts`. A script id another provider holds is refused,
-    /// and nothing changes. Returns the ids the provider owns now.
-    pub fn restate<'a>(
-        &mut self,
-        previous: impl IntoIterator<Item = &'a str>,
-        scripts: &[CutsceneScript],
-    ) -> Result<Vec<String>, String> {
-        let previous: Vec<&str> = previous.into_iter().collect();
+    /// State `provider`'s scripts: they replace what it stated before, and an
+    /// id it no longer states is withdrawn. The library remembers which ids
+    /// are `provider`'s, so the provider keeps no list of its own. A script id
+    /// another provider (or a plain insertion) holds is refused, and nothing
+    /// changes.
+    pub fn state(&mut self, provider: &str, scripts: &[CutsceneScript]) -> Result<(), String> {
+        let previous = self.stated.get(provider).cloned().unwrap_or_default();
         let taken: Vec<&str> = scripts
             .iter()
             .map(|script| script.id.as_str())
-            .filter(|id| self.scripts.contains_key(*id) && !previous.contains(id))
+            .filter(|id| self.scripts.contains_key(*id) && !previous.iter().any(|known| known == id))
             .collect();
         if !taken.is_empty() {
             return Err(format!("cutscene id(s) {taken:?} belong to another provider"));
         }
-        for id in previous {
+        for id in &previous {
             self.scripts.remove(id);
         }
         for script in scripts {
             self.insert(script.clone());
         }
-        Ok(scripts.iter().map(|script| script.id.clone()).collect())
+        self.stated.insert(provider.to_string(), scripts.iter().map(|script| script.id.clone()).collect());
+        Ok(())
     }
 }
 

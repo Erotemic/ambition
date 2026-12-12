@@ -8,12 +8,7 @@
 use ambition_items::content_schema::worn_gear::{AuthoredGearAnchor, AuthoredWornGear};
 use ambition_platformer2d_shared_tangle::worn_gear::{GearAnchor, GearFit, WornGearAppExt, WornGearEntry};
 use bevy::math::Vec2;
-use bevy::prelude::{App, Resource};
-
-/// The gear ids Ambition's pack registered: the rows a reload restates, and
-/// no other provider's.
-#[derive(Resource, Clone, Debug, Default)]
-pub(crate) struct AmbitionWornGear(pub(crate) Vec<String>);
+use bevy::prelude::App;
 
 fn entry(id: &str, gear: &AuthoredWornGear) -> WornGearEntry {
     WornGearEntry {
@@ -53,10 +48,7 @@ pub(crate) fn entries(pack: &ambition_content_pack::PreparedContentPack) -> Vec<
 /// Contribute the selected pack's gear to the manifest.
 pub(crate) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
-    let entries = entries(&pack);
-    let ids = entries.iter().map(|entry| entry.id.clone()).collect();
-    app.register_worn_gear(entries);
-    app.insert_resource(AmbitionWornGear(ids));
+    app.state_worn_gear(crate::AMBITION_CONTENT_PROVIDER, entries(&pack));
 }
 
 #[cfg(test)]
@@ -85,7 +77,7 @@ mod tests {
         );
         // The game's gear, by the pack file: the helmet, and Kagero's
         // talismans pasted on the Inugami (4dc7fa1d0).
-        let mut gear = app.world().resource::<AmbitionWornGear>().0.clone();
+        let mut gear: Vec<String> = manifest.0.iter().map(|entry| entry.id.clone()).collect();
         gear.sort();
         assert_eq!(gear, vec!["kagero_ofuda".to_owned(), "space_helmet".to_owned()]);
     }

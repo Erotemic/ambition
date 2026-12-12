@@ -67,7 +67,7 @@ impl WorldItemArtEntry {
 /// resolves them into loaded handles. Contributors EXTEND it (never replace), so
 /// composing several games unions their pickup art.
 #[derive(Resource, Default, Debug, Clone)]
-pub struct WorldItemArtManifest(pub Vec<WorldItemArtEntry>);
+pub struct WorldItemArtManifest(pub Vec<WorldItemArtEntry>, pub crate::stated_ids::StatedIds);
 
 impl WorldItemArtManifest {
     /// The entries that actually bind: one per `sprite_id`, the LAST registration
@@ -86,22 +86,20 @@ impl WorldItemArtManifest {
         winners.into_values().collect()
     }
 
-    /// Replace the entries one provider stated (`previous`, the ids it
-    /// registered) with `entries`, as a content reload does: an id it no
-    /// longer states is withdrawn, and the others take their new art. The ids
-    /// it registered now are returned, for the next reload. The new entries go
-    /// last, so they win over another provider's entry for the same id, as
-    /// they did when this provider registered last.
-    pub fn restate<'a>(
-        &mut self,
-        previous: impl IntoIterator<Item = &'a str>,
-        entries: Vec<WorldItemArtEntry>,
-    ) -> Vec<String> {
-        let previous: Vec<&str> = previous.into_iter().collect();
-        self.0.retain(|entry| !previous.contains(&entry.sprite_id.as_str()));
-        let ids = entries.iter().map(|entry| entry.sprite_id.clone()).collect();
+    /// State `provider`'s entries, as a content reload does: they replace
+    /// what it stated before, and an id it no longer states is withdrawn. The
+    /// manifest remembers which ids are `provider`'s. The new entries go last,
+    /// so they win over another provider's entry for the same id, as they did
+    /// when this provider registered last.
+    pub fn state(&mut self, provider: &str, entries: Vec<WorldItemArtEntry>) {
+        let previous = self.1.replace(provider, entries.iter().map(|entry| entry.sprite_id.clone()).collect());
+        self.0.retain(|entry| !previous.contains(&entry.sprite_id));
         self.0.extend(entries);
-        ids
+    }
+
+    /// Whether `provider` has stated entries into this manifest.
+    pub fn states(&self, provider: &str) -> bool {
+        self.1.states(provider)
     }
 
     /// The art ids this manifest binds. Slots index [`Self::effective`].
@@ -123,6 +121,9 @@ pub trait WorldItemArtAppExt {
         &mut self,
         entries: impl IntoIterator<Item = WorldItemArtEntry>,
     ) -> &mut Self;
+
+    /// State `provider`'s world item art as the app is built ([`WorldItemArtManifest::state`]).
+    fn state_world_item_art(&mut self, provider: &str, entries: impl IntoIterator<Item = WorldItemArtEntry>) -> &mut Self;
 }
 
 impl WorldItemArtAppExt for App {
@@ -135,6 +136,12 @@ impl WorldItemArtAppExt for App {
             .resource_mut::<WorldItemArtManifest>()
             .0
             .extend(entries);
+        self
+    }
+
+    fn state_world_item_art(&mut self, provider: &str, entries: impl IntoIterator<Item = WorldItemArtEntry>) -> &mut Self {
+        self.init_resource::<WorldItemArtManifest>();
+        self.world_mut().resource_mut::<WorldItemArtManifest>().state(provider, entries.into_iter().collect());
         self
     }
 }
@@ -175,7 +182,7 @@ mod tests {
             WorldItemArtEntry::new("milk", "base/milk.png", ae::Vec2::new(24.0, 28.0)),
             WorldItemArtEntry::new("ring", "base/ring.png", ae::Vec2::new(16.0, 16.0)),
             WorldItemArtEntry::new("milk", "override/milk.png", ae::Vec2::new(24.0, 28.0)),
-        ]);
+        ], Default::default());
 
         let effective = manifest.effective();
         assert_eq!(effective.len(), 2, "one entry per id");

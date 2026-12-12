@@ -42,30 +42,17 @@ pub fn register_versus_cast(app: &mut bevy::prelude::App, default_character: &st
             // Each line is read where it is shown.
             super::versus_rules::VERSUS_TEXT_SCHEMA,
         ],
-        // The launcher row and the preparation's name were built once from
-        // the text; they are stated again from the edited lines, so the
-        // launcher shows them without a restart.
-        restated: vec![ambition_platformer2d::content::live_reload::Restater::new(
-            super::versus_rules::VERSUS_TEXT_SCHEMA,
-            restate_versus_launcher_words,
-        )],
+        restated: Vec::new(),
     });
+    app.add_plugins(EmbeddedPackReloadPlugin::launcher_words(
+        &PACK,
+        super::versus_rules::VERSUS_TEXT_SCHEMA,
+        super::versus::VERSUS_EXPERIENCE,
+    ));
     app.add_plugins(EmbeddedPackReloadPlugin::room_rules(
         &PACK,
         ambition_platformer2d::world::scoped_rules::RulesScope::Mode(super::versus::VERSUS_EXPERIENCE),
     ));
-}
-
-/// The versus launcher row and preparation label, from the selected text.
-fn restate_versus_launcher_words(world: &mut bevy::prelude::World, pack: &ambition_platformer2d::content::PreparedContentPack) {
-    let line = |key| super::versus_rules::text::line(pack, key);
-    ambition_platformer2d::game_shell::restate_launcher_words(
-        world,
-        &ambition_platformer2d::game_shell::ShellExperienceId::new(super::versus::VERSUS_EXPERIENCE),
-        &line("launcher.label"),
-        &line("launcher.description"),
-        &line("launcher.preparing"),
-    );
 }
 
 /// THE STAGE'S CEILING: the verbs a duelist may use here, as the pack's

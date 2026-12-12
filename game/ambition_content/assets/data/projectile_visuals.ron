@@ -182,8 +182,8 @@
         )),
     ),
     "imp_ember": (
-        source: Sheet(target: "shot_kit", animation: "fireball", animate: true),
-        size: FixedWidth(17.0),
+        source: Sheet(target: "shot_kit", animation: "imp_ember", animate: true),
+        size: FixedWidth(24.0),
         rotation: VelocityAligned,
         debug_tint: (1.0, 0.62, 0.22, 1.0),
         label: "imp ember",
@@ -200,6 +200,50 @@
         expiry_vfx: Some((fx: "fireball_fizzle", scale: 0.55)),
         hit_vfx: Some((fx: "fireball_hit", scale: 0.7)),
         deflect_vfx: Some((fx: "fireball_deflect", scale: 0.7)),
+    ),
+    "dragon_breath": (
+        source: Sheet(target: "shot_kit", animation: "fireball", animate: true),
+        size: FixedWidth(43.0),
+        rotation: VelocityAligned,
+        debug_tint: (1.0, 0.59, 0.21, 1.0),
+        label: "dragon breath",
+        expiry_vfx: Some((fx: "fireball_fizzle", scale: 0.7)),
+        hit_vfx: Some((fx: "fireball_hit", scale: 0.8)),
+        deflect_vfx: Some((fx: "fireball_deflect", scale: 0.8)),
+    ),
+    "sea_serpent_flame": (
+        source: Sheet(target: "shot_kit", animation: "fireball", animate: true),
+        size: FixedWidth(35.0),
+        rotation: VelocityAligned,
+        debug_tint: (1.0, 0.59, 0.21, 1.0),
+        label: "sea serpent flame",
+        expiry_vfx: Some((fx: "fireball_fizzle", scale: 0.5)),
+        hit_vfx: Some((fx: "fireball_hit", scale: 0.6)),
+        deflect_vfx: Some((fx: "fireball_deflect", scale: 0.6)),
+    ),
+    "lich_bolt": (
+        source: Sheet(target: "shot_kit", animation: "lich_bolt", animate: true),
+        size: FixedWidth(32.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.55, 0.89, 0.75, 1.0),
+        label: "gravebolt",
+        expiry_vfx: Some((fx: "classic_burst", scale: 0.25)),
+    ),
+    "kitsune_foxfire": (
+        source: Sheet(target: "shot_kit", animation: "coldfire", animate: true),
+        size: FixedWidth(27.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.44, 0.79, 1.0, 1.0),
+        label: "foxfire",
+        expiry_vfx: Some((fx: "classic_burst", scale: 0.28)),
+    ),
+    "kobold_rain_shard": (
+        source: Sheet(target: "shot_kit", animation: "lich_bolt", animate: true),
+        size: FixedWidth(23.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.50, 0.92, 0.82, 1.0),
+        label: "rain shard",
+        expiry_vfx: Some((fx: "classic_burst", scale: 0.18)),
     ),
     // Player kit: a comet of fire.
     "fireball": (
@@ -785,6 +829,14 @@
             scale: 0.4,
         )),
     ),
+    "ink_drop": (
+        source: Sheet(target: "shot_kit", animation: "ink_drop", animate: true),
+        size: BodyWidth(scale: 1.28),
+        rotation: VelocityAligned,
+        debug_tint: (0.52, 0.27, 0.68, 1.0),
+        label: "ink_drop",
+        expiry_vfx: None,
+    ),
     // The Art dimension's critic throws a tomato; its feedback wail shrieks
     // rings of sound (`shot_kit`).
     "tomato": (
@@ -803,6 +855,18 @@
             fx: "classic_burst",
             scale: 0.4,
         )),
+    ),
+    "howler_fruit": (
+        source: Sheet(
+            target: "shot_kit",
+            animation: "tomato",
+            animate: true,
+        ),
+        size: BodyWidth(scale: 1.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.86, 0.16, 0.16, 1.0),
+        label: "fruit",
+        expiry_vfx: None,
     ),
     "sound_ring": (
         source: Sheet(

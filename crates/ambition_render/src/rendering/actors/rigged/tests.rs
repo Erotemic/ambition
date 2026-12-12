@@ -39,7 +39,7 @@ fn a_library_wearer_asks_for_the_track_of_its_authored_fit() {
         fits: std::collections::BTreeMap::from([(target.to_owned(), GearFit {
             track: "head".into(), scale: 1.0, offset: Vec2::ZERO, turn_degrees: 0.0,
         })]),
-    }]));
+    }], Default::default()));
     app.add_systems(Update, sync_worn_gear_visuals);
 
     app.update();
@@ -3560,7 +3560,7 @@ fn a_cart_drawn_from_parts_keeps_its_rider_between_its_panels() {
         PlayerVisual,
         BodyPoseView { pos: WorldPoint::new(100.0, 84.0), size: WorldPoint::new(16.0, 32.0), ..default() },
     ));
-    app.insert_resource(PlatformLooks(HashMap::from([("cart".into(), PlatformLook {
+    app.insert_resource(PlatformLooks::of(HashMap::from([("cart".into(), PlatformLook {
         sheet: None,
         row: "idle".into(),
         frame_px: [100.0, 60.0],

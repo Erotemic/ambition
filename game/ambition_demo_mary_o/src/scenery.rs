@@ -116,11 +116,12 @@ pub fn register_mary_o_construction_props(app: &mut App) {
     #[cfg(feature = "render")]
     {
         use ambition_platformer2d::render::rendering::moving_platforms::PlatformLooksAppExt;
-        app.register_platform_look_rows(
+        app.state_platform_looks(
+            crate::provider::MARY_O_EXPERIENCE,
             ambition_platformer2d::sprite_sheet::prop_sheets::lowered_platform_looks(&crate::pack::PACK.prepared())
                 .expect("the demo's pack states its platform looks (`data/platform_looks.ron`)"),
         );
-        app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::platform_looks(&crate::pack::PACK));
+        app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::platform_looks(&crate::pack::PACK, crate::provider::MARY_O_EXPERIENCE));
     }
 
 }

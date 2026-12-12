@@ -1,8 +1,9 @@
 # Goblin combat progression and fighter move selection
 
 The Raider's cuts, the Forest Spearman's thrust and haft jab, and the
-Brute's maul drop and shoulder check have live combat evidence. Group
-combat and the fighter's attack clocks need further review.
+Brute's maul drop and shoulder check have live combat evidence. The
+three roles can fight together. The fighter's ground smashes and aerials
+use the contact poses of the blade or boot.
 
 ## Direction
 
@@ -126,6 +127,18 @@ the same rank. Retain all three Smash skins.
   at tick 114 while still at full health. The plane and orthographic takes
   show the gun at the far hand during the aim and discharge. The held
   gun-sword supplies the projectile and firing clock.
+- From `2410,616@40`, Scout jumped over the eastern scavenger. The
+  gun-sword stayed aimed left when its wielder turned right. The
+  shot traveled left at tick 91. Scout hit at tick 93 with full health.
+- The Sandbox group room starts the Raider on the floor to the left,
+  the spearman on the lower step, and the brute on the floor to the
+  right. The group reaches Scout under the step on Hard. The Raider's
+  running cut first hit at tick 128 from `525.87244,376@40`.
+  Scout stepped out and hit the Raider at tick 143 with full health.
+  From `610,381@40`, Scout cleared the haft and hit the spearman at tick
+  163 with full health. The brute used its shoulder and its maul in the
+  same group take. Both side exits between the group room and the solo
+  Brute room loaded the next room.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_moor player target/moor-pair.png 864x486 \
@@ -141,6 +154,17 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene intro_moor player /tm
   --player-at 2038,520@40 --at-tick 64 --frames 23 --stride 3 --combat-overlay --art-snapshot
 ```
 
+To review the group, take the east exit from `npc_review_goblin_brute`
+or enter the group room directly.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_goblin_group \
+  player target/goblin-group-response.png 864x486 --renderer orthographic \
+  --player-at 610,381@40 --at-tick 112 --frames 22 --stride 3 --art-snapshot \
+  --player-holds right@140 --player-holds none@149 --player-holds left@154 \
+  --player-holds attack+aim_left@161 --player-holds left@162 --player-holds none@170
+```
+
 To review the shoulder check and Scout's jump over it, use this take.
 
 ```bash
@@ -150,7 +174,18 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_goblin_bru
   --player-holds attack+aim_right@103 --player-holds none@104
 ```
 
+Scout also advanced against the group with the moving blade string.
+From `247.8724,376@40`, Scout held right on ticks 44–80 and pressed
+attack on ticks 55, 72, 89 and 106. The Raider took hits at ticks 57
+and 113 and hit back at tick 99. The Spearman reached Scout at tick
+230 after Scout held his position.
+
 ## Fighter review
+
+The Raider skin's low cut hit the robot for 3 damage on action tick
+4 from 22 px ahead. It cleared the robot at 44 and 65 px. The low
+cut has one short contact window. The larger directional smashes
+and aerial sweeps use separate windows for their contact poses.
 
 The flail contacts the target at 0.10 seconds from 37 units behind, and
 at 0.183 seconds from 36 units ahead. It misses at 64 units ahead. All
@@ -170,6 +205,19 @@ The forward cut, rising cut, and low kick also use their active poses
 for contact. The rising cut reaches a target ahead and above, where the
 former sweep missed. All three skins give the same results.
 
+The ground smashes use one blade region per contact frame. The forward
+chop now hits the grounded target at `(42, 0)` for 16. The rising smash
+hits above the Goblin at `(2, -26)` for 15. The low smash hits in front
+at tick 61 and behind at tick 64 for 14 in the same test setup. It used
+to hit on either side at tick 61. These results agree across all three
+skins. The rear cut launches away from the Goblin. See
+the [ground smash clocks](goblin-movement-attacks.md#ground-smashes).
+
+The neutral spin, back kick, upward cut, and downward stomp each hit
+through their own contact poses. The back kick and downward stomp
+miss targets outside their lanes. All three skins gave the same result
+on the stage. See the [aerial takes](goblin-movement-attacks.md#aerial-attacks).
+
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin --skin goblin_raider \
   --target player_robot_v3 --verbs special --target-offsets '36,0;-37,0;2,0;64,0' --out /tmp/flail.json
@@ -181,16 +229,13 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin -
 
 ## Remaining work
 
-1. Reconcile the live move clocks with the art clocks for the remaining
-   normal and Smash attacks. The alternate shiv lunge, rock toss and
-   play-dead clips remain available for experiments.
+1. The alternate shiv lunge, rock toss, and play-dead clips remain
+   available for experiments.
 2. Review whether the three roles need any third attack after the standing
    and running attacks have had more play time.
-3. Check where other broad strike polygons need to follow the weapon over
-   time. The runtime samples sheet geometry at the start of each active
-   window. The flail uses the existing continuous-hit rule across its
-   adjacent windows. Use live debug volumes to check which other moves
-   need frame samples in place of one convex union.
+3. Use live debug volumes when changing a strike pose or contact clock.
+   The runtime samples sheet geometry at the start of each active window.
+   Keep the same hit record across adjacent windows that cover one swing.
 4. When the platformer attacks stand out, select the fighter's final mix.
    Favor recognizable attacks over adding moves to fill slots. Keep variants
    of a signature move in the library even when not selected in Smash. A

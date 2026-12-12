@@ -1,0 +1,65 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "doodle_imp",
+            contracts: (moveset: Some((
+                verbs: {"attack": "claw_scratch"},
+                moves: [(
+                    id: "claw_scratch",
+                    display_name: Some("Claw Scratch"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.6,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.24, tag: Startup, volumes: []),
+                        (start_s: 0.24, end_s: 0.30, tag: Active, volumes: [(
+                            shape: Rect(offset: (27.0, 3.0), half_extents: (7.0, 7.0)),
+                            damage: 1, knockback: 114.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.30, end_s: 0.36, tag: Active, volumes: [(
+                            shape: Rect(offset: (27.0, 11.0), half_extents: (7.0, 7.0)),
+                            damage: 1, knockback: 114.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.36, end_s: 0.6, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.24, kind: Sfx(cue: "swing.light"))],
+                    gates: (grounded: Some(true)),
+                )],
+            ))),
+        ),
+        (
+            id: "ink_wisp",
+            contracts: (moveset: Some((
+                verbs: {"attack": "ink_bite", "attack_air": "ink_bite", "ranged": "ink_spit"},
+                moves: [(
+                    id: "ink_bite",
+                    display_name: Some("Ink Bite"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.58,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.20, tag: Startup, volumes: []),
+                        (start_s: 0.20, end_s: 0.28, tag: Active, volumes: [(
+                            shape: Rect(offset: (12.0, 3.0), half_extents: (7.0, 7.0)),
+                            damage: 1, knockback: 96.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.22)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.28, end_s: 0.58, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.20, kind: Sfx(cue: "swing.light"))],
+                ), (
+                    id: "ink_spit",
+                    display_name: Some("Ink Spit"),
+                    clip: (clip: "shoot", fallbacks: ["idle"]),
+                    duration_s: 0.30,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.12, tag: Startup, volumes: []),
+                        (start_s: 0.12, end_s: 0.30, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.12, kind: Ranged)],
+                )],
+            ))),
+        ),
+    ],
+)

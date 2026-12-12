@@ -56,7 +56,7 @@
         "smash_forward": [15],
         "smash_up": [14],
         "smash_down": [12],
-        "air_neutral": [6, 6, 6, 6],
+        "air_neutral": [6, 6, 6, 6, 6, 6],
         "air_forward": [9, 9],
         "air_back": [11, 11],
         "air_up": [7, 7],

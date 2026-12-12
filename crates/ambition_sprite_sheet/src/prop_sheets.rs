@@ -115,9 +115,10 @@ pub struct PropSheetSource {
 /// A registered kind can wait for its image without becoming an unknown kind.
 ///
 /// The second list is the kind prefixes that another presenter draws
-/// ([`PropSheets::present_elsewhere`]).
+/// ([`PropSheets::present_elsewhere`]); the map is the kinds each world
+/// provider stated from its pack ([`PropSheets::state`]).
 #[derive(Resource, Clone, Debug, Default)]
-pub struct PropSheets(Vec<(String, PropSheetSource)>, Vec<String>);
+pub struct PropSheets(Vec<(String, PropSheetSource)>, Vec<String>, std::collections::BTreeMap<String, Vec<String>>);
 
 impl PropSheets {
     /// Add the sheet for `kind`. A kind has one sheet, so a second row for
@@ -175,29 +176,27 @@ impl PropSheets {
         self.0.iter().map(|(kind, source)| (kind.as_str(), source))
     }
 
-    /// Replace the rows one provider registered from its pack (`previous`,
-    /// the kinds of its last registration) with `rows`, and return the kinds
-    /// it now owns. A kind another provider registered is refused, and
-    /// nothing changes: a reload must not take another provider's look.
-    pub fn restate<'a>(
-        &mut self,
-        world_provider: &str,
-        previous: impl IntoIterator<Item = &'a str>,
-        rows: &PropSheetRows,
-    ) -> Result<Vec<String>, String> {
-        let previous: Vec<&str> = previous.into_iter().collect();
+    /// State `world_provider`'s pack rows: they replace the rows it stated
+    /// before, and a kind it no longer states is withdrawn. Returns the
+    /// withdrawn kinds, whose sheets the caller forgets. The sheets remember
+    /// which kinds are `world_provider`'s, so the provider keeps no list of
+    /// its own. A kind another provider registered is refused, and nothing
+    /// changes: a reload must not take another provider's look.
+    pub fn state(&mut self, world_provider: &str, rows: &PropSheetRows) -> Result<Vec<String>, String> {
+        let previous = self.2.get(world_provider).cloned().unwrap_or_default();
         let taken: Vec<&String> = rows
             .keys()
-            .filter(|kind| self.0.iter().any(|(known, _)| known == *kind) && !previous.contains(&kind.as_str()))
+            .filter(|kind| self.0.iter().any(|(known, _)| known == *kind) && !previous.contains(kind))
             .collect();
         if !taken.is_empty() {
             return Err(format!("prop sheet kind(s) {taken:?} belong to another provider"));
         }
-        self.0.retain(|(kind, _)| !previous.contains(&kind.as_str()));
+        self.0.retain(|(kind, _)| !previous.contains(kind));
         self.0.extend(rows.iter().map(|(kind, row)| {
             (kind.clone(), sprite_folder_row(world_provider, kind, row))
         }));
-        Ok(rows.keys().cloned().collect())
+        self.2.insert(world_provider.to_string(), rows.keys().cloned().collect());
+        Ok(previous.into_iter().filter(|kind| !rows.contains_key(kind)).collect())
     }
 }
 
@@ -219,7 +218,7 @@ pub trait PropSheetsAppExt {
     fn register_prop_sheet(&mut self, kind: impl Into<String>, source: PropSheetSource) -> &mut Self;
     /// Register each row of a pack's `prop_sheets`, and return the kinds, for
     /// a reload to restate ([`PropSheets::restate`]).
-    fn register_prop_sheet_rows(&mut self, world_provider: &str, rows: &PropSheetRows) -> Vec<String>;
+    fn register_prop_sheet_rows(&mut self, world_provider: &str, rows: &PropSheetRows) -> &mut Self;
 }
 
 impl PropSheetsAppExt for App {
@@ -230,11 +229,17 @@ impl PropSheetsAppExt for App {
         self
     }
 
-    fn register_prop_sheet_rows(&mut self, world_provider: &str, rows: &PropSheetRows) -> Vec<String> {
+    fn register_prop_sheet_rows(&mut self, world_provider: &str, rows: &PropSheetRows) -> &mut Self {
         for (kind, row) in rows {
             self.register_prop_sheet(kind.clone(), sprite_folder_row(world_provider, kind, row));
         }
-        rows.keys().cloned().collect()
+        self.world_mut()
+            .get_resource_or_init::<PropSheets>()
+            .2
+            .entry(world_provider.to_string())
+            .or_default()
+            .extend(rows.keys().cloned());
+        self
     }
 }
 

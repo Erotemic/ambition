@@ -199,27 +199,34 @@ pub fn rebuild_view_hud_facts(
     }
 }
 
-/// Aim for a held ranged item in world space. The body publishes its intent:
-/// a shot direction during firing, a held aim during a warning, or its facing
-/// when neither is active. Presentation does not select a target again.
+/// Use the aim of the shot while its move plays. In the windup, the
+/// weapon must point along the same line as the timed release.
 fn held_item_world_aim(
     control: Option<&ambition_characters::actor::control::ActorControlFrame>,
+    accepted_aim: Option<ambition_characters::actor::control::ActorFireRequest>,
     facing: f32,
     basis: ae::AccelerationFrame,
 ) -> ae::Vec2 {
-    control
-        .and_then(|control| {
-            control
-                .fire
-                .map(|shot| shot.dir_to_world(basis))
-                .filter(|direction| direction.length_squared() > 1e-6)
-                .or_else(|| {
-                    (control.aim.vec().length_squared() > 1e-6)
-                        .then(|| basis.to_world(control.aim.vec()))
-                })
+    [control.and_then(|control| control.fire), accepted_aim]
+        .into_iter()
+        .flatten()
+        .map(|shot| shot.dir_to_world(basis))
+        .find(|direction| direction.length_squared() > 1e-6)
+        .or_else(|| {
+            control.map(|control| control.aim.vec())
+                .filter(|aim| aim.length_squared() > 1e-6)
+                .map(|aim| basis.to_world(aim))
         })
         .unwrap_or_else(|| basis.to_world(ae::Vec2::new(facing, 0.0)))
         .normalize_or_zero()
+}
+
+fn held_move_aim(
+    playback: Option<&ambition_combat::moveset::MovePlayback>,
+) -> Option<ambition_characters::actor::control::ActorFireRequest> {
+    playback
+        .filter(|move_| !move_.settled() && move_.ranged_source.is_some())
+        .and_then(|move_| move_.aim)
 }
 
 /// EVERY body's held item, resolved sim-side: the geometry facts the hand-sprite
@@ -414,7 +421,7 @@ pub fn rebuild_held_item_view(
                     item_id: held.spec.id.clone(),
                     material,
                     ranged: held.spec.ranged.is_some(),
-                    aim: held_item_world_aim(Some(&control.0), kin.facing, basis),
+                    aim: held_item_world_aim(Some(&control.0), held_move_aim(playback), kin.facing, basis),
                     swing: playback.and_then(ItemSwingFact::of),
                     room: live.of(body),
                     holder: ItemHolder {
@@ -845,6 +852,7 @@ pub fn rebuild_hostile_wielded_items_view(
         Option<&BodyKinematics>,
         Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
         Option<&BodyHealth>,
+        Option<&ambition_combat::moveset::MovePlayback>,
         Option<&ambition_combat::components::FeatureId>,
     )>,
     // Where a wielder holds its item: the simulation's own answer, which the
@@ -855,7 +863,7 @@ pub fn rebuild_hostile_wielded_items_view(
     features: Query<&ambition_combat::components::FeatureId>,
 ) {
     view.0.clear();
-    for (entity, disposition, held_item, control, kin, motion_frame, health, feature) in &wielders {
+    for (entity, disposition, held_item, control, kin, motion_frame, health, playback, feature) in &wielders {
         let Some(kin) = kin else {
             continue;
         };
@@ -874,7 +882,7 @@ pub fn rebuild_hostile_wielded_items_view(
             Err(fault) => { warn!(?fault, "wielded item view map refused"); continue; }
         };
         let basis = ae::AccelerationFrame::new(down);
-        let aim = held_item_world_aim(control.map(|control| &control.0), kin.facing, basis);
+        let aim = held_item_world_aim(control.map(|control| &control.0), held_move_aim(playback), kin.facing, basis);
         let aim_world = hand_world + aim * wielder_height;
         let aim_side = aim.dot(basis.side);
         let aim_mirrored = if aim_side.abs() <= f32::EPSILON {
@@ -2154,17 +2162,18 @@ mod wielded_aim_tests {
         let frame = ae::AccelerationFrame::new(ae::Vec2::X);
         let mut control = ActorControlFrame::neutral();
         assert_direction(
-            held_item_world_aim(Some(&control), -1.0, frame),
+            held_item_world_aim(Some(&control), None, -1.0, frame),
             frame.to_world(ae::Vec2::NEG_X),
         );
         control.aim = ae::LocalAxes::new(0.0, -1.0);
         assert_direction(
-            held_item_world_aim(Some(&control), -1.0, frame),
+            held_item_world_aim(Some(&control), None, -1.0, frame),
             frame.to_world(ae::Vec2::NEG_Y),
         );
+        let accepted = Some(ActorFireRequest::world_space(ae::Vec2::NEG_X));
+        assert_direction(held_item_world_aim(Some(&control), accepted, 1.0, frame), ae::Vec2::NEG_X);
         control.fire = Some(ActorFireRequest::world_space(ae::Vec2::X));
-        assert_direction(held_item_world_aim(Some(&control), -1.0, frame), ae::Vec2::X,
-        );
+        assert_direction(held_item_world_aim(Some(&control), accepted, -1.0, frame), ae::Vec2::X);
     }
 }
 

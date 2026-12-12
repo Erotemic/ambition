@@ -39,6 +39,7 @@
 | [`sim_id`](src/sim_id.rs) | Stable deterministic identity for snapshot, replay, and netcode. |
 | [`sim_selection`](src/sim_selection.rs) | One rule for deciding a gameplay contest, so a rewind decides it the same way. |
 | [`snapshot_impls`](src/snapshot_impls.rs) | `SnapshotState` for this crate's own types — the rollback wire format. |
+| [`stated_ids`](src/stated_ids.rs) | Which ids each content provider stated into a shared manifest. |
 | [`temporary_control`](src/temporary_control.rs) | Temporary-control claims: which transient controllers (player possession, a mount) currently hold an actor's control, recorded by STABLE [`SimId`] so the claims survive a snapshot rewind in both directions. |
 | [`time`](src/time.rs) | Neutral simulation-time resource for the platformer runtime. |
 | [`transit`](src/transit.rs) | Generic body-transit velocity math for platformer mechanics. |
@@ -46,7 +47,7 @@
 | [`world_log`](src/world_log.rs) | Coarse `[game-mode]` / `[world-event]` logging. |
 | [`worn_gear`](src/worn_gear.rs) | Provider-contributed declarations of worn gear: an item a body wears on an anchor of its art (a space helmet on its head). |
 
-_39 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_40 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

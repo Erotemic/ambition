@@ -264,85 +264,14 @@ fn install_physics_debris(app: &mut App) {
 /// The most local seats an Ambition session offers.
 pub const AMBITION_SEATS: u8 = 2;
 
-/// The seating Ambition's route states (Q153, ruled 2026-10-19).
-///
-/// Single-player (the default): one channel on the shared source, so the
-/// keyboard and every pad drive player one, also a pad connected late, and no
-/// press seats anybody else. Accepting joins: the shared channel and
-/// [`AMBITION_SEATS`]` - 1` claimable channels. A claimable channel is reserved
-/// capacity: the session holds its handle from the start, idle until a pad
-/// claims it with Start, so a join needs no rebase. A claim that still stands
-/// keeps its channel when the setting goes off, so a joined player stays until
-/// they leave; the setting only says whether another join is accepted.
-pub fn ambition_route_seating(
-    accept_joins: bool,
-    claimed: bool,
-) -> ambition_platformer2d::game_shell::RouteSeating {
-    use ambition_platformer2d::game_shell::{RouteSeating, SeatCount};
-    use ambition_platformer2d::input::{InputAssignmentPolicy, LocalChannelPlan, LocalInputSource};
-    let seats = if accept_joins || claimed { AMBITION_SEATS } else { 1 };
-    let sources = std::iter::once(LocalInputSource::Shared)
-        .chain((1..seats).map(|_| LocalInputSource::Claimed));
-    let policy = if seats > 1 {
-        InputAssignmentPolicy::JoinToClaim
-    } else {
-        InputAssignmentPolicy::UnifiedPrimary
-    };
-    RouteSeating::new(SeatCount::Fixed(seats), policy)
-        .with_channels(LocalChannelPlan::from_sources(sources))
-}
-
-/// Declare Ambition's route seating (single-player until the setting says
-/// otherwise) and keep it in step with the setting and the claims.
+/// Declare Ambition's route seating (Q153, ruled 2026-10-19): single-player by
+/// default, so the keyboard and every pad drive player one, also a pad
+/// connected late; with the player's join setting on, [`AMBITION_SEATS`] seats,
+/// the rest claimable with Start. The shell keeps it in step with the setting
+/// and the claims ([`ambition_platformer2d::game_shell::SeatCount::Joinable`]).
 pub fn declare_ambition_seating(app: &mut App, route: &str) {
-    use ambition_platformer2d::game_shell::RouteSeatingAppExt;
-    use bevy::prelude::IntoScheduleConfigs as _;
-    app.declare_route_seating(route.to_owned(), ambition_route_seating(false, false));
-    app.insert_resource(AmbitionSeatingRoute(
-        ambition_platformer2d::game_shell::ShellRouteId::new(route),
-    ));
-    app.add_systems(
-        bevy::prelude::Update,
-        restate_ambition_seating
-            .run_if(seating_inputs_changed)
-            .before(ambition_platformer2d::game_shell::project_route_seating)
-            .in_set(ambition_platformer2d::input::SeatingDeclared),
-    );
-}
-
-/// The route whose seating [`restate_ambition_seating`] keeps.
-#[derive(bevy::prelude::Resource, Clone, Debug)]
-struct AmbitionSeatingRoute(ambition_platformer2d::game_shell::ShellRouteId);
-
-/// Run condition of [`restate_ambition_seating`]: the join setting, the local
-/// claims or the catalog changed (or came to exist). Otherwise the restated
-/// entry already matches.
-fn seating_inputs_changed(
-    settings: Option<bevy::prelude::Res<ambition_persistence::settings::UserSettings>>,
-    claims: Option<bevy::prelude::Res<ambition_platformer2d::input::LocalSeatClaims>>,
-    catalog: Option<bevy::prelude::Res<ambition_platformer2d::game_shell::RouteSeatingCatalog>>,
-) -> bool {
-    settings.is_some_and(|settings| settings.is_changed())
-        || claims.is_some_and(|claims| claims.is_changed())
-        || catalog.is_some_and(|catalog| catalog.is_changed())
-}
-
-fn restate_ambition_seating(
-    route: Res<AmbitionSeatingRoute>,
-    settings: Option<Res<ambition_persistence::settings::UserSettings>>,
-    claims: Option<Res<ambition_platformer2d::input::LocalSeatClaims>>,
-    catalog: Option<ResMut<ambition_platformer2d::game_shell::RouteSeatingCatalog>>,
-) {
-    let Some(mut catalog) = catalog else {
-        return;
-    };
-    let accept = settings.is_some_and(|settings| settings.gameplay.accept_local_joins);
-    let claimed = claims.is_some_and(|claims| !claims.is_empty());
-    let wanted = ambition_route_seating(accept, claimed);
-    // Read first: a `ResMut` deref marks the catalog changed every frame.
-    if catalog.get(&route.0) != Some(&wanted) {
-        catalog.restate(&route.0, wanted);
-    }
+    use ambition_platformer2d::game_shell::{RouteSeating, RouteSeatingAppExt};
+    app.declare_route_seating(route.to_owned(), RouteSeating::joinable(AMBITION_SEATS));
 }
 
 /// A session preparation for Ambition was requested this frame.

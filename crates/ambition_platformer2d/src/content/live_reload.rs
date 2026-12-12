@@ -101,6 +101,46 @@ impl EmbeddedPackReloadPlugin {
 }
 
 impl EmbeddedPackReloadPlugin {
+    /// `experience`'s launcher words, which its authoring read once at start
+    /// from the pack's shown text `text_schema`, stated again at each
+    /// publication that changes the text ([`restate_launcher_words_from_text`]).
+    pub fn launcher_words(pack: &'static EmbeddedPack, text_schema: &'static str, experience: &'static str) -> Self {
+        Self {
+            pack,
+            live: &[],
+            restated: vec![Restater::new(text_schema, move |world, pack| {
+                restate_launcher_words_from_text(world, pack, text_schema, experience);
+            })],
+        }
+    }
+}
+
+/// State `experience`'s launcher row and preparation label again from the
+/// lines `launcher.label`, `launcher.description` and `launcher.preparing` of
+/// `pack`'s shown text `text_schema`: the launcher draws its rows from the
+/// experience registry and the next preparation names itself from the route
+/// catalog, so the edited words are shown without a restart. A pack without
+/// the text keeps the running words (an authoring that reads them at start
+/// refuses such a pack there).
+pub fn restate_launcher_words_from_text(
+    world: &mut World,
+    pack: &PreparedContentPack,
+    text_schema: &str,
+    experience: &str,
+) {
+    let Some(text) = super::lowered_shown_text(pack, text_schema) else {
+        return;
+    };
+    crate::game_shell::restate_launcher_words(
+        world,
+        &crate::game_shell::ShellExperienceId::new(experience),
+        text.line("launcher.label"),
+        text.line("launcher.description"),
+        text.line("launcher.preparing"),
+    );
+}
+
+impl EmbeddedPackReloadPlugin {
     /// The pack's `fighter_brain_ladder`, declared in `scope` once at start,
     /// stated again at each publication that changes it. A pack that no
     /// longer states a ladder removes the declaration: its fighters then play
@@ -127,23 +167,22 @@ impl EmbeddedPackReloadPlugin {
     pub fn prop_sheets(pack: &'static EmbeddedPack, world_provider: &'static str) -> Self {
         use crate::sprite_sheet::prop_sheets::{lowered_prop_sheets, PROP_SHEETS_SCHEMA};
         let rows = |pack: &PreparedContentPack| lowered_prop_sheets(pack).cloned().unwrap_or_default();
-        Self::owning_rows(pack, PROP_SHEETS_SCHEMA, rows(&pack.prepared()).into_keys().collect(), move |world, owned, pack| {
-            let admitted = crate::game_assets::admit_prop_sheet_rows(world, world_provider, owned, &rows(pack))?;
-            let kinds = admitted.kinds.clone();
-            Ok((kinds, Box::new(move |world: &mut World| crate::game_assets::commit_prop_sheet_rows(world, admitted))))
+        Self::shared_rows(pack, PROP_SHEETS_SCHEMA, move |world, pack| {
+            let admitted = crate::game_assets::admit_prop_sheet_rows(world, world_provider, &rows(pack))?;
+            Ok(Box::new(move |world: &mut World| crate::game_assets::commit_prop_sheet_rows(world, admitted)))
         })
     }
 
-    /// The pack's `platform_looks`, registered once at start
-    /// (`register_platform_look_rows`), restated at each publication that
-    /// changes them.
+    /// The pack's `platform_looks`, stated once at start as `provider`'s
+    /// (`state_platform_looks`), stated again at each publication that
+    /// changes them. The looks know which kinds are `provider`'s.
     #[cfg(feature = "ambition_render")]
-    pub fn platform_looks(pack: &'static EmbeddedPack) -> Self {
+    pub fn platform_looks(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
         use crate::render::rendering::moving_platforms::PlatformLooks;
         use crate::sprite_sheet::prop_sheets::{lowered_platform_looks, PLATFORM_LOOKS_SCHEMA};
         let rows = |pack: &PreparedContentPack| lowered_platform_looks(pack).cloned().unwrap_or_default();
-        Self::owning_rows(pack, PLATFORM_LOOKS_SCHEMA, rows(&pack.prepared()).into_keys().collect(), move |world, owned, pack| {
-            on_a_copy::<PlatformLooks>(world, |looks| looks.restate(owned.iter().map(String::as_str), &rows(pack)))
+        Self::shared_rows(pack, PLATFORM_LOOKS_SCHEMA, move |world, pack| {
+            on_a_copy::<PlatformLooks>(world, |looks| looks.state(provider, &rows(pack)))
         })
     }
 
@@ -154,27 +193,28 @@ impl EmbeddedPackReloadPlugin {
         use crate::projectiles::content_schema::{lowered_projectile_looks, PROJECTILE_VISUALS_SCHEMA};
         use crate::projectiles::ProjectileVisualCatalog;
         let rows = |pack: &PreparedContentPack| lowered_projectile_looks(pack).cloned().unwrap_or_default();
-        Self::owning_rows(pack, PROJECTILE_VISUALS_SCHEMA, Vec::new(), move |world, _, pack| {
-            on_a_copy::<ProjectileVisualCatalog>(world, |catalog| catalog.state(provider, &rows(pack)).map(|()| Vec::new()))
+        Self::shared_rows(pack, PROJECTILE_VISUALS_SCHEMA, move |world, pack| {
+            on_a_copy::<ProjectileVisualCatalog>(world, |catalog| catalog.state(provider, &rows(pack)))
         })
     }
 
-    /// The pack's `cutscene_library`, inserted once at start, restated at each
-    /// publication that changes it. Another provider's scripts stay.
-    pub fn cutscenes(pack: &'static EmbeddedPack) -> Self {
+    /// The pack's `cutscene_library`, stated once at start as `provider`'s
+    /// (`CutsceneLibrary::state`), stated again at each publication that
+    /// changes it. Another provider's scripts stay.
+    pub fn cutscenes(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
         use crate::cutscene::content_schema::{lowered_cutscenes, CUTSCENE_LIBRARY_SCHEMA};
         use crate::cutscene::CutsceneLibrary;
         let scripts = |pack: &PreparedContentPack| lowered_cutscenes(pack).cloned().unwrap_or_default();
-        let owned = scripts(&pack.prepared()).into_iter().map(|script| script.id).collect();
-        Self::owning_rows(pack, CUTSCENE_LIBRARY_SCHEMA, owned, move |world, owned, pack| {
-            on_a_copy::<CutsceneLibrary>(world, |library| library.restate(owned.iter().map(String::as_str), &scripts(pack)))
+        Self::shared_rows(pack, CUTSCENE_LIBRARY_SCHEMA, move |world, pack| {
+            on_a_copy::<CutsceneLibrary>(world, |library| library.state(provider, &scripts(pack)))
         })
     }
 
     /// The pack's `music_registry` and `sfx_registry`, registered once at
-    /// start as `provider`'s audio fragment, published again at each
-    /// publication that changes them (`publish_provider_audio`).
-    pub fn audio(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
+    /// start as `provider`'s audio fragment (`PackAudio::register`), published
+    /// again at each publication that changes them.
+    pub(crate) fn audio(pack: &'static EmbeddedPack, provider: impl Into<std::sync::Arc<str>>) -> Self {
+        let provider: std::sync::Arc<str> = provider.into();
         use crate::audio::content_schema::{
             lowered_music_registry, lowered_sfx_registry, MUSIC_REGISTRY_SCHEMA, SFX_REGISTRY_SCHEMA,
         };
@@ -193,25 +233,27 @@ impl EmbeddedPackReloadPlugin {
                 return Ok(Box::new(|_: &mut World, _: &PreparedContentPack| {}));
             };
             let revised = registry
-                .with_replaced(provider, lowered_music_registry(pack).cloned(), lowered_sfx_registry(pack).cloned())
+                .with_replaced(&provider, lowered_music_registry(pack).cloned(), lowered_sfx_registry(pack).cloned())
                 .map_err(|problem| format!("the audio of `{provider}` refuses it: {problem}"))?;
+            let provider = provider.clone();
             Ok(Box::new(move |world: &mut World, _: &PreparedContentPack| {
-                crate::audio::catalog::publish_revised_audio(world, provider, revised);
+                crate::audio::catalog::publish_revised_audio(world, &provider, revised);
             }))
         };
         Self { pack, live: &[], restated: vec![Restater { schemas, prepare: std::sync::Arc::new(prepare) }] }
     }
 
-    /// The pack's `world_item_art`, registered once at start
-    /// (`register_world_item_art`), restated at each publication that changes
-    /// it; the render layer resolves the changed manifest again.
-    pub fn world_item_art(pack: &'static EmbeddedPack) -> Self {
+    /// The pack's `world_item_art`, stated once at start as `provider`'s
+    /// (`state_world_item_art`), stated again at each publication that changes
+    /// it; the render layer resolves the changed manifest again. The manifest
+    /// knows which entries are `provider`'s.
+    pub fn world_item_art(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
         use crate::items::content_schema::world_item_art::WORLD_ITEM_ART_SCHEMA;
         use crate::platformer::world_item_art::WorldItemArtManifest;
-        let owned = super::world_item_art_entries(&pack.prepared()).into_iter().map(|entry| entry.sprite_id).collect();
-        Self::owning_rows(pack, WORLD_ITEM_ART_SCHEMA, owned, |world, owned, pack| {
+        Self::shared_rows(pack, WORLD_ITEM_ART_SCHEMA, move |world, pack| {
             on_a_copy::<WorldItemArtManifest>(world, |manifest| {
-                Ok(manifest.restate(owned.iter().map(String::as_str), super::world_item_art_entries(pack)))
+                manifest.state(provider, super::world_item_art_entries(pack));
+                Ok(())
             })
         })
     }
@@ -260,27 +302,20 @@ impl EmbeddedPackReloadPlugin {
         Self { pack, live: &[], restated: vec![Restater { schemas, prepare: std::sync::Arc::new(prepare) }] }
     }
 
-    /// A restater for rows this pack shares a catalog with other providers
-    /// in: it remembers the ids the pack owns (`owned`, from the start), so a
-    /// restatement replaces only those. `admit` restates them without
-    /// changing the World, returning the ids owned then and the installation.
-    /// A refusal (an id of another provider) refuses the publication.
-    fn owning_rows(
+    /// A restater for rows this pack states, as its provider, into a catalog
+    /// it shares with other providers. The catalog knows which rows are the
+    /// provider's; `admit` states them on a copy without changing the World
+    /// and returns the installation. A refusal (an id of another provider)
+    /// refuses the publication.
+    fn shared_rows(
         pack: &'static EmbeddedPack,
         schema: &'static str,
-        owned: Vec<String>,
-        admit: impl Fn(&World, &[String], &PreparedContentPack) -> Result<(Vec<String>, Box<dyn FnOnce(&mut World) + Send>), String>
+        admit: impl Fn(&World, &PreparedContentPack) -> Result<Box<dyn FnOnce(&mut World) + Send>, String>
             + Send + Sync + 'static,
     ) -> Self {
-        let owned = std::sync::Arc::new(std::sync::Mutex::new(owned));
         let prepare = move |world: &World, pack: &PreparedContentPack| -> Result<Commit, String> {
-            let previous = owned.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
-            let (now, install) = admit(world, &previous, pack).map_err(|problem| format!("its `{schema}` rows refuse it: {problem}"))?;
-            let owned = owned.clone();
-            Ok(Box::new(move |world: &mut World, _: &PreparedContentPack| {
-                install(world);
-                *owned.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = now;
-            }))
+            let install = admit(world, pack).map_err(|problem| format!("its `{schema}` rows refuse it: {problem}"))?;
+            Ok(Box::new(move |world: &mut World, _: &PreparedContentPack| install(world)))
         };
         Self { pack, live: &[], restated: vec![Restater { schemas: vec![schema], prepare: std::sync::Arc::new(prepare) }] }
     }
@@ -370,11 +405,11 @@ impl Restater {
 /// installation that replaces the catalog with it.
 fn on_a_copy<R: Resource + Clone + Default>(
     world: &World,
-    restate: impl FnOnce(&mut R) -> Result<Vec<String>, String>,
-) -> Result<(Vec<String>, Box<dyn FnOnce(&mut World) + Send>), String> {
+    state: impl FnOnce(&mut R) -> Result<(), String>,
+) -> Result<Box<dyn FnOnce(&mut World) + Send>, String> {
     let mut copy = world.get_resource::<R>().cloned().unwrap_or_default();
-    let now = restate(&mut copy)?;
-    Ok((now, Box::new(move |world: &mut World| { world.insert_resource(copy); })))
+    state(&mut copy)?;
+    Ok(Box::new(move |world: &mut World| { world.insert_resource(copy); }))
 }
 
 impl Plugin for EmbeddedPackReloadPlugin {
@@ -1075,10 +1110,12 @@ mod tests {
         app.init_resource::<CutsceneLibrary>();
         {
             let mut library = app.world_mut().resource_mut::<CutsceneLibrary>();
-            library.insert(CutsceneScript::new("probe_scene", vec![CutsceneBeat::Wait { seconds: 0.5 }]));
+            library
+                .state("probe", &[CutsceneScript::new("probe_scene", vec![CutsceneBeat::Wait { seconds: 0.5 }])])
+                .unwrap();
             library.insert(CutsceneScript::new("foreign_scene", vec![CutsceneBeat::Wait { seconds: 1.0 }]));
         }
-        app.add_plugins(EmbeddedPackReloadPlugin::cutscenes(pack));
+        app.add_plugins(EmbeddedPackReloadPlugin::cutscenes(pack, "probe"));
         let ids = |app: &App| app.world().resource::<CutsceneLibrary>().scripts.keys().cloned().collect::<Vec<_>>();
         let wait = |app: &App, id: &str| match app.world().resource::<CutsceneLibrary>().get(id).map(|script| script.beats[0].clone()) {
             Some(CutsceneBeat::Wait { seconds }) => Some(seconds),
@@ -1121,9 +1158,8 @@ mod tests {
         let mut app = App::new();
         app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
         app.init_resource::<crate::actor::ActiveSessionScope>();
-        app.register_audio_catalog_fragment(pack.audio("probe"));
-        app.register_audio_catalog_fragment(host.audio("host"));
-        app.add_plugins(EmbeddedPackReloadPlugin::audio(pack, "probe"));
+        pack.audio("probe").register(&mut app);
+        app.register_audio_catalog_fragment(host.audio("host").into_fragment());
         let host_music = app.world().resource::<AudioCatalogRegistry>().music_for("host").cloned();
         app.world_mut().resource_mut::<crate::actor::ActiveSessionScope>().begin();
 
@@ -1168,9 +1204,8 @@ mod tests {
             r#"(default_track: "host_theme", tracks: [(id: "host_theme", display_name: "Host Theme")])"#);
 
         let mut app = app_watching(pack, &["room_rules"]);
-        app.register_audio_catalog_fragment(pack.audio("probe"));
-        app.register_audio_catalog_fragment(host.audio("host"));
-        app.add_plugins(EmbeddedPackReloadPlugin::audio(pack, "probe"));
+        pack.audio("probe").register(&mut app);
+        app.register_audio_catalog_fragment(host.audio("host").into_fragment());
         let (rules, catalog) = (heavy(&pack.prepared()), app.world().resource::<AudioCatalogRegistry>().music_for("probe").cloned());
 
         std::fs::write(root.join("data/room_rules.ron"), "(heavy_hit_damage: Some(30))").unwrap();
@@ -1202,9 +1237,9 @@ mod tests {
         );
         let mut app = App::new();
         app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
-        app.register_world_item_art(pack.world_item_art());
+        app.state_world_item_art("probe", pack.world_item_art());
         app.register_world_item_art([WorldItemArtEntry::new("host_key", "sprites/full/props/key.png", bevy::math::Vec2::new(16.0, 16.0))]);
-        app.add_plugins(EmbeddedPackReloadPlugin::world_item_art(pack));
+        app.add_plugins(EmbeddedPackReloadPlugin::world_item_art(pack, "probe"));
 
         save_and_look(
             &mut app,

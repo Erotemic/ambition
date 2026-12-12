@@ -1,0 +1,36 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "npc_burning_flying_shark",
+            contracts: (moveset: Some((
+                verbs: {"attack": "flying_chomp", "attack_air": "flying_chomp"},
+                moves: [(
+                    id: "flying_chomp",
+                    display_name: Some("Chomp"),
+                    clip: (clip: "chomp", fallbacks: ["idle"]),
+                    duration_s: 0.492,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.164, tag: Startup, volumes: []),
+                        (start_s: 0.164, end_s: 0.246, tag: Active, volumes: [(
+                            shape: Rect(offset: (54.0, 12.0), half_extents: (17.0, 15.0)),
+                            damage: 2, knockback: 174.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.24)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.246, end_s: 0.328, tag: Active, volumes: [(
+                            shape: Rect(offset: (56.0, 9.0), half_extents: (16.0, 12.0)),
+                            damage: 2, knockback: 174.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.24)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.328, end_s: 0.492, tag: Recovery, volumes: []),
+                    ],
+                    gates: (forbidden_while_held: true),
+                )],
+            ))),
+        ),
+        (
+            id: "npc_flying_shark",
+            contracts: (borrows: Some((archetype: "npc_burning_flying_shark", prefixes: []))),
+        ),
+    ],
+)

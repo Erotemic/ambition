@@ -200,6 +200,60 @@ impl PadIdentity {
     }
 }
 
+/// The controllers that claimed a [`crate::channels::LocalInputSource::Claimed`] channel while
+/// the session ran, by channel.
+///
+/// This is input-layer state and not simulation state. The simulation sees
+/// only the claimed channel's input, which GGRS carries. A claim is released
+/// by [`Self::release`] (a player leaves) or when the live plan stops holding
+/// a claimable channel at that position.
+///
+/// A claim keeps a [`PadMark`], not the pad's entity, and is resolved against
+/// the live [`LocalDeviceOrder`]. The claimed controller can disconnect and
+/// come back as a new entity, and its seat hears it again. A different
+/// controller is never heard on the seat.
+#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+pub struct LocalSeatClaims {
+    /// Keyed by channel slot.
+    pub(crate) by_channel: std::collections::BTreeMap<u8, PadMark>,
+}
+
+impl LocalSeatClaims {
+    /// The connected controller that claimed `channel`, if one did and it is
+    /// connected.
+    pub fn pad_of(&self, channel: crate::participant::ParticipantId, order: &LocalDeviceOrder) -> Option<Entity> {
+        order.marked(self.by_channel.get(&channel.slot())?)
+    }
+
+    /// Whether some channel holds the connected controller `pad`.
+    pub fn holds(&self, pad: Entity, order: &LocalDeviceOrder) -> bool {
+        self.by_channel
+            .values()
+            .any(|mark| order.marked(mark) == Some(pad))
+    }
+
+    /// Whether `channel` has a claim, connected or not.
+    pub fn is_claimed(&self, channel: crate::participant::ParticipantId) -> bool {
+        self.by_channel.contains_key(&channel.slot())
+    }
+
+    /// Whether any channel holds a claim.
+    pub fn is_empty(&self) -> bool {
+        self.by_channel.is_empty()
+    }
+
+    /// Give the marked controller to `channel`. A test or a tool that seats a
+    /// pad directly uses this; a running game claims by `claim_local_seats`.
+    pub fn claim(&mut self, channel: crate::participant::ParticipantId, pad: PadMark) {
+        self.by_channel.insert(channel.slot(), pad);
+    }
+
+    /// Release the claim of `channel`. Returns whether there was one.
+    pub fn release(&mut self, channel: crate::participant::ParticipantId) -> bool {
+        self.by_channel.remove(&channel.slot()).is_some()
+    }
+}
+
 /// A controller as a claim remembers it: the slot it held, the entity it had
 /// and what it was.
 ///

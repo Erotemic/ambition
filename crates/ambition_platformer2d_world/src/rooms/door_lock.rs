@@ -56,28 +56,28 @@ pub fn door_lock_problems(rows: &DoorLockRows) -> Vec<String> {
 #[derive(Resource, Default, Debug, Clone, PartialEq, Eq)]
 pub struct DoorLockRegistry {
     locks: std::collections::BTreeMap<String, DoorLockKind>,
+    /// The zones each content provider stated ([`Self::state`]).
+    stated: std::collections::BTreeMap<String, Vec<String>>,
 }
 
 impl DoorLockRegistry {
-    /// Replace the locks one provider registered (`previous`) with `rows`,
-    /// and return the zones it now holds. A row whose zone another provider's
-    /// lock holds is refused, and nothing changes.
-    pub fn restate<'a>(
-        &mut self,
-        previous: impl IntoIterator<Item = &'a str>,
-        rows: &DoorLockRows,
-    ) -> Result<Vec<String>, String> {
-        let previous: std::collections::BTreeSet<&str> = previous.into_iter().collect();
+    /// State `provider`'s locks: they replace what it stated before, and a
+    /// zone it no longer states loses its lock. The registry remembers which
+    /// zones are `provider`'s. A zone another provider's lock holds is
+    /// refused, and nothing changes.
+    pub fn state(&mut self, provider: &str, rows: &DoorLockRows) -> Result<(), String> {
+        let previous = self.stated.get(provider).cloned().unwrap_or_default();
         for zone in rows.keys() {
-            if self.locks.contains_key(zone) && !previous.contains(zone.as_str()) {
+            if self.locks.contains_key(zone) && !previous.contains(zone) {
                 return Err(format!("the door lock on `{zone}` is another provider's"));
             }
         }
-        self.locks.retain(|zone, _| !previous.contains(zone.as_str()));
+        self.locks.retain(|zone, _| !previous.contains(zone));
         for (zone, lock) in rows {
             self.locks.insert(zone.clone(), lock.clone());
         }
-        Ok(rows.keys().cloned().collect())
+        self.stated.insert(provider.to_string(), rows.keys().cloned().collect());
+        Ok(())
     }
 
     /// The lock on `zone_id`, if it has one.
@@ -388,7 +388,7 @@ mod tests {
     fn a_locked_door_refuses_until_it_is_open_or_bypassed() {
         let mut registry = DoorLockRegistry::default();
         let rows: DoorLockRows = ron::from_str(r#"{"cellar_door": Key(key: "cellar_key")}"#).unwrap();
-        registry.restate([], &rows).unwrap();
+        registry.state("game", &rows).unwrap();
         let mut phases = DoorLockPhases::default();
         let off = DoorLockBypass(false);
         assert!(!registry.lets_through(&phases, &off, "cellar_door"));

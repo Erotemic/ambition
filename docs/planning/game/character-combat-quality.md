@@ -617,6 +617,87 @@ The Manticore uses a forepaw at close range and locks a tail shot from
 farther away. Scout jumped over each close strike and hit during recovery.
 [Live review](enemy-patterns.md#bellback-and-manticore).
 
+**Mountain imps.** The Imp spits one compact ember. The Greater Imp holds
+one lane for two visible releases. Scout jumped across each attack and
+hit during recovery at full health.
+[Live review](enemy-patterns.md#mountain-imps).
+
+**Bugbear.** The club drops through three contact poses. Scout can step
+back from the drop and return while the Bugbear pulls the club up.
+[Live review](enemy-patterns.md#bugbear-club).
+
+**Dragon family.** The Dragon releases a visible fireball. The Wyvern
+bites near the floor. The Hydra uses five jaws with separate contact
+regions. Scout can escape and punish each move at full health.
+[Live review](enemy-patterns.md#dragon-wyvern-and-hydra).
+
+**Troll and Sphinx.** Both residents fight when provoked. The Troll uses
+a running fist sweep and a standing slam. The Sphinx pounces with its
+front paw. Scout can step out and punish all three moves.
+[Live review](enemy-patterns.md#troll-and-sphinx).
+
+**Lich.** The peaceful resident retaliates with one gravebolt after a
+visible cast. Scout can jump the bolt and return for a full-health hit.
+[Live review](enemy-patterns.md#lich-gravebolt).
+
+**Minotaur and Centaur.** Both Minotaurs use a charge with contact at
+the head and horns. Both Centaurs use an aimed bow and a close forehoof
+kick. Scout can jump the charge and the arrow and return for a hit.
+[Live review](enemy-patterns.md#minotaur-and-centaur).
+
+**Kappa and Kitsune.** The Kappa uses a webbed shove. The Kitsune
+gathers and throws foxfire from its muzzle. Scout can avoid each
+attack and win at full health.
+[Live review](enemy-patterns.md#kappa-and-kitsune).
+
+**Karasu-tengu and Daitengu.** The sword follows a downward cut. The
+fan sweeps low and pushes Scout away. Scout can step out and punish
+both moves.
+[Live review](enemy-patterns.md#karasu-tengu-and-daitengu).
+
+**Sea Serpent.** The serpent makes space before it snaps. The jaws
+and the fireball have separate tells. Scout can jump either attack
+and hit during the opening.
+[Live review](enemy-patterns.md#sea-serpent).
+
+**Flying Sharks.** A riderless shark hangs before it dives. It starts
+the bite when it can reach Scout during the charge. Scout can jump
+over the jaws and hit while the shark pulls out of the dive.
+[Live review](enemy-patterns.md#flying-sharks).
+
+**Ogre, Orc and Kobold Shaman.** The Ogre drops its club from a planted
+stance. The Orc steps into its cut. The Shaman launches a shard from
+its staff crystal. Scout avoided and punished each attack.
+[Live review](enemy-patterns.md#ogre-orc-and-kobold-shaman).
+
+**Kraken Arm and Clay Golem.** The tentacle rises over its hatch and
+strikes the deck. The golem raises both fists and strikes the floor.
+Each attack can hit a standing Scout. Scout can step clear and return
+a hit while the creature pulls back.
+[Live review](enemy-patterns.md#kraken-arm-and-clay-golem).
+
+**Cockatrice.** The wings open as the neck draws back. The beak can hit
+only during the low snap. Scout stepped away and hit while the wings
+folded.
+[Live review](enemy-patterns.md#cockatrice).
+
+**Air, Fire, Water and Earth Elementals.** Each strike shows its own
+contact part. The flyers use wind, flame, or foam at the end of the
+dive. The Earth Elemental plants and brings down its stone fist.
+Scout stepped out and countered each strike.
+[Live review](enemy-patterns.md#air-fire-water-and-earth-elementals).
+
+**Chicken, Hen and Penguin.** The chickens peck with the beak. The
+Penguin strikes with the raised flipper. Hard-mode takes checked
+contact in the field.
+[Live review](enemy-patterns.md#ground-birds).
+
+**Driver Ants and Horse Archer.** The lead ants close their jaws after
+a short rush. The archer releases from the bow and can defend with the
+horse's front hoof. Scout avoided the rush and the arrow and returned
+for hits at full health.
+[Live review](enemy-patterns.md#driver-ants-and-horse-archer).
+
 **Treant.** The branch sweeps the close ground lane. The roots crack
 the floor farther ahead before the spikes rise. Scout can jump the
 branch or step inside the spike lane and hit during recovery.
@@ -731,6 +812,37 @@ hit during recovery.
 bill. The eagle reaches with its talons and starts its dive in view.
 Scout can cross the committed line and hit as either bird climbs away.
 [Live review](enemy-patterns.md#african-grey-parrot-and-haasts-eagle).
+
+**Howler Monkey and Asp.** The howler rises and throws fruit from its
+hand. The asp widens its hood and sends a straight shot from its mouth.
+Scout can jump each shot and hit the enemy during recovery.
+[Live review](enemy-patterns.md#howler-monkey-and-asp).
+
+**Frigatebird.** The frigatebird raises its wings and folds them for
+the dive. Its long bill hooks forward and closes. Scout can cross the
+strike and hit the bird as it climbs away.
+[Live review](enemy-patterns.md#frigatebird).
+
+**Green Iguana.** The iguana raises its throat fan and coils its tail.
+The tip sweeps down to the floor. Scout can step out of the whip and
+return a hit as the tail comes back.
+[Live review](enemy-patterns.md#green-iguana).
+
+**Silk Moth and Locust Swarm.** The moth lifts its wings, folds them, and
+strikes with its head. The swarm bunches before the leading insects stream
+forward. Scout can cross the moth's dive or step out of the swarm's path
+and hit on the return.
+[Live review](enemy-patterns.md#silk-moth-and-locust-swarm).
+
+**Noodling.** The bell curls its front noodles and then lashes with
+them. Scout can jump past the snap and hit during recovery.
+[Live review](enemy-patterns.md#noodling).
+
+**Doodle Imp and Ink Wisp.** The imp crouches and scratches with its
+raised claws. The wisp swells, then sends an ink drop from its mouth.
+Scout can step out of the scratch or move across the ink lane and jump
+back to the wisp.
+[Live review](enemy-patterns.md#doodle-imp-and-ink-wisp).
 
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and

@@ -961,23 +961,16 @@ fn publish_nothing_the_vanity_card_reads_at_spawn(
 }
 
 /// Ambition's launcher row and preparation label, restated from the
-/// candidate's text: the launcher draws its rows from the experience registry,
-/// and the next preparation names itself from the route catalog, so the edited
-/// words are shown without a restart. A candidate without the text keeps the
-/// running words (the provider's build refuses such a pack at the start).
+/// candidate's text.
 fn publish_launcher_words(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    let Some(text) = ambition_content_schemas::text::lowered_ambition_text(pack) else {
-        return;
-    };
-    ambition_platformer2d::game_shell::restate_launcher_words(
+    ambition_platformer2d::content::live_reload::restate_launcher_words_from_text(
         world,
-        &ambition_platformer2d::game_shell::ShellExperienceId::new(crate::provider::AMBITION_EXPERIENCE),
-        &text.line("launcher.label"),
-        &text.line("launcher.description"),
-        &text.line("launcher.preparing"),
+        pack,
+        ambition_content_schemas::text::AMBITION_TEXT_SCHEMA,
+        crate::provider::AMBITION_EXPERIENCE,
     );
 }
 
@@ -1149,13 +1142,13 @@ fn publish_projectile_looks(
 
 /// The held item art restates Ambition's rows of the render manifest, and the
 /// render layer resolves the changed manifest into new handles. A composition
-/// that draws no item art has no record, so nothing is published there.
+/// whose manifest holds none of Ambition's art gets none from a reload.
 fn publish_held_item_art(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
     use ambition_platformer2d::platformer::held_item_art::HeldItemArtManifest;
-    let Some(previous) = world.get_resource::<crate::items::held_visuals::AmbitionHeldItemArt>().cloned() else {
+    let Some(mut manifest) = world.get_resource_mut::<HeldItemArtManifest>().filter(|manifest| manifest.states(crate::AMBITION_CONTENT_PROVIDER)) else {
         return;
     };
     let entries = if ambition_items::content_schema::held_item_art::lowered_held_item_art(pack).is_some() {
@@ -1163,15 +1156,12 @@ fn publish_held_item_art(
     } else {
         Vec::new()
     };
-    let ids = world
-        .get_resource_or_insert_with(HeldItemArtManifest::default)
-        .restate(previous.0.iter().map(String::as_str), entries);
-    world.insert_resource(crate::items::held_visuals::AmbitionHeldItemArt(ids));
+    manifest.state(crate::AMBITION_CONTENT_PROVIDER, entries);
 }
 
 /// The wielded item art restates Ambition's rows of the over-hand catalog,
-/// which the renderer reads each frame. A composition that draws no item art
-/// has no record, so nothing is published there.
+/// which the renderer reads each frame. A composition whose catalog holds none
+/// of Ambition's art gets none from a reload.
 fn publish_wielded_item_art(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
@@ -1187,40 +1177,35 @@ fn publish_wielded_item_art_rows(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    let Some(previous) = world.get_resource::<crate::items::wielded_visuals::AmbitionWieldedItemArt>().cloned() else {
-        return;
-    };
     let specs = if ambition_items::content_schema::wielded_item_art::lowered_wielded_item_art(pack).is_some() {
         crate::items::wielded_visuals::specs(pack)
     } else {
         Default::default()
     };
-    let restated = world
-        .get_resource_or_insert_with(ambition_render::rendering::WieldedItemVisualCatalog::default)
-        .restate(previous.0.iter().map(String::as_str), specs);
-    match restated {
-        Ok(ids) => world.insert_resource(crate::items::wielded_visuals::AmbitionWieldedItemArt(ids)),
-        Err(problem) => bevy::log::error!("the reload keeps Ambition's wielded item art: {problem}"),
+    let Some(mut catalog) = world
+        .get_resource_mut::<ambition_render::rendering::WieldedItemVisualCatalog>()
+        .filter(|catalog| catalog.states(crate::AMBITION_CONTENT_PROVIDER))
+    else {
+        return;
+    };
+    if let Err(problem) = catalog.state(crate::AMBITION_CONTENT_PROVIDER, specs) {
+        bevy::log::error!("the reload keeps Ambition's wielded item art: {problem}");
     }
 }
 
 /// The worn gear restates Ambition's rows of the gear manifest, which the
 /// simulation, the observation boundary and the render read each tick. A
-/// composition with no record has none of Ambition's gear, so nothing is
-/// published there.
+/// composition whose manifest holds none of Ambition's gear gets none from a
+/// reload.
 fn publish_worn_gear(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
     use ambition_platformer2d_shared_tangle::worn_gear::WornGearManifest;
-    let Some(previous) = world.get_resource::<crate::items::worn_gear::AmbitionWornGear>().cloned() else {
+    let Some(mut manifest) = world.get_resource_mut::<WornGearManifest>().filter(|manifest| manifest.states(crate::AMBITION_CONTENT_PROVIDER)) else {
         return;
     };
-    let entries = crate::items::worn_gear::entries(pack);
-    let ids = world
-        .get_resource_or_insert_with(WornGearManifest::default)
-        .restate(previous.0.iter().map(String::as_str), entries);
-    world.insert_resource(crate::items::worn_gear::AmbitionWornGear(ids));
+    manifest.state(crate::AMBITION_CONTENT_PROVIDER, crate::items::worn_gear::entries(pack));
 }
 
 /// Ambition's own tuning is required: its readers have no engine answer to
@@ -1267,13 +1252,8 @@ fn publish_prop_sheets(
 ) {
     use ambition_platformer2d::game_assets::restate_prop_sheet_rows;
     let rows = ambition_sprite_sheet::prop_sheets::lowered_prop_sheets(pack).cloned().unwrap_or_default();
-    let previous = world
-        .get_resource::<crate::prop_sheets::AmbitionPropSheets>()
-        .map(|owned| owned.0.clone())
-        .unwrap_or_default();
-    match restate_prop_sheet_rows(world, crate::AMBITION_CONTENT_PROVIDER, &previous, &rows) {
-        Ok(kinds) => world.insert_resource(crate::prop_sheets::AmbitionPropSheets(kinds)),
-        Err(problem) => bevy::log::error!("the reload keeps Ambition's prop sheets: {problem}"),
+    if let Err(problem) = restate_prop_sheet_rows(world, crate::AMBITION_CONTENT_PROVIDER, &rows) {
+        bevy::log::error!("the reload keeps Ambition's prop sheets: {problem}");
     }
 }
 
@@ -1297,16 +1277,9 @@ fn publish_platform_look_rows(
 ) {
     use ambition_render::rendering::moving_platforms::PlatformLooks;
     let rows = ambition_sprite_sheet::prop_sheets::lowered_platform_looks(pack).cloned().unwrap_or_default();
-    let previous = world
-        .get_resource::<crate::prop_sheets::AmbitionPlatformLooks>()
-        .map(|owned| owned.0.clone())
-        .unwrap_or_default();
-    let restated = world
-        .get_resource_or_insert_with(PlatformLooks::default)
-        .restate(previous.iter().map(String::as_str), &rows);
-    match restated {
-        Ok(kinds) => world.insert_resource(crate::prop_sheets::AmbitionPlatformLooks(kinds)),
-        Err(problem) => bevy::log::error!("the reload keeps Ambition's platform looks: {problem}"),
+    let stated = world.get_resource_or_insert_with(PlatformLooks::default).state(crate::AMBITION_CONTENT_PROVIDER, &rows);
+    if let Err(problem) = stated {
+        bevy::log::error!("the reload keeps Ambition's platform looks: {problem}");
     }
 }
 
@@ -1318,16 +1291,11 @@ pub(crate) fn publish_gate_portals(
 ) {
     use ambition_platformer2d::world::rooms::GatePortalRegistry;
     let rows = crate::gate_portals::lowered_gate_portals(pack);
-    let previous = world
-        .get_resource::<crate::gate_portals::AmbitionGatePortals>()
-        .map(|owned| owned.0.clone())
-        .unwrap_or_default();
-    let restated = world
+    let stated = world
         .get_resource_or_insert_with(GatePortalRegistry::default)
-        .restate(previous.iter().map(String::as_str), &rows);
-    match restated {
-        Ok(zones) => world.insert_resource(crate::gate_portals::AmbitionGatePortals(zones)),
-        Err(problem) => bevy::log::error!("the reload keeps Ambition's gate portals: {problem}"),
+        .state(crate::AMBITION_CONTENT_PROVIDER, &rows);
+    if let Err(problem) = stated {
+        bevy::log::error!("the reload keeps Ambition's gate portals: {problem}");
     }
 }
 

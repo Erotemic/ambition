@@ -128,6 +128,11 @@ kicks each have a strike region over the native contact pose. The
 Kiwi's first peck replaced the contact hit on the Trailhead. The Shoebill
 landed its bill strike on the flat review floor.
 
+The Chicken and Hen lift their heads, plant their feet and peck down.
+The beak dealt 2 damage on Hard in Refinery and Trailhead. The Penguin
+raises and swings a flipper. In the Rookery, the flipper hit for 2 damage
+from both directions. Other Penguins can reach Scout during a retreat.
+
 ### Aerial approach
 
 The Treetops Vulture used to spend the rest of its dive above the
@@ -600,6 +605,271 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene fantasy_mountain_desc
   --player-at 1141,632@40 --at-tick 83 --frames 21 --stride 3 --art-snapshot \
   --player-holds jump@91 --player-holds none@109 --player-holds left@119 \
   --player-holds none@124 --player-holds attack@125 --player-holds none@126
+```
+
+## Mountain imps
+
+The Imp opens its mouth as the ember leaves. Its dark core and short spark
+trail travel with the shot. In Mountain Ascent on Hard, the ember took
+2 HP from standing Scout. Scout jumped across its path and hit the Imp at
+tick 166 with 60 HP.
+
+The Greater Imp braces its wings and opens its jaws twice during one
+move. Each bolt leaves the mouth on the corresponding pose. A bolt took
+4 HP from standing Scout in each facing. In Mountain Pass, Scout jumped
+through the gap, avoided both bolts, and hit the Greater Imp at tick 149
+with 60 HP. Touching the two imps does not cause damage.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  fantasy_mountain_pass player target/greater-imp-response.png 864x486 \
+  --renderer plane --player-at 1594.0935,312@40 --at-tick 99 --frames 25 --stride 3 \
+  --player-holds left@126 --player-holds left+jump@128 \
+  --player-holds left+jump+attack@147 --player-holds left+jump@148 \
+  --player-holds jump@149 --player-holds none@150
+```
+
+## Bugbear club
+
+The Bugbear raises its club, plants its feet and strikes with the head of
+the club. Three contact poses follow the drop down to the floor. In the
+Sandbox room on Hard, the first strike took 4 HP from standing Scout in
+both facings. Scout stepped out, returned after the club hit the floor
+and dealt 4 damage at tick 191 with 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_bugbear player target/bugbear-counter.png 864x486 \
+  --renderer plane --player-at 331.51965,378@40 --at-tick 104 --frames 33 --stride 3 \
+  --player-holds left@116 --player-holds none@135 --player-holds right@149 \
+  --player-holds none@172 --player-holds right+attack@174 --player-holds none@175
+```
+
+## Dragon, Wyvern and Hydra
+
+The Dragon raises its wings, then releases a single fireball from its
+mouth. Scout jumped the fireball in the open west lane and returned for
+a 4 HP hit during recovery. An east shot can strike the platform.
+The Dragon can still use its close attack.
+
+The Wyvern draws back its head and bites low enough to reach Scout on
+the floor. The bite dealt 4 damage on Hard from either side. Scout
+stepped clear and returned for a 4 HP hit at tick 213 with full health.
+
+The Hydra sends five jaws out in order. The first and fifth reach low,
+with higher bites between them. Each jaw has its own contact region.
+The first bite dealt 2 damage at tick 179 from either side on Hard.
+Scout stepped past the first jaw, came back inside the reach of the
+last jaw, and dealt 4 damage at tick 235 with full health.
+
+Use the Sandbox rooms `npc_review_dragon`, `npc_review_wyvern` and
+`npc_review_hydra`. In each room, I tested the resident after three
+ordinary attacks. Each resident starts peaceful.
+
+## Troll and Sphinx
+
+The Troll draws one fist back before its running sweep and raises both
+fists before its standing slam. The sweep dealt 4 damage on Hard. The
+slam dealt 6. Scout drew out the sweep, moved back, then returned for a
+4 HP hit at tick 244 with full health. Scout also avoided the slam and
+returned for a 4 HP hit at tick 299 with full health.
+
+The Sphinx bends its forelegs and pushes into a low pounce. The front
+paw dealt 4 damage at tick 163 from either side on Hard. Scout stepped
+out, then returned for a 4 HP hit at tick 211 with full health.
+
+Use the Sandbox rooms `npc_review_troll` and `npc_review_sphinx`.
+Both residents start peaceful and used these moves after three ordinary
+attacks from Scout.
+
+## Lich gravebolt
+
+The Lich raises one hand, gathers a green light and releases one bolt
+from that hand. The bolt left at tick 204 and dealt 4 damage at tick
+218 from either side on Hard. Scout jumped toward the Lich while the
+bolt flew below, then landed a hit at tick 247 with full health.
+
+Use the Sandbox room `npc_review_lich`. Scout provoked the resident with
+three ordinary attacks, then stepped away to draw out the cast.
+
+## Minotaur and Centaur
+
+The Minotaur lowers its head before the charge. The head and horns
+are the contact regions. The charge dealt 6 damage on Hard from both
+sides in Brackenford and also hit in Hobford with the Ash Minotaur.
+Scout jumped the charge onto a house roof and hit the Minotaur at tick
+239 with full health.
+
+The Centaur holds the arrow on the string until it releases from the
+bow. In Millstream, the arrow left at tick 211 and hit standing Scout
+for 4 damage at tick 216. Scout jumped across the shot and hit the
+Centaur at tick 251 with full health. The close forehoof kick dealt
+2 damage from either side. The Trail Centaur used the same kick in
+Mountain Ascent.
+
+## Kappa and Kitsune
+
+The Kappa draws its webbed hands back and steps into a shove. The
+hands dealt 2 damage at tick 166 from both sides on Hard. Scout
+stepped away and returned to defeat the Kappa at tick 216 with full
+health.
+
+The Kitsune gathers blue foxfire at its muzzle, dips its head and
+releases the shot. It left at tick 202 and hit for 4 damage at tick
+211 from either side on Hard. Scout jumped the shot and defeated
+the Kitsune at tick 245 with full health.
+
+Use the Sandbox rooms `npc_review_kappa` and `npc_review_kitsune`.
+Both residents showed their attacks after three ordinary hits from
+Scout.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_kitsune player target/kitsune-counter.png 864x486 \
+  --renderer plane --player-at 509,376@40 --at-tick 146 --frames 36 --stride 3 \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@119 --player-holds none@142 \
+  --player-holds jump+left@183 --player-holds jump@208 --player-holds none@217 \
+  --player-holds left+attack@228 --player-holds none@229
+```
+
+## Karasu-tengu and Daitengu
+
+The Karasu-tengu raises its sword before cutting down. Three contact
+regions follow the blade. The cut dealt 4 damage at tick 163 from
+either side on Hard. Scout stepped clear and returned for a finishing
+hit at tick 205 with full health.
+
+The Daitengu sweeps its feather fan low. The fan dealt 2 damage and
+pushed Scout away at tick 170 from either side. Scout stepped out
+and then landed a 4 HP hit at tick 210 with full health.
+
+Use `npc_review_karasu_tengu` and `npc_review_daitengu` in the Sandbox.
+Both residents fight after provocation.
+
+## Sea Serpent
+
+The Sea Serpent backs up until its jaws can reach Scout, then lowers
+its head and snaps. Its first snap took 4 HP at tick 204 from both
+sides on Hard. Before the change, it tried to bite with Scout inside
+the reach of its jaws. Scout jumped the snap, moved in and dealt
+4 damage at tick 250 with full health.
+
+From farther away, a light gathers in the mouth before the Sea Serpent
+spits one fireball. The shot left at tick 253 and hit for 2 damage
+at tick 256. Scout jumped the shot and hit for 4 damage at tick 290
+with full health. Use `npc_review_sea_serpent` to reproduce the fight.
+
+## Flying Sharks
+
+A riderless shark holds its facing before it dives along the line it
+showed. Its actual flight speed determines when it starts the chomp.
+Only the closing jaws deal bite damage. The two Flying Shark forms
+use the same move.
+
+In `npc_review_burning_shark`, the riderless shark dealt 4 HP on Hard
+from both sides. The first bites landed at ticks 90 and 83. Scout
+jumped the first dive, dealt 4 damage at tick 135 with full health,
+and the shark crashed at tick 186. The Sky Arena rider's shot still
+dealt 4 HP at tick 147. Return from the Ogre room to run the
+riderless fight again.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_burning_shark player target/shark.png 864x486 \
+  --player-at 472.74976,376@40 --at-tick 43 --frames 50 --stride 3 \
+  --player-holds jump@77 --player-holds none@81 --player-holds attack+aim_left@98 \
+  --player-holds none@99 --player-holds attack+aim_right@110 --player-holds none@111
+```
+
+## Ogre, Orc and Kobold Shaman
+
+The Ogre plants its feet and drops the club. The Orc advances a short
+distance during its cut. The club heads hit from both sides on Hard.
+The Ogre dealt 6 damage at tick 182 and the Orc dealt 4 at tick 162.
+Scout stepped away and returned for hits at ticks 228 and 209 with
+full health.
+
+The Kobold Shaman charges the crystal on its staff, then points the
+staff and releases a shard. The shard falls and can bounce once.
+It dealt 2 damage in both directions on Hard. Scout jumped the first
+shard and defeated the Shaman at tick 268 with full health.
+
+Use `npc_review_ogre`, `npc_review_orc` and `npc_review_kobold_shaman`.
+Each resident fights after provocation.
+
+## Kraken Arm and Clay Golem
+
+The old slams passed above Scout's standing hurt region. The Kraken
+Arm now raises its tip, sweeps it down, and splashes water where it
+strikes the deck. The Clay Golem holds both fists overhead, drops
+them onto the floor, and leaves them down briefly before it pulls
+them back. Their bodies can touch Scout without dealing damage.
+
+In the Sandbox on Hard, the tentacle hit for 6 HP at ticks 225 and
+215 from opposite sides. The fists hit for 6 HP at ticks 135 and
+126. Scout stepped clear and hit the tentacle at tick 258 and the
+golem at tick 169 with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_kraken_arm player target/kraken.png 864x486 \
+  --player-at 590.34607,376@40 --at-tick 188 --frames 26 --stride 3 \
+  --player-holds right@208 --player-holds none@220 --player-holds left@236 \
+  --player-holds left+attack@256 --player-holds left@257 --player-holds none@260
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_clay_golem player target/golem.png 864x486 \
+  --player-at 585.2917,376@40 --at-tick 100 --frames 27 --stride 3 \
+  --player-holds right@118 --player-holds none@131 --player-holds left@146 \
+  --player-holds left+attack@167 --player-holds left@168 --player-holds none@173
+```
+
+## Cockatrice
+
+The Cockatrice spreads its wings and draws its neck back before it
+snaps low. The two contact poses follow the beak. The body can touch
+Scout without dealing damage.
+
+In `npc_review_cockatrice`, the bite dealt 4 HP from each side on Hard.
+The first bites landed at ticks 159 and 151. Before the change the
+west approach took body damage first and the bite did not land.
+Scout stepped clear and hit during recovery at tick 185 with full HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_cockatrice player target/cockatrice.png 864x486 \
+  --player-at 546.82184,376@40 --at-tick 126 --frames 24 --stride 3 \
+  --player-holds right@143 --player-holds none@153 --player-holds left@163 \
+  --player-holds left+attack@183 --player-holds left@184 --player-holds none@189
+```
+
+## Air, Fire, Water and Earth Elementals
+
+The Air Elemental pulls back a ribbon of wind and lashes low. The
+Fire Elemental lowers a hot tongue of flame. The Water Elemental
+folds its crest into a slap. The Earth Elemental braces and drives
+one stone fist down. Each strike starts when the part reaches the
+strike lane. The bodies can touch Scout without dealing damage.
+
+In the old flyer takes, body contact damaged Scout and the strikes
+missed. The old Earth hit landed while its fist was raised. The
+Sandbox takes used Hard difficulty.
+
+| Elemental | First hit from east and west | Scout's return hit at full HP |
+| --- | --- | --- |
+| Air | 2 HP at ticks 209 and 207 | Tick 235 |
+| Fire | 4 HP at ticks 184 and 183 | Tick 210 |
+| Water | 4 HP at ticks 188 and 186 | Tick 214 |
+| Earth | 6 HP at ticks 144 and 133 | Tick 170 |
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_air_elemental player target/air.png 864x486 \
+  --player-at 567.5121,376@40 --at-tick 168 --frames 25 --stride 3 \
+  --player-holds right@196 --player-holds none@205 --player-holds left@214 \
+  --player-holds left+attack@233 --player-holds left@234 --player-holds none@242
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_earth_elemental player target/earth.png 864x486 \
+  --player-at 576.0116,376@40 --at-tick 105 --frames 25 --stride 3 \
+  --player-holds right@131 --player-holds none@140 --player-holds left@149 \
+  --player-holds left+attack@168 --player-holds left@169 --player-holds none@177
 ```
 
 ## Treant branch and roots
@@ -1128,6 +1398,167 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-at 1166.0952,409.69608@40 --at-tick 63 --frames 49 --stride 3 --art-snapshot \
   --player-holds left@165 --player-holds none@179 --player-holds right@188 \
   --player-holds none@196 --player-holds attack@198 --player-holds none@199
+```
+
+## Howler Monkey and Asp
+
+The howler holds its fruit through the windup and three release
+frames. The projectile takes over at the hand and falls as it flies.
+The asp slows its approach, raises its hood, and spits from its mouth.
+Both lock their aim during the tell. Body contact no longer deals damage.
+
+On Hard, the howler's first shot dealt 2 damage at tick 109 in the
+Maya City and tick 85 in the Olmec Heartland. Scout jumped its shot
+and hit it at tick 133 with full health in Maya City. The asp's first
+shot dealt 2 damage at tick 138 in the Nile Valley and tick 132 in
+Benin City. Scout jumped the spit, closed the gap, and hit the asp at
+tick 155 with full health in the Nile Valley.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_maya_city \
+  player target/howler-throw-response.png 864x486 --renderer plane \
+  --player-at 1748,552@40 --at-tick 81 --frames 20 --stride 3 --art-snapshot \
+  --player-holds jump@91 --player-holds right@108 --player-holds none@128 \
+  --player-holds attack@131 --player-holds none@132
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_nile_valley \
+  player target/asp-spit-response.png 864x486 --renderer orthographic \
+  --player-at 764.705,552@40 --at-tick 97 --frames 26 --stride 3 --art-snapshot \
+  --player-holds jump@120 --player-holds right@141 --player-holds none@151 \
+  --player-holds attack@153 --player-holds none@154
+```
+
+## Frigatebird
+
+The frigatebird raises its wings in the tell, folds them in the dive,
+and closes its bill during the strike. The open and closed bill poses
+set the danger regions. A brush against the body does not deal damage.
+The Nauru placement starts 220 pixels lower. The full tell is visible
+above the floor. The placement keeps its identity.
+
+On Hard the bill dealt 2 damage at tick 142 in Nauru from either side
+and at tick 178 from the shore in Wayfinders. In Nauru, Scout crossed
+under the bird and hit at tick 157 with full health. A step away and
+return hit at tick 162 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_nauru \
+  player target/frigatebill-response.png 864x486 --renderer orthographic \
+  --player-at 1375.0242,552@40 --at-tick 65 --frames 36 --stride 3 --art-snapshot \
+  --player-holds left@129 --player-holds none@142 --player-holds right@146 \
+  --player-holds attack@155 --player-holds none@157
+```
+
+## Green Iguana
+
+The iguana lifts its head and tail before the whip. Three regions follow
+the end of the tail from above its head down to the ground. The iguana
+recovers before it takes a short step back. Scout can pass the body
+between strikes without taking damage.
+
+On Hard, the whip first dealt 4 damage at tick 152 in First Maize and
+at tick 147 in Maya City. Maya City previously dealt 2 damage by touch
+before the first whip. Scout stepped out and hit during recovery at
+tick 171 with full health in First Maize. An early jump landed in the
+low end of the whip.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_first_maize \
+  player target/iguana-whip-response.png 864x486 --renderer orthographic \
+  --player-at 851,552@40 --at-tick 112 --frames 27 --stride 3 --art-snapshot \
+  --player-holds left@138 --player-holds none@152 --player-holds right@154 \
+  --player-holds attack@169 --player-holds none@171
+```
+
+## Silk Moth and Locust Swarm
+
+The moth lifts its wings and then folds them as it dives head first.
+Only the head pose supplies the strike. The locusts draw into a tight
+cluster before they stream forward. The leading insects supply the
+contact region. Lower placements in Yellow River and Mehrgarh put each
+first warning in view. The two placements keep their identities.
+
+On Hard the Yellow River moth's dive dealt 2 at tick 158 from either
+side. Scout crossed under the strike and hit it at tick 175 with full
+health. In Mehrgarh the swarm's first strike dealt 2 at tick 151. Scout
+stepped out, returned and hit at tick 172 with full health. The swarm
+also landed the strike in the Fertile Crescent.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_yellow_river \
+  player target/moth-dive-response.png 864x486 --renderer plane \
+  --player-at 733.2674,514.00464@40 --at-tick 68 --frames 38 --stride 3 --art-snapshot \
+  --player-holds right@148 --player-holds none@160 --player-holds left@164 \
+  --player-holds attack@173 --player-holds none@176
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_mehrgarh \
+  player target/swarm-stream-response.png 864x486 --renderer orthographic \
+  --player-at 1090.4761,460.6615@40 --at-tick 77 --frames 35 --stride 3 --art-snapshot \
+  --player-holds right@143 --player-holds left@154 --player-holds attack@170 \
+  --player-holds none@174
+```
+
+## Driver Ants and Horse Archer
+
+The front ants lift their heads, rush a short distance and close their
+jaws. The first bites dealt 2 damage on Hard at tick 180 in Benin and
+at tick 158 in Kongo. In Benin, Scout stepped back, returned and killed
+the swarm at tick 223 with full health.
+
+The Horse Archer draws, releases an arrow from the bow and lowers the
+bow during recovery. The arrow hit at tick 99 on Hard in Kamakura.
+Scout jumped the arrow and hit at tick 121 with full health. The horse
+can also kick with a raised front hoof. The hoof landed for 2 damage
+in Kamakura and on the Mongol Steppe, from opposite sides.
+
+## Noodling
+
+The bell draws its front noodles back before the dive. Two active
+poses set the strike region at the ends of those noodles. Once the
+noodles pull back, the bell climbs away. Body contact is safe between
+strikes.
+
+On Hard the snap first dealt 2 damage at tick 113 on the Durum
+Terraces and tick 135 in the Noodly Belfry. Before the change the
+Terraces take dealt the first damage by touch. Scout jumped across the
+snap on the Terraces and hit at tick 131 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene noodle_durum_terraces \
+  player target/noodling-snap-response.png 864x486 --renderer orthographic \
+  --player-at 723.8628,715.438@40 --at-tick 92 --frames 20 --stride 3 --art-snapshot \
+  --player-holds jump@101 --player-holds right+jump@106 --player-holds right@115 \
+  --player-holds none@119 --player-holds attack+aim_left@129 --player-holds none@130
+```
+
+## Doodle Imp and Ink Wisp
+
+The imp raises its arms and ducks before it scratches high and then
+low. The imp can take turns in its group. The wisp swells before it
+spits. Its ink drop has its own shape and flight, and its bite uses
+the front of the body. Passive body contact deals no damage for either
+enemy.
+
+On Hard the leading imp's scratch dealt 2 damage at tick 100 in
+Sketchbook Cliffs and at tick 136 in Inkfall Caverns. Scout stepped out
+and defeated the leading imp at tick 118 with full health. In Inkfall
+Caverns the ink first dealt 2 at tick 211 in the stationary take. Scout
+stepped out of the locked shot, jumped back and hit the wisp at tick 220
+with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene art_sketchbook_cliffs \
+  player target/doodle-imp-response.png 864x486 --renderer plane \
+  --player-at 712.9689,936@40 --at-tick 68 --frames 24 --stride 3 --art-snapshot \
+  --player-holds left@88 --player-holds none@101 --player-holds right@103 \
+  --player-holds attack+aim_right@116 --player-holds right@117 --player-holds none@119
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene art_inkfall_caverns \
+  player target/ink-wisp-response.png 864x486 --renderer orthographic \
+  --player-at 1829.6545,870.55524@40 --at-tick 173 --frames 25 --stride 3 --art-snapshot \
+  --player-holds right@193 --player-holds none@206 --player-holds jump@207 \
+  --player-holds left+jump@208 --player-holds attack+aim_right+jump@218 \
+  --player-holds left+jump@219 --player-holds jump@220 --player-holds none@233
 ```
 
 ## Shared tactics in play

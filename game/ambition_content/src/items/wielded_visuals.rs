@@ -6,13 +6,7 @@ use std::collections::BTreeMap;
 
 use ambition_render::rendering::{WieldedItemVisualAppExt, WieldedItemVisualSpec};
 use bevy::math::{Rect, Vec2};
-use bevy::prelude::{App, Resource};
-
-/// The wielded item art ids Ambition's pack registered: the rows a reload
-/// restates, and no other provider's. A composition that draws no item art
-/// has no record, and a reload restates nothing there.
-#[derive(Resource, Clone, Debug, Default)]
-pub(crate) struct AmbitionWieldedItemArt(pub(crate) Vec<String>);
+use bevy::prelude::App;
 
 /// The over-hand specs `pack` states, by held item id.
 pub(crate) fn specs(pack: &ambition_content_pack::PreparedContentPack) -> BTreeMap<String, WieldedItemVisualSpec> {
@@ -37,12 +31,7 @@ pub(crate) fn specs(pack: &ambition_content_pack::PreparedContentPack) -> BTreeM
 /// Register every row the selected pack states.
 pub(crate) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
-    let specs = specs(&pack);
-    let ids = specs.keys().cloned().collect();
-    for (id, spec) in specs {
-        app.register_wielded_item_visual(id, spec);
-    }
-    app.insert_resource(AmbitionWieldedItemArt(ids));
+    app.state_wielded_item_visuals(crate::AMBITION_CONTENT_PROVIDER, specs(&pack));
 }
 
 #[cfg(test)]

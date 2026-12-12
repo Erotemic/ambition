@@ -994,13 +994,7 @@ fn fmt_uvs(uvs: &[[f32; 2]]) -> String {
 }
 
 /// Debug overlay for portal view cones: when the host's F1 debug overlay is on,
-/// optional F3 toggles can draw the exit sample zone (the world rect
-/// `ViewCone::source` in front of the partner, in the portal's channel color),
-/// the entry window, and/or the LOS rays that decide whether the viewer can see
-/// through the aperture. Uses the SAME `compute_cone` as the renderer, so the
-/// gizmo reflects the live viewer-dependent wedge (or nothing, when the
-/// aperture is occluded). The sample zone shows where the capture samples
-/// from; the entry window shows where it is displayed.
+/// F3 toggles the actual window outline, the capture frame and LOS rays.
 pub fn debug_portal_view_zones(
     selection: Res<crate::PortalEffectSelection>,
     cones: super::PortalViewCones,
@@ -1008,8 +1002,13 @@ pub fn debug_portal_view_zones(
     viewers: Option<Res<PortalViewers>>,
     frames: crate::PortalFrames,
     portals: Query<(Entity, &PlacedPortal)>,
+    rigs: Query<(&PortalViewRig, &Camera), Without<NestedPortalCapture>>,
+    windows: Query<&Transform, With<PortalConeMesh>>,
+    meshes: Option<Res<Assets<Mesh>>>,
     mut gizmos: Gizmos,
 ) {
+    use bevy::mesh::VertexAttributeValues;
+
     let config = cones.config();
     let config: &PortalViewConeConfig = &config;
     // The overlay is of ONE eye, the first the host published: its room's
@@ -1034,39 +1033,34 @@ pub fn debug_portal_view_zones(
         };
         let (enter, exit) = (portal.aperture(), partner.aperture());
         let convention = portal.convention;
-        let plan = compute_cone(portal, &partner, &config, viewer, frame.size, convention);
         let (_, core) = portal.channel.display();
 
-        if config.debug_outline && plan.target > 0.0 {
-            let cone = blend_cones(
-                &plan.min,
-                &plan.wedge,
-                smooth01(plan.target),
-                &enter,
-                &exit,
-                convention,
-            );
-            // Exit sample zone: the source rect (axis-aligned in world stays
-            // axis-aligned through the y-flip). Bright channel color.
-            let s = cone.source;
-            gizmos.linestrip_2d(
-                [
-                    to_render(Vec2::new(s.min.x, s.min.y)),
-                    to_render(Vec2::new(s.max.x, s.min.y)),
-                    to_render(Vec2::new(s.max.x, s.max.y)),
-                    to_render(Vec2::new(s.min.x, s.max.y)),
-                    to_render(Vec2::new(s.min.x, s.min.y)),
-                ],
-                core,
-            );
-            // Entry window, dimmer so the two never read as the same shape.
-            let entry: Vec<Vec2> = cone
-                .entry_quad
-                .iter()
-                .chain(std::iter::once(&cone.entry_quad[0]))
-                .map(|p| to_render(*p))
-                .collect();
-            gizmos.linestrip_2d(entry, core.with_alpha(0.4));
+        if config.debug_outline {
+            let along = ae::frame::tangent_of(portal.normal) * portal.opening_half_length();
+            gizmos.line_2d(to_render(portal.pos - along), to_render(portal.pos + along), core);
+            if let Some((rig, _)) = rigs.iter().find(|(rig, camera)| {
+                camera.is_active && rig.drawn && rig.serves(placement.room, portal.channel)
+                    && rig.observer() == viewer.and_then(|viewer| viewer.observer)
+            }) {
+                if let (Ok(place), Some(VertexAttributeValues::Float32x3(points))) = (
+                    windows.get(rig.cone),
+                    meshes.as_deref().and_then(|meshes| meshes.get(&rig.mesh))
+                        .and_then(|mesh| mesh.attribute(Mesh::ATTRIBUTE_POSITION)),
+                ) {
+                    let points = points.iter().chain(points.first())
+                        .map(|point| place.transform_point(Vec3::from_array(*point)).truncate());
+                    gizmos.linestrip_2d(points, core);
+                }
+                if let Some(source) = rig.captured {
+                    let across = source.axis * (source.size.x * 0.5);
+                    let down = source.down() * (source.size.y * 0.5);
+                    gizmos.linestrip_2d(
+                        [-across - down, across - down, across + down, -across + down, -across - down]
+                            .map(|corner| to_render(source.center + corner)),
+                        core.with_alpha(0.5),
+                    );
+                }
+            }
         }
 
         if config.debug_los_rays && config.mode == PortalViewConeMode::Dynamic {

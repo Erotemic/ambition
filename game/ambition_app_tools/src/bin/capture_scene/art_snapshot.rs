@@ -35,6 +35,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     let mut strikes = Vec::new();
     let mut items = Vec::new();
     let mut portal_drawables = Vec::new();
+    let mut portal_transits = Vec::new();
     let mut planar_mesh_sources = Vec::new();
     let mut apertures = Vec::new();
     let mut ignition_draws = Vec::new();
@@ -74,6 +75,8 @@ pub fn snapshot(world: &World) -> serde_json::Value {
                     "active": camera.is_active,
                     "target_size": camera.physical_target_size().map(|size| size.to_array()),
                     "position": entity.get::<Transform>().map(|position| position.translation.to_array()),
+                    "window": entity.get::<engine::portal_presentation::PortalViewRig>()
+                        .and_then(|rig| window_snapshot(world, rig)),
                 }));
             }
         }
@@ -150,7 +153,23 @@ pub fn snapshot(world: &World) -> serde_json::Value {
         if let Some(portal) = entity.get::<engine::portal::PlacedPortal>() {
             apertures.push(json!({"channel":portal.channel.name(), "position":portal.pos.to_array(),
                 "normal":portal.normal.to_array(), "half_length":portal.half_length,
+                "half_thickness":portal.half_thickness,
+                "holder":entity.get::<engine::portal::extension::HeldPortalOf>().map(|holder| {
+                    let id = world.get::<engine::observation::SimId>(holder.0).map(|id| id.as_str());
+                    json!({"entity":format!("{:?}",holder.0),"stable_id":id})
+                }),
                 "room":entity.get::<engine::platformer::lifecycle::InRoomInstance>().map(|room|format!("{:?}",room.0))}));
+        }
+        if let Some(transit) = entity.get::<engine::portal::PortalTransit>() {
+            let pin = entity.get::<engine::sprite_sheet::character::PinnedRow>();
+            portal_transits.push(json!({
+                "entity": format!("{:?}", entity.id()),
+                "stable_id": entity.get::<engine::observation::SimId>().map(|id| id.as_str()),
+                "straddling": transit.straddling.name(), "crossed": transit.crossed,
+                "row": pin.map(|row| &row.rows), "row_elapsed": pin.map(|row| row.elapsed),
+                "position": entity.get::<engine::engine_core::BodyKinematics>().map(|body| body.pos.to_array()),
+                "velocity": entity.get::<engine::engine_core::BodyKinematics>().map(|body| body.vel.to_array()),
+            }));
         }
         if let (Some(item), Some(body), Some(custody)) = (
             entity.get::<engine::item::GroundItem>(),
@@ -348,6 +367,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     views.sort_by_key(|row| row.to_string());
     gameplay_outputs.sort_by_key(|row| row.to_string());
     portal_outputs.sort_by_key(|row| row.to_string());
+    portal_transits.sort_by_key(|row| row.to_string());
     backdrop_panels.sort_by_key(|row| row.to_string());
     backdrop_cards.sort_by_key(|row| row.to_string());
     planar_mesh_sources.sort_by_key(|row| row.to_string());
@@ -379,6 +399,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
         "visual_quality": world.get_resource::<engine::render::quality::ResolvedVisualQuality>().map(|quality| quality.profile.label()),
         "gameplay_outputs": gameplay_outputs, "visible_cast_bubbles": visible_cast_bubbles,
         "portal_outputs": portal_outputs,
+        "portal_transits": portal_transits,
         "backdrop_panels": backdrop_panels, "backdrop_cards": backdrop_cards,
         "planar_mesh_sources": planar_mesh_sources,
         "ignition_draws": ignition_draws,
@@ -396,6 +417,32 @@ pub fn snapshot(world: &World) -> serde_json::Value {
         }).unwrap_or_default(),
         "apertures":apertures,
         "bodies": bodies, "items": items, "visuals": visuals, "views": views, "music": music, "material_parts": material_parts, "strikes": strikes, "portal_drawables": portal_drawables})
+}
+
+fn window_snapshot(world: &World, rig: &engine::portal_presentation::PortalViewRig) -> Option<serde_json::Value> {
+    use bevy::mesh::VertexAttributeValues;
+    use engine::portal_presentation::{PortalClipMaterial, PortalWindowMesh};
+    let draw = world.get::<PortalWindowMesh>(rig.window())?;
+    let mesh = world.get_resource::<Assets<Mesh>>()?.get(&draw.mesh)?;
+    let place = world.get::<GlobalTransform>(rig.window())?;
+    let positions = match mesh.attribute(Mesh::ATTRIBUTE_POSITION)? {
+        VertexAttributeValues::Float32x3(positions) => positions,
+        _ => return None,
+    };
+    let uv = match mesh.attribute(Mesh::ATTRIBUTE_UV_0) {
+        Some(VertexAttributeValues::Float32x2(uv)) => Some(uv),
+        _ => None,
+    };
+    let material = world.get_resource::<Assets<PortalClipMaterial>>()?.get(&draw.material)?;
+    Some(json!({
+        "channel": rig.channel().name(),
+        "observer": rig.observer().map(|entity| format!("{entity:?}")),
+        "polygon_render": positions.iter().map(|p| place.transform_point(Vec3::from_array(*p)).to_array()).collect::<Vec<_>>(),
+        "capture_uv": uv,
+        "tint_linear": material.tint.to_array(),
+        "sample_plane_uv": material.sample_plane.to_array(),
+        "exit_plane_render": rig.exit_plane().to_array(),
+    }))
 }
 
 fn partition_snapshot(partition: engine::engine_core::frame::thread::Partition) -> serde_json::Value {

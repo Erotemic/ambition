@@ -97,6 +97,49 @@ pub(in crate::bosses) fn scholar_ready(world: &World, escort: Entity) -> Option<
     Some(Conductor::from_record(records.get(&Conductor::KEY)?).ok()?.allows_escort_punch())
 }
 
+pub(in crate::bosses) fn entrance_art(world: &World, context: ObservationContext<'_>) -> Option<[f32; 4]> {
+    use ambition_content_modules::gnu2::{Conductor, ENTRY_WALK_ROW};
+    use ambition_platformer2d::sprite_sheet::{
+        boss::BossAnimFrame,
+        character::{rigged::RiggedSpriteAsset, sheets::{record_for_sheet_key, try_load_spec_for_character_id}},
+        SpriteContent,
+    };
+
+    let body = context.trigger::<BossConductPort>()?;
+    if !body.awake {
+        return None;
+    }
+    let conductor = world.get::<ambition_extension_host::BodyRecords>(context.scope)
+        .and_then(|records| Conductor::from_record(records.get(&Conductor::KEY)?).ok());
+    if conductor.is_some_and(|conductor| !conductor.needs_entrance_art()) {
+        return None;
+    }
+    let sheet = &world.get::<BossAnimFrame>(context.scope)?.spec;
+    let content = world.get_resource::<SpriteContent>()?;
+    let parts = try_load_spec_for_character_id(content, sheet.parts.as_deref()?)?;
+    let record = record_for_sheet_key(content, parts.base_sheet_key())?;
+    let rig = RiggedSpriteAsset::baked(content, parts.base_sheet_key())?;
+    let row = rig.clip(ENTRY_WALK_ROW)?;
+    let bounds = (0..row.frame_count())
+        .filter_map(|frame| rig.frame_extent(ENTRY_WALK_ROW, frame))
+        .reduce(|bounds, frame| bounds.union(frame))?;
+    let boss = ambition_boss_encounter::BossRef {
+        kin: world.get(context.scope)?,
+        config: world.get(context.scope)?,
+        status: world.get(context.scope)?,
+        unmirrored: world.get::<ae::Unmirrored>(context.scope).is_some(),
+    };
+    let basis = boss.render_size().into();
+    let render = sheet.render_size(basis);
+    let anchor = sheet.drawn_anchor(record, basis).0 * Vec2::new(1.0, -1.0);
+    let scale = render / rig.frame_size.as_vec2();
+    let origin = (Vec2::splat(0.5) + anchor) * render;
+    let min = bounds.min * scale - origin;
+    let max = bounds.max * scale - origin;
+    bevy::log::debug!(target: "ambition_portal::entry_art", body = ?body.size, ?min, ?max, "GNU2 entrance art");
+    Some([min.x, min.y, max.x, max.y])
+}
+
 /// The state the scholar is built with: his drawn row. His conductor's memory
 /// is the module's record, which the module writes when it first conducts.
 /// See [`ambition_boss_encounter::BossBirthKit`].

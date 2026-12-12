@@ -787,6 +787,9 @@ fn tick_melee_brute(
                 && snapshot.attack_windup_remaining <= 0.0
                 && snapshot.attack_active_remaining <= 0.0
                 && snapshot.attack_recover_remaining <= 0.0;
+            if out.melee_pressed {
+                out.facing = toward.signum_or(snapshot.actor_facing);
+            }
             // In a run, its reach was its running attack's (a pounce from
             // far out): it keeps its stride into the press, so the press is
             // that attack, and not the standing one of a body that pulled up.

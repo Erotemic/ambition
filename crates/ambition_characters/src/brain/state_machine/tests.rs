@@ -340,12 +340,14 @@ fn melee_brute_chases_then_attacks_when_in_range() {
     tick_simple_state_machine(&mut sm, &s, &mut out);
     assert!(out.locomotion.x > 0.0);
     assert!(!out.melee_pressed);
-    // Target within attack range.
-    let s2 = snap_at(0.0, 20.0);
+    // The target is in attack range and on the other side of the body.
+    let mut s2 = snap_at(0.0, -20.0);
+    s2.actor_facing = 1.0;
+    s2.actor_half_width = 24.0;
     let mut out2 = crate::actor::control::ActorControlFrame::neutral();
     tick_simple_state_machine(&mut sm, &s2, &mut out2);
     assert!(out2.melee_pressed);
-    assert_eq!(out2.facing, 1.0);
+    assert_eq!(out2.facing, -1.0);
 }
 
 #[test]

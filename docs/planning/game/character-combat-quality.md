@@ -810,6 +810,12 @@ the Siren, strike, and move past her before it returns. A short
 claw rake covers the close lane.
 [Live review](enemy-patterns.md#siren).
 
+**Kelpie.** The Kelpie raises one hoof for a close stamp. From a
+run it draws back its head, then drops its jaws into a longer
+bite. Scout can jump the stamp or move inside the bite. Scout
+used two counters to defeat it at full health.
+[Live review](enemy-patterns.md#kelpie).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

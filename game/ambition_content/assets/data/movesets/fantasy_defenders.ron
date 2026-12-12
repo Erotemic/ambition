@@ -2,6 +2,54 @@
     schema_version: 1,
     entities: [
         (
+            id: "kelpie",
+            contracts: (moveset: Some((
+                verbs: {"attack": "kelpie_stamp", "attack_dash": "kelpie_bite"},
+                moves: [(
+                    id: "kelpie_stamp",
+                    display_name: Some("Forehoof Stamp"),
+                    clip: (clip: "kelpie_stamp"),
+                    duration_s: 1.02,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.48, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.48, end_s: 0.66, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (41.0, 37.0), half_extents: (8.0, 7.0)),
+                            damage: 2, knockback: 174.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.16)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.66, end_s: 1.02, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.48, kind: Sfx(cue: "hit.impact.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                ), (
+                    id: "kelpie_bite",
+                    display_name: Some("Chasing Bite"),
+                    clip: (clip: "kelpie_bite"),
+                    duration_s: 1.20,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.60, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.60, end_s: 0.78, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (67.0, 25.0), half_extents: (12.0, 9.0)),
+                            damage: 3, knockback: 208.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.78, end_s: 1.20, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.60, kind: Impulse(local: (164.0, 0.0), mode: Set)),
+                        (at_s: 0.60, kind: HoldVelocity(seconds: 0.18)),
+                        (at_s: 0.60, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.78, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "siren",
             contracts: (moveset: Some((
                 verbs: {"attack": "shore_rake", "attack_air": "shore_rake", "ranged": "returning_echo"},

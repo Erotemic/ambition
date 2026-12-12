@@ -1412,6 +1412,28 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_siren play
   --player-holds aim_down+attack@131 --player-holds none@132 --player-holds left@144 --player-holds none@174
 ```
 
+## Kelpie
+
+The Kelpie raises one front hoof for the stamp. A small splash
+marks the hoof's contact with the floor. When the Kelpie has room
+to run, it draws back its neck, then lowers its jaws and lunges.
+The jaws strike ahead of the front legs.
+
+On Hard, the stamp took 4 HP at tick 96 on each side. The bite
+took 6 HP at ticks 138 and 139. Scout jumped the stamp and hit
+at tick 111. In a full fight Scout ran inside the bite and hit
+at tick 168, then stepped out of the stamp and returned for the
+last hit at tick 258. Scout kept 60 HP. The Kelpie also pursued
+Scout into the shallows and stamped there.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_kelpie player target/kelpie-fight.png 864x486 \
+  --player-at 635.5,376@40 --at-tick 100 --frames 60 --stride 3 --art-snapshot \
+  --player-holds left@110 --player-holds none@129 --player-holds aim_right+attack@151 \
+  --player-holds none@152 --player-holds left@200 --player-holds none@215 \
+  --player-holds right@216 --player-holds none@232 --player-holds aim_right+attack@241 --player-holds none@242
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

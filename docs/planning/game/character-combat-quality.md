@@ -645,6 +645,11 @@ the head and horns. Both Centaurs use an aimed bow and a close forehoof
 kick. Scout can jump the charge and the arrow and return for a hit.
 [Live review](enemy-patterns.md#minotaur-and-centaur).
 
+**Kappa and Kitsune.** The Kappa uses a webbed shove. The Kitsune
+gathers and throws foxfire from its muzzle. Scout can avoid each
+attack and win at full health.
+[Live review](enemy-patterns.md#kappa-and-kitsune).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

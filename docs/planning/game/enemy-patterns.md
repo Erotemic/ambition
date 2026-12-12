@@ -707,6 +707,22 @@ Centaur at tick 251 with full health. The close forehoof kick dealt
 2 damage from either side. The Trail Centaur used the same kick in
 Mountain Ascent.
 
+## Kappa and Kitsune
+
+The Kappa draws its webbed hands back and steps into a shove. The
+hands dealt 2 damage at tick 166 from both sides on Hard. Scout
+stepped away and returned to defeat the Kappa at tick 216 with full
+health.
+
+The Kitsune gathers blue foxfire at its muzzle, dips its head and
+releases the shot. It left at tick 202 and hit for 4 damage at tick
+211 from either side on Hard. Scout jumped the shot and defeated
+the Kitsune at tick 245 with full health.
+
+Use the Sandbox rooms `npc_review_kappa` and `npc_review_kitsune`.
+Both residents showed their attacks after three ordinary hits from
+Scout.
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

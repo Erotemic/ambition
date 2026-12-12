@@ -219,6 +219,14 @@
         label: "gravebolt",
         expiry_vfx: Some((fx: "classic_burst", scale: 0.25)),
     ),
+    "kitsune_foxfire": (
+        source: Sheet(target: "shot_kit", animation: "coldfire", animate: true),
+        size: FixedWidth(27.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.44, 0.79, 1.0, 1.0),
+        label: "foxfire",
+        expiry_vfx: Some((fx: "classic_burst", scale: 0.28)),
+    ),
     // Player kit: a comet of fire.
     "fireball": (
         source: Sheet(

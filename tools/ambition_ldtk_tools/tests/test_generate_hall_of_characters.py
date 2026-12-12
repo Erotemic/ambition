@@ -19,7 +19,6 @@ from ambition_ldtk_tools.generate_hall_of_characters import (
     EXHIBIT_LEFT,  # noqa: E402
     MISC,
     STAIR_X,
-    BASEMENT_SLOTS_PER_ROW,
     BASEMENT_SLOT_HEIGHT_PX,
     BASEMENT_SLOT_WIDTH_PX,
     HALL_WIDTH_PX,
@@ -53,7 +52,7 @@ def _plan(repo: Path, catalogs: dict[str, str], order: str = "") -> "cast.HallPl
 
 def test_display_bays_leave_the_stairs_clear():
     assert EXHIBIT_LEFT + MAIN_SLOT_WIDTH_PX * MISC.slots_per_floor <= STAIR_X
-    assert EXHIBIT_LEFT + BASEMENT_SLOT_WIDTH_PX * BASEMENT_SLOTS_PER_ROW <= STAIR_X
+    assert EXHIBIT_LEFT + BASEMENT_SLOT_WIDTH_PX * MISC.bays_per_row(BASEMENT_SLOT_WIDTH_PX) <= STAIR_X
 
 
 def test_floors_and_rows_grow_to_fit_any_count():
@@ -65,8 +64,9 @@ def test_floors_and_rows_grow_to_fit_any_count():
     assert main_floors_for(exact) == 6
     assert main_floors_for(exact + 1) == 7
     assert basement_rows_for(0) == 0
-    assert basement_rows_for(3 * BASEMENT_SLOTS_PER_ROW) == 3
-    assert basement_rows_for(3 * BASEMENT_SLOTS_PER_ROW + 1) == 4
+    basement_slots = MISC.bays_per_row(BASEMENT_SLOT_WIDTH_PX)
+    assert basement_rows_for(3 * basement_slots) == 3
+    assert basement_rows_for(3 * basement_slots + 1) == 4
 
 
 def test_derived_dims_sizes_to_the_roster():

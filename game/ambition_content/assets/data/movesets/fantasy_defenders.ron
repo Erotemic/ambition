@@ -455,8 +455,30 @@
         (
             id: "kitsune",
             contracts: (moveset: Some((
-                verbs: {"ranged": "foxfire"},
+                verbs: {"attack": "kitsune_pounce", "ranged": "foxfire"},
                 moves: [(
+                    id: "kitsune_pounce",
+                    display_name: Some("Forepaw Pounce"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 0.88,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.385, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.385, end_s: 0.55, tag: Active, volumes: [(
+                            shape: Rect(offset: (25.5, 12.5), half_extents: (7.5, 5.5)),
+                            damage: 1, knockback: 155.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.16)), depicted_by_owner: true,
+                        )], motion_scale: 0.0),
+                        (start_s: 0.55, end_s: 0.88, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.385, kind: Impulse(local: (112.0, 0.0), mode: Set)),
+                        (at_s: 0.385, kind: HoldVelocity(seconds: 0.165)),
+                        (at_s: 0.385, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.55, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                ), (
                     id: "foxfire",
                     display_name: Some("Foxfire"),
                     clip: (clip: "shoot", fallbacks: ["idle"]),

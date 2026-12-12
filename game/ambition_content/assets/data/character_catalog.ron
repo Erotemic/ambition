@@ -122,7 +122,7 @@
             patrol_effort: 0.35,
             chase_effort: 0.80,
             shares_sightings: false,
-            tactics: (notice_s: 0.38),
+            tactics: (notice_s: 0.38, backs_out_of_melee_gap: true),
             ranged_volley: Some((windup_s: 0.58, firing_s: 0.38, recovery_s: 1.18)),
         ),
         "tengu_swordsman": (

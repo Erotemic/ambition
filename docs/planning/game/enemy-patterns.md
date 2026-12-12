@@ -739,10 +739,16 @@ hands dealt 2 damage at tick 166 from both sides on Hard. Scout
 stepped away and returned to defeat the Kappa at tick 216 with full
 health.
 
-The Kitsune gathers blue foxfire at its muzzle, dips its head and
-releases the shot. It left at tick 202 and hit for 4 damage at tick
-211 from either side on Hard. Scout jumped the shot and defeated
-the Kitsune at tick 245 with full health.
+Up close the Kitsune lowers its shoulders, gathers its tails and
+pounces with both forepaws. The paws took 2 HP at tick 161 from
+either side on Hard. Scout can jump over the paws or step back.
+A return strike defeated the Kitsune at tick 189.
+
+At range the Kitsune gathers blue Foxfire at its muzzle, dips its
+head and releases the shot. The first shot left at tick 202 and took
+4 HP at tick 211 from either side on Hard. In a separate fight, Scout
+stepped away from the pounce, jumped the shot and defeated the Kitsune
+at tick 293 with full health.
 
 Use the Sandbox rooms `npc_review_kappa` and `npc_review_kitsune`.
 Both residents showed their attacks after three ordinary hits from
@@ -750,15 +756,15 @@ Scout.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
-  npc_review_kitsune player target/kitsune-counter.png 864x486 \
-  --renderer plane --player-at 509,376@40 --at-tick 146 --frames 36 --stride 3 \
+  npc_review_kitsune player target/kitsune-fight.png 864x486 \
+  --renderer plane --player-at 509,376@40 --at-tick 44 --frames 89 --stride 3 --art-snapshot \
   --player-holds left@45 --player-holds none@47 \
   --player-holds attack@52 --player-holds none@53 \
   --player-holds attack@81 --player-holds none@82 \
   --player-holds attack@110 --player-holds none@111 \
-  --player-holds right@119 --player-holds none@142 \
-  --player-holds jump+left@183 --player-holds jump@208 --player-holds none@217 \
-  --player-holds left+attack@228 --player-holds none@229
+  --player-holds right@143 --player-holds none@175 \
+  --player-holds jump+left@229 --player-holds none@253 \
+  --player-holds aim_left+attack@276 --player-holds none@277
 ```
 
 ## Karasu-tengu and Daitengu

@@ -45,7 +45,6 @@ pub fn install(app: &mut App) {
         return;
     }
     app.add_plugins(Material2dPlugin::<SauceMaterial>::default());
-    app.init_resource::<PlanarUnitQuad>();
     install_planar_mesh_2d::<SauceMaterial>(app);
     #[cfg(feature = "card_view")]
     if app.get_sub_app(bevy::render::RenderApp).is_some() {

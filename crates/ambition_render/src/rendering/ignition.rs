@@ -45,8 +45,7 @@ pub(super) fn install(app: &mut App) {
     bevy::asset::embedded_asset!(app, "ignition.wgsl");
     let atlas = flame_tongues(app);
     app.insert_resource(FlameAtlas(atlas));
-    app.init_resource::<PlanarUnitQuad>()
-        .add_plugins(Material2dPlugin::<IgnitionMaterial>::default());
+    app.add_plugins(Material2dPlugin::<IgnitionMaterial>::default());
     install_planar_mesh_2d::<IgnitionMaterial>(app);
     #[cfg(feature = "card_view")]
     super::card_view::install_card_mesh_material::<IgnitionMaterial>(app);

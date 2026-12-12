@@ -94,9 +94,6 @@ pub fn install(app: &mut App) {
         #[cfg(feature = "card_view")]
         ambition_platformer2d::render::rendering::card_view::install_card_mesh_material::<MaryOQuasarMaterial>(app);
     }
-    if app.world().contains_resource::<Assets<Mesh>>() {
-        app.init_resource::<PlanarUnitQuad>();
-    }
     app.init_resource::<MaryOQuasarShaderSettings>();
     app.register_type::<MaryOQuasarShaderSettings>();
     app.add_systems(

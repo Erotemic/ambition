@@ -216,6 +216,7 @@ On Hard, the thrust dealt 2 HP at ticks 98 and 73 from opposite sides.
 The planted cut hit at tick 59. Scout stepped out of the cut and hit at
 tick 71 with full health. Scout also jumped the thrust, hit at tick 140,
 and defeated the Cave Dagger at tick 206 with full health.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/cave-dagger-combat-2026-12-12.md).
 
 ```bash
 AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \

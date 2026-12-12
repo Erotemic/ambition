@@ -194,6 +194,7 @@ with full health. The plane take shows the escape and counter. The
 orthographic take shows the sword hit Scout at floor height. Scout
 defeated both west Scavengers at full health by crossing the shots
 and following their recoil. The last hit was at tick 512 on Hard.
+[Combat measurements and full replay](../../../dev/ambition_dev_measurements/summaries/moor-scavenger-shot-lane-2026-12-12.md).
 
 ```bash
 AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \

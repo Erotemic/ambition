@@ -1599,11 +1599,15 @@ shared value preparation are sufficient until source proves otherwise.
    and keep one clock for the liquid atlas. The ladder and held-art tests
    draw the cards without plane sprites. Some other scenery still takes
    its image and crop from plane sprites.
-   Whole-group composition uses private plane cameras. An admitted
-   oblique window uses a private 3D camera at capture depth one. The
-   side-on view also draws native meshes with this camera. The window
-   uses its 2D capture until the 3D image is ready. It can use the new
-   image in the frame in which the capture draws it.
+   Whole-group composition uses private plane cameras. An admitted card
+   window uses a private 3D camera at capture depth one. The plane rig
+   supplies its chart and target image. The comparison view draws both
+   cameras with separate images.
+
+   Prepared sprite frames supply the portal carry before a plane camera
+   binds them. Once capture routing and carry layers are ready for the
+   frame, bind a plane sprite only where an active plane camera uses its
+   layers. Release the binding when the last such camera stops.
 
    Blocks, lock walls, doors, and track trim select their rasters before
    the plane binding. Asset replacement and door openings use that same

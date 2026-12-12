@@ -22,6 +22,10 @@ use crate::rendering::card_view::{
 #[derive(Component)]
 pub(crate) struct ReplacedPlaneCamera;
 
+/// Select the cameras that draw each prepared view.
+#[derive(bevy::prelude::SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub(in crate::rendering) struct OutputCameraRouting;
+
 pub(in crate::rendering) struct PlayPlane([Vec2; 4]);
 
 impl PlayPlane {

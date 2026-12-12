@@ -27,7 +27,7 @@ use super::actors::rigged::{
     part_color, part_local_transform, root_shows, RiggedLocalSample, RiggedPresentation,
     RiggedPresentedBy,
 };
-use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
+use super::sprite_frame::PreparedSpriteFrame;
 
 /// The afterimage's tint: the dash's purple (the concept sheet's), multiplied
 /// into the copy, so the white shell goes lavender and the outlines stay dark.
@@ -157,7 +157,7 @@ fn leave_copy(
     ));
     let mut spawned = commands.spawn_session_scoped(scope, (
         Name::new("dash afterimage"),
-        PreparedSpriteFrame { raster: sprite, anchor }.with_plane(),
+        PreparedSpriteFrame { raster: sprite, anchor },
         transform,
         DashAfterimage { age: 0.0, alpha },
     ));
@@ -171,7 +171,7 @@ fn leave_copy(
 pub fn fade_dash_afterimages(
     time: Res<Time>,
     mut commands: Commands,
-    mut ghosts: Query<(Entity, &mut DashAfterimage, WorldSpriteRaster)>,
+    mut ghosts: Query<(Entity, &mut DashAfterimage, &mut PreparedSpriteFrame)>,
 ) {
     let dt = time.delta_secs();
     for (entity, mut ghost, mut art) in &mut ghosts {
@@ -181,7 +181,7 @@ pub fn fade_dash_afterimages(
             commands.entity(entity).despawn();
             continue;
         }
-        art.tint(|color| color.with_alpha(ghost.alpha * left * left));
+        art.raster.color = art.raster.color.with_alpha(ghost.alpha * left * left);
     }
 }
 
@@ -227,14 +227,14 @@ mod tests {
         app.update();
 
         let world = app.world_mut();
-        let mut copies = world.query_filtered::<(&Sprite, &Anchor, &Transform, &InRoomInstance), With<DashAfterimage>>();
-        let (sprite, kept_anchor, place, kept_room) = copies.single(world).unwrap();
+        let mut copies = world.query_filtered::<(&PreparedSpriteFrame, &Transform, &InRoomInstance), With<DashAfterimage>>();
+        let (frame, place, kept_room) = copies.single(world).unwrap();
         assert_eq!(kept_room.0, room);
         assert_eq!(place.translation, at - Vec3::Z * AFTERIMAGE_DEPTH);
-        assert_eq!(kept_anchor.0, anchor.0);
-        assert_eq!(sprite.image, image);
-        assert!(sprite.flip_x);
-        assert_eq!(sprite.color.alpha(), 0.5 * AFTERIMAGE_ALPHA);
+        assert_eq!(frame.anchor, anchor);
+        assert_eq!(frame.raster.image, image);
+        assert!(frame.raster.flip_x);
+        assert_eq!(frame.raster.color.alpha(), 0.5 * AFTERIMAGE_ALPHA);
 
         world.resource_mut::<Time>().advance_by(Duration::from_secs_f32(AFTERIMAGE_LIFE + 0.01));
         app.update();

@@ -33,6 +33,7 @@ use ambition_sim_view::PresentedForView;
 
 use super::per_view::{FollowsEachView, ViewSights};
 use super::primitives::{AnimatedWorldSpriteTint, RoomVisual};
+use super::sprite_frame::PreparedSpriteFrame;
 
 pub use ambition_sprite_sheet::game_assets::MoteStyle;
 
@@ -56,7 +57,7 @@ impl FollowsEachView for AmbientMote {
     fn copies(builder: &mut bevy::ecs::entity::EntityClonerBuilder<'_, bevy::ecs::entity::OptIn>) {
         // Not its `Name`: `entity.name` is registered for rollback, and the
         // coverage contract would then sweep the per-view set.
-        builder.allow::<(Sprite, RoomVisual)>();
+        builder.allow::<(PreparedSpriteFrame, RoomVisual)>();
     }
 }
 
@@ -144,13 +145,13 @@ pub fn present_room_motes(
             commands.spawn_session_scoped(
                 scope,
                 (
-                    super::sprite_frame::PreparedSpriteFrame::centered(Sprite {
+                    PreparedSpriteFrame::centered(Sprite {
                         image: image.clone(),
                         rect: Some(Rect::new(variant * cell, 0.0, (variant + 1.0) * cell, cell)),
                         custom_size: Some(Vec2::splat(size)),
                         color: Color::srgba(1.0, 1.0, 1.0, 0.0),
                         ..Default::default()
-                    }).with_plane(),
+                    }),
                     Transform::from_xyz(0.0, 0.0, mote.z),
                     mote,
                     RoomVisual,
@@ -172,7 +173,7 @@ pub fn drift_room_motes(
         Option<&PresentedForView>,
         Option<&InRoomInstance>,
         &mut Transform,
-        super::sprite_frame::WorldSpriteRaster,
+        &mut PreparedSpriteFrame,
         &mut Visibility,
     )>,
 ) {
@@ -184,7 +185,7 @@ pub fn drift_room_motes(
         };
         let (at, alpha) = mote_at(mote, t, sight.center, sight.size);
         transform.translation = at.extend(mote.z);
-        raster.tint(|_| Color::srgba(1.0, 1.0, 1.0, mote.style.alpha * alpha));
+        raster.raster.color = Color::srgba(1.0, 1.0, 1.0, mote.style.alpha * alpha);
         visibility.set_if_neq(Visibility::Inherited);
     }
 }

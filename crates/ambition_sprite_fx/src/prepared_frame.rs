@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use bevy::sprite::Anchor;
 
 /// The raster and pivot that the world renderers share.
-#[derive(Component)]
+#[derive(Component, Clone)]
 #[require(Transform, Visibility)]
 pub struct PreparedSpriteFrame {
     pub raster: Sprite,

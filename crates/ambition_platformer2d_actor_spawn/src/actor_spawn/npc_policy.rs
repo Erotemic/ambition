@@ -72,11 +72,10 @@ pub fn resolve_npc_brain(
     //   the catalog row's default_brain  what a body gets when nobody migrated it
     // ```
     //
-    // a content guard (`a_character_states_its_policy_in_one_place`) already
-    // forbids a character authoring a profile while its row names a preset, so
-    // this branch and that guard agree today. The guard is the belt; this is the
-    // structure — a rule that only holds because content happens not to violate
-    // it is not a rule.
+    // Catalog admission refuses a row that authors a profile and names a
+    // preset (`validator::findings`), so this order and that refusal agree.
+    // The order is still the structure: a rule that only holds because
+    // content happens not to violate it is not a rule.
     let character_profile = prepared
         .get(cid)
         .and_then(|prepared| prepared.autonomous_profile);

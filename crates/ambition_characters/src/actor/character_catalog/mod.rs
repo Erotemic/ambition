@@ -499,7 +499,7 @@ mod tests {
                         "alpha": (
                             display_name: "Alpha", manifest: "a.ron",
                             tier: MainHall, body_kind: Standard, composition: None,
-                            default_brain: "idle", default_action_set: "peaceful", tags: [],
+                            default_brain: "", default_action_set: "peaceful", tags: [],
                             {policy}
                         ),
                     }},

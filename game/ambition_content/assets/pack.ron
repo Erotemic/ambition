@@ -144,6 +144,7 @@
         (path: "data/movesets/business_monsters.ron", schema: "moveset", version: 1),
         (path: "data/movesets/neural_cathedral.ron", schema: "moveset", version: 1),
         (path: "data/movesets/starless_wisp.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/spectral_dice.ron", schema: "moveset", version: 1),
         (path: "data/movesets/art_amphitheatre.ron", schema: "moveset", version: 1),
         (path: "data/movesets/resonant_reach.ron", schema: "moveset", version: 1),
         (path: "data/movesets/story_stacks.ron", schema: "moveset", version: 1),

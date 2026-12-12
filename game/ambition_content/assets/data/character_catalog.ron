@@ -1600,23 +1600,21 @@
         "shift_operator_shove": (
             move_style: Float,
         ),
-        // The Quantum Die's spooky action at a distance: its entangled twin
-        // forms ahead and the thread draws taut (0-4, 65 ms), it collapses
-        // into its twin, blinking across the gap (5-7), and sits decohered
-        // after (8-11). The rush is the twin's distance.
         "quantum_die_collapse": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.33, active_s: 0.2, recover_s: 0.5, damage: 1, reach_px: 34.0, step_px: 0.0, rush_px: 110.0)),
         ),
         // The Dealer's Hand's toss: it cups and shakes a die (0-5, 65 ms),
-        // flings its fingers open (6-8), and holds open after (9-11). The
-        // throw stands in as a lobbed rock until gameplay composes the hand
-        // with the Quantum Die it throws (`quantum_die`, spawned at the
-        // release).
+        // flings its fingers open (6-8), and holds open after (9-11).
         "dealers_hand_toss": (
             move_style: Float,
             melee: None,
-            ranged: Some(Rock(speed: 340.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Rock,
+                speed: 340.0,
+                damage: 1,
+                visual: Some("thrown_die"),
+                discharge: Some((muzzle: Offset(x: 0.40, y: -0.32), recoil: 0.0)),
+            ))),
         ),
         "swallow_dart": (
             move_style: Float,
@@ -9820,8 +9818,7 @@
         hall_dialogue_id: Some("hall_shift_operator"),
         ),
         // The Quantum Die: a die of spectral glass in superposition; its attack
-        // is spooky action at a distance (its twin forms ahead, and it
-        // collapses into it).
+        // is a pulse from its entangled twin.
         "quantum_die": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Quantum Die",
@@ -9832,7 +9829,6 @@
             composition: None,
             default_action_set: "quantum_die_collapse",
             locomotion: Some((run_speed: 110.0, move_style: Float, baseline_free_flight: Some(true))),
-            contact_damage: Some((strength: 0.4, amount: 1)),
             autonomous_profile: Some((
                 template: Aerial,
                 aggro_radius: 600.0,
@@ -9872,7 +9868,6 @@
                 ranged_volley: Some((windup_s: 0.39, firing_s: 0.2, recovery_s: 0.6)),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "spectral", "math", "hylberts_hotel"],
         barks: (
             on_hit: ["Bad hand!", "The house always... ow."],

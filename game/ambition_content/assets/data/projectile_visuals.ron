@@ -260,6 +260,13 @@
         hit_vfx: Some((fx: "fireball_hit", scale: 0.6)),
         deflect_vfx: Some((fx: "fireball_deflect", scale: 0.6)),
     ),
+    "thrown_die": (
+        source: Sheet(target: "shot_kit", animation: "thrown_die", animate: true),
+        size: FixedWidth(19.0),
+        rotation: GravityUpright,
+        debug_tint: (0.64, 0.51, 0.90, 1.0),
+        label: "thrown die",
+    ),
     "lich_bolt": (
         source: Sheet(target: "shot_kit", animation: "lich_bolt", animate: true),
         size: FixedWidth(32.0),

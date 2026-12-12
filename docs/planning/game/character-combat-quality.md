@@ -942,6 +942,11 @@ Perturbation dives through a low lane, and the Decomposing Specter
 sweeps its claw. Scout can avoid each attack and return during recovery.
 [Live review](enemy-patterns.md#hotel-ghosts).
 
+**Quantum Die and Dealer's Hand.** The die links to a twin that marks the
+pulse. The hand cups and throws a die, then stays open. Scout can step
+out of the pulse or jump past the throw and return for a hit.
+[Live review](enemy-patterns.md#quantum-die-and-dealers-hand).
+
 **Steppe Wolf and Aurochs.** The wolf springs and bites, then backs away.
 The Aurochs drives its horns through the ground lane and stops for a head
 toss. Scout can step clear of either attack and return during recovery.

@@ -1851,6 +1851,21 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene math_hotel_eigen_gall
   --player-holds none@212 --player-holds attack+aim_left@214 --player-holds none@215
 ```
 
+## Quantum Die and Dealer's Hand
+
+The Quantum Die forms a twin and stretches a thread toward it. The
+twin flashes where the pulse strikes. The original die dims, then
+recovers in place. The Dealer's Hand cups a die before it throws.
+It holds its fingers open while the die tumbles through the air.
+Approach contact leaves Scout unharmed in both fights.
+
+On Hard, stationary Scout took 2 HP from each attack on both sides.
+Scout stepped out of the twin pulse and defeated the Quantum Die
+with a return strike at full health. A jump past the throw gave
+Scout an opening for the overhead blade from either side.
+Both rooms are in the Sandbox combat review route.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/spectral-dice-combat-2026-12-12.md).
+
 ## Steppe Wolf and Aurochs
 
 The Steppe Wolf crouches, springs forward, and bites. In First Farmers of

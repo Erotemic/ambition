@@ -646,10 +646,12 @@ the head and horns. Both Centaurs use an aimed bow and a close forehoof
 kick. Scout can jump the charge and the arrow and return for a hit.
 [Live review](enemy-patterns.md#minotaur-and-centaur).
 
-**Kappa and Kitsune.** The Kappa uses a webbed shove. The Kitsune
-uses a forepaw pounce up close and gathers Foxfire at its muzzle
-from farther away. Scout can clear both Kitsune attacks in one
-fight and win at full health.
+**Kappa and Kitsune.** The Kappa uses a webbed shove on land and
+gathers both hands for a higher sweep in water. Scout can swim out
+of reach, return during recovery, and defeat it at full health. The
+Kitsune pounces with its forepaws up close and gathers Foxfire at its
+muzzle from farther away. Scout can clear both Kitsune attacks in
+one fight and win at full health.
 [Live review](enemy-patterns.md#kappa-and-kitsune).
 
 **Karasu-tengu and Daitengu.** The sword follows a downward cut. The

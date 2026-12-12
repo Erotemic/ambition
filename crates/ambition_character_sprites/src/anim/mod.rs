@@ -798,7 +798,7 @@ pub fn body_view_from_body(
         blink_out: facts.blink_telegraph,
         ledge: ledge_read(facts.ledge),
         flying: flight.fly_enabled,
-        swimming: env_contact.water.is_some() && abilities.abilities.swim,
+        swimming: env_contact.is_swimming(&abilities.abilities),
         dashing: facts.dashing,
         skidding: facts.skidding,
         // High-priority climb (ladder/vine) vs the low-priority compact silhouette

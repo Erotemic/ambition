@@ -172,7 +172,7 @@ fn a_smash_enemy_swings_from_the_reach_of_its_own_move() {
         // The reach the brain reads: the moveset's own answer for this
         // body's forward press, not the move's `frame_data().reach`.
         reach = moveset
-            .forward_strike_reach(true, false, ambition_platformer2d::combat::moveset::HeldMelee::Unarmed)
+            .forward_strike_reach(true, false, false, ambition_platformer2d::combat::moveset::HeldMelee::Unarmed)
             .map(|reach| reach.far_side);
         if control.0.melee_pressed {
             decided_at = seen_before;

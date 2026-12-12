@@ -582,6 +582,36 @@ fn swat() -> MoveSpec {
         .clone()
 }
 
+#[test]
+fn a_swimmer_can_use_the_swim_attack_while_grounded() {
+    let standing = swat();
+    let mut swimming = standing.clone();
+    swimming.id = "sweep".into();
+    swimming.windows[1].volumes[0].shape = ambition_entity_catalog::VolumeShape::Rect {
+        offset: (15.0, 0.0),
+        half_extents: (7.0, 5.0),
+    };
+    let moveset = ActorMoveset(MovesetContract {
+        verbs: [
+            ("attack".into(), standing.id.clone()),
+            ("attack_swim".into(), swimming.id.clone()),
+        ].into(),
+        moves: vec![standing, swimming],
+    });
+    let request = MoveRequest {
+        verb: RequestedVerb::Attack(AttackStrength::Normal),
+        direction: AttackDir::Forward,
+        grounded: true,
+        running: false,
+        swimming: true,
+        held: HeldMelee::Unarmed,
+    };
+    assert_eq!(request.select(&moveset.0).spec.unwrap().id, "sweep");
+    assert_eq!(moveset.forward_strike_reach(true, false, true, HeldMelee::Unarmed).unwrap().far_side, 22.0);
+    assert_eq!(MoveRequest { swimming: false, ..request }.select(&moveset.0).spec.unwrap().id, "swat");
+    assert_eq!(moveset.forward_strike_reach(true, false, false, HeldMelee::Unarmed).unwrap().far_side, 44.0);
+}
+
 /// The same seed move as a full repertoire, reachable by the `"special"` AND
 /// `"attack"` verbs — the shape a body carries in an `ActorMoveset`.
 fn swat_moveset() -> MovesetContract {

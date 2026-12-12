@@ -1674,6 +1674,7 @@ pub fn integrate_sim_bodies(
         // Publish the semantic movement facts this step produced (ADR 0024):
         // presentation/combat consumers read THESE, never policy internals.
         *motion_facts = ambition_platformer2d_core::BodyMotionFacts::from_model(&motion_model, em.effects);
+        motion_facts.swimming = em.env_contact.is_swimming(&em.abilities.abilities);
         if !effects.is_empty() {
             scratch.effects.push((actor_entity, effects));
         }
@@ -1770,6 +1771,7 @@ pub fn integrate_sim_bodies(
             sweep.tick = tick.0;
         }
         *motion_facts = ambition_platformer2d_core::BodyMotionFacts::from_model(&motion_model, clusters.effects);
+        motion_facts.swimming = clusters.env_contact.is_swimming(&clusters.abilities.abilities);
         // Input-relative facts the model projection can't know: republished
         // here, beside the ridden-surface fact (all are per-tick projections of
         // this integration; the roll reflex and the anim picker consume them).
@@ -2075,6 +2077,7 @@ pub(super) fn attack_kit_of(
     // MISSING. Like `grounded`, never a choice: a brain that could claim it was
     // running would be picking a move its body cannot perform.
     running: bool,
+    swimming: bool,
     // A fighter reads the kit on decision ticks AND while reconsidering when
     // to release a currently charging attack. `tick_fighter` decrements both
     // countdowns before checking: 0/1 for decisions, >1 for a charge that
@@ -2167,6 +2170,7 @@ pub(super) fn attack_kit_of(
                 direction,
                 grounded,
                 running,
+                swimming,
                 held,
             };
             let selected = request.select(&moveset.0);
@@ -2405,6 +2409,7 @@ fn capture_candidate(
         direction: AttackDir::Neutral,
         grounded,
         running,
+        swimming: false,
         held: ambition_combat::moveset::HeldMelee::Unarmed,
     };
     let request = press.select(&moveset.0);
@@ -2574,7 +2579,9 @@ fn build_enemy_brain_snapshot(
     // A forward press during a reversal uses standing reach until the body runs toward the foe.
     let runs_toward_foe = motion_facts.running
         && (target_pos - body.kin.pos).dot(side) * body.kin.vel.dot(side) > 0.0;
-    let melee = moveset.and_then(|moveset| moveset.forward_strike_reach(body.ground.on_ground, runs_toward_foe, held));
+    let melee = moveset.and_then(|moveset| {
+        moveset.forward_strike_reach(body.ground.on_ground, runs_toward_foe, motion_facts.swimming, held)
+    });
     ambition_characters::brain::BrainSnapshot {
         // The authored route's next ordered target, advanced from the body's
         // accepted arrival at the end of its last movement step.
@@ -2613,6 +2620,7 @@ fn build_enemy_brain_snapshot(
             moveset,
             body.ground.on_ground,
             motion_facts.running,
+            motion_facts.swimming,
             brain,
             playback,
             ranged,

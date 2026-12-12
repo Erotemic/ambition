@@ -3352,6 +3352,7 @@ impl ActorMoveset {
         &self,
         grounded: bool,
         running: bool,
+        swimming: bool,
         held: HeldMelee,
     ) -> Option<ambition_entity_catalog::StrikeReach> {
         let spec = crate::moveset::MoveRequest {
@@ -3359,6 +3360,7 @@ impl ActorMoveset {
             direction: ambition_characters::actor::attack_gesture::AttackDir::Forward,
             grounded,
             running,
+            swimming,
             held,
         }
         .select(&self.0)
@@ -3423,6 +3425,8 @@ pub struct MoveRequest {
     pub grounded: bool,
     /// The body is running, or this tick's run ended in the attack.
     pub running: bool,
+    /// The body's published swim stance. It can overlap ground contact.
+    pub swimming: bool,
     pub held: HeldMelee,
 }
 
@@ -3460,8 +3464,17 @@ impl MoveRequest {
             },
             RequestedVerb::Attack(strength) => {
                 let base = if strength == AttackStrength::Smash { SMASH_VERB } else { ATTACK_VERB };
+                let swim_attack = if self.swimming
+                    && base == ATTACK_VERB
+                    && !matches!(self.direction, AttackDir::Up | AttackDir::Down)
+                    && self.held == HeldMelee::Unarmed
+                {
+                    moveset.move_for_verb_in_stance(ambition_entity_catalog::ATTACK_SWIM_VERB, grounded)
+                } else {
+                    None
+                };
                 // Only the ordinary attack uses the running stance.
-                let running_attack = self.running
+                let running_attack = swim_attack.is_none() && self.running
                     && grounded
                     && strength == AttackStrength::Normal
                     && !matches!(self.direction, AttackDir::Up | AttackDir::Down)
@@ -3482,7 +3495,7 @@ impl MoveRequest {
                 let spec = match self.held {
                     HeldMelee::NoMelee => None,
                     HeldMelee::Weapon => moveset.move_for_directional_verb(ATTACK_VERB, self.direction, grounded),
-                    HeldMelee::Unarmed => turned_smash
+                    HeldMelee::Unarmed => swim_attack.or(turned_smash)
                         .or_else(|| moveset.move_for_attack(base, self.direction, grounded, running_attack))
                         .or_else(|| {
                             (strength == AttackStrength::Smash && grounded && self.direction == AttackDir::Neutral)
@@ -3978,6 +3991,7 @@ pub fn trigger_moveset_moves(
                 direction: AttackDir::Neutral,
                 grounded,
                 running,
+                swimming: false,
                 held: HeldMelee::Unarmed,
             }
             .select(&moveset.0);
@@ -4003,6 +4017,7 @@ pub fn trigger_moveset_moves(
                     ambition_characters::actor::attack_gesture::AttackPosture::Grounded
                 ),
                 running,
+                swimming: false,
                 held: HeldMelee::Unarmed,
             }
             .select(&moveset.0);
@@ -4111,6 +4126,7 @@ pub fn trigger_moveset_moves(
                 direction: dir,
                 grounded: gesture_grounded,
                 running: running || attack_from_run,
+                swimming: motion_facts.is_some_and(|facts| facts.swimming),
                 held: held_melee,
             };
             // A pogo press alone is no press a string continues from.

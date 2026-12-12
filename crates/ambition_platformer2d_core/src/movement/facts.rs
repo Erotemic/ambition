@@ -138,6 +138,8 @@ pub struct BodyMotionFacts {
     /// above [`crate::MovementTuning::run_commit_frac`] of its top speed. The
     /// gait the genre's running attack comes out of.
     pub running: bool,
+    /// The body has water contact and can swim. It can also touch the floor.
+    pub swimming: bool,
     /// Is this body inside its INITIAL DASH — the window in which a direction
     /// change is still free ([`crate::LocomotionTuning::initial_dash_time`])?
     ///
@@ -347,6 +349,7 @@ impl BodyMotionFacts {
             self.ledge.is_some_and(|ledge| ledge.climbing),
             self.adhesive_crawling,
             self.prone_face_down,
+            self.swimming,
         ];
         let bits = flags.iter().enumerate().fold(0u64, |bits, (i, set)| bits | (u64::from(*set) << i));
         let anchor = self.wire_anchor.unwrap_or_default();
@@ -398,6 +401,7 @@ impl BodyMotionFacts {
             adhesive_crawling: false,
             dashing: state.dash_timer > 0.0,
             running: state.running,
+            swimming: false,
             initial_dashing: state.initial_dash_timer > 0.0,
             turning_around: state.turnaround_timer > 0.0,
             teetering: state.teetering,

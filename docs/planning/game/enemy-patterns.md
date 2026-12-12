@@ -739,6 +739,29 @@ hands dealt 2 damage at tick 166 from both sides on Hard. Scout
 stepped away and returned to defeat the Kappa at tick 216 with full
 health.
 
+In the Sandbox shallows the Kappa can follow Scout into the water.
+It gathers both hands below its chin before the higher sweep. Water
+contact and the Swim ability select the sweep, even when the feet
+touch the pool floor. The sweep took 2 HP on Hard from either side.
+Scout swam out of reach and returned during recovery. The first
+return hit landed at tick 256. The third hit defeated the Kappa
+at tick 313. Scout kept all 60 HP.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_kappa player target/kappa-fight.png 864x486 \
+  --renderer plane --player-at 522,376@40 --at-tick 206 --frames 39 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@118 --player-holds none@167 \
+  --player-holds right@225 --player-holds none@237 \
+  --player-holds left@241 --player-holds left+attack@254 --player-holds none@255 \
+  --player-holds attack@282 --player-holds none@283 \
+  --player-holds attack@310 --player-holds none@311
+```
+
 Up close the Kitsune lowers its shoulders, gathers its tails and
 pounces with both forepaws. The paws took 2 HP at tick 161 from
 either side on Hard. Scout can jump over the paws or step back.

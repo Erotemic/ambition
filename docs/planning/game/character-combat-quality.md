@@ -633,8 +633,43 @@ regions. Scout can escape and punish each move at full health.
 
 **Troll and Sphinx.** Both residents fight when provoked. The Troll uses
 a running fist sweep and a standing slam. The Sphinx pounces with its
-front paw. Scout can step out and punish the sweep and pounce.
+front paw. Scout can step out and punish all three moves.
 [Live review](enemy-patterns.md#troll-and-sphinx).
+
+**Lich.** The peaceful resident retaliates with one gravebolt after a
+visible cast. Scout can jump the bolt and return for a full-health hit.
+[Live review](enemy-patterns.md#lich-gravebolt).
+
+**Minotaur and Centaur.** Both Minotaurs use a charge with contact at
+the head and horns. Both Centaurs use an aimed bow and a close forehoof
+kick. Scout can jump the charge and the arrow and return for a hit.
+[Live review](enemy-patterns.md#minotaur-and-centaur).
+
+**Kappa and Kitsune.** The Kappa uses a webbed shove. The Kitsune
+gathers and throws foxfire from its muzzle. Scout can avoid each
+attack and win at full health.
+[Live review](enemy-patterns.md#kappa-and-kitsune).
+
+**Karasu-tengu and Daitengu.** The sword follows a downward cut. The
+fan sweeps low and pushes Scout away. Scout can step out and punish
+both moves.
+[Live review](enemy-patterns.md#karasu-tengu-and-daitengu).
+
+**Sea Serpent.** The serpent makes space before it snaps. The jaws
+and the fireball have separate tells. Scout can jump either attack
+and hit during the opening.
+[Live review](enemy-patterns.md#sea-serpent).
+
+**Chicken, Hen and Penguin.** The chickens peck with the beak. The
+Penguin strikes with the raised flipper. Hard-mode takes checked
+contact in the field.
+[Live review](enemy-patterns.md#ground-birds).
+
+**Driver Ants and Horse Archer.** The lead ants close their jaws after
+a short rush. The archer releases from the bow and can defend with the
+horse's front hoof. Scout avoided the rush and the arrow and returned
+for hits at full health.
+[Live review](enemy-patterns.md#driver-ants-and-horse-archer).
 
 **Treant.** The branch sweeps the close ground lane. The roots crack
 the floor farther ahead before the spikes rise. Scout can jump the

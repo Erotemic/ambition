@@ -128,6 +128,11 @@ kicks each have a strike region over the native contact pose. The
 Kiwi's first peck replaced the contact hit on the Trailhead. The Shoebill
 landed its bill strike on the flat review floor.
 
+The Chicken and Hen lift their heads, plant their feet and peck down.
+The beak dealt 2 damage on Hard in Refinery and Trailhead. The Penguin
+raises and swings a flipper. In the Rookery, the flipper hit for 2 damage
+from both directions. Other Penguins can reach Scout during a retreat.
+
 ### Aerial approach
 
 The Treetops Vulture used to spend the rest of its dive above the
@@ -666,7 +671,8 @@ ordinary attacks. Each resident starts peaceful.
 The Troll draws one fist back before its running sweep and raises both
 fists before its standing slam. The sweep dealt 4 damage on Hard. The
 slam dealt 6. Scout drew out the sweep, moved back, then returned for a
-4 HP hit at tick 244 with full health.
+4 HP hit at tick 244 with full health. Scout also avoided the slam and
+returned for a 4 HP hit at tick 299 with full health.
 
 The Sphinx bends its forelegs and pushes into a low pounce. The front
 paw dealt 4 damage at tick 163 from either side on Hard. Scout stepped
@@ -675,6 +681,74 @@ out, then returned for a 4 HP hit at tick 211 with full health.
 Use the Sandbox rooms `npc_review_troll` and `npc_review_sphinx`.
 Both residents start peaceful and used these moves after three ordinary
 attacks from Scout.
+
+## Lich gravebolt
+
+The Lich raises one hand, gathers a green light and releases one bolt
+from that hand. The bolt left at tick 204 and dealt 4 damage at tick
+218 from either side on Hard. Scout jumped toward the Lich while the
+bolt flew below, then landed a hit at tick 247 with full health.
+
+Use the Sandbox room `npc_review_lich`. Scout provoked the resident with
+three ordinary attacks, then stepped away to draw out the cast.
+
+## Minotaur and Centaur
+
+The Minotaur lowers its head before the charge. The head and horns
+are the contact regions. The charge dealt 6 damage on Hard from both
+sides in Brackenford and also hit in Hobford with the Ash Minotaur.
+Scout jumped the charge onto a house roof and hit the Minotaur at tick
+239 with full health.
+
+The Centaur holds the arrow on the string until it releases from the
+bow. In Millstream, the arrow left at tick 211 and hit standing Scout
+for 4 damage at tick 216. Scout jumped across the shot and hit the
+Centaur at tick 251 with full health. The close forehoof kick dealt
+2 damage from either side. The Trail Centaur used the same kick in
+Mountain Ascent.
+
+## Kappa and Kitsune
+
+The Kappa draws its webbed hands back and steps into a shove. The
+hands dealt 2 damage at tick 166 from both sides on Hard. Scout
+stepped away and returned to defeat the Kappa at tick 216 with full
+health.
+
+The Kitsune gathers blue foxfire at its muzzle, dips its head and
+releases the shot. It left at tick 202 and hit for 4 damage at tick
+211 from either side on Hard. Scout jumped the shot and defeated
+the Kitsune at tick 245 with full health.
+
+Use the Sandbox rooms `npc_review_kappa` and `npc_review_kitsune`.
+Both residents showed their attacks after three ordinary hits from
+Scout.
+
+## Karasu-tengu and Daitengu
+
+The Karasu-tengu raises its sword before cutting down. Three contact
+regions follow the blade. The cut dealt 4 damage at tick 163 from
+either side on Hard. Scout stepped clear and returned for a finishing
+hit at tick 205 with full health.
+
+The Daitengu sweeps its feather fan low. The fan dealt 2 damage and
+pushed Scout away at tick 170 from either side. Scout stepped out
+and then landed a 4 HP hit at tick 210 with full health.
+
+Use `npc_review_karasu_tengu` and `npc_review_daitengu` in the Sandbox.
+Both residents fight after provocation.
+
+## Sea Serpent
+
+The Sea Serpent backs up until its jaws can reach Scout, then lowers
+its head and snaps. Its first snap took 4 HP at tick 204 from both
+sides on Hard. Before the change, it tried to bite with Scout inside
+the reach of its jaws. Scout jumped the snap, moved in and dealt
+4 damage at tick 250 with full health.
+
+From farther away, a light gathers in the mouth before the Sea Serpent
+spits one fireball. The shot left at tick 253 and hit for 2 damage
+at tick 256. Scout jumped the shot and hit for 4 damage at tick 290
+with full health. Use `npc_review_sea_serpent` to reproduce the fight.
 
 ## Treant branch and roots
 
@@ -1301,6 +1375,19 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds right@143 --player-holds left@154 --player-holds attack@170 \
   --player-holds none@174
 ```
+
+## Driver Ants and Horse Archer
+
+The front ants lift their heads, rush a short distance and close their
+jaws. The first bites dealt 2 damage on Hard at tick 180 in Benin and
+at tick 158 in Kongo. In Benin, Scout stepped back, returned and killed
+the swarm at tick 223 with full health.
+
+The Horse Archer draws, releases an arrow from the bow and lowers the
+bow during recovery. The arrow hit at tick 99 on Hard in Kamakura.
+Scout jumped the arrow and hit at tick 121 with full health. The horse
+can also kick with a raised front hoof. The hoof landed for 2 damage
+in Kamakura and on the Mongol Steppe, from opposite sides.
 
 ## Noodling
 

@@ -103,5 +103,153 @@
                 )],
             ))),
         ),
+        (
+            id: "lich",
+            contracts: (moveset: Some((
+                verbs: {"ranged": "lich_cast"},
+                moves: [(
+                    id: "lich_cast",
+                    display_name: Some("Gravebolt"),
+                    clip: (clip: "cast", fallbacks: ["idle"]),
+                    duration_s: 1.04,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.455, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.455, end_s: 1.04, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.455, kind: Ranged)],
+                    gates: (roots_steering: true),
+                )],
+            ))),
+        ),
+        (
+            id: "minotaur",
+            contracts: (moveset: Some((
+                verbs: {"attack": "horn_charge"},
+                moves: [(
+                    id: "horn_charge",
+                    display_name: Some("Horn Charge"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.17,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.455, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.455, end_s: 0.78, tag: Active, motion_scale: 0.0, volumes: [
+                            (
+                                shape: Rect(offset: (29.0, 6.0), half_extents: (15.0, 17.0)),
+                                damage: 3, knockback: 230.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.20)), depicted_by_owner: true,
+                            ), (
+                                shape: Rect(offset: (40.0, -5.0), half_extents: (12.0, 13.0)),
+                                damage: 3, knockback: 230.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.20)), depicted_by_owner: true,
+                            ),
+                        ]),
+                        (start_s: 0.78, end_s: 1.17, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.455, kind: Impulse(local: (200.0, 0.0), mode: Set)),
+                        (at_s: 0.455, kind: HoldVelocity(seconds: 0.325)),
+                        (at_s: 0.455, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.78, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "minotaur_ash",
+            contracts: (borrows: Some((archetype: "minotaur", prefixes: []))),
+        ),
+        (
+            id: "centaur",
+            contracts: (moveset: Some((
+                verbs: {"attack": "forehoof_kick", "ranged": "loose_arrow"},
+                moves: [(
+                    id: "forehoof_kick",
+                    display_name: Some("Forehoof Kick"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.66,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.22, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.22, end_s: 0.385, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (29.0, 29.5), half_extents: (6.5, 5.5)),
+                            damage: 1, knockback: 150.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.385, end_s: 0.66, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.22, kind: Impulse(local: (80.0, 0.0), mode: Set)),
+                        (at_s: 0.22, kind: HoldVelocity(seconds: 0.165)),
+                        (at_s: 0.22, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.385, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                ), (
+                    id: "loose_arrow",
+                    display_name: Some("Loose Arrow"),
+                    clip: (clip: "shoot", fallbacks: ["idle"]),
+                    duration_s: 0.45,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.135, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.135, end_s: 0.45, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.135, kind: Ranged)],
+                    gates: (roots_steering: true),
+                )],
+            ))),
+        ),
+        (
+            id: "centaur_ranger",
+            contracts: (borrows: Some((archetype: "centaur", prefixes: []))),
+        ),
+        (
+            id: "kappa",
+            contracts: (moveset: Some((
+                verbs: {"attack": "webbed_shove"},
+                moves: [(
+                    id: "webbed_shove",
+                    display_name: Some("Webbed Shove"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.20,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.48, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.48, end_s: 0.72, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (27.0, 9.0), half_extents: (12.0, 11.0)),
+                            damage: 1, knockback: 190.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.72, end_s: 1.20, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.48, kind: Impulse(local: (65.0, 0.0), mode: Set)),
+                        (at_s: 0.48, kind: HoldVelocity(seconds: 0.24)),
+                        (at_s: 0.48, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.72, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "kitsune",
+            contracts: (moveset: Some((
+                verbs: {"ranged": "foxfire"},
+                moves: [(
+                    id: "foxfire",
+                    display_name: Some("Foxfire"),
+                    clip: (clip: "shoot", fallbacks: ["idle"]),
+                    duration_s: 0.98,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.35, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.35, end_s: 0.98, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.35, kind: Ranged)],
+                    gates: (roots_steering: true),
+                )],
+            ))),
+        ),
     ],
 )

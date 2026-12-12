@@ -229,6 +229,19 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
   --frames 33 --out target/robot-neutral-air
 ```
 
+The charged down smash hit a Goblin at offsets `34,0` and `-34,0`.
+Both targets took 16 damage on the first sample with contact, at action
+tick 40. The cut also reached a Goblin at `78,0` and missed at
+`116,0`. The floor arc reached the target in the Medium takes on
+llvmpipe.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
+  --character player_robot_v3 --verb smash_down --target goblin \
+  --target-offset -34,0 --adapter software --overlay off \
+  --frames 39 --stride 2 --out target/robot-down-smash-back
+```
+
 ## Open
 
 1. Check the same contacts with the hardware renderer. The central hub
@@ -236,10 +249,9 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
 2. The grounded up swing and down swing differ in the body's row and in which
    end of the slash has the light. If that is too quiet, the slash rows can
    differ more.
-3. Compare the simultaneous floor cuts of the down smash in play.
-4. `blade_low` roots no one: the robot can walk in a low poke. If the low
+3. `blade_low` roots no one: the robot can walk in a low poke. If the low
    poke is to stop it, that is one flag.
-5. Enemies were tuned against a jab that rooted. The fastest string is the
+4. Enemies were tuned against a jab that rooted. The fastest string is the
    old jab's pace (one each 0.24 s; the jab was 0.25 s), and it now moves.
 ## The fireball (2026-10-24)
 

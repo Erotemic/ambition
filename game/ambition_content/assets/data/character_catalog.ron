@@ -75,6 +75,57 @@
             shares_sightings: false,
             tactics: (notice_s: 0.48, backs_out_of_melee_gap: true),
         ),
+        "lich_defender": (
+            template: Skirmisher,
+            aggro_radius: 440.0,
+            attack_range: 220.0,
+            patrol_effort: 0.25,
+            chase_effort: 0.64,
+            shares_sightings: false,
+            tactics: (notice_s: 0.40),
+            ranged_volley: Some((windup_s: 0.44, firing_s: 0.50, recovery_s: 1.08)),
+        ),
+        "kappa_defender": (
+            template: MeleeBrute,
+            aggro_radius: 260.0,
+            attack_range: 42.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.78,
+            attack_cooldown_s: 0.60,
+            shares_sightings: false,
+            tactics: (notice_s: 0.38, backs_out_of_melee_gap: true),
+        ),
+        "kitsune_defender": (
+            template: Skirmisher,
+            aggro_radius: 390.0,
+            attack_range: 230.0,
+            patrol_effort: 0.35,
+            chase_effort: 0.80,
+            shares_sightings: false,
+            tactics: (notice_s: 0.38),
+            ranged_volley: Some((windup_s: 0.58, firing_s: 0.38, recovery_s: 1.18)),
+        ),
+        "tengu_swordsman": (
+            template: MeleeBrute,
+            aggro_radius: 340.0,
+            attack_range: 51.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.90,
+            attack_cooldown_s: 0.42,
+            retreat_after_swing_s: 0.28,
+            shares_sightings: false,
+            tactics: (notice_s: 0.36, backs_out_of_melee_gap: true),
+        ),
+        "tengu_master": (
+            template: MeleeBrute,
+            aggro_radius: 340.0,
+            attack_range: 45.0,
+            patrol_effort: 0.26,
+            chase_effort: 0.75,
+            attack_cooldown_s: 0.68,
+            shares_sightings: false,
+            tactics: (notice_s: 0.48, backs_out_of_melee_gap: true),
+        ),
         // The dragon family fights when provoked, or when a room places one
         // as a foe (`brain_profile`). Each notices, then keeps to the range
         // its strikes reach; the strikes are `movesets/dragon_family.ron`.
@@ -133,7 +184,7 @@
             patrol_effort: 0.25,
             chase_effort: 0.70,
             shares_sightings: false,
-            tactics: (notice_s: 0.5),
+            tactics: (notice_s: 0.5, backs_out_of_melee_gap: true),
             ranged_volley: Some((windup_s: 0.70, firing_s: 0.40, recovery_s: 1.50)),
         ),
         "centaur_defender": (
@@ -143,7 +194,7 @@
             patrol_effort: 0.30,
             chase_effort: 0.75,
             shares_sightings: false,
-            tactics: (notice_s: 0.42),
+            tactics: (notice_s: 0.42, backs_out_of_melee_gap: true),
             ranged_volley: Some((windup_s: 0.60, firing_s: 0.18, recovery_s: 0.90)),
         ),
         "minotaur_defender": (
@@ -155,7 +206,7 @@
             attack_cooldown_s: 0.85,
             retreat_after_swing_s: 0.30,
             shares_sightings: false,
-            tactics: (notice_s: 0.48, waits_its_turn: true),
+            tactics: (notice_s: 0.48, waits_its_turn: true, backs_out_of_melee_gap: true),
         ),
         // Gnomes can use this profile when provoked or placed as foes.
         "gnome_defender": (
@@ -535,8 +586,7 @@
             move_style: WalkHeavy,
             melee: Some(Lunge(windup_s: 0.50, active_s: 0.32, recover_s: 0.58, damage: 2, reach_px: 90.0, step_px: 0.0, rush_px: 25.0)),
         ),
-        // Claw and bite up close, fire from the mouth at a standoff. The
-        // flame leaves the jaws (1.1 body heights ahead, a third up).
+        // Claw and bite up close. Breathe fire from farther away.
         "dragon_fire": (
             move_style: WalkHeavy,
             melee: Some(Swipe(windup_s: 0.55, active_s: 0.40, recover_s: 0.55, damage: 3, reach_px: 120.0, armored: true)),
@@ -564,21 +614,19 @@
         // heights ahead, at its head's height).
         "sea_serpent_fire": (
             move_style: Walk,
-            melee: Some(Bite(windup_s: 0.48, active_s: 0.32, recover_s: 0.40, damage: 2, reach_px: 140.0)),
             ranged: Some(Weapon((
                 style: Bolt,
                 speed: 320.0,
                 damage: 1,
-                visual: Some("greater_imp_flame"),
-                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 0.80, half_extent: (9.0, 8.0), boomerang_return_s: None)),
-                discharge: Some((muzzle: Offset(x: 1.60, y: -0.05), recoil: 0.0)),
-                refire_s: 0.20,
-                max_live: Some(3),
+                visual: Some("sea_serpent_flame"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.02, half_extent: (9.0, 7.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 1.45, y: -0.02), recoil: 0.0, fire_sfx: Some("ability.fire.release"))),
+                refire_s: 0.8,
+                max_live: Some(1),
             ))),
         ),
         "centaur_bow": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.60, active_s: 0.10, recover_s: 0.40, damage: 1, reach_px: 42.0)),
             ranged: Some(Weapon((
                 style: Arrow,
                 speed: 520.0,
@@ -591,7 +639,6 @@
         ),
         "minotaur_charge": (
             move_style: WalkHeavy,
-            melee: Some(Lunge(windup_s: 0.72, active_s: 0.24, recover_s: 0.84, damage: 3, reach_px: 62.0, step_px: 0.0, rush_px: 112.0)),
         ),
         // The protagonist's own kit: a swipe, the Hadouken's bolt and a bubble
         // shield. How the bolt fires is the row's `ranged_execution`.
@@ -675,7 +722,6 @@
         // The chicken's peck: quick and short.
         "chicken_peck": (
             move_style: Walk,
-            melee: Some(Bite(windup_s: 0.20, active_s: 0.08, recover_s: 0.30, damage: 1, reach_px: 30.0)),
         ),
         // The owl's talons: slower than the parrot's bite, and they hurt more.
         "owl_talons": (
@@ -1055,8 +1101,12 @@
         // it; a monsoon squall swells dark and spits rain from a distance.
         "horse_archer_shot": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.25, active_s: 0.08, recover_s: 0.35, damage: 1, reach_px: 34.0)),
-            ranged: Some(Arrow(speed: 520.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Arrow,
+                speed: 500.0,
+                damage: 1,
+                discharge: Some((muzzle: Offset(x: 0.19, y: -0.19), recoil: 0.0)),
+            ))),
         ),
         "golden_eagle_dive": (
             move_style: Float,
@@ -1363,7 +1413,6 @@
         // windup row), surges forward and the soldiers' jaws snap.
         "driver_ants_bite": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.5, active_s: 0.2, recover_s: 0.5, damage: 1, reach_px: 36.0, step_px: 0.0, rush_px: 80.0)),
         ),
         // The grenadier's bayonet thrust: he draws the musket back (its
         // windup row) and lunges.
@@ -1477,7 +1526,6 @@
         ),
         "penguin_slap": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.22, active_s: 0.08, recover_s: 0.32, damage: 1, reach_px: 30.0)),
         ),
         // Willson's bill: the front wheel comes up, and the bill comes down
         // with it. Slow to start and long in the reach.
@@ -1925,6 +1973,32 @@
                 flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.7, half_extent: (7.0, 6.0), boomerang_return_s: None)),
                 discharge: Some((muzzle: Offset(x: 0.14, y: -0.34), recoil: 0.0, fire_sfx: Some("ability.fire.release"))),
                 refire_s: 0.36,
+            ))),
+        ),
+        "lich_bolt": (
+            move_style: Float,
+            ranged: Some(Weapon((
+                style: Bolt,
+                speed: 290.0,
+                damage: 2,
+                visual: Some("lich_bolt"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.2, half_extent: (8.0, 5.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.37, y: -0.22), recoil: 0.0, fire_sfx: Some("ability.ice.release"))),
+                refire_s: 0.72,
+                max_live: Some(1),
+            ))),
+        ),
+        "kitsune_foxfire": (
+            move_style: Walk,
+            ranged: Some(Weapon((
+                style: Bolt,
+                speed: 345.0,
+                damage: 2,
+                visual: Some("kitsune_foxfire"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.1, half_extent: (9.0, 6.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.70, y: -0.19), recoil: 0.0, fire_sfx: Some("ability.fire.release"))),
+                refire_s: 0.68,
+                max_live: Some(1),
             ))),
         ),
         "manticore_spine": (
@@ -7366,12 +7440,17 @@
             body_kind: Floating,
             standing_height: Some(72.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "peaceful_float",
+            default_action_set: "lich_bolt",
+            provoked_profile: Some("lich_defender"),
             locomotion: Some((run_speed: 140.0, move_style: Float)),
             tags: ["fantasy", "undead", "skeleton", "lich", "magic"],
             hall_dialogue_id: Some("hall_lich"),
             max_health: Some(12),
-            barks: (hall: ["The crown has outlasted two kingdoms. The robe needed more work."]),
+            barks: (
+                hall: ["The crown has outlasted two kingdoms. The robe needed more work."],
+                on_hit: ["Leave me."],
+                provoked: ["So be it."],
+            ),
         ),
         "sheet_ghost": (
             display_name: "Sheet Ghost",
@@ -8635,13 +8714,12 @@
             composition: None,
             default_action_set: "chicken_peck",
             locomotion: Some((run_speed: 215.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.45, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 700.0,
-                attack_range: 30.0,
+                attack_range: 32.0,
                 patrol_effort: 0.5,
-                chase_effort: 1.0,
+                chase_effort: 0.85,
                 // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): They take turns.
                 tactics: (notice_s: 0.3, waits_its_turn: true),
             )),
@@ -8667,13 +8745,12 @@
             composition: None,
             default_action_set: "chicken_peck",
             locomotion: Some((run_speed: 215.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.45, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 700.0,
-                attack_range: 30.0,
+                attack_range: 32.0,
                 patrol_effort: 0.5,
-                chase_effort: 1.0,
+                chase_effort: 0.85,
                 // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): They take turns.
                 tactics: (notice_s: 0.3, waits_its_turn: true),
             )),
@@ -9038,13 +9115,12 @@
             composition: None,
             default_action_set: "penguin_slap",
             locomotion: Some((run_speed: 235.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.45, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 700.0,
                 attack_range: 30.0,
                 patrol_effort: 0.4,
-                chase_effort: 1.0,
+                chase_effort: 0.78,
                 // Temperament (Jon 2026-10-30: "notice, space, telegraph, attack"): A huddle takes turns.
                 tactics: (notice_s: 0.35, waits_its_turn: true, flinch_back_s: 0.2),
             )),
@@ -11427,7 +11503,7 @@
                 patrol_effort: 0.5,
                 chase_effort: 0.9,
                 // The bow comes up, he holds the draw, and looses.
-                ranged_volley: Some((windup_s: 0.6, firing_s: 0.2, recovery_s: 1.3)),
+                ranged_volley: Some((windup_s: 0.50, firing_s: 0.14, recovery_s: 1.20)),
             )),
             max_health: Some(3),
             tags: ["enemy", "history", "steppe", "rider"],
@@ -13205,7 +13281,6 @@
             composition: None,
             default_action_set: "driver_ants_bite",
             locomotion: Some((run_speed: 110.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.5, amount: 1)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 360.0,
@@ -13215,7 +13290,7 @@
                 // The column surges, then takes its time to form up again.
                 retreat_after_swing_s: 0.3,
                 attack_cooldown_s: 0.9,
-                tactics: (notice_s: 0.5, waits_its_turn: true, footsies: Some((hold_px: 60.0, wait_s: 0.5)), flinch_back_s: 0.2),
+                tactics: (notice_s: 0.35, waits_its_turn: true, footsies: Some((hold_px: 60.0, wait_s: 0.28)), flinch_back_s: 0.2),
             )),
             max_health: Some(4),
             mass: Some(2.0),
@@ -21999,7 +22074,8 @@
             max_health: Some(10),
             barks: (
                 hall: ["*it is mostly elsewhere; this is only the part that fits the hall*", "*the kind of thing old maps draw in the margins*"],
-                on_hit: ["*a hiss like surf*"],
+                on_hit: ["Hss."],
+                provoked: ["Hssss!"],
                 idle: ["*a coil rises and settles*"],
             ),
         ),
@@ -22012,13 +22088,15 @@
             standing_height: Some(60.0),
             default_brain: "stand_still",
             default_action_set: "peaceful",
+            provoked_profile: Some("kappa_defender"),
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["fantasy"],
             max_health: Some(4),
             barks: (
                 hall: ["Mind the bow. If you bow, I bow, and the water in my head spills.", "Do you have a cucumber? I ask everyone. Nobody ever does."],
-                on_hit: ["Careful, my dish!", "Ow, my plate!"],
+                on_hit: ["My dish!"],
+                provoked: ["Back off."],
                 idle: ["*it tips its head, very carefully, to keep the water level*"],
             ),
         ),
@@ -22030,14 +22108,16 @@
             body_kind: Standard,
             standing_height: Some(48.0),
             default_brain: "stand_still",
-            default_action_set: "peaceful",
+            default_action_set: "kitsune_foxfire",
+            provoked_profile: Some("kitsune_defender"),
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["fantasy"],
             max_health: Some(4),
             barks: (
-                hall: ["Count my tails if you like. I'll wait. You'll lose count.", "Nine is the number you're thinking of. Today I'm being modest."],
-                on_hit: ["How rude.", "That was only an illusion. Probably."],
+                hall: ["Count my tails if you like. I'll wait. You'll lose count.", "Nine is the number you're thinking of. Today I'm being modest.", "That was only an illusion. Probably."],
+                on_hit: ["How rude."],
+                provoked: ["Try this."],
                 idle: ["*a tail flicks, and for a moment there seem to be more*"],
             ),
         ),
@@ -22050,13 +22130,15 @@
             standing_height: Some(70.0),
             default_brain: "stand_still",
             default_action_set: "peaceful",
+            provoked_profile: Some("tengu_swordsman"),
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["fantasy"],
             max_health: Some(4),
             barks: (
                 hall: ["Caw. That was a greeting. You may caw back.", "The mountain sent me to keep an eye on you. I have two, so that's generous."],
-                on_hit: ["Caw!", "Feathers, not targets!"],
+                on_hit: ["Caw!"],
+                provoked: ["Steel, then."],
                 idle: ["*it preens a wing*"],
             ),
         ),
@@ -22069,13 +22151,15 @@
             standing_height: Some(80.0),
             default_brain: "stand_still",
             default_action_set: "peaceful",
+            provoked_profile: Some("tengu_master"),
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["fantasy"],
             max_health: Some(7),
             barks: (
                 hall: ["Bow, or at least stand up straight. The mountain is watching.", "I have taught swordsmen who are now legends. You will not be one of them today."],
-                on_hit: ["Insolence!", "A light touch. Try again in a century."],
+                on_hit: ["Insolence."],
+                provoked: ["Brace yourself."],
                 idle: ["*a feather fan sweeps the air once*"],
             ),
         ),

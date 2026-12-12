@@ -167,29 +167,3 @@ alone. Not blocking. Owner: the Smash/state-machine brain approach.
   rule; the witness checks that, with a fixture whose band does not contain
   the 36 px fallback.
 
-## Q198 — What does a session do when its starting character is not prepared?
-
-**Context.** Q103 (2026-10-03) refuses to wear or instantiate a character
-the prepared generation does not hold. Its reload remainder landed
-2026-12-12 (1d598ece1): cast admission refuses a generation that drops a
-worn id. Its other remainder is session start. When the session's starting
-id is not in the prepared cast (a stale save, a mistyped `--character`, a
-mod that was removed), `HomeBodyBundle` still builds the home body with an
-empty kit named after the id and logs an error
-(`crates/ambition_platformer2d_actor/src/avatar/bundles.rs`). The session
-runs with a body that has no moves. Refusing it leaves the session with no
-body to drive, so the choice is visible to the player. Not blocking.
-Owner: session admission (`ambition_platformer2d_session::setup`).
-
-* **(a) Keep the empty-kit body** and the error log. The session plays;
-  the body cannot attack. Contradicts Q103's "no other road around
-  preparation".
-* **(b) Refuse the session at preparation.** The route's preparation fails
-  with a diagnostic naming the id, and the shell shows the existing
-  preparation-failure path. Nothing is instantiated.
-* **(c) Refuse the selection earlier.** A start option, save or CLI
-  argument that names an unprepared id is rejected before a session is
-  requested; (b) remains the backstop.
-
-Recommendation: (b), with (c) where a selection surface already lists ids.
-It is the reading of Q103 without a fallback.

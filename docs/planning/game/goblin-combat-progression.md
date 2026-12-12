@@ -24,7 +24,7 @@ Do not maintain a simplified artwork library for the first enemy.
 | Desert Skirmisher | Level arrow and a bow shove with a step back | Jump the arrow or step out of the shove and follow | [Paired fight reviewed](#frost-sword-and-desert-skirmisher-together) |
 | Shaman | Fixed ward pulse and a close staff knock | Step inside the marked circle or jump it. Step away from the staff | [Paired fight reviewed](#cave-dagger-and-goblin-shaman-together) |
 | Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | [Upper approach reviewed](#scavenger-from-the-mound) |
-| Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
+| Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | [Ledge pursuit and retreat](#forest-spearman-on-steps) |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
 | Bruiser | Low stone-club sweep from a run and a close forearm check | Jump the low sweep or step out of the check | [Freight Yard and Sandbox review](#goblin-bruiser) |
 | Fretjaw | Planted gavel rap after provocation | Step out of the rap, then strike during recovery | [Cantina review](#fretjaw) |
@@ -84,6 +84,17 @@ through the rap. Scout can step clear and strike as he lowers the gavel.
 On Hard the gavel hit from both sides. Scout stepped out of the strike
 and defeated Fretjaw at full health.
 [Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/fretjaw-cantina-combat-2026-12-12.md).
+
+## Forest Spearman on steps
+
+The Spearman jumps onto the lower step and lands before he jabs.
+He follows Scout onto the upper step and can jab there too. Scout
+can step back on the upper step and return for a heavy strike.
+
+After an unopposed jab near the west lip of the upper step, the
+Spearman backs off the lip and falls to the step below. Check whether
+his voluntary retreat can hold the floor while the target stays above.
+[Inputs and measurements](../../../dev/ambition_dev_measurements/summaries/forest-spearman-steps-2026-12-12.md).
 
 ## Live review
 

@@ -1403,6 +1403,7 @@ hit at tick 96 with full health.
 
 Take the east exit from the Naga room to reach the Siren.
 Scout can swim out of the shallows and return to the dry floor.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/siren-echo-combat-review-2026-12-12.md).
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_siren player target/siren-echo.png 864x486 \

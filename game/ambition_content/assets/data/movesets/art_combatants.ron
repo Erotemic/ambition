@@ -196,5 +196,19 @@
                 )],
             ))),
         ),
+        (
+            id: "truth_elemental",
+            contracts: (moveset: Some((
+                verbs: {"ranged": "prove_truth"},
+                moves: [(
+                    id: "prove_truth",
+                    display_name: Some("Proof of Truth"),
+                    clip: (clip: "shoot"),
+                    duration_s: 0.18,
+                    windows: [(start_s: 0.0, end_s: 0.18, tag: Recovery, volumes: [])],
+                    events: [(at_s: 0.0, kind: Ranged)],
+                )],
+            ))),
+        ),
     ],
 )

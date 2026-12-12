@@ -70,6 +70,14 @@
         label: "faerie mote",
         expiry_vfx: Some((fx: "classic_burst", scale: 0.22)),
     ),
+    "halmos_square": (
+        source: Sheet(target: "halmos_square", animation: "travel", animate: false),
+        size: FixedWidth(15.0),
+        rotation: GravityUpright,
+        debug_tint: (0.92, 0.86, 0.75, 1.0),
+        label: "Halmos square",
+        expiry_vfx: Some((fx: "classic_burst", scale: 0.18)),
+    ),
     "wanda_star": (
         source: Sheet(target: "wanda_star", animation: "travel", animate: true),
         size: FixedWidth(34.0),

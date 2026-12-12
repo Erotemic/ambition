@@ -3,7 +3,8 @@
 **State:** PARTLY IMPLEMENTED. Source rechecked at `c903d99e8c2e`,
 2026-11-29.
 CR1's first publication slice, strike origin, typed reaction data and ACT1's
-move-interruption result are done. Finalization and CR2 remain open. The
+move-interruption result are done; finalization landed 2026-12-12. CR2
+remains open. The
 current review added two bounded CR1 cases: preserve authored zero during
 outgoing melee scaling, and publish the reaction earned by this hit rather
 than a retained body timer. Both landed 2026-12-01. This was a source and fixture read, with a
@@ -152,9 +153,20 @@ own decisions (no connect). Witness: `a_damaging_boss_hit_confirms_the_move_that
 (attacker, move occurrence 7, amount equal to the HP lost; a guarded boss as
 control).
 
-**Open in CR1:** a single finalization taking surface decision and actual
-reaction (each road still chooses when to call `connect`); the lethal
-home-body unit witness; the phase-immunity control on a constructed boss.
+**Finalization landed 2026-12-12.** `BodyHitReporter::record` returns a
+`HitReception` captured at the reception cut, and both roads complete it with
+`finalize(reception, HitReaction)`. A road states only what the body did:
+`None` (a guard, a body that stands, a lethal hit), `Earned { hitlag,
+interrupted_move }`, or `Reset` (a safe respawn). The reporter derives the
+move outcome from the resolution: a block for `Blocked`; a connect for
+`Damaged` and `WalletShielded` unless the body was reset; nothing for
+`Ignored`, `Protected` or `Armored`. `connect` and `block` are private, so a
+road can no longer pick its own projection. The mapping preserves both roads'
+earlier publications, including the home road's safe-respawn and armor
+absences, which are now stated in one place rather than by omission.
+
+**Open in CR1:** the lethal home-body unit witness; the phase-immunity
+control on a constructed boss.
 
 ### Immediate consumer: action interruption
 
@@ -369,6 +381,15 @@ The existing fixture always supplies damage two; it does not test authored
 zero. The branch result is source-derived, not a native gameplay measurement.
 
 ## CR2 — Route limb injury without an HP mailbox
+
+**Held 2026-12-12: no customer.** GNU-ton's duel stopped passing fist
+injury to the scholar in `890fa883c` (2026-12-03, "Make the giants a
+battlefield"): the conductor submits no `ambition.boss.limb_blow`, and no
+tracked module, script or game source does. The port and its lowering
+(`pass_limb_blows`) remain, with the defect described below (it bypasses
+the floor and the wallet shield), and only their own unit test as a
+caller. Build the relation when an authored creature next routes limb
+injury to another body; do not rebuild it for the retired GNU rule.
 
 ### Failure and customer
 

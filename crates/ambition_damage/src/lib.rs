@@ -586,7 +586,7 @@ pub(crate) fn handle_player_damage_events(
         facts.evading(),
         matches!(damage.source, ambition_combat::HitSource::LeftTheWorld),
     );
-    death_writers.receptions.record(player_entity, &damage, resolution);
+    let reception = death_writers.receptions.record(player_entity, &damage, resolution);
     for ignored in damage_events.iter().skip(1) {
         death_writers.receptions.record(player_entity, ignored, BodyHitResolution::Ignored);
     }
@@ -624,7 +624,8 @@ pub(crate) fn handle_player_damage_events(
             clusters.ground.on_ground,
         )
     });
-    match resolution {
+    let mut reaction_taken = reception::HitReaction::None;
+    let relocated = match resolution {
         BodyHitResolution::Ignored | BodyHitResolution::Protected => false,
         BodyHitResolution::Blocked => {
             // The guard is this body's (G1).
@@ -639,7 +640,7 @@ pub(crate) fn handle_player_damage_events(
             // ⭐ AND THE SIMULATION IS TOLD, not just the player. A move's own
             // `OnHit` cancel used to confirm on a blocked strike because the only
             // channel it could read meant OVERLAP; the block is decided HERE.
-            death_writers.receptions.block(player_entity, &damage);
+            // `finalize` below publishes the block.
             false
         }
         // A3: a worn armor row (mushroom-analog) absorbed the hit. No HP change,
@@ -668,6 +669,7 @@ pub(crate) fn handle_player_damage_events(
             // making positive currency a no-recoil invincibility exploit.
             match damage.mode {
                 ambition_combat::HitMode::SafeRespawn => {
+                    reaction_taken = reception::HitReaction::Reset;
                     safe_respawn_player(
                         sfx,
                         victim_source,
@@ -701,7 +703,7 @@ pub(crate) fn handle_player_damage_events(
                         strike_weight,
                         pose_held,
                     );
-                    death_writers.receptions.connect(player_entity, &damage, resolution, reaction.hitlag, interrupted_move);
+                    reaction_taken = reception::HitReaction::Earned { hitlag_seconds: reaction.hitlag, interrupted_move };
                     publish_reaction(death_writers, player_entity, reaction.outcome);
                     false
                 }
@@ -741,13 +743,14 @@ pub(crate) fn handle_player_damage_events(
             // ⭐ CR1: AN ACCEPTED LETHAL STRIKE IS STILL A HIT. The move that
             // landed it connected; the body dies instead of reacting, so the
             // reaction it earned is none: zero hitlag, and no launch invented.
-            death_writers.receptions.connect(player_entity, &damage, resolution, 0.0, None);
+            // The reaction stays `None`, so `finalize` connects with zero hitlag.
             // The caller's `bool` is "did this reaction relocate the body". It
             // never does now — nothing here moves anything.
             false
         }
         BodyHitResolution::Damaged { died: false, .. } => match damage.mode {
             ambition_combat::HitMode::SafeRespawn => {
+                reaction_taken = reception::HitReaction::Reset;
                 // CM8: a safe-respawn is a "reset" reaction, not a hurt, so it
                 // keeps its own Reset cue — but the striking attack's sound
                 // (e.g. the spike) still plays, since the body did touch it.
@@ -795,12 +798,14 @@ pub(crate) fn handle_player_damage_events(
                     strike_weight,
                     pose_held,
                 );
-                death_writers.receptions.connect(player_entity, &damage, resolution, reaction.hitlag, interrupted_move);
+                reaction_taken = reception::HitReaction::Earned { hitlag_seconds: reaction.hitlag, interrupted_move };
                 publish_reaction(death_writers, player_entity, reaction.outcome);
                 false
             }
         },
-    }
+    };
+    death_writers.receptions.finalize(reception, reaction_taken);
+    relocated
 }
 
 #[allow(clippy::too_many_arguments)]

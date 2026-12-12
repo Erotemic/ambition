@@ -391,7 +391,7 @@ pub(crate) fn apply_actor_hit(
             evading,
             left_the_world,
         );
-        writers.receptions.record(actor_entity, event, resolution);
+        let reception = writers.receptions.record(actor_entity, event, resolution);
         if resolution == ambition_damage::BodyHitResolution::Ignored {
             return false;
         }
@@ -454,12 +454,8 @@ pub(crate) fn apply_actor_hit(
             // The guard is the VICTIM's, so the clang is the victim's cue: a
             // shielded Sanic clangs out of Sanic's bank.
             emit_guard_contact(writers, room, victim_source.as_ref(), impact);
-            // ⭐ THE FACT THE ATTACKER'S MOVE NEEDS. It publishes no
-            // `ResolvedBodyHit` here — a block is not a connect — and a consumer
-            // cannot read that absence as "blocked", because on the player road
-            // the resolution arrives a frame later and absence would also mean
-            // "not decided yet". So the block says its own name.
-            writers.receptions.block(actor_entity, event);
+            // The attacker's move learns it was blocked, not that it missed.
+            writers.receptions.finalize(reception, ambition_damage::reception::HitReaction::None);
             return true;
         }
         if let ambition_damage::BodyHitResolution::WalletShielded { spent } = resolution {
@@ -475,6 +471,7 @@ pub(crate) fn apply_actor_hit(
             // A worn armor row absorbed the hit (no actor wears one today; kept
             // exhaustive so the generic resolver stays honest). Took the hit, no
             // damage, no death, no knockback.
+            writers.receptions.finalize(reception, ambition_damage::reception::HitReaction::None);
             return true;
         }
         // ⭐ A HIT TAKES THE HANG. Jon, 2026-08-24: *"A character can just stay
@@ -517,7 +514,7 @@ pub(crate) fn apply_actor_hit(
         if blows == ambition_combat::components::BlowResponse::Stands {
             // It takes the blow standing: the move that hurt it connected, with
             // the amount applied, and its reaction is none (zero hitlag).
-            writers.receptions.connect(actor_entity, event, resolution, 0.0, None);
+            writers.receptions.finalize(reception, ambition_damage::reception::HitReaction::None);
         } else {
             let k = knockback;
             let boss_hit = heavy_attacker;
@@ -572,7 +569,10 @@ pub(crate) fn apply_actor_hit(
             // the fact the match freeze reads. Beside the reaction because THAT
             // is where the hitlag exists: publishing beside the resolution
             // instead reported zero for every hit.
-            writers.receptions.connect(actor_entity, event, resolution, reaction.hitlag, interrupted_move);
+            writers.receptions.finalize(
+                reception,
+                ambition_damage::reception::HitReaction::Earned { hitlag_seconds: reaction.hitlag, interrupted_move },
+            );
             #[cfg(feature = "causal")]
             if let Some(reactions) = writers.reactions.as_mut() {
                 reactions.write(ambition_damage::BodyReactionApplied {

@@ -1692,6 +1692,22 @@ mod melee_reach_tests {
     }
 
     #[test]
+    fn a_melee_brute_can_reach_a_shorter_target_with_a_low_strike() {
+        let presses_at = |x, y| {
+            let mut snapshot = snap_at(0.0, x);
+            snapshot.target_pos.y = y;
+            snapshot.melee_reach = Some(26.0);
+            snapshot.melee_drop_reach_px = 38.0;
+            let mut frame = crate::actor::control::ActorControlFrame::neutral();
+            tick_simple_state_machine(&mut brute(), &snapshot, &mut frame);
+            frame.melee_pressed
+        };
+        assert!(presses_at(22.0, 28.0));
+        assert!(!presses_at(28.0, 28.0));
+        assert!(!presses_at(22.0, 40.0));
+    }
+
+    #[test]
     fn an_aggressive_patroller_presses_in_the_reach_of_its_move() {
         assert_presses_in_the_reach_of_its_move(patrol(1.0), "aggressive patroller");
     }

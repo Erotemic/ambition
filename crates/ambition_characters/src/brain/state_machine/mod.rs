@@ -634,12 +634,20 @@ fn tick_melee_brute(
 ) {
     // The reach of the body's attack move (Q35). The cfg distance is only for
     // a body with no attack move.
-    let ai = crate::actor::ai::evaluate_character_ai_output(snapshot.to_character_ai_snapshot(
+    let mut ai_snapshot = snapshot.to_character_ai_snapshot(
         cfg.aggro_radius,
         snapshot.melee_reach.unwrap_or(cfg.attack_range),
         // It patrols only an authored route; with none it holds while idle.
         snapshot.route.is_some(),
-    ));
+    );
+    let down = ai_snapshot.player_pos.y;
+    if let Some(reach) = snapshot.melee_reach {
+        if down > 0.0 && down <= snapshot.melee_drop_reach_px {
+            // The evaluator uses radial distance. Keep the full side reach at this height.
+            ai_snapshot.attack_range = reach.hypot(down);
+        }
+    }
+    let ai = crate::actor::ai::evaluate_character_ai_output(ai_snapshot);
     state.mode = ai.mode;
     *out = crate::actor::control::ActorControlFrame::neutral();
     let tactics = cfg.tactics;

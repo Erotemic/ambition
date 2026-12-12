@@ -637,6 +637,13 @@ for a low wing gust and pounces with its front paw from a run.
 Scout can jump the gust or step clear and strike during recovery.
 [Live review](enemy-patterns.md#troll-and-sphinx).
 
+**Cyclops Brute and Troll Brute.** The Cyclops lifts its stone club
+overhead and drops the head to Scout's height. The Troll pulls one
+hand back and rakes forward with its long arm. Both make room to
+strike when Scout is close. Scout stepped out of the club drop,
+jumped the rake, and won both fights with full health.
+[Live review](enemy-patterns.md#cyclops-brute-and-troll-brute).
+
 **Lich.** The peaceful resident retaliates with one gravebolt after a
 visible cast. Scout can jump the bolt and return for a full-health hit.
 [Live review](enemy-patterns.md#lich-gravebolt).
@@ -926,6 +933,13 @@ each strike and hit during recovery.
 when he closes at speed. Each attack has its own blade samples and
 recovery. The three duelists share the move table and use their own art.
 [Live review](enemy-patterns.md#ninja-duelists).
+
+**Oni residents.** The Blue Oni bends its knees and throws a short,
+low punch. The Green Oni raises and swings a kanabo. The Gatekeeper
+holds its kanabo high for a heavier drop. The club users move back
+when Scout stands inside the swing. Scout can step away or jump
+before a strike and return as the oni recovers.
+[Live review](enemy-patterns.md#oni-residents).
 
 **Oni Leader.** In Bamboo Pass, Zorlack lifts his sword for a heavy
 cut or draws it low and steps into a rising cut. The tell and the

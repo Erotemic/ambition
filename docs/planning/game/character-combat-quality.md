@@ -927,6 +927,13 @@ when he closes at speed. Each attack has its own blade samples and
 recovery. The three duelists share the move table and use their own art.
 [Live review](enemy-patterns.md#ninja-duelists).
 
+**Oni residents.** The Blue Oni bends its knees and throws a short,
+low punch. The Green Oni raises and swings a kanabo. The Gatekeeper
+holds its kanabo high for a heavier drop. The club users move back
+when Scout stands inside the swing. Scout can step away or jump
+before a strike and return as the oni recovers.
+[Live review](enemy-patterns.md#oni-residents).
+
 **Oni Leader.** In Bamboo Pass, Zorlack lifts his sword for a heavy
 cut or draws it low and steps into a rising cut. The tell and the
 recovery differ. Scout can clear either strike and return a hit.

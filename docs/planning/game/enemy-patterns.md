@@ -1966,6 +1966,43 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@98 --player-holds attack@111 --player-holds none@112
 ```
 
+## Oni residents
+
+The Blue Oni, Green Oni, and Oni Gatekeeper in the Hall of Fantasy
+Creatures fight after provocation. The Blue Oni draws its fist back,
+bends its knees, and punches at Scout's height. The Green Oni swings
+its kanabo down. The Gatekeeper holds its kanabo high for a longer
+warning before a heavier drop. The clubs have space to swing after
+the oni backs away from a close target.
+
+The fist and club heads supply the contact regions. A ground strike
+can reach a shorter target at the full horizontal distance its move
+defines. An oni can resume its strike after it lands.
+
+On Hard, the first strikes took 4 HP for the Blue Oni, 4 HP for the
+Green Oni, and 6 HP for the Gatekeeper. Each hit from either side.
+Scout stepped away from the Blue Oni's fist and won at tick 263 with
+60 HP. Against the Green Oni, Scout jumped the club, returned for a
+hit at tick 212, and won at tick 285 with 60 HP. Scout stepped away
+from the Gatekeeper's drop, closed the gap after each heavy hit, and
+won at tick 363 with 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/oni-resident-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  hall_of_fantasy_creatures player target/oni-green-win.png 864x486 \
+  --renderer plane --player-at 1644,3105.5@40 --at-tick 139 --frames 52 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds jump@161 --player-holds none@174 \
+  --player-holds left@180 --player-holds none@188 \
+  --player-holds aim_left+attack@195 --player-holds none@196 \
+  --player-holds left@232 --player-holds aim_left+attack@252 --player-holds none@253 \
+  --player-holds attack@283 --player-holds none@284
+```
+
 ## Oni Leader
 
 In Bamboo Pass, Zorlack used the fast stage jab as his first attack.

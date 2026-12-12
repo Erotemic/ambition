@@ -134,8 +134,10 @@ pub(in crate::bosses) fn entrance_art(world: &World, context: ObservationContext
     let anchor = sheet.drawn_anchor(record, basis).0 * Vec2::new(1.0, -1.0);
     let scale = render / rig.frame_size.as_vec2();
     let origin = (Vec2::splat(0.5) + anchor) * render;
-    let min = bounds.min * scale - origin;
-    let max = bounds.max * scale - origin;
+    // Place the art at the frame center that the renderer uses.
+    let frame_from_body: Vec2 = (boss.frame_center() - boss.kin.pos).into();
+    let min = bounds.min * scale - origin + frame_from_body;
+    let max = bounds.max * scale - origin + frame_from_body;
     bevy::log::debug!(target: "ambition_portal::entry_art", body = ?body.size, ?min, ?max, "GNU2 entrance art");
     Some([min.x, min.y, max.x, max.y])
 }

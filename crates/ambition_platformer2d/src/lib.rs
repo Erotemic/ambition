@@ -1010,6 +1010,34 @@ pub mod content {
     /// it (its move table, its platform-fighter weight), each folded by the
     /// capability that owns it. The one definition road for a registration
     /// and a reload.
+    /// `definition` of the catalog row `id`, completed from what the sheets
+    /// and the pack say about it: the body at the scale its baked sheet is
+    /// drawn at (asked once, here), the inset hurtboxes built on that body,
+    /// the published body rig where the composition admits rigs
+    /// (`BodyRigAdmission`), and every character facet the pack authors (its
+    /// move table, its platform-fighter weight), each folded by the
+    /// capability that owns it. A cast's registration and its reload, and a
+    /// game that chooses its own rows, define a character by this one road.
+    pub fn defined_from_the_sheets(
+        sprite_content: &ambition_sprite_sheet::SpriteContent,
+        pack: &PreparedContentPack,
+        catalog: &ambition_characters::actor::character_catalog::CharacterCatalogData,
+        id: &str,
+        mut definition: ambition_characters::actor::definition::CharacterDefinition,
+        rigs_admitted: bool,
+    ) -> ambition_characters::actor::definition::CharacterDefinition {
+        if let Some(world_per_pixel) = ambition_character_sprites::posed_body_world_per_pixel(sprite_content, catalog, id) {
+            definition = definition.with_sprite_authored_body(world_per_pixel);
+        }
+        if let Some(doc) = ambition_character_sprites::posed_body_inset_hurtboxes(sprite_content, catalog, id) {
+            definition = definition.with_hurtboxes(doc);
+        }
+        if let Some(rig) = rigs_admitted.then(|| ambition_character_sprites::published_body_rig(sprite_content, catalog, id)).flatten() {
+            definition = definition.with_body_rig(rig);
+        }
+        ambition_characters::pack_facets::fold_character_facets(pack, definition)
+    }
+
     fn cast_definitions(sprite_content: &ambition_sprite_sheet::SpriteContent,
         pack: &PreparedContentPack,
         catalog: &ambition_characters::actor::character_catalog::CharacterCatalogData,
@@ -1032,23 +1060,7 @@ pub mod content {
                 for (_, carried) in carried.iter().filter(|(character, _)| character == id) {
                     definition = definition.carrying(*carried);
                 }
-                // The scale is asked of the baked sheet once, here, and the
-                // body is built with it (`BodySource::SpriteAuthored`).
-                if let Some(world_per_pixel) = ambition_character_sprites::posed_body_world_per_pixel(&sprite_content, catalog, id) {
-                    definition = definition.with_sprite_authored_body(world_per_pixel);
-                }
-                // Built on that body, so it too is asked of the sheet here.
-                if let Some(doc) = ambition_character_sprites::posed_body_inset_hurtboxes(&sprite_content, catalog, id) {
-                    definition = definition.with_hurtboxes(doc);
-                }
-                // Only where the composition admits rigs: see
-                // `BodyRigAdmission` for why the answer is read here.
-                if let Some(rig) = rigs_admitted.then(|| ambition_character_sprites::published_body_rig(&sprite_content, catalog, id)).flatten() {
-                    definition = definition.with_body_rig(rig);
-                }
-                // The move table and every other facet the pack authors for
-                // this character, each folded by the capability that owns it.
-                ambition_characters::pack_facets::fold_character_facets(pack, definition)
+                defined_from_the_sheets(sprite_content, pack, catalog, id, definition, rigs_admitted)
             })
             .collect()
     }

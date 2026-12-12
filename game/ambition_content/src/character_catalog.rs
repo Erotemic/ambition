@@ -149,31 +149,17 @@ pub fn buildable_definitions(sprite_content: &ambition_platformer2d::sprite_shee
         let Some(sheet) = row.manifest_target() else {
             continue;
         };
-        let mut definition =
+        let definition =
             CharacterDefinition::new(id, row.display_name.clone(), crate::AMBITION_CONTENT_PROVIDER)
                 .with_sheet(sheet);
-        // The scale is asked of the baked sheet once, here, and the body is
-        // built with it, as every pack's cast is.
-        if let Some(world_per_pixel) =
-            ambition_platformer2d::character_sprites::posed_body_world_per_pixel(&sprite_content, catalog.data(), id)
-        {
-            definition = definition.with_sprite_authored_body(world_per_pixel);
-        }
-        // Built on that body, so it too is asked of the sheet here.
-        if let Some(doc) =
-            ambition_platformer2d::character_sprites::posed_body_inset_hurtboxes(&sprite_content, catalog.data(), id)
-        {
-            definition = definition.with_hurtboxes(doc);
-        }
-        // The semantic body rig the sheet publishes, at the scale of that body.
-        if let Some(rig) = rigs_admitted
-            .then(|| ambition_platformer2d::character_sprites::published_body_rig(&sprite_content, catalog.data(), id))
-            .flatten()
-        {
-            definition = definition.with_body_rig(rig);
-        }
-        // Every character facet the pack authors, folded by its capability.
-        out.push(ambition_characters::pack_facets::fold_character_facets(pack, definition));
+        out.push(ambition_platformer2d::content::defined_from_the_sheets(
+            sprite_content,
+            pack,
+            catalog.data(),
+            id,
+            definition,
+            rigs_admitted,
+        ));
     }
     out
 }

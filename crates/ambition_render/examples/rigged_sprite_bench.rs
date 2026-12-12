@@ -47,7 +47,7 @@ use bevy::render::{diagnostic::RenderDiagnosticsPlugin, render_asset::RenderAsse
 use bevy::sprite::Anchor;
 
 use ambition_persistence::settings::TextureResolutionScale;
-use ambition_render::asset_census::{ImageStagePlugin, report_image_census};
+use ambition_render::asset_census::ImageStagePlugin;
 use ambition_render::rendering::actors::rigged::{
     add_rigged_impostor_material_plugin, bind_rigged_presentations, rigged_presentation_drive,
     RiggedDriveSet, RiggedImpostorAtlas, retire_rigged_presentation,
@@ -362,8 +362,7 @@ fn add_renderer(app: &mut App, views: usize, tiny: bool) {
             // No window and no display: `update` is called by hand.
             // No `WinitPlugin` to disable: this crate builds bevy without winit.
     );
-    app.add_plugins(ImageStagePlugin)
-        .add_systems(Last, report_image_census);
+    app.add_plugins(ImageStagePlugin);
     app.add_plugins(RenderDiagnosticsPlugin);
     add_rigged_impostor_material_plugin(app);
     // This crate's Bevy features include no pipelined rendering, so the render

@@ -758,8 +758,9 @@ Scout stepped out and countered each strike.
 
 **Mummy and Metal Mine Elementals.** The Mummy lowers both hands for
 its grab. Mercury extends a narrow spike, Bromine lashes down and
-forward, and Bismuth drives its crystal fist forward. Scout stepped
-out of each attack and returned with full health.
+forward, and Bismuth punches. Scout stepped out of those attacks and
+returned with full health. Uranium strikes the ground with both
+fists. Scout jumped over the strike and hit during recovery.
 [Live review](enemy-patterns.md#mummy-and-metal-mine-elementals).
 
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The

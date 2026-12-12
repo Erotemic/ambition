@@ -2106,7 +2106,6 @@
         // Uranium raises both fists and slams the ground.
         "uranium_elemental_slam": (
             move_style: WalkHeavy,
-            melee: Some(Slam(windup_s: 0.78, active_s: 0.20, recover_s: 0.92, damage: 3, reach_px: 68.0, armored: true)),
         ),
         // The Element of Surprise: a short tell before the pop-up strike.
         "surprise_elemental_pop": (
@@ -21428,7 +21427,6 @@
             )),
             max_health: Some(10),
             mass: Some(8.0),
-            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "uranium", "radioactive", "heavy"],
             barks: (hall: ["Ask the lead."]),
         ),

@@ -3303,6 +3303,7 @@ fn a_prepared_frame_drives_the_same_rig_without_a_plane_sprite() {
     let (mut plane, bound) = app_with(&sprites, true, raider(&sprites, true));
     let (mut prepared, body) = app_with(&sprites, true, raider(&sprites, true));
     plane_raster::install(&mut prepared);
+    prepared.world_mut().spawn(Camera2d);
     for (app, root) in [(&mut plane, bound), (&mut prepared, body)] {
         app.insert_resource(Squash(Some((0.55, true))));
         app.world_mut().get_mut::<Sprite>(root).unwrap().flip_x = true;

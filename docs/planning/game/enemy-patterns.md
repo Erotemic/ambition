@@ -1248,6 +1248,36 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@119 --player-holds attack+aim_left@129 --player-holds none@130
 ```
 
+## Doodle Imp and Ink Wisp
+
+The imp raises its arms and ducks before it scratches high and then
+low. The imp can take turns in its group. The wisp swells before it
+spits. Its ink drop has its own shape and flight, and its bite uses
+the front of the body. Passive body contact deals no damage for either
+enemy.
+
+On Hard the leading imp's scratch dealt 2 damage at tick 100 in
+Sketchbook Cliffs and at tick 136 in Inkfall Caverns. Scout stepped out
+and defeated the leading imp at tick 118 with full health. In Inkfall
+Caverns the ink first dealt 2 at tick 211 in the stationary take. Scout
+stepped out of the locked shot, jumped back and hit the wisp at tick 220
+with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene art_sketchbook_cliffs \
+  player target/doodle-imp-response.png 864x486 --renderer plane \
+  --player-at 712.9689,936@40 --at-tick 68 --frames 24 --stride 3 --art-snapshot \
+  --player-holds left@88 --player-holds none@101 --player-holds right@103 \
+  --player-holds attack+aim_right@116 --player-holds right@117 --player-holds none@119
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene art_inkfall_caverns \
+  player target/ink-wisp-response.png 864x486 --renderer orthographic \
+  --player-at 1829.6545,870.55524@40 --at-tick 173 --frames 25 --stride 3 --art-snapshot \
+  --player-holds right@193 --player-holds none@206 --player-holds jump@207 \
+  --player-holds left+jump@208 --player-holds attack+aim_right+jump@218 \
+  --player-holds left+jump@219 --player-holds jump@220 --player-holds none@233
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

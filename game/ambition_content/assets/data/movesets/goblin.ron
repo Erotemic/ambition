@@ -882,15 +882,15 @@
                             windows: [
                                 (
                                     start_s: 0.0,
-                                    end_s: 0.05,
+                                    end_s: 0.04,
                                     tag: Startup,
                                     volumes: [],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.05,
-                                    end_s: 0.15,
+                                    start_s: 0.04,
+                                    end_s: 0.08,
                                     tag: Active,
                                     volumes: [
                                         (
@@ -904,7 +904,7 @@
                                             launch_dir: None,
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             hit_sfx: None,
                                         ),
@@ -913,7 +913,79 @@
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.15,
+                                    start_s: 0.08,
+                                    end_s: 0.12,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (0.0, 0.0),
+                                                half_extents: (22.0, 20.0),
+                                            ),
+                                            damage: 4,
+                                            knockback: 60.0,
+                                            knockback_growth: Some(1.25),
+                                            launch_dir: None,
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.12,
+                                    end_s: 0.16,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (0.0, 0.0),
+                                                half_extents: (22.0, 20.0),
+                                            ),
+                                            damage: 4,
+                                            knockback: 60.0,
+                                            knockback_growth: Some(1.25),
+                                            launch_dir: None,
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.16,
+                                    end_s: 0.20,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (0.0, 0.0),
+                                                half_extents: (22.0, 20.0),
+                                            ),
+                                            damage: 4,
+                                            knockback: 60.0,
+                                            knockback_growth: Some(1.25),
+                                            launch_dir: None,
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.20,
                                     end_s: 0.28,
                                     tag: Recovery,
                                     volumes: [],
@@ -1054,19 +1126,19 @@
                                     "idle",
                                 ],
                             ),
-                            duration_s: 0.36,
+                            duration_s: 0.364,
                             windows: [
                                 (
                                     start_s: 0.0,
-                                    end_s: 0.1,
+                                    end_s: 0.104,
                                     tag: Startup,
                                     volumes: [],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.1,
-                                    end_s: 0.16,
+                                    start_s: 0.104,
+                                    end_s: 0.156,
                                     tag: Active,
                                     volumes: [
                                         (
@@ -1080,7 +1152,7 @@
                                             launch_dir: Some((-1.0, -0.35)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             hit_sfx: None,
                                         ),
@@ -1089,8 +1161,32 @@
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.16,
-                                    end_s: 0.36,
+                                    start_s: 0.156,
+                                    end_s: 0.208,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (-28.0, 0.0),
+                                                half_extents: (20.0, 16.0),
+                                            ),
+                                            damage: 9,
+                                            knockback: 120.0,
+                                            knockback_growth: Some(2.4),
+                                            launch_dir: Some((-1.0, -0.35)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.208,
+                                    end_s: 0.364,
                                     tag: Recovery,
                                     volumes: [],
                                     motion_scale: 1.0,
@@ -1134,15 +1230,15 @@
                             windows: [
                                 (
                                     start_s: 0.0,
-                                    end_s: 0.06,
+                                    end_s: 0.08,
                                     tag: Startup,
                                     volumes: [],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.06,
-                                    end_s: 0.14,
+                                    start_s: 0.08,
+                                    end_s: 0.12,
                                     tag: Active,
                                     volumes: [
                                         (
@@ -1156,7 +1252,7 @@
                                             launch_dir: Some((0.0, -1.0)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             hit_sfx: None,
                                         ),
@@ -1165,7 +1261,55 @@
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.14,
+                                    start_s: 0.12,
+                                    end_s: 0.16,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (2.0, -26.0),
+                                                half_extents: (18.0, 20.0),
+                                            ),
+                                            damage: 5,
+                                            knockback: 80.0,
+                                            knockback_growth: Some(1.8),
+                                            launch_dir: Some((0.0, -1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.16,
+                                    end_s: 0.20,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (2.0, -26.0),
+                                                half_extents: (18.0, 20.0),
+                                            ),
+                                            damage: 5,
+                                            knockback: 80.0,
+                                            knockback_growth: Some(1.8),
+                                            launch_dir: Some((0.0, -1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.20,
                                     end_s: 0.28,
                                     tag: Recovery,
                                     volumes: [],
@@ -1213,15 +1357,15 @@
                             windows: [
                                 (
                                     start_s: 0.0,
-                                    end_s: 0.11,
+                                    end_s: 0.15,
                                     tag: Startup,
                                     volumes: [],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.11,
-                                    end_s: 0.18,
+                                    start_s: 0.15,
+                                    end_s: 0.20,
                                     tag: Active,
                                     volumes: [
                                         (
@@ -1235,7 +1379,7 @@
                                             launch_dir: Some((0.0, 1.0)),
                                             reaction: None,
                                             on_hit: None,
-                                            vfx: Some("slash_arc"),
+                                            depicted_by_owner: true,
                                             geometry: Sprite,
                                             hit_sfx: None,
                                         ),
@@ -1244,7 +1388,31 @@
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.18,
+                                    start_s: 0.20,
+                                    end_s: 0.25,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (4.0, 24.0),
+                                                half_extents: (18.0, 18.0),
+                                            ),
+                                            damage: 8,
+                                            knockback: 110.0,
+                                            knockback_growth: Some(2.1),
+                                            launch_dir: Some((0.0, 1.0)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            depicted_by_owner: true,
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.25,
                                     end_s: 0.4,
                                     tag: Recovery,
                                     volumes: [],

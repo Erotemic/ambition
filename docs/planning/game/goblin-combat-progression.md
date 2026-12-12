@@ -2,8 +2,8 @@
 
 The Raider's cuts, the Forest Spearman's thrust and haft jab, and the
 Brute's maul drop and shoulder check have live combat evidence. The
-three roles can fight together. The fighter's airborne clocks remain
-open.
+three roles can fight together. The fighter's ground smashes and aerials
+use the contact poses of the blade or boot.
 
 ## Direction
 
@@ -199,6 +199,11 @@ to hit on either side at tick 61. These results agree across all three
 skins. The rear cut launches away from the Goblin. See
 the [ground smash clocks](goblin-movement-attacks.md#ground-smashes).
 
+The neutral spin, back kick, upward cut, and downward stomp each hit
+through their own contact poses. The back kick and downward stomp
+miss targets outside their lanes. All three skins gave the same result
+on the stage. See the [aerial takes](goblin-movement-attacks.md#aerial-attacks).
+
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin --skin goblin_raider \
   --target player_robot_v3 --verbs special --target-offsets '36,0;-37,0;2,0;64,0' --out /tmp/flail.json
@@ -210,9 +215,8 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin -
 
 ## Remaining work
 
-1. Reconcile the live move clocks with the art clocks for the remaining
-   aerial attacks. The alternate shiv lunge, rock toss and
-   play-dead clips remain available for experiments.
+1. The alternate shiv lunge, rock toss, and play-dead clips remain
+   available for experiments.
 2. Review whether the three roles need any third attack after the standing
    and running attacks have had more play time.
 3. Check where other broad strike polygons need to follow the weapon over

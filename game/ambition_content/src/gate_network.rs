@@ -93,14 +93,12 @@ pub(super) fn register(app: &mut App) {
     app.insert_resource(crate::gate_inscription::address_rule());
     app.init_resource::<GateRingPositions>();
     app.add_systems(PreUpdate, place_gate_rings.run_if(the_rings_or_the_worlds_changed));
-    // In the tick the network taught it, right after the dial.
+    // In the tick the network taught it.
     let sim = app.sim_schedule();
     app.add_message::<GateAddressLearned>();
     app.add_systems(
         sim,
-        remember_learned_addresses
-            .after(ambition_platformer2d::session::rooms::gate_network::run_gate_network)
-            .in_set(ambition_platformer2d_shared_tangle::schedule::ProgressionSet::WorldSync),
+        remember_learned_addresses.in_set(ambition_platformer2d::world::rooms::GateAddressLearnedReaders),
     );
 }
 

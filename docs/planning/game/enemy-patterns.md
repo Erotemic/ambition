@@ -2534,6 +2534,10 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   through release. It pushes with the bow at close range and steps
   back after contact.
   [Desert Skirmisher takes](goblin-combat-progression.md#desert-skirmisher).
+- The Goblin Shaman casts a pulse inside a warning circle. Scout can
+  step between the circle and the caster. The Shaman uses its staff
+  when Scout is close.
+  [Goblin Shaman takes](goblin-combat-progression.md#goblin-shaman).
 - **Skirmisher notice: done 2026-11-10.** A skirmisher reads its profile's
   `tactics.notice_s` (`SkirmisherCfg::notice_s`). On first sight it stands
   and faces its foe for that long, without moving or shooting, then fights,

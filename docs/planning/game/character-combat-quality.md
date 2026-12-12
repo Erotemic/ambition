@@ -519,6 +519,11 @@ its bow to push Scout at close range, then step back. Scout can
 step out and strike during the retreat.
 [Desert Skirmisher takes](goblin-combat-progression.md#desert-skirmisher).
 
+The Goblin Shaman now marks and pulses a fixed circle ahead of its
+staff. Scout can step inside the circle to attack or step away from
+the close staff knock.
+[Goblin Shaman takes](goblin-combat-progression.md#goblin-shaman).
+
 **Primeval hunters.** The CompSci-gnathus and Raptor now use their jaws
 and claws for damage. Both used to harm Scout with their body before
 their visible attacks could hit. The CompSci-gnathus plants before its

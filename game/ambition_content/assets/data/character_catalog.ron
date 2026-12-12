@@ -741,6 +741,9 @@
         "goblin_frost_sword": (
             move_style: Walk,
         ),
+        "goblin_shaman": (
+            move_style: Walk,
+        ),
         "goblin_spear_thrust": (
             move_style: Walk,
         ),
@@ -8643,9 +8646,16 @@
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(47.0),
-            default_brain: "patrol_peaceful",
-            default_action_set: "peaceful",
-            locomotion_preset: Some("hall_walk"),
+            default_action_set: "goblin_shaman",
+            locomotion: Some((run_speed: 132.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 288.0,
+                attack_range: 72.0,
+                chase_effort: 0.82,
+                navigates: true,
+                tactics: (notice_s: 0.28, backs_out_of_melee_gap: true),
+            )),
             tags: ["fantasy", "goblin"],
             hall_dialogue_id: Some("hall_npc_goblin_shaman_staff"),
             max_health: Some(6),

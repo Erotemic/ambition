@@ -2524,6 +2524,9 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   gun-sword. Scout can cross behind the barrel during the warning and
   strike while the Scavenger recoils.
   [Moor shot and counter](goblin-combat-progression.md#scavenger-shot-lane).
+- The Cave Dagger uses a cut when planted and a narrow thrust when it
+  runs. Scout can retreat from the cut or jump over the thrust.
+  [Cave Dagger takes](goblin-combat-progression.md#cave-dagger).
 - **Skirmisher notice: done 2026-11-10.** A skirmisher reads its profile's
   `tactics.notice_s` (`SkirmisherCfg::notice_s`). On first sight it stands
   and faces its foe for that long, without moving or shooting, then fights,

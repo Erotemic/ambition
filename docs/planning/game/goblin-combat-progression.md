@@ -18,6 +18,7 @@ Do not maintain a simplified artwork library for the first enemy.
 | Role | Threat | Response | Next experiment |
 |---|---|---|---|
 | Raider | Standing cut and running cut | Interrupt the load or evade the cut | Retreating slash |
+| Cave Dagger | Close cut and low running thrust | Step out of the cut or jump the thrust | Test alongside another Goblin |
 | Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | Approach from the upper path |
 | Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
@@ -202,6 +203,27 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --renderer plane --player-at 848,616@40 --at-tick 84 --frames 35 --stride 3 \
   --player-holds jump@89 --player-holds left+jump@90 --player-holds jump@109 --player-holds none@110 \
   --player-holds aim_left+attack@123 --player-holds none@124
+```
+
+### Cave Dagger
+
+The legacy kit stood still when the Sandbox placed it as an enemy. The new
+combat profile closes to dagger reach and can climb the lower step. The
+standing cut damages on the forward blade pose. The running thrust keeps
+its narrow contact lane until the front foot stops.
+
+On Hard, the thrust dealt 2 HP at ticks 98 and 73 from opposite sides.
+The planted cut hit at tick 59. Scout stepped out of the cut and hit at
+tick 71 with full health. Scout also jumped the thrust, hit at tick 140,
+and defeated the Cave Dagger at tick 206 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_cave_dagger player target/cave-dagger-clear.png 864x486 \
+  --renderer plane --player-at 500.69452,376@40 --at-tick 78 --frames 49 --stride 3 \
+  --player-holds left+jump@90 --player-holds jump@102 --player-holds none@108 \
+  --player-holds aim_right+attack@123 --player-holds none@124 \
+  --player-holds right@173 --player-holds none@185 --player-holds aim_right+attack@189 --player-holds none@190
 ```
 
 ## Fighter review

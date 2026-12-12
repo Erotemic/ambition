@@ -29,9 +29,6 @@ use ambition_platformer2d_shared_tangle::sim_id::SimId;
 /// BodyHealth          a pummel's damage; a throw's damage and percent scaling
 /// BodyCombat          the interruption rule at BOTH ends; a throw's hitstun
 /// BodyFlightState     the throw's launch reaction
-/// ActorSurfaceState   required, not written: the hold's zero pull is resolved
-///                     for actor-arm bodies (`CapturedBy` is read by the frame
-///                     resolver), and this is what puts a body in that arm
 /// ```
 ///
 ///  it is deliberately not `CenteredAabb`. The coarse box is victim-side
@@ -51,10 +48,6 @@ pub struct CaptureParticipant {
     pub plane: Option<&'static ambition_platformer2d_core::DepthPlane>,
     pub combat: &'static ambition_characters::actor::BodyCombat,
     pub flight: &'static ae::BodyFlightState,
-    /// Required and read by nothing here. The frame resolver gives a captive
-    /// its zero pull in its ACTOR arm, which is the arm with this component; a
-    /// body without it would be held under full gravity.
-    pub surface: &'static ae::ActorSurfaceState,
 }
 
 /// Everything a body needs to be ALLOWED to start a capture: the shared
@@ -72,7 +65,7 @@ pub struct CaptorView {
 /// Acquire a captive for each live grab attempt that reaches an eligible body.
 ///
 /// Captor and victim must both be grounded, alive, uncaptured
-/// [`CaptureParticipant`] bodies under autonomous control, and the ordinary
+/// [`CaptureParticipant`] bodies with free controls, and the ordinary
 /// `damage_lands_between` relation must permit the interaction. Overlapping
 /// candidates are ordered by distance to the grab volume, then stable [`SimId`],
 /// so arbitration is deterministic rather than query-order dependent.

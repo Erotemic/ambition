@@ -1987,9 +1987,11 @@ arm back during recovery. The Void fighters use the same poses as
 their source fighters.
 
 The lunge dealt 4 HP on either side of the swordsman on Hard. Scout
-jumped it and landed a hit at full health. In the Wastes, Scout
-stepped away from the collar grab and returned with a heavy strike.
-The brawler can also drop from above. Scout defeated both fighters.
+jumped it and landed a hit at full health. In the Coliseum, the
+brawler can catch standing Scout, pummel him, and throw him down.
+Scout can jump the reach and return with an aerial strike. In the
+Wastes, Scout stepped away from the opening haymaker and returned
+with a heavy strike. The brawler can also drop from above.
 [Combat measurements and inputs](../../../dev/ambition_dev_measurements/summaries/void-duelist-combat-2026-12-12.md).
 
 ### Projectile Polygon

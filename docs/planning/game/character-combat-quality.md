@@ -806,8 +806,8 @@ hit along the front upright as they extend.
 [Live review](enemy-patterns.md#records-processing).
 
 **Void duelists.** The sword lunge keeps the point forward. The collar
-grab shows a reach and recovery. Scout can jump across the sword or
-step out of the grab before returning a hit.
+grab shows a reach and recovery. In the Coliseum it catches standing
+Scout. Scout can jump either attack and return a hit.
 [Live review](enemy-patterns.md#void-duelists).
 
 **Void Projectile Polygon.** The shot leaves at the height of the

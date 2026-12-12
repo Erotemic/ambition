@@ -513,6 +513,7 @@ Under-Town Pipes. Scout kept 60 HP in each take. Scout also jumped
 over the slug and onto the platform in the pipes at full health.
 In the shallow water in Salt Run, Scout's jump crossed the contact
 region during the rise. Scout lost 2 HP at tick 59.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/puppy-slug-contact-review-2026-12-12.md).
 
 ```bash
 AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \

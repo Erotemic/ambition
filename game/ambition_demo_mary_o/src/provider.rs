@@ -163,10 +163,8 @@ fn register_projectile_looks(app: &mut App) {
     let pack = crate::pack::PACK.prepared();
     let looks = ambition_platformer2d::projectiles::content_schema::lowered_projectile_looks(&pack)
         .expect("the demo's pack states its projectile looks (`data/projectile_visuals.ron`)");
-    for (id, art) in looks {
-        app.register_projectile_visual(id.clone(), art.clone());
-    }
-    app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::projectile_looks(&crate::pack::PACK));
+    app.state_projectile_looks(MARY_O_EXPERIENCE, looks);
+    app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::projectile_looks(&crate::pack::PACK, MARY_O_EXPERIENCE));
 }
 
 pub struct MaryOExperiencePlugin;

@@ -196,6 +196,9 @@ impl ProjectileArt {
 #[derive(Resource, Clone, Debug, Default)]
 pub struct ProjectileVisualCatalog {
     arts: BTreeMap<String, ProjectileArt>,
+    /// The ids each content provider stated ([`Self::state`]), so a
+    /// provider's next statement replaces exactly its own looks.
+    stated: BTreeMap<String, Vec<String>>,
 }
 
 impl ProjectileVisualCatalog {
@@ -244,30 +247,27 @@ impl ProjectileVisualCatalog {
             .map_or(ProjectileArt::GENERIC_DEBUG_TINT, |art| art.debug_tint)
     }
 
-    /// Replace the looks one provider stated (`previous`, the ids it
-    /// registered) with `looks`, as a content reload does: an id it no longer
-    /// states is withdrawn, and the others take their new art. The ids of the
-    /// looks it registered now are returned, for the next reload. A look whose
-    /// id another provider registered is not taken: two owners for one id is
-    /// a composition mistake, which the startup registration refuses loudly.
-    pub fn restate<'a>(
-        &mut self,
-        previous: impl IntoIterator<Item = &'a str>,
-        looks: &BTreeMap<String, ProjectileArt>,
-    ) -> Result<Vec<String>, String> {
-        let previous: Vec<&str> = previous.into_iter().collect();
+    /// State `provider`'s looks: they replace what it stated before, an id it
+    /// no longer states is withdrawn, and the others take their new art. The
+    /// catalog remembers which ids are `provider`'s, so the provider keeps no
+    /// list of its own. A look whose id another provider (or a plain
+    /// registration) holds is refused and nothing changes: two owners for one
+    /// id is a composition mistake.
+    pub fn state(&mut self, provider: &str, looks: &BTreeMap<String, ProjectileArt>) -> Result<(), String> {
+        let previous = self.stated.get(provider).cloned().unwrap_or_default();
         let taken: Vec<&String> = looks
             .keys()
-            .filter(|id| self.arts.contains_key(id.as_str()) && !previous.contains(&id.as_str()))
+            .filter(|id| self.arts.contains_key(id.as_str()) && !previous.contains(id))
             .collect();
         if !taken.is_empty() {
             return Err(format!("projectile visual id(s) {taken:?} belong to another provider"));
         }
-        for id in previous {
+        for id in &previous {
             self.arts.remove(id);
         }
         self.arts.extend(looks.iter().map(|(id, art)| (id.clone(), art.clone())));
-        Ok(looks.keys().cloned().collect())
+        self.stated.insert(provider.to_string(), looks.keys().cloned().collect());
+        Ok(())
     }
 
     /// Register a named look. Idempotent for identical (id, art); panics on a
@@ -295,6 +295,11 @@ pub trait ProjectileVisualAppExt {
         id: impl Into<String>,
         art: ProjectileArt,
     ) -> &mut Self;
+
+    /// State a content provider's looks as the app is built
+    /// ([`ProjectileVisualCatalog::state`]). Another provider's id is a
+    /// composition mistake, and here it panics.
+    fn state_projectile_looks(&mut self, provider: &str, looks: &BTreeMap<String, ProjectileArt>) -> &mut Self;
 }
 
 impl ProjectileVisualAppExt for App {
@@ -307,6 +312,14 @@ impl ProjectileVisualAppExt for App {
         self.world_mut()
             .resource_mut::<ProjectileVisualCatalog>()
             .register(id, art);
+        self
+    }
+
+    fn state_projectile_looks(&mut self, provider: &str, looks: &BTreeMap<String, ProjectileArt>) -> &mut Self {
+        self.init_resource::<ProjectileVisualCatalog>();
+        if let Err(problem) = self.world_mut().resource_mut::<ProjectileVisualCatalog>().state(provider, looks) {
+            panic!("`{provider}`'s projectile looks: {problem}");
+        }
         self
     }
 }

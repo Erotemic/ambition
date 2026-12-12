@@ -4,7 +4,7 @@
         (
             id: "karasu_tengu",
             contracts: (moveset: Some((
-                verbs: {"attack": "downward_cut"},
+                verbs: {"attack": "downward_cut", "attack_air": "descending_cut"},
                 moves: [(
                     id: "downward_cut",
                     display_name: Some("Downward Cut"),
@@ -34,6 +34,43 @@
                         (at_s: 0.385, kind: Sfx(cue: "swing.light")),
                     ],
                     gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                ), (
+                    id: "descending_cut",
+                    display_name: Some("Descending Cut"),
+                    clip: (clip: "dive_cut"),
+                    duration_s: 0.81,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.27, tag: Startup, volumes: [], motion_scale: 1.0),
+                        (start_s: 0.27, end_s: 0.315, tag: Active, motion_scale: 1.0, volumes: [(
+                            shape: Circle(offset: (19.0, 15.0), radius: 6.0),
+                            damage: 2, knockback: 172.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.15)), depicted_by_owner: true,
+                        ), (
+                            shape: Circle(offset: (29.0, 22.0), radius: 6.5),
+                            damage: 2, knockback: 172.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.15)), depicted_by_owner: true,
+                        ), (
+                            shape: Circle(offset: (39.0, 29.0), radius: 7.0),
+                            damage: 2, knockback: 172.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.315, end_s: 0.45, tag: Active, motion_scale: 1.0, volumes: [(
+                            shape: Circle(offset: (18.0, 15.0), radius: 6.0),
+                            damage: 2, knockback: 172.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.15)), depicted_by_owner: true,
+                        ), (
+                            shape: Circle(offset: (26.0, 23.0), radius: 7.0),
+                            damage: 2, knockback: 172.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.15)), depicted_by_owner: true,
+                        ), (
+                            shape: Circle(offset: (35.0, 32.0), radius: 7.0),
+                            damage: 2, knockback: 172.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, 0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.45, end_s: 0.81, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [(at_s: 0.27, kind: Sfx(cue: "swing.light"))],
+                    gates: (grounded: Some(false)),
                 )],
             ))),
         ),

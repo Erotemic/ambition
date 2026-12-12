@@ -654,7 +654,9 @@ muzzle from farther away. Scout can clear both Kitsune attacks in
 one fight and win at full health.
 [Live review](enemy-patterns.md#kappa-and-kitsune).
 
-**Karasu-tengu and Daitengu.** The swordsman closes and cuts down.
+**Karasu-tengu and Daitengu.** The swordsman climbs, opens its wings,
+and dives into a sword cut. It can reach Scout on the review platform.
+Scout can cross the dive or step out of reach and return during recovery.
 The master raises its fan and sends a gust from midrange. At close
 range the fan sweeps low and pushes Scout away. Scout can jump the
 gust and strike during recovery.

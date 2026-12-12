@@ -6,12 +6,7 @@
 //! other provider's.
 
 use ambition_platformer2d::world::rooms::{GatePortalRows, GATE_PORTALS_SCHEMA};
-use bevy::prelude::{App, Resource};
-
-/// The portal zones Ambition's pack registered: the rows a reload restates,
-/// and no other provider's.
-#[derive(Resource, Clone, Debug, Default)]
-pub(crate) struct AmbitionGatePortals(pub(crate) Vec<String>);
+use bevy::prelude::App;
 
 /// The gate portals a pack states.
 pub(crate) fn lowered_gate_portals(pack: &ambition_content_pack::PreparedContentPack) -> GatePortalRows {
@@ -44,7 +39,7 @@ mod tests {
         for (zone, portal) in &shipped {
             assert_eq!(registry.iter().find(|(known, _)| *known == zone).map(|(_, p)| p), Some(portal), "`{zone}`");
         }
-        assert_eq!(app.world().resource::<AmbitionGatePortals>().0, shipped.keys().cloned().collect::<Vec<_>>());
+        assert_eq!(registry.iter().count(), shipped.len(), "no portal but the pack's");
 
         // The probe gives the intro's ring (a dialed ring) a switch command.
         let row = "\"intro_portal_zone\": (\n        command: Dialed,";
@@ -95,14 +90,13 @@ mod tests {
             .resource_mut::<GatePortalRegistry>()
             .try_register("their_zone", "s", "Their Portal", "Their Ring")
             .unwrap();
-        let ours = app.world().resource::<AmbitionGatePortals>().0.clone();
         let mut next = lowered_gate_portals(crate::pack::shipped());
         next.remove("math_gate_return_zone");
         let mut registry = app.world_mut().resource_mut::<GatePortalRegistry>();
-        let owned = registry.restate(ours.iter().map(String::as_str), &next).expect("Ambition's own zones");
+        registry.state(crate::AMBITION_CONTENT_PROVIDER, &next).expect("Ambition's own zones");
         assert!(!registry.is_portal("math_gate_return_zone") && registry.is_portal("their_zone"));
         let stolen = next.values().next().unwrap().clone();
         next.insert("their_zone".into(), stolen);
-        assert!(registry.restate(owned.iter().map(String::as_str), &next).is_err(), "another provider's zone");
+        assert!(registry.state(crate::AMBITION_CONTENT_PROVIDER, &next).is_err(), "another provider's zone");
     }
 }

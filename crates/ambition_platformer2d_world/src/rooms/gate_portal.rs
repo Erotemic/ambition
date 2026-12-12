@@ -119,6 +119,9 @@ pub struct GatePortalRegistry {
     /// refusal. `BTreeMap`, like [`GatePortalPhases`], for deterministic key
     /// order for every reader.
     portals: std::collections::BTreeMap<String, GatePortalConfig>,
+    /// The zones each content provider stated ([`Self::state`]), so a
+    /// provider's next statement replaces exactly its own portals.
+    stated: std::collections::BTreeMap<String, Vec<String>>,
 }
 
 /// A second, DIFFERENT portal claiming a zone that already has one.
@@ -189,26 +192,23 @@ pub fn gate_portal_problems(rows: &GatePortalRows) -> Vec<String> {
 }
 
 impl GatePortalRegistry {
-    /// Replace the portals one provider registered (`previous`) with `rows`,
-    /// and return the zones it now holds. A row whose zone another
-    /// provider's portal holds is refused, and nothing changes: a reload
-    /// restates its own rows and no other provider's.
-    pub fn restate<'a>(
-        &mut self,
-        previous: impl IntoIterator<Item = &'a str>,
-        rows: &GatePortalRows,
-    ) -> Result<Vec<String>, String> {
-        let previous: std::collections::BTreeSet<&str> = previous.into_iter().collect();
+    /// State `provider`'s portals: they replace what it stated before, and a
+    /// zone it no longer states is withdrawn. The registry remembers which
+    /// zones are `provider`'s, so the provider keeps no list of its own. A
+    /// zone another provider's portal holds is refused, and nothing changes.
+    pub fn state(&mut self, provider: &str, rows: &GatePortalRows) -> Result<(), String> {
+        let previous = self.stated.get(provider).cloned().unwrap_or_default();
         for zone in rows.keys() {
-            if self.portals.contains_key(zone) && !previous.contains(zone.as_str()) {
+            if self.portals.contains_key(zone) && !previous.contains(zone) {
                 return Err(format!("the gate portal zone `{zone}` is another provider's"));
             }
         }
-        self.portals.retain(|zone, _| !previous.contains(zone.as_str()));
+        self.portals.retain(|zone, _| !previous.contains(zone));
         for (zone, portal) in rows {
             self.portals.insert(zone.clone(), portal.clone());
         }
-        Ok(rows.keys().cloned().collect())
+        self.stated.insert(provider.to_string(), rows.keys().cloned().collect());
+        Ok(())
     }
 
     /// Claim a loading zone for a portal. Refuse a conflicting second claim.
@@ -888,16 +888,14 @@ mod gate_portal_registry_tests {
             ("ours".to_string(), row("s", "P", "R")),
             ("gone".to_string(), row("s", "P2", "R2")),
         ]);
-        let held = registry.restate([], &first).expect("new zones");
-        assert_eq!(held, ["gone", "ours"]);
+        registry.state("game", &first).expect("new zones");
         let next = GatePortalRows::from([("ours".to_string(), row("t", "P", "R"))]);
-        let held = registry.restate(held.iter().map(String::as_str), &next).expect("its own zones");
-        assert_eq!(held, ["ours"]);
+        registry.state("game", &next).expect("its own zones");
         assert!(!registry.is_portal("gone") && registry.is_portal("theirs"));
         assert_eq!(registry.iter().find(|(zone, _)| *zone == "ours").unwrap().1.command.switch_id(), Some("t"));
         let before = registry.clone();
         let stolen = GatePortalRows::from([("theirs".to_string(), row("s", "X", "Y"))]);
-        assert!(registry.restate(held.iter().map(String::as_str), &stolen).is_err());
+        assert!(registry.state("game", &stolen).is_err());
         assert_eq!(registry, before, "a refused restate changes nothing");
     }
 }

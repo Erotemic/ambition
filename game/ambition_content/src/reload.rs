@@ -961,23 +961,16 @@ fn publish_nothing_the_vanity_card_reads_at_spawn(
 }
 
 /// Ambition's launcher row and preparation label, restated from the
-/// candidate's text: the launcher draws its rows from the experience registry,
-/// and the next preparation names itself from the route catalog, so the edited
-/// words are shown without a restart. A candidate without the text keeps the
-/// running words (the provider's build refuses such a pack at the start).
+/// candidate's text.
 fn publish_launcher_words(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    let Some(text) = ambition_content_schemas::text::lowered_ambition_text(pack) else {
-        return;
-    };
-    ambition_platformer2d::game_shell::restate_launcher_words(
+    ambition_platformer2d::content::live_reload::restate_launcher_words_from_text(
         world,
-        &ambition_platformer2d::game_shell::ShellExperienceId::new(crate::provider::AMBITION_EXPERIENCE),
-        &text.line("launcher.label"),
-        &text.line("launcher.description"),
-        &text.line("launcher.preparing"),
+        pack,
+        ambition_content_schemas::text::AMBITION_TEXT_SCHEMA,
+        crate::provider::AMBITION_EXPERIENCE,
     );
 }
 

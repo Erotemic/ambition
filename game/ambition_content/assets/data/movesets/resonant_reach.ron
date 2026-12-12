@@ -1,0 +1,79 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "discord_note",
+            contracts: (moveset: Some((
+                verbs: {"attack": "discord_clash", "attack_air": "discord_clash"},
+                moves: [(
+                    id: "discord_clash",
+                    display_name: Some("Discord Clash"),
+                    clip: (clip: "discord_clash", fallbacks: ["attack_side"]),
+                    duration_s: 0.96,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.48, tag: Startup, volumes: []),
+                        (start_s: 0.48, end_s: 0.56, tag: Active, volumes: [(
+                            shape: Rect(offset: (27.0, 20.5), half_extents: (8.0, 7.5)),
+                            damage: 1, knockback: 124.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.56, end_s: 0.96, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.48, kind: Sfx(cue: "swing.light"))],
+                    gates: (forbidden_while_held: true),
+                )],
+            ))),
+        ),
+        (
+            id: "feedback_wail",
+            contracts: (moveset: Some((
+                verbs: {"ranged": "resonant_wail"},
+                moves: [(
+                    id: "resonant_wail",
+                    display_name: Some("Resonant Wail"),
+                    clip: (clip: "resonant_wail", fallbacks: ["shoot"]),
+                    duration_s: 1.10,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.30, tag: Startup, volumes: []),
+                        (start_s: 0.30, end_s: 0.80, tag: Recovery, volumes: [], motion_scale: 0.25),
+                        (start_s: 0.80, end_s: 1.10, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.30, kind: Ranged)],
+                )],
+            ))),
+        ),
+        (
+            id: "war_drum",
+            contracts: (moveset: Some((
+                verbs: {"attack": "downbeat"},
+                moves: [(
+                    id: "downbeat",
+                    display_name: Some("Downbeat"),
+                    clip: (clip: "downbeat", fallbacks: ["attack_side"]),
+                    duration_s: 2.05,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.80, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.65, end_s: 0.96, tag: Armor, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.80, end_s: 0.85, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (46.0, 10.5), half_extents: (6.0, 6.0)),
+                            damage: 3, knockback: 206.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.24)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.85, end_s: 0.96, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (54.0, 31.5), half_extents: (7.0, 6.0)),
+                            damage: 3, knockback: 206.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.24)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.96, end_s: 2.05, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.50, kind: Sfx(cue: "hit.impact.light")),
+                        (at_s: 0.85, kind: Sfx(cue: "hit.impact.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

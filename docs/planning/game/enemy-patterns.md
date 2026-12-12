@@ -930,6 +930,37 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_squelch pl
   --player-holds left+attack+aim_left@125 --player-holds left@126 --player-holds none@134
 ```
 
+## Resonant Reach
+
+War Drum taps its skin with the rear mallet. The front mallet comes
+down a beat later and leaves a small patch of dust. Only the front
+mallet's strike does damage. Discord Note pulls its heads apart, dives,
+then claps them. The burst at the clap can hit. The old Note dealt
+body damage before its attack arrived. Feedback Wail draws in its
+speaker cone and fires one sound ring from it. The ring travels along
+the aimed path. The Wail slows down during recoil.
+
+On Hard, the Drum's mallet, the Note's clap, and the Wail's ring hit
+in the Resonant Reach. The ring hit a Scout on the middle chime
+platform. It missed a Scout who fell away from the initial aim. All
+three attacks also hit from both sides in the Sandbox. Scout stepped
+clear and countered the Drum at tick 202 and the Note at tick 183.
+Scout jumped the ring and hit the Wail at tick 114. Scout kept
+full health through each return hit.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_war_drum player target/downbeat.png 864x486 \
+  --player-at 567.5066,374@40 --at-tick 118 --frames 31 --stride 3 \
+  --player-holds right@145 --player-holds none@161 --player-holds left@175 \
+  --player-holds left+attack+aim_left@200 --player-holds left@201 --player-holds none@208
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene art_resonant_reach player target/resonant-wail.png 864x486 \
+  --player-at 1614.7883,519.1614@40 --at-tick 55 --frames 20 --stride 3
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_feedback_wail player target/wail-counter.png 864x486 \
+  --player-at 550.78845,362@40 --at-tick 62 --frames 24 --stride 3 \
+  --player-holds left@86 --player-holds left+jump@87 --player-holds left@101 \
+  --player-holds left+attack+aim_left@112 --player-holds left@113 --player-holds none@119
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it

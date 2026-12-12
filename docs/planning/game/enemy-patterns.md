@@ -653,6 +653,21 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_giant_spid
   --player-holds right+attack+aim_right@307 --player-holds none@308
 ```
 
+In the Salt Run the spider starts with its feet on the roof between the
+two rats. It follows Scout along the roof before it reaches down and
+drops. On Hard, Scout could cross the lane at full health. The drop hit
+stationary Scout from both sides. Scout also stepped away, returned for
+a hit during recovery, and left before the ground lunge. The Medium take
+uses the spare lantern from the hatch.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium LP_NUM_THREADS=2 target/debug/capture_scene intro_salt_run \
+  player target/salt-run-spider.png 864x486 --renderer plane --art-snapshot \
+  --player-at 212,168@12 --player-at 2729,376@40 --at-tick 74 --frames 41 --stride 2 \
+  --player-holds left@87 --player-holds none@100 --player-holds right@134 \
+  --player-holds right+attack+aim_right@146 --player-holds none@147 --player-holds left@155
+```
+
 ## Drake and Kobold ledge spacing
 
 After Scout jumped to the lower platform, the Drake repeatedly bit below

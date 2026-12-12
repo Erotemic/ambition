@@ -685,6 +685,9 @@ the overhang, and dropped. Scout could step out, return, and hit it
 during recovery. The fang lunge hit in both directions in the Woods.
 Near a wall, it now moves along the ceiling until it has room to turn.
 The Medium take at `fc674d93ee` shows its feet down before landing.
+In the Salt Run the spider starts on the roof (`4958e96b63`). Scout can
+walk under the warning and pass, or step clear and hit it after landing.
+The spare lantern at the hatch makes the warning clear in the cave.
 [Live review](enemy-patterns.md#giant-spider-ceiling-ambush).
 
 The Loom Spider already stabs with its needles and scissors. It folds its

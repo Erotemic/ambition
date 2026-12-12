@@ -3059,10 +3059,10 @@
                 patrol_effort: 0.65,
                 chase_effort: 1.0,
                 navigates: true,
-                tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0),
+                retreat_after_swing_s: 0.18,
+                tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0, backs_out_of_melee_gap: true),
             )),
             max_health: Some(8),
-            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "goblin", "heavy"],
         barks: (
             on_hit: ["Hrrk!", "Bruiser felt that. A little.", "Do it again. Bruiser dares."],

@@ -170,6 +170,14 @@ The forward cut, rising cut, and low kick also use their active poses
 for contact. The rising cut reaches a target ahead and above, where the
 former sweep missed. All three skins give the same results.
 
+The ground smashes use one blade region per contact frame. The forward
+chop now hits the grounded target at `(42, 0)` for 16. The rising smash
+hits above the Goblin at `(2, -26)` for 15. The low smash hits in front
+at tick 61 and behind at tick 64 for 14 in the same test setup. It used
+to hit on either side at tick 61. These results agree across all three
+skins. The rear cut launches away from the Goblin. See
+the [ground smash clocks](goblin-movement-attacks.md#ground-smashes).
+
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin --skin goblin_raider \
   --target player_robot_v3 --verbs special --target-offsets '36,0;-37,0;2,0;64,0' --out /tmp/flail.json
@@ -182,7 +190,7 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin -
 ## Remaining work
 
 1. Reconcile the live move clocks with the art clocks for the remaining
-   normal and Smash attacks. The alternate shiv lunge, rock toss and
+   aerial attacks. The alternate shiv lunge, rock toss and
    play-dead clips remain available for experiments.
 2. Review whether the three roles need any third attack after the standing
    and running attacks have had more play time.

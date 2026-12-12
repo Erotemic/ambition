@@ -50,7 +50,8 @@ calling it done, and go on to the next.
    proves A1–A10 on desktop Linux (`9c1ccf62d`); keep its fixtures. The older
    [runtime authoring audit](engine/runtime-authoring-audit-2026-11-14/README.md)
    proposes migrations that need their own product benefit first.
-4. **Architecture and correctness.** [SEMANTIC-AUTHORABILITY](#semantic-authorability--make-correct-changes-require-less-nonlocal-knowledge)
+4. **Architecture and correctness.** [LOCAL-REASONABILITY](#local-reasonability--semantic-ownership-and-reliable-composition)
+   (Jon's 2026-12-12 campaign) comes first. [SEMANTIC-AUTHORABILITY](#semantic-authorability--make-correct-changes-require-less-nonlocal-knowledge)
    is done (2026-12-10); its next operations, scheduling contract and
    crossing roads are at their owners. Do not defer the earlier product
    priorities.
@@ -92,6 +93,36 @@ or updating their source. Check with
 `python3 scripts/checks/check_planning_anchors_resolve.py`.
 
 ## P0 — architecture and correctness
+
+### LOCAL-REASONABILITY — semantic ownership and reliable composition
+
+**State:** IN PROGRESS (Jon's campaign of 2026-12-12). A consumer that has
+to know something nonlocal to be correct is an architecture defect. Each
+packet finds the owner, fixes it there, moves the consumers onto it, runs a
+production-path witness, and is committed on its own. The immediate
+corrective rows (C1–C5) come before the campaigns (A–G).
+
+| Row | Packet | State |
+|---|---|---|
+| C1 | Provider ownership of shared manifests: held/world item art and worn gear restate only their own provider's entries, in their place (`ProvidedEntries`) | ✅ `58e9e87fd` |
+| C2 | Cutscene library: an owner recorded per id (`CutsceneLibrary::{state, admits}`); the reload asks the library rather than inferring ownership from equal scripts | ✅ `de583a7b8` |
+| C3 | Reload admission and publication: the activation gate keeps the shared-row products it admits (`AdmittedSharedRows` on `PendingGeneration`) and the commit installs them; the 14 shell commits of the reload witnesses carried all six | ✅ this commit |
+| C4 | Interaction attribution: an accepted interaction spends exactly the answering seat's press; a script's, a boss's or a lease's bail spends none | ✅ `cdb46ece9` |
+| C5 | Lifecycle migrations. Elimination hook: a sync-test probe (removed) eliminated a seated fighter in simulation; 6 rewinds crossed the tick with a clean checksum, and eliminated/in-fight never held together. Restart: announced from the rollback-registered `BodyRestartLatch` at the tick head. Pickup lock: value-probed row. Overlay and barrier relationships link presentation entities only. Hit finalisation: no lifecycle state | ✅ verified 2026-12-12 |
+| A | Native operations and outcomes | after C |
+| B | Reconstructible, interruptible gameplay: the workshop raid, then a Western encounter | after C |
+| C | XR4/ISL-3 cross-room transfer | after C |
+| D | Mechanical geometry and movement | after C |
+| E | Capability composition | after C |
+| F | Render/simulation boundaries | after C |
+| G | Measured latency and cost | after C |
+
+**Next action:** the first row above that is not done.
+
+**Acceptance:** each row names its owner, the consumers it moved, and the
+witness that ran (or says NOT RUN). Art the VM has not published fails
+`declared_art_resolves` and some content lib tests; such a failure is
+reported, never counted as a pass.
 
 ### ARCHITECTURE-COMPOSITION — link owned facts and preserve causal boundaries
 

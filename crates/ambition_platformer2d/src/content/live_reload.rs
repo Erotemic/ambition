@@ -354,9 +354,9 @@ impl Restater {
         Self { schemas: vec![schema], prepare: std::sync::Arc::new(prepare) }
     }
 
-    /// Prepare against `world` and, admitted, install: for a caller that
-    /// already admitted this product at the same cut (its gate) and cannot
-    /// refuse now.
+    /// Prepare against `world` and, admitted, install: for a statement no
+    /// gate admitted, such as a build's first one. A caller with a gate
+    /// keeps the [`Commit`] its gate prepared and runs that instead.
     pub fn restate(&self, world: &mut World, pack: &PreparedContentPack) -> Result<(), String> {
         let commit = (self.prepare)(world, pack)?;
         commit(world, pack);

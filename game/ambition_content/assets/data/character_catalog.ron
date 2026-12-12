@@ -1037,7 +1037,6 @@
         ),
         "scorpion_man_sting": (
             move_style: Walk,
-            melee: Some(Slam(windup_s: 0.55, active_s: 0.12, recover_s: 0.6, damage: 2, reach_px: 58.0)),
         ),
         // The Nile (`mummy.py`, `scarab_beetle.py`, `asp.py`). A mummy lifts
         // both arms high (its windup row) and brings them down in a grab, slow
@@ -1196,7 +1195,6 @@
         // lunges a long way and cuts down in front.
         "scurvy_ghost_gum": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.35, active_s: 0.15, recover_s: 0.5, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 150.0)),
         ),
         "kraken_arm_slam": (
             move_style: WalkHeavy,
@@ -1215,7 +1213,6 @@
         ),
         "soot_sprite_rush": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.3, active_s: 0.15, recover_s: 0.45, damage: 1, reach_px: 24.0, step_px: 0.0, rush_px: 160.0)),
         ),
         "robber_baron_coin": (
             move_style: Walk,
@@ -10762,7 +10759,6 @@
             )),
             max_health: Some(5),
             mass: Some(3.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "crescent", "epic"],
         barks: (
             on_hit: ["Ow. Half of me felt that.", "My better half stings!"],
@@ -11722,7 +11718,6 @@
                 tactics: (dive_tell_s: 0.35, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "sail", "ghost"],
         barks: (
             on_hit: ["Ow! Me gums!", "That went right through me. Most things do."],
@@ -11858,7 +11853,6 @@
                 tactics: (dive_tell_s: 0.3, notice_s: 0.35),
             )),
             max_health: Some(1),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "industrial", "soot"],
         barks: (
             on_hit: ["*pff!*", "*it scatters, and gathers again*"],

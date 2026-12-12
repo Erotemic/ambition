@@ -2,6 +2,32 @@
     schema_version: 1,
     entities: [
         (
+            id: "scorpion_man",
+            contracts: (moveset: Some((
+                verbs: {"attack": "overhead_sting"},
+                moves: [(
+                    id: "overhead_sting",
+                    display_name: Some("Overhead Sting"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.27,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.59, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.59, end_s: 0.70, tag: Active, volumes: [(
+                            shape: Rect(offset: (42.0, 9.0), half_extents: (8.0, 8.0)),
+                            damage: 2, knockback: 158.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.12)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.70, end_s: 1.27, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.59, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "mummy",
             contracts: (moveset: Some((
                 verbs: {"attack": "linen_clutch"},
@@ -24,6 +50,62 @@
                         (at_s: 0.70, kind: Sfx(cue: "swing.light")),
                     ],
                     gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "scurvy_ghost",
+            contracts: (moveset: Some((
+                verbs: {"attack": "gum_snap", "attack_air": "gum_snap"},
+                moves: [(
+                    id: "gum_snap",
+                    display_name: Some("Gum Snap"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.0,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.39, tag: Startup, volumes: []),
+                        (start_s: 0.39, end_s: 0.51, tag: Active, volumes: [(
+                            shape: Rect(offset: (24.0, 3.0), half_extents: (10.0, 9.0)),
+                            damage: 1, knockback: 136.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.51, end_s: 1.0, tag: Recovery, volumes: []),
+                    ],
+                    events: [
+                        (at_s: 0.36, kind: Impulse(local: (152.0, 0.0), mode: SetSide)),
+                        (at_s: 0.36, kind: HoldVelocity(seconds: 0.15)),
+                        (at_s: 0.39, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.51, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (forbidden_while_held: true),
+                )],
+            ))),
+        ),
+        (
+            id: "soot_sprite",
+            contracts: (moveset: Some((
+                verbs: {"attack": "ember_rush", "attack_air": "ember_rush"},
+                moves: [(
+                    id: "ember_rush",
+                    display_name: Some("Ember Rush"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.90,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.33, tag: Startup, volumes: []),
+                        (start_s: 0.33, end_s: 0.45, tag: Active, volumes: [(
+                            shape: Rect(offset: (13.5, 3.0), half_extents: (8.5, 10.0)),
+                            damage: 1, knockback: 116.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.14)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.45, end_s: 0.90, tag: Recovery, volumes: []),
+                    ],
+                    events: [
+                        (at_s: 0.30, kind: Impulse(local: (177.0, 0.0), mode: SetSide)),
+                        (at_s: 0.30, kind: HoldVelocity(seconds: 0.15)),
+                        (at_s: 0.33, kind: Sfx(cue: "swing.light")),
+                        (at_s: 0.45, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (forbidden_while_held: true),
                 )],
             ))),
         ),

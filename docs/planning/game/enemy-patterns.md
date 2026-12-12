@@ -1179,6 +1179,27 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds attack@155 --player-holds none@157
 ```
 
+## Green Iguana
+
+The iguana lifts its head and tail before the whip. Three regions follow
+the end of the tail from above its head down to the ground. The iguana
+recovers before it takes a short step back. Scout can pass the body
+between strikes without taking damage.
+
+On Hard, the whip first dealt 4 damage at tick 152 in First Maize and
+at tick 147 in Maya City. Maya City previously dealt 2 damage by touch
+before the first whip. Scout stepped out and hit during recovery at
+tick 171 with full health in First Maize. An early jump landed in the
+low end of the whip.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_first_maize \
+  player target/iguana-whip-response.png 864x486 --renderer orthographic \
+  --player-at 851,552@40 --at-tick 112 --frames 27 --stride 3 --art-snapshot \
+  --player-holds left@138 --player-holds none@152 --player-holds right@154 \
+  --player-holds attack@169 --player-holds none@171
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

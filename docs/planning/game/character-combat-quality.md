@@ -742,6 +742,11 @@ the dive. Its long bill hooks forward and closes. Scout can cross the
 strike and hit the bird as it climbs away.
 [Live review](enemy-patterns.md#frigatebird).
 
+**Green Iguana.** The iguana raises its throat fan and coils its tail.
+The tip sweeps down to the floor. Scout can step out of the whip and
+return a hit as the tail comes back.
+[Live review](enemy-patterns.md#green-iguana).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

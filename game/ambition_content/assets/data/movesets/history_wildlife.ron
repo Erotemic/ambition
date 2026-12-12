@@ -2,6 +2,39 @@
     schema_version: 1,
     entities: [
         (
+            id: "green_iguana",
+            contracts: (moveset: Some((
+                verbs: {"attack": "tail_whip"},
+                moves: [(
+                    id: "tail_whip",
+                    display_name: Some("Tail Whip"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.9,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.375, tag: Startup, volumes: []),
+                        (start_s: 0.375, end_s: 0.45, tag: Active, volumes: [(
+                            shape: Rect(offset: (18.0, -18.0), half_extents: (8.0, 7.0)),
+                            damage: 2, knockback: 132.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.45, end_s: 0.525, tag: Active, volumes: [(
+                            shape: Rect(offset: (22.0, -7.0), half_extents: (10.0, 7.0)),
+                            damage: 2, knockback: 132.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.525, end_s: 0.60, tag: Active, volumes: [(
+                            shape: Rect(offset: (27.0, 8.0), half_extents: (10.0, 9.0)),
+                            damage: 2, knockback: 132.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.25)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.60, end_s: 0.9, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.45, kind: Sfx(cue: "swing.light"))],
+                    gates: (grounded: Some(true)),
+                )],
+            ))),
+        ),
+        (
             id: "frigatebird",
             contracts: (moveset: Some((
                 verbs: {"attack": "bill_hook", "attack_air": "bill_hook"},

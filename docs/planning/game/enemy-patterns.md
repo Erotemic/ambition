@@ -723,6 +723,19 @@ Use the Sandbox rooms `npc_review_kappa` and `npc_review_kitsune`.
 Both residents showed their attacks after three ordinary hits from
 Scout.
 
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  npc_review_kitsune player target/kitsune-counter.png 864x486 \
+  --renderer plane --player-at 509,376@40 --at-tick 146 --frames 36 --stride 3 \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@119 --player-holds none@142 \
+  --player-holds jump+left@183 --player-holds jump@208 --player-holds none@217 \
+  --player-holds left+attack@228 --player-holds none@229
+```
+
 ## Karasu-tengu and Daitengu
 
 The Karasu-tengu raises its sword before cutting down. Three contact

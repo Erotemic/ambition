@@ -171,6 +171,12 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_goblin_bru
   --player-holds attack+aim_right@103 --player-holds none@104
 ```
 
+Scout also advanced against the group with the moving blade string.
+From `247.8724,376@40`, Scout held right on ticks 44–80 and pressed
+attack on ticks 55, 72, 89 and 106. The Raider took hits at ticks 57
+and 113 and hit back at tick 99. The Spearman reached Scout at tick
+230 after Scout held his position.
+
 ## Fighter review
 
 The flail contacts the target at 0.10 seconds from 37 units behind, and

@@ -439,7 +439,7 @@ fn melee_brute_attack_gate_respects_each_phase_timer() {
 #[test]
 fn a_flying_skirmisher_hovers_while_it_aims_and_a_grounded_one_stands() {
     let cfg = SkirmisherCfg {
-        ranged_volley: Some(super::super::RangedVolley { windup_s: 0.5, firing_s: 0.2, recovery_s: 1.0 }),
+        ranged_volley: Some(super::super::RangedVolley { windup_s: 0.5, firing_s: 0.2, recovery_s: 1.0, aim: super::super::VolleyAim::Target }),
         ..SkirmisherCfg::RANGER_DEFAULT
     };
     for aerial in [true, false] {
@@ -475,6 +475,7 @@ fn skirmisher_volley_warns_fires_and_cools_without_extra_shots() {
             windup_s: 0.5,
             firing_s: 0.75,
             recovery_s: 1.5,
+            aim: super::super::VolleyAim::Target,
         }),
         ..SkirmisherCfg::RANGER_DEFAULT
     };
@@ -542,9 +543,46 @@ fn skirmisher_volley_warns_fires_and_cools_without_extra_shots() {
 }
 
 #[test]
+fn a_level_volley_moves_into_the_lane_before_it_commits() {
+    let cfg = SkirmisherCfg {
+        ranged_volley: Some(super::super::RangedVolley {
+            windup_s: 0.25,
+            firing_s: 0.0,
+            recovery_s: 0.5,
+            aim: super::super::VolleyAim::Level { height_tolerance_px: 10.0 },
+        }),
+        ..SkirmisherCfg::RANGER_DEFAULT
+    };
+    let mut state = SkirmisherState::default();
+    let mut snapshot = snap_at(0.0, 120.0);
+    snapshot.actor_aerial = true;
+    snapshot.dt = 0.25;
+    snapshot.melee_reach = Some(14.0);
+    snapshot.target_pos = ae::Vec2::new(6.0, 12.0);
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
+    tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
+    assert_eq!(state.volley_phase, RangedVolleyPhase::Ready);
+    assert!(out.velocity_target.vec().y > 0.0);
+    assert!(out.fire.is_none());
+    assert!(!out.melee_pressed);
+
+    snapshot.target_pos = ae::Vec2::new(120.0, 0.0);
+    tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
+    assert!(out.ranged_aim_held);
+    assert_eq!(out.velocity_target, ae::WorldVec2::ZERO);
+
+    snapshot.target_pos = ae::Vec2::new(-30.0, -40.0);
+    tick_skirmisher(&cfg, &mut state, &snapshot, &mut out);
+    let fire = out.fire.expect("the warning ended");
+    assert_eq!(fire.dir, ae::Vec2::X);
+    assert_eq!(fire.at, None);
+    assert_eq!(out.facing, 1.0);
+}
+
+#[test]
 fn a_skirmisher_makes_space_and_finishes_a_melee_move_before_aiming() {
     let cfg = SkirmisherCfg {
-        ranged_volley: Some(super::super::RangedVolley { windup_s: 0.5, firing_s: 0.2, recovery_s: 1.0 }),
+        ranged_volley: Some(super::super::RangedVolley { windup_s: 0.5, firing_s: 0.2, recovery_s: 1.0, aim: super::super::VolleyAim::Target }),
         backs_out_of_melee_gap: true,
         ..SkirmisherCfg::RANGER_DEFAULT
     };
@@ -585,6 +623,7 @@ fn skirmisher_volley_locks_firing_lane_and_does_not_retarget() {
                 windup_s: 0.5,
                 firing_s: 1.0,
                 recovery_s: 0.5,
+                aim: super::super::VolleyAim::Target,
             }),
             ..SkirmisherCfg::RANGER_DEFAULT
         },
@@ -629,6 +668,7 @@ fn skirmisher_volley_never_resumes_without_a_new_warning_after_target_loss() {
                 windup_s: 0.5,
                 firing_s: 1.0,
                 recovery_s: 0.5,
+                aim: super::super::VolleyAim::Target,
             }),
             ..SkirmisherCfg::RANGER_DEFAULT
         },

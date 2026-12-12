@@ -412,7 +412,7 @@
             chase_effort: 0.72,
             shares_sightings: false,
             tactics: (notice_s: 0.36),
-            ranged_volley: Some((windup_s: 0.48, firing_s: 0.18, recovery_s: 0.90)),
+            ranged_volley: Some((windup_s: 0.48, firing_s: 0.18, recovery_s: 0.90, aim: Level(height_tolerance_px: 4.0))),
         ),
         "siren_skirmisher": (
             template: Skirmisher,
@@ -1947,7 +1947,7 @@
         // A light defensive palm strike and a conjured seed of light.
         "faerie_magic": (
             move_style: Float,
-            melee: Some(Swipe(windup_s: 0.48, active_s: 0.12, recover_s: 0.36, damage: 1, reach_px: 22.0)),
+            melee: Some(Swipe(windup_s: 0.48, active_s: 0.12, recover_s: 0.36, damage: 1, reach_px: 10.0)),
             ranged: Some(Weapon((
                 style: Bolt,
                 speed: 310.0,

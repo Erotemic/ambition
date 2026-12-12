@@ -788,6 +788,17 @@ strikes, and deflates during recovery. Scout stepped outside the
 rim and returned with full health.
 [Live review](enemy-patterns.md#inflated-coin).
 
+**Monsoon Squall.** The clouds spawn lower above the dhow. The
+cloud darkens before it fires one visible drop on the locked
+line. Scout rode past the drop and jumped from the deck to hit
+the cloud.
+[Live review](enemy-patterns.md#monsoon-squall).
+
+**Free Radical.** The dot charges before the forward spark. The
+spark is the only part that does damage. Scout stepped out or
+jumped over the spark and hit during recovery in Eureka Test Range.
+[Live review](enemy-patterns.md#free-radical).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

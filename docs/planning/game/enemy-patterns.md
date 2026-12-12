@@ -1321,6 +1321,47 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_timbuktu_coas
   --player-holds left+attack@252 --player-holds left@253 --player-holds none@263
 ```
 
+## Monsoon Squall
+
+Two clouds start closer to the dhow so Scout can see their charge
+and reach them from the deck. A cloud darkens and shows lightning
+before it fires a drop from its mouth. The drop travels along the
+line set at the start of the charge. The cloud can touch Scout
+without dealing damage.
+
+On Hard, the drop took 2 HP to the east at tick 129 on the shore
+and to the west at tick 133 on the dhow. Scout jumped clear of the
+first shore shot in a separate take. On the dhow, Scout rode clear
+of the drop and hit the cloud at tick 159 with full health.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_timbuktu_coast player target/monsoon-dhow.png 864x486 \
+  --player-at 1677.1042,520.38416@40 --at-tick 102 --frames 25 --stride 3 \
+  --player-holds jump@144 --player-holds aim_right+attack+jump@157 \
+  --player-holds jump@158 --player-holds none@166
+```
+
+## Free Radical
+
+The Free Radical dives toward Scout and holds a gap as the front
+dot charges. Two short arcs extend from the dot during the snap.
+The strike moves forward with the arcs. Touching the body during
+the approach or recovery does no damage.
+
+On Hard in Eureka Test Range, a snap took 4 HP at tick 210 to
+the west and at tick 397 to the east. Scout stepped out and
+hit during recovery at tick 235 with full health. A jump over
+the spark gave a second counter at tick 230 with full health.
+The Medium capture shows the arcs from ticks 208 through 214
+in the step test. The arc is gone at tick 217.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene eureka_test_range player target/free-radical-step.png 864x486 \
+  --player-at 932.249,678.12836@40 --at-tick 187 --frames 24 --stride 3 --art-snapshot \
+  --player-holds left@191 --player-holds none@208 --player-holds right@209 \
+  --player-holds right+aim_right+attack@233 --player-holds right@234 --player-holds none@244
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

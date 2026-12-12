@@ -967,16 +967,16 @@
         // windup row), pulls an invisible rope, then shoves you for real.
         "stagehand_sandbag": (
             move_style: Walk,
-            melee: Some(Slam(windup_s: 0.35, active_s: 0.12, recover_s: 0.4, damage: 2, reach_px: 40.0)),
         ),
         "critic_tomato": (
             move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.25, active_s: 0.08, recover_s: 0.35, damage: 1, reach_px: 26.0)),
-            ranged: Some(Rock(speed: 340.0, damage: 1)),
+            ranged: Some(Weapon((
+                style: Rock, speed: 340.0, damage: 1, visual: Some("tomato"),
+                discharge: Some((muzzle: Offset(x: 0.34, y: -0.145), recoil: 0.0)),
+            ))),
         ),
         "mime_shove": (
             move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.6, active_s: 0.2, recover_s: 0.6, damage: 2, reach_px: 36.0, step_px: 16.0, rush_px: 0.0)),
         ),
         // The Resonant Reach (the music quarter of the Art dimension). A
         // discord note dives in and claps its two heads together; a feedback
@@ -10420,10 +10420,8 @@
         ),
         hall_dialogue_id: Some("hall_stagehand"),
         ),
-        // The critic: a portly man in an opera cape who throws tomatoes. He
-        // keeps his distance and throws (the `shoot` of a skirmisher): the
-        // tomato goes back over his shoulder first (his windup row). It flies
-        // as a thrown `Rock` does, and looks like a red fruit (`ranged_vfx`).
+        // The Critic raises the tomato over his shoulder before he throws.
+        // The notepad strikes when Scout gets close.
         "critic": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Critic",
@@ -10433,7 +10431,6 @@
             standing_height: Some(60.0),
             composition: None,
             default_action_set: "critic_tomato",
-            ranged_vfx: Some("tomato"),
             locomotion: Some((run_speed: 110.0, move_style: Walk)),
             autonomous_profile: Some((
                 template: Skirmisher,

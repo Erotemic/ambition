@@ -1790,6 +1790,25 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds attack+aim_right@167 --player-holds none@168
 ```
 
+## Bone Choir gallery
+
+The Skeleton Archer holds its bow level while it draws. The arrow
+stays in that lane after release. The stone below the balcony blocks
+the old downward shots, so the archer waits for a target on its level.
+Below the gallery the sword skeleton advances along the aisle.
+
+Scout can jump the arrow and close for one heavy strike. The archer can
+swat with its bow when Scout starts within close reach.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/bone-choir-combat-2026-12-12.md).
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
+  intro_barrow_bone_choir player target/bone-choir-archer-counter.png 864x486 \
+  --renderer plane --player-at 934.5,248@1 --at-tick 102 --frames 32 --stride 3 \
+  --player-holds jump+right@122 --player-holds right@139 --player-holds none@141 \
+  --player-holds attack+aim_right@162 --player-holds none@163
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

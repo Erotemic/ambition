@@ -20973,7 +20973,10 @@
                 patrol_effort: 0.35,
                 chase_effort: 0.82,
                 tactics: (backs_out_of_melee_gap: true),
-                ranged_volley: Some((windup_s: 0.6, firing_s: 0.18, recovery_s: 1.0)),
+                ranged_volley: Some((
+                    windup_s: 0.6, firing_s: 0.18, recovery_s: 1.0,
+                    aim: Level(height_tolerance_px: 14.0),
+                )),
             )),
             max_health: Some(3),
             tags: ["enemy", "fantasy", "barrow", "undead", "skeleton", "archer"],

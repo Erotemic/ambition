@@ -929,6 +929,9 @@ the lunge in the Watch Crypt. The Shambler falls to a recovery
 strike. A light hit leaves the Wight's maul in motion. A heavy strike
 interrupts it.
 [Live review](enemy-patterns.md#barrow-undead).
+The Bone Choir archer now draws and fires along its gallery. Scout can
+jump the arrow and strike before the archer recovers.
+[Gallery review](enemy-patterns.md#bone-choir-gallery).
 
 **Hotel ghosts.** The Eigenghost stretches its vector, the Spectral
 Perturbation dives through a low lane, and the Decomposing Specter

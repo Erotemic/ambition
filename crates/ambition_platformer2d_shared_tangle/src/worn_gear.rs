@@ -68,7 +68,7 @@ pub struct WornGearEntry {
 /// Every provider's [`WornGearEntry`]. Contributors EXTEND it. When two
 /// entries have one id, the LAST registered entry is the gear.
 #[derive(Resource, Default, Debug)]
-pub struct WornGearManifest(pub Vec<WornGearEntry>, pub crate::stated_ids::StatedIds);
+pub struct WornGearManifest(crate::provided_entries::ProvidedEntries<WornGearEntry>);
 
 impl WornGearManifest {
     /// The gear with this id, the last registration winning.
@@ -77,19 +77,28 @@ impl WornGearManifest {
     }
 
     /// State `provider`'s entries, as a content reload does: they replace
-    /// what it stated before, and an id it no longer states is withdrawn. The
-    /// manifest remembers which ids are `provider`'s. The new entries go last,
-    /// so they win over another provider's entry for the same id, as they did
-    /// when this provider registered last.
-    pub fn state(&mut self, provider: &str, entries: Vec<WornGearEntry>) {
-        let previous = self.1.replace(provider, entries.iter().map(|entry| entry.id.clone()).collect());
-        self.0.retain(|entry| !previous.contains(&entry.id));
-        self.0.extend(entries);
+    /// exactly what it stated before, in the place its first statement took.
+    /// An id it no longer states is withdrawn, but another provider's entry
+    /// or a registered one for the same id stays, and a reload does not move
+    /// the provider ahead of one that registered after it.
+    pub fn state(&mut self, provider: &str, entries: impl IntoIterator<Item = WornGearEntry>) {
+        self.0.state(provider, entries);
+    }
+
+    /// Contribute entries no provider owns, after every earlier contribution.
+    pub fn register(&mut self, entries: impl IntoIterator<Item = WornGearEntry>) {
+        self.0.register(entries);
+    }
+
+    /// Every entry, in contribution order, including ones a later entry for
+    /// the same id overrides.
+    pub fn entries(&self) -> impl DoubleEndedIterator<Item = &WornGearEntry> {
+        self.0.iter()
     }
 
     /// Whether `provider` has stated entries into this manifest.
     pub fn states(&self, provider: &str) -> bool {
-        self.1.states(provider)
+        self.0.states(provider)
     }
 }
 
@@ -105,13 +114,13 @@ pub trait WornGearAppExt {
 impl WornGearAppExt for App {
     fn register_worn_gear(&mut self, entries: impl IntoIterator<Item = WornGearEntry>) -> &mut Self {
         self.init_resource::<WornGearManifest>();
-        self.world_mut().resource_mut::<WornGearManifest>().0.extend(entries);
+        self.world_mut().resource_mut::<WornGearManifest>().register(entries);
         self
     }
 
     fn state_worn_gear(&mut self, provider: &str, entries: impl IntoIterator<Item = WornGearEntry>) -> &mut Self {
         self.init_resource::<WornGearManifest>();
-        self.world_mut().resource_mut::<WornGearManifest>().state(provider, entries.into_iter().collect());
+        self.world_mut().resource_mut::<WornGearManifest>().state(provider, entries);
         self
     }
 }

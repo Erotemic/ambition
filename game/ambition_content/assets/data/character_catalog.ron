@@ -1328,7 +1328,6 @@
         ),
         "frigatebird_swoop": (
             move_style: Float,
-            melee: Some(Lunge(windup_s: 0.4, active_s: 0.25, recover_s: 0.5, damage: 1, reach_px: 36.0, step_px: 0.0, rush_px: 190.0)),
         ),
         "pacific_rat_nip": (
             move_style: Walk,
@@ -13108,7 +13107,6 @@
                 tactics: (dive_tell_s: 0.4, notice_s: 0.4),
             )),
             max_health: Some(2),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "wayfinders", "bird"],
         barks: (
             on_hit: ["KRRAK!", "The pouch! It took twenty minutes to puff that up!"],

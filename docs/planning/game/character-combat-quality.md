@@ -737,6 +737,11 @@ hand. The asp widens its hood and sends a straight shot from its mouth.
 Scout can jump each shot and hit the enemy during recovery.
 [Live review](enemy-patterns.md#howler-monkey-and-asp).
 
+**Frigatebird.** The frigatebird raises its wings and folds them for
+the dive. Its long bill hooks forward and closes. Scout can cross the
+strike and hit the bird as it climbs away.
+[Live review](enemy-patterns.md#frigatebird).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

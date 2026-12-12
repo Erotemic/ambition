@@ -1158,6 +1158,27 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds attack@153 --player-holds none@154
 ```
 
+## Frigatebird
+
+The frigatebird raises its wings in the tell, folds them in the dive,
+and closes its bill during the strike. The open and closed bill poses
+set the danger regions. A brush against the body does not deal damage.
+The Nauru placement starts 220 pixels lower. The full tell is visible
+above the floor. The placement keeps its identity.
+
+On Hard the bill dealt 2 damage at tick 142 in Nauru from either side
+and at tick 178 from the shore in Wayfinders. In Nauru, Scout crossed
+under the bird and hit at tick 157 with full health. A step away and
+return hit at tick 162 with full health.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_nauru \
+  player target/frigatebill-response.png 864x486 --renderer orthographic \
+  --player-at 1375.0242,552@40 --at-tick 65 --frames 36 --stride 3 --art-snapshot \
+  --player-holds left@129 --player-holds none@142 --player-holds right@146 \
+  --player-holds attack@155 --player-holds none@157
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

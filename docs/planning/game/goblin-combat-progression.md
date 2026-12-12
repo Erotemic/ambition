@@ -91,9 +91,9 @@ The Spearman jumps onto the lower step and lands before he jabs.
 He follows Scout onto the upper step and can jab there too. Scout
 can step back on the upper step and return for a heavy strike.
 
-After an unopposed jab near the west lip of the upper step, the
-Spearman backs off the lip and falls to the step below. Check whether
-his voluntary retreat can hold the floor while the target stays above.
+The Spearman's backstep now stops at the west lip. He can close for
+a thrust on the same step. Scout can still knock him off with a heavy
+strike. The retreat shares the body's floor constraint.
 [Inputs and measurements](../../../dev/ambition_dev_measurements/summaries/forest-spearman-steps-2026-12-12.md).
 
 ## Live review

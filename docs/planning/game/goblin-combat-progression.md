@@ -26,6 +26,7 @@ Do not maintain a simplified artwork library for the first enemy.
 | Moor scavenger | Level gun-sword shot after a planted aim | Jump past the barrel and follow the recoil | [Upper approach reviewed](#scavenger-from-the-mound) |
 | Forest spearman | Running point thrust and standing haft jab | Leave the point's lane or step away from the haft | Thrust from a different height |
 | Brute | Armored maul drop and running shoulder check | Read the weapon or shoulder before choosing when to evade | Low sweep |
+| Bruiser | Low stone-club sweep from a run and a close forearm check | Jump the low sweep or step out of the check | [Freight Yard and Sandbox review](#goblin-bruiser) |
 | Veteran swordsman (proposed) | Parry, riposte and a choice of cuts | Bait the defense; vary attack timing | Reuse shared guard and strike paths |
 | Captain (proposed) | Mixed group pressure and strong individual moves | Manage space and isolate the leader | Shared coordination, not a goblin-only scheduler |
 
@@ -60,6 +61,19 @@ the same rank. Retain all three Smash skins.
   active frames, not the sweep from a non-active windup. Where a unique config
   binding supplies start/end markers, use those markers for the art volume.
   The kick uses the displayed foot placement, not a generic line from the knee.
+
+## Goblin Bruiser
+
+The Freight Yard foreman takes a step into a low club sweep from a run.
+At close range he keeps the club back and checks with his free forearm.
+The strike regions follow the stone and the bent arm.
+
+On Hard, the sweep dealt 4 damage from both sides. The forearm dealt 2.
+Scout jumped the sweep and struck after landing. In a close take,
+Scout stepped back from the forearm and returned for a heavy strike.
+Scout kept full health through both counters. The route from the Woods
+through the Freight Yard also reached and defeated the foreman.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/goblin-bruiser-combat-2026-12-12.md).
 
 ## Live review
 

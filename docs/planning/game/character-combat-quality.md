@@ -536,6 +536,11 @@ When the Cave Dagger and Goblin Shaman threaten the same lane,
 Scout can jump both strikes. Scout defeated the pair on Hard.
 [Paired review](goblin-combat-progression.md#cave-dagger-and-goblin-shaman-together).
 
+**Goblin Bruiser.** The Freight Yard foreman pulls his stone club back
+for a low sweep. Up close he checks with his free forearm. Scout can
+jump the sweep or step out of the check, then return for a strike.
+[Live review](goblin-combat-progression.md#goblin-bruiser).
+
 **Dwarf Guard.** The resident raises a gauntlet for a planted blow. It uses
 a short forearm drive from a run. Both town placements block the same
 three strikes before the Guard retaliates. Scout can step out of the

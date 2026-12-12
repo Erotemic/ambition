@@ -519,6 +519,14 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds left@77 --player-holds none@78
 ```
 
+## Goblin Bruiser
+
+The foreman pulls the club behind his hip and steps into a low sweep.
+He holds the club back when he checks at close range with his free arm.
+Scout can jump the sweep and strike after landing. A step out of the
+forearm's reach gives Scout time to move in with a heavy attack.
+[Freight Yard and Sandbox review](goblin-combat-progression.md#goblin-bruiser).
+
 ## Dwarf Guard
 
 The Guard stays peaceful until Scout strikes it repeatedly. The planted

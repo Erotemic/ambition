@@ -813,13 +813,8 @@
         "goblin_brute_maul": (
             move_style: WalkHeavy,
         ),
-        // A hammer is slow and it hurts. The heavy bodies (`armored: true`
-        // here and on the charges below) go through a hit once the swing is
-        // committed, from halfway through the windup: the hit lands its
-        // damage, not its launch. Hit them early, or after.
-        "brute_hammer": (
+        "goblin_bruiser_club": (
             move_style: WalkHeavy,
-            melee: Some(Swipe(windup_s: 0.40, active_s: 0.12, recover_s: 0.42, damage: 2, reach_px: 44.0, armored: true)),
         ),
         // The heavy cutlass strike can resist a hit after commitment.
         "pirate_heavy_cutlass": (
@@ -3055,7 +3050,7 @@
             // His idle stands 1.18x the goblin's: 48 x 1.18.
             standing_height: Some(56.8),
             composition: None,
-            default_action_set: "brute_hammer",
+            default_action_set: "goblin_bruiser_club",
             locomotion: Some((run_speed: 75.0, move_style: WalkHeavy)),
             autonomous_profile: Some((
                 template: MeleeBrute,

@@ -15,7 +15,7 @@ pub(super) fn register(app: &mut App) {
     let rows = lowered_door_locks(&pack);
     // A refusal is a content bug: another provider's lock holds the zone.
     // Logged, not panicked: a door without its lock still runs.
-    if let Err(problem) = app.world_mut().get_resource_or_init::<DoorLockRegistry>().restate([], &rows) {
+    if let Err(problem) = app.world_mut().get_resource_or_init::<DoorLockRegistry>().state(crate::AMBITION_CONTENT_PROVIDER, &rows) {
         bevy::log::error!("Ambition's door locks were refused: {problem}");
     }
 }

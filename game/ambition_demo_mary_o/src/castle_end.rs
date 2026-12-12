@@ -332,14 +332,19 @@ pub fn install(app: &mut App) {
     let mary_o_generation = crate::pack::PACK.selected_in(app.world());
     let mary_o_pack: &ambition_platformer2d::content::PreparedContentPack = &mary_o_generation;
     app.init_resource::<CutsceneLibrary>();
-    let mut library = app.world_mut().resource_mut::<CutsceneLibrary>();
-    for script in cutscenes(mary_o_pack).iter() {
-        library.insert(script.clone());
+    if let Err(problem) = app
+        .world_mut()
+        .resource_mut::<CutsceneLibrary>()
+        .state(crate::provider::MARY_O_EXPERIENCE, &cutscenes(mary_o_pack))
+    {
+        panic!("Mary-O's cutscenes: {problem}");
     }
-    drop(library);
     // A build that reads the pack off disk plays an edit to a cutscene from
     // the next session.
-    app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::cutscenes(&crate::pack::PACK));
+    app.add_plugins(ambition_platformer2d::content::live_reload::EmbeddedPackReloadPlugin::cutscenes(
+        &crate::pack::PACK,
+        crate::provider::MARY_O_EXPERIENCE,
+    ));
     app.add_message::<FxRequest>();
     app.add_message::<FireworksRequest>();
     let sim = ambition_platformer2d::platformer::schedule::SimScheduleExt::sim_schedule(app);

@@ -158,15 +158,15 @@ impl EmbeddedPackReloadPlugin {
         })
     }
 
-    /// The pack's `cutscene_library`, inserted once at start, restated at each
-    /// publication that changes it. Another provider's scripts stay.
-    pub fn cutscenes(pack: &'static EmbeddedPack) -> Self {
+    /// The pack's `cutscene_library`, stated once at start as `provider`'s
+    /// (`CutsceneLibrary::state`), stated again at each publication that
+    /// changes it. Another provider's scripts stay.
+    pub fn cutscenes(pack: &'static EmbeddedPack, provider: &'static str) -> Self {
         use crate::cutscene::content_schema::{lowered_cutscenes, CUTSCENE_LIBRARY_SCHEMA};
         use crate::cutscene::CutsceneLibrary;
         let scripts = |pack: &PreparedContentPack| lowered_cutscenes(pack).cloned().unwrap_or_default();
-        let owned = scripts(&pack.prepared()).into_iter().map(|script| script.id).collect();
-        Self::owning_rows(pack, CUTSCENE_LIBRARY_SCHEMA, owned, move |world, owned, pack| {
-            on_a_copy::<CutsceneLibrary>(world, |library| library.restate(owned.iter().map(String::as_str), &scripts(pack)))
+        Self::owning_rows(pack, CUTSCENE_LIBRARY_SCHEMA, Vec::new(), move |world, _, pack| {
+            on_a_copy::<CutsceneLibrary>(world, |library| library.state(provider, &scripts(pack)).map(|()| Vec::new()))
         })
     }
 
@@ -1075,10 +1075,12 @@ mod tests {
         app.init_resource::<CutsceneLibrary>();
         {
             let mut library = app.world_mut().resource_mut::<CutsceneLibrary>();
-            library.insert(CutsceneScript::new("probe_scene", vec![CutsceneBeat::Wait { seconds: 0.5 }]));
+            library
+                .state("probe", &[CutsceneScript::new("probe_scene", vec![CutsceneBeat::Wait { seconds: 0.5 }])])
+                .unwrap();
             library.insert(CutsceneScript::new("foreign_scene", vec![CutsceneBeat::Wait { seconds: 1.0 }]));
         }
-        app.add_plugins(EmbeddedPackReloadPlugin::cutscenes(pack));
+        app.add_plugins(EmbeddedPackReloadPlugin::cutscenes(pack, "probe"));
         let ids = |app: &App| app.world().resource::<CutsceneLibrary>().scripts.keys().cloned().collect::<Vec<_>>();
         let wait = |app: &App, id: &str| match app.world().resource::<CutsceneLibrary>().get(id).map(|script| script.beats[0].clone()) {
             Some(CutsceneBeat::Wait { seconds }) => Some(seconds),

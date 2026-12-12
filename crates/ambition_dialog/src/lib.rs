@@ -66,7 +66,7 @@ impl bevy::prelude::Plugin for DialogSimStatePlugin {
 
 #[cfg(feature = "ui")]
 pub use bindings::{
-    clear_yarn_presentation_cue, YarnBindingInstaller, YarnBindingsPlugin, YarnContentBindings,
+    clear_yarn_presentation_cue, YarnBindingInstaller, YarnBindingsAppExt, YarnBindingsPlugin, YarnContentBindings,
     YarnPresentationCue, YarnPresentationCueCleared, YarnStateMirror, YarnStateMirrorData,
     YarnStateMirrorRefreshed,
 };

@@ -93,16 +93,9 @@ impl Plugin for YarnBindingsPlugin {
         // authored dialogue can ask any published question and ask for any
         // published verb — two lines here, forever, however many either domain
         // grows.
-        app.init_resource::<ambition_dialog::YarnContentBindings>();
-        let mut bindings = app
-            .world_mut()
-            .resource_mut::<ambition_dialog::YarnContentBindings>();
-        bindings
-            .installers
-            .push(authored_conditions::install_condition_binding);
-        bindings
-            .installers
-            .push(authored_commands::install_command_binding);
+        use ambition_dialog::YarnBindingsAppExt as _;
+        app.add_yarn_binding(authored_conditions::install_condition_binding)
+            .add_yarn_binding(authored_commands::install_command_binding);
     }
 }
 

@@ -876,6 +876,7 @@ fn step_adhesive_crawler(
         ctx.frame,
         facing_intent,
         ctx.input.axes.x,
+        ctx.input.holds_floor_edge,
         ctx.dt,
         &mut events.contacts,
         &mut events.constraint_conflicts,

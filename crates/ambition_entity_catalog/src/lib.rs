@@ -1866,6 +1866,9 @@ pub struct MoveGates {
     /// `None` = either.
     #[serde(default)]
     pub grounded: Option<bool>,
+    /// The owner must grip a ceiling when the move starts.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub requires_ceiling_grip: bool,
     /// What this move costs the airtime's one recovery, and what it costs its
     /// owner afterwards.
     ///

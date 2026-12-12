@@ -869,12 +869,9 @@ fn a_move_releases_a_crawlers_grip_at_the_authored_beat() {
     let mut spec = simple_melee(&SimpleMeleeParams::default());
     spec.events = vec![ron::from_str("(at_s: 0.025, kind: ReleaseGrip)").unwrap()];
     let body = spawn_attacker(&mut app, ae::Vec2::ZERO, ae::Vec2::new(24.0, 40.0), spec);
-    app.world_mut().entity_mut(body).insert(ae::MotionModel::AdhesiveCrawler(
-        ae::AdhesiveCrawlerMotion {
-            params: ae::CrawlerParams::default(),
-            state: ae::CrawlerState::attached(ae::Vec2::Y),
-        },
-    ));
+    let mut crawler = ae::AdhesiveCrawlerMotion::default();
+    crawler.state = ae::CrawlerState::attached(ae::Vec2::Y);
+    app.world_mut().entity_mut(body).insert(ae::MotionModel::AdhesiveCrawler(crawler));
     app.update();
     assert!(attached(&app, body));
     app.update();
@@ -11272,6 +11269,7 @@ fn an_offer_names_the_move_the_trigger_would_start_and_spends_nothing() {
             locked,
             recovery_charges: None,
             body_is_held: false,
+            ceiling_grip: false,
             refire: None,
             body_ranged: None,
             live_shots: 0,

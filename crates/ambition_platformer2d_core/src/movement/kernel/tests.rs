@@ -932,6 +932,7 @@ fn attachment_and_airborne_support_facts_are_semantic() {
     let mut model = MotionModel::AdhesiveCrawler(crate::movement::AdhesiveCrawlerMotion {
         params: CrawlerParams::default(),
         state: CrawlerState::attached(Vec2::new(-1.0, 0.0)),
+        ..Default::default()
     });
     let mut scratch =
         BodyClusterScratch::new_with_abilities(Vec2::new(276.0, 300.0), AbilitySet::default());
@@ -984,6 +985,7 @@ fn a_crawler_released_under_a_chain_falls_to_the_floor() {
     let mut model = MotionModel::AdhesiveCrawler(crate::movement::AdhesiveCrawlerMotion {
         params: CrawlerParams::default(),
         state: CrawlerState::attached_to_chain(0, s),
+        ..Default::default()
     });
     let wait = step(&mut model, &world, &mut scratch, frame, InputState::default());
     assert_eq!(wait.support, SupportFact::Attached);
@@ -996,6 +998,43 @@ fn a_crawler_released_under_a_chain_falls_to_the_floor() {
     }
     let MotionModel::AdhesiveCrawler(crawler) = &model else { unreachable!() };
     assert_eq!(crawler.state.attached_normal(&world), Some(Vec2::NEG_Y));
+}
+
+#[test]
+fn a_rooted_crawler_lunges_and_stops_at_the_floor_edge() {
+    use crate::snapshot::{Reader, SnapshotState};
+    let world = World::new(
+        "crawler_lunge",
+        Vec2::splat(1000.0),
+        Vec2::splat(500.0),
+        vec![Block::solid("ledge", Vec2::new(0.0, 450.0), Vec2::new(300.0, 40.0))],
+    );
+    let frame = MotionFrame::from_direction(Vec2::Y, 900.0);
+    let mut scratch = BodyClusterScratch::new_with_abilities(Vec2::new(260.0, 430.0), AbilitySet::default());
+    scratch.kinematics.canonical_size = Vec2::new(24.0, 16.0);
+    let mut model = MotionModel::adhesive_crawler(CrawlerParams::default());
+    let input = InputState { holds_floor_edge: true, ..Default::default() };
+    for _ in 0..60 {
+        step(&mut model, &world, &mut scratch, frame, input);
+    }
+    assert_eq!(model.ground_speed(scratch.kinematics.vel), Some(0.0));
+    let start = scratch.kinematics.pos;
+
+    scratch.kinematics.vel = Vec2::new(240.0, 0.0);
+    assert!(model.hold_velocity(0.4));
+    let mut bytes = Vec::new();
+    model.encode(&mut bytes);
+    let mut model = MotionModel::decode(&mut Reader::new(&bytes)).unwrap();
+    for _ in 0..6 {
+        step(&mut model, &world, &mut scratch, frame, input);
+    }
+    assert!(scratch.kinematics.pos.x > start.x + 20.0);
+    for _ in 0..60 {
+        step(&mut model, &world, &mut scratch, frame, input);
+    }
+    assert!(scratch.kinematics.pos.x > 298.0 && scratch.kinematics.pos.x <= 300.5);
+    assert!((scratch.kinematics.pos.y - start.y).abs() < 0.5);
+    assert_eq!(model.ground_speed(scratch.kinematics.vel), Some(0.0));
 }
 
 /// O6 evidence: attached crawling is one surface-basis algorithm — the crawler

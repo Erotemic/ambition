@@ -512,7 +512,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 594 -> 595: The `Fail` beat, and the playback's failed runs (script, room,
 // tick), so a failed scene does not start again in its room instance (Q191).
 // 595 -> 596: Actor control records requests to hold the current floor edge.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 596;
+// 596 -> 597: Crawler motion records the remaining floor lunge time.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 597;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

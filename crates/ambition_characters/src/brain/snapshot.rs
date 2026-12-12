@@ -59,6 +59,8 @@ pub struct BrainSnapshot {
     /// interpretation this tick. Defaults to ordinary screen-down so AI/test
     /// snapshots that do not care about human control remain inert.
     pub control_down: ae::Vec2,
+    /// Gravity down while the crawler clings to a surface.
+    pub attached_crawler_gravity: Option<ae::Vec2>,
     /// Policy for mapping the raw LOCOMOTION stick into this actor's local frame.
     pub movement_frame_mode: ae::InputFrameMode,
     /// Policy for mapping raw PRECISION-AIM input (blink steer, fire aim) into this
@@ -365,6 +367,7 @@ impl BrainSnapshot {
             actor_facing: 1.0,
             actor_half_width: 0.0,
             control_down: ae::Vec2::new(0.0, 1.0),
+            attached_crawler_gravity: None,
             movement_frame_mode: ae::ControlFrameModes::default().movement,
             aim_frame_mode: ae::ControlFrameModes::default().aim,
             actor_on_ground: true,

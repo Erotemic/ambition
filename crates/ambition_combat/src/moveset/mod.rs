@@ -2946,7 +2946,7 @@ fn afford_meter(
 /// What a body can pay for a move start, read without spending anything
 /// (ACT1). The trigger accepts with it and a brain's attack kit is offered
 /// from it, so the forecast and the acceptance answer one question: the body's
-/// locks, then the four affordances, then the one-hop authored variant.
+/// locks, then the move gates, then the one-hop authored variant.
 #[derive(Clone, Copy, Debug)]
 pub struct MoveAdmission<'a> {
     /// The body's reaction or guard locks take its actions away now
@@ -2956,6 +2956,8 @@ pub struct MoveAdmission<'a> {
     pub recovery_charges: Option<u8>,
     /// Something else owns this body's pose (a saddle, a hold).
     pub body_is_held: bool,
+    /// The owner's movement model grips a ceiling.
+    pub ceiling_grip: bool,
     /// The weapon's refire floor, when the body has one.
     pub refire: Option<&'a RangedRefire>,
     /// The body's own ranged action. A candidate that fires resolves the
@@ -2988,10 +2990,11 @@ impl OutOfShieldForecast<'_> {
 }
 
 impl MoveAdmission<'_> {
-    /// The four affordances, as the trigger asks them.
+    /// True when the body satisfies the move gates.
     pub fn affords(&self, spec: &ambition_entity_catalog::MoveSpec) -> bool {
         afford_recovery(spec, self.recovery_charges)
             && permitted_while_held(spec, self.body_is_held)
+            && (!spec.gates.requires_ceiling_grip || self.ceiling_grip)
             && weapon_ready(spec, self.refire, self.body_ranged, self.live_shots)
             && afford_meter(spec, self.bank)
     }
@@ -3071,6 +3074,7 @@ impl MoveAdmissionReads<'_, '_> {
         action_set: Option<&'a ambition_characters::brain::action_set::ActionSet>,
         // The body's authored out-of-shield rule (`ShieldTuning::out_of_shield`).
         out_of_shield: Option<ae::OutOfShield>,
+        ceiling_grip: bool,
     ) -> Option<MoveAdmission<'a>> {
         let (combat, refire, body_is_held) = self.locks.get(body).ok()?;
         let lock = match shield {
@@ -3081,6 +3085,7 @@ impl MoveAdmissionReads<'_, '_> {
             locked: lock > 0.0,
             recovery_charges,
             body_is_held,
+            ceiling_grip,
             refire,
             body_ranged: action_set.and_then(|actions| actions.ranged.as_ref()),
             live_shots: self.weapon_shots.iter().filter(|owner| owner.0 == body).count(),
@@ -3780,6 +3785,9 @@ pub fn trigger_moveset_moves(
             .map(|frame| frame.basis())
             .unwrap_or(ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR));
         let grounded = ground.map(|g| g.on_ground).unwrap_or(true);
+        let ceiling_grip = motion_models.get(entity).is_ok_and(|model| {
+            model.grips_ceiling(kin.material, body_frame.down)
+        });
         // The stick sign an accepted special will seed its flick memory with —
         // read through the SAME function the post-press recognizer uses, so the
         // seed and the comparison cannot drift.
@@ -4296,7 +4304,7 @@ pub fn trigger_moveset_moves(
             // ⛔ THE CANCEL ROAD OWES THE SAME REFUSAL AS THE TRIGGER ROAD — a
             // gate enforced on one of two entry paths is a gate somebody walks
             // around without meaning to — so it owes the same authored VARIANT
-            // too. Same four affordances, same one-hop fallback, one function.
+            // too. Both paths call the same admission function.
             let cancel_charges_left = jumps.get(entity).ok().map(|j| j.recovery_charges);
             let cancel_bank = meters.get(entity).ok();
             let cancel_refire = refire.as_deref();
@@ -4304,6 +4312,7 @@ pub fn trigger_moveset_moves(
                 locked: false,
                 recovery_charges: cancel_charges_left,
                 body_is_held,
+                ceiling_grip,
                 refire: cancel_refire,
                 body_ranged,
                 live_shots,
@@ -4469,6 +4478,7 @@ pub fn trigger_moveset_moves(
             locked: false,
             recovery_charges: charges_left,
             body_is_held,
+            ceiling_grip,
             refire: refire_ready_against,
             body_ranged,
             live_shots,

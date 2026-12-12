@@ -1357,6 +1357,7 @@ fn a_locked_bodys_kit_offers_its_moves_as_refused() {
         locked,
         recovery_charges: None,
         body_is_held: false,
+        ceiling_grip: false,
         refire: None,
         body_ranged: None,
         live_shots: 0,

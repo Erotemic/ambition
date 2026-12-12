@@ -18,6 +18,7 @@ use crate::{MoveGates, MoveSpec, MovesetContract, RecoveryUse};
 /// its aerials and does not throw a tilt in mid-air.
 const GROUNDED: MoveGates = MoveGates {
     grounded: Some(true),
+    requires_ceiling_grip: false,
     // A posture knows nothing about recoveries. The lowering loop discards
     // this neutral value for what the move or slot says (see the destructure
     // in `into_contract`).
@@ -46,6 +47,7 @@ const GROUNDED: MoveGates = MoveGates {
 /// reach a move whose whole design is that landing costs you.
 const AIRBORNE: MoveGates = MoveGates {
     grounded: Some(false),
+    requires_ceiling_grip: false,
     // Move-owned fields: neutral here and discarded on lowering (see
     // `GROUNDED`).
     recovery: RecoveryUse::None,
@@ -62,6 +64,7 @@ const AIRBORNE: MoveGates = MoveGates {
 };
 /// The specials: a move that answers its button from the ground OR the air.
 const EITHER: MoveGates = MoveGates {
+    requires_ceiling_grip: false,
     grounded: None,
     // Move-owned fields: neutral here and discarded on lowering (see
     // `GROUNDED`).
@@ -360,6 +363,7 @@ impl SmashRepertoire {
             // and its author must choose a side.
             let MoveGates {
                 grounded,
+                requires_ceiling_grip: _,
                 roots_steering,
                 stops_at_ledge,
                 recovery: _,
@@ -410,6 +414,7 @@ mod tests {
             // Deliberately the wrong gate for every slot: the seam must set it.
             gates: MoveGates {
                 grounded: Some(true),
+                requires_ceiling_grip: false,
                 roots_steering: false,
                 stops_at_ledge: false,
                 recovery_route: None,

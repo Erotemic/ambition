@@ -733,6 +733,12 @@ pub fn coast_displacement(speed: f32, decel: f32, duration: f32) -> f32 {
 }
 
 impl MotionModel {
+    /// True when the body grips a surface above it in its gravity frame.
+    pub fn grips_ceiling(&self, material: crate::frame::BodyMaterial, down: Vec2) -> bool {
+        matches!(self, Self::AdhesiveCrawler(crawler) if crawler.state.is_attached())
+            && material.orthogonal().y_axis.dot(down) < -0.5
+    }
+
     /// Convert facing between body material and the policy's control axes.
     pub fn project_facing(&self, material: crate::frame::BodyMaterial, facing: f32, reference_side: Vec2) -> f32 {
         match self {
@@ -849,7 +855,11 @@ impl MotionModel {
                 axis.state.held_velocity_timer = seconds.max(0.0);
                 true
             }
-            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => false,
+            Self::AdhesiveCrawler(crawler) => {
+                crawler.hold_velocity(seconds);
+                true
+            }
+            Self::SurfaceMomentum(_) => false,
         }
     }
 

@@ -286,6 +286,10 @@ pub struct MeleeTactics {
     /// at once.
     #[serde(default)]
     pub dive_tell_s: f32,
+    /// A crawler targets a foe up to this distance below its ceiling grip.
+    /// A value of zero disables the drop.
+    #[serde(default)]
+    pub ceiling_drop_px: f32,
 }
 
 /// The answer to a deflected strike ([`MeleeTactics::counter`]).

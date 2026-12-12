@@ -762,6 +762,7 @@ pub fn tick_actor_brains(
                             body.resources.as_deref(),
                             action_set,
                             motion_model.shield_tuning().out_of_shield,
+                            motion_model.grips_ceiling(body.kin.material, enemy_gravity_dir),
                         ),
                         admission_reads.held_melee(this_actor_entity),
                     );
@@ -1118,17 +1119,19 @@ fn integrate_actor_body(
     // same-kind neighbor blocks the path ahead (anti-clump). The kernel only
     // moves; the ECS resolves steering intent.
     if matches!(motion_model, MotionModel::AdhesiveCrawler(_)) {
-        let route_facing = motion_model.project_facing(em.kin.material, em.kin.facing, motion_frame.side());
+        let route_intent = brain_frame.locomotion.x;
+        let route_direction = if route_intent.abs() > 0.001 { route_intent.signum() } else { 0.0 };
         if let Some(neighbor) = steering.neighbor_by_entity.get(&actor_entity).copied() {
             if crawler_neighbor_blocks(
                 em.kin.pos,
                 em.kin.size(),
-                route_facing,
+                route_direction,
                 em.surface.surface_normal,
                 neighbor,
             ) {
                 // Submit the route turn to the same admitted movement step.
-                brain_frame.facing = -route_facing;
+                brain_frame.facing = -route_direction;
+                brain_frame.locomotion.x = -route_intent;
             }
         }
     }
@@ -2569,12 +2572,8 @@ fn build_enemy_brain_snapshot(
     // jump 450 and has no air jump.
     let movement_law = movement_law_of(body.config, authored_tuning);
     // An attached crawler steers along its surface tangent.
-    let control_down = match model {
-        ae::MotionModel::AdhesiveCrawler(crawler) if crawler.state.is_attached() => {
-            -body.surface.surface_normal
-        }
-        _ => gravity_dir,
-    };
+    let crawler_attached = matches!(model, ae::MotionModel::AdhesiveCrawler(crawler) if crawler.state.is_attached());
+    let control_down = if crawler_attached { -body.surface.surface_normal } else { gravity_dir };
     let side = ae::AccelerationFrame::new(control_down).side;
     // A forward press during a reversal uses standing reach until the body runs toward the foe.
     let runs_toward_foe = motion_facts.running
@@ -2592,6 +2591,7 @@ fn build_enemy_brain_snapshot(
         // Its own box; `tick_actor_brains` widens it to a mount's.
         actor_half_width: body.kin.size().x * 0.5,
         control_down,
+        attached_crawler_gravity: crawler_attached.then_some(gravity_dir),
         movement_frame_mode: ae::InputFrameMode::DEFAULT_MOVEMENT,
         aim_frame_mode: ae::InputFrameMode::DEFAULT_AIM,
         actor_on_ground: body.ground.on_ground,

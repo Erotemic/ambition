@@ -537,6 +537,7 @@ impl MeleeBruteCfg {
             fades: false,
             notice_s: 0.0,
             dive_tell_s: 0.0,
+            ceiling_drop_px: 0.0,
         },
     };
     pub const BRUTE_DEFAULT: Self = Self {
@@ -556,6 +557,7 @@ impl MeleeBruteCfg {
             fades: false,
             notice_s: 0.0,
             dive_tell_s: 0.0,
+            ceiling_drop_px: 0.0,
         },
     };
 }
@@ -728,6 +730,31 @@ fn tick_melee_brute(
         out.holds_floor_edge = true;
         out.facing = snapshot.face_toward(toward);
         return;
+    }
+    if let Some(gravity) = snapshot.attached_crawler_gravity.filter(|_| tactics.ceiling_drop_px > 0.0) {
+        let alignment = snapshot.control_down.dot(gravity);
+        let offset = snapshot.target_pos - snapshot.actor_pos;
+        if alignment < 0.5 {
+            if sees && !swinging {
+                let frame = snapshot.acceleration_frame();
+                let across = offset.dot(frame.side);
+                if alignment < -0.5 && offset.dot(gravity) >= 36.0 && across.abs() <= 28.0 {
+                    out.special_pressed = offset.dot(gravity) <= tactics.ceiling_drop_px
+                        && snapshot.attack_cooldown_remaining <= 0.0;
+                } else {
+                    let toward = if alignment < -0.5 { across } else { -frame.side.dot(gravity) };
+                    out.facing = toward.signum();
+                    out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(out.facing * cfg.chase_speed, 0.0));
+                }
+            }
+            return;
+        }
+        if sees && !swinging && offset.dot(gravity) < -36.0 {
+            let toward = local_target_side(snapshot).signum();
+            out.facing = toward;
+            out.locomotion = snapshot.locomotion_for(ae::LocalAxes::new(toward * cfg.chase_speed, 0.0));
+            return;
+        }
     }
     let chasing = matches!(ai.intent, crate::actor::ai::CharacterAiIntent::Chase { .. });
     if cfg.navigates {

@@ -1018,10 +1018,9 @@ fn a_sprint_starts_at_the_top_speed_not_below_it() {
 #[test]
 fn a_crawler_uses_its_walk_pose_while_moving_up_a_wall() {
     let (anim, combat, mut c) = pick_inputs();
-    let model = ae::MotionModel::AdhesiveCrawler(ae::AdhesiveCrawlerMotion {
-        params: ae::CrawlerParams::default(),
-        state: ae::CrawlerState::attached(ae::Vec2::X),
-    });
+    let mut crawler = ae::AdhesiveCrawlerMotion::default();
+    crawler.state = ae::CrawlerState::attached(ae::Vec2::X);
+    let model = ae::MotionModel::AdhesiveCrawler(crawler);
     c.ground.on_ground = true;
     for (speed, expected) in [(80.0, CharacterAnim::Walk), (0.0, CharacterAnim::Idle)] {
         c.kinematics.vel = ae::Vec2::NEG_Y * speed;

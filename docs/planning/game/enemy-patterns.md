@@ -685,7 +685,9 @@ longer pounce. The front paw took 4 HP at tick 206 on Hard in
 the east lane. Scout stepped out of the pounce and hit at
 tick 250 with full health. In the full take, Scout countered
 the gust and the pounce, then hit again before the next
-pounce. The Sphinx was defeated by tick 431.
+pounce. The Sphinx was defeated by tick 431. A six-frame
+local rollback check passed across the gust.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/sphinx-gust-combat-review-2026-12-12.md).
 
 Use the Sandbox rooms `npc_review_troll` and `npc_review_sphinx`.
 Both residents start peaceful and used these moves after three ordinary

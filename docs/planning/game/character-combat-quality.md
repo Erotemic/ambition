@@ -947,6 +947,13 @@ pulse. The hand cups and throws a die, then stays open. Scout can step
 out of the pulse or jump past the throw and return for a hit.
 [Live review](enemy-patterns.md#quantum-die-and-dealers-hand).
 
+**Cactus Cat, Snake Eyes, and Card Shark.** The cat crouches before a
+paw-first pounce. Snake Eyes draws back and bites from its coil. Card
+Shark fans a card at range and bites close to its body. Scout can
+cross the pounce, step out of the bite, or jump past the card and
+return for a strike.
+[Live review](enemy-patterns.md#cactus-cat-snake-eyes-and-card-shark).
+
 **Steppe Wolf and Aurochs.** The wolf springs and bites, then backs away.
 The Aurochs drives its horns through the ground lane and stops for a head
 toss. Scout can step clear of either attack and return during recovery.

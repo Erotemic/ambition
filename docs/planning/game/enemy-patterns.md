@@ -1866,6 +1866,21 @@ Scout an opening for the overhead blade from either side.
 Both rooms are in the Sandbox combat review route.
 [Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/spectral-dice-combat-2026-12-12.md).
 
+## Cactus Cat, Snake Eyes, and Card Shark
+
+The three Sandbox residents stand down until Scout provokes them.
+The Cactus Cat crouches, crosses a short gap with its front paws
+raised, then lands. Scout can jump over the pounce and strike from
+behind. Snake Eyes rattles while it draws back. It keeps its coil
+in place through the bite. Scout can step back, wait for the fangs
+to retract, then return.
+
+Card Shark bends to snap at Scout in close combat. At range it fans
+and flicks one card at body height. Scout can jump the card and
+reach Card Shark before the next throw. The bite and the card use
+different poses. Both attacks reached Scout from either side on Hard.
+[Measurements and replay inputs](../../../dev/ambition_dev_measurements/summaries/western-monster-combat-2026-12-12.md).
+
 ## Steppe Wolf and Aurochs
 
 The Steppe Wolf crouches, springs forward, and bites. In First Farmers of

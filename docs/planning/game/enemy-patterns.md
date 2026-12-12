@@ -1087,6 +1087,22 @@ hit Scout in Workshop Deeps and from both sides in the Sandbox.
 In a controlled take in the Cyclops review room, a tall drop played
 `land_hard` at tick 68. A short drop played `land` at tick 112.
 
+The east spider in Workshop Deeps can reel up to the scaffold on a
+line. It hangs with its needles tucked, then extends the front pair and
+lowers them into the lane it faced at the start. The line needs an
+overhead anchor before the move can start. The descent dealt 4 HP from
+both sides on Hard. Scout stepped away, returned, and hit it after it
+landed with 60 HP.
+[Review measurements](../../../dev/ambition_dev_measurements/summaries/loom-spider-silk-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium LP_NUM_THREADS=2 target/debug/capture_scene art_workshop_deeps \
+  player target/loom-silk.png 864x486 --renderer plane --art-snapshot \
+  --player-at 2400,936@40 --at-tick 109 --frames 54 --stride 2 \
+  --player-holds right@150 --player-holds none@163 --player-holds left@183 \
+  --player-holds left+attack+aim_left@192 --player-holds none@193
+```
+
 The Kiln Sprite holds its flame down in the vessel and spits a
 single bright coal from its mouth. It recoils after the shot. On
 Hard, the first coal hit at ticks 117 and 113 from opposite sides

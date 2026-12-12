@@ -690,10 +690,11 @@ The Medium take at `fc674d93ee` shows its feet down before landing.
 The Loom Spider already stabs with its needles and scissors. It folds its
 needles during a fall and compresses them on landing (sprite source
 `d59d25a5`). A controlled short and tall drop in the Cyclops room played
-both landing rows. Use the spool for a short descent on a visible thread.
-The east spider in Workshop Deeps starts 176 px below the one-way
-scaffold. Use that scaffold for the first thread take and the west
-spider for the ground take.
+both landing rows. With a scaffold overhead, it reels up on its thread,
+hangs, and lowers itself with both front needles extended. The east spider
+in Workshop Deeps hit from both sides. Scout stepped clear and hit during
+recovery at full health. The ground lunge still works without an anchor
+(`d7cedfd4a1`). [Live review](enemy-patterns.md#loom-spider-and-kiln-sprite).
 
 **Bellback and Manticore.** The goat lowers its horns before charging.
 The Manticore uses a forepaw at close range and locks a tail shot from

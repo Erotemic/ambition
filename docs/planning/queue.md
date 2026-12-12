@@ -110,7 +110,7 @@ corrective rows (C1–C5) come before the campaigns (A–G).
 | C4 | Interaction attribution: an accepted interaction spends exactly the answering seat's press; a script's, a boss's or a lease's bail spends none | ✅ `cdb46ece9` |
 | C5 | Lifecycle migrations. Elimination hook: a sync-test probe (removed) eliminated a seated fighter in simulation; 6 rewinds crossed the tick with a clean checksum, and eliminated/in-fight never held together. Restart: announced from the rollback-registered `BodyRestartLatch` at the tick head. Pickup lock: value-probed row. Overlay and barrier relationships link presentation entities only. Hit finalisation: no lifecycle state | ✅ verified 2026-12-12 |
 | A | Native operations and outcomes | after C |
-| B | Reconstructible, interruptible gameplay: the workshop raid, then a Western encounter. B1 done: a save inside the raid's arrival scene resumed with the raiders and no arrival; the arrival now replays from the started flag ([workshop raid](game/workshop-raid-simulation-and-staging.md#4-camera-and-interruption)). Next: a save inside the brute's scene | in progress |
+| B | Reconstructible, interruptible gameplay: the workshop raid, then a Western encounter. B1 done: a save inside the raid's arrival scene resumed with the raiders and no arrival; the arrival now replays from the started flag ([workshop raid](game/workshop-raid-simulation-and-staging.md#4-camera-and-interruption)). B2 measured, no change: a save inside the brute's scene restarts the raid at its first wave and ends it with the one case. Next: a Western encounter with a different lifecycle | in progress |
 | C | XR4/ISL-3 cross-room transfer | after C |
 | D | Mechanical geometry and movement | after C |
 | E | Capability composition | after C |

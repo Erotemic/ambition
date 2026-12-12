@@ -35,6 +35,11 @@ impl PlanarUnitQuad {
     pub fn prepare<M: Asset>(&self, material: Handle<M>) -> (PreparedPlanarMesh<M>, Aabb) {
         (PreparedPlanarMesh { mesh: self.mesh.clone(), material }, self.bounds)
     }
+
+    /// The quad itself, for a draw that binds a `Mesh2d` directly.
+    pub fn mesh(&self) -> &Handle<Mesh> {
+        &self.mesh
+    }
 }
 
 #[derive(Resource, Default)]

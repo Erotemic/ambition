@@ -483,6 +483,15 @@ with its bow up close. The attacks land from both sides where tested,
 and Scout can evade and hit each enemy during recovery with full health.
 [Live review](enemy-patterns.md#intro-barrow).
 
+The Crawler now raises its arm sooner from outside close range.
+Scout can retreat under the low arch or jump the lunge in the Watch
+Crypt. A light hit leaves the Wight's maul in motion. A heavy strike
+interrupts it.
+[Barrow counter takes](enemy-patterns.md#barrow-undead).
+The Bone Choir Archer now draws and fires along its gallery. Scout
+can jump the arrow and strike before the Archer recovers.
+[Gallery review](enemy-patterns.md#bone-choir-gallery).
+
 The Giant Rat springs with its jaws open. The Plague Rat keeps its weight
 on the floor and drives its shoulder into a bite. Their jaws now deliver
 the damage. Scout avoided both and hit each during recovery.
@@ -922,16 +931,6 @@ for hits at full health.
 the floor farther ahead before the spikes rise. Scout can jump the
 branch or step inside the spike lane and hit during recovery.
 [Live review](enemy-patterns.md#treant-branch-and-roots).
-
-**Barrow undead.** The Crawler raises its arm sooner from outside
-close range. Scout can retreat under the low arch or jump across
-the lunge in the Watch Crypt. The Shambler falls to a recovery
-strike. A light hit leaves the Wight's maul in motion. A heavy strike
-interrupts it.
-[Live review](enemy-patterns.md#barrow-undead).
-The Bone Choir archer now draws and fires along its gallery. Scout can
-jump the arrow and strike before the archer recovers.
-[Gallery review](enemy-patterns.md#bone-choir-gallery).
 
 **Hotel ghosts.** The Eigenghost stretches its vector, the Spectral
 Perturbation dives through a low lane, and the Decomposing Specter

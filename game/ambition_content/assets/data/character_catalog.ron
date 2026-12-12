@@ -22038,7 +22038,7 @@
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(72.0),
-            default_brain: "stand_still",
+            default_brain: "",
             default_action_set: "siren_echo",
             locomotion: Some((run_speed: 112.0, move_style: Walk)),
             abilities: Some([Walk, Jump, Swim, Attack]),

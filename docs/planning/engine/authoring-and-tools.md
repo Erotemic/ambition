@@ -679,6 +679,17 @@ interchangeable. Preserve the existing LDtk/sprite/audio tool boundaries.
 
 ### Record a generated room after all authoring steps
 
+*Re-measured against source 2026-12-11; nothing here is open.* The Math
+generator records its rooms with `district_kit.make_rooms` and validates
+each world it writes. The Orbital Station generator is gone; the station is
+edited in `science.ldtk` (its README). The Ninja Village generator adds the
+gate interface only when its arrival id is missing (`unless=ARRIVAL`), so a
+re-run or a `--rooms` run cannot add a second arrival zone. A regenerated
+entity keeps its IID when the spec names its identity field
+(`area_authoring.py`;
+`test_a_moved_entity_keeps_its_iid_when_the_spec_names_its_identity_field`).
+The paragraph below is the audit as written.
+
 The room generator for Hylbert's Hotel reproduced the lobby, but the LDtk
 ownership report classified it as hand-edited until the author recorded
 the new fingerprint. The History generator uses `district_kit.make_rooms`

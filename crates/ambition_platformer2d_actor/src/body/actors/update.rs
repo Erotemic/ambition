@@ -763,6 +763,13 @@ pub fn tick_actor_brains(
                             action_set,
                             motion_model.shield_tuning().out_of_shield,
                             motion_model.grips_ceiling(body.kin.material, enemy_gravity_dir),
+                            if matches!(motion_model, ae::MotionModel::AxisSwept(_)) && body.ground.on_ground {
+                                moveset.and_then(|moveset| moveset.overhead_anchor_distance(
+                                    collision.room(stamp), this_actor_entity, body.kin.pos, enemy_gravity_dir,
+                                ))
+                            } else {
+                                None
+                            },
                         ),
                         admission_reads.held_melee(this_actor_entity),
                     );
@@ -2634,6 +2641,13 @@ fn build_enemy_brain_snapshot(
     let melee = moveset.and_then(|moveset| {
         moveset.forward_strike_reach(body.ground.on_ground, runs_toward_foe, motion_facts.swimming, held)
     });
+    let overhead_attack = moveset
+        .zip(admission)
+        .and_then(|(moveset, admission)| {
+            let spec = moveset.0.move_for_verb_in_stance(ambition_entity_catalog::SPECIAL_VERB, body.ground.on_ground)?;
+            (spec.gates.overhead_anchor.is_some() && !admission.locked && admission.affords(spec))
+                .then(|| spec.strike_bounds())
+        });
     ambition_characters::brain::BrainSnapshot {
         // The authored route's next ordered target, advanced from the body's
         // accepted arrival at the end of its last movement step.
@@ -2648,6 +2662,7 @@ fn build_enemy_brain_snapshot(
             gravity_down: gravity_dir,
             drop_clearance: ambition_characters::brain::snapshot::CeilingDropClearance::Clear,
         }),
+        overhead_attack,
         movement_frame_mode: ae::InputFrameMode::DEFAULT_MOVEMENT,
         aim_frame_mode: ae::InputFrameMode::DEFAULT_AIM,
         actor_on_ground: body.ground.on_ground,

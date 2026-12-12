@@ -1869,6 +1869,9 @@ pub struct MoveGates {
     /// The owner must grip a ceiling when the move starts.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub requires_ceiling_grip: bool,
+    /// Distance limits in pixels for the fixed overhead anchor of this move.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub overhead_anchor: Option<(f32, f32)>,
     /// What this move costs the airtime's one recovery, and what it costs its
     /// owner afterwards.
     ///

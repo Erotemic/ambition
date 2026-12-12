@@ -34,6 +34,7 @@ use ambition_platformer2d_core::{self as ae};
 /// stated in the shape of the code rather than in a comment.
 pub fn apply_authored_flylines(
     mut actions: ReplayMessageReader<ActorActionMessage>,
+    collision: ambition_platformer2d_world::collision::CollisionWorld,
     mut bodies: Query<(
         &ae::BodyKinematics,
         // ⭐ THE BODY'S OWN FRAME, because "which way is the sky" is not a
@@ -43,6 +44,7 @@ pub fn apply_authored_flylines(
         &mut ae::movement::MotionModel,
         // The live room the body is in: the catch effect is drawn there.
         Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+        Option<&ambition_combat::moveset::MovePlayback>,
     )>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     mut sfx: ambition_sfx::BodySfxWriter,
@@ -62,12 +64,23 @@ pub fn apply_authored_flylines(
                 continue;
             }
         };
-        let Ok((kinematics, resolved_frame, mut motion_model, room)) =
+        let Ok((kinematics, resolved_frame, mut motion_model, room, playback)) =
             bodies.get_mut(message.actor)
         else {
             continue;
         };
         let at = kinematics.pos;
+        let rope_length = if let Some((_, reach)) = playback.and_then(|move_| move_.spec.gates.overhead_anchor) {
+            let distance = collision.room(room).and_then(|room| {
+                room.fixed_overhead_distance(message.actor, at, resolved_frame.down(), reach)
+            });
+            let Some(distance) = distance else {
+                continue;
+            };
+            distance
+        } else {
+            params.rope_length
+        };
         // ⛔ THE WINCH SPEED IS DERIVED, NOT AUTHORED. `rise` and `lift_s` are
         // the two facts a designer has an opinion about — how far, and how long —
         // and a third authored number would be free to disagree with them. The
@@ -83,13 +96,12 @@ pub fn apply_authored_flylines(
         // winch to ACCELERATE into the cut; the honest reading is that it has
         // over-authored the carry, and a flat rope is better than a rope that
         // speeds up at the top. The content test names the condition.
-        let winch_speed =
-            ae::movement::winch_rate_for(params.rise, params.lift_s, params.release_rise);
+        let winch_speed = ae::movement::winch_rate_for(params.rise, params.lift_s, params.release_rise);
         let caught = ae::catch_the_wire(
             &mut motion_model,
             at,
             resolved_frame.get(),
-            params.rope_length,
+            rope_length,
             params.lift_s,
             winch_speed,
             params.max_swing_deg.to_radians(),
@@ -122,13 +134,15 @@ pub fn apply_authored_flylines(
                 pose: ambition_vfx::FxPose::UPRIGHT,
             });
         }
-        sfx.in_space(ambition_vfx::sfx_space(room.map(|stamp| stamp.0))).write_for(
-            message.actor,
-            ambition_sfx::SfxMessage::Play {
-                id: ambition_sfx::SfxId::new(&params.sfx),
-                emitter: (at).into(),
-            },
-        );
+        if !params.sfx.is_empty() {
+            sfx.in_space(ambition_vfx::sfx_space(room.map(|stamp| stamp.0))).write_for(
+                message.actor,
+                ambition_sfx::SfxMessage::Play {
+                    id: ambition_sfx::SfxId::new(&params.sfx),
+                    emitter: at.into(),
+                },
+            );
+        }
     }
 }
 

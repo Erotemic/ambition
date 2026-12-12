@@ -11270,6 +11270,7 @@ fn an_offer_names_the_move_the_trigger_would_start_and_spends_nothing() {
             recovery_charges: None,
             body_is_held: false,
             ceiling_grip: false,
+            overhead_anchor_distance: None,
             refire: None,
             body_ranged: None,
             live_shots: 0,

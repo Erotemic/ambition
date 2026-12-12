@@ -75,6 +75,8 @@ pub struct BrainSnapshot {
     pub control_down: ae::Vec2,
     /// The crawler's grip and its drop clearance.
     pub crawler_grip: Option<CrawlerGrip>,
+    /// Strike reach of the grounded special that can use the overhead anchor.
+    pub overhead_attack: Option<ambition_entity_catalog::StrikeReach>,
     /// Policy for mapping the raw LOCOMOTION stick into this actor's local frame.
     pub movement_frame_mode: ae::InputFrameMode,
     /// Policy for mapping raw PRECISION-AIM input (blink steer, fire aim) into this
@@ -382,6 +384,7 @@ impl BrainSnapshot {
             actor_half_width: 0.0,
             control_down: ae::Vec2::new(0.0, 1.0),
             crawler_grip: None,
+            overhead_attack: None,
             movement_frame_mode: ae::ControlFrameModes::default().movement,
             aim_frame_mode: ae::ControlFrameModes::default().aim,
             actor_on_ground: true,

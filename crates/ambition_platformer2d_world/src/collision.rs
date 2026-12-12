@@ -604,6 +604,23 @@ pub fn without_gates<'w>(walls: &'w ae::World, open: &[&str]) -> Cow<'w, ae::Wor
 }
 
 impl<'a> RoomCollision<'a> {
+    /// Find a fixed surface above the body that its line can reach.
+    pub fn fixed_overhead_distance(
+        self,
+        subject: bevy_ecs::entity::Entity,
+        origin: ae::Vec2,
+        down: ae::Vec2,
+        reach: f32,
+    ) -> Option<f32> {
+        let fixed = ae::cast::raycast_surfaces(self.base(), origin, -down, reach, true)?;
+        let solids = self.solids_for(subject)?;
+        if std::ptr::eq(solids.as_ref(), self.base()) {
+            return Some(fixed.distance);
+        }
+        let visible = ae::cast::raycast_surfaces(solids.as_ref(), origin, -down, reach, true)?;
+        ((fixed.distance - visible.distance).abs() < 0.01).then_some(fixed.distance)
+    }
+
     /// The names of this room's gate solids that are open for `subject`: the
     /// gates whose [`GatePass`] lists it (Q54). This is the one rule for which
     /// gates a body passes. The integrator ([`ComposedRooms::physical_for`]) and
@@ -1072,6 +1089,28 @@ mod collision_world_tests {
         let room = collision.room(None).expect("one live room");
         assert!(!room.still_solids().blocks.iter().any(|block| block.name == "marble"));
         assert!(!before.composes_like(&room.still_overlay()));
+    }
+
+    #[test]
+    fn a_line_can_bite_the_underside_of_a_one_way_platform() {
+        use bevy_ecs::system::SystemState;
+        use ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component;
+
+        let mut app = App::new();
+        let mut platform = ae::Block::solid("scaffold", ae::Vec2::new(100.0, 50.0), ae::Vec2::new(80.0, 10.0));
+        platform.kind = ae::BlockKind::OneWay;
+        let mut room = room_one_block();
+        room.0.blocks.push(platform);
+        insert_live_room_component(app.world_mut(), room);
+        let subject = app.world_mut().spawn_empty().id();
+        let mut state = SystemState::<CollisionWorld>::new(app.world_mut());
+        let collision = state.get(app.world()).expect("collision inputs");
+        let room = collision.room(None).expect("one live room");
+        let down = ae::Vec2::new(0.0, 1.0);
+        let under = room.fixed_overhead_distance(subject, ae::Vec2::new(140.0, 200.0), down, 200.0);
+        let beside = room.fixed_overhead_distance(subject, ae::Vec2::new(185.0, 200.0), down, 200.0);
+        assert_eq!(under, Some(140.0));
+        assert_eq!(beside, None);
     }
 
     fn probe_solids(world: CollisionWorld, mut out: ResMut<SolidsProbe>) {

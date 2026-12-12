@@ -1149,6 +1149,22 @@ impl MovePlayback {
 #[require(crate::stale::BodyStaleMoves)]
 pub struct ActorMoveset(pub MovesetContract);
 
+impl ActorMoveset {
+    /// Find the overhead support that this body can use for a move.
+    pub fn overhead_anchor_distance(
+        &self,
+        room: Option<ambition_platformer2d_world::collision::RoomCollision<'_>>,
+        body: Entity,
+        position: ae::Vec2,
+        down: ae::Vec2,
+    ) -> Option<f32> {
+        let reach = self.0.moves.iter()
+            .filter_map(|spec| spec.gates.overhead_anchor.map(|(_, far)| far))
+            .reduce(f32::max)?;
+        room?.fixed_overhead_distance(body, position, down, reach)
+    }
+}
+
 /// Which move window a spawned strike volume belongs to.
 ///
 /// The volume's existence is DERIVED from `(owner's playback t, window)`. This marker
@@ -2958,6 +2974,8 @@ pub struct MoveAdmission<'a> {
     pub body_is_held: bool,
     /// The owner's movement model grips a ceiling.
     pub ceiling_grip: bool,
+    /// Distance to the overhead surface that can hold a line.
+    pub overhead_anchor_distance: Option<f32>,
     /// The weapon's refire floor, when the body has one.
     pub refire: Option<&'a RangedRefire>,
     /// The body's own ranged action. A candidate that fires resolves the
@@ -2995,6 +3013,9 @@ impl MoveAdmission<'_> {
         afford_recovery(spec, self.recovery_charges)
             && permitted_while_held(spec, self.body_is_held)
             && (!spec.gates.requires_ceiling_grip || self.ceiling_grip)
+            && spec.gates.overhead_anchor.is_none_or(|(near, far)| {
+                self.overhead_anchor_distance.is_some_and(|distance| (near..=far).contains(&distance))
+            })
             && weapon_ready(spec, self.refire, self.body_ranged, self.live_shots)
             && afford_meter(spec, self.bank)
     }
@@ -3075,6 +3096,7 @@ impl MoveAdmissionReads<'_, '_> {
         // The body's authored out-of-shield rule (`ShieldTuning::out_of_shield`).
         out_of_shield: Option<ae::OutOfShield>,
         ceiling_grip: bool,
+        overhead_anchor_distance: Option<f32>,
     ) -> Option<MoveAdmission<'a>> {
         let (combat, refire, body_is_held) = self.locks.get(body).ok()?;
         let lock = match shield {
@@ -3086,6 +3108,7 @@ impl MoveAdmissionReads<'_, '_> {
             recovery_charges,
             body_is_held,
             ceiling_grip,
+            overhead_anchor_distance,
             refire,
             body_ranged: action_set.and_then(|actions| actions.ranged.as_ref()),
             live_shots: self.weapon_shots.iter().filter(|owner| owner.0 == body).count(),
@@ -3661,9 +3684,11 @@ pub fn trigger_moveset_moves(
     // read here, so a by-entity lookup aliases nothing. Paired, to stay inside
     // the parameter limit, with whether a press enters this body's moves at
     // their strike (`PressesEnterAtStrike`).
-    (combats, enters_at_strike): (
+    (combats, enters_at_strike, collision, in_rooms): (
         Query<&ambition_characters::actor::BodyCombat>,
         Query<(), bevy::prelude::With<crate::components::PressesEnterAtStrike>>,
+        ambition_platformer2d_world::collision::CollisionWorld,
+        Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
     ),
     // THE RECOVERY BUDGET. Taken mutably and looked up by entity like the guard
     // above, and for the same reason: starting a recovery is a SPEND.
@@ -3788,6 +3813,13 @@ pub fn trigger_moveset_moves(
         let ceiling_grip = motion_models.get(entity).is_ok_and(|model| {
             model.grips_ceiling(kin.material, body_frame.down)
         });
+        let overhead_anchor_distance = if matches!(motion_models.get(entity), Ok(ae::MotionModel::AxisSwept(_))) {
+            moveset.overhead_anchor_distance(
+                collision.room(in_rooms.get(entity).ok()), entity, kin.pos, body_frame.down,
+            )
+        } else {
+            None
+        };
         // The stick sign an accepted special will seed its flick memory with —
         // read through the SAME function the post-press recognizer uses, so the
         // seed and the comparison cannot drift.
@@ -4313,6 +4345,7 @@ pub fn trigger_moveset_moves(
                 recovery_charges: cancel_charges_left,
                 body_is_held,
                 ceiling_grip,
+                overhead_anchor_distance,
                 refire: cancel_refire,
                 body_ranged,
                 live_shots,
@@ -4479,6 +4512,7 @@ pub fn trigger_moveset_moves(
             recovery_charges: charges_left,
             body_is_held,
             ceiling_grip,
+            overhead_anchor_distance,
             refire: refire_ready_against,
             body_ranged,
             live_shots,

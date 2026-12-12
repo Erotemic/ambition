@@ -14,9 +14,9 @@ pub const FLYLINE: &str = "smash.flyline";
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FlylineParams {
-    /// Initial rope length in world pixels. It sets the swing radius and must remain large enough for the authored rise.
+    /// Initial line length in pixels when the move has no fixed overhead anchor.
     pub rope_length: f32,
-    /// Vertical distance lifted during the beat, in world pixels.
+    /// Vertical distance in pixels. A negative value lets out the line.
     pub rise: f32,
     /// Lift duration in seconds. The move timeline must outlast this interval.
     pub lift_s: f32,
@@ -29,7 +29,8 @@ pub struct FlylineParams {
     /// Optional one-shot effect at the catch point. The persistent wire is rendered from the wire state, not from this effect.
     #[serde(default)]
     pub vfx: Option<String>,
-    /// Sound cue played when the wire catches.
+    /// Sound cue played when the wire catches. An empty string gives no cue.
+    #[serde(default)]
     pub sfx: String,
 }
 

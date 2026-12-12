@@ -3,6 +3,9 @@
 The raid swordsman uses the running cut and the planted sword cut.
 The spearman and brute each have a standing and a running attack.
 The airborne and retreating NPC rows are animation candidates.
+The Pipe Lookout plays `dirt_kick` for its planted boot strike and
+`shiv_lunge` for its advancing thrust. Its boot and blade each have
+one contact region. [Pipe Lookout takes](goblin-combat-progression.md#pipe-lookout).
 
 These use the shared goblin part rig and locomotion vocabulary. The existing
 selected Smash dash attack (rolling headbutt), forward air (overhead chop), and

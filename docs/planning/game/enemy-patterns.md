@@ -2567,6 +2567,9 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   step between the circle and the caster. The Shaman uses its staff
   when Scout is close.
   [Goblin Shaman takes](goblin-combat-progression.md#goblin-shaman).
+- The Pipe Lookout uses a low kick when Scout is near and a blade thrust
+  after closing the gap. Both give Scout time to move back into range.
+  [Pipe Lookout takes](goblin-combat-progression.md#pipe-lookout).
 - **Skirmisher notice: done 2026-11-10.** A skirmisher reads its profile's
   `tactics.notice_s` (`SkirmisherCfg::notice_s`). On first sight it stands
   and faces its foe for that long, without moving or shooting, then fights,

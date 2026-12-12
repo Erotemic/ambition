@@ -531,6 +531,11 @@ planted blow, return for a counter, and defeat the Guard at full health
 in the Sandbox.
 [Live review](enemy-patterns.md#dwarf-guard).
 
+**Pipe Lookout.** The Under-Town Pipes Goblin uses a planted kick and a
+narrow thrust. Scout can jump the kick or step out of the thrust and
+return for a heavy strike.
+[Pipe Lookout takes](goblin-combat-progression.md#pipe-lookout).
+
 **Primeval hunters.** The CompSci-gnathus and Raptor now use their jaws
 and claws for damage. Both used to harm Scout with their body before
 their visible attacks could hit. The CompSci-gnathus plants before its

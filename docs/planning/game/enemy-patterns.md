@@ -1461,6 +1461,34 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_winged_kob
   --player-holds left@361 --player-holds none@382 --player-holds aim_right+attack@386 --player-holds none@387
 ```
 
+## Oriotoko
+
+Oriotoko stays at rest until Scout provokes it. It steps back
+when Scout stands too close to its sweeping hand. The fold in
+its face opens as it raises the hand. Its other hand stays
+on the floor. The extended fingers deal damage in the low
+lane. The hand closes and retracts during recovery.
+
+Scout provoked Oriotoko with three ordinary hits in the Sandbox.
+The sweep took 4 HP at tick 195 from both sides on Hard. Scout
+jumped and hit at tick 199 with full health. A step outside the
+sweep and a return strike dealt 4 HP at tick 239.
+
+The review room is east of the Winged Kobold. A take in the
+Void Heart confirmed that an approach alone leaves Oriotoko at rest.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_oriotoko player target/oriotoko-fight.png 864x486 \
+  --player-at 513,370@40 --at-tick 44 --frames 138 --stride 3 --art-snapshot \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds right@171 --player-holds none@188 --player-holds left@208 --player-holds none@220 \
+  --player-holds aim_left+attack@222 --player-holds none@223 \
+  --player-holds right@360 --player-holds none@368 --player-holds left@407 --player-holds none@419 \
+  --player-holds aim_left+attack@421 --player-holds none@422
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

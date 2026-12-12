@@ -821,6 +821,12 @@ for the dive, and extends both talons at the bottom of its approach.
 Scout crossed the strike and hit during recovery from both sides.
 [Live review](enemy-patterns.md#winged-kobold).
 
+**Oriotoko.** The resident defends itself after provocation.
+It raises one hand, opens the fold in its face, and sweeps
+forward while the other hand stays on the floor. Scout jumped
+the sweep or stepped out and struck during recovery.
+[Live review](enemy-patterns.md#oriotoko).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

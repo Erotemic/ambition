@@ -363,6 +363,32 @@
             contracts: (borrows: Some((archetype: "centaur", prefixes: []))),
         ),
         (
+            id: "oriotoko",
+            contracts: (moveset: Some((
+                verbs: {"attack": "folding_sweep"},
+                moves: [(
+                    id: "folding_sweep",
+                    display_name: Some("Folding Sweep"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 1.68,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.72, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.72, end_s: 0.96, tag: Active, volumes: [(
+                            shape: Rect(offset: (45.0, 16.0), half_extents: (9.0, 7.0)),
+                            damage: 2, knockback: 175.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.16)), depicted_by_owner: true,
+                        )], motion_scale: 0.0),
+                        (start_s: 0.96, end_s: 1.68, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.72, kind: Sfx(cue: "swing.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "kappa",
             contracts: (moveset: Some((
                 verbs: {"attack": "webbed_shove"},

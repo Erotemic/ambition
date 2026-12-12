@@ -373,7 +373,7 @@ pub fn mint_recipes_from_save(
 /// rows they are keyed by, so the save cannot hold a minted row for an
 /// occurrence it does not hold. The item domain keeps the recipes.
 ///
-/// An export of [`RetainedMintRecipes`] and nothing else (IR2). The rows were
+/// An export of [`RetainedMintRecipes`](ambition_platformer2d_shared_tangle::lifecycle::RetainedMintRecipes) and nothing else (IR2). The rows were
 /// once also the one record of a dormant mint's recipe, read back each time
 /// they were rebuilt; no simulation reader reads them now.
 #[derive(bevy::ecs::system::SystemParam)]

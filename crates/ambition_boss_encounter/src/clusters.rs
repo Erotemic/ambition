@@ -89,7 +89,7 @@ impl BossSeed {
 /// the shared body components.
 ///
 /// It requires the body's [`ContactThreatWithdrawn`](ambition_combat::actor_tuning::ContactThreatWithdrawn),
-/// which [`withdraw_contact_outside_the_fight`] derives from the phase every
+/// which `withdraw_contact_outside_the_fight` derives from the phase every
 /// tick, and the reception facts `ecs::state_boss_reception_facts` states
 /// before every hit: its hurt silhouette, its health floor and how it takes a
 /// blow. Its pattern's situation (`ecs::state_boss_pattern_situations`) is

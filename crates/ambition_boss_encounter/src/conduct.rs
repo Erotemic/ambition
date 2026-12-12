@@ -405,7 +405,7 @@ fn conducted_limb(
     rig.limbs.iter().find(|(name, _)| name.as_str() == slot).map(|(_, &limb)| limb)
 }
 
-/// The `ambition.boss.limb_pose` requests of this tick, for [`pose_limbs`].
+/// The `ambition.boss.limb_pose` requests of this tick, for `pose_limbs`.
 pub fn drain_limb_poses(
     mut outbox: ResMut<ExtensionOutbox>,
 ) -> Vec<ambition_extension_host::Submitted<ambition_boss_special_port::LimbPose>> {

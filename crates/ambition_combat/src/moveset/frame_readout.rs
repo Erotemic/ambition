@@ -3,7 +3,7 @@
 //! Moves are authored in seconds of the owner's proper time; a fighting-game
 //! player reads frames. This converts at the tick rate the caller names (the
 //! sim's, normally), and derives every number from the authored windows
-//! through [`MoveSpec::frame_data`], so it cannot disagree with the brain or
+//! through [`MoveSpec::frame_data`](ambition_entity_catalog::MoveSpec::frame_data), so it cannot disagree with the brain or
 //! the boss validator about where a move hits.
 
 use super::MovePlayback;

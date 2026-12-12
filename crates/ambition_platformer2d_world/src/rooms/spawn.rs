@@ -80,7 +80,7 @@ fn door_arrival(zone: ae::Aabb) -> ae::Vec2 {
 /// The collision world and occupied boxes must describe the same room.
 /// Search adjacent positions first, then nearby rings. Refuse when no point fits.
 /// Where the feet stand at a transition's `arrival`: an arrival is the centre
-/// of the standard body ([`PLAYER_HALF_H`]), and a door's puts those feet just
+/// of the standard body (`PLAYER_HALF_H`), and a door's puts those feet just
 /// over the floor. A body of another height keeps them.
 pub fn arrival_feet(arrival: ae::Vec2) -> f32 {
     arrival.y + PLAYER_HALF_H

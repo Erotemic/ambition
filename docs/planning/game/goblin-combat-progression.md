@@ -227,21 +227,24 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_takes --characters goblin -
   --target player_robot_v3 --verbs attack_air_forward --target-offsets '30,-52;30,-38;76,-48' --out /tmp/goblin-chop.json
 ```
 
+## Selected attacks
+
+Use the standing and running attacks for each platformer role. The
+solo and group takes cover the Raider's approach, the spearman's
+point and haft, and the brute's shoulder and maul.
+
+The three Smash skins share one fighter. The selected specials are
+the scrap flail, headlong charge, scramble leap, dirt kick, and
+dive stomp. The alternate shiv lunge, rock toss, and play-dead clips
+remain available for experiments.
+
 ## Remaining work
 
-1. The alternate shiv lunge, rock toss, and play-dead clips remain
-   available for experiments.
-2. Review whether the three roles need any third attack after the standing
-   and running attacks have had more play time.
-3. Use live debug volumes when changing a strike pose or contact clock.
-   The runtime samples sheet geometry at the start of each active window.
-   Keep the same hit record across adjacent windows that cover one swing.
-4. When the platformer attacks stand out, select the fighter's final mix.
-   Favor recognizable attacks over adding moves to fill slots. Keep variants
-   of a signature move in the library even when not selected in Smash. A
-   single goblin fighter can represent the combat vocabulary of the species.
-5. Deferred: alternate-facing publication and anatomical chirality migration.
-   See `docs/planning/engine/directional-anatomy-and-chirality.md` if present.
+- When a strike pose or contact clock changes, use the debug volumes
+  to check each active window. The runtime samples sheet geometry at
+  the start of each window. The windows of one swing share its hit record.
+- Alternate-facing publication and anatomical chirality migration
+  follow the [directional anatomy plan](../engine/directional-anatomy-and-chirality.md).
 
 ## Acceptance checks
 

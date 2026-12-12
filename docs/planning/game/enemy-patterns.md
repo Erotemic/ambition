@@ -841,6 +841,36 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_cockatrice
   --player-holds left+attack@183 --player-holds left@184 --player-holds none@189
 ```
 
+## Air, Fire, Water and Earth Elementals
+
+The Air Elemental pulls back a ribbon of wind and lashes low. The
+Fire Elemental lowers a hot tongue of flame. The Water Elemental
+folds its crest into a slap. The Earth Elemental braces and drives
+one stone fist down. Each strike starts when the part reaches the
+strike lane. The bodies can touch Scout without dealing damage.
+
+In the old flyer takes, body contact damaged Scout and the strikes
+missed. The old Earth hit landed while its fist was raised. The
+Sandbox takes used Hard difficulty.
+
+| Elemental | First hit from east and west | Scout's return hit at full HP |
+| --- | --- | --- |
+| Air | 2 HP at ticks 209 and 207 | Tick 235 |
+| Fire | 4 HP at ticks 184 and 183 | Tick 210 |
+| Water | 4 HP at ticks 188 and 186 | Tick 214 |
+| Earth | 6 HP at ticks 144 and 133 | Tick 170 |
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_air_elemental player target/air.png 864x486 \
+  --player-at 567.5121,376@40 --at-tick 168 --frames 25 --stride 3 \
+  --player-holds right@196 --player-holds none@205 --player-holds left@214 \
+  --player-holds left+attack@233 --player-holds left@234 --player-holds none@242
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_earth_elemental player target/earth.png 864x486 \
+  --player-at 576.0116,376@40 --at-tick 105 --frames 25 --stride 3 \
+  --player-holds right@131 --player-holds none@140 --player-holds left@149 \
+  --player-holds left+attack@168 --player-holds left@169 --player-holds none@177
+```
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

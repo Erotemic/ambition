@@ -681,6 +681,12 @@ only during the low snap. Scout stepped away and hit while the wings
 folded.
 [Live review](enemy-patterns.md#cockatrice).
 
+**Air, Fire, Water and Earth Elementals.** Each strike shows its own
+contact part. The flyers use wind, flame, or foam at the end of the
+dive. The Earth Elemental plants and brings down its stone fist.
+Scout stepped out and countered each strike.
+[Live review](enemy-patterns.md#air-fire-water-and-earth-elementals).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

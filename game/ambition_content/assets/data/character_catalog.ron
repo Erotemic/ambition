@@ -2062,22 +2062,18 @@
         // Air elemental: a quick gusting lash from a hovering cloud spirit.
         "air_elemental_gust": (
             move_style: Float,
-            melee: Some(Slam(windup_s: 0.52, active_s: 0.18, recover_s: 0.68, damage: 1, reach_px: 52.0)),
         ),
         // Fire elemental: a faster, hotter forward lash.
         "fire_elemental_scorch": (
             move_style: Float,
-            melee: Some(Slam(windup_s: 0.48, active_s: 0.16, recover_s: 0.62, damage: 2, reach_px: 54.0)),
         ),
         // Water elemental: it bunches like a wave and slaps forward.
         "water_elemental_surge": (
             move_style: Float,
-            melee: Some(Slam(windup_s: 0.56, active_s: 0.18, recover_s: 0.72, damage: 2, reach_px: 50.0)),
         ),
         // Earth elemental: slow, heavy, and very readable.
         "earth_elemental_slam": (
             move_style: WalkHeavy,
-            melee: Some(Slam(windup_s: 0.62, active_s: 0.20, recover_s: 0.84, damage: 3, reach_px: 60.0, armored: true)),
         ),
         // Lightning elemental: use the existing lightning projectile look.
         "lightning_elemental_arc": (
@@ -20893,7 +20889,6 @@
                 tactics: (dive_tell_s: 0.40, notice_s: 0.45),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "elemental", "air", "wind"],
             barks: (
                 hall: ["*a cold draft passes by*"],
@@ -20921,7 +20916,6 @@
                 tactics: (dive_tell_s: 0.35, notice_s: 0.40),
             )),
             max_health: Some(4),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "elemental", "fire", "flame"],
             barks: (
                 hall: ["*embers drift*"],
@@ -20949,7 +20943,6 @@
                 tactics: (dive_tell_s: 0.48, notice_s: 0.45),
             )),
             max_health: Some(5),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "elemental", "water", "wave"],
             barks: (
                 hall: ["*a quiet splash*"],
@@ -21264,11 +21257,10 @@
                 patrol_effort: 0.3,
                 chase_effort: 0.8,
                 attack_cooldown_s: 1.1,
-                tactics: (notice_s: 0.55),
+                tactics: (notice_s: 0.55, backs_out_of_melee_gap: true),
             )),
             max_health: Some(8),
             mass: Some(6.0),
-            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "elemental", "earth", "rock"],
             barks: (
                 hall: ["*small pebbles fall*"],

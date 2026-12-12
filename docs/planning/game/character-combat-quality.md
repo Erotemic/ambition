@@ -712,6 +712,12 @@ at close range and throws the tomato from his throwing hand.
 distance. The front of the flame deals damage during the dart.
 [Live review](enemy-patterns.md#will-o-the-wisp).
 
+**Intrusive Thought, Sunk Cost Fallacy, and Attention Head.** The cloud
+draws in its speech fragments before it barges. The diver hits with
+the falling chest. The drone fires a red pulse from its optic. Scout
+avoided each attack and hit during recovery.
+[Live review](enemy-patterns.md#neural-cathedral-and-weights).
+
 **Cockatrice.** The wings open as the neck draws back. The beak can hit
 only during the low snap. Scout stepped away and hit while the wings
 folded.

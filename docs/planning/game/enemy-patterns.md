@@ -1007,6 +1007,41 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_will_o_the
   --player-holds left+attack+aim_left@182 --player-holds left@183 --player-holds none@192
 ```
 
+## Neural Cathedral and Weights
+
+Intrusive Thought draws in its speech fragments before it barges.
+The front of the cloud can hit as the cloud stretches forward.
+In the old Cathedral take, body contact hit Scout before the barge.
+
+Sunk Cost Fallacy holds the chest behind his helmet. He swings it
+overhead, hits with the falling chest, then pulls it back along the
+floor. The old strike hit a standing Scout while the chest was still
+overhead. The revised strike hit in the Cathedral after the chest
+turned down toward Scout.
+
+Attention Head pulls its brackets in and fires one red pulse from
+the optic. The pulse flies along the aimed path. The drone slows
+down during recoil.
+
+On Hard, the barge dealt 2 HP on the Cathedral's west bank and from
+both sides in the Sandbox.
+The chest dealt 6 HP from both sides there. The optic pulse dealt
+2 HP from both sides there and hit on the walk in the Weights.
+Scout stepped clear of the barge and chest and returned hits at
+ticks 242 and 190. Scout jumped the pulse on the walk and hit the
+drone at tick 117. Scout kept full health through all three return hits.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene neural_weights player target/optic-pulse.png 864x486 \
+  --player-at 1266.9232,812.19904@40 --at-tick 56 --frames 27 --stride 3 \
+  --player-holds left@91 --player-holds left+jump@92 --player-holds left@102 \
+  --player-holds left+attack+aim_left@115 --player-holds none@116
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_sunk_cost_fallacy player target/chest-drop.png 864x486 \
+  --player-at 582.2917,371@40 --at-tick 108 --frames 32 --stride 3 \
+  --player-holds right@138 --player-holds none@151 --player-holds left@165 \
+  --player-holds left+attack+aim_left@188 --player-holds left@189 --player-holds none@197
+```
+
 ## Cockatrice
 
 The Cockatrice spreads its wings and draws its neck back before it

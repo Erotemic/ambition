@@ -1,0 +1,93 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "intrusive_thought",
+            contracts: (moveset: Some((
+                verbs: {"attack": "crowding_barge", "attack_air": "crowding_barge"},
+                moves: [(
+                    id: "crowding_barge",
+                    display_name: Some("Crowding Barge"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.25,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.45, tag: Startup, volumes: [], motion_scale: 0.25),
+                        (start_s: 0.45, end_s: 0.50, tag: Active, volumes: []),
+                        (start_s: 0.50, end_s: 0.66, tag: Active, volumes: [(
+                            shape: Rect(offset: (28.0, 9.0), half_extents: (13.0, 10.5)),
+                            damage: 1, knockback: 130.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.66, end_s: 1.25, tag: Recovery, volumes: []),
+                    ],
+                    events: [
+                        (at_s: 0.50, kind: Impulse(local: (105.0, 32.0), mode: Set)),
+                        (at_s: 0.50, kind: HoldVelocity(seconds: 0.16)),
+                        (at_s: 0.50, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (forbidden_while_held: true),
+                )],
+            ))),
+        ),
+        (
+            id: "attention_head",
+            contracts: (moveset: Some((
+                verbs: {"ranged": "optic_pulse"},
+                moves: [(
+                    id: "optic_pulse",
+                    display_name: Some("Optic Pulse"),
+                    clip: (clip: "optic_pulse", fallbacks: ["attack_side"]),
+                    duration_s: 1.0,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.30, tag: Startup, volumes: []),
+                        (start_s: 0.30, end_s: 0.75, tag: Recovery, volumes: [], motion_scale: 0.3),
+                        (start_s: 0.75, end_s: 1.0, tag: Recovery, volumes: []),
+                    ],
+                    events: [(at_s: 0.30, kind: Ranged)],
+                )],
+            ))),
+        ),
+        (
+            id: "sunk_cost_fallacy",
+            contracts: (moveset: Some((
+                verbs: {"attack": "chest_drop"},
+                moves: [(
+                    id: "chest_drop",
+                    display_name: Some("Chest Drop"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 2.20,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.80, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.80, end_s: 0.95, tag: Active, volumes: []),
+                        (start_s: 0.95, end_s: 1.0, tag: Active, volumes: [(
+                            shape: Rect(offset: (34.0, -46.0), half_extents: (13.0, 9.0)),
+                            damage: 3, knockback: 204.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.20)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.0, end_s: 1.05, tag: Active, volumes: [(
+                            shape: Rect(offset: (53.0, -20.0), half_extents: (10.0, 12.0)),
+                            damage: 3, knockback: 204.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.20)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.05, end_s: 1.10, tag: Active, volumes: [(
+                            shape: Rect(offset: (55.0, 11.0), half_extents: (11.0, 12.0)),
+                            damage: 3, knockback: 204.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.20)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.10, end_s: 1.19, tag: Active, volumes: [(
+                            shape: Rect(offset: (46.0, 28.0), half_extents: (14.0, 7.5)),
+                            damage: 3, knockback: 204.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.20)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 1.19, end_s: 2.20, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 1.10, kind: Sfx(cue: "hit.impact.heavy")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

@@ -128,18 +128,20 @@ fn a_hostile_enemy_next_to_the_player_attacks_it() {
     );
 }
 
-/// A Smash enemy presses its attack from the reach of its own move (Q35).
+/// A brute presses its attack from the reach of its own move (Q35).
 ///
-/// The brute's forward press reaches as far as its moveset says
-/// (`ActorMoveset::forward_strike_reach`). No profile authors a hit band, so
-/// the brute stops and swings there. The band of a body with no attack move is
-/// 36 px: a brute that swings from there reads no move geometry.
+/// The brute chases at a run, so the move its press starts is its running
+/// attack, and the brain reads that move's reach
+/// (`ActorMoveset::forward_strike_reach` for a body running toward its foe).
+/// A body with no attack move reads its profile's `attack_range` instead: a
+/// brute that swings from there reads no move geometry.
 ///
 /// This is the composed witness of `BrainSnapshot::melee_reach`. The real
 /// brain tick builds the snapshot from the live `ActorMoveset` of the body.
 #[test]
 fn a_smash_enemy_swings_from_the_reach_of_its_own_move() {
-    use ambition_platformer2d::combat::moveset::ActorMoveset;
+    use ambition_platformer2d::characters::brain::{Brain, StateMachineCfg};
+    use ambition_platformer2d::combat::moveset::{ActorMoveset, HeldMelee};
 
     const BRUTE: &str = "reach_view_brute";
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()))
@@ -160,20 +162,23 @@ fn a_smash_enemy_swings_from_the_reach_of_its_own_move() {
     let mut decided_at: Option<f32> = None;
     let mut seen_before: Option<f32> = None;
     let mut reach = None;
+    let mut fallback = None;
     for _ in 0..480 {
         sim.step(AgentAction::default());
         let world = sim.world_mut();
         let player = player_pos(world);
-        let mut q = world.query::<(&FeatureId, &BodyKinematics, &ActorControl, &ActorMoveset)>();
-        let Some((_, kin, control, moveset)) = q.iter(world).find(|(f, ..)| f.as_str() == BRUTE)
+        let mut q = world.query::<(&FeatureId, &BodyKinematics, &ActorControl, &ActorMoveset, &Brain)>();
+        let Some((_, kin, control, moveset, brain)) = q.iter(world).find(|(f, ..)| f.as_str() == BRUTE)
         else {
             continue;
         };
-        // The reach the brain reads: the moveset's own answer for this
-        // body's forward press, not the move's `frame_data().reach`.
-        reach = moveset
-            .forward_strike_reach(true, false, false, ambition_platformer2d::combat::moveset::HeldMelee::Unarmed)
-            .map(|reach| reach.far_side);
+        // The reach the brain reads while it runs at its foe: the moveset's
+        // own answer for that press, not the move's `frame_data().reach`.
+        reach = moveset.forward_strike_reach(true, true, false, HeldMelee::Unarmed).map(|reach| reach.far_side);
+        let Brain::StateMachine(StateMachineCfg::MeleeBrute { cfg, .. }) = brain else {
+            panic!("the brute runs the melee brute policy");
+        };
+        fallback = Some(cfg.attack_range);
         if control.0.melee_pressed {
             decided_at = seen_before;
             break;
@@ -181,13 +186,14 @@ fn a_smash_enemy_swings_from_the_reach_of_its_own_move() {
         seen_before = Some((kin.pos - player).length());
     }
 
-    let reach = reach.expect("the brute carries an attack move");
-    let first_press = decided_at.expect("the brute walks, then presses its attack in 8 s");
-    println!("brute reach {reach}, first press decided at {first_press}");
+    let reach = reach.expect("the brute carries a running attack move");
+    let fallback = fallback.expect("the brute has a profile");
+    let first_press = decided_at.expect("the brute runs, then presses its attack in 8 s");
+    println!("brute running reach {reach}, profile range {fallback}, first press decided at {first_press}");
     assert!(
-        reach > 40.0,
-        "the fixture needs a move that reaches past the 36 px band of a body \
-         with no attack move, or the two readings agree: {reach}"
+        fallback > reach + 0.5 || fallback < reach - 4.0,
+        "the fixture needs a move whose reach is not the profile range of a body \
+         with no attack move, or the two readings agree: reach {reach}, profile {fallback}"
     );
     assert!(
         first_press <= reach + 0.5,
@@ -196,6 +202,6 @@ fn a_smash_enemy_swings_from_the_reach_of_its_own_move() {
     assert!(
         first_press > reach - 4.0,
         "the brute closed to {first_press} px before it pressed, and its move \
-         reaches {reach} px: it read a band that is not the move geometry"
+         reaches {reach} px: it read a range that is not the move geometry"
     );
 }

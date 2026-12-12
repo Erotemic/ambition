@@ -1385,6 +1385,7 @@ either facing. The charge took 6 HP in either facing. Scout jumped
 over Surprise, landed behind it, and defeated it at tick 177 with
 60 HP. Scout jumped above Danger's charge, struck during recovery,
 and defeated it at tick 265 with 60 HP.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/surprise-and-danger-elemental-combat-2026-12-12.md).
 
 ```bash
 AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \

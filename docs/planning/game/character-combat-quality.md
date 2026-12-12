@@ -650,6 +650,11 @@ gathers and throws foxfire from its muzzle. Scout can avoid each
 attack and win at full health.
 [Live review](enemy-patterns.md#kappa-and-kitsune).
 
+**Karasu-tengu and Daitengu.** The sword follows a downward cut. The
+fan sweeps low and pushes Scout away. Scout can step out and punish
+both moves.
+[Live review](enemy-patterns.md#karasu-tengu-and-daitengu).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

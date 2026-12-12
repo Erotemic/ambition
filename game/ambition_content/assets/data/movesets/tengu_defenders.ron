@@ -1,0 +1,72 @@
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "karasu_tengu",
+            contracts: (moveset: Some((
+                verbs: {"attack": "downward_cut"},
+                moves: [(
+                    id: "downward_cut",
+                    display_name: Some("Downward Cut"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.99,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.385, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.385, end_s: 0.440, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (32.0, -3.0), half_extents: (14.0, 7.0)),
+                            damage: 2, knockback: 170.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.440, end_s: 0.495, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (31.0, 14.0), half_extents: (15.0, 7.0)),
+                            damage: 2, knockback: 170.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.495, end_s: 0.550, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (27.0, 19.0), half_extents: (13.0, 9.0)),
+                            damage: 2, knockback: 170.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.15)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.550, end_s: 0.99, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.385, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
+            id: "daitengu",
+            contracts: (moveset: Some((
+                verbs: {"attack": "fan_sweep"},
+                moves: [(
+                    id: "fan_sweep",
+                    display_name: Some("Fan Sweep"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 0.99,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.440, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.440, end_s: 0.495, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (34.5, 19.0), half_extents: (13.0, 11.0)),
+                            damage: 1, knockback: 245.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.27)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.495, end_s: 0.550, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (29.5, 24.0), half_extents: (13.0, 12.0)),
+                            damage: 1, knockback: 245.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.27)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.550, end_s: 0.99, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.440, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+    ],
+)

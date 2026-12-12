@@ -133,6 +133,7 @@
         (path: "data/movesets/history_wildlife.ron", schema: "moveset", version: 1),
         (path: "data/movesets/fsm_noodling.ron", schema: "moveset", version: 1),
         (path: "data/movesets/art_combatants.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/tengu_defenders.ron", schema: "moveset", version: 1),
         (path: "data/movesets/ground_birds.ron", schema: "moveset", version: 1),
         (path: "data/movesets/driver_ants.ron", schema: "moveset", version: 1),
         (path: "data/movesets/horse_archer.ron", schema: "moveset", version: 1),

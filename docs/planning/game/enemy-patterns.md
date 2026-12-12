@@ -723,6 +723,20 @@ Use the Sandbox rooms `npc_review_kappa` and `npc_review_kitsune`.
 Both residents showed their attacks after three ordinary hits from
 Scout.
 
+## Karasu-tengu and Daitengu
+
+The Karasu-tengu raises its sword before cutting down. Three contact
+regions follow the blade. The cut dealt 4 damage at tick 163 from
+either side on Hard. Scout stepped clear and returned for a finishing
+hit at tick 205 with full health.
+
+The Daitengu sweeps its feather fan low. The fan dealt 2 damage and
+pushed Scout away at tick 170 from either side. Scout stepped out
+and then landed a 4 HP hit at tick 210 with full health.
+
+Use `npc_review_karasu_tengu` and `npc_review_daitengu` in the Sandbox.
+Both residents fight after provocation.
+
 ## Treant branch and roots
 
 The Treant plants for its low branch sweep. It backs up if Scout stands

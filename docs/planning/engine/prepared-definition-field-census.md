@@ -58,7 +58,7 @@ uses `--workspace --all-targets`, so tests are included):
 | `ambition_match` | 3 | match activation |
 | `ambition_demo_smash` | 2 | ruleset |
 | `ambition_sim_harness` | 1 | harness |
-| `ambition_content` | 1 | `portrait`; its other reads are tests, including the content guard `a_character_states_its_policy_in_one_place` |
+| `ambition_content` | 1 | `portrait`; its other reads are tests |
 
 `ambition_app`, `ambition_demo_mary_o` and `ambition_platformer2d_provider` read
 the definition only from tests.

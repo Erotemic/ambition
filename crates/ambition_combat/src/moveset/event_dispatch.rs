@@ -167,7 +167,7 @@ pub fn dispatch_move_events(
                 // Startup usually clears the initiating edge before the fire frame.
                 let fire = control.0.fire.or(ranged.started_aim).unwrap_or_else(|| {
                     ambition_characters::actor::control::ActorFireRequest::controlled_body_local(
-                        ae::Vec2::new(kin.map(|k| k.facing.signum()).unwrap_or(1.0), 0.0),
+                        ae::Vec2::new(if ranged.mirrored { -1.0 } else { 1.0 }, 0.0),
                     )
                 });
                 actions.write(ActorActionMessage { action_interval: None,
@@ -185,6 +185,7 @@ pub fn dispatch_move_events(
                         // the defect this carries the value to avoid.
                         commitment: RangedCommitment::CommittedMove {
                             instance: ev.move_instance,
+                            mirrored: ranged.mirrored,
                         },
                         spec,
                         origin,

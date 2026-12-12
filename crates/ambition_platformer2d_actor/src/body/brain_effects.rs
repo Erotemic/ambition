@@ -255,12 +255,19 @@ pub fn spawn_projectiles_from_brain_actions(
             .unwrap_or(ae::Vec2::new(0.0, -1.0))
             .normalize_or(ae::Vec2::new(0.0, -1.0));
         let frame = ae::AccelerationFrame::new(gravity_dir);
+        // The body can turn during a move. An offset muzzle follows the move pose.
+        let muzzle_facing = match commitment {
+            RangedCommitment::Attempt => kin.facing,
+            RangedCommitment::CommittedMove { mirrored, .. } => {
+                if mirrored { -1.0 } else { 1.0 }
+            }
+        };
         // The shot points from the barrel pivot to its target. Moving the
         // muzzle ahead along that line does not change the aim.
         let pivot = muzzle_world_pos(
             discharge.muzzle,
             origin,
-            kin.facing,
+            muzzle_facing,
             kin.size().y,
             ae::Vec2::ZERO,
             frame,
@@ -334,7 +341,7 @@ pub fn spawn_projectiles_from_brain_actions(
         let spawn_origin = muzzle_world_pos(
             discharge.muzzle,
             origin,
-            kin.facing,
+            muzzle_facing,
             kin.size().y,
             world_dir,
             frame,
@@ -431,7 +438,7 @@ pub fn spawn_projectiles_from_brain_actions(
         // defect this value prevents. Every other road leaves the value empty.
         // Empty is the correct answer for a gun or a bomb.
         let request = match commitment {
-            RangedCommitment::CommittedMove { instance } => request.fired_by_move(instance),
+            RangedCommitment::CommittedMove { instance, .. } => request.fired_by_move(instance),
             RangedCommitment::Attempt => request,
         };
         projectiles.write(request);

@@ -178,12 +178,14 @@ pub struct RangedUse {
     pub charge_fraction: Option<f32>,
     /// The aim captured when the use started ([`MovePlayback::aim`]).
     pub started_aim: Option<ambition_characters::actor::control::ActorFireRequest>,
+    /// The direction of the move pose on the body's side axis.
+    pub mirrored: bool,
 }
 
 impl From<ambition_characters::brain::action_set::RangedActionSpec> for RangedUse {
     /// A use that owns nothing beyond its source.
     fn from(source: ambition_characters::brain::action_set::RangedActionSpec) -> Self {
-        Self { source, shot_damage: None, charge_fraction: None, started_aim: None }
+        Self { source, shot_damage: None, charge_fraction: None, started_aim: None, mirrored: false }
     }
 }
 
@@ -1709,6 +1711,7 @@ pub fn advance_move_playback(
                             shot_damage: pb.spec.shot_damage,
                             charge_fraction: pb.charge_fraction(),
                             started_aim: pb.aim,
+                            mirrored: pb.facing < 0.0,
                         }),
                     kind: ev.kind.clone(),
                     world_offset,

@@ -78,7 +78,6 @@ pub fn detect_cut_rope_rope_cut(
     rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
     mut state: ResMut<CutRopeBossArenaState>,
     mut hit_events: ReplayMessageReader<HitEvent>,
-    mut reset_events: ReplayMessageReader<RoomReplayAdmitted>,
     mut sfx: SfxWriter,
     mut vfx: VfxWriter,
     mut gate_writer: MessageWriter<EncounterGate>,
@@ -88,15 +87,6 @@ pub fn detect_cut_rope_rope_cut(
     // arena starts with its rope hanging.
     let arenas: Vec<LiveRoomInstance> = live_arenas(&rooms).into_iter().map(|(room, _)| room).collect();
     state.arenas.retain(|room, _| arenas.contains(room));
-    // Drained, not acted on. `reset_cut_rope_boss_arena_on_room_reset`
-    // (registered in `ContentRoomResetSet`) clears the arena on this message.
-    // A second retractor here would hide the other's absence: deleting either
-    // would leave the end-to-end replay test green.
-    //
-    // The read stays: a `MessageReader` that skips a frame carries the backlog
-    // into the next one.
-    for _ in reset_events.read() {}
-
     for event in hit_events.read() {
         if !matches!(&event.source, HitSource::Melee) {
             continue;

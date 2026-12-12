@@ -264,7 +264,7 @@
             patrol_effort: 0.30,
             chase_effort: 0.70,
             shares_sightings: false,
-            tactics: (notice_s: 0.6),
+            tactics: (notice_s: 0.6, backs_out_of_melee_gap: true),
             ranged_volley: Some((windup_s: 0.80, firing_s: 0.48, recovery_s: 1.60)),
         ),
         // Bites and backs off: hit and run.

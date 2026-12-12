@@ -952,18 +952,14 @@ impl MotionModel {
         }
     }
 
-    /// The speed along the surface a surface-momentum body rides (its ground
-    /// speed), or `None` when the body does not ride a surface.
-    ///
-    /// This is the speed a riding body moves at on a slope, a wall or a loop.
-    /// The run component along the gravity frame's side axis is nearly zero on
-    /// a wall, so it is not a measure of a run there.
-    pub fn ground_speed(&self) -> Option<f32> {
+    /// The speed along the surface that the body rides or clings to.
+    pub fn ground_speed(&self, velocity: Vec2) -> Option<f32> {
         match self {
             Self::SurfaceMomentum(momentum) => match momentum.state {
                 SurfaceMotion::Riding { v_t, .. } => Some(v_t.abs()),
                 _ => None,
             },
+            Self::AdhesiveCrawler(crawler) if crawler.state.is_attached() => Some(velocity.length()),
             _ => None,
         }
     }
@@ -1362,7 +1358,7 @@ mod tests {
             crate::effects::NumericOp::Mul(1.4), 8.0);
         assert_eq!(model.commanded_top_speed(&effects), params.top_speed * 1.4);
         assert_eq!(model.unboosted_top_speed(), params.top_speed);
-        assert_eq!(model.ground_speed(), None);
+        assert_eq!(model.ground_speed(Vec2::ZERO), None);
 
         let MotionModel::SurfaceMomentum(motion) = &mut model else {
             unreachable!();
@@ -1372,7 +1368,7 @@ mod tests {
             s: 0.0,
             v_t: -700.0,
         };
-        assert_eq!(model.ground_speed(), Some(700.0));
+        assert_eq!(model.ground_speed(Vec2::ZERO), Some(700.0));
     }
 
     #[test]

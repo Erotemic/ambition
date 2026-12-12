@@ -825,7 +825,7 @@ fn pick_actor_pose(
             || ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR),
             |f| f.basis(),
         ),
-        ambition_character_sprites::MotionSpeeds::of(a.model),
+        ambition_character_sprites::MotionSpeeds::of(a.model, a.kin.vel),
     )
 }
 
@@ -945,7 +945,7 @@ impl ActorRoadBodyItem<'_, '_> {
             // is its own pattern's. Its flight state says whether it flies.
             actor_anim_state(self.health, self.combat, self.anim, false),
             basis,
-            ambition_character_sprites::MotionSpeeds::of(self.model),
+            ambition_character_sprites::MotionSpeeds::of(self.model, self.kin.vel),
         );
         let request = body_state_request(
             self.motion_facts,

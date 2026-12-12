@@ -475,6 +475,7 @@ pub fn advance_body_pose_clocks(
             Option<&ambition_platformer2d_core::BodyMotionFacts>,
             Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
             Option<&ambition_platformer2d_core::BodyFrameOutput>,
+            Option<&ambition_platformer2d_core::MotionModel>,
         ),
         (
             Option<&ambition_sprite_sheet::character::SpritePosedBody>,
@@ -484,7 +485,7 @@ pub fn advance_body_pose_clocks(
     ), Or<(With<BodyPoseClock>, With<BodyReactionClock>)>>,
 ) {
     for (entity, ((combat, step), ground, body_mode, scale),
-        (kinematics, facts, frame, movement), (posed, render_size), (clock, reaction)) in &mut bodies
+        (kinematics, facts, frame, movement, model), (posed, render_size), (clock, reaction)) in &mut bodies
     {
         // The body's OWN proper time, the same clock `advance_move_playback` uses.
         // A dilated body's hitstun profile and its move profile must not disagree
@@ -520,7 +521,10 @@ pub fn advance_body_pose_clocks(
                     |frame| frame.basis(),
                 )
                 .side;
-                let speed = (kinematics.vel / kinematics.material.scale()).dot(side).abs();
+                let speed = model
+                    .and_then(|model| model.ground_speed(kinematics.vel))
+                    .unwrap_or_else(|| kinematics.vel.dot(side).abs())
+                    / kinematics.material.scale();
                 let running = facts.running || (clock.gait_cycles.has_travel() && facts.initial_dashing);
                 grounded_gait(speed, running, facts.skidding, STANDING_BELOW)
             }

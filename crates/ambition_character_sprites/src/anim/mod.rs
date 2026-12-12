@@ -45,10 +45,10 @@ pub struct MotionSpeeds {
 }
 
 impl MotionSpeeds {
-    pub fn of(model: Option<&ae::MotionModel>) -> Self {
+    pub fn of(model: Option<&ae::MotionModel>, velocity: ae::Vec2) -> Self {
         model.map_or_else(Self::default, |model| Self {
             top_speed: model.unboosted_top_speed(),
-            ground_speed: model.ground_speed(),
+            ground_speed: model.ground_speed(velocity),
         })
     }
 }

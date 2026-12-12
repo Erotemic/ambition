@@ -1662,7 +1662,6 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     // plan when the join setting changes (`Update`, outside the rollback
     // window). The plan it feeds reaches the simulation only as the decided
     // session seating, which a change rebuilds the local session from.
-    ("ambition_content::provider::AmbitionSeatingRoute", "host-side seating configuration"),
     ("ambition_boss_encounter::catalog::", "authored boss catalog"),
     // The pause menu's equipment page order, published from the pack by the
     // content reload; only the menu reads it.

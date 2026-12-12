@@ -816,6 +816,11 @@ bite. Scout can jump the stamp or move inside the bite. Scout
 used two counters to defeat it at full health.
 [Live review](enemy-patterns.md#kelpie).
 
+**Winged Kobold.** The Kobold pauses above Scout, folds its wings
+for the dive, and extends both talons at the bottom of its approach.
+Scout crossed the strike and hit during recovery from both sides.
+[Live review](enemy-patterns.md#winged-kobold).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

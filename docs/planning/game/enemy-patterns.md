@@ -1426,12 +1426,39 @@ at tick 168, then stepped out of the stamp and returned for the
 last hit at tick 258. Scout kept 60 HP. The Kelpie also pursued
 Scout into the shallows and stamped there.
 
+The east exit of the Siren room leads to the Kelpie. After the
+fight, Scout left and returned. The Kelpie was alive at its start
+position at tick 460.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/kelpie-combat-review-2026-12-12.md).
+
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_kelpie player target/kelpie-fight.png 864x486 \
   --player-at 635.5,376@40 --at-tick 100 --frames 60 --stride 3 --art-snapshot \
   --player-holds left@110 --player-holds none@129 --player-holds aim_right+attack@151 \
   --player-holds none@152 --player-holds left@200 --player-holds none@215 \
   --player-holds right@216 --player-holds none@232 --player-holds aim_right+attack@241 --player-holds none@242
+```
+
+## Winged Kobold
+
+The Winged Kobold holds above Scout before it dives. It folds its
+wings and retracts its feet in the approach. The talons strike
+forward and down. The Kobold brakes and folds its feet again
+before it climbs.
+
+The east exit of the Kelpie room leads to the Winged Kobold.
+On Hard, the talons took 4 HP from each side. Scout can move
+across the strike after it commits and hit during recovery.
+Scout countered from both sides and won with 60 HP.
+Scout left through the west exit and returned. The Kobold
+was alive at its start position with no active strikes.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/winged-kobold-combat-review-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene npc_review_winged_kobold player target/winged-kobold-fight.png 864x486 \
+  --player-at 324.4124,340.97467@40 --at-tick 86 --frames 111 --stride 3 --art-snapshot \
+  --player-holds right@158 --player-holds none@179 --player-holds aim_left+attack@183 --player-holds none@184 \
+  --player-holds left@361 --player-holds none@382 --player-holds aim_right+attack@386 --player-holds none@387
 ```
 
 ## Treant branch and roots

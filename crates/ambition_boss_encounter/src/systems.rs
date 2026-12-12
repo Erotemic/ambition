@@ -65,6 +65,7 @@ fn release_retreating_boss(
             world.write_message(ambition_mount::DismountRequested {
                 rider: boss,
                 reason: ambition_mount::DismountReason::RiderBailed,
+                answering: None,
             });
         }
     });

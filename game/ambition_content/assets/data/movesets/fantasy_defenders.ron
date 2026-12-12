@@ -2,6 +2,54 @@
     schema_version: 1,
     entities: [
         (
+            id: "naga",
+            contracts: (moveset: Some((
+                verbs: {"attack": "coil_rake", "attack_dash": "diving_bite"},
+                moves: [(
+                    id: "coil_rake",
+                    display_name: Some("Coil Rake"),
+                    clip: (clip: "attack_claw"),
+                    duration_s: 0.90,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.375, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.375, end_s: 0.525, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (26.0, 15.0), half_extents: (9.0, 8.0)),
+                            damage: 1, knockback: 148.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.14)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.525, end_s: 0.90, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.375, kind: Sfx(cue: "swing.light")),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                ), (
+                    id: "diving_bite",
+                    display_name: Some("Diving Bite"),
+                    clip: (clip: "attack_side"),
+                    duration_s: 0.98,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.42, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.42, end_s: 0.56, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (39.0, 12.0), half_extents: (8.0, 7.0)),
+                            damage: 2, knockback: 192.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.18)), depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.56, end_s: 0.98, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.42, kind: Impulse(local: (145.0, 0.0), mode: Set)),
+                        (at_s: 0.42, kind: HoldVelocity(seconds: 0.14)),
+                        (at_s: 0.42, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.56, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
+        (
             id: "troll",
             contracts: (moveset: Some((
                 verbs: {"attack": "fist_slam", "attack_dash": "running_sweep"},

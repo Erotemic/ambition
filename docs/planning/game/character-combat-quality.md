@@ -799,6 +799,11 @@ spark is the only part that does damage. Scout stepped out or
 jumped over the spark and hit during recovery in Eureka Test Range.
 [Live review](enemy-patterns.md#free-radical).
 
+**Naga.** The Naga draws back a claw for a short rake. From a run
+it lifts its head, opens its jaws, and dives forward to bite. Scout
+stepped out of each attack and returned during recovery.
+[Live review](enemy-patterns.md#naga).
+
 **Chicken, Hen and Penguin.** The chickens peck with the beak. The
 Penguin strikes with the raised flipper. Hard-mode takes checked
 contact in the field.

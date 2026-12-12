@@ -804,6 +804,18 @@
             scale: 0.4,
         )),
     ),
+    "howler_fruit": (
+        source: Sheet(
+            target: "shot_kit",
+            animation: "tomato",
+            animate: true,
+        ),
+        size: BodyWidth(scale: 1.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.86, 0.16, 0.16, 1.0),
+        label: "fruit",
+        expiry_vfx: None,
+    ),
     "sound_ring": (
         source: Sheet(
             target: "shot_kit",

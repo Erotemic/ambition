@@ -1130,6 +1130,34 @@ AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_sce
   --player-holds none@196 --player-holds attack@198 --player-holds none@199
 ```
 
+## Howler Monkey and Asp
+
+The howler holds its fruit through the windup and three release
+frames. The projectile takes over at the hand and falls as it flies.
+The asp slows its approach, raises its hood, and spits from its mouth.
+Both lock their aim during the tell. Body contact no longer deals damage.
+
+On Hard, the howler's first shot dealt 2 damage at tick 109 in the
+Maya City and tick 85 in the Olmec Heartland. Scout jumped its shot
+and hit it at tick 133 with full health in Maya City. The asp's first
+shot dealt 2 damage at tick 138 in the Nile Valley and tick 132 in
+Benin City. Scout jumped the spit, closed the gap, and hit the asp at
+tick 155 with full health in the Nile Valley.
+
+```bash
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_maya_city \
+  player target/howler-throw-response.png 864x486 --renderer plane \
+  --player-at 1748,552@40 --at-tick 81 --frames 20 --stride 3 --art-snapshot \
+  --player-holds jump@91 --player-holds right@108 --player-holds none@128 \
+  --player-holds attack@131 --player-holds none@132
+
+AMBITION_SPRITE_WATCH=0 AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene history_nile_valley \
+  player target/asp-spit-response.png 864x486 --renderer orthographic \
+  --player-at 764.705,552@40 --at-tick 97 --frames 26 --stride 3 --art-snapshot \
+  --player-holds jump@120 --player-holds right@141 --player-holds none@151 \
+  --player-holds attack@153 --player-holds none@154
+```
+
 ## Shared tactics in play
 
 - The Raider, Forest Spearman and Goblin Brute use the same backstep. It

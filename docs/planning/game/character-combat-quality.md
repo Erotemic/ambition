@@ -732,6 +732,11 @@ bill. The eagle reaches with its talons and starts its dive in view.
 Scout can cross the committed line and hit as either bird climbs away.
 [Live review](enemy-patterns.md#african-grey-parrot-and-haasts-eagle).
 
+**Howler Monkey and Asp.** The howler rises and throws fruit from its
+hand. The asp widens its hood and sends a straight shot from its mouth.
+Scout can jump each shot and hit the enemy during recovery.
+[Live review](enemy-patterns.md#howler-monkey-and-asp).
+
 After the slice, use the inventory to select about 5-10 related characters per
 batch. Reuse poses, motion recipes, hit geometry helpers, sound families and
 brain profiles only when the movement and tactic are genuinely shared.

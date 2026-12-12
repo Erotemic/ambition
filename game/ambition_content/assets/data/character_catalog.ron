@@ -21924,7 +21924,7 @@
             tier: Basement,
             body_kind: Wide,
             standing_height: Some(86.0),
-            default_brain: "stand_still",
+            default_brain: "",
             default_action_set: "peaceful",
             locomotion: Some((run_speed: 152.0, move_style: Walk)),
             abilities: Some([Walk, Jump, Swim, Attack]),

@@ -90,9 +90,25 @@ fn the_cartographer_walks_out_and_hears_the_news_at_the_gate() {
 
     cross(&mut app, body, PlayerSlot(0), CLEARING);
     assert!(stands(&mut app, "npc_bob").is_some(), "Bob waits at the gate");
-    let lines = converse(&mut app, "npc_alice", &["Dennis is dead.", "I'll come."]);
+    let lines = converse(&mut app, "npc_alice", &["‹say nothing›"]);
+    assert!(!lines.iter().any(|line| line.contains("We need to go home.")), "Alice has not heard the news: {lines:?}");
+    assert_eq!(
+        ["alice_knows_dennis", "bob_knows_dennis", "intro_cartographers_informed", "intro_departure_agreed", "intro_departure_begun"].map(|id| flag(&app, id)),
+        [false; 5],
+        "Withholding the news does not arrange departure"
+    );
+    let lines = converse(&mut app, "npc_bob", &[]);
+    assert!(!lines.iter().any(|line| line.contains("go home")), "Bob has not heard the news: {lines:?}");
+    let lines = converse(&mut app, "npc_alice", &["Dennis is dead.", "Not yet."]);
     assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it: {lines:?}");
     assert!(lines.iter().any(|line| line.contains("We need to go home.")), "Alice wants to go home: {lines:?}");
+    assert_eq!(
+        ["alice_knows_dennis", "bob_knows_dennis", "intro_cartographers_informed", "intro_departure_agreed", "intro_departure_begun"].map(|id| flag(&app, id)),
+        [true, true, true, false, false],
+        "They know, but Scout has postponed departure"
+    );
+    let lines = converse(&mut app, "npc_alice", &["I'll come."]);
+    assert!(!lines.iter().any(|line| line.contains("I was only just there.")), "Alice does not hear the news a second time: {lines:?}");
     assert_eq!(
         ["alice_knows_dennis", "bob_knows_dennis", "intro_departure_agreed", "intro_departure_begun"].map(|id| flag(&app, id)),
         [true; 4],

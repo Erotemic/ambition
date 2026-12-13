@@ -1,0 +1,164 @@
+"""Local geometric contracts for the offline scene renderer."""
+from dataclasses import replace
+from pathlib import Path
+import json
+import sys
+
+import numpy as np
+import pytest
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from asset_index.scene_preview import Assets, Camera, Card, Frame, Scene, load_scene, render, write, main
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def solid(card):
+    return Frame(Image.new('RGBA', (20, 20), card.target), 'test')
+
+
+def scene(*cards, camera=None):
+    return Scene(camera or Camera(view_height=100), cards, resolution=(100, 100),
+                 background=('#000000', '#000000'), fog_max=0)
+
+
+def card(id, target, z=0, **kw):
+    return Card(id=id, target=target, pos=(0, 0, z), anchor=(.5, .5), **kw)
+
+
+def decode(result, xy=(50, 50)):
+    r, g, b = result.pick.getpixel(xy)
+    return r + 256*g + 65536*b
+
+
+def test_play_plane_scale_and_y_axis():
+    c = Camera(view_height=100, fov=22)
+    points, depth = c.project([(0,0,0), (10,10,0), (-10,-10,0)], (200,100))
+    assert np.allclose(points, [(100,50),(110,40),(90,60)])
+    assert np.allclose(depth, c.distance)
+
+
+def test_depth_changes_perspective_not_orthographic():
+    c = Camera(view_height=100)
+    def width(camera,z):
+        p,_ = camera.project([(-10,0,z),(10,0,z)], (100,100))
+        return p[1,0]-p[0,0]
+    assert width(c,50) > width(c,0) > width(c,-50)
+    ortho = replace(c, projection='orthographic')
+    assert width(ortho,50) == pytest.approx(width(ortho,-50))
+
+
+def test_orbit_moves_separate_depths_relative_to_each_other():
+    c=Camera(view_height=100,yaw=20,pitch=10)
+    points,_=c.project([(0,0,-40),(0,0,0),(0,0,40)],(100,100))
+    assert points[0,0]>points[1,0]>points[2,0]
+    assert points[0,1]<points[1,1]<points[2,1]
+
+
+def test_occlusion_and_same_plane_paint():
+    near=card('near','red',10,paint=-100)
+    rear=card('rear','blue',-10,paint=100)
+    result=render(scene(near,rear),solid)
+    assert result.image.getpixel((50,50))==(255,0,0,255)
+    assert decode(result)==1  # original scene index, not draw-order index
+    same_plane=render(scene(replace(near,pos=(0,0,0)),replace(rear,pos=(0,0,0))),solid)
+    assert same_plane.image.getpixel((50,50))==(0,0,255,255)
+    assert decode(same_plane)==2
+
+
+def test_transparent_hole_and_partial_alpha():
+    cards=(card('rear','blue',-5),card('front','red',5))
+    def load(c):
+        im=solid(c).image
+        if c.id=='front':
+            ImageDraw.Draw(im).rectangle((6,6,13,13), fill=(255,0,0,0))
+        return Frame(im,'test')
+    result=render(scene(*cards),load)
+    assert result.image.getpixel((50,50))==(0,0,255,255)
+    assert decode(result)==1
+    assert decode(result,(43,50))==2
+    assert result.report['cards'][0]['topmost_opaque_pixels']>0
+    blended=render(scene(cards[0],replace(cards[1],opacity=.25)),solid)
+    red,_,blue,_=blended.image.getpixel((50,50))
+    assert 60<=red<=66 and 189<=blue<=195
+    assert decode(blended)==1
+
+
+def test_anchor_and_flip():
+    c=Card(id='offcenter',target='red',pos=(1,2,3),scale=2,anchor=(.25,.75))
+    assert c.corners((20,10))==[(-9,17,3),(31,17,3),(31,-3,3),(-9,-3,3)]
+    assert replace(c,flip=True).corners((20,10))[0]==(-29,17,3)
+
+
+def test_inverse_warp_keeps_quadrants_and_clips():
+    im=Image.new('RGBA',(20,20),'red')
+    ImageDraw.Draw(im).rectangle((10,0,19,19),fill='blue')
+    c=card('card','unused',scale=2)
+    result=render(scene(c),lambda _:Frame(im,'test'))
+    assert result.image.getpixel((40,50))==(255,0,0,255)
+    assert result.image.getpixel((60,50))==(0,0,255,255)
+    partly=render(scene(replace(c,pos=(-48,0,0)), camera=Camera(view_height=100,yaw=12,pitch=5)),lambda _:Frame(im,'test'))
+    assert partly.report['cards'][0]['projected_opaque_pixels']>0
+    off=render(scene(replace(c,pos=(-200,0,0))),lambda _:Frame(im,'test'))
+    assert off.report['cards'][0]['projected_opaque_pixels']==0
+
+
+def test_filter_pick_ids_and_errors():
+    s=scene(card('a','red',band='front'),card('b','blue',band='back'))
+    assert decode(render(s,solid,hide=['b']))==1
+    assert decode(render(s,solid,only=['b']))==2
+    assert decode(render(s,solid,bands=['back']))==2
+    with pytest.raises(ValueError,match='Unknown card ID'):
+        render(s,solid,only=['missing'])
+    with pytest.raises(ValueError,match='Duplicate card ID'):
+        scene(s.cards[0],s.cards[0])
+    with pytest.raises(ValueError,match='near plane'):
+        render(scene(card('too-close','red',z=s.camera.distance)),solid)
+
+
+def test_render_write_and_scene_cli(tmp_path):
+    Image.new('RGBA',(16,16),'gold').save(tmp_path/'sprite.png')
+    recipe=tmp_path/'scene.json'
+    recipe.write_text(json.dumps({'version':1,'camera':{'view_height':100},'resolution':[100,100],
+                                  'cards':[{'id':'image','image':'sprite.png','pos':[0,0,0],'anchor':[.5,.5]}]}))
+    assert main([str(recipe),'--assets','source','--out',str(tmp_path/'out'),'--repo',str(ROOT)])==0
+    assert {p.name for p in (tmp_path/'out').iterdir()}=={'scene.png','depth.png','pick.png','report.json'}
+    r=json.loads((tmp_path/'out/report.json').read_text())
+    assert r['cards'][0]['source'].endswith('sprite.png')
+    assert Image.open(tmp_path/'out/scene.png').getpixel((50,50))==(255,215,0,255)
+
+
+def test_published_trimmed_frame_uses_logical_coordinates(tmp_path, monkeypatch):
+    # Use the real immutable publication store, with a synthetic sprite bundle.
+    monkeypatch.delenv('AMBITION_ART_STORE',raising=False)
+    sys.path.insert(0,str(ROOT/'tools/ambition_sprite2d_renderer'))
+    from ambition_sprite2d_renderer.publication_store import Store
+    from asset_index.paths import publication_store
+    store=publication_store(tmp_path)
+    assert isinstance(store,Store)
+    atlas=tmp_path/'trimmed_spritesheet.png'
+    manifest=tmp_path/'trimmed_spritesheet.ron'
+    Image.new('RGBA',(5,6),(12,34,56,255)).save(atlas)
+    manifest.write_text('(frame_width: 20, frame_height: 18, image: "trimmed_spritesheet.png", '
+                        'rows: [(animation: "idle", frame_count: 1, duration_ms: 400, '
+                        'rects: [(x: 0, y: 0, w: 5, h: 6, off: (7, 8))])])')
+    key=store.accept('target:trimmed',{
+        f'sprites/full/{p.name}':(p,'runtime','full') for p in (atlas,manifest)},None)
+    store.publish({'target:trimmed':key},store.selected())
+    loader=Assets(tmp_path,tmp_path,'published')
+    frame=loader(card('item','trimmed'))
+    assert frame.image.size==(20,18)
+    assert frame.image.getbbox()==(7,8,12,14)
+    assert frame.image.getpixel((7,8))==(12,34,56,255)
+    assert key in frame.provenance
+    with pytest.raises(ValueError,match='no selected publication'):
+        loader(card('missing','not-published'))
+
+
+def test_scene_recipe_is_readable():
+    recipe=ROOT/'tools/ambition_editor/scenes/noodle_spring_gallery.json'
+    s=load_scene(recipe)
+    assert len(s.cards)==62
+    assert len({c.pos[2] for c in s.cards})>=15
+    assert {c.id for c in s.cards}>={'bridge-rear','bridge-middle','bridge-front','scout-on-bridge'}

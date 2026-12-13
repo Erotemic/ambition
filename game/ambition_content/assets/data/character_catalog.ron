@@ -10397,12 +10397,27 @@
             contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "hobford", "barrow"],
             cues: (notice: Some("enemy.decomposing_specter.notice"), tell: Some("enemy.decomposing_specter.tell"), swing: Some("enemy.decomposing_specter.swing"), hit: Some("enemy.decomposing_specter.hit")),
-        barks: (
-            on_hit: ["My crown!", "Kneel, grave robber!"],
-            provoked: ["Kneel before the King!"],
-            idle: ["Sixty chargers... and not one fits.", "Mine. The toasters are mine."],
-            hall: ["The living stopped laughing when my soldiers learned to open doors.", "The living throw out such marvelous things. Bring me that iron."],
-        ),
+            barks: (
+                on_hit: ["My crown!", "You little pest!", "Confound it!", "Stand still!", "Watch where you're swinging that!", "Ow!"],
+                provoked: ["Right, that's enough!"],
+                idle: [
+                    "My generals never could agree on anything.",
+                    "A toaster with six settings. Six!",
+                    "I wonder what the little red button does.",
+                    "We used to lay siege for months at a time.",
+                    "That little blue kettle. Splendid fellow.",
+                    "Now, does that take batteries?",
+                    "I'll have that sword when you're finished with it.",
+                    "Where did I put that other cord?",
+                ],
+                hall: [
+                    "The tribute's been very good lately.",
+                    "I've got a clock that keeps flashing twelve.",
+                    "My generals were forever asking for more horses.",
+                    "Some of the things they bring me still work!",
+                ],
+                conversation_cut: ["I hadn't finished!", "Now, where was I?"],
+            ),
         ),
         // Ordinary dead inhabitants of the valley, unarmored and easily staggered.
         "barrow_shambler": (

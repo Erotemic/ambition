@@ -1045,11 +1045,17 @@ Practice Bag: Go on. I can take it.
 
 title: hall_barrow_king
 ---
-The Barrow King: You stand before the King of the Valley! Have they stopped teaching people to kneel?
+The Barrow King: The tribute's been splendid lately. You should see some of the things they've brought me.
 -> What have you got in your barrow?
-    The Barrow King: Gold, silver, toasters. The living used to shut their doors on my soldiers. An electric iron will make short work of a wooden latch.
--> What do you do with all that treasure?
-    The Barrow King: I have commanded the dead since before the trader was born. The living never paid much attention. Last week I sent a broken kettle down to the village, and they paid attention.
+    The Barrow King: A machine with a little drawer. Press a button and out it comes.
+    The Barrow King: Press it again and it goes back in. Marvelous.
+-> What do you do with it all?
+    The Barrow King: Oh, I animate some of it. I've got a splendid little kettle with a blue handle. All he needed was a new lid.
+-> Did you ever fight a war?
+    The Barrow King: My generals wanted to wait until spring. I had the court wizards freeze the moat. We were in the fortress by supper.
+    The Barrow King: Well, the following morning, perhaps.
+-> Do you miss being alive?
+    The Barrow King: Not the petitions. I once spent a whole morning listening to two men argue over a hedge.
 ===
 
 title: hall_npc_raid_brute

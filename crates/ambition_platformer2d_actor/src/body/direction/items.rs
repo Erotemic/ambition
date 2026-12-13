@@ -405,59 +405,20 @@ fn stow(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> Co
         Ok(cast) => cast,
         Err(why) => return CommandOutcome::refused(why),
     };
-    let catalog = ambition_items::item_catalog(world).clone();
     let mut stowing = Vec::new();
     for (body, sim, _) in &cast {
         if world.get::<ItemGesture>(*body).is_some() {
             return CommandOutcome::refused(format!("`{sim}` is still drawing or throwing"));
         }
-        let Some(held) = world.get::<HeldItem>(*body) else {
-            return CommandOutcome::refused(format!("`{sim}` holds nothing"));
-        };
-        if held.source != HeldSource::Occurrence {
-            return CommandOutcome::refused(format!("`{sim}` holds no object of its own to put away"));
+        match ambition_held_items::prepare_stow(world, *body) {
+            Ok(prepared) => stowing.push(prepared),
+            Err(why) => return CommandOutcome::refused(format!("`{sim}` {}", why.reason())),
         }
-        let Some(item) = catalog.item_by_held_item_id(held.id()) else {
-            return CommandOutcome::refused(format!("`{}` is not an item of the catalog, so it has no place in goods", held.id()));
-        };
-        let Some(object) = held_object(world, *body) else {
-            return CommandOutcome::refused(format!("`{sim}`'s hand has no object in its custody"));
-        };
-        if !world.get::<BodyInventory>(*body).map_or(catalog.stack(item).is_some_and(|stack| stack > 0), |goods| goods.has_room_for(&catalog, item)) {
-            return CommandOutcome::refused(format!("`{sim}` has no room for another `{}`", catalog.id(item).unwrap_or("item")));
-        }
-        stowing.push((*body, object, item));
     }
-    for (body, object, item) in stowing {
-        // The goods receive the quantity and the object ends, in one change.
-        let mut entity = world.entity_mut(body);
-        let mut goods = entity.take::<BodyInventory>().unwrap_or_default();
-        goods.grant(&catalog, item, 1);
-        entity.insert(goods);
-        ambition_held_items::empty_hand_in_world(world, body);
-        end_carried_object(world, object);
+    for prepared in stowing {
+        prepared.commit(world);
     }
     CommandOutcome::Done
-}
-
-/// The object in `body`'s custody, if one is.
-fn held_object(world: &World, body: Entity) -> Option<Entity> {
-    let mut items = world.try_query::<(Entity, &ItemCustody)>()?;
-    items.iter(world).find(|(_, custody)| custody.held_by(body)).map(|(entity, _)| entity)
-}
-
-/// End a carried object that went into a store: its ledger row ends, and it
-/// leaves the world.
-fn end_carried_object(world: &mut World, object: Entity) {
-    if let Some(id) = world.get::<SimId>(object).cloned() {
-        if let Some(mut ledger) = world.get_resource_mut::<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>() {
-            let _ = ledger.end_carried(&id);
-        }
-    }
-    if let Some(mut custody) = world.get_mut::<ItemCustody>(object) {
-        *custody = ItemCustody::InWorld;
-    }
-    world.despawn(object);
 }
 
 fn hand_over(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
@@ -482,32 +443,16 @@ fn hand_over(world: &mut World, args: &[AuthoredArg], context: &CommandContext) 
     if let Some(why) = hand_busy(world, taker) {
         return CommandOutcome::refused(format!("the recipient cannot take it: {why}"));
     }
-    let Some(held) = world.get::<HeldItem>(giver).cloned() else {
-        return CommandOutcome::refused("the giver holds nothing");
-    };
-    if held.source != HeldSource::Occurrence {
-        return CommandOutcome::refused("the giver holds no object to hand over");
-    }
-    let Some(object) = held_object(world, giver) else {
-        return CommandOutcome::refused("the giver's hand has no object in its custody");
-    };
     if giver_room != taker_room {
         return CommandOutcome::refused("the recipient is in another room");
     }
-    // ONE CUSTODY TRANSFER: the object stays in no room's world, and its new
-    // holder's material becomes its basis.
-    let material = world.get::<ae::BodyKinematics>(taker).map_or(ae::frame::BodyMaterial::IDENTITY, |body| body.material);
-    if let Some(mut custody) = world.get_mut::<ItemCustody>(object) {
-        *custody = ItemCustody::Held { holder: taker };
+    match ambition_held_items::hand_over(world, giver, taker) {
+        Ok(_) => {
+            remember_autonomous_source(&mut world.entity_mut(taker));
+            CommandOutcome::Done
+        }
+        Err(why) => CommandOutcome::refused(format!("the giver {}", why.reason())),
     }
-    world.entity_mut(object).insert(ambition_held_items::HeldMaterialBasis(material));
-    ambition_held_items::empty_hand_in_world(world, giver);
-    let taken = HeldItem::occurrence(held.spec);
-    ambition_combat::hand::refold_in_world_with_held(world, taker, Some(&taken));
-    let mut entity = world.entity_mut(taker);
-    remember_autonomous_source(&mut entity);
-    entity.insert(taken);
-    CommandOutcome::Done
 }
 
 fn throw(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
@@ -721,7 +666,7 @@ pub fn advance_item_gestures(world: &mut World) {
                     }
                 },
                 ItemAct::Throw { aim } => {
-                    let object = held_object(world, body);
+                    let object = ambition_held_items::held_object(world, body);
                     match let_go_toward(world, body, aim) {
                         Ok(()) => {
                             let subjects = object.and_then(|object| object_action_subject(world, object)).into_iter().collect();

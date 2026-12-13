@@ -107,8 +107,13 @@
             Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
                 text: "Some cartographer I am. I had half the valley left to survey, and all I've managed to see is the inside of this crypt."),
             Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "I suppose that makes me a cryptographer."),
-            Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
-                text: "I'd better get back to Alice. We'll wait for you at the gate."),
+            Branch(condition: "world.flag_set bob_knows_dennis", then: [
+                Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
+                    text: "I'd better get back to Alice. We'll wait for you at the gate."),
+            ], otherwise: [
+                Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
+                    text: "I'd better find Alice. I still have some measurements to take up by the gate. See you there."),
+            ]),
             Command(line: "actor.exit_through @bob royal_to_tally keeps_to_its_tasks"),
             WaitFor(condition: "actor.gone @bob or actor.walk_failed @bob or actor.departure_refused @bob",
                 seconds_at_most: 15.0),

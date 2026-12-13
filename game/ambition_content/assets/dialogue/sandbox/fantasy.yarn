@@ -2,9 +2,9 @@ title: fantasy_trail_keeper
 ---
 <<present_speaker "npc_fantasy_trail_keeper">>
 Mara: The stones are still firm along the ridge. When the wind comes up, wait in the old shelter.
-Mara: I used to bring Dennis his mail. The climb took him ten minutes less than it took anybody else.
--> Did Dennis like living up here?
-    Mara: He used to come out with a cup of tea when I brought the post. Then he'd put a stone on the letters and forget them. I'd bring him another bundle the next week and the first lot would still be on the wall.
+Mara: I brought Dennis his mail the other day. He got up here ten minutes before I did.
+-> Does Dennis get much mail?
+    Mara: Quite a bit. Once he put a stone on the letters and forgot them. I brought him another bundle the next week and the first lot was still on the wall.
 -> I'll keep walking.
 ===
 
@@ -124,7 +124,7 @@ Minotaur: Tom hired me to roll barrels. I still have to ask him for help with th
 title: fantasy_hobford_minotaur
 ---
 <<present_speaker "minotaur_ash">>
-Ash Minotaur: I put a new lintel in at the Plough. The innkeeper asked why it had to go so high. Then he saw the old one.
+Ash Minotaur: I put a new lintel in at the inn. Mrs. Tallow asked why it had to go so high. I showed her the old one.
 ===
 
 title: hall_gargoyle

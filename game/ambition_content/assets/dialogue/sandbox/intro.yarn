@@ -553,14 +553,37 @@ title: bob_clearing
     Bob: I've got the instruments. I think that's everything.
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
-    Bob: I'm so sorry about Dennis, Scout.
     <<if verdict("world.flag_set", "alice_knows_dennis") == "not_satisfied">>
-        Bob: Have you spoken to Alice?
+        Bob: I told Alice about Dennis when I found her.
+        <<command "world.set_flag" "alice_knows_dennis" true>>
+        <<checkpoint>>
     <<endif>>
+    Bob: I'm so sorry, Scout.
     -> ‹go›
+<<elseif verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
+    <<if verdict("world.flag_set", "alice_knows_dennis") == "satisfied">>
+        Bob: Alice told me about Dennis. I'm so sorry, Scout.
+        <<command "world.set_flag" "bob_knows_dennis" true>>
+        <<checkpoint>>
+        -> ‹go›
+    <<elseif verdict("world.flag_set", "alice_knows_dennis") == "not_satisfied">>
+        Bob: Hello, Scout. Good to see you again.
+        -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+            <<command "world.set_flag" "bob_knows_dennis" true>>
+            Bob: What? Dennis?
+            Bob: Oh, Dennis...
+            <<present_speaker "npc_alice">>
+            Alice: Oh, God...
+            Alice: I was only just there.
+            <<command "world.set_flag" "alice_knows_dennis" true>>
+            <<checkpoint>>
+            <<jump alice_clearing__home>>
+        -> ‹go›
+    <<else>>
+        <<stop>>
+    <<endif>>
 <<else>>
-    Bob: Hello, Scout. Good to see you again.
-    -> ‹go›
+    <<stop>>
 <<endif>>
 ===
 
@@ -593,9 +616,10 @@ Widdershins: Good day. Mayor Widdershins. What can I do for you?
 -> Is there anywhere to live in Hobford?
     Widdershins: To rent? Let me think. No, that one's gone as well.
     Widdershins: There are a few cottages I'd like to see built, if we can get hold of the land.
--> Gherkin is growing another big cabbage.
-    Widdershins: Oh? Did he happen to mention how much it weighed?
--> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+-> How's your garden coming along?
+    Widdershins: Quite well. Have you seen Gherkin's cabbage? Did he happen to mention how much it weighed?
+-> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "hobford_mayor_knows_dennis") == "not_satisfied">>
+    <<command "world.set_flag" "hobford_mayor_knows_dennis" true>>
     Widdershins: Dennis? That's dreadful. Have you told anyone at the gate?
     Widdershins: I'd better get a letter off to the Authority.
 -> ‹go›
@@ -769,6 +793,8 @@ title: valley_miller
 <<present_speaker "npc_valley_miller">>
 <<if verdict("world.flag_set", "valley_miller_met") == "satisfied">>
     Rusk: Afternoon. Mind the sacks.
+    -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_miller_knows_dennis") == "not_satisfied">>
+        <<jump valley_miller__dennis>>
     -> What do you grind?
         Rusk: Oats, barley, wheat. Wheat used to keep me going through the winter. Not so much of that coming in now.
     -> How's business?
@@ -778,10 +804,8 @@ title: valley_miller
     <<command "world.set_flag" "valley_miller_met" true>>
     Rusk: Have you come down from the workshop? Dennis usually comes that way when he needs flour.
     <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
-        -> He's dead. Goblins came for something in his workshop.
-            Rusk: Dead?
-            Rusk: Oh, no. We were talking about the flour lift last time he came down.
-            Rusk: Poor man.
+        -> Dennis is dead. <<if verdict("world.flag_set", "valley_miller_knows_dennis") == "not_satisfied">>
+            <<jump valley_miller__dennis>>
         -> How's business?
             <<jump valley_miller__business>>
         -> ‹say nothing›
@@ -799,6 +823,16 @@ title: valley_miller
 <<endif>>
 ===
 
+title: valley_miller__dennis
+---
+<<present_speaker "npc_valley_miller">>
+<<command "world.set_flag" "valley_miller_knows_dennis" true>>
+Rusk: Dead?
+Rusk: Oh, no. We were talking about the flour lift last time he came down.
+Rusk: Poor man.
+-> ‹go›
+===
+
 title: valley_miller__business
 ---
 <<present_speaker "npc_valley_miller">>
@@ -814,9 +848,11 @@ title: valley_innkeeper
 ---
 <<present_speaker "npc_valley_innkeeper">>
 <<if verdict("world.flag_set", "valley_hen_returned") == "satisfied">>
-    Mrs. Tallow: She's back on her perch. Thank you for finding her.
+    Mrs. Tallow: Thank you again for finding my hen.
     -> Do you get your supplies from the mill?
         Mrs. Tallow: Some. Rusk's flour makes a lovely loaf, but I buy the big sacks from Tuppence now. I'd have to put the price of a meal up otherwise.
+    -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_innkeeper_knows_dennis") == "not_satisfied">>
+        <<jump valley_innkeeper__dennis>>
     -> How's business?
         <<jump valley_innkeeper__business>>
     -> ‹go›
@@ -829,6 +865,8 @@ title: valley_innkeeper
         Mrs. Tallow: The woods? Oh, that daft bird. I'll go and get her.
         Mrs. Tallow: Here. Something for your trouble. Thank you.
         <<give_item "HealthPotion" 1>>
+    -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_innkeeper_knows_dennis") == "not_satisfied">>
+        <<jump valley_innkeeper__dennis>>
     -> How's business?
         <<jump valley_innkeeper__business>>
     -> ‹go›
@@ -836,6 +874,8 @@ title: valley_innkeeper
     <<stop>>
 <<elseif verdict("world.flag_set", "valley_hen_asked") == "satisfied">>
     Mrs. Tallow: Hello, love. Any sign of the hen? Speckled, one grey feather in her tail.
+    -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_innkeeper_knows_dennis") == "not_satisfied">>
+        <<jump valley_innkeeper__dennis>>
     -> How's business?
         <<jump valley_innkeeper__business>>
     -> ‹go›
@@ -847,19 +887,24 @@ title: valley_innkeeper
         Mrs. Tallow: Rusk says they were headed for the woods. She might have followed them. She'll follow anybody if she thinks they've got something to eat.
     -> What's the news?
         Mrs. Tallow: Not much today. Gherkin's got a cabbage he wants me to weigh. He's afraid the mayor's got one bigger.
-        <<if condition("world.flag_set", "intro_creator_dead")>>
-            -> Dennis is dead.
-                Mrs. Tallow: What? Dennis from up the hill?
-                Mrs. Tallow: Oh, dear. He always sat over by the window with that little book of his.
-                Mrs. Tallow: I'm sorry, love.
-            -> ‹say nothing›
-        <<endif>>
+    -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_innkeeper_knows_dennis") == "not_satisfied">>
+        <<jump valley_innkeeper__dennis>>
     -> How's business?
         <<jump valley_innkeeper__business>>
     -> ‹go›
 <<else>>
     <<stop>>
 <<endif>>
+===
+
+title: valley_innkeeper__dennis
+---
+<<present_speaker "npc_valley_innkeeper">>
+<<command "world.set_flag" "valley_innkeeper_knows_dennis" true>>
+Mrs. Tallow: What? Dennis from up the hill?
+Mrs. Tallow: Oh, dear. He always sat over by the window with that little book of his.
+Mrs. Tallow: I'm sorry, love.
+-> ‹go›
 ===
 
 title: valley_innkeeper__business
@@ -899,15 +944,15 @@ title: valley_gatekeeper
 <<if verdict("world.flag_set", "valley_gatekeeper_met") == "satisfied">>
     Gatekeeper: Freight window's at noon. If you have a delivery, leave the receipt with me.
     -> Did goblins come this way with a handcart?
-        Gatekeeper: Five. They took the freight track to the siding. I put them in the book as freight.
+        Gatekeeper: Yes. They took the freight track to the siding. I put them in the book as freight.
     -> ‹go›
 <<elseif verdict("world.flag_set", "valley_gatekeeper_met") == "not_satisfied">>
     <<command "world.set_flag" "valley_gatekeeper_met" true>>
     Gatekeeper: Name, origin, purpose.
-    -> I don't have a name. I came from the barn on the hill.
-        Gatekeeper: "No name, the barn, unknown." That will do. Most of them are like that.
+    -> Scout. I came from the workshop on the hill.
+        Gatekeeper: Scout. Local arrival. That will do.
     -> Did goblins come this way with a handcart?
-        Gatekeeper: Five of them. No papers. They went down the freight track to the siding to wait for the window.
+        Gatekeeper: Several. No papers. They went down the freight track to the siding to wait for the window.
         Gatekeeper: I wrote them down as "freight". Nobody argued.
     -> ‹go›
 <<else>>
@@ -928,8 +973,8 @@ Knight-Errant: Stand back, it's on. It's always on. I can't find where it goes o
 -> There are goblins at the siding. <<if verdict("encounter.cleared", "intro_freight_yard_fight") == "not_satisfied">>
     Knight-Errant: I know. I'm waiting for it to charge. It charges in the inn's window, when there's sun.
 -> You could have helped with the goblins. <<if verdict("encounter.cleared", "intro_freight_yard_fight") == "satisfied">>
-    Knight-Errant: You did it with your hands? No sword at all?
-    Knight-Errant: Never mind the barrow. I'm putting this back on the shelf and asking for my father's sword back.
+    Knight-Errant: You cleared the platform? I haven't even got this thing to switch off yet.
+    Knight-Errant: I think I'd rather have my old sword back.
 -> ‹go›
 ===
 
@@ -948,8 +993,8 @@ Hedge Wizard: Don't touch the book. The book is very old. Nearly a year.
 -> Can you cast spells without the book?
     Hedge Wizard: Three. I've just told you all of them.
     Hedge Wizard: The Tuesday one is quite good.
--> Did you know Dennis from the barn? <<if condition("world.flag_set", "intro_creator_dead")>>
-    Hedge Wizard: He could make a thing that talks back. I can make a wart go. I'd have liked to compare notes.
+-> Do you know Dennis from the workshop?
+    Hedge Wizard: I've seen some of his contraptions. I'd like to compare notes with him sometime.
 -> ‹go›
 ===
 
@@ -961,12 +1006,12 @@ Ranger: Quiet. You're standing on the trail.
     Ranger: Goblins. They go through batteries like bread. *she holds one up* Found this on the hill path, along with their tracks.
     Ranger: My grandmother tracked by bent grass. I'd like to see her try it on goblins.
 -> Have you been up to the barrow?
-    Ranger: Found a kettle with legs on the moor. I brought a piece of it to the trader. He recognised the patch he'd soldered on the side.
+    Ranger: Found a kettle with legs on the moor. I brought a piece of it to Kit. Kit recognised a patch they'd soldered on the side.
     Ranger: I thought I could follow the tracks back to the King. There were tracks all over one another by the quarry.
 -> What's that on your head?
     Ranger: A head torch. It came through the gate. I've covered the white lens with red cloth. It keeps slipping off. If you see a bit of red cloth on the trail, it's mine.
 -> The goblins at the siding are beaten. <<if condition("encounter.cleared", "intro_freight_yard_fight")>>
-    Ranger: I went up to look. Thank you. I'll take the long way back and see if any of them are still in the woods.
+    Ranger: Thank you. I'll take the long way back and see if any of them are still in the woods.
 -> ‹go›
 ===
 
@@ -996,7 +1041,7 @@ title: valley_shepherd
     -> Why do your sheep look like clouds?
         <<jump valley_shepherd__clouds>>
     -> Did you see goblins come past the siding?
-        Mutton: Five, with a handcart. They sat on their crate and ate the bread I'd left on the wall.
+        Mutton: A few, with a handcart. They sat on their crate and ate the bread I'd left on the wall.
     -> How's the wool business?
         Mutton: Good. Tuppence wants twice as much next year. I'd need another field, though, and you ought to see what they're asking for one now.
         Mutton: This lot keep me busy enough.
@@ -1018,7 +1063,7 @@ Mutton: There are wild ones farther up the fell. Leave the ones by the hut alone
 
 title: hobford_dog
 ---
-The dog sniffs your knee for a long time. Then it wags.
+The dog sniffs you for a long time. Then it wags.
 -> ‹scratch its ears›
     <<pet>>
 ===
@@ -1187,11 +1232,11 @@ title: moor_eli
 -> Why sell here?
     Eli: Everyone who goes in wishes they'd brought a candle. Nobody who comes out wants to carry one home.
     Eli: I sell them going in and buy them back coming out, at half price. It's the same six candles. I've had them since spring.
--> Did a man with a notebook go in? <<if verdict("world.flag_set", "bob_freed") == "not_satisfied">>
-    Eli: Measuring rods, notebook, a hat with a pencil in it? First light. Asked me how deep it goes.
+-> Did a man with a notebook go in? <<if verdict("world.flag_set", "intro_raid_ready") == "satisfied" and verdict("world.flag_set", "bob_freed") == "not_satisfied">>
+    Eli: Measuring rods and a notebook? Asked me how deep it goes.
     Eli: Didn't buy a candle. They never buy a candle.
 -> Did my friend come out? <<if verdict("world.flag_set", "bob_freed") == "satisfied">>
-    Eli: The one with the pencil? He came out at a run. Bought a candle on the way out.
+    Eli: The one with the notebook? Bought a candle on the way out.
     Eli: Funny order to do it in. I didn't say anything. A sale's a sale.
 -> ‹go›
 ===

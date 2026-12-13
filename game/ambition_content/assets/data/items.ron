@@ -343,6 +343,9 @@
         category: PresentationToggle,
         held_item_id: None,
         icon: Some("sprites/full/props/inventory_lantern.png"),
+        // Dev mode: the starting bag holds the lantern. Remove this line to
+        // require the salt-run find again.
+        starting: 1,
     ),
     (
         id: "alicepencil",

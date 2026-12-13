@@ -559,10 +559,14 @@ Not the cause: an LDtk version change (all worlds are `jsonVersion` 1.5.3,
   `false` default. So those worlds were last written without the
   normalizer, and the next tool write to each will carry those lines once.
   Neither explains a 96,000-line rewrite;
-- `scripts/regen/sprites.sh` rewrites worlds in place on each sprite
+- ~~`scripts/regen/sprites.sh` rewrites worlds in place on each sprite
   regeneration (`visual_manifest apply-manifest --in-place
-  --prune-unused-tilesets`, `asset editor-art --in-place`), so sprite-sheet size
-  changes reach the maps;
+  --prune-unused-tilesets`, `asset editor-art --in-place`)~~. No longer true
+  (checked 2026-12-12). `sprites.sh` now only runs
+  `ambition_sprite2d_renderer.publication`, which publishes immutable
+  bundles. The renderer package has no LDtk writer. No tracked script passes
+  `--prune-unused-tilesets`. A world changes only when someone runs those
+  LDtk tool commands by hand;
 - the whole-world generators (`author_*_ldtk.py`,
   `generate_hall_of_characters.py`).
 

@@ -39,12 +39,15 @@ Tom: If he gets at that stack of hoops again, call me. I've only just got them i
 title: fantasy_knight
 ---
 <<present_speaker "npc_fantasy_knight">>
-Sir Cumference: I came from Math Town. I carry packages over the pass, or go up after anyone who's got themselves lost.
-Sir Cumference: The wizard and I have been comparing spells. He gets quite cross when I ask to see his derivation.
+Sir Cumference: We're celebrating. The salt mine: one spider, one Puppy Slug, eleven coins. Duckworth has counted them twice.
+Sir Cumference: I came from Math Town. Before the gate, these four had never met a knight who carries a protractor. Now they can't get rid of me.
+Sir Cumference: Cricket and I have been comparing spells. Cricket gets quite cross when I ask to see the derivation.
 -> Can you show me a mathematical spell?
-    Sir Cumference: Pick a stone and throw it. I can tell you where it'll land. The wizard can make it land somewhere else.
+    Sir Cumference: Pick a stone and throw it. I can tell you where it'll land. Cricket can make it land somewhere else.
     Sir Cumference: We practise a little way apart.
--> Good luck on the road.
+-> Will you go back to the Barrows?
+    Sir Cumference: Not this month. The King has started collecting appliances. Gordon got chased up the stair by a toaster.
+-> ‹go›
 ===
 
 title: fantasy_woodland_faerie
@@ -176,8 +179,8 @@ The treant shifts its feet. Dry leaves drop from its branches.
 
 title: fantasy_goods_smith
 ---
-Smith: The mill brought me a wheel that counts its own turns. It works fine until the centaur asks what it gets paid per mile.
-Smith: I can fix a horseshoe or a battery latch. Please say which one you need before I put it in the fire.
+Temper: The mill brought me a wheel that counts its own turns. It works fine until the centaur asks what it gets paid per mile.
+Temper: I can fix a horseshoe or a battery latch. Please say which one you need before I put it in the fire.
 ===
 
 title: fantasy_plough_visitor
@@ -205,8 +208,8 @@ Millhand: Somebody keeps opening the hatch below the west bank. If you go in, mi
 
 title: fantasy_bothy_shepherd
 ---
-Shepherd: Come in. If a cloud is halfway through the chimney, let it finish. It's one of mine.
-Shepherd: I count the flock at the oak first, then again out on the fell. Never count up at the sky.
+Mutton: Come in. If a cloud is halfway through the chimney, let it finish. It's one of mine.
+Mutton: I count the flock at the oak first, then again out on the fell. Never count up at the sky.
 ===
 
 title: fantasy_customs_clerk

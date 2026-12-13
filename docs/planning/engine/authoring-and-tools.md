@@ -524,6 +524,15 @@ so the renderer can align the art with the collision width.
 The Cathedral lift also needs a prop sheet entry for the moving deck.
 Give the platform look the sheet entry so an author enters the kind once.
 
+*Checked 2026-12-12, blocked.* `platform_looks.ron` restates each sheet's
+full-size frame (`frame_px`) and its deck (`span_px`, `top_px`), which the
+prop generators already know (`PALETTE_FRAME`, `PALETTE_SPAN`,
+`PALETTE_TOP`). Removing the restatement means the sprite renderer
+publishing deck anchors and the full-size frame in each sheet's manifest
+(`tools/ambition_sprite2d_renderer`, whose pin this lane does not move),
+and this VM has no published prop art to read or verify a manifest
+against. The look keeps its numbers until both hold.
+
 ### Route maps
 
 The Curator's Studio route map gives local names to a set of rooms and

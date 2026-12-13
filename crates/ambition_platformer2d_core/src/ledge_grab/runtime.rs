@@ -902,7 +902,20 @@ pub fn try_start_ledge_grab_clusters_in_frame(
             reach,
         );
     }
-    if contact.is_none() && clusters.kinematics.vel.dot(frame.down()) > reach.fall_snap_speed {
+    // A body whose feet are in resting contact with a support is landing,
+    // not recovering: a 2 px drop onto a floor beside a lip at head height
+    // (a door that lets out under a ledge) is not a fall to catch.
+    let landing = || {
+        crate::collision_semantics::supporting_block(
+            world,
+            clusters.kinematics.aabb(),
+            frame.down(),
+            axis_state.drop_through_timer > 0.0,
+            crate::collision_semantics::ContactBands::of(clusters.kinematics.material),
+        )
+        .is_some()
+    };
+    if contact.is_none() && clusters.kinematics.vel.dot(frame.down()) > reach.fall_snap_speed && !landing() {
         // Smash-style auto-snap during a falling recovery: try BOTH
         // sides and snap to whichever has a grabbable lip in the chin
         // band.

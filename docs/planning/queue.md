@@ -1595,22 +1595,18 @@ No assertion was lost, and seven hosted boots are saved per run. Use
 current `AGENTS.md` verification policy: no test-count/source-count floors or
 new meta-test machinery as a proxy for behavior.
 
-**Inherited red seen 2026-12-13, localized, not fixed:**
+**Fixed 2026-12-13:**
 `door_entry::walking_out_of_gap_run_door_stays_clear_of_stagger_steps_platform`
-(routine-skipped, so a routine lane does not see it). The robot (30.07 x 48)
-leaves the `gap_run` door into `stagger_steps` clear of the ledge that starts
-at x=48, its right edge at 47.999. The walk-out holds it for 0.42 s; on the
-first free tick (28) it is set 2.6 px up, feet 476 over the 480 floor (4 px,
-the size of `CONTACT_SLOP`), and 1 px right, right edge 49.0, with
-`on_wall` and normal -1: one pixel inside the ledge. Ruled out by putting the
-morning's `sandbox.ldtk` back, and by reversing `cbda11de6` (frame
-selection): red both times. The room has no entry cutscene or quest. The
-kernel's support legs and side sweep (`4523ea7fb`) looked likely, but a
-core-level reproduction (the left wall, the ledge from x=48, the 480 floor,
-a 30.07 x 48 body at the tick-27 pose, `TEST_TUNING`) lands cleanly at feet
-480 with no wall contact. So the lift comes from what the app adds: the
-robot's authored motion parameters, its posed body, or the walk-out's
-release. Next: repeat that reproduction with the robot's `MotionModel`.
+(routine-skipped, so no routine lane saw it). An arrival places a body a
+couple of pixels over the floor (`SPAWN_MARGIN`); out of the `gap_run` door
+into `stagger_steps` the robot stands there beside a ledge lip at head
+height, and on the first free tick after the walk-out its 2 px drop reached
+the no-input ledge auto-snap (`fall_snap_speed`). The hang it latched sits
+1 px into the ledge face by design (`hang_centre`), which the test saw as an
+embed. The auto-snap now refuses a body in resting contact with a support
+(`supporting_block` in its contact band): that body is landing, not
+recovering. Core lib (1009), 26 door, ledge, recovery and arrival app tests,
+and Smash's ledge and recovery tests pass.
 
 **Inherited reds seen 2026-12-04 (focused runs, red at `8515afdd3`):**
 `a_dog_sent_to_a_place::a_passive_dog_asks_nothing_and_a_direct_visit_needs_no_traversal_build`

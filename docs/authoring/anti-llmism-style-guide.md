@@ -22,6 +22,10 @@ A rewrite does not fix a violation if it preserves the same underlying formula w
 
 ---
 
+# Ordinary speech and physical context
+
+When a speaker has a mundane observation, use a mundane line. Do not turn a mill wheel, a river, a ghost's burial place or a person's occupation into a forced metaphor. The December 13 human playtest rejected those patterns in the neutral faerie and Eli lines. A mortally wounded character does not need to deliver the next quest instruction. Before writing, establish what each participant knows and wants; shared facts can stay implicit. Protect specifically approved lines and jokes, not every adjacent line. See [content decisions](content-decisions.md).
+
 # Scope
 
 These rules apply primarily to player-facing authored dialogue:

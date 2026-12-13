@@ -5,6 +5,7 @@ game and engine code; the authored sources describe dialogue, characters,
 assets, and world content. Generated outputs should be regenerated from
 those sources instead of edited directly.
 
+- [Content decisions](content-decisions.md) — property-specific approvals, delegated requirements, placeholders and rejections.
 - [Narrative guide](narrative-guide.md) — dialogue, character voice,
   writing conventions, and narrative content.
 - [Anti-LLMism style guide](anti-llmism-style-guide.md) — concrete rules

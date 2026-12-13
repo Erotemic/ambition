@@ -1,0 +1,83 @@
+# Act Zero: human playtest revision
+
+**State:** open. Maintainer playtest, 2026-12-13. The user played the opening and
+reported the defects below. The available source snapshot is `038930e96991`
+plus the dialogue overlays. The current local build may be ahead of it. Inspect
+the actual checkout, especially autonomous travel changes, before a fix.
+
+This is the focused owner for the open Act Zero revision. The earlier
+[Level Zero report](level-zero-report.md) describes automated route results,
+not the current human experience. The [content decisions](../../authoring/content-decisions.md)
+registry states what to preserve and what is freely revisable. Do not use the
+older report as approval of geometry, sprite assignments or rewards.
+
+## P0: rescue-to-reunion blocker (ACT0-REUNION)
+
+**Observed:** The maintainer freed Bob, but Bob did not reunite with Alice.
+The story could not progress. The exact save, room and source revision are not
+available. This is a reported softlock, not a diagnosed cause.
+
+**Next action:** Reproduce against the current game, not only a synthetic room
+jump. Inspect the rescue scene `intro_bob_freed`, dialogue node `bob_crypt`,
+actor travel/departure requests, occurrence persistence, and the current
+placement conditions for the cartographers. In the older snapshot, the rescue
+sets `bob_freed` after `actor.exit_through` and a wait that can also end on a
+walk failure or refusal. This does not establish the root cause of the new
+build. Do not conflate that flag with arrival. Use the autonomous travel work
+rather than reintroducing a teleport to repair the story.
+
+**Acceptance:** Observe Bob freed, leaving, traveling, arriving, and reuniting
+with Alice. A completed rescue is not a completed reunion. If navigation
+fails, make a recoverable retry or a truthful diagnostic; no progression flag
+may claim arrival without its actual completion. Both know about the death
+before arranging the trip to HQ. No mandatory escort. The player can complete
+other rooms, save/load, and return later. Exercise Alice-first, Bob-first,
+key-first, and rescue-without-news routes; report the news after reunion on
+the latter route. Check live actor identities/positions and absence of
+duplicates, not only flags. Run the existing
+`the_barrow_king_keeps_a_cartographer` cases and the full-route checks with real
+inputs. Include at least one end-to-end run that does not teleport or set
+progression flags from the test harness. Record the first failing transition,
+root cause and fix; verify on a human-playable build. Do not call this closed
+merely because an old test passed.
+
+## P1: level geography and encounter presentation
+
+| Item | Next action and acceptance |
+|---|---|
+| ACT0-GATE | Make the gate precinct an identifiable GA installation separate from Hobford. Build a geographic transition, perimeter and service infrastructure. Provide a flat open arena with room for the falling-bear fight. Preserve usable independent Barrows access; the gate and barrier must not block that route. Test approach, return, bear fight and actual gate use. |
+| ACT0-WOODS | Repair the ground plane and reconsider traversability, landings and camera. Retain wild frogs in the brook, not necessarily at the same coordinates. Review play-scale captures and traverse in both directions with the intended kit. |
+| ACT0-BARROW-ACCESS | Inspect all existing external entrances. Leave one ordinary first entrance; only open other exterior shortcuts after dungeon completion. Test both early and post-completion traversal from both sides; avoid softlocks on reload. |
+| ACT0-CONFINEMENT | Replace the unsatisfactory cage. Prefer Bob in a room before the Barrow King. Provide a clear key/lock interaction and a physical exit for Bob. Preserve the approved cryptographer joke, not current geometry. Keep a coherent early encounter order and the optional route choices. Integrate with ACT0-REUNION. |
+| ACT0-CHESTS | Audit all current chest contents and placements as placeholders, not canon. Delete, move, or replace based on play value and visual clarity. Preserve access to required abilities/keys by their function, not their current chest. Check return routes and reward persistence. |
+
+Edit canonical map sources in `game/ambition_map_assets` rather than an
+exported LDtk copy. The snapshot did not contain that submodule's room files.
+Use its current worktree and the existing level connection/validation rules.
+Make executive decisions about geometry; do not postpone improvements merely
+because old automated paths work. Keep the scope of the current autonomous
+navigation campaign in mind and coordinate edits to shared room content.
+
+## P2: dialogue, creatures and character assets
+
+| Item | Next action and acceptance |
+|---|---|
+| ACT0-DIALOGUE | Remove the dying direction to Alice, contrived faerie and Eli lines, and the obsolete Bob location claim. The cartographers refer to HQ as their destination. Verify that Scout cannot claim to have found Bob before meeting him. Preserve the approved opening and cryptographer joke. Check all relevant alternate branches on the current build. |
+| ACT0-FROG-INTERACT | Keep the wild frogs. On ordinary interact they produce one short nonblocking `Ribbit` bubble. No Yarn menu, no player lock. Existing bark pools are idle/hall/on-hit/provoked/conversation-cut in the supplied snapshot, not an on-interact pool. Inspect current interaction/voice infrastructure; prefer a reusable authored one-line response over a frog-specific engine branch. Test repeated interactions, player movement and room changes. |
+| ACT0-FROG-HIT | Frogs currently do not visibly react when struck (maintainer report). Trace ordinary contact/damage and authored reactions separately from water rendering. Give a plausible reaction with existing actor systems; do not turn all wildlife into hostile enemies by default. Test dry ground and water. |
+| ACT0-CAST | Gherkin: friendly goblin look, not pink-eyed hostile one. Eli: small Barrow Boy ghost, not merchant. Duckworth: distinct from Richard Duckling. Widdershins: keep badger, add top hat. Cricket: reused Wizard of Odds is unaudited, revisit. Inspect sprite renderer source and generated manifests. Author or select appropriate assets, verify at play scale and retain actor abilities/defensive behavior. Do not assign another arbitrary placeholder to close the issue. |
+| ACT0-INN-NAME | The displayed name The Plough is disliked. Choose a replacement in a later content pass or refer to the inn generically meanwhile. Stable room IDs need not change. |
+
+## Independent engine defects (not new Act Zero prerequisites)
+
+- [LEDGE-REACH](../engine/unified-movement-kernel.md#ledge-reach--reported-excessive-acquisition): too much ledge acquisition leeway. Review physical reach, not just animation.
+- [WATER-HIT-LOOK](../engine/render-animation-and-vfx.md#water-hit-look--reported-immersion-visual-defect): damage-like visual applied to submerged entities. Longstanding, nonblocking report; diagnose separately.
+
+## Closure
+
+The previous build was functional by automated routes but the human playtest
+was underwhelming. Verify actual traversal, spatial coherence, dialogue and
+pacing. Keep the confirmed successes while revising bad implementation details.
+When a patch addresses an item, re-measure on the live build and retire the
+queue entry only after its acceptance evidence exists. Report untested branches
+and remaining defects. Do not infer human approval from automated checks.

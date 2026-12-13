@@ -457,3 +457,16 @@ Compare them with Hollow Knight's Dash Slash before changing either.
 The `.ldtk` worlds are versioned in the `game/ambition_map_assets` submodule, so
 a count over them is a repository fact another machine can check. See
 [`../../recipes/re-measuring-a-planning-claim.md`](../../recipes/re-measuring-a-planning-claim.md).
+
+## LEDGE-REACH — reported excessive acquisition
+
+**Open, maintainer playtest 2026-12-13.** Ledge grab catches ledges from too far
+away. Reproduce with the intended ability mask and actual body dimensions.
+Inspect `crates/ambition_platformer2d_core/src/ledge_grab.rs` and its contact
+queries before changing tolerances. Measure approach gaps, side/vertical reach,
+body scale and gravity frame. Separate hand/reach geometry from visual snap.
+Use the common movement and collision path for human and autonomous controllers.
+Acceptance: normal near-edge grabs remain reliable, distant grabs fail, no
+through-wall acquisition, and scaled/rotated/portal cases retain their contracts.
+Add boundary regression tests and playtest natural jumps. Exact threshold and
+root cause remain open; not a prerequisite for the reunion fix.

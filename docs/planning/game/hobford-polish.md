@@ -10,6 +10,10 @@ best it can and reports with screenshots.
 The level itself is described in [level 1](level-1.md); the rules this page
 applies are in the [level design guide](../../authoring/level-design-guide.md).
 
+## Latest human playtest (2026-12-13)
+
+Use the [Act Zero revision owner](act-zero-playtest.md) and [content decisions](../../authoring/content-decisions.md). The rescue-to-reunion softlock is the first actionable defect. The old layout, chest rewards and provisional sprite choices are not approvals.
+
 ## Jon's notes (2026-11-14, after playing level 1)
 
 1. **Gate, not ring.** The gate is a triangle: call it a gate.

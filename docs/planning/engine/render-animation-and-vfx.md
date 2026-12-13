@@ -519,3 +519,17 @@ simulation. It must not require device sprites merely to resolve hurtboxes or
 construction. Asset quality, resident visual revision and authored physical size
 remain separate. A new contact handoff under A2 must not duplicate damage policy
 in VFX or reconstruct target identity from display strings.
+
+## WATER-HIT-LOOK — reported immersion visual defect
+
+**Open, maintainer playtest 2026-12-13.** Longstanding damage-like shader or
+tint on entities in water, visible on wild frogs in the Woods. Cause and affected
+render paths are not verified. Inspect the liquid membership facts, material
+selection and hit/status presentation lifetimes. Do not assume liquid contact
+causes damage or share a visual flag without evidence. Compare the same actor
+dry, entering, immersed, leaving, and actually hit, in 2D and 2.5D where
+supported. Include a non-frog actor. Acceptance: immersion does not produce a
+damage-like effect unless an actual damage/status fact requires it; legitimate
+water visuals remain independent, and hit feedback still clears normally.
+Collect captures and a targeted regression. Defer until after the opening
+progression blocker; no current root-cause claim.

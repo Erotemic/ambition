@@ -361,6 +361,10 @@ def cmd_gates(args, rest):
     return _todo(f"gates {args.gates_action}")
 
 
+def cmd_arch(args, rest):
+    return _delegate("ambition_ldtk_tools.edit.arch", ["move", *rest])
+
+
 def cmd_portal(args, rest):
     if args.portal_action == "pair":
         return _delegate("ambition_ldtk_tools.edit.portals", rest)
@@ -666,6 +670,19 @@ def build_parser() -> argparse.ArgumentParser:
     sp_level.set_defaults(func=cmd_level)
 
     # entity {add,set-field,move,delete,even-space}
+    # arch move — move a gate's arch (zone, ring, portal, terminal) as one unit
+    sp_arch = sub.add_parser("arch", help="Gate arch authoring")
+    arch_sub = sp_arch.add_subparsers(dest="arch_action", required=True)
+    arch_sub.add_parser(
+        "move",
+        help=(
+            "Move a gate's arch as one unit: arch move --gate ZONE_ID [--by=DX,DY] "
+            "[--terminal-by=DX,DY] (--dry-run | --in-place | --output PATH). Its parts "
+            "are read from gate_network.ron and gate_portals.ron."
+        ),
+    )
+    sp_arch.set_defaults(func=cmd_arch)
+
     # portal pair — author a linked pair in one command
     sp_portal = sub.add_parser("portal", help="Portal authoring")
     portal_sub = sp_portal.add_subparsers(dest="portal_action", required=True)

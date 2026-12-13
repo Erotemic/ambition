@@ -452,6 +452,18 @@ the zone, arch props, and switch. Attach the terminal prop to the switch.
 Let an author move the arch as a unit and adjust the terminal offset. Show
 the arrival area and the space in which a body can use the terminal.
 
+*Move as a unit, 2026-12-12.* The arch's parts have no EntityRefs between
+them; the gate data joins them: `gate_network.ron` names the zone and the
+terminal switch, `gate_portals.ron` the ring and portal props, and the
+dialer prop is the one drawn around the switch. `arch move --gate ZONE
+--by=DX,DY` moves the five together, and `--terminal-by=DX,DY` moves the
+terminal and its dialer alone (`edit/arch.py`). A gate whose `room` is an
+area (`central_hub_complex`) resolves to the level of that area that
+holds its zone. All 36 gate rings resolve every part. Dry runs on
+`magical_heart_arch` and `hub_public_gate_zone` move exactly those five
+entities (semantic diff: 5 moves, 0 other changes). Open: the arrival
+area and the terminal's use space drawn in the room preview.
+
 ### Jump reach in room previews
 
 In Starlight Heights, a held jump reached the first ledge on the west

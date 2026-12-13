@@ -640,40 +640,58 @@ Goose: Shh. The fish are thinking.
 title: hobford_gordon
 ---
 <<present_speaker "npc_hobford_gordon">>
-Gordon: Have a sandwich. Healer's orders. I always pack too many.
--> What do you do in the party?
-    Gordon: Bandages, sandwiches, and keeping Jean-Claude from kicking anything with a face before Cricket has looked at it.
+Gordon: Oh, hello. Can I help you?
+-> Are you a healer?
+    Gordon: That's right. Cuts, sprains, the odd curse. Not sure I'd know where to start with you, though.
 -> How was the salt mine?
-    Gordon: There was a spider. I would like it on record that I stood my ground. I stood it behind Duckworth.
+    Gordon: Fine once we'd dealt with the spider. I stayed behind Duckworth for that part.
+    Gordon: I'm quite happy to go after a slug. It's the legs on spiders that get me.
+-> Is everyone all right?
+    Gordon: Jean-Claude turned her ankle, but she's fine now. I wish she'd give it the evening off, though.
+-> Will you go back to the Barrows?
+    Gordon: Not for a while. A toaster chased me up the stairs last time. I left my bag down there. Duckworth went back for it.
 -> ‹go›
 ===
 
 title: hobford_duckworth
 ---
 <<present_speaker "npc_hobford_duckworth">>
-Duckworth: Eleven coins, one spider, one Puppy Slug. After the inn, we are owed four coins by the universe.
--> You keep the accounts?
-    Duckworth: And the shield. A treasurer is a shield that also counts.
+Duckworth: Sorry, just adding something up. There we are.
+-> How did you do today?
+    Duckworth: Eleven coins. Two each, one in the common purse. Not bad for an afternoon.
+-> What's the common purse for?
+    Duckworth: Oil, bandages, things we all use. Gordon pays for too much of that out of his own pocket.
+-> What do you do in the party?
+    Duckworth: Keep the accounts and keep things off the others. The shield's mostly for Gordon when we meet a spider.
 -> Will you go back to the Barrows?
-    Duckworth: Not at these rates. The King's new things don't drop anything but bits of kettle.
+    Duckworth: I don't think the last trip covered what we spent on repairs. But that's not why we're staying away. It was a close call.
 -> ‹go›
 ===
 
 title: hobford_cricket
 ---
 <<present_speaker "npc_hobford_cricket">>
-Cricket: Sir Cumference says magic is maths nobody has written down. I say maths is magic that's lost its nerve.
--> Who's winning?
-    Cricket: Me. He wants it proven. I've told him it's self-evident. He says that's what people say when they can't prove it.
+Cricket: Hello. Mind if I finish this thought? ... There.
+-> What kind of magic do you do?
+    Cricket: A little fire, a little light. I'm working on a spell to dry my boots. I'd rather not take them off every time we cross a stream.
+-> Do you and Sir Cumference use the same spells?
+    Cricket: No. I showed him a spell this morning. He wanted to know exactly how much a pinch was.
+    Cricket: A pinch! I showed him twice.
+-> Where do you go adventuring?
+    Cricket: Anywhere dry, if I get to choose. The others seem to like mines.
 -> ‹go›
 ===
 
 title: hobford_jean_claude
 ---
 <<present_speaker "npc_hobford_jean_claude">>
-Jean-Claude: Did you see the spider fly? That was me. Spinning heel kick, off the wall.
--> Is that safe?
-    Jean-Claude: For me. Not for the spider. Gordon wasn't happy, but Gordon is never happy near spiders.
+Jean-Claude: Mrs. Tallow says I have to practise outside. Probably fair.
+-> How was the salt mine?
+    Jean-Claude: Duckworth had the spider up against the wall. I came off the wall myself and caught it right in the side.
+    Jean-Claude: Best kick I've done in weeks. Turned my ankle on the way down, though.
+    Jean-Claude: Gordon had it wrapped before we went after the slug.
+-> Are you going back to the Barrows?
+    Jean-Claude: I'd like another go at that toaster. But not until we've figured out what to do about the rest of them.
 -> ‹go›
 ===
 

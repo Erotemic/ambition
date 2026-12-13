@@ -39,14 +39,18 @@ Tom: If he gets at that stack of hoops again, call me. I've only just got them i
 title: fantasy_knight
 ---
 <<present_speaker "npc_fantasy_knight">>
-Sir Cumference: We're celebrating. The salt mine: one spider, one Puppy Slug, eleven coins. Duckworth has counted them twice.
-Sir Cumference: I came from Math Town. Before the gate, these four had never met a knight who carries a protractor. Now they can't get rid of me.
-Sir Cumference: Cricket and I have been comparing spells. Cricket gets quite cross when I ask to see the derivation.
--> Can you show me a mathematical spell?
-    Sir Cumference: Pick a stone and throw it. I can tell you where it'll land. Cricket can make it land somewhere else.
-    Sir Cumference: We practise a little way apart.
+Sir Cumference: Good evening. Have you been out in the valley today?
+-> What are you celebrating?
+    Sir Cumference: We had a good afternoon at the salt mine. Eleven coins between the five of us.
+    Sir Cumference: It's been a while since we all got back in time for supper.
+-> Where are you from?
+    Sir Cumference: Math Town. I meant to see a little of the valley. I rather like it here.
+-> Do you use magic?
+    Sir Cumference: Mathematics. Cricket and I were comparing spells this morning. I've got a page of working I'd quite like Cricket to look at.
 -> Will you go back to the Barrows?
-    Sir Cumference: Not this month. The King has started collecting appliances. Gordon got chased up the stair by a toaster.
+    Sir Cumference: We used to go quite regularly. Last time we barely got past the stairs. I think we'll leave it for a while.
+-> Bob's gone to the Barrows. <<if verdict("world.flag_set", "alice_knows_dennis") == "satisfied" and verdict("world.flag_set", "bob_freed") == "not_satisfied" and verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
+    Sir Cumference: On his own? Oh dear. I hope he's only looking at the outside.
 -> ‹go›
 ===
 

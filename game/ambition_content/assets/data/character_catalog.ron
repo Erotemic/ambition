@@ -5051,6 +5051,12 @@
             locomotion: Some((run_speed: 132.0, move_style: Walk)),
             default_brain: "patrol_peaceful",
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["Has everyone got their bandages?", "I've brought enough for tomorrow, too.", "Somewhere without spiders next time, perhaps."],
+                on_hit: ["Ow! That will bruise.", "Please stop that."],
+                provoked: ["All right. Back away."],
+                hall: ["I always bring a spare bandage.", "I don't much like spiders."],
+            ),
         ),
         "npc_hobford_duckworth": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_richard_duckling`.
@@ -5063,6 +5069,12 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["Two each. One for supplies.", "Did we use all the lamp oil?", "I'll get the next round."],
+                on_hit: ["Hey!", "Come on now."],
+                provoked: ["That's enough."],
+                hall: ["We keep a little aside for supplies.", "The shield goes where it is needed."],
+            ),
         ),
         "npc_hobford_cricket": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_wizard_of_odds`.
@@ -5075,6 +5087,12 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["Sir Cumference, it really is just a pinch.", "I need another candle.", "I think I can get that drying spell to work."],
+                on_hit: ["Watch it!", "I'm trying to concentrate."],
+                provoked: ["Right, then."],
+                hall: ["A little light is a useful thing.", "I'm working on a drying spell."],
+            ),
         ),
         // The goblins' camp at the freight siding before the fight
         // (`intro_freight_yard`): they wait for the freight window, and a
@@ -5148,6 +5166,12 @@
             default_action_set: "ninja_blade",
             locomotion: Some((run_speed: 110.0, move_style: Walk)),
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["I nearly had the landing that time.", "My ankle's fine, Gordon.", "I'll practise outside later."],
+                on_hit: ["Oi!", "Enough."],
+                provoked: ["All right, you asked for it."],
+                hall: ["I could use a little room to practise.", "The landing matters as much as the kick."],
+            ),
         ),
         "npc_alice": (
             display_name: "Alice",
@@ -14915,6 +14939,12 @@
             default_brain: "townsfolk_roam", default_action_set: "bare_hands",
             tags: ["fantasy", "math_town", "adventurer", "peaceful"],
             fallback_dialogue: ["I walked out of Math Town and took the long way here."],
+            barks: (
+                idle: ["Cricket, may I borrow your notes when you're finished?", "I think I've left a term out.", "Eleven coins. A good afternoon."],
+                on_hit: ["Careful with that.", "Would you stop?"],
+                provoked: ["Enough of that."],
+                hall: ["I rather like this valley.", "I should check the calculation again."],
+            ),
         ),
         "fantasy_bellback": (
             display_name: "Bellback",

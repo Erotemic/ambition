@@ -567,73 +567,107 @@ title: hobford_gherkin
 <<present_speaker "npc_hobford_gherkin">>
 Gherkin: Thirty-eight pounds! Go on, pick it up!
 -> Is it good to eat?
-    Gherkin: That's a different category. The mayor keeps asking. The show judges size separately from taste, and so do I.
-    Gherkin: The carrots are good to eat. Buy the carrots.
--> Were the raiders goblins?
-    Gherkin: So I hear. Goblins with a handcart and no manners. I grow beans. I've never stolen anything bigger than a slug off my own lettuce.
+    Gherkin: That's a different category. Try the carrots.
+-> Who won last year?
+    Gherkin: I did. The mayor's trying a different sort of cabbage this year. Won't tell me where he got the seeds.
+-> What's growing well this year?
+    Gherkin: Those little yellow tomatoes are doing beautifully. Tuppence brought me some seed from the other side of the gate.
+    Gherkin: The beans she brought are another matter. I've got three leaves to show for two months' work.
+-> Do you sell much here?
+    Gherkin: Depends what you grow. I can't sell a winter cabbage for what I used to. But Tuppence says she's got someone who wants a whole crate of my carrots.
+    Gherkin: Never sold a carrot outside the valley before.
 -> ‹go›
 ===
 
 title: hobford_widdershins
 ---
 <<present_speaker "npc_hobford_widdershins">>
-Widdershins: Mayor Widdershins. When we open the new drain on Saturday, I should like to say a few words.
--> How few?
-    Widdershins: Mrs. Tallow asked the same thing. In a tone.
+Widdershins: Good day. Mayor Widdershins. What can I do for you?
+-> What are you working on?
+    Widdershins: We're opening the new drain on Saturday. I thought the people who dug it deserved a little ceremony.
+    Widdershins: Mrs. Tallow has suggested that I keep the speech short.
 -> Can you open the gate for me?
-    Widdershins: Everybody asks me that. The gate belongs to the Authority. I can do drains, fences and the vegetable show. I cannot do the gate.
+    Widdershins: I'm afraid not. You want the Authority's man at the clearing.
+-> Is there anywhere to live in Hobford?
+    Widdershins: To rent? Let me think. No, that one's gone as well.
+    Widdershins: There are a few cottages I'd like to see built, if we can get hold of the land.
+-> Gherkin is growing another big cabbage.
+    Widdershins: Oh? Did he happen to mention how much it weighed?
 -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
-    Widdershins: The man in the barn? Oh, that's dreadful. I'll write to the Authority. I'll write today.
-    Widdershins: They don't answer, as a rule. I'll write anyway.
+    Widdershins: Dennis? That's dreadful. Have you told anyone at the gate?
+    Widdershins: I'd better get a letter off to the Authority.
 -> ‹go›
 ===
 
 title: hobford_kit
 ---
 <<present_speaker "npc_hobford_kit">>
-Kit: Hold this. No, by the other end. Thanks.
--> What are you fixing?
-    Kit: A lamp from Tuppence's returns. The switch was fine. It's the wire behind it. See? There.
+Kit: Hello. Have you come about a repair?
+-> What do you repair?
+    Kit: Lamps, radios, things like that. Tuppence sent me three kettles last week. Same fault in all three.
+    Kit: I told her I'd rather check the next shipment before she sold them.
 -> Could you fix a robot?
-    Kit: I can fix a radio. You're a lot more than a radio. I'd be guessing, and I don't guess on people.
--> What's that music?
-    Kit: A station from some other world. I can fix the radio. I can't make it get a station that isn't broadcasting.
+    Kit: I wouldn't know where to start with you. Sorry. I don't like taking things apart unless I know how to put them back together.
+-> How did you learn all this?
+    Kit: Not long after the gate opened I found a radio somebody had thrown out. Took me most of the summer to get it working.
+    Kit: I've still got it, actually.
+-> Do you ever need help with a repair?
+    Kit: Temper makes bits for me when I can't get them from Tuppence. I bring him a drawing, he brings me a part. Usually fits first time.
+-> What do you like to listen to?
+    Kit: There's a station I can only get late at night. I haven't the faintest idea what they're singing, but I know all the tunes by now.
 -> ‹go›
 ===
 
 title: hobford_purl
 ---
 <<present_speaker "npc_hobford_purl">>
-Purl: Stand still. You're a very interesting shape.
--> Are you making something?
-    Purl: A coat for a customer with wings. The ready-made stalls can't do wings. I can do wings.
-    Purl: Yes, I can make it cheaper. I can make it fall apart cheaper, too.
--> Is that cloud wool?
-    Purl: Mutton's. It drifts if you don't hold it. I hold it.
+Purl: Hello there. I don't often see anyone your shape.
+-> What are you making?
+    Purl: A coat for a customer with wings. It has to open along the back, but I don't want it to let the rain in.
+-> Have you always made clothes for travelers?
+    Purl: No. I used to make clothes for half the village. These days I mostly let out seams on coats people have bought elsewhere.
+    Purl: The ones with wings keep me occupied.
+-> Do you work with cloud wool?
+    Purl: Mutton brings it over. I can usually tell which sheep it came from.
+    Purl: It's lovely once you've got it woven. Getting it that far is the trouble.
+-> Do you make things for yourself?
+    Purl: Little versions of coats I'd like to make. It saves me a great deal of cloth if I change my mind.
+    Purl: I don't change my mind terribly often.
 -> ‹go›
 ===
 
 title: hobford_agnes
 ---
 <<present_speaker "npc_hobford_agnes">>
-Agnes: Mind the basket. It's jam, not eggs, but it still breaks.
--> Do you live here?
-    Agnes: Farther out than I did. The cottage I rented was sold. The new owner didn't renew.
-    Agnes: I used to have a garden. Now I've got three pots on a windowsill.
--> How is the new place?
-    Agnes: Dry, at least.
+Agnes: Hello there. I owe Purl a visit.
+-> What for?
+    Agnes: She mended my coat last week. She said she'd rather have a jar of blackberry jam than money, so I made her some.
+-> Do you live in Hobford?
+    Agnes: Yes, a little farther out now. I had to leave my old cottage when the owner sold it.
+    Agnes: I miss the garden. You should have seen the plum tree in spring.
+-> Is there much work around here?
+    Agnes: Oh, there's work. Mrs. Tallow could keep me busy every day of the week. I'd rather be picking fruit when the weather's good.
+    Agnes: I work more than I used to. Pay more rent, too.
+-> What do you do when you're not working?
+    Agnes: I like a sing at the inn. Goose knows the tune to everything, but he's hopeless with the words.
 -> ‹go›
 ===
 
 title: hobford_goose
 ---
 <<present_speaker "npc_hobford_goose">>
-Goose: Shh. The fish are thinking.
+Goose: Hello. Had a good walk?
 -> Were you an adventurer?
-    Goose: Thirty years. I did the Barrows in boots that leaked. I recommend different boots.
+    Goose: Thirty years or thereabouts. Bought a little house when I'd had enough.
+    Goose: The first morning I woke up there I didn't have a single thing I needed to pack. That was nice.
+-> Any advice for an adventurer?
     Goose: Bring lunch. You'd be amazed how many people forget lunch.
+    Goose: And get a good pair of boots if you're going down the Barrows. It's damp under those stairs.
 -> Will you come to the Barrows with me?
     Goose: No, thank you. I've got a particularly good spot on the river.
+-> Is the new equipment any good?
+    Goose: Some of it. You should see the fishing line I bought off Tuppence. You can barely see the stuff.
+    Goose: Only caught the one fish with it, mind.
 -> ‹go›
 ===
 
@@ -715,7 +749,7 @@ title: hobford_lost_hen
 <<elseif verdict("world.flag_set", "valley_hen_found") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "valley_hen_asked") == "satisfied">>
-    A speckled hen, with one grey feather in her tail. The Plough's hen.
+    A speckled hen, with one grey feather in her tail. Mrs. Tallow's hen.
     -> ‹tell her the Innkeeper is looking for her›
         <<command "world.set_flag" "valley_hen_found" true>>
         She looks at you as if you had said something obvious, and goes back to the roots. You will have to tell the Innkeeper where she is.
@@ -732,93 +766,128 @@ title: valley_miller
 ---
 <<present_speaker "npc_valley_miller">>
 <<if verdict("world.flag_set", "valley_miller_met") == "satisfied">>
-    <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
-        Rusk: Mind the sacks. And mind yourself. Whatever came for him might come back.
-    <<elseif verdict("world.flag_set", "intro_creator_dead") == "not_satisfied">>
-        Rusk: Mind the sacks.
-    <<else>>
-        <<stop>>
-    <<endif>>
+    Rusk: Afternoon. Mind the sacks.
     -> What do you grind?
-        Rusk: Oats, barley, wheat when there is wheat. The trader asked me to try a grain that came in through the ring. The flour was green. The innkeeper bought one sack and sent it straight back.
+        Rusk: Oats, barley, wheat. Wheat used to keep me going through the winter. Not so much of that coming in now.
+    -> How's business?
+        <<jump valley_miller__business>>
     -> ‹go›
 <<elseif verdict("world.flag_set", "valley_miller_met") == "not_satisfied">>
     <<command "world.set_flag" "valley_miller_met" true>>
-    Rusk: You came down the bank path. Dennis usually comes that way when he needs flour.
+    Rusk: Have you come down from the workshop? Dennis usually comes that way when he needs flour.
     <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         -> He's dead. Goblins came for something in his workshop.
-            Rusk: Dead.
-            Rusk: He had six sacks of flour on my account. Always came for them himself. I suppose I'd better go up and see what's happened.
-            Rusk: Goblins, this side of the gate. I'll bring the mule in tonight.
+            Rusk: Dead?
+            Rusk: Oh, no. We were talking about the flour lift last time he came down.
+            Rusk: Poor man.
+        -> How's business?
+            <<jump valley_miller__business>>
         -> ‹say nothing›
-            Rusk: Well. Whatever you are, you're welcome to the porch. Not the flour.
     <<elseif verdict("world.flag_set", "intro_creator_dead") == "not_satisfied">>
-        -> I came from the barn.
-            Rusk: Then you know Dennis. Next time he's down here, ask him to look at the flour lift. It won't stop at the top.
+        -> I came from the workshop.
+            Rusk: If you see Dennis again, ask him to have a look at the flour lift, would you? It won't stop at the top.
+        -> How's business?
+            <<jump valley_miller__business>>
         -> ‹say nothing›
-            Rusk: Well. Whatever you are, you're welcome to the porch. Not the flour.
     <<else>>
         <<stop>>
     <<endif>>
 <<else>>
     <<stop>>
 <<endif>>
+===
+
+title: valley_miller__business
+---
+<<present_speaker "npc_valley_miller">>
+Rusk: My father used to stop the wheel one day a week. I ran it twice last week.
+-> What changed?
+    Rusk: A sack of flour comes through the gate for less than I can grind one. Mrs. Tallow still buys some of mine for her bread. That's not enough to keep the stones turning all week.
+-> Will you keep the mill open?
+    Rusk: For now. I've got a good bearing in the wheel, at least. Came through the gate. It'll probably outlast me.
+-> ‹go›
 ===
 
 title: valley_innkeeper
 ---
 <<present_speaker "npc_valley_innkeeper">>
 <<if verdict("world.flag_set", "valley_hen_returned") == "satisfied">>
-    Mrs. Tallow: She's back on her perch and laying out of spite. Come in any time.
+    Mrs. Tallow: She's back on her perch. Thank you for finding her.
     -> Do you get your supplies from the mill?
-        Mrs. Tallow: Flour from the miller, eggs from my own hens. He keeps trying me on new sorts of grain from the gate. I told him I cannot sell a green loaf to a man who has just come through the ring.
+        Mrs. Tallow: Some. Rusk's flour makes a lovely loaf, but I buy the big sacks from Tuppence now. I'd have to put the price of a meal up otherwise.
+    -> How's business?
+        <<jump valley_innkeeper__business>>
     -> ‹go›
 <<elseif verdict("world.flag_set", "valley_hen_returned") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "valley_hen_found") == "satisfied">>
+    Mrs. Tallow: Hello again.
     -> I found your hen. She's in the woods, by the trail.
         <<command "world.set_flag" "valley_hen_returned" true>>
-        Mrs. Tallow: The woods! She's never been past the well in her life.
-        Mrs. Tallow: I'll go and fetch her before the goblins do. Here, take a bowl of stew. Don't argue, I can see you're running low.
+        Mrs. Tallow: The woods? Oh, that daft bird. I'll go and get her.
+        Mrs. Tallow: Here. Something for your trouble. Thank you.
         <<give_item "HealthPotion" 1>>
+    -> How's business?
+        <<jump valley_innkeeper__business>>
     -> ‹go›
 <<elseif verdict("world.flag_set", "valley_hen_found") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "valley_hen_asked") == "satisfied">>
-    Mrs. Tallow: Any sign of her? Speckled, one grey feather in her tail, a temper.
+    Mrs. Tallow: Hello, love. Any sign of the hen? Speckled, one grey feather in her tail.
+    -> How's business?
+        <<jump valley_innkeeper__business>>
     -> ‹go›
 <<elseif verdict("world.flag_set", "valley_hen_asked") == "not_satisfied">>
-    Mrs. Tallow: Wipe your feet. Are you lost, or are you here about something that is?
+    Mrs. Tallow: Come in. Can I get you anything?
     -> The board says to ask here about a hen.
         <<command "world.set_flag" "valley_hen_asked" true>>
-        Mrs. Tallow: Mine. Speckled, one grey feather in her tail. Gone since the morning the carts went by.
-        Mrs. Tallow: Goblins, the miller says. With a handcart, going east on the woods road. If she followed the noise, she's in the woods.
+        Mrs. Tallow: Mine. Speckled, one grey feather in her tail. I haven't seen her since those carts went by.
+        Mrs. Tallow: Rusk says they were headed for the woods. She might have followed them. She'll follow anybody if she thinks they've got something to eat.
     -> What's the news?
-        Mrs. Tallow: Goblins on the woods road, freight at noon, and Dennis hasn't been down from the barn for his supper.
+        Mrs. Tallow: Not much today. Gherkin's got a cabbage he wants me to weigh. He's afraid the mayor's got one bigger.
         <<if condition("world.flag_set", "intro_creator_dead")>>
-            -> He won't be. He's dead.
-                Mrs. Tallow: Oh.
-                Mrs. Tallow: He always sat by the window with that little book of his. I kept his supper warm. Oh, dear.
+            -> Dennis is dead.
+                Mrs. Tallow: What? Dennis from up the hill?
+                Mrs. Tallow: Oh, dear. He always sat over by the window with that little book of his.
+                Mrs. Tallow: I'm sorry, love.
             -> ‹say nothing›
         <<endif>>
+    -> How's business?
+        <<jump valley_innkeeper__business>>
     -> ‹go›
 <<else>>
     <<stop>>
 <<endif>>
 ===
 
+title: valley_innkeeper__business
+---
+<<present_speaker "npc_valley_innkeeper">>
+Mrs. Tallow: Busy! Agnes is helping me again this week. I don't know what I'd do without her.
+-> Has it always been this busy?
+    Mrs. Tallow: Oh, no. I used to know everyone who came in for supper. Now I can fill every bed if the gate's busy.
+-> Do you buy your flour locally?
+    Mrs. Tallow: Some. Rusk's flour makes a lovely loaf, but I buy the big sacks from Tuppence now. I'd have to put the price of a meal up otherwise.
+-> Have you ever gone through the gate?
+    Mrs. Tallow: No, thank you. I've seen some of the faces that come through it. I'd rather stay here and hear the stories afterwards.
+-> ‹go›
+===
+
 title: valley_trader
 ---
 <<present_speaker "npc_valley_trader">>
-Tuppence: Look at this. It folds up. I don't know why you'd want it to, but it does.
+Tuppence: Hello! Are you looking for anything in particular?
 -> What do you sell?
-    Tuppence: Lamp oil, salt, batteries, kettles, boots, a television I am not selling. Everything here came through the gate this month.
-    Tuppence: Before the gate it was pots and pans off the valley road. Now people come in asking for things they'd never seen. I like that part.
+    Tuppence: Oil, boots, batteries, kitchen things. I've got some lamps coming in on the next delivery. You don't have to fill them with anything.
+    Tuppence: I've put one in my own kitchen. It's wonderful.
+-> How long have you been in business?
+    Tuppence: Years. I used to get my stock off carts from the other end of the valley. I never thought I'd need a second storeroom.
+    Tuppence: Now Gherkin's growing carrots for a customer I haven't even met. Imagine that.
 -> Have you sold anything to the Barrow King?
-    Tuppence: Sold? He hasn't paid for anything. People used to leave broken kettles by the old quarry. Now they turn up in his tomb, still warm.
-    Tuppence: I've started locking up the returns. Kit says half of them only need a new wire.
+    Tuppence: No. People leave broken things out by the old quarry. I expect that's where he gets them.
+    Tuppence: If you've bought something from me that doesn't work, bring it back here first. Kit can sometimes put it right.
 -> Did the goblins come in here?
-    Tuppence: Stood in the door and looked at the batteries for a long time. Bought nothing. The big one asked if I stocked anything with a lock on it.
+    Tuppence: Some with a handcart? The big one asked if I had any Authority equipment. I told him I didn't stock what he was after. Didn't like the look of him.
 -> ‹go›
 ===
 
@@ -903,30 +972,32 @@ title: valley_shepherd
 ---
 <<present_speaker "npc_valley_shepherd">>
 <<if verdict("world.flag_set", "valley_shepherd_met") == "satisfied">>
-    Mutton: Forty-one. Forty-two. Don't stand there, you're putting me off.
+    Mutton: Forty-one, forty-two... There she is.
     -> What can you see from up here?
-        Mutton: The whole valley. The mill, the Plough's chimney, the woods, the gate. Past the gate, nothing. The weather doesn't go through it either.
+        Mutton: The mill, the inn, the woods. If you watch the chimney down there, you'll see which way the wind's blowing before it reaches us.
     -> Does the dog ever come up here?
-        Mutton: Sometimes she comes up with a stick. Leaves it on the wall where I keep the tally. I throw it back downhill and she brings it all the way round again.
+        Mutton: Oh, yes. Brings me a stick, then looks at me until I throw it. She'd do that all day if I let her.
     -> One of your sheep is in the sky. <<if verdict("world.flag_set", "hobford_sheep_clouded") == "satisfied">>
-        Mutton: I saw. That was forty-three.
-        Mutton: A fell sheep goes up when it goes. The fleece is too light to stay down without a sheep inside holding on.
-        Mutton: Half the weather in this valley is my grandfather's flock. I'd thank you not to add to it.
+        Mutton: What did you do, bump into it?
+        Mutton: Mind you don't go hitting the rest of my flock. I've got enough to keep track of as it is.
     -> Why do your sheep look like clouds? <<if verdict("world.flag_set", "hobford_sheep_clouded") == "not_satisfied">>
         <<jump valley_shepherd__clouds>>
+    -> How's the wool business?
+        Mutton: Good. Tuppence wants twice as much next year. I'd need another field, though, and you ought to see what they're asking for one now.
+        Mutton: This lot keep me busy enough.
     -> ‹go›
 <<elseif verdict("world.flag_set", "valley_shepherd_met") == "not_satisfied">>
     <<command "world.set_flag" "valley_shepherd_met" true>>
-    Mutton: You climbed the fell for the view? Nobody climbs the fell for the view. They climb it for a sheep.
+    Mutton: Good day. Nice up here when the wind lets you alone, isn't it?
     -> The dog in the meadow. Is it yours?
-        Mutton: She's minding the hut. She minds everything. She'd mind the gate if they let her near it.
+        Mutton: Mine. She's meant to keep an eye on the sheep by the hut. Don't let her persuade you to play fetch all afternoon.
     -> Why do your sheep look like clouds?
         <<jump valley_shepherd__clouds>>
     -> Did you see goblins come past the siding?
         Mutton: Five, with a handcart. They sat on their crate and ate the bread I'd left on the wall.
-        <<if condition("world.flag_set", "intro_creator_dead")>>
-            Mutton: And you're from the barn. I heard. I'm sorry. He used to come up here when he wanted to test his radio. I could hear him calling the barn from the other end of the pasture.
-        <<endif>>
+    -> How's the wool business?
+        Mutton: Good. Tuppence wants twice as much next year. I'd need another field, though, and you ought to see what they're asking for one now.
+        Mutton: This lot keep me busy enough.
     -> ‹go›
 <<else>>
     <<stop>>
@@ -936,9 +1007,10 @@ title: valley_shepherd
 title: valley_shepherd__clouds
 ---
 <<present_speaker "npc_valley_shepherd">>
-Mutton: Because one day they will be. A fell sheep that dies goes up, fleece and all. That's what the fleece is for, as far as anyone knows.
-Mutton: The cloud on the top most mornings isn't mist. That's the old flock, keeping an eye on the young one.
-Mutton: When the gate opened, the gatekeeper wanted to stamp them as exports. I said, you catch one.
+Mutton: It's the fleece. Give one a good jolt and up it goes in a cloud.
+Mutton: There are wild ones farther up the fell. Leave the ones by the hut alone, if you please.
+-> What do you do with the wool?
+    Mutton: Most of it goes to Purl. Takes a while to get it spun. She makes some lovely things with it.
 -> ‹go›
 ===
 

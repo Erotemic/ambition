@@ -1998,25 +1998,25 @@ Wren: First light. First song.
 
 title: hall_npc_valley_miller
 ---
-Miller: Flour, feed, no credit.
+Rusk: Flour, feed, no credit.
 -> Who comes to the mill?
-    Miller: The innkeeper takes a sack at a time. Dennis takes six at a time. I've offered to bring them up in the cart, but he always comes down for them himself.
+    Rusk: Mrs. Tallow still takes some flour for her bread. A few of the farms bring in grain. Not as many as there used to be.
 -> What does the gate bring?
-    Miller: Grain I've never seen. I bought a sample of the blue stuff. Turned both stones blue, and the innkeeper wouldn't have the flour.
+    Rusk: Cheap flour, mostly. And a very good bearing for the wheel. I'll give them that.
 ===
 
 title: hall_npc_valley_innkeeper
 ---
-Innkeeper: The Plough's open. If you need a bed, tell me before I start putting the tables away.
+Mrs. Tallow: Hello, love. Need a bed or a bite to eat?
 -> Do you hear the news first?
-    Innkeeper: Usually. Alice and Bob spread their maps over my big table every time they're both in the valley. I can tell which part of the woods is wet without leaving the inn.
+    Mrs. Tallow: Most of it. Alice and Bob are in most evenings when they're working in the valley. I keep the big table free if they've got their maps out.
 ===
 
 title: hall_npc_valley_trader
 ---
-Trader: Gate goods. Lamp oil, salt, batteries. I used to shoe horses here. Now I sell imports.
--> Do you miss the forge?
-    Trader: I still shoe the miller's mule. Made the knight a crossguard, too. Wish he'd switched the sword off. Dennis wants a smaller switch for the handle.
+Tuppence: Oil, salt, batteries. I'm expecting lamps on the next delivery.
+-> Have you always sold imports?
+    Tuppence: Not until the gate opened. Before that, it was pots and pans off the valley road. I never thought I'd need a second storeroom.
 ===
 
 title: hall_npc_valley_gatekeeper
@@ -2030,11 +2030,11 @@ Gatekeeper: Name, origin, purpose.
 
 title: hall_npc_valley_shepherd
 ---
-Shepherd: Forty-one. Forty-two. Don't move, you'll put me off.
+Mutton: Good day. Has the wind picked up out there?
 -> What's on top of the fell?
-    Shepherd: The whole valley, and the gate, and nothing past the gate. The weather doesn't go through it either.
+    Mutton: Good grazing, if it's been a wet year. You can see nearly the whole valley from the top.
 -> Whose dog is in the meadow?
-    Shepherd: Mine. She minds the hut. She'd mind the gate if they let her near it.
+    Mutton: Mine. She's meant to be minding the sheep. She's quite good at minding them when she hasn't got a stick.
 ===
 
 title: hall_npc_goblin_scavenger
@@ -6769,7 +6769,9 @@ Dwarf Miner: Watch the lamp. A small flame can tell you when the air has changed
 
 title: hall_dwarf_smith
 ---
-Dwarf Smith: Tell me what the tool must do. Then I can choose its steel.
+Temper: Tell me what the tool must do. Then I can choose its steel.
+-> Do you sell laser swords?
+    Temper: Aye. You'll have to take them to Kit if anything goes wrong inside. I'll mend a handle or put a decent guard on one.
 ===
 
 title: hall_dwarf_wayfarer

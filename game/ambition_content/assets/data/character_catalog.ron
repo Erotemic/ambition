@@ -865,7 +865,6 @@
         "spaghetti_whip": (
             move_style: Walk,
         ),
-        // The chicken's peck: quick and short.
         "chicken_peck": (
             move_style: Walk,
         ),
@@ -1228,9 +1227,8 @@
             move_style: Float,
         ),
 
-        // The History dimension: the Mongol Steppe and the Monsoon Coast. A horse
-        // archer keeps its distance and shoots arrows, and swats with its bow when
-        // you come close; a golden eagle lifts its wings high (its windup row) and
+        // A horse archer keeps its distance and shoots arrows. Its horse can
+        // strike with a forehoof. A golden eagle lifts its wings high and
         // dives talons first; a steppe wolf crouches and lunges, jaws open; an
         // inflated coin blows itself up (its windup row) and rushes at you
         // spinning; a coral crab lifts its big claw and snaps it shut in front of
@@ -10734,9 +10732,7 @@
         hall_dialogue_id: Some("hall_discord_note"),
         ),
         // The feedback wail: the ghost of a loudspeaker with a cable for a tail.
-        // It floats, keeps its distance and shrieks (the `shoot` of a
-        // skirmisher): it draws a breath first (its windup row). There is no
-        // look for a ring of sound yet, so its shot is the default bolt.
+        // It takes a breath, then sends a sound ring toward its target.
         "feedback_wail": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Feedback Wail",

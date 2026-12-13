@@ -32,7 +32,9 @@ calling it done, and go on to the next.
    plane reads its own end travel (2026-11-27). A line on a turning plane
    keeps the rigid fit, which is exact when it turns with the plane. RV3 is
    handled separately.
-2. **Hobford polish (Jon, 2026-11-14).** [Hobford polish](game/hobford-polish.md)
+2. **Hobford polish (Jon, 2026-11-14; human playtest 2026-12-13).**
+   [ACT0-REUNION and remaining playtest defects](game/act-zero-playtest.md): first resolve the reported rescue-to-reunion softlock; then revise the geometry and content. Keep unrelated engine defects at their owners.
+   [Hobford polish](game/hobford-polish.md)
    with [LEVEL-1](#level-1--the-lab-raid-and-the-first-level-after-it) and [LEVEL-TRUTH](#level-truth--authored-level-data-in-the-map-submodule-one-owner-per-room) for the level data. Story
    sequences SS1–SS8 (SS7/SS8 landed 2026-11-21) and dark rooms and tunnels
    (DR1–DR3, TN1–TN3) are done. The open story item (no general policy

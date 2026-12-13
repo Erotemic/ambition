@@ -65,8 +65,8 @@ fn the_creators_triggered_line_types_and_f_reveals_before_advancing() {
     confirm(&mut app);
     assert_eq!(app.world().resource::<DialogView>().body, first);
     confirm(&mut app);
-    wait(&mut app, 2);
-    assert!("Don't sit up fast.".starts_with(&app.world().resource::<DialogView>().body));
+    wait(&mut app, 12);
+    assert!(!app.world().resource::<ActiveCutscene>().is_playing());
 }
 
 fn wait(app: &mut App, frames: usize) {
@@ -121,28 +121,10 @@ fn the_creators_cutscene_uses_one_press_per_shown_line() {
         assert_creator_portrait(&mut app);
         wait(&mut app, frame_hz as usize);
         confirm(&mut app);
-        wait_for_complete_line(&mut app);
-        let view = app.world().resource::<DialogView>();
-        assert!(
-            view.body.starts_with("Don't sit up fast."),
-            "{frame_hz} Hz: one confirm left {view:?}"
-        );
-        wait(&mut app, frame_hz as usize);
-        wait_for_complete_line(&mut app);
-        confirm(&mut app);
-        wait(&mut app, 12);
-        wait_for_complete_line(&mut app);
-        let view = app.world().resource::<DialogView>();
-        assert!(
-            view.body.starts_with("We have a visitor."),
-            "{frame_hz} Hz: the second confirm left {view:?}"
-        );
-        wait(&mut app, frame_hz as usize);
-        confirm(&mut app);
         wait(&mut app, 12);
         assert!(
             !app.world().resource::<ActiveCutscene>().is_playing(),
-            "{frame_hz} Hz: the third confirm did not end the opening"
+            "{frame_hz} Hz: one confirm did not end the opening"
         );
     }
 }
@@ -163,48 +145,33 @@ fn the_creators_conversation_reveals_and_advances_the_shown_text() {
     put_body_at(&mut app, player, at);
     wait(&mut app, 10);
     interact(&mut app);
+    let invitation = "Shall we get a little practice in before Alice arrives?";
     let mut bodies = Vec::new();
-    for _ in 0..120 {
+    for _ in 0..600 {
         let view = app.world().resource::<DialogView>();
         if view.active {
             bodies.push(view.body.clone());
+            if !view.option_labels.is_empty() {
+                break;
+            }
+            if view.confirm_action == ambition_platformer2d::dialog::DialogConfirmAction::Advance {
+                confirm(&mut app);
+            }
         }
         app.update();
     }
     assert!(
         bodies.iter().any(|body| !body.is_empty()
-            && "Can you hear me all right? Good.".starts_with(body)
-            && body != "Can you hear me all right? Good."),
+            && invitation.starts_with(body.as_str()) && body != invitation),
         "no partial text reached the view: {bodies:?}"
     );
-    let before = app.world().resource::<DialogView>().body.clone();
     assert_creator_portrait(&mut app);
-    confirm(&mut app);
-    wait(&mut app, 120);
-    let view = app.world().resource::<DialogView>();
-    assert_ne!(
-        view.body, before,
-        "confirm on a complete line did not change the view: {view:?}"
+    assert_eq!(
+        app.world().resource::<DialogView>().option_labels,
+        vec!["Okay.", "Alice?", "Ignore Dennis."]
     );
-    assert!(
-        !view.option_labels.is_empty(),
-        "the Creator's choices did not appear: {view:?}"
-    );
-}
-
-fn talk_to_creator(app: &mut App) {
-    use crate::alices_reading_reaches_bob::{npc, put_body_at};
-    let creator = npc(app, "npc_creator");
-    let at = app
-        .world()
-        .get::<ambition_platformer2d::engine_core::BodyKinematics>(creator)
-        .unwrap()
-        .pos;
-    let player = crate::neighbor_prefetch_prepares_rooms::alice(app);
-    put_body_at(app, player, at);
-    wait(app, 10);
-    interact(app);
-    wait(app, 120);
+    choose(&mut app, "Okay.");
+    assert_ne!(app.world().resource::<DialogView>().body, invitation);
 }
 
 fn choose(app: &mut App, label: &str) {
@@ -231,71 +198,29 @@ fn choose(app: &mut App, label: &str) {
     wait(app, 120);
 }
 
-fn finish_conversation(app: &mut App) {
-    for _ in 0..30 {
-        if !app
-            .world()
-            .resource::<ambition_platformer2d::dialog::DialogState>()
-            .active()
-        {
-            return;
-        }
-        let first = app.world().resource::<DialogView>().option_labels.first().cloned();
-        if let Some(first) = first {
-            choose(app, &first);
-        } else {
-            confirm(app);
-            wait(app, 120);
-        }
-    }
-    panic!("the conversation did not end");
-}
-
 #[test]
 fn the_creator_offers_optional_practice_before_the_raid() {
-    for accept in [true, false] {
+    use crate::alices_reading_reaches_bob::{converse, flag};
+    for (answers, accept, asked_about_alice) in [
+        (&["Okay."][..], true, false),
+        (&["Alice?", "Okay."][..], true, true),
+        (&["Ignore Dennis.", "Okay."][..], true, false),
+        (&["Ignore Dennis.", "Ignore Dennis again."][..], false, false),
+        (&["Alice?", "Ignore Dennis.", "Ignore Dennis again."][..], false, true),
+        (&["Ignore Dennis.", "Alice?", "Ignore Dennis again."][..], false, true),
+    ] {
         let mut app = opening(60.0);
         finish_the_opening(&mut app);
-        talk_to_creator(&mut app);
-        confirm(&mut app);
-        wait(&mut app, 120);
-        choose(
-            &mut app,
-            if accept {
-                "Yes. Show me the basics."
-            } else {
-                "I remember yesterday's practice. Ask your questions."
-            },
-        );
-        finish_conversation(&mut app);
-        wait(&mut app, 240);
-        let save = app
-            .world()
-            .resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
-        assert_eq!(save.data().flag("intro_training_active"), accept);
-        assert!(
-            !save.data().flag("intro_raiders_coming"),
-            "neither branch starts a fight during the conversation"
-        );
-        if !accept {
-            assert!(save.data().flag("intro_questions_done"));
-            let creator = crate::alices_reading_reaches_bob::npc(&mut app, "npc_creator");
-            for _ in 0..1200 {
-                let visit = app
-                    .world()
-                    .get::<ambition_platformer2d::actors::body::visit::Visit>(creator);
-                if visit.is_some_and(|visit| {
-                    visit.outcome
-                        == ambition_platformer2d::actors::body::visit::VisitOutcome::Arrived
-                }) {
-                    break;
-                }
-                app.update();
-            }
-            talk_to_creator(&mut app);
-            choose(&mut app, "I'd like to rest.");
-            finish_conversation(&mut app);
-            // The night falls (a fade and a banner), and then the raiders come.
+        converse(&mut app, "npc_creator", answers);
+        assert_eq!(flag(&app, "intro_training_active"), accept);
+        assert_eq!(flag(&app, "intro_training_declined"), !accept);
+        assert_eq!(flag(&app, "dennis_explained_commission"), asked_about_alice);
+        assert!(flag(&app, "intro_creator_greeted"));
+        assert!(!flag(&app, "intro_raiders_coming"));
+        if !accept && !asked_about_alice {
+            // A declined lesson remains optional, and the old rest path
+            // still works until the separate recharge station is in place.
+            converse(&mut app, "npc_creator", &["I'd like to rest."]);
             for _ in 0..1500 {
                 app.update();
                 if app.world().resource::<ActiveCutscene>().plays("intro_raid_at_the_door") {

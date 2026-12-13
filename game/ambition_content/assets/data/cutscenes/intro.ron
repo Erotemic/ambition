@@ -43,15 +43,11 @@
             SetFlag(id: "intro_brute_scene_seen", on: true),
             CameraTrack(roles: ["dennis", "scout"], seconds: 0.45),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Scout? Come here a moment. Are you hurt?"),
+                text: "Scout? Are you hurt?"),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "They took my notes. Of everything in here, they took my notes."),
+                text: "Oh. I think I need to sit down."),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "I think I need to sit down."),
-            Dialogue(speaker_character_id: "npc_creator",
-                text: "Alice is at the Plough, in Hobford. Go to her when you're ready. She'll know who to tell."),
-            Dialogue(speaker_character_id: "npc_creator",
-                text: "Stay here with me a minute first, would you?"),
+                text: "Stay with me a minute, would you?"),
             Fall(character: "npc_creator"),
             SetFlag(id: "intro_creator_dead", on: true),
             SetFlag(id: "intro_creator_fragment_normal", on: true),
@@ -101,20 +97,25 @@
     ),
     (
         id: "intro_bob_freed",
-        // Scout opens Bob's cage in the royal tomb as their talk ends. Bob
-        // says his thanks in the open cage and walks out on his way to the
-        // gate clearing, by the barrows; Alice walks there from the Plough.
-        // Both are bodies on the way (`actor.travel_to`).
+        // Scout opens the cage. Bob speaks before he leaves the tomb, and
+        // walks out on his way to the gate clearing, by the barrows; Alice
+        // walks there from the Plough. Both are bodies on the way
+        // (`actor.travel_to`).
         starts_in: ["intro_barrow_royal_tomb"],
         starts_when: Some("world.flag_set bob_cage_unlocked"),
         roles: [("bob", Character("npc_bob"))],
         beats: [
-            Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "Oh, that's a beautiful sound."),
+            Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "Thank you, Scout."),
             Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
-                text: "I'll see myself out. I mapped the way out in the first hour. There wasn't much else to do."),
-            Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
-                text: "I'll get word to Alice, and we'll wait for you at the gate. It's on your way."),
-            Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "Thank you. I mean it."),
+                text: "Some cartographer I am. I had half the valley left to survey, and all I've managed to see is the inside of this crypt."),
+            Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "I suppose that makes me a cryptographer."),
+            Branch(condition: "world.flag_set bob_knows_dennis", then: [
+                Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
+                    text: "I'd better get back to Alice. We'll wait for you at the gate."),
+            ], otherwise: [
+                Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
+                    text: "I'd better find Alice. I still have some measurements to take up by the gate. See you there."),
+            ]),
             Command(line: "actor.travel_to @bob intro_gate_clearing bob_gate_wait keeps_to_its_tasks bob_at_the_gate"),
             WaitFor(condition: "actor.gone @bob or actor.walk_failed @bob or actor.departure_refused @bob",
                 seconds_at_most: 15.0),
@@ -134,8 +135,8 @@
         roles: [("bear", FirstOf("npc_bear_mauler"))],
         beats: [
             Wait(seconds: 1.4),
-            Dialogue(speaker_character_id: "npc_bob", text: "That was a bear."),
-            Dialogue(speaker_character_id: "npc_alice", text: "It came out of the sky. Bears don't come out of the sky."),
+            Dialogue(speaker_character_id: "npc_bob", text: "Good God!"),
+            Dialogue(speaker_character_id: "npc_alice", text: "Are you all right?"),
             Command(line: "actor.exit_through @bear clearing_to_siding runs_where_sent"),
             // Off the hilltop's view by then; if it is still in the clearing,
             // the smashed dial takes it out of the room.
@@ -143,13 +144,13 @@
                 seconds_at_most: 7.0),
             SetFlag(id: "hobford_dial_smashed", on: true),
             SetFlag(id: "gate.known.SIDING", on: true),
-            Dialogue(speaker_character_id: "npc_bob", text: "It landed on the dial. Most of the dial."),
+            Dialogue(speaker_character_id: "npc_bob", text: "I'm fine. Oh, the dial..."),
             Dialogue(speaker_character_id: "npc_bob",
-                text: "It only takes the address it keeps for the freight now. SIDING. Halfway Siding."),
+                text: "Hang on. The freight address might still work. SIDING."),
             Dialogue(speaker_character_id: "npc_alice",
-                text: "That's in the West. Their ring posts LEGAL, so we can go home from there. It's a detour, that's all."),
-            Dialogue(speaker_character_id: "npc_alice", text: "Lift the barrier and dial it, Scout. Bob's hands are shaking."),
-            Dialogue(speaker_character_id: "npc_bob", text: "They're not. A bit."),
+                text: "Halfway Siding? We can get to HQ from there."),
+            Dialogue(speaker_character_id: "npc_alice", text: "Would you try dialing it, Scout?"),
+            Dialogue(speaker_character_id: "npc_bob", text: "The barrier needs to be up."),
         ],
         seen_flag: Some("intro_bear_on_the_dial_seen"),
     ),
@@ -164,12 +165,12 @@
         beats: [
             SetFlag(id: "intro_departed", on: true),
             Wait(seconds: 0.8),
-            Dialogue(speaker_character_id: "npc_alice", text: "Oh. Oh, I'm going to be sick."),
+            Dialogue(speaker_character_id: "npc_alice", text: "Oh, God..."),
             Dialogue(speaker_character_id: "npc_bob",
-                text: "Gate-sick. Freight rings aren't built for people. They shake you like a parcel."),
-            Dialogue(speaker_character_id: "npc_alice", text: "Is there an inn? Tell me there's an inn."),
-            Dialogue(speaker_character_id: "npc_bob", text: "The Lie-Down Inn. Down the street."),
-            Dialogue(speaker_character_id: "npc_alice", text: "Of course it is."),
+                text: "Give me a moment."),
+            Dialogue(speaker_character_id: "npc_alice", text: "Is there somewhere we can sit?"),
+            Dialogue(speaker_character_id: "npc_bob", text: "There's an inn down the street."),
+            Dialogue(speaker_character_id: "npc_alice", text: "Let's go there. Slowly."),
         ],
         seen_flag: Some("intro_siding_arrival_seen"),
     ),
@@ -206,7 +207,7 @@
             CameraTrack(roles: ["brute", "scout"], seconds: 0.3),
             Command(line: "actor.pose @brute smash_down hold"),
             Dialogue(speaker_character_id: "npc_raid_brute",
-                text: "Enough. I'm taking the case myself."),
+                text: "Right. That's enough."),
             Command(line: "actor.shove @brute 260"),
             Wait(seconds: 0.45),
             BeforeFact(flag: "intro_dennis_wounded", beats: [
@@ -227,7 +228,7 @@
                 // full hand) leaves the scene to go on without the throw.
                 Attempt(line: "actor.draw @brute bomb", seconds_at_most: 1.0, if_late: Cancel, then: [
                     Dialogue(speaker_character_id: "npc_creator",
-                        text: "Scout, down! He's got another one."),
+                        text: "Scout, look out!"),
                     Command(line: "actor.fight @dennis @brute"),
                     AllowDamage(role: "dennis", minimum_health: Some(1)),
                     // The throw answers at its release beat; the bomb is armed
@@ -263,7 +264,7 @@
             ]),
             SetFlag(id: "intro_case_taken", on: true),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "No! My notes! Put that down!"),
+                text: "No! My notes!"),
             CameraTrack(roles: ["brute"], seconds: 0.55),
             // `actor.depart` takes only a body that reached its last mark.
             Attempt(line: "actor.walk_to @brute intro_brute_departure runs_where_sent", seconds_at_most: 20.0, if_late: Cancel, otherwise: [
@@ -293,7 +294,7 @@
             SetFlag(id: "intro_training_active", on: false),
             CameraTrack(roles: ["dennis", "scout"], seconds: 0.35),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Who on earth is that? Scout, away from the door."),
+                text: "Who's there? Scout, away from the door."),
             Command(line: "actor.walk_to @dennis intro_bench_station runs_where_sent"),
             CameraPan(target: (1240.0, 284.0), seconds: 0.55),
             SetFlag(id: "intro_raiders_coming", on: true),
@@ -324,11 +325,11 @@
             Command(line: "actor.face npc_lab_raider @dennis"),
             Command(line: "actor.face @dennis npc_lab_raider"),
             Dialogue(speaker_character_id: "npc_lab_raider",
-                text: "Authority workshop. Told you. Bounty pays by the pound for this stuff."),
+                text: "Told you. Authority gear."),
             Dialogue(speaker_character_id: "npc_lab_raider",
-                text: "And there's a robot. Grab it, and grab anything with a lock on it."),
+                text: "Grab the robot. Anything with a lock on it, too."),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "You keep your hands off them. Scout, behind me."),
+                text: "Leave Scout alone. Get out of my workshop."),
             CameraRelease(seconds: 0.25),
             Command(line: "actor.release npc_lab_raider"),
             Command(line: "actor.release @dennis"),
@@ -339,20 +340,20 @@
         id: "intro_training_combat",
         beats: [
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Good! Knee held. Come down on the sandbag side."),
+                text: "Good. There's a sandbag hanging over there."),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Face the bag, get within reach, and press Attack. See if you can get it swinging."),
+                text: "Get within reach and give it a few good hits."),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "It won't hit back. Try as many times as you like."),
+                text: "Face it and press Attack."),
         ],
     ),
     (
         id: "intro_training_finished",
         beats: [
             Dialogue(speaker_character_id: "npc_creator",
-                text: "There you go! Let the blade finish its swing before you try another."),
+                text: "Good. I think that'll do for now."),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "That's the basic run. Keep practising if you want. Come and talk to me when you're ready, or if you'd like to do it again."),
+                text: "Keep practising if you like. Come and find me if you want to go through it again."),
             SetFlag(id: "intro_training_complete", on: true),
             SetFlag(id: "intro_training_active", on: false),
         ],
@@ -428,15 +429,7 @@
                 speaker_character_id: "npc_creator",
                 text: "Hey you, you're finally awake.",
             ),
-            Dialogue(
-                speaker_character_id: "npc_creator",
-                text: "Don't sit up fast. The left knee servo is new and I haven't set its torque yet.",
-            ),
-            Dialogue(
-                speaker_character_id: "npc_creator",
-                text: "Alice from the map office is walking up from the village to meet you. She'll be here soon.",
-            ),
-            // She lodges at the Plough and walks up by the lane: a body on
+            // Alice lodges at the Plough and walks up by the lane: a body on
             // the way, met wherever Scout goes (`actor.travel_to`).
             Command(line: "actor.travel_to npc_alice intro_wake_room alice_visit keeps_to_its_tasks alice_at_the_workshop"),
             SetFlag(
@@ -456,16 +449,21 @@
     (
         id: "foreman_siding",
         beats: [
-            Dialogue(
-                speaker: "Foreman",
-                speaker_character_id: "npc_goblin_bruiser",
-                text: "That's the robot from the barn. They walked all the way here.",
-            ),
-            Dialogue(
-                speaker: "Foreman",
-                speaker_character_id: "npc_goblin_bruiser",
-                text: "Window's tomorrow, lads. I'm not waiting here with them on our tail. Get them.",
-            ),
+            Branch(condition: "world.flag_set intro_case_in_transit", then: [
+                Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
+                    text: "Nobody's going to pay us for a story about Captain Ferro."),
+                Dialogue(speaker: "Goblin", speaker_character_id: "npc_siding_camper",
+                    text: "Can I have it back, then?"),
+                Dialogue(speaker: "Another goblin", speaker_character_id: "npc_siding_camper",
+                    text: "It's my turn. You've had it all morning."),
+                Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
+                    text: "Wait. That's the robot from the barn!"),
+                Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
+                    text: "Get it!"),
+            ], otherwise: [
+                Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
+                    text: "Oi! Off the platform!"),
+            ]),
             SetFlag(
                 id: "foreman_siding_seen",
                 on: true,
@@ -478,7 +476,11 @@
         // A player who picks the case up at the siding has the notes back.
         starts_in: ["intro_freight_yard"],
         starts_when: Some("custody.held_by_a_player placement:intro_bench_case"),
-        beats: [SetFlag(id: "intro_creator_notes_recovered", on: true)],
+        beats: [
+            Dialogue(speaker: "Dennis's manuscript",
+                text: "The ship surged forward. \"A hundred knots!\" cried the captain. \"A hundred and twelve,\" Dennis said modestly."),
+            SetFlag(id: "intro_creator_notes_recovered", on: true),
+        ],
         seen_flag: Some("intro_creator_notes_recovered"),
     ),
     // The work order on the freight crate names the workshop at the old mill.

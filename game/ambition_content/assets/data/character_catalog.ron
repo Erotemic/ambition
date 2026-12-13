@@ -4980,6 +4980,12 @@
             locomotion: Some((run_speed: 170.0, move_style: Walk)),
             default_brain: "patrol_peaceful",
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["I ought to get those tomatoes in before the rain.", "Thirty-eight pounds!", "I'll save some seed for next year."],
+                on_hit: ["Ow! Mind the vegetables!", "Hey!"],
+                provoked: ["Leave off!"],
+                hall: ["Try the carrots. They're very good this year.", "The mayor won't tell me what seed he's using."],
+            ),
         ),
         "npc_hobford_widdershins": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `badger`.
@@ -4992,6 +4998,12 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["I must get back to the office before noon.", "I still haven't heard back about that road.", "I should cut a little more off that speech."],
+                on_hit: ["Good heavens!", "Stop that at once!"],
+                provoked: ["Enough of this!"],
+                hall: ["If it's the gate you want, you'll need the Authority.", "I really must find some time for the garden."],
+            ),
         ),
         "npc_hobford_purl": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `loom_spider`.
@@ -5006,6 +5018,12 @@
             locomotion: Some((run_speed: 230.0, move_style: Walk)),
             default_brain: "patrol_peaceful",
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["I'll need some more blue thread.", "Two more seams to do.", "Mutton should be round with the next fleece soon."],
+                on_hit: ["Mind where you're swinging that!", "Ow!"],
+                provoked: ["Get away from me!"],
+                hall: ["I can make it to fit. I just need the measurements.", "Cloud wool is lovely once you've got it woven."],
+            ),
         ),
         "npc_hobford_kit": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `gnome_tinker`.
@@ -5019,6 +5037,12 @@
             default_action_set: "gnome_brawl",
             locomotion: Some((run_speed: 106.0, move_style: Walk)),
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["I need some more wire.", "I hope Temper's got that bracket ready.", "I ought to tidy that bench."],
+                on_hit: ["Ow!", "What was that for?"],
+                provoked: ["Keep back!"],
+                hall: ["Lamps and radios, mostly. Bring them in if they won't work.", "I got my first radio out of a rubbish pile."],
+            ),
         ),
         "npc_hobford_agnes": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_fantasy_wayfarer`.
@@ -5027,6 +5051,12 @@
             tier: MainHall, body_kind: Standard, standing_height: Some(63.0),
             default_brain: "stand_still", default_action_set: "bare_hands",
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["I ought to water those pots when I get home.", "I wonder if the blackberries are ready yet.", "I must remember to take Purl that jam."],
+                on_hit: ["Hey!", "Don't do that!"],
+                provoked: ["Get off!"],
+                hall: ["I know most of the songs they sing down at the inn.", "I'd rather be out picking fruit on a day like this."],
+            ),
         ),
         "npc_hobford_goose": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `dwarf_wayfarer`.
@@ -5039,6 +5069,12 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["Might get a little fishing in later.", "I wonder if Rusk fancies a game.", "Nice day."],
+                on_hit: ["Oi!", "Watch it."],
+                provoked: ["Don't try that again."],
+                hall: ["Bring lunch if you're going out for the day.", "No, thank you. I've done my share of adventuring."],
+            ),
         ),
         "npc_hobford_gordon": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_goblin_shaman_staff`.
@@ -5051,6 +5087,12 @@
             locomotion: Some((run_speed: 132.0, move_style: Walk)),
             default_brain: "patrol_peaceful",
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["Has everyone got their bandages?", "I've brought enough for tomorrow, too.", "Somewhere without spiders next time, perhaps."],
+                on_hit: ["Ow! That will bruise.", "Please stop that."],
+                provoked: ["All right. Back away."],
+                hall: ["I always bring a spare bandage.", "I don't much like spiders."],
+            ),
         ),
         "npc_hobford_duckworth": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_richard_duckling`.
@@ -5063,6 +5105,12 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["Two each. One for supplies.", "Did we use all the lamp oil?", "I'll get the next round."],
+                on_hit: ["Hey!", "Come on now."],
+                provoked: ["That's enough."],
+                hall: ["We keep a little aside for supplies.", "The shield goes where it is needed."],
+            ),
         ),
         "npc_hobford_cricket": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_wizard_of_odds`.
@@ -5075,6 +5123,12 @@
             default_action_set: "peaceful",
             locomotion_preset: Some("hall_walk"),
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["Sir Cumference, it really is just a pinch.", "I need another candle.", "I think I can get that drying spell to work."],
+                on_hit: ["Watch it!", "I'm trying to concentrate."],
+                provoked: ["Right, then."],
+                hall: ["A little light is a useful thing.", "I'm working on a drying spell."],
+            ),
         ),
         // The goblins' camp at the freight siding before the fight
         // (`intro_freight_yard`): they wait for the freight window, and a
@@ -5091,10 +5145,9 @@
             tags: ["intro", "goblin", "peaceful"],
             barks: (
                 idle: [
-                    "Window's tomorrow. Window's always tomorrow.",
-                    "Paid by the pound, he said. I've been eating less so the crate weighs more.",
-                    "If the robot comes, I'm on lookout. I've been on lookout all day. Nothing.",
-                    "Who reads a notebook that heavy? The Authority, that's who.",
+                    "How much longer?",
+                    "I should have brought something to eat.",
+                    "Wake me if the freight comes in.",
                 ],
             ),
         ),
@@ -5111,9 +5164,9 @@
             tags: ["intro", "goblin", "peaceful"],
             barks: (
                 idle: [
-                    "Nobody sits on the crate. The crate is the money.",
-                    "One robot, any papers under lock. We did the papers. The robot can come to us.",
-                    "Count the pallets again. The freight master counts everything twice.",
+                    "Get off that crate.",
+                    "Keep an eye on the track.",
+                    "I thought the freight was due by now.",
                 ],
             ),
         ),
@@ -5149,6 +5202,12 @@
             default_action_set: "ninja_blade",
             locomotion: Some((run_speed: 110.0, move_style: Walk)),
             tags: ["intro", "hobford"],
+            barks: (
+                idle: ["I nearly had the landing that time.", "My ankle's fine, Gordon.", "I'll practise outside later."],
+                on_hit: ["Oi!", "Enough."],
+                provoked: ["All right, you asked for it."],
+                hall: ["I could use a little room to practise.", "The landing matters as much as the kick."],
+            ),
         ),
         "npc_alice": (
             display_name: "Alice",
@@ -8665,7 +8724,12 @@
             tags: ["humanoid", "townsfolk", "generated", "svg_rigged", "fantasy", "dwarf"],
             hall_dialogue_id: Some("hall_dwarf_smith"),
             max_health: Some(6),
-            barks: (hall: ["Tell me what the tool must do. Then I can choose its steel."]),
+            barks: (
+                idle: ["I'll get those hinges done this afternoon.", "Need to order some more steel.", "Kit should be able to use that offcut."],
+                on_hit: ["Hey!", "Watch what you're doing!"],
+                provoked: ["That's enough!"],
+                hall: ["Tell me what the tool must do. Then I can choose its steel.", "I'll make you a decent crossguard if you want one."],
+            ),
         ),
         "dwarf_wayfarer": (
             display_name: "Dwarf Wayfarer",
@@ -10398,12 +10462,27 @@
             contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "hobford", "barrow"],
             cues: (notice: Some("enemy.decomposing_specter.notice"), tell: Some("enemy.decomposing_specter.tell"), swing: Some("enemy.decomposing_specter.swing"), hit: Some("enemy.decomposing_specter.hit")),
-        barks: (
-            on_hit: ["My crown!", "Kneel, grave robber!"],
-            provoked: ["Kneel before the King!"],
-            idle: ["Sixty chargers... and not one fits.", "Mine. The toasters are mine."],
-            hall: ["The living stopped laughing when my soldiers learned to open doors.", "The living throw out such marvelous things. Bring me that iron."],
-        ),
+            barks: (
+                on_hit: ["My crown!", "You little pest!", "Confound it!", "Stand still!", "Watch where you're swinging that!", "Ow!"],
+                provoked: ["Right, that's enough!"],
+                idle: [
+                    "My generals never could agree on anything.",
+                    "A toaster with six settings. Six!",
+                    "I wonder what the little red button does.",
+                    "We used to lay siege for months at a time.",
+                    "That little blue kettle. Splendid fellow.",
+                    "Now, does that take batteries?",
+                    "I'll have that sword when you're finished with it.",
+                    "Where did I put that other cord?",
+                ],
+                hall: [
+                    "The tribute's been very good lately.",
+                    "I've got a clock that keeps flashing twelve.",
+                    "My generals were forever asking for more horses.",
+                    "Some of the things they bring me still work!",
+                ],
+                conversation_cut: ["I hadn't finished!", "Now, where was I?"],
+            ),
         ),
         // Ordinary dead inhabitants of the valley, unarmored and easily staggered.
         "barrow_shambler": (
@@ -14901,6 +14980,12 @@
             default_brain: "townsfolk_roam", default_action_set: "bare_hands",
             tags: ["fantasy", "math_town", "adventurer", "peaceful"],
             fallback_dialogue: ["I walked out of Math Town and took the long way here."],
+            barks: (
+                idle: ["Cricket, may I borrow your notes when you're finished?", "I think I've left a term out.", "Eleven coins. A good afternoon."],
+                on_hit: ["Careful with that.", "Would you stop?"],
+                provoked: ["Enough of that."],
+                hall: ["I rather like this valley.", "I should check the calculation again."],
+            ),
         ),
         "fantasy_bellback": (
             display_name: "Bellback",
@@ -14937,14 +15022,16 @@
             default_action_set: "bare_hands",
             tags: ["townsfolk", "valley_village", "peaceful"],
             barks: (
-                idle: ["Mind the sacks.", "The wheel's slow today. So am I."],
-                hall: ["Flour, feed, no credit. The sign has said it for thirty years and it has been right for thirty years.", "The gate brings in flour from places that never saw a field. It tastes of nothing."],
+                idle: ["Mind the sacks.", "I'll grease the wheel before I shut up.", "Shouldn't be much left to grind today."],
+                on_hit: ["Ow!", "Get out of the way!"],
+                provoked: ["Get out of my mill!"],
+                hall: ["Flour, feed, no credit.", "It's a fine bearing. Never had a better one."],
             ),
             hall_dialogue_id: Some("hall_npc_valley_miller"),
         ),
         "npc_valley_innkeeper": (
             display_name: "Mrs. Tallow",
-            // The keeper of the Plough, who knows what everyone has lost.
+            // The keeper of the Hobford inn.
             manifest: "sprites/full/valley_innkeeper_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -14955,14 +15042,16 @@
             default_action_set: "bare_hands",
             tags: ["townsfolk", "valley_village", "peaceful"],
             barks: (
-                idle: ["Wipe your feet.", "If it's lost, it's been mentioned here."],
-                hall: ["Every lost thing in this valley gets mentioned at my bar sooner or later. Mostly sooner.", "The gate brought me more customers and fewer regulars."],
+                idle: ["Come in, love.", "I've still got supper to put on.", "I'll leave the big table free for the regulars."],
+                on_hit: ["What on earth?", "Stop that!"],
+                provoked: ["Out!"],
+                hall: ["If the room's still going round, don't try the stairs.", "Oh, I can always find room for one more at supper."],
             ),
             hall_dialogue_id: Some("hall_npc_valley_innkeeper"),
         ),
         "npc_valley_trader": (
             display_name: "Tuppence",
-            // The smith whose forge went cold when the gate opened; the smithy sells gate goods now.
+            // A merchant who sells imported goods.
             manifest: "sprites/full/valley_trader_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -14973,8 +15062,10 @@
             default_action_set: "bare_hands",
             tags: ["townsfolk", "valley_village", "peaceful"],
             barks: (
-                idle: ["Lamp oil, salt, batteries.", "Everything here came through the gate this week."],
-                hall: ["I made horseshoes for twenty years. Now I sell batteries to people who own no horses.", "The forge is still there. I light it on Sundays, so it remembers."],
+                idle: ["I wonder what's in the next delivery.", "Must remember to put in that order for batteries.", "I think I'll keep one of those lamps."],
+                on_hit: ["Hey!", "Mind the stock!"],
+                provoked: ["Get out of my shop!"],
+                hall: ["Oil, boots, batteries. What are you looking for?", "Kit's been a great help with the returns."],
             ),
             hall_dialogue_id: Some("hall_npc_valley_trader"),
         ),
@@ -15009,8 +15100,10 @@
             default_action_set: "bare_hands",
             tags: ["townsfolk", "valley_village", "peaceful"],
             barks: (
-                idle: ["Forty-one. Forty-two. Where's forty-three.", "Wind's going round to the gate. Rain by night."],
-                hall: ["I count sheep in the morning and gates at night. The sheep come out the same.", "From the top you can see the whole valley, and the gate, and nothing past the gate."],
+                idle: ["Forty-one. Forty-two. There she is.", "Wind's turning. Might have rain tonight.", "Purl will be wanting another fleece soon."],
+                on_hit: ["Ow!", "Mind what you're doing!"],
+                provoked: ["Leave off!"],
+                hall: ["She'll come down when she's hungry.", "Good day for the fell, if the wind holds."],
             ),
             hall_dialogue_id: Some("hall_npc_valley_shepherd"),
         ),

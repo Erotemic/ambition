@@ -2,9 +2,9 @@ title: fantasy_trail_keeper
 ---
 <<present_speaker "npc_fantasy_trail_keeper">>
 Mara: The stones are still firm along the ridge. When the wind comes up, wait in the old shelter.
-Mara: I used to bring Dennis his mail. The climb took him ten minutes less than it took anybody else.
--> Did Dennis like living up here?
-    Mara: He used to come out with a cup of tea when I brought the post. Then he'd put a stone on the letters and forget them. I'd bring him another bundle the next week and the first lot would still be on the wall.
+Mara: I brought Dennis his mail the other day. He got up here ten minutes before I did.
+-> Does Dennis get much mail?
+    Mara: Quite a bit. Once he put a stone on the letters and forgot them. I brought him another bundle the next week and the first lot was still on the wall.
 -> I'll keep walking.
 ===
 
@@ -39,21 +39,25 @@ Tom: If he gets at that stack of hoops again, call me. I've only just got them i
 title: fantasy_knight
 ---
 <<present_speaker "npc_fantasy_knight">>
-Sir Cumference: We're celebrating. The salt mine: one spider, one Puppy Slug, eleven coins. Duckworth has counted them twice.
-Sir Cumference: I came from Math Town. Before the gate, these four had never met a knight who carries a protractor. Now they can't get rid of me.
-Sir Cumference: Cricket and I have been comparing spells. Cricket gets quite cross when I ask to see the derivation.
--> Can you show me a mathematical spell?
-    Sir Cumference: Pick a stone and throw it. I can tell you where it'll land. Cricket can make it land somewhere else.
-    Sir Cumference: We practise a little way apart.
+Sir Cumference: Good evening. Have you been out in the valley today?
+-> What are you celebrating?
+    Sir Cumference: We had a good afternoon at the salt mine. Eleven coins between the five of us.
+    Sir Cumference: It's been a while since we all got back in time for supper.
+-> Where are you from?
+    Sir Cumference: Math Town. I meant to see a little of the valley. I rather like it here.
+-> Do you use magic?
+    Sir Cumference: Mathematics. Cricket and I were comparing spells this morning. I've got a page of working I'd quite like Cricket to look at.
 -> Will you go back to the Barrows?
-    Sir Cumference: Not this month. The King has started collecting appliances. Gordon got chased up the stair by a toaster.
+    Sir Cumference: We used to go quite regularly. Last time we barely got past the stairs. I think we'll leave it for a while.
+-> Bob's gone to the Barrows. <<if verdict("world.flag_set", "alice_knows_dennis") == "satisfied" and verdict("world.flag_set", "bob_freed") == "not_satisfied" and verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
+    Sir Cumference: On his own? Oh dear. I hope he's only looking at the outside.
 -> ‹go›
 ===
 
 title: fantasy_woodland_faerie
 ---
 <<present_speaker "faerie">>
-Faerie: Bob ties red thread around the branches he's measured. The jays keep moving it. I haven't told him which jays.
+Faerie: There are frogs down by the brook.
 ===
 
 title: fantasy_shelter_faerie
@@ -68,7 +72,7 @@ Trail Faerie: When the cloud comes down, wait by a wall where the wind can't tak
 title: fantasy_stream_faerie
 ---
 <<present_speaker "faerie_neutral">>
-Neutral Faerie: The miller says the wheel keeps time. The river takes that as a suggestion.
+Neutral Faerie: I like sitting by the water.
 ===
 
 title: fantasy_hobford_gnome
@@ -120,7 +124,7 @@ Minotaur: Tom hired me to roll barrels. I still have to ask him for help with th
 title: fantasy_hobford_minotaur
 ---
 <<present_speaker "minotaur_ash">>
-Ash Minotaur: I put a new lintel in at the Plough. The innkeeper asked why it had to go so high. Then he saw the old one.
+Ash Minotaur: I put a new lintel in at the inn. Mrs. Tallow asked why it had to go so high. I showed her the old one.
 ===
 
 title: hall_gargoyle
@@ -179,8 +183,18 @@ The treant shifts its feet. Dry leaves drop from its branches.
 
 title: fantasy_goods_smith
 ---
-Temper: The mill brought me a wheel that counts its own turns. It works fine until the centaur asks what it gets paid per mile.
-Temper: I can fix a horseshoe or a battery latch. Please say which one you need before I put it in the fire.
+Temper: Hello. Do you need something mended?
+-> Do you sell laser swords?
+    Temper: Aye. Tuppence brings them in. I sold three last week, and not one of my own.
+    Temper: I can make you a sword that'll last three generations. That thing comes with a twelve-month warranty.
+-> Can you repair one?
+    Temper: Crossguard, handle, that sort of thing. If there's something wrong inside, take it to Kit.
+-> What else do you make?
+    Temper: Hinges, ploughshares, knives. Whatever somebody needs. I've got two orders for new hinges up at the inn.
+-> Do you ever make anything for yourself?
+    Temper: A few little iron animals. Got a fox nearly finished.
+    Temper: No, they're not for sale.
+-> ‹go›
 ===
 
 title: fantasy_plough_visitor
@@ -208,8 +222,12 @@ Millhand: Somebody keeps opening the hatch below the west bank. If you go in, mi
 
 title: fantasy_bothy_shepherd
 ---
-Mutton: Come in. If a cloud is halfway through the chimney, let it finish. It's one of mine.
-Mutton: I count the flock at the oak first, then again out on the fell. Never count up at the sky.
+Mutton: Come in. Shut the door behind you, would you? It gets a bit cold with the wind coming off the fell.
+-> How long have you kept sheep?
+    Mutton: All my life. My father kept them here, too. Some of the flock are better at finding their way home than I am.
+-> Where does the wool go?
+    Mutton: Purl has most of it. Tuppence has been finding buyers farther afield, too.
+-> ‹go›
 ===
 
 title: fantasy_customs_clerk

@@ -2,7 +2,7 @@
 //!
 //! On the morning before the raid, Alice visits Dennis's workshop and asks
 //! Scout to take a message to Bob, who surveys the bank path in the lane.
-//! Scout may refuse. Bob hears the message and gives back Alice's pencil. A
+//! Scout may refuse. Bob hears the message and gives Scout a copy of the map. A
 //! talk with Bob before Alice asks writes nothing.
 //!
 //! The test drives the shipped shell session with real key presses: Interact
@@ -26,10 +26,10 @@ pub(crate) const BOB: &str = "intro_hobford_lane";
 pub(crate) const ACCEPT_CHOICE: &str = "I'll tell him.";
 pub(crate) const ERRAND_FLAG: &str = "alice_errand_accepted";
 /// Bob's answer when Scout gives him the message, the fact it records, and
-/// the pencil he gives back.
-pub(crate) const MESSAGE_CHOICE: &str = "Alice says supper's at the Plough at six. And she wants her pencil back.";
+/// the map he gives Scout.
+pub(crate) const MESSAGE_CHOICE: &str = "Alice says she'll be at the inn at six.";
 pub(crate) const DELIVERED_FLAG: &str = "bob_message_delivered";
-pub(crate) const PENCIL: &str = "alicepencil";
+pub(crate) const FIELD_SURVEY: &str = "fieldsurvey";
 
 /// The shipped shell session, in the hub.
 pub(crate) fn the_shipped_session() -> App {
@@ -161,7 +161,7 @@ pub(crate) fn a_scene_holds(app: &App) -> bool {
 /// A conversation by its script: stand beside `npc_id`, press Interact, and
 /// at each menu take the next of `choices`, by its label. Lines between the
 /// menus are pressed through, and so is a menu whose one option is a stage
-/// direction (`‹take the pencil›`): it moves the talk on and says nothing. A
+/// direction (`‹take the map›`): it moves the talk on and says nothing. A
 /// menu after the last choice, or a choice that a menu does not offer,
 /// fails: the test says every answer it gives. Returns each line the
 /// conversation showed, in order.
@@ -169,14 +169,14 @@ pub(crate) fn a_scene_holds(app: &App) -> bool {
 /// A scene that already holds the player (a room's arrival scene) is
 /// pressed through first. A scene that the talk starts ends the talk.
 pub(crate) fn converse(app: &mut App, npc_id: &str, choices: &[&str]) -> Vec<String> {
-    converse_from(app, npc_id, choices, Approach::Placed)
+    converse_from(app, npc_id, choices, Approach::Placed, &[])
 }
 
 /// [`converse`], but the player walks to `npc_id` by keys first
 /// (`common::walk::walk_to`), to its feet or, where a wall stands between
 /// (a cage), to the nearest place beside it. Nothing puts the body there.
 pub(crate) fn converse_walked(app: &mut App, npc_id: &str, choices: &[&str]) -> Vec<String> {
-    converse_from(app, npc_id, choices, Approach::Walked)
+    converse_from(app, npc_id, choices, Approach::Walked, &[])
 }
 
 /// How the player gets beside the speaker before Interact.
@@ -188,7 +188,17 @@ enum Approach {
     Walked,
 }
 
-fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approach) -> Vec<String> {
+/// Drive a conversation and fail if a forbidden option appears in any menu.
+pub(crate) fn converse_without_options(
+    app: &mut App,
+    npc_id: &str,
+    choices: &[&str],
+    forbidden: &[&str],
+) -> Vec<String> {
+    converse_from(app, npc_id, choices, Approach::Placed, forbidden)
+}
+
+fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approach, forbidden: &[&str]) -> Vec<String> {
     // A room's arrival scene starts a few frames after the crossing.
     for _ in 0..30 {
         app.update();
@@ -283,6 +293,10 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
             _ => {}
         }
         let offered: Vec<String> = dialog.options().iter().map(|choice| choice.label.clone()).collect();
+        for label in forbidden {
+            assert!(!offered.iter().any(|choice| choice.as_str() == *label),
+                "`{npc_id}` offered forbidden choice {label:?}: {offered:?}");
+        }
         let stage_direction = matches!(offered.as_slice(), [only] if only.starts_with('‹'));
         if offered.is_empty() || stage_direction {
             tap(app, KeyCode::Space);
@@ -329,7 +343,7 @@ pub(crate) fn bag(app: &App, dialog_id: &str) -> u32 {
 
 /// ⭐ THE MESSAGE IS ALICE'S TO GIVE. Each fact is written by a
 /// conversation: Alice's records the errand, Bob's hears the message and
-/// gives back her pencil. Control: before Alice asks, a talk with Bob gives
+/// gives Scout a map. Control: before Alice asks, a talk with Bob gives
 /// nothing.
 #[test]
 fn alices_message_reaches_bob() {
@@ -337,31 +351,51 @@ fn alices_message_reaches_bob() {
     let body = primary_body(&mut app);
     cross(&mut app, body, PlayerSlot(0), BOB);
     assert_eq!(room_of(&app, body).as_deref(), Some(BOB));
-    // ⛔ THE BAG STARTS WITHOUT A PENCIL. A grant of one to a bag that holds
+    // ⛔ THE BAG STARTS WITHOUT A FIELD SURVEY. A grant of one to a bag that holds
     // one leaves one, so a starting bag that held it would pass below.
-    assert_eq!(bag(&app, PENCIL), 0, "pencils in the bag before Bob gives one");
+    assert_eq!(bag(&app, FIELD_SURVEY), 0, "maps in the bag before Bob gives one");
 
     converse(&mut app, "npc_bob", &["What are you doing?"]);
     assert_eq!(
-        (bag(&app, PENCIL), flag(&app, DELIVERED_FLAG)),
+        (bag(&app, FIELD_SURVEY), flag(&app, DELIVERED_FLAG)),
         (0, false),
         "control: before Alice's message, a talk with Bob gives nothing"
     );
 
     cross(&mut app, body, PlayerSlot(0), ALICE);
-    converse(&mut app, "npc_alice", &[ACCEPT_CHOICE]);
+    let lines = converse(&mut app, "npc_alice", &["What are you working on?", "I'll tell Bob."]);
+    assert!(lines.iter().any(|line| line.contains("A map of the valley.")), "Alice answers the optional question: {lines:?}");
     assert!(flag(&app, ERRAND_FLAG), "Alice's errand is recorded after Scout takes it");
 
     cross(&mut app, body, PlayerSlot(0), BOB);
     converse(&mut app, "npc_bob", &[MESSAGE_CHOICE]);
     assert_eq!(
-        (bag(&app, PENCIL), flag(&app, DELIVERED_FLAG)),
+        (bag(&app, FIELD_SURVEY), flag(&app, DELIVERED_FLAG)),
         (1, true),
-        "(pencils, delivered) after Bob hears the message"
+        "(maps, delivered) after Bob hears the message"
     );
+
+    converse(&mut app, "npc_bob", &["‹go›"]);
+    assert_eq!(bag(&app, FIELD_SURVEY), 1, "Bob does not give a second copy on a revisit");
 
     cross(&mut app, body, PlayerSlot(0), ALICE);
     let lines = converse(&mut app, "npc_alice", &[]);
-    assert!(lines.iter().any(|line| line.contains("My pencil!")), "Alice thanks Scout for the pencil: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains("Thank you, Scout.")), "Alice thanks Scout: {lines:?}");
     assert!(flag(&app, "alice_left_workshop"), "Alice leaves for Hobford after the errand");
+}
+
+/// A refusal does not create an errand or a message for Bob to receive.
+#[test]
+fn scout_can_decline_alices_errand() {
+    let mut app = the_shipped_session();
+    let body = primary_body(&mut app);
+    cross(&mut app, body, PlayerSlot(0), ALICE);
+    let lines = converse(&mut app, "npc_alice", &["Not today."]);
+    assert!(lines.iter().any(|line| line.contains("That's all right.")), "Alice accepts the refusal: {lines:?}");
+    assert!(!flag(&app, ERRAND_FLAG), "refusal does not accept the errand");
+    assert!(flag(&app, "alice_left_workshop"), "Alice can leave without Scout's help");
+    cross(&mut app, body, PlayerSlot(0), BOB);
+    converse(&mut app, "npc_bob", &["What are you doing?"]);
+    assert!(!flag(&app, DELIVERED_FLAG), "no message was delivered");
+    assert_eq!(bag(&app, FIELD_SURVEY), 0, "no map from the declined errand");
 }

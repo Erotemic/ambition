@@ -77,6 +77,7 @@ links to.
 
 ### Game (`game/`)
 
+- [Act Zero human playtest revision](game/act-zero-playtest.md) — progression blocker, level revisions, dialogue and asset defects.
 - [`game/vision.md`](game/vision.md) — Ambition game vision.
 - [`game/ambition.md`](game/ambition.md) — Ambition as the flagship engine
   customer.

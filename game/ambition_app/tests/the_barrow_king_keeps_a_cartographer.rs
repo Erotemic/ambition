@@ -9,6 +9,7 @@
 
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::characters::control::PlayerSlot;
+use ambition_platformer2d::cutscene::{ActiveCutscene, CutsceneBeat};
 use ambition_platformer2d::engine_core::BodyKinematics;
 use ambition_platformer2d::persistence::save::AmbitionGameSave;
 use bevy::prelude::{App, KeyCode};
@@ -61,13 +62,24 @@ fn the_cartographer_walks_out_and_hears_the_news_at_the_gate() {
     let caged_at = stands(&mut app, "npc_bob").expect("Bob is in the royal tomb after the raid");
 
     let lines = converse(&mut app, "npc_bob", &["Why did he lock you up?"]);
-    assert!(lines.iter().any(|line| line.contains("cryptographer")), "Bob explains the cage: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains("He took exception to that.")), "Bob explains the cage: {lines:?}");
+    assert!(!lines.iter().any(|line| line.contains("cryptographer")), "The joke belongs to Bob after the rescue: {lines:?}");
     assert!(!flag(&app, "bob_cage_unlocked"), "control: without the key, the talk does not open the cage");
 
     give(&mut app, CRYPT_KEY);
     converse(&mut app, "npc_bob", &["‹unlock the cage›"]);
     let mut westmost = caged_at;
+    let mut rescue_lines = Vec::new();
     for frame in 0..1800 {
+        for scene in app.world().resource::<ActiveCutscene>().iter() {
+            if scene.script_id() == "intro_bob_freed" {
+                if let Some(CutsceneBeat::Dialogue { speaker_character_id, text, .. }) = scene.runtime.current_beat() {
+                    if speaker_character_id == "npc_bob" && rescue_lines.last() != Some(text) {
+                        rescue_lines.push(text.clone());
+                    }
+                }
+            }
+        }
         if let Some(x) = stands(&mut app, "npc_bob") {
             westmost = westmost.min(x);
         }
@@ -80,6 +92,13 @@ fn the_cartographer_walks_out_and_hears_the_news_at_the_gate() {
             app.update();
         }
     }
+    assert!(rescue_lines.windows(2).any(|lines| {
+        lines[0].starts_with("Some cartographer I am.")
+            && lines[1] == "I suppose that makes me a cryptographer."
+    }), "Bob makes the joke himself after the cage opens: {rescue_lines:?}");
+    assert!(rescue_lines.iter().any(|line| line.contains("I still have some measurements to take up by the gate.")),
+        "Bob gives a meeting place, not a departure promise, before he hears the news: {rescue_lines:?}");
+    assert!(!flag(&app, "bob_knows_dennis"), "The rescue does not tell Bob the news");
     assert!(flag(&app, "bob_freed"), "the rescue scene records that Bob is free");
     assert!(westmost < 64.0, "Bob walks to the tomb's west edge (from {caged_at}, got to {westmost})");
     assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is gone from the tomb");
@@ -104,12 +123,147 @@ fn the_cartographer_walks_out_and_hears_the_news_at_the_gate() {
     cross(&mut app, body, PlayerSlot(0), CLEARING);
     crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_bob");
     assert!(flag(&app, "bob_at_the_gate"), "Bob walked to the gate");
-    let lines = converse(&mut app, "npc_alice", &["Dennis is dead.", "I'll come."]);
+    let lines = converse(&mut app, "npc_alice", &["‹say nothing›"]);
+    assert!(!lines.iter().any(|line| line.contains("We need to get back to HQ.")), "Alice has not heard the news: {lines:?}");
+    assert_eq!(
+        ["alice_knows_dennis", "bob_knows_dennis", "intro_cartographers_informed", "intro_departure_agreed", "intro_departure_begun"].map(|id| flag(&app, id)),
+        [false; 5],
+        "Withholding the news does not arrange departure"
+    );
+    let lines = converse(&mut app, "npc_bob", &["‹go›"]);
+    assert!(!lines.iter().any(|line| line.contains("get back to HQ")), "Bob has not heard the news: {lines:?}");
+    assert!(!flag(&app, "bob_knows_dennis"), "Leaving Bob's conversation does not tell him the news");
+    let lines = converse(&mut app, "npc_alice", &["Dennis is dead.", "Not yet."]);
     assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it: {lines:?}");
-    assert!(lines.iter().any(|line| line.contains("We need to go home.")), "Alice wants to go home: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains("We need to get back to HQ.")), "Alice wants to go home: {lines:?}");
+    assert_eq!(
+        ["alice_knows_dennis", "bob_knows_dennis", "intro_cartographers_informed", "intro_departure_agreed", "intro_departure_begun"].map(|id| flag(&app, id)),
+        [true, true, true, false, false],
+        "They know, but Scout has postponed departure"
+    );
+    let lines = converse(&mut app, "npc_alice", &["I'll come."]);
+    assert!(!lines.iter().any(|line| line.contains("I was only just there.") || line.contains("We need to get back to HQ.")), "Alice does not hear the news or announce the decision a second time: {lines:?}");
     assert_eq!(
         ["alice_knows_dennis", "bob_knows_dennis", "intro_departure_agreed", "intro_departure_begun"].map(|id| flag(&app, id)),
         [true; 4],
         "(Alice knows, Bob knows, departure agreed, they set off) after the talk at the gate"
     );
+}
+
+/// Scout can give Bob the news even when Scout gets the key before the first talk.
+#[test]
+fn bob_can_hear_the_news_with_the_key_in_hand() {
+    let mut app = the_shipped_session();
+    let body = primary_body(&mut app);
+    set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
+    cross(&mut app, body, PlayerSlot(0), TOMB);
+    give(&mut app, CRYPT_KEY);
+    let lines = converse(&mut app, "npc_bob", &["Dennis is dead.", "Raiders. In the night."]);
+    assert!(lines.iter().any(|line| line.contains("I need to see Alice.")), "Bob hears the news: {lines:?}");
+    assert!(flag(&app, "bob_knows_dennis"));
+    assert!(flag(&app, "bob_met_in_crypt"));
+    assert!(!flag(&app, "bob_cage_unlocked"), "The news does not open the cage");
+    assert!(!flag(&app, "alice_knows_dennis"), "Alice has not heard the news yet");
+    assert!(!flag(&app, "intro_departure_agreed"));
+    converse(&mut app, "npc_bob", &["‹unlock the cage›"]);
+    assert!(flag(&app, "bob_cage_unlocked"));
+}
+
+/// Either cartographer can tell the other. The first talk at the clearing
+/// need not be with Alice.
+#[test]
+fn bob_first_at_the_clearing_can_acknowledge_shared_news() {
+    for (known, expected) in [
+        ("alice_knows_dennis", "Alice told me about Dennis."),
+        ("bob_knows_dennis", "I told Alice about Dennis"),
+    ] {
+        let mut app = the_shipped_session();
+        let body = primary_body(&mut app);
+        set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", known]);
+        cross(&mut app, body, PlayerSlot(0), CLEARING);
+        let lines = converse(&mut app, "npc_bob", &[]);
+        assert!(lines.iter().any(|line| line.contains(expected)), "The news has a speaker: {lines:?}");
+        assert!(flag(&app, "alice_knows_dennis"));
+        assert!(flag(&app, "bob_knows_dennis"));
+        assert!(!flag(&app, "intro_departure_begun"));
+        converse(&mut app, "npc_alice", &["Not yet."]);
+        assert!(flag(&app, "intro_cartographers_informed"));
+        assert!(!flag(&app, "intro_departure_agreed"));
+    }
+}
+
+/// Scout can tell Bob first even after the rescue. Alice hears the news in
+/// the same conversation. Refusing departure does not repeat the news.
+#[test]
+fn bob_can_receive_the_news_at_the_clearing() {
+    let mut app = the_shipped_session();
+    let body = primary_body(&mut app);
+    set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed"]);
+    cross(&mut app, body, PlayerSlot(0), CLEARING);
+    let lines = converse(&mut app, "npc_bob", &["Dennis is dead.", "Not yet."]);
+    assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears the news: {lines:?}");
+    assert!(flag(&app, "alice_knows_dennis"));
+    assert!(flag(&app, "bob_knows_dennis"));
+    assert!(flag(&app, "intro_cartographers_informed"));
+    assert!(!flag(&app, "intro_departure_agreed"));
+    assert!(!flag(&app, "intro_departure_begun"));
+    let lines = converse(&mut app, "npc_alice", &["Not yet."]);
+    assert!(!lines.iter().any(|line| line.contains("I was only just there.")), "The news is not repeated: {lines:?}");
+}
+
+/// Speaking to Rusk before the raid does not close the later report.
+#[test]
+fn a_pre_raid_visit_does_not_prevent_telling_the_miller() {
+    let mut app = the_shipped_session();
+    let body = primary_body(&mut app);
+    cross(&mut app, body, PlayerSlot(0), "intro_millstream");
+    converse(&mut app, "npc_valley_miller", &["‹say nothing›"]);
+    assert!(flag(&app, "valley_miller_met"));
+    assert!(!flag(&app, "valley_miller_knows_dennis"));
+    set_flags(&mut app, &["intro_raid_ready", "intro_creator_dead"]);
+    let lines = converse(&mut app, "npc_valley_miller", &["Dennis is dead."]);
+    assert!(lines.iter().any(|line| line.contains("Poor man.")), "Rusk reacts: {lines:?}");
+    assert!(flag(&app, "valley_miller_knows_dennis"));
+    assert!(!flag(&app, "alice_knows_dennis"));
+    assert!(!flag(&app, "bob_knows_dennis"));
+    assert!(!flag(&app, "intro_departure_agreed"));
+}
+
+/// Finding or returning the hen does not close the option to tell Tallow.
+#[test]
+fn the_hen_quest_does_not_control_whether_tallow_can_hear_the_news() {
+    for stage in 0..4 {
+        let mut app = the_shipped_session();
+        let body = primary_body(&mut app);
+        set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
+        let hen_flags = ["valley_hen_asked", "valley_hen_found", "valley_hen_returned"];
+        set_flags(&mut app, &hen_flags[..stage]);
+        cross(&mut app, body, PlayerSlot(0), PLOUGH);
+        let lines = converse(&mut app, "npc_valley_innkeeper", &["Dennis is dead."]);
+        assert!(lines.iter().any(|line| line.contains("Dennis from up the hill?")), "Tallow reacts in stage {stage}: {lines:?}");
+        assert!(flag(&app, "valley_innkeeper_knows_dennis"));
+        assert_eq!(hen_flags.map(|id| flag(&app, id)), [stage >= 1, stage >= 2, stage >= 3]);
+        assert!(!flag(&app, "alice_knows_dennis"));
+    }
+}
+
+/// Reporting the raid does not give Scout knowledge of Bob's imprisonment.
+#[test]
+fn alice_only_offers_the_found_bob_report_after_meeting_him() {
+    use crate::alices_reading_reaches_bob::converse_without_options;
+    let mut app = the_shipped_session();
+    let body = primary_body(&mut app);
+    set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
+    cross(&mut app, body, PlayerSlot(0), PLOUGH);
+    let claim = "I found him. The Barrow King has him in a cage.";
+    converse_without_options(&mut app, "npc_alice", &["Dennis is dead.", "I'll find him."], &[claim]);
+    assert!(!flag(&app, "bob_met_in_crypt"));
+    assert!(flag(&app, "alice_knows_dennis"));
+    cross(&mut app, body, PlayerSlot(0), TOMB);
+    converse(&mut app, "npc_bob", &["I'll get the key."]);
+    assert!(flag(&app, "bob_met_in_crypt"));
+    assert!(!flag(&app, "bob_cage_unlocked"));
+    cross(&mut app, body, PlayerSlot(0), PLOUGH);
+    let lines = converse(&mut app, "npc_alice", &[claim]);
+    assert!(lines.iter().any(|line| line.contains("In a cage?")), "Alice learns Bob's whereabouts: {lines:?}");
 }

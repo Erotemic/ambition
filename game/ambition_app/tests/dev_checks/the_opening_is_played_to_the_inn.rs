@@ -229,7 +229,8 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases) {
     converse_walked(app, "npc_bob", &[MESSAGE_CHOICE]);
     assert!(flag(app, "bob_message_delivered"), "the message reached Bob");
     go_through(app, ALICE);
-    converse_walked(app, "npc_creator", &["I don't need a lesson.", "I'd like to rest."]);
+    converse_walked(app, "npc_creator", &["Ignore Dennis.", "Ignore Dennis again."]);
+    converse_walked(app, "npc_creator", &["I'd like to rest."]);
     phases.done(app, "the first day");
 
     through_the_raid(&mut Keys::new(app)).unwrap_or_else(|why| panic!("the raid: {why}"));
@@ -306,7 +307,7 @@ fn the_barrows(app: &mut App, tell_bob: bool) {
     }
     if tell_bob {
         let lines = converse_walked(app, "npc_bob", &["Dennis is dead.", "Raiders. In the night."]);
-        assert!(lines.iter().any(|line| line.contains("somebody has to tell Alice")), "Bob hears it: {lines:?}");
+        assert!(lines.iter().any(|line| line.contains("I need to see Alice.")), "Bob hears it: {lines:?}");
         assert!(flag(app, "bob_knows_dennis") && flag(app, "bob_met_in_crypt"), "Bob met and told");
     }
     let mut keys = Keys::new(app);
@@ -345,7 +346,7 @@ fn the_departure(app: &mut App, phases: &Phases, told: &str) {
     assert!(take_beats(app, |app| flag(app, "intro_arrived_siding") && !a_scene_holds(app), 60 * 60), "they reach the inn");
     go_route(app, &["frontier_siding_street", INN]);
     let lines = converse_walked(app, "npc_alice", &["I'll wait with you."]);
-    assert!(lines.iter().any(|line| line.contains("the dial would only take")), "Alice at the inn: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains("about an hour before we can face another gate")), "Alice at the inn: {lines:?}");
     phases.done(app, "the inn");
 
     // A stable state: out to the street and back, they are still there.

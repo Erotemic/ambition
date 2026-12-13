@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "resolution": [
+    1320,
+    700
+  ],
+  "camera": {
+    "target": [
+      0,
+      0
+    ],
+    "view_height": 365,
+    "fov": 22,
+    "projection": "orthographic"
+  },
+  "background": [
+    "#182d31",
+    "#344b46"
+  ],
+  "fog_color": "#4b6761",
+  "fog_distance": 1420,
+  "fog_max": 0,
+  "card_ambient": [
+    1,
+    1,
+    1
+  ],
+  "cards": [
+    {
+      "id": "broth-body",
+      "target": "noodle_broth_body",
+      "module": "noodle_ambient_loops",
+      "pos": [
+        -205,
+        29,
+        0
+      ],
+      "scale": 1,
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "band": "study"
+    },
+    {
+      "id": "broth-cap",
+      "target": "noodle_broth_wave_cap",
+      "module": "noodle_ambient_loops",
+      "pos": [
+        -205,
+        93,
+        0
+      ],
+      "scale": 1,
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "band": "study"
+    },
+    {
+      "id": "steam",
+      "target": "noodle_broth_steam",
+      "module": "noodle_ambient_loops",
+      "pos": [
+        -205,
+        103,
+        0
+      ],
+      "scale": 0.68,
+      "loop_frames": 8,
+      "frame_ms": 240,
+      "band": "study",
+      "paint": 1
+    },
+    {
+      "id": "butter-body",
+      "target": "noodle_butter_body",
+      "module": "noodle_ambient_loops",
+      "pos": [
+        0,
+        29,
+        0
+      ],
+      "scale": 1,
+      "loop_frames": 8,
+      "frame_ms": 240,
+      "band": "study"
+    },
+    {
+      "id": "butter-cap",
+      "target": "noodle_butter_wave_cap",
+      "module": "noodle_ambient_loops",
+      "pos": [
+        0,
+        93,
+        0
+      ],
+      "scale": 1,
+      "loop_frames": 8,
+      "frame_ms": 240,
+      "band": "study"
+    },
+    {
+      "id": "oil-body",
+      "target": "noodle_oil_body",
+      "module": "noodle_ambient_loops",
+      "pos": [
+        205,
+        29,
+        0
+      ],
+      "scale": 1,
+      "loop_frames": 8,
+      "frame_ms": 240,
+      "band": "study"
+    },
+    {
+      "id": "oil-cap",
+      "target": "noodle_oil_wave_cap",
+      "module": "noodle_ambient_loops",
+      "pos": [
+        205,
+        93,
+        0
+      ],
+      "scale": 1,
+      "loop_frames": 8,
+      "frame_ms": 240,
+      "band": "study"
+    },
+    {
+      "id": "lava-body",
+      "target": "noodle_lava_body",
+      "module": "noodle_ambient_loops",
+      "pos": [
+        -205,
+        -139,
+        0
+      ],
+      "scale": 1,
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "band": "study"
+    },
+    {
+      "id": "lava-cap",
+      "target": "noodle_lava_wave_cap",
+      "module": "noodle_ambient_loops",
+      "pos": [
+        -205,
+        -75,
+        0
+      ],
+      "scale": 1,
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "band": "study"
+    },
+    {
+      "id": "water-body",
+      "target": "noodle_water_body",
+      "module": "noodle_ambient_loops",
+      "pos": [
+        0,
+        -139,
+        0
+      ],
+      "scale": 1,
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "band": "study"
+    },
+    {
+      "id": "water-cap",
+      "target": "noodle_water_wave_cap",
+      "module": "noodle_ambient_loops",
+      "pos": [
+        0,
+        -75,
+        0
+      ],
+      "scale": 1,
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "band": "study"
+    },
+    {
+      "id": "fall",
+      "target": "noodle_waterfall_sheet",
+      "module": "noodle_ambient_loops",
+      "pos": [
+        175,
+        -140,
+        0
+      ],
+      "scale": 0.73,
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "band": "study"
+    },
+    {
+      "id": "soda-fall",
+      "target": "noodle_soda_falling_sheet",
+      "module": "noodle_ambient_loops",
+      "pos": [
+        235,
+        -140,
+        0
+      ],
+      "scale": 0.73,
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "band": "study"
+    }
+  ]
+}

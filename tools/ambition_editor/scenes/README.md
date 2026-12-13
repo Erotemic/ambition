@@ -290,3 +290,52 @@ publication's generic clipped-edge diagnostic can report them. Do not shrink
 or trim these frames to silence it: the exact edge rows are construction seams.
 Runtime level placement, actual animation playback, and GPU cost are not yet
 verified. Static cascades and terrace architecture remain unchanged.
+
+### V13: Ambient liquid and vegetation flipbooks
+
+`noodle_spring_gallery_ambient.json` preserves all V12 card positions, scales,
+depths, and lighting. Fifteen existing placements select animated replacements:
+the two soda cascades, central terraces, four willows/saplings, and eight
+hanging curtain/tangle/drapery placements. The V12 lake is unchanged. No solid
+models, runtime room or collision edits. Existing static target IDs remain
+available; the 25 new targets are opt-in.
+
+`noodle_ambient_loops` shares the V12 128x32 wave cap and 128x64 body seam for
+broth, butter, oil, lava and water. Each has a material-specific body painter:
+thermal currents and sparse simmer bubbles, slow broad golden ribbons,
+traveling oil glints, glowing lava crust seams, or blue ripples. The new
+112x128 broth steam is an independent transparent overlay. Vertical water and
+soda sheets use a 64x128 periodic falling pattern. Stack identical-width
+vertical cards at 128-unit intervals (nominal scale); the runtime repeat_width
+facility only repeats horizontally. Cascade, terrace, fountain and vent
+variants are complete frontal props with fixed nominal dimensions. Sway
+variants use the existing elevation artwork and small horizontal displacements
+with top or root attachment regions pinned; these are not physics objects.
+
+All targets have an 8-frame looping idle row. Liquids and fountains use 120ms
+per frame; butter, oil, steam and foliage use 240ms. Common preview period:
+1920ms. Repeating liquid tiles adds no authored texture pixels. Full-sheet
+sway flipbooks do cost more atlas space: the 25 targets together comprise
+26.76 MiB of logical RGBA texels before packing and tiering (about 19.50 MiB
+for foliage). This is a low-compute authoring choice, not a measured runtime
+performance improvement; a shared displacement/part-animation path may be
+preferable for large quantities of animated foliage. Static alternatives
+remain available. Preserve equal clocks and X registration on adjacent
+liquid pieces. Use Structure draw boxes to align fixed logical dimensions;
+for hanging assets position the top edge at the attachment. Preview-only
+phase offsets are not a runtime authoring field.
+
+```sh
+scene=tools/ambition_editor/scenes/noodle_spring_gallery_ambient.json
+PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview "$scene" \
+    --assets source --yaw 18 --pitch 8 --size 960 540 \
+    --loop-ms 1920 --step-ms 120 --out .agent/scene_previews/ambient_loop
+```
+
+`noodle_ambient_material_study.json` compares liquids, steam and falling sheets.
+`noodle_ambient_architecture_study.json` shows animated fountains and vegetation.
+All animation is visual; no new fluid solver, damage, buoyancy, or moving
+collision. Actual in-game placement/playback and memory or GPU profiling are
+not verified. Runtime vertical stacking is manual, not a new repeat-height
+schema. Generic publication edge warnings are expected for intentionally
+tileable liquid faces.

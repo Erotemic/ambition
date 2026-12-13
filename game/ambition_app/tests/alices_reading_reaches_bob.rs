@@ -12,6 +12,7 @@
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::characters::control::PlayerSlot;
 use ambition_platformer2d::engine_core::BodyKinematics;
+use ambition_platformer2d::platformer::schedule::GameMode;
 use bevy::prelude::{App, Entity, KeyCode};
 use leafwing_input_manager::prelude::Buttonlike;
 
@@ -203,6 +204,14 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
     }
     assert!(!a_scene_holds(app), "a scene still holds the player before the talk with `{npc_id}`");
     wait_for_speaker(app, npc_id);
+    // A room's cover stays down until each body in it is drawn, and a press
+    // under the cover does nothing: wait for play, as a player does.
+    for _ in 0..60 * 20 {
+        if *app.world().resource::<bevy::prelude::State<GameMode>>().get() == GameMode::Playing {
+            break;
+        }
+        app.update();
+    }
     let npc = npc(app, npc_id);
     let at = app.world().get::<BodyKinematics>(npc).expect("a live NPC").pos;
     let body = primary_body(app);

@@ -293,3 +293,56 @@ fn the_moor_and_the_cairnfield_are_walked_to_their_tops() {
         eprintln!("WALKED back west to `{target}` in {steps} steps");
     }
 }
+
+/// ⭐ THE GATE CLEARING IS WALKED BOTH WAYS. With the opening's kit, Scout
+/// stands on the trilithon's beam (`TRILITHON` in the intro generator),
+/// lifts the barrier, stands on the signal gantry over the freight landing
+/// (`SIGNAL_GANTRY`), goes down to the siding, and comes back up and west
+/// the whole way to the meadow.
+#[test]
+#[ignore = "dev check: change the gate clearing's stones, gantry or track"]
+fn the_gate_clearing_is_walked_both_ways() {
+    use crate::common::walk::walk_to;
+    use ambition_platformer2d::engine_core as ae;
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_gate_clearing"))
+        .expect("the clearing boots");
+    sim.step_n(base(), 30);
+    crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
+    let stand_on = |sim: &mut ambition_app::Platformer2dSimHarness, name: &str, x: f32, top: f32| {
+        walk_to(&mut Pad::new(sim), ae::Vec2::new(x, top - 24.0)).unwrap_or_else(|why| panic!("to {name}: {why}"));
+        let at = sim.observation().player_pos;
+        assert!((at.1 - (top - 24.0)).abs() < 40.0, "Scout stands on {name} (at {at:?})");
+    };
+    stand_on(&mut sim, "the trilithon's beam", 632.0, 576.0);
+    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(1516.0, 672.0 - 24.0)).unwrap_or_else(|why| panic!("to the barrier lever: {why}"));
+    interact_until(&mut Pad::new(&mut sim), "hobford_barrier_lifted").unwrap_or_else(|why| panic!("the barrier lever: {why}"));
+    sim.step_n(base(), 30);
+    stand_on(&mut sim, "the signal gantry", 3232.0, 864.0);
+    for target in ["intro_freight_yard", "intro_gate_clearing", "intro_high_meadow"] {
+        let steps = walk_through(&mut Pad::new(&mut sim), target).unwrap_or_else(|why| panic!("to `{target}`: {why}"));
+        eprintln!("WALKED to `{target}` in {steps} steps");
+    }
+}
+
+/// ⭐ THE LANE'S OAK IS CLIMBED, AND THE LANE IS WALKED BOTH WAYS. With the
+/// opening's kit, Scout climbs from Bob's survey crates to the oak's high
+/// bough (`LANE_OAK_BOUGHS` in the intro generator), goes down the bank
+/// path to the millstream, and comes back up to the workshop.
+#[test]
+#[ignore = "dev check: change Hobford lane, its oak or its bank path"]
+fn the_lane_oak_is_climbed_and_the_lane_walked_both_ways() {
+    use crate::common::walk::walk_to;
+    use ambition_platformer2d::engine_core as ae;
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_hobford_lane"))
+        .expect("the lane boots");
+    sim.step_n(base(), 30);
+    crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
+    // The high bough: x 2136-2264, top y 784.
+    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(2200.0, 784.0 - 24.0)).unwrap_or_else(|why| panic!("up the oak: {why}"));
+    let at = sim.observation().player_pos;
+    assert!((at.1 - 760.0).abs() < 40.0, "Scout sits on the oak's high bough (at {at:?})");
+    for target in ["intro_millstream", "intro_hobford_lane", "intro_wake_room"] {
+        let steps = walk_through(&mut Pad::new(&mut sim), target).unwrap_or_else(|why| panic!("to `{target}`: {why}"));
+        eprintln!("WALKED to `{target}` in {steps} steps");
+    }
+}

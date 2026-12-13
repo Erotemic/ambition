@@ -200,6 +200,7 @@ fn each_hobford_street_door_can_be_entered_and_left() {
     let mut sim = fixed_60hz_room_sim("intro_hobford");
     sim.step_n(base(), 30);
     let mut pad = Pad::new(&mut sim);
+    crate::common::walk::the_designed_kit(&mut pad);
     for interior in ["hobford_cottage", "hobford_gate_goods", "hobford_plough",
                      "hobford_weather_house", "hobford_guild_reception", "hobford_watch_house",
                      "intro_guild_trophy_room"] {

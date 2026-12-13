@@ -86,6 +86,7 @@ pub fn space_the_talkers(
     pets: Query<(), With<super::PetBeat>>,
     mut spacings: Query<(Entity, &mut TalkSpacing)>,
     mut bodies: Query<&mut BodyKinematics>,
+    walks: Query<&CommandedMove>,
     talkers: Query<(Option<&ambition_characters::brain::Brain>, Has<ambition_characters::control::DrivingParticipant>)>,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
 ) {
@@ -126,7 +127,9 @@ pub fn space_the_talkers(
             let Ok([mut initiator_kin, mut other_kin]) = bodies.get_many_mut([initiator, other]) else {
                 continue;
             };
-            let arrived = (initiator_kin.pos.dot(frame.side) - spacing.mark).abs() <= TALK_ARRIVE_TOLERANCE;
+            // The walk says when it is on its mark; a walk taken off the body
+            // has ended.
+            let arrived = walks.get(initiator).ok().is_none_or(|walk| walk.arrived_on(initiator_kin.pos, frame.side));
             let remaining = spacing.walking - world_time.sim_dt() * freeze.scale_of(initiator);
             if !arrived && remaining > 0.0 {
                 spacing.walking = remaining;

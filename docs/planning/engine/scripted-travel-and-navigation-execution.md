@@ -281,9 +281,10 @@ are the policies as they run:
   each consumer bounds it with its own policy. Talk spacing and the pet beat
   have their own timers; the `gnu_ton` conductor ends a stride at its own
   tolerance or after twice the stride time; the encounter lure waits on its
-  hazard's alignment gate. A native walk outcome would replace those few
-  lines without changing any behaviour, so it waits for a consumer that
-  needs one.
+  hazard's alignment gate. Talk spacing and the pet beat used to recompute
+  arrival with the same rule and tolerance they gave the walk; they now ask
+  the walk (`CommandedMove::arrived_on`). Each keeps its own time limit,
+  which is that feature's gameplay policy.
 
 Still open:
 - The player autopilot's own `RouteFollower`. It was not changed.

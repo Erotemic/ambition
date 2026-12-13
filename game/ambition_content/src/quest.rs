@@ -318,8 +318,6 @@ mod tests {
             "test_switch_quest",
             "quest_lab_visit",
             "pirate_treasure",
-            "intro_cartography_route",
-            "intro_creator_case",
             "intro_first_system_boss",
             // The orbital station's errand: its HUD entry is the reason to travel.
             "orbital_consignment",

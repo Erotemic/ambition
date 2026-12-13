@@ -11,7 +11,7 @@
 
 use ambition_app::rl_sim::AmbitionSim as _;
 
-use crate::common::walk::{through_the_raid, walk_through, walk_through_zone, Pad, RaidStart};
+use crate::common::walk::{walk_through, walk_through_zone, Pad};
 use crate::common::{base, fixed_60hz_room_options};
 
 const HUB: &str = "central_hub_complex";
@@ -42,10 +42,9 @@ fn scroll_lab_has_a_return_door_on_the_ledge() {
     assert_eq!(sim.observation().active_room, HUB);
 }
 
-/// The rooms from the hub to Alice and Bob, each through an exit of the room
-/// before: the playthrough's route. Alice is in the lane outside the
-/// workshop, and Bob in the woods past Hobford. The workshop's way out is shut
-/// until its raid is beaten, so the player lives through it first.
+/// The rooms from the hub through Dennis's workshop, down the lane past Bob's
+/// survey, and on through Hobford to the woods, each through an exit of the
+/// room before. The workshop's yard is open before the raid.
 const ROUTE_TO_BOB: &[&str] = &[
     "intro_wake_room",
     "intro_hobford_lane",
@@ -68,12 +67,6 @@ fn the_player_walks_from_the_hub_to_alice_and_bob() {
     sim.step_n(base(), 30);
     for target in ROUTE_TO_BOB {
         let from = sim.observation().active_room.clone();
-        // The workshop's way out is shut until its raid is beaten. The sim's
-        // agent action answers no dialogue box, so the raid is started at the
-        // barn door; the playthrough starts it in the Creator's conversation.
-        if from == "intro_wake_room" {
-            through_the_raid(&mut Pad::new(&mut sim), RaidStart::Door).unwrap_or_else(|why| panic!("the raid: {why}"));
-        }
         let steps = walk_through(&mut Pad::new(&mut sim), target).unwrap_or_else(|why| panic!("`{from}` to `{target}`: {why}"));
         eprintln!("WALKED `{from}` to `{target}` in {steps} steps");
         sim.step_n(base(), 30);

@@ -136,43 +136,6 @@
             ],
         )),
     ),
-    // Level 1 (`docs/planning/game/level-1.md`): Alice and Bob are mid-traverse
-    // under the Drain Market. Alice's talk sets the first flag, Bob's hand-over
-    // the second; the third is the notebooks in the freight yard.
-    (
-        id: "intro_cartography_route",
-        title: "A Message for Bob",
-        summary: "Alice is surveying the hills above Hobford. Bob, the other surveyor, is camped in the woods on the goblins' trail and does not know they are here.",
-        steps: [
-            (
-                description: "Say you'll take Alice's message.",
-                condition: FlagSet("alice_route_note_carried"),
-            ),
-            (
-                description: "Tell Bob, in the woods past Hobford, to move his camp.",
-                condition: FlagSet("bob_field_survey_received"),
-            ),
-            (
-                description: "Tell Alice that Bob is moving.",
-                condition: FlagSet("alice_heard_bob_moved"),
-            ),
-        ],
-        auto_start: true,
-    ),
-    // Level 1: the case the goblins took from the Creator's bench. It is in
-    // their crate at the freight siding.
-    (
-        id: "intro_creator_case",
-        title: "Dennis's Case",
-        summary: "The goblins took Dennis's case off his bench. Scout's logs are in it.",
-        steps: [
-            (
-                description: "Get the case back from the goblins.",
-                condition: FlagSet("intro_creator_notes_recovered"),
-            ),
-        ],
-        auto_start: true,
-    ),
     // Intro v1: the first system boss clear, a separate quest so the boss kill is
     // its own durable record (the first_system_boss room reuses clockwork_warden).
     (

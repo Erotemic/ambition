@@ -31,6 +31,21 @@ fn opening_at(frame_hz: f64, complete: bool) -> App {
     panic!("the opening never showed the Creator's first line");
 }
 
+/// Press through the opening scene, one confirm per shown line, until it
+/// ends. The tests that start after it need not know how many lines it has.
+fn finish_the_opening(app: &mut App) {
+    for _ in 0..12 {
+        if !app.world().resource::<ActiveCutscene>().is_playing() {
+            wait(app, 30);
+            return;
+        }
+        wait_for_complete_line(app);
+        confirm(app);
+        wait(app, 12);
+    }
+    panic!("the opening did not end after twelve lines");
+}
+
 fn wait_for_complete_line(app: &mut App) {
     for _ in 0..600 {
         if app.world().resource::<DialogView>().confirm_action == ambition_platformer2d::dialog::DialogConfirmAction::Advance { return; }
@@ -113,11 +128,21 @@ fn the_creators_cutscene_uses_one_press_per_shown_line() {
             "{frame_hz} Hz: one confirm left {view:?}"
         );
         wait(&mut app, frame_hz as usize);
+        wait_for_complete_line(&mut app);
+        confirm(&mut app);
+        wait(&mut app, 12);
+        wait_for_complete_line(&mut app);
+        let view = app.world().resource::<DialogView>();
+        assert!(
+            view.body.starts_with("We have a visitor."),
+            "{frame_hz} Hz: the second confirm left {view:?}"
+        );
+        wait(&mut app, frame_hz as usize);
         confirm(&mut app);
         wait(&mut app, 12);
         assert!(
             !app.world().resource::<ActiveCutscene>().is_playing(),
-            "{frame_hz} Hz: the second confirm did not end the opening"
+            "{frame_hz} Hz: the third confirm did not end the opening"
         );
     }
 }
@@ -127,10 +152,7 @@ fn the_creators_conversation_reveals_and_advances_the_shown_text() {
     use crate::alices_reading_reaches_bob::{npc, put_body_at};
     use crate::neighbor_prefetch_prepares_rooms::alice;
     let mut app = opening(60.0);
-    confirm(&mut app);
-    wait_for_complete_line(&mut app);
-    confirm(&mut app);
-    wait(&mut app, 30);
+    finish_the_opening(&mut app);
     let creator = npc(&mut app, "npc_creator");
     let at = app
         .world()
@@ -233,10 +255,7 @@ fn finish_conversation(app: &mut App) {
 fn the_creator_offers_optional_practice_before_the_raid() {
     for accept in [true, false] {
         let mut app = opening(60.0);
-        confirm(&mut app);
-        wait_for_complete_line(&mut app);
-        confirm(&mut app);
-        wait(&mut app, 30);
+        finish_the_opening(&mut app);
         talk_to_creator(&mut app);
         confirm(&mut app);
         wait(&mut app, 120);
@@ -274,9 +293,10 @@ fn the_creator_offers_optional_practice_before_the_raid() {
                 app.update();
             }
             talk_to_creator(&mut app);
-            choose(&mut app, "I'm ready to finish.");
+            choose(&mut app, "I'd like to rest.");
             finish_conversation(&mut app);
-            for _ in 0..600 {
+            // The night falls (a fade and a banner), and then the raiders come.
+            for _ in 0..1500 {
                 app.update();
                 if app.world().resource::<ActiveCutscene>().plays("intro_raid_at_the_door") {
                     break;

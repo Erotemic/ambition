@@ -12,7 +12,7 @@ use ambition_platformer2d::persistence::save::AmbitionGameSave;
 use ambition_platformer2d::platformer::sim_id::SimId;
 use bevy::prelude::{Entity, World};
 
-use crate::common::walk::{through_the_raid, walk_through, Pad, Press, RaidStart, Walker as _};
+use crate::common::walk::{rest_for_the_night, through_the_raid, walk_through, Pad, Press, Walker as _};
 use crate::common::{base, fixed_60hz_room_options};
 
 /// Live and fallen bodies of `character`.
@@ -190,11 +190,12 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
     assert!(matches!(cases(sim.world_mut()).as_slice(), [(ItemCustody::InWorld, at)] if at.x > 1000.0 && at.y < 320.0), "one case rests on the bench before the raid");
     let refusals = sim.world().resource::<ambition_platformer2d::cutscene_playback::CutsceneLineRefusals>().0.clone();
     assert!(refusals.is_empty(), "every shipped cutscene line prepares: {refusals:?}");
+    rest_for_the_night(&mut sim);
     let mut pad = Pad::new(&mut sim);
     // The Creator's health as the bomb leaves the brute's hand, and the
     // least of it after.
     let mut watching = Watching { pad: &mut pad, skip, skipped: false, thrown_at: None, after: i32::MAX, carried: false, warning_ticks: 0, rewinding: false, dennis_starts_behind_brute, staging_health: None };
-    if let Err(why) = through_the_raid(&mut watching, RaidStart::Door) {
+    if let Err(why) = through_the_raid(&mut watching) {
         let world = watching.world_mut();
         let live = bodies_of(world, "npc_lab_raider");
         let brute = bodies_of(world, "npc_raid_brute");
@@ -304,8 +305,9 @@ fn the_creator_lies_where_he_fell_when_scout_comes_back() {
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_wake_room"))
         .expect("the workshop boots");
     sim.step_n(base(), 30);
+    rest_for_the_night(&mut sim);
     let mut pad = Pad::new(&mut sim);
-    through_the_raid(&mut pad, RaidStart::Door).unwrap_or_else(|why| panic!("the raid: {why}"));
+    through_the_raid(&mut pad).unwrap_or_else(|why| panic!("the raid: {why}"));
     for frame in 0..2400 {
         if flag(pad.world(), "intro_creator_fragment_seen") {
             break;

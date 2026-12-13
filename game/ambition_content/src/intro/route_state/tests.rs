@@ -8,11 +8,11 @@ fn the_flag_chains_are_the_packs_rows() {
     use ambition_content_schemas::flag_chains::{lowered_flag_chains, FlagChain};
     let shipped = lowered_flag_chains(crate::pack::shipped()).expect("Ambition's pack states its chains");
     assert!(
-        shipped.contains(&FlagChain { when: "bob_field_survey_received".into(), set: "map_private_marks_unlocked".into() }),
+        shipped.contains(&FlagChain { when: "switch_gate_official_report_used".into(), set: "alice_route_note_reported".into() }),
         "{shipped:?}"
     );
 
-    let row = r#"(when: "alice_route_note_carried", set: "map_basic_unlocked"),"#;
+    let row = r#"(when: "intro_p5_route_memory_received", set: "route_memory_received"),"#;
     let with = |replacement: &'static str| {
         crate::pack::compile_pack_with(move |path, text| {
             if path != "data/flag_chains.ron" {
@@ -22,27 +22,28 @@ fn the_flag_chains_are_the_packs_rows() {
             text.replace(row, replacement)
         })
     };
-    let edited = with(r#"(when: "alice_route_note_carried", set: "map_full_unlocked"),"#).expect("an edited row compiles");
+    let edited = with(r#"(when: "intro_p5_route_memory_received", set: "route_memory_kept"),"#).expect("an edited row compiles");
     let chains = lowered_flag_chains(&edited).expect("the edited pack lowers its chains");
-    assert!(chains.iter().any(|chain| chain.set == "map_full_unlocked"), "{chains:?}");
+    assert!(chains.iter().any(|chain| chain.set == "route_memory_kept"), "{chains:?}");
 
     let refused = format!(
         "{:?}",
-        with(r#"(when: "bob_field_survey_received", set: "map_basic_unlocked"),"#).expect_err("two rows with one trigger")
+        with(r#"(when: "switch_gate_official_report_used", set: "route_memory_received"),"#).expect_err("two rows with one trigger")
     );
     assert!(refused.contains("is the trigger of an earlier row"), "{refused}");
     let refused = format!(
         "{:?}",
-        with(r#"(when: "alice_route_note_carried", set: "alice_route_note_carried"),"#).expect_err("a row that sets its trigger")
+        with(r#"(when: "intro_p5_route_memory_received", set: "intro_p5_route_memory_received"),"#).expect_err("a row that sets its trigger")
     );
     assert!(refused.contains("is its own `when`"), "{refused}");
 }
 
-/// Setting `bob_field_survey_received` should cause the
-/// emit_intro_flag_chains system to write
-/// `map_private_marks_unlocked` to save via the bus.
+/// Setting `switch_gate_official_report_used` should cause the
+/// emit_intro_flag_chains system to write `alice_route_note_reported` to the
+/// save via the bus, and that link's target on the next tick: a chain of
+/// chains takes one tick a link.
 #[test]
-fn emit_chains_promotes_bob_survey_to_private_marks() {
+fn emit_chains_follows_the_report_through_both_links() {
     use crate::quest::QuestRegistry;
     use ambition_combat::SetFlagsRequested;
     use ambition_persistence::save::AmbitionGameSave;
@@ -65,119 +66,22 @@ fn emit_chains_promotes_bob_survey_to_private_marks() {
     app.world_mut()
         .resource_mut::<AmbitionGameSave>()
         .data_mut()
-        .set_flag("bob_field_survey_received", true);
+        .set_flag("switch_gate_official_report_used", true);
 
-    // First tick: emit_intro_flag_chains writes a SetFlag effect
-    // for `map_private_marks_unlocked`; apply_flag_effects reads
-    // it the same frame because of `.chain()` ordering.
-    app.update();
-
-    let save = app.world().resource::<AmbitionGameSave>();
-    assert!(
-        save.data().flag("map_private_marks_unlocked"),
-        "chained flag should be set after one update"
-    );
-    // Idempotency: a second tick must not emit a redundant SetFlag.
+    // First tick: emit_intro_flag_chains writes a SetFlag effect for
+    // `alice_route_note_reported`; apply_flag_effects reads it the same
+    // frame because of `.chain()` ordering.
     app.update();
     let save = app.world().resource::<AmbitionGameSave>();
-    assert!(save.data().flag("map_private_marks_unlocked"));
-}
-
-/// End-to-end progression check: walking the cartography quest
-/// through Alice → Bob → the notebooks by setting flags one at a time
-/// should advance `intro_cartography_route` through its three
-/// steps.
-#[test]
-fn alices_message_quest_advances_through_alice_bob_and_alice_again() {
-    use crate::quest::{apply_quest_advance_events, shipped_quest_specs, QuestRegistry};
-    use ambition_combat::events::SetFlagsRequested;
-    use ambition_persistence::quest::QuestAdvanceRequested;
-    use ambition_persistence::save::AmbitionGameSave;
-    use ambition_platformer2d_runtime::effect_bus::apply_flag_effects;
-use ambition_platformer2d_runtime::effect_bus::apply_quest_effects;
-    use bevy::app::{App, Update};
-
-    let mut app = App::new();
-    app.insert_resource(super::FlagChains(
-        ambition_content_schemas::flag_chains::lowered_flag_chains(crate::pack::shipped()).cloned().unwrap_or_default(),
-    ));
-    app.insert_resource(AmbitionGameSave::default());
-    let mut registry = QuestRegistry::default();
-    for spec in shipped_quest_specs() {
-        registry.ensure(spec);
-    }
-    if let Some(q) = registry.quests.get_mut("intro_cartography_route") {
-        let _ = q.start();
-    }
-    app.insert_resource(registry);
-    app.add_message::<SetFlagsRequested>();
-    app.add_message::<QuestAdvanceRequested>();
-    // Order matters: chain emits SetFlag effects, then
-    // apply_flag_effects writes them to save + pushes
-    // QuestAdvanceEvent::FlagSet into the registry, then
-    // apply_quest_advance_events drains those events and
-    // advances quest state.
-    app.add_systems(
-        Update,
-        (
-            super::emit_intro_flag_chains,
-            apply_flag_effects,
-            apply_quest_effects,
-            apply_quest_advance_events,
-        )
-            .chain(),
-    );
-
-    let step = |app: &App| {
-        app.world()
-            .resource::<QuestRegistry>()
-            .quests
-            .get("intro_cartography_route")
-            .map(|q| q.step)
-            .unwrap_or(0)
-    };
-
-    assert_eq!(step(&app), 0, "quest starts at step 0");
-
-    app.world_mut()
-        .resource_mut::<AmbitionGameSave>()
-        .data_mut()
-        .set_flag("alice_route_note_carried", true);
-    app.world_mut().resource_mut::<QuestRegistry>().push_event(
-        ambition_persistence::quest::QuestAdvanceEvent::FlagSet("alice_route_note_carried".into()),
-    );
+    assert!(save.data().flag("alice_route_note_reported"), "the first link is set after one update");
+    // Second tick: the first link's target is the second link's trigger.
     app.update();
-    assert_eq!(
-        step(&app),
-        1,
-        "after alice carry, quest should be at step 1"
-    );
-
-    // Step 2: bob's field survey.
-    app.world_mut()
-        .resource_mut::<AmbitionGameSave>()
-        .data_mut()
-        .set_flag("bob_field_survey_received", true);
-    app.world_mut().resource_mut::<QuestRegistry>().push_event(
-        ambition_persistence::quest::QuestAdvanceEvent::FlagSet("bob_field_survey_received".into()),
-    );
-    app.update();
-    assert_eq!(step(&app), 2, "after bob survey, quest should be at step 2");
     let save = app.world().resource::<AmbitionGameSave>();
-    assert!(save.data().flag("map_private_marks_unlocked"));
-
-    // Step 3: Alice hears that Bob is moving.
-    app.world_mut()
-        .resource_mut::<AmbitionGameSave>()
-        .data_mut()
-        .set_flag("alice_heard_bob_moved", true);
-    app.world_mut().resource_mut::<QuestRegistry>().push_event(
-        ambition_persistence::quest::QuestAdvanceEvent::FlagSet("alice_heard_bob_moved".into()),
-    );
+    assert!(save.data().flag("private_routes_compromised"), "the second link is set after the next update");
+    // Idempotency: a further tick must not emit a redundant SetFlag.
     app.update();
-    let registry = app.world().resource::<QuestRegistry>();
-    let q = registry.quests.get("intro_cartography_route").unwrap();
-    assert!(q.is_complete(), "after Alice hears it, the quest should be complete");
+    let save = app.world().resource::<AmbitionGameSave>();
+    assert!(save.data().flag("private_routes_compromised"));
 }
 
 /// Setting `intro_p5_route_memory_received` should chain to
@@ -275,14 +179,13 @@ fn the_intro_world_authors_the_flag_that_opens_each_gated_wall() {
             .map(|(id, flag)| (id.as_str(), flag.as_str()))
             .collect::<Vec<_>>(),
         vec![
-            ("alice_survey_line", "bob_field_survey_received"),
             ("barrow_bronze_seal", "inventory.holds barrowwardkey"),
             ("barrow_crown_seal", "inventory.holds barrowcrownkey"),
             ("cistern_royal_grille", "boss.cleared intro_barrow_king_vigil"),
             ("high_pass_gallery_east", "world.flag_set high_pass_gallery_open"),
             ("high_pass_gallery_west", "world.flag_set high_pass_gallery_open"),
             ("hobford_barrier", "world.flag_set hobford_barrier_lifted"),
-            ("intro_yard_gate", "world.flag_set intro_creator_fragment_seen"),
+            ("intro_barn_door", "not world.flag_set intro_door_barred"),
             ("reliquary_screen", "encounter.cleared intro_barrow_reliquary_watch"),
             ("royal_treasury_grille", "boss.cleared intro_barrow_king_vigil"),
             ("wheel_lower_gate", "world.switch_on barrow_counterweight"),

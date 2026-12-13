@@ -24,6 +24,10 @@ title: creator_intro
     <<jump creator_intro__gauge>>
 <<elseif (verdict("world.flag_set", "intro_torque_gauge_found") == "unanswerable" and verdict("world.flag_set", "intro_joints_checked") != "satisfied") or (verdict("world.flag_set", "intro_torque_gauge_found") == "satisfied" and verdict("world.flag_set", "intro_joints_checked") == "unanswerable")>>
     <<stop>>
+<<elseif verdict("world.flag_set", "alice_left_workshop") == "satisfied">>
+    <<jump creator_intro__evening>>
+<<elseif verdict("world.flag_set", "alice_left_workshop") == "unanswerable">>
+    <<stop>>
 <<elseif verdict("world.flag_set", "intro_questions_done") == "satisfied">>
     <<if verdict("world.flag_set", "intro_returning_to_bench") == "satisfied">>
         <<if verdict("actor.arrived", "@talker") == "satisfied">>
@@ -34,7 +38,7 @@ title: creator_intro
             <<stop>>
         <<endif>>
     <<elseif verdict("world.flag_set", "intro_returning_to_bench") == "not_satisfied">>
-        Dennis: I'll be at the bench. Come find me when you've had enough practice.
+        Dennis: I'll be at the bench. Come and find me if you want anything.
         <<command "actor.walk_to" "@talker" "intro_bench_station" "keeps_to_its_tasks">>
         <<command "world.set_flag" "intro_returning_to_bench" true>>
     <<else>>
@@ -49,6 +53,8 @@ title: creator_intro
         <<jump creator_intro__questions>>
     -> Could we do the training run again?
         <<jump creator_intro__training>>
+    -> Who is she?
+        <<jump creator_intro__alice>>
     -> ‹take a look around›
 <<elseif verdict("world.flag_set", "intro_training_complete") == "not_satisfied">>
     Dennis: Can you hear me all right? Good.
@@ -57,12 +63,16 @@ title: creator_intro
         <<jump creator_intro__training>>
     -> I remember yesterday's practice. Ask your questions.
         <<jump creator_intro__questions>>
+    -> I don't need a lesson.
+        <<command "world.set_flag" "intro_training_declined" true>>
+        Dennis: All right. But the bank path down to the mill is steep, and the hills past it are steeper. Don't learn to jump out there.
+        Dennis: You can ask me for the lesson any time.
+        <<jump creator_intro__offer>>
     -> Who are you?
         Dennis: Dennis. I built you, Scout. I was up late making a few adjustments. If something feels different from yesterday, tell me where.
         <<jump creator_intro__offer>>
-    -> Where am I?
-        Dennis: My workshop. It's a barn outside {$village}. The cows had it before me.
-        <<jump creator_intro__offer>>
+    -> Who is she?
+        <<jump creator_intro__alice>>
     -> ‹look around first›
 <<else>>
     <<stop>>
@@ -79,6 +89,17 @@ Dennis: We can start whenever you're ready. I've got a little filing to finish.
 -> What's that up in the loft?
     Dennis: My torque gauge. You can fetch it if you want to try a higher jump. The crate gets you up to the boards.
 -> ‹look around›
+===
+
+title: creator_intro__alice
+---
+<<present_speaker "npc_creator">>
+<<portrait_clip "talking">>
+Dennis: That's Alice. She's mapping the valley for the Authority's map office, with her partner Bob.
+Dennis: The office asked me to build her a scout. Something small that doesn't get sick in a gate, to go ahead and have a look.
+Dennis: That's you, if you'd like to help her. She managed before you, and she'll manage without you.
+<<command "world.set_flag" "dennis_explained_commission" true>>
+-> ‹go and say hello›
 ===
 
 title: creator_intro__gauge
@@ -123,10 +144,11 @@ Dennis: Suppose I hand you a wrench and ask you to pass me the hammer. What do y
     Dennis: Remind me not to lend you my good wrench.
 Dennis: Last one. Is there anything you want to ask me?
 -> Why did you build me?
-    Dennis: I was asked to build a survey robot. You started asking me questions about things that weren't on the survey, so I gave you a notebook of your own.
+    Dennis: The map office asked for a scout for Alice's survey. That's the short answer.
+    Dennis: The long answer is in my notes, and it isn't finished.
 -> What's outside?
-    Dennis: {$village}. Fields, hills. The old gate up on the hill. They put steel on it last year.
-Dennis: That's enough for the notebook. Take a look around. I'll be at the bench when you're ready to finish.
+    Dennis: {$village}. Fields, hills, a mill. The old gate up on the far hill. They put steel on it six years ago.
+Dennis: That's enough for the notebook. Take a look around. I'll be at the bench.
 <<command "world.set_flag" "intro_questions_done" true>>
 <<command "world.set_flag" "intro_returning_to_bench" true>>
 <<command "actor.walk_to" "@talker" "intro_bench_station" "keeps_to_its_tasks">>
@@ -135,163 +157,197 @@ Dennis: That's enough for the notebook. Take a look around. I'll be at the bench
 title: creator_intro__ready
 ---
 <<present_speaker "npc_creator">>
-Dennis: Anything else before I put the tools away?
+Dennis: Anything else?
 -> Could we do the training run again?
     <<jump creator_intro__training>>
--> I'm ready to finish.
-    Dennis: Good. Let me just write the time—
-    <<command "world.set_flag" "intro_raid_ready" true>>
+-> Who is she? <<if condition("world.flag_set", "intro_questions_done")>>
+    <<jump creator_intro__alice>>
+-> I'd like to rest.
+    <<jump creator_intro__rest>>
 -> ‹not yet›
 ===
 
-title: alice_lane
+title: creator_intro__evening
+---
+<<present_speaker "npc_creator">>
+<<portrait_clip "talking">>
+<<if verdict("world.flag_set", "dennis_page_read") == "satisfied">>
+    Dennis: Still up? The cart's on charge. I'll be a while yet.
+<<elseif verdict("world.flag_set", "dennis_page_read") == "not_satisfied">>
+    Dennis is writing in a notebook at the bench. He puts his hand over the page when you come close.
+    Dennis: Oh. Scout. I didn't hear you come over.
+<<else>>
+    <<stop>>
+<<endif>>
+-> What are you writing? <<if verdict("world.flag_set", "dennis_page_read") == "not_satisfied">>
+    Dennis: Nothing. Notes.
+    Dennis: ...A story, if you must know. I write in the evenings. I have since I was a boy.
+    Dennis: It's about an inventor. He's very good at his work, and the people around him are slow to notice.
+    -> May I read it?
+        Dennis: It isn't finished.
+        Dennis: Oh, all right. One page. Then I want it back.
+        <<command "world.set_flag" "dennis_page_read" true>>
+        <<jump creator_intro__page>>
+    -> ‹let him write›
+-> I'd like to rest.
+    <<jump creator_intro__rest>>
+-> Could we do the training run again?
+    <<jump creator_intro__training>>
+-> ‹let him write›
+===
+
+title: creator_intro__page
+---
+The page is headed CAPTAIN FERRO AND THE IRON SEA, CHAPTER NINETEEN, in very small writing.
+Captain Ferro looked at the broken engine. "We're finished," she said.
+"Not yet," said a calm voice. It was Dennis, the ship's new inventor. He had been in the engine room the whole time.
+He had already mended the engine. He explained how, which took four paragraphs.
+The crew listened. Captain Ferro, who had been the main character until then, sat down.
+<<present_speaker "npc_creator">>
+Dennis: Well?
+-> It's good.
+    Dennis: You're kind. It needs work.
+-> Who is Captain Ferro?
+    Dennis: From the serial. Everyone reads it. I've only improved it a little.
+-> ‹give the page back›
+    Dennis: Thank you.
+===
+
+title: creator_intro__rest
+---
+<<present_speaker "npc_creator">>
+<<portrait_clip "talking">>
+Dennis: Good idea. The cart's on charge. I'll bar the door when I go up.
+Dennis: Goodnight, Scout.
+<<command "world.set_flag" "intro_rest_requested" true>>
+===
+
+title: alice_workshop
 ---
 <<present_speaker "npc_alice">>
 <<portrait_clip "speaking">>
-<<if verdict("world.flag_set", "alice_heard_bob_moved") == "satisfied">>
-    Alice: Bob's off the trail and I've taken down the line. I'm glad you found him.
-    <<jump alice_lane__after>>
-<<elseif verdict("world.flag_set", "alice_heard_bob_moved") == "unanswerable">>
+<<if verdict("world.flag_set", "alice_left_workshop") == "satisfied">>
+    Alice: I'm just going. Goodbye, Scout.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "alice_left_workshop") == "unanswerable">>
     <<stop>>
-<<elseif verdict("world.flag_set", "bob_field_survey_received") == "satisfied">>
-    <<jump alice_lane__bob_told>>
-<<elseif verdict("world.flag_set", "bob_field_survey_received") == "unanswerable">>
+<<elseif verdict("world.flag_set", "bob_message_delivered") == "satisfied">>
+    <<jump alice_workshop__thanks>>
+<<elseif verdict("world.flag_set", "bob_message_delivered") == "unanswerable">>
     <<stop>>
-<<elseif verdict("world.flag_set", "alice_route_note_carried") == "satisfied">>
-    Alice: Bob's in the woods past the village. Tell him to move the camp, and ask for my chain.
-    <<jump alice_lane__topics>>
-<<elseif verdict("world.flag_set", "alice_route_note_carried") == "unanswerable">>
+<<elseif verdict("world.flag_set", "alice_errand_accepted") == "satisfied">>
+    Alice: Bob's down the lane, on the bank path past my station. Supper at six, and my pencil.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "alice_errand_accepted") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "alice_met_scout") == "satisfied">>
-    Alice: You're back. Are you all right?
-    <<jump alice_lane__ask>>
+    <<jump alice_workshop__ask>>
 <<elseif verdict("world.flag_set", "alice_met_scout") == "not_satisfied">>
     <<command "world.set_flag" "alice_met_scout" true>>
-    Alice: Hello? I heard shouting from the barn. Is he all right?
-    -> He's dead. Goblins came in.
-        Alice: Oh. Dennis? I'm so sorry. I used to get batteries from him. He'd ask how the survey was going, and we'd both lose track of the time.
-        Alice: Goblins. Then they went up the track, past where Bob is camped.
-        <<jump alice_lane__ask>>
-    -> Who are you?
-        Alice: Alice, from the map office. See the tripod? That's my station.
-        Alice: Was that goblins? I saw some go up the track with a handcart.
-        <<jump alice_lane__ask>>
-    -> ‹go›
+    Alice: Hello. You must be Scout. I'm Alice, from the map office.
+    Alice: Dennis has told me all about you. Mostly about your knees.
+    <<jump alice_workshop__ask>>
 <<else>>
     <<stop>>
 <<endif>>
 ===
 
-title: alice_lane__topics
+title: alice_workshop__ask
 ---
 <<present_speaker "npc_alice">>
 <<portrait_clip "speaking">>
--> Did you see where they went?
-    Alice: Five goblins and a handcart with a crate on it. They went up the cart track toward the gate.
-    Alice: The freight window isn't until tomorrow. If they meant to take the gate, the siding is where I'd look.
-    Alice: One of them had a hammer as long as I am. I'd leave them alone.
-    <<command "world.set_flag" "alice_told_goblins" true>>
--> What are you measuring?
-    Alice: Hills, stream, road to the gate. The office's map of {$village} is forty years old. Bob and I started at opposite ends. We'll compare measurements when we meet.
--> ‹go›
-===
-
-title: alice_lane__ask
----
-<<present_speaker "npc_alice">>
-<<portrait_clip "speaking">>
-Alice: Bob's camped in the woods past the village, right beside the freight trail.
-Alice: I haven't heard from him since the goblins came. If any come back down that trail, they'll go straight through his camp.
-Alice: I still have to pack this instrument away. If you're going east, would you warn him for me? And tell him not to worry about getting the chain back today.
+Alice: Bob and I are surveying the valley. He's down the lane on the bank path, measuring.
+Alice: If you're going out, would you give him a message? Supper's at the Plough at six. And he still has my good pencil.
 -> I'll tell him.
-    <<command "world.set_flag" "alice_route_note_carried" true>>
-    Alice: Thank you. Take a copy of my map. The woods are east of the village, past the inn.
--> What did you see?
-    Alice: Five goblins and a handcart with a crate on it, up the cart track toward the gate. One had a hammer as long as I am. I'd leave them alone.
-    <<command "world.set_flag" "alice_told_goblins" true>>
-    Alice: In any case, I'd like Bob to move his camp. Could you tell him?
-    -> I'll tell him.
-        <<command "world.set_flag" "alice_route_note_carried" true>>
-        Alice: Thank you. Take a copy of my map. The woods are east of the village, past the inn.
-    -> Not now.
-        Alice: All right. The woods are east of the village, if you go that way.
--> Not now.
-    Alice: All right. The woods are east of the village, if you go that way.
-===
-
-title: alice_lane__bob_told
----
-<<present_speaker "npc_alice">>
-<<portrait_clip "speaking">>
-<<command "world.set_flag" "alice_heard_bob_moved" true>>
-Alice: You found Bob? He's moving his camp? Good. I can take this line down now.
-Alice: Bob checked the steps above the workshop. I'll open the grille. The shelter at the pass is dry if you need a place to stop.
-<<if verdict("world.flag_set", "alice_route_note_carried") == "satisfied">>
-    Alice: Thank you for going.
-<<elseif verdict("world.flag_set", "alice_route_note_carried") == "not_satisfied">>
-    Alice: You went anyway. Thank you.
-<<else>>
-    <<stop>>
-<<endif>>
-<<jump alice_lane__after>>
-===
-
-title: alice_lane__after
----
-<<present_speaker "npc_alice">>
-<<portrait_clip "speaking">>
-<<if verdict("world.flag_set", "intro_creator_notes_recovered") == "satisfied">>
-    Alice: You got Dennis's case back. I didn't know you were going after it. I hope the notes are still legible.
-<<elseif verdict("world.flag_set", "intro_creator_notes_recovered") == "unanswerable">>
-    <<stop>>
-<<elseif verdict("encounter.cleared", "intro_freight_yard_fight") == "satisfied">>
-    Alice: Someone said the goblins at the siding are gone. I think I'll get the rest of the survey done before the freight carts come down.
-<<elseif verdict("encounter.cleared", "intro_freight_yard_fight") == "unanswerable">>
-    <<stop>>
-<<endif>>
--> Which paths should I trust on the survey? <<if condition("world.flag_set", "bob_field_survey_received")>>
-    Alice: The woods and the old footpaths. If one of his paths doesn't match the office map, I generally trust his. He's the one who's walked it.
+    <<command "world.set_flag" "alice_errand_accepted" true>>
+    Alice: Thank you. The bank path is past my station, on the way down to the mill.
+-> Not today.
+    Alice: That's all right. I'll see him tonight anyway.
+    <<jump alice_workshop__leaving>>
+-> What are you mapping?
+    Alice: All of it. Fields, roads, the stream, the old mounds on the moor. The office's map of this valley is forty years old.
+    Alice: The Authority isn't perfect. But people need maps, and somebody has to get them from A to B.
+    -> I'll tell Bob.
+        <<command "world.set_flag" "alice_errand_accepted" true>>
+        Alice: Thank you. The bank path is past my station, on the way down to the mill.
+    -> Not today.
+        Alice: That's all right. I'll see him tonight anyway.
+        <<jump alice_workshop__leaving>>
 -> ‹go›
 ===
 
-title: bob_woods
+title: alice_workshop__thanks
+---
+<<present_speaker "npc_alice">>
+<<portrait_clip "speaking">>
+<<if verdict("inventory.holds", "alicepencil") == "satisfied">>
+    Alice: My pencil! He gave it up without a fight? Thank you, Scout.
+    Alice: ...Keep it. You've earned a pencil.
+<<elseif verdict("inventory.holds", "alicepencil") == "not_satisfied">>
+    Alice: You found him? Thank you, Scout.
+<<else>>
+    <<stop>>
+<<endif>>
+Alice: You didn't have to do that.
+<<jump alice_workshop__leaving>>
+===
+
+title: alice_workshop__leaving
+---
+<<present_speaker "npc_alice">>
+<<portrait_clip "speaking">>
+Alice: I should get back to {$village} before dark. We're staying at the Plough until the end of the month, if you need us.
+Alice: Goodbye, Dennis!
+<<command "world.set_flag" "alice_left_workshop" true>>
+<<command "actor.walk_to" "npc_creator" "intro_bench_station" "keeps_to_its_tasks">>
+<<command "actor.exit_through" "@talker" "workshop_to_lane" "keeps_to_its_tasks">>
+===
+
+title: bob_lane
 ---
 <<present_speaker "npc_bob">>
-<<if verdict("world.flag_set", "bob_field_survey_received") == "satisfied">>
-    Bob: Nearly packed. I just have to wind this chain up. Tell Alice thanks, if you see her.
-    -> Which paths did you check yourself?
-        Bob: The paths I marked are ones I walked myself. Some of the old tracks on Alice's map have grown over.
+<<if verdict("world.flag_set", "bob_message_delivered") == "satisfied">>
+    Bob: Six o'clock. I haven't forgotten. I'm writing it on my hand.
+    -> Where will you survey next?
+        <<jump bob_lane__barrows>>
     -> ‹go›
-<<elseif verdict("world.flag_set", "bob_field_survey_received") == "unanswerable">>
+<<elseif verdict("world.flag_set", "bob_message_delivered") == "unanswerable">>
     <<stop>>
-<<elseif verdict("world.flag_set", "alice_route_note_carried") == "satisfied">>
-    Bob: Don't step on the chain. Who are you?
-    -> Alice sent me. Goblins came through here; you should move your camp.
-        <<jump bob_woods__warned>>
-    -> ‹leave›
-<<elseif verdict("world.flag_set", "alice_route_note_carried") == "not_satisfied">>
-    Bob: Don't step on the chain. Who are you?
-    -> Just walking through.
-        Bob: Not many people come down this path. I've heard carts going by all week, though.
-    -> What are you doing out here?
-        Bob: Surveying. Alice has a nice clear view across the valley. I have a lovely view of the same tree from six different directions.
-    -> Goblins have been on this trail.
-        <<jump bob_woods__warned>>
+<<elseif verdict("world.flag_set", "alice_errand_accepted") == "satisfied">>
+    Bob: Mind the chain. Oh, hello. You're Dennis's robot, aren't you?
+    -> Alice says supper's at the Plough at six. And she wants her pencil back.
+        <<jump bob_lane__message>>
+    -> ‹leave him to it›
+<<elseif verdict("world.flag_set", "alice_errand_accepted") == "not_satisfied">>
+    Bob: Mind the chain. Oh, hello. You're Dennis's robot, aren't you?
+    -> What are you doing?
+        Bob: Measuring the bank. Alice gets the view across the valley. I get this bank, from six directions.
+    -> Where will you survey next?
+        <<jump bob_lane__barrows>>
     -> ‹leave him to it›
 <<else>>
     <<stop>>
 <<endif>>
 ===
 
-title: bob_woods__warned
+title: bob_lane__message
 ---
 <<present_speaker "npc_bob">>
-Bob: Goblins? Here? I wondered about those tracks.
-Bob: All right. I'll move up by the hollow oak. Tell Alice I'm all right, and I've still got her chain.
-<<give_item "fieldsurvey" 1>>
-<<command "world.set_flag" "bob_field_survey_received" true>>
-Bob: Here, take my survey. The ink's dry. Follow the paths I've marked and you'll save yourself a climb.
--> ‹take the sheet›
+Bob: Six. Right.
+Bob: The pencil. Yes. I have been meaning to give that back since Tuesday.
+<<give_item "alicepencil" 1>>
+<<command "world.set_flag" "bob_message_delivered" true>>
+Bob: Tell her thank you. And tell her I'll start on the Barrows tomorrow. Nobody has ever mapped the inside of them.
+-> ‹take the pencil›
+===
+
+title: bob_lane__barrows
+---
+<<present_speaker "npc_bob">>
+Bob: The Barrows, out past the fell. The old burial mounds. Nobody has ever mapped the inside of them.
+Bob: The adventurers at the Plough say there's a king down there. I expect he's mostly a story.
+<<command "world.set_flag" "bob_mentioned_barrows" true>>
+-> ‹go›
 ===
 
 title: hobford_hen

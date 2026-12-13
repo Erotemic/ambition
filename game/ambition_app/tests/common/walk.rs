@@ -766,7 +766,7 @@ fn gate_solid_names(walker: &mut impl Walker, player: Entity) -> Vec<String> {
 /// The workshop's raid.
 const RAID: &str = "intro_workshop_raid";
 
-/// Has the story called the workshop's raid (his talk, or the barn door)?
+/// Has the story called the workshop's raid (after the night falls)?
 fn raiders_called(world: &World) -> bool {
     world
         .get_resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
@@ -794,75 +794,49 @@ fn held_by_talk(world: &World) -> bool {
             .is_some_and(|cutscene| cutscene.is_playing())
 }
 
-/// How the raid of the workshop starts: in the Creator's conversation, or at
-/// the barn door, which Scout walks to without talking to him.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RaidStart {
-    /// Talk to him and take each first choice; when that talk does not reach
-    /// his questions (his first sends Scout for the gauge), go on to the barn
-    /// door, which calls the raid. Needs a walker whose confirm answers a
-    /// dialogue box (the keys of the shipped App; the sim's agent action has
-    /// no menu select).
-    Talk,
-    /// Walk past him to the barn door, where the raid is called.
-    Door,
+/// The story fact Dennis's conversation records when Scout chooses to rest
+/// ("I'd like to rest."). The nightfall scene reads it, and the raid comes
+/// after the night falls.
+pub const REST_REQUESTED: &str = "intro_rest_requested";
+
+/// Record that Scout chose to rest, as Dennis's conversation does, in the
+/// sim's save. The sim's agent action answers no dialogue box, so a sim test
+/// writes the choice's fact; the key-driven playthrough chooses it in his
+/// conversation. Rebased, so a sync test does not take the write back.
+pub fn rest_for_the_night(sim: &mut ambition_app::Platformer2dSimHarness) {
+    sim.world_mut()
+        .resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data_mut()
+        .set_flag(REST_REQUESTED, true);
+    sim.rebase_rollback_history().expect("the rest is a fact the rewind keeps");
 }
 
-/// Live through the raid of the workshop with the player's own inputs:
-/// start it as `start` says, then fight the raiders until the barn door is
-/// won. Returns the frames it took. The way out to the lane is open after it.
-pub fn through_the_raid(walker: &mut impl Walker, start: RaidStart) -> Result<usize, String> {
+/// Live through the raid of the workshop with the player's own inputs. The
+/// caller has already asked to rest ([`REST_REQUESTED`]): this presses
+/// through the nightfall scene and the raiders' arrival, then fights the
+/// raiders until the raid is won. Returns the frames it took. The way out
+/// to the lane is open after it.
+pub fn through_the_raid(walker: &mut impl Walker) -> Result<usize, String> {
     let player = the_player(walker.world_mut());
     let room = the_players_room_id(walker.world(), player);
     if room != "intro_wake_room" {
         return Err(format!("the raid is in `intro_wake_room`, and the player is in `{room}`"));
     }
+    let asked = walker.world().get_resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .is_some_and(|save| save.data().flag(REST_REQUESTED));
+    if !asked {
+        return Err(format!("the raid comes after Scout rests: `{REST_REQUESTED}` is not in the save"));
+    }
     // The workshop floor is shared by the practice area and the bench.
     let floor = 352.0_f32;
     let mut frames = 0;
-    match start {
-        RaidStart::Talk => {
-            let world = walker.world_mut();
-            let creator = world.query::<(&ambition_platformer2d::characters::actor::CharacterForm, &ae::BodyKinematics)>()
-                .iter(world).find(|(form, _)| form.id() == "npc_creator")
-                .map(|(_, kin)| kin.pos).ok_or("the workshop has no Creator")?;
-            frames += walk_to(walker, ae::Vec2::new(creator.x - 32.0, floor - 24.0))?;
-            // Interact opens his conversation, and confirm takes each line and
-            // each first choice until the talk and the raid's interruption
-            // are over.
-            let mut talked = false;
-            for step in 0..FRAMES_FOR_A_ROOM {
-                let held = held_by_talk(walker.world());
-                talked |= held;
-                if talked && !held {
-                    break;
-                }
-                walker.step(Press { interact: !talked && step % 20 < 2, confirm: held && step % 10 == 0, ..Press::default() });
-                frames += 1;
-            }
-            if !talked {
-                return Err("Interact beside the Creator did not open his conversation".into());
-            }
-            // The first choice accepts practice. This raid route leaves
-            // practice through the door instead of completing the lesson.
-            if !raiders_called(walker.world()) {
-                match walk_to(walker, ae::Vec2::new(1296.0, floor - 24.0)) {
-                    Ok(walked) => frames += walked,
-                    Err(_) if raiders_called(walker.world()) => {}
-                    Err(why) => return Err(why),
-                }
-            }
-        }
-        // The trigger is between his bench and the door. The raiders come in
-        // on the walk, which can cut it short.
-        RaidStart::Door => match walk_to(walker, ae::Vec2::new(1296.0, floor - 24.0)) {
-            Ok(walked) => frames += walked,
-            Err(_) if raiders_called(walker.world()) || raiders_in(walker.world_mut()) > 0 => {}
-            Err(why) => return Err(why),
-        },
+    // The night falls (a fade and a banner), then the raiders arrive.
+    while !raiders_called(walker.world()) && frames < FRAMES_FOR_A_ROOM {
+        walker.step(Press { confirm: held_by_talk(walker.world()) && frames % 10 == 0, ..Press::default() });
+        frames += 1;
     }
     if !raiders_called(walker.world()) {
-        return Err(format!("the raid was not called ({start:?}): the barn door's cutscene did not play"));
+        return Err("the raid was not called: the night fell and the raiders did not come".into());
     }
     // The three raiders, and the brute of the second wave.
     let raider = |world: &World, entity: Entity| {

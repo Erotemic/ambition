@@ -1,12 +1,13 @@
-//! WORLD-ACCEPTANCE, first slice: Alice's message reaches Bob by one road.
+//! WORLD-ACCEPTANCE, first slice: Alice's message reaches Bob.
 //!
-//! The level-1 quest `intro_cartography_route` reads Alice's talk first (Scout
-//! says it will take her message to Bob), then Bob's (he hears it, moves his
-//! camp and gives his survey sheet). A talk with Bob before Alice's, about
-//! something else, writes nothing.
+//! On the morning before the raid, Alice visits Dennis's workshop and asks
+//! Scout to take a message to Bob, who surveys the bank path in the lane.
+//! Scout may refuse. Bob hears the message and gives back Alice's pencil. A
+//! talk with Bob before Alice asks writes nothing.
 //!
 //! The test drives the shipped shell session with real key presses: Interact
-//! starts the conversation and `MenuSelect` (Enter) takes the first choice.
+//! starts the conversation, the arrow keys select a choice by its label
+//! ([`converse`]), and Space takes it.
 
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::characters::control::PlayerSlot;
@@ -16,17 +17,18 @@ use leafwing_input_manager::prelude::Buttonlike;
 
 use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross, room_of};
 
-pub(crate) const QUEST: &str = "intro_cartography_route";
-pub(crate) const NOTE_FLAG: &str = "alice_route_note_carried";
-pub(crate) const SURVEY_FLAG: &str = "bob_field_survey_received";
-/// Alice's first choice when she first meets Scout: it leads to her request,
-/// whose first choice takes her message.
-pub(crate) const ALICE_CHOICE: &str = "He's dead. Goblins came in.";
-/// Bob's first choice once Scout has Alice's message.
-pub(crate) const BOB_CHOICE: &str = "Alice sent me. Goblins came through here; you should move your camp.";
-/// Alice's room (the lane outside the workshop) and Bob's (the woods).
-const ALICE_ROOM: &str = "intro_hobford_lane";
-const BOB_ROOM: &str = "intro_woods";
+/// Alice visits Dennis in the workshop on the morning before the raid; Bob
+/// surveys the bank path in the lane below it.
+pub(crate) const ALICE: &str = "intro_wake_room";
+pub(crate) const BOB: &str = "intro_hobford_lane";
+/// Alice's answer when Scout takes her message, and the fact it records.
+pub(crate) const ACCEPT_CHOICE: &str = "I'll tell him.";
+pub(crate) const ERRAND_FLAG: &str = "alice_errand_accepted";
+/// Bob's answer when Scout gives him the message, the fact it records, and
+/// the pencil he gives back.
+pub(crate) const MESSAGE_CHOICE: &str = "Alice says supper's at the Plough at six. And she wants her pencil back.";
+pub(crate) const DELIVERED_FLAG: &str = "bob_message_delivered";
+pub(crate) const PENCIL: &str = "alicepencil";
 
 /// The shipped shell session, in the hub.
 pub(crate) fn the_shipped_session() -> App {
@@ -103,9 +105,43 @@ pub(crate) fn first_choice(app: &App) -> Option<String> {
         .map(|choice| choice.label.clone())
 }
 
-/// Stand beside `npc_id`, press Interact, and take the first choice when its
-/// label is `choice`. Then press through the rest of the conversation.
+/// Stand beside `npc_id`, press Interact, take the choice labelled `choice`,
+/// and press through the rest of the conversation.
 pub(crate) fn talk_and_choose(app: &mut App, npc_id: &str, choice: &str) {
+    converse(app, npc_id, &[choice]);
+}
+
+/// Is a conversation or a cutscene holding the player?
+pub(crate) fn a_scene_holds(app: &App) -> bool {
+    dialog_active(app)
+        || app.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>().is_playing()
+}
+
+/// A conversation by its script: stand beside `npc_id`, press Interact, and
+/// at each menu take the next of `choices`, by its label. Lines between the
+/// menus are pressed through, and so is a menu whose one option is a stage
+/// direction (`‹take the pencil›`): it moves the talk on and says nothing. A
+/// menu after the last choice, or a choice that a menu does not offer,
+/// fails: the test says every answer it gives. Returns each line the
+/// conversation showed, in order.
+///
+/// A scene that already holds the player (a room's arrival scene) is
+/// pressed through first.
+pub(crate) fn converse(app: &mut App, npc_id: &str, choices: &[&str]) -> Vec<String> {
+    // A room's arrival scene starts a few frames after the crossing.
+    for _ in 0..30 {
+        app.update();
+    }
+    for _ in 0..60 {
+        if !a_scene_holds(app) {
+            break;
+        }
+        tap(app, KeyCode::Space);
+        for _ in 0..8 {
+            app.update();
+        }
+    }
+    assert!(!a_scene_holds(app), "a scene still holds the player before the talk with `{npc_id}`");
     let npc = npc(app, npc_id);
     let at = app.world().get::<BodyKinematics>(npc).expect("a live NPC").pos;
     let body = primary_body(app);
@@ -122,27 +158,54 @@ pub(crate) fn talk_and_choose(app: &mut App, npc_id: &str, choice: &str) {
             break;
         }
     }
-    assert!(opened, "Interact beside `{npc_id}` did not open its dialogue");
-    let mut offered = None;
-    for _ in 0..20 {
-        if let Some(label) = first_choice(app) {
-            offered = Some(label);
-            break;
-        }
-        tap(app, KeyCode::Space);
+    if !opened {
+        let player = app.world().get::<BodyKinematics>(body).map(|kin| kin.pos);
+        let speaker = app.world().get::<BodyKinematics>(npc).map(|kin| kin.pos);
+        let room = room_of(app, body);
+        panic!("Interact beside `{npc_id}` did not open its dialogue: player {player:?} in {room:?}, `{npc_id}` at {speaker:?}");
     }
-    assert_eq!(offered.as_deref(), Some(choice), "`{npc_id}` did not offer `{choice}` first");
-    tap(app, KeyCode::Space);
-    for _ in 0..20 {
+    let mut lines: Vec<String> = Vec::new();
+    let mut next = choices.iter();
+    for _ in 0..200 {
         if !dialog_active(app) {
             break;
         }
+        let dialog = app.world().resource::<ambition_platformer2d::dialog::DialogState>();
+        let body_text = dialog.body();
+        // A line reveals letter by letter: a longer reading of the same line
+        // replaces the shorter one.
+        match lines.last_mut() {
+            Some(last) if body_text.starts_with(last.as_str()) => *last = body_text,
+            _ if !body_text.is_empty() => lines.push(body_text),
+            _ => {}
+        }
+        let offered: Vec<String> = dialog.options().iter().map(|choice| choice.label.clone()).collect();
+        let stage_direction = matches!(offered.as_slice(), [only] if only.starts_with('‹'));
+        if offered.is_empty() || stage_direction {
+            tap(app, KeyCode::Space);
+            continue;
+        }
+        let Some(choice) = next.next() else {
+            panic!("`{npc_id}` offered {offered:?} after the script's last choice; lines {lines:?}");
+        };
+        let index = offered.iter().position(|label| label == choice)
+            .unwrap_or_else(|| panic!("`{npc_id}` did not offer {choice:?}: it offered {offered:?}; lines {lines:?}"));
+        let selected = |app: &App| app.world().resource::<ambition_platformer2d::dialog::DialogState>().selected_option();
+        for _ in 0..offered.len() {
+            if selected(app) == index {
+                break;
+            }
+            tap(app, KeyCode::ArrowDown);
+        }
+        assert_eq!(selected(app), index, "the keys did not select {choice:?}");
         tap(app, KeyCode::Space);
     }
-    assert!(!dialog_active(app), "the conversation with `{npc_id}` did not end");
+    assert!(!dialog_active(app), "the conversation with `{npc_id}` did not end; lines {lines:?}");
+    assert!(next.next().is_none(), "the conversation with `{npc_id}` ended before the script's last choice; lines {lines:?}");
     for _ in 0..5 {
         app.update();
     }
+    lines
 }
 
 pub(crate) fn flag(app: &App, id: &str) -> bool {
@@ -161,49 +224,41 @@ pub(crate) fn bag(app: &App, dialog_id: &str) -> u32 {
         .count(item)
 }
 
-pub(crate) fn quest_step(app: &App) -> Option<u8> {
-    app.world()
-        .resource::<ambition_content::quest::QuestRegistry>()
-        .get(QUEST)
-        .map(|state| state.step)
-}
-
-/// ⭐ THE MESSAGE IS THE ROAD. Each fact the quest reads is written by a
-/// conversation: Alice's gives the message, Bob's hears it and gives the
-/// survey. Control: before Alice's, a talk with Bob about something else
-/// writes nothing and gives nothing.
+/// ⭐ THE MESSAGE IS ALICE'S TO GIVE. Each fact is written by a
+/// conversation: Alice's records the errand, Bob's hears the message and
+/// gives back her pencil. Control: before Alice asks, a talk with Bob gives
+/// nothing.
 #[test]
-fn alices_reading_reaches_bob() {
+fn alices_message_reaches_bob() {
     let mut app = the_shipped_session();
     let body = primary_body(&mut app);
-    cross(&mut app, body, PlayerSlot(0), BOB_ROOM);
-    assert_eq!(room_of(&app, body).as_deref(), Some(BOB_ROOM));
-    let start_step = quest_step(&app).expect("the intro quest starts by itself");
-    // ⛔ THE BAG STARTS WITHOUT A SURVEY. A starting bag that unlocked the
-    // key items too (2026-10-30) passed every reading below, because a grant
-    // of one to a bag that holds one leaves one.
-    assert_eq!(bag(&app, "fieldsurvey"), 0, "surveys in the bag before Bob gives one");
+    cross(&mut app, body, PlayerSlot(0), BOB);
+    assert_eq!(room_of(&app, body).as_deref(), Some(BOB));
+    // ⛔ THE BAG STARTS WITHOUT A PENCIL. A grant of one to a bag that holds
+    // one leaves one, so a starting bag that held it would pass below.
+    assert_eq!(bag(&app, PENCIL), 0, "pencils in the bag before Bob gives one");
 
-    talk_and_choose(&mut app, "npc_bob", "Just walking through.");
+    converse(&mut app, "npc_bob", &["What are you doing?"]);
     assert_eq!(
-        (bag(&app, "fieldsurvey"), flag(&app, SURVEY_FLAG), quest_step(&app)),
-        (0, false, Some(start_step)),
+        (bag(&app, PENCIL), flag(&app, DELIVERED_FLAG)),
+        (0, false),
         "control: before Alice's message, a talk with Bob gives nothing"
     );
 
-    cross(&mut app, body, PlayerSlot(0), ALICE_ROOM);
-    talk_and_choose(&mut app, "npc_alice", ALICE_CHOICE);
+    cross(&mut app, body, PlayerSlot(0), ALICE);
+    converse(&mut app, "npc_alice", &[ACCEPT_CHOICE]);
+    assert!(flag(&app, ERRAND_FLAG), "Alice's errand is recorded after Scout takes it");
+
+    cross(&mut app, body, PlayerSlot(0), BOB);
+    converse(&mut app, "npc_bob", &[MESSAGE_CHOICE]);
     assert_eq!(
-        (flag(&app, NOTE_FLAG), quest_step(&app)),
-        (true, Some(start_step + 1)),
-        "(Alice's flag, quest step) after Alice's choice"
+        (bag(&app, PENCIL), flag(&app, DELIVERED_FLAG)),
+        (1, true),
+        "(pencils, delivered) after Bob hears the message"
     );
 
-    cross(&mut app, body, PlayerSlot(0), BOB_ROOM);
-    talk_and_choose(&mut app, "npc_bob", BOB_CHOICE);
-    assert_eq!(
-        (bag(&app, "fieldsurvey"), flag(&app, SURVEY_FLAG), quest_step(&app)),
-        (1, true, Some(start_step + 2)),
-        "(surveys, survey flag, quest step) after Bob's choice"
-    );
+    cross(&mut app, body, PlayerSlot(0), ALICE);
+    let lines = converse(&mut app, "npc_alice", &[]);
+    assert!(lines.iter().any(|line| line.contains("My pencil!")), "Alice thanks Scout for the pencil: {lines:?}");
+    assert!(flag(&app, "alice_left_workshop"), "Alice leaves for Hobford after the errand");
 }

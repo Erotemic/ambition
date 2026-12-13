@@ -154,11 +154,8 @@ fn the_lesson_waits_for_a_landing_and_a_real_hit_under_rewinds() {
 fn the_raiders_wait_in_view_until_the_last_line_is_dismissed() {
     let mut sim = workshop(false, 0);
     sim.teleport_player((1080.0, 328.0));
-    sim.world_mut()
-        .resource_mut::<AmbitionGameSave>()
-        .data_mut()
-        .set_flag("intro_raid_ready", true);
-    sim.rebase_rollback_history().unwrap();
+    // Scout rests; the night falls and Dennis bars the door before the raid.
+    crate::common::walk::rest_for_the_night(&mut sim);
     let mut saw_raider = false;
     let mut charge_released = false;
     // No charge lies on the workshop floor: the raiders carry theirs.
@@ -186,10 +183,9 @@ fn the_raiders_wait_in_view_until_the_last_line_is_dismissed() {
                 (creator.pos.x - 1060.0).abs() < 24.0,
                 "the Creator reaches the bench: {creator:?}"
             );
+            assert!(charge_released && !sim.world().resource::<AmbitionGameSave>().data().flag("intro_door_barred"),
+                "the charge broke the bar on the barn door");
             let world = sim.world_mut();
-            let door = SimId::placement("intro_barn_door");
-            assert!(charge_released && world.query::<(&SimId, &ambition_platformer2d::breakables::BreakableFeature)>()
-                .iter(world).any(|(id, state)| *id == door && state.broken()), "the charge opened the barn door");
             let raiders: Vec<_> = world.query::<(&CharacterForm, &ae::BodyKinematics)>()
                 .iter(world)
                 .filter(|(form, _)| form.id() == "npc_lab_raider")
@@ -263,9 +259,4 @@ fn the_raiders_wait_in_view_until_the_last_line_is_dismissed() {
         "Dennis contributes at least one raider's health in eight seconds: {dennis_damage}");
     assert!(body(&mut sim, "npc_creator").1.current() > 0,
         "Dennis lives until the scripted bomb injury");
-    assert!(sim
-        .world()
-        .resource::<AmbitionGameSave>()
-        .data()
-        .flag("wrong_list_clue_1"));
 }

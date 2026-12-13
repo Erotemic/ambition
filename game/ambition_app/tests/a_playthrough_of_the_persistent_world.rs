@@ -8,20 +8,19 @@ use bevy::prelude::{App, Entity, KeyCode};
 
 use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, room_of};
 use crate::alices_reading_reaches_bob::{
-    the_player_enters, the_shipped_session, bag, flag, quest_step, talk_and_choose, ALICE_CHOICE, BOB_CHOICE,
-    NOTE_FLAG, SURVEY_FLAG,
+    the_player_enters, the_shipped_session, bag, flag, talk_and_choose, ACCEPT_CHOICE, ALICE, BOB, ERRAND_FLAG,
+    DELIVERED_FLAG, MESSAGE_CHOICE, PENCIL,
 };
 
 /// The rooms from the hub to Alice, each through an exit of the room before:
-/// she is in the lane outside the workshop.
-pub(crate) const ROUTE_TO_ALICE: &[&str] = &["intro_wake_room", ALICE];
-/// Alice's room and Bob's.
-pub(crate) const ALICE: &str = "intro_hobford_lane";
-pub(crate) const BOB: &str = "intro_woods";
-/// From Alice to Bob: down the bank path to the millstream, through Hobford,
-/// into the woods; and back.
-pub(crate) const TO_BOB: &[&str] = &["intro_millstream", "intro_hobford", BOB];
-pub(crate) const BACK_TO_ALICE: &[&str] = &["intro_hobford", "intro_millstream", ALICE];
+/// she visits Dennis in the workshop.
+pub(crate) const ROUTE_TO_ALICE: &[&str] = &[ALICE];
+/// The gate clearing: its barrier is the flag-gated wall these tests read.
+pub(crate) const CLEARING: &str = "intro_gate_clearing";
+/// The meadow, the room west of the clearing.
+pub(crate) const MEADOW: &str = "intro_high_meadow";
+/// The flag the barrier's lever sets; the barrier stands until it is set.
+pub(crate) const BARRIER_FLAG: &str = "hobford_barrier_lifted";
 
 /// The Blink lying in the hub's basement: a held item, so it has one identity
 /// and one custody wherever it goes.
@@ -86,10 +85,9 @@ fn press_to_take(app: &mut App, id: &SimId) {
     panic!("pressed Attack on `{}` for 40 taps and never held it", id.as_str());
 }
 
-/// The survey line across the ridge path above Alice's station
-/// (`intro_hobford_lane`): it comes down when Bob has moved his camp and
-/// closed his end of the survey (`gated_by`).
-pub(crate) const RETURN_LOCK: &str = "alice_survey_line";
+/// The boom across the gate clearing's road (`hobford_barrier`): it stands
+/// until its lever sets [`BARRIER_FLAG`] (`gated_by`).
+pub(crate) const RETURN_LOCK: &str = "hobford_barrier";
 
 /// Is a conversation or a cutscene holding the player?
 pub(crate) fn a_scene_holds_the_player(app: &App) -> bool {
@@ -108,49 +106,15 @@ pub(crate) fn live_room(app: &mut App) -> String {
 /// door takes Interact. The crossing is the shipped room transition.
 pub(crate) fn go_through(app: &mut App, target: &str) {
     let from = live_room(app);
-    if from == "intro_wake_room" && !flag(app, "intro_creator_fragment_seen") {
-        // With the Blink in hand, Attack is a blink and strikes nothing, and
-        // the raid's brute has to be beaten: set it aside first (Shield and
-        // Attack throws what the hand holds), as a player does, and take it
-        // up again when the raid is won.
-        let blink = SimId::placement(BLINK);
-        let carried = the_player_holds(app, &blink);
-        if carried {
-            // The workshop's arrival is a scene, and a press while it holds
-            // the player is the scene's: take its beats first.
-            for _ in 0..240 {
-                if !a_scene_holds_the_player(app) {
-                    break;
-                }
-                crate::alices_reading_reaches_bob::tap(app, KeyCode::Space);
-                for _ in 0..8 {
-                    app.update();
-                }
-            }
-            assert!(!a_scene_holds_the_player(app), "the workshop's arrival scene ended");
-            for _ in 0..3 {
-                if !the_player_holds(app, &blink) {
-                    break;
-                }
-                leafwing_input_manager::prelude::Buttonlike::press(&KeyCode::KeyE, app.world_mut());
-                app.update();
-                crate::alices_reading_reaches_bob::tap(app, KeyCode::KeyX);
-                leafwing_input_manager::prelude::Buttonlike::release(&KeyCode::KeyE, app.world_mut());
-                for _ in 0..10 {
-                    app.update();
-                }
-            }
-            assert!(
-                matches!(occurrences(app, &blink).as_slice(), [(_, Custody::InWorld)]),
-                "Shield and Attack throw the Blink down: {:?}",
-                occurrences(app, &blink)
-            );
+    // The workshop's opening scene holds the player on the first entry:
+    // take its beats before the walk.
+    for _ in 0..240 {
+        if !a_scene_holds_the_player(app) {
+            break;
         }
-        if let Err(why) = crate::common::walk::through_the_raid(&mut crate::common::walk::Keys::new(app), crate::common::walk::RaidStart::Talk) {
-            panic!("the player did not get through the raid: {why}");
-        }
-        if carried {
-            take(app, &blink);
+        crate::alices_reading_reaches_bob::tap(app, KeyCode::Space);
+        for _ in 0..8 {
+            app.update();
         }
     }
     if let Err(why) = crate::common::walk::walk_through(&mut crate::common::walk::Keys::new(app), target) {
@@ -189,30 +153,28 @@ fn arrive_in(app: &mut App, room: &str) {
     assert_eq!(live_room(app), room);
 }
 
-/// Save the survey and the held item, then load both in a new App.
+/// Save the errand, the pencil, the lifted barrier and the held item, then
+/// load all of them in a new App.
 #[test]
-pub(crate) fn the_note_reaches_bob_and_opens_alices_return() {
+pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
     let mut app = the_shipped_session();
     assert_eq!(live_room(&mut app), "central_hub_complex");
-    let step0 = quest_step(&app).expect("the intro quest starts by itself");
     let blink = SimId::placement(BLINK);
     take_at_fixture_start(&mut app, &blink);
 
     arrive_in(&mut app, ALICE);
-    assert!(gate_stands(&app, RETURN_LOCK));
-    assert!(the_player_holds(&mut app, &blink));
-    talk_and_choose(&mut app, "npc_alice", ALICE_CHOICE);
-    assert_eq!((flag(&app, NOTE_FLAG), quest_step(&app)), (true, Some(step0 + 1)));
-
+    talk_and_choose(&mut app, "npc_alice", ACCEPT_CHOICE);
+    assert!(flag(&app, ERRAND_FLAG), "Alice's errand is accepted");
     arrive_in(&mut app, BOB);
-    talk_and_choose(&mut app, "npc_bob", BOB_CHOICE);
-    assert_eq!(
-        (bag(&app, "fieldsurvey"), flag(&app, SURVEY_FLAG), quest_step(&app)),
-        (1, true, Some(step0 + 2)),
-    );
-    arrive_in(&mut app, ALICE);
-    assert!(!gate_stands(&app, RETURN_LOCK));
-    arrive_in(&mut app, "intro_millstream");
+    talk_and_choose(&mut app, "npc_bob", MESSAGE_CHOICE);
+    assert_eq!((bag(&app, PENCIL), flag(&app, DELIVERED_FLAG)), (1, true), "(pencils, delivered) after Bob's answer");
+
+    arrive_in(&mut app, CLEARING);
+    assert!(gate_stands(&app, RETURN_LOCK), "control: the barrier stands before its lever");
+    pull_the_barrier_lever(&mut app);
+    assert!(!gate_stands(&app, RETURN_LOCK), "the lever lifts the barrier");
+    assert!(the_player_holds(&mut app, &blink));
+    arrive_in(&mut app, MEADOW);
     let (root, written) = the_save_file(&mut app);
     drop(app);
 
@@ -223,13 +185,32 @@ pub(crate) fn the_note_reaches_bob_and_opens_alices_return() {
     );
     assert_eq!(live_room(&mut app), "central_hub_complex");
     assert_eq!(
-        (bag(&app, "fieldsurvey"), flag(&app, NOTE_FLAG), flag(&app, SURVEY_FLAG), quest_step(&app)),
-        (1, true, true, Some(step0 + 2)),
+        (bag(&app, PENCIL), flag(&app, ERRAND_FLAG), flag(&app, DELIVERED_FLAG), flag(&app, BARRIER_FLAG)),
+        (1, true, true, true),
     );
-    arrive_in(&mut app, ALICE);
-    assert!(!gate_stands(&app, RETURN_LOCK), "the loaded survey must open the gate");
+    arrive_in(&mut app, CLEARING);
+    assert!(!gate_stands(&app, RETURN_LOCK), "the loaded flag must keep the barrier lifted");
     assert!(the_player_holds(&mut app, &blink));
-    talk_and_choose(&mut app, "npc_alice", "Which paths should I trust on the survey?");
+}
+
+/// Walk to the barrier's lever and press Interact until its flag is set.
+pub(crate) fn pull_the_barrier_lever(app: &mut App) {
+    // The lever is on the road's side of the boom (x 1504, 24 wide), on the
+    // hilltop road (y 672).
+    crate::common::world::go_to(app, ae::Vec2::new(1516.0, 672.0 - 24.0), "the barrier lever");
+    for _ in 0..12 {
+        if flag(app, BARRIER_FLAG) {
+            break;
+        }
+        crate::alices_reading_reaches_bob::tap(app, KeyCode::KeyF);
+        for _ in 0..10 {
+            app.update();
+        }
+    }
+    assert!(flag(app, BARRIER_FLAG), "Interact at the lever did not lift the barrier");
+    for _ in 0..10 {
+        app.update();
+    }
 }
 
 /// The save file the autosave wrote for `app`, read back from disk, and the
@@ -348,45 +329,46 @@ pub(crate) fn gates_by_live_room(app: &mut App, block: &str) -> Vec<(String, boo
     named
 }
 
-/// ⭐ TWO PARTICIPANTS, APART: a second seat joins beside the player at Alice
-/// and stays there while the player carries the message to Bob in the woods.
-/// The hand-over opens Alice's survey line in the second participant's live
-/// room, while the two rooms are live at once and neither body moves between
-/// them.
+/// ⭐ TWO PARTICIPANTS, APART: a second seat joins beside the player at the
+/// gate clearing and stays there while the player walks back to the meadow.
+/// A story fact written then opens the barrier in the second participant's
+/// live room, while the two rooms are live at once and neither body moves
+/// between them.
 #[test]
-pub(crate) fn the_hand_over_opens_the_wall_in_the_other_participants_room() {
+pub(crate) fn a_fact_opens_the_wall_in_the_other_participants_room() {
     // The setting on, so the session holds a seat for a second player.
     let mut app = crate::alices_reading_reaches_bob::the_shipped_session_accepting_joins(true);
-    arrive_in(&mut app, ALICE);
-    talk_and_choose(&mut app, "npc_alice", ALICE_CHOICE);
+    arrive_in(&mut app, CLEARING);
 
     let second = join_the_second_seat(&mut app);
-    assert_eq!(room_of(&app, second).as_deref(), Some(ALICE), "the second seat joins in the player's room");
+    assert_eq!(room_of(&app, second).as_deref(), Some(CLEARING), "the second seat joins in the player's room");
 
-    arrive_in(&mut app, BOB);
-    assert_eq!(room_of(&app, second).as_deref(), Some(ALICE), "the second participant stayed at Alice");
+    arrive_in(&mut app, MEADOW);
+    assert_eq!(room_of(&app, second).as_deref(), Some(CLEARING), "the second participant stayed at the clearing");
     let apart = gates_by_live_room(&mut app, RETURN_LOCK);
     assert_eq!(
         apart,
-        vec![(ALICE.to_string(), true), (BOB.to_string(), false)],
-        "(live room, survey line stands) with the two participants apart, before the hand-over"
+        vec![(CLEARING.to_string(), true), (MEADOW.to_string(), false)],
+        "(live room, barrier stands) with the two participants apart, before the fact"
     );
 
-    talk_and_choose(&mut app, "npc_bob", BOB_CHOICE);
-    assert_eq!(flag(&app, SURVEY_FLAG), true, "Bob took the reading");
+    app.world_mut()
+        .resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data_mut()
+        .set_flag(BARRIER_FLAG, true);
     for _ in 0..10 {
         app.update();
     }
     let player = primary_body(&mut app);
     assert_eq!(
         (room_of(&app, player).as_deref(), room_of(&app, second).as_deref()),
-        (Some(BOB), Some(ALICE)),
+        (Some(MEADOW), Some(CLEARING)),
         "the two participants are still apart"
     );
     assert_eq!(
         gates_by_live_room(&mut app, RETURN_LOCK),
-        vec![(ALICE.to_string(), false), (BOB.to_string(), false)],
-        "(live room, survey line stands) after the hand-over in the other room"
+        vec![(CLEARING.to_string(), false), (MEADOW.to_string(), false)],
+        "(live room, barrier stands) after the fact, written in the other room's view"
     );
 }
 
@@ -427,23 +409,23 @@ pub(crate) fn a_death_sends_the_blink_back_to_where_it_lay() {
     let mut app = the_shipped_session();
     let blink = SimId::placement(BLINK);
     let found_at = take_at_fixture_start(&mut app, &blink);
-    arrive_in(&mut app, ALICE);
+    arrive_in(&mut app, CLEARING);
     assert!(gate_stands(&app, RETURN_LOCK));
-    assert!(!flag(&app, SURVEY_FLAG));
-    app.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag(SURVEY_FLAG, true);
+    assert!(!flag(&app, BARRIER_FLAG));
+    app.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag(BARRIER_FLAG, true);
     for _ in 0..2 {
         app.update();
     }
-    assert!(!gate_stands(&app, RETURN_LOCK), "the survey flag must first open the gate");
+    assert!(!gate_stands(&app, RETURN_LOCK), "the barrier flag must first open the gate");
     assert!(the_player_holds(&mut app, &blink));
 
     die(&mut app);
-    assert_eq!(live_room(&mut app), ALICE);
+    assert_eq!(live_room(&mut app), CLEARING);
     assert!(occurrences(&mut app, &blink).is_empty(), "the item belongs back in its home room");
-    assert!(!flag(&app, SURVEY_FLAG), "death must remove the survey flag");
+    assert!(!flag(&app, BARRIER_FLAG), "death must remove the unbanked barrier flag");
     assert!(gate_stands(&app, RETURN_LOCK), "the gate must close when the flag is removed");
 
-    arrive_in(&mut app, "intro_millstream");
+    arrive_in(&mut app, MEADOW);
     let (root, _) = the_save_file(&mut app);
     drop(app);
     let mut app = a_session_loaded_from(&root);

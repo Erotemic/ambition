@@ -45,17 +45,37 @@
             Dialogue(speaker_character_id: "npc_creator",
                 text: "Scout? Come here a moment. Are you hurt?"),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "They took the case. Your logs are in there, all on paper. Everything since Tuesday."),
+                text: "They took my notes. Of everything in here, they took my notes."),
             Dialogue(speaker_character_id: "npc_creator",
                 text: "I think I need to sit down."),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Stay here with me a minute, would you?"),
+                text: "Alice is at the Plough, in Hobford. Go to her when you're ready. She'll know who to tell."),
+            Dialogue(speaker_character_id: "npc_creator",
+                text: "Stay here with me a minute first, would you?"),
             Fall(character: "npc_creator"),
             SetFlag(id: "intro_creator_dead", on: true),
             SetFlag(id: "intro_creator_fragment_normal", on: true),
             CameraRelease(seconds: 0.4),
         ],
         seen_flag: Some("intro_creator_fragment_seen"),
+    ),
+    (
+        id: "intro_nightfall",
+        // Scout rests on the charging cart. Dennis bars the door and the
+        // night comes; the raid (`intro_raid_ready`) starts once the screen
+        // is light again. Alice, if she is still here, has gone home.
+        starts_in: ["intro_wake_room"],
+        starts_when: Some("world.flag_set intro_rest_requested"),
+        beats: [
+            Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.9),
+            SetFlag(id: "alice_left_workshop", on: true),
+            SetFlag(id: "intro_door_barred", on: true),
+            Banner(text: "THAT NIGHT", seconds: 1.6),
+            Wait(seconds: 1.2),
+            SetFlag(id: "intro_raid_ready", on: true),
+            Fade(from_alpha: 1.0, to_alpha: 0.0, seconds: 0.9),
+        ],
+        seen_flag: Some("intro_nightfall_seen"),
     ),
     (
         id: "intro_brute_takes_the_case",
@@ -129,6 +149,8 @@
                 ]),
             ]),
             SetFlag(id: "intro_case_taken", on: true),
+            Dialogue(speaker_character_id: "npc_creator",
+                text: "No! My notes! Put that down!"),
             CameraTrack(roles: ["brute"], seconds: 0.55),
             // `actor.depart` takes only a body that reached its last mark.
             Attempt(line: "actor.walk_to @brute intro_brute_departure runs_where_sent", seconds_at_most: 20.0, if_late: Cancel, otherwise: [
@@ -163,20 +185,22 @@
             CameraPan(target: (1240.0, 284.0), seconds: 0.55),
             SetFlag(id: "intro_raiders_coming", on: true),
             WaitUntil(condition: "actor.group_count npc_lab_raider 3 @dennis"),
-            // A door that is already broken (it is remembered broken) is not
-            // breached again.
-            Branch(condition: "not breakable.broken placement:intro_barn_door", then: [
-                // One raider steps up to the door, draws the breach charge
-                // from its pouch and throws it. Its walk answers when it
-                // ends; a walk that cannot end there still throws from where
-                // it stands.
+            // Dennis barred the door at nightfall (`intro_door_barred`). One
+            // raider steps up to it, draws the breach charge from its pouch
+            // and throws it; the charge breaks the bar (the flag is cleared
+            // after the blast), so the door is open from then on. A door that
+            // is already open is not breached again.
+            Branch(condition: "world.flag_set intro_door_barred", then: [
+                // Its walk answers when it ends; a walk that cannot end there
+                // still throws from where it stands.
                 Attempt(line: "actor.walk_to @breacher intro_breach_throw runs_where_sent", seconds_at_most: 4.0, if_late: Cancel),
                 Command(line: "actor.face @breacher left"),
                 Attempt(line: "actor.draw @breacher bomb", seconds_at_most: 1.0, if_late: Cancel, then: [
                     Attempt(line: "actor.throw_at @breacher intro_barn_door_aim", seconds_at_most: 2.0, if_late: Cancel, then: [
-                        WaitFor(condition: "breakable.broken placement:intro_barn_door", seconds_at_most: 6.0),
+                        Wait(seconds: 1.2),
                     ]),
                 ]),
+                SetFlag(id: "intro_door_barred", on: false),
             ]),
             Command(line: "actor.form_up npc_lab_raider intro_raider_station -48 runs_where_sent"),
             // Where they stand when they speak is staging, not a result the
@@ -187,10 +211,9 @@
             Command(line: "actor.face npc_lab_raider @dennis"),
             Command(line: "actor.face @dennis npc_lab_raider"),
             Dialogue(speaker_character_id: "npc_lab_raider",
-                text: "This the lab? Says here there's a big sign."),
-            SetFlag(id: "wrong_list_clue_1", on: true),
+                text: "Authority workshop. Told you. Bounty pays by the pound for this stuff."),
             Dialogue(speaker_character_id: "npc_lab_raider",
-                text: "There's the robot. This must be it. Grab the case."),
+                text: "And there's a robot. Grab it, and grab anything with a lock on it."),
             Dialogue(speaker_character_id: "npc_creator",
                 text: "You keep your hands off them. Scout, behind me."),
             CameraRelease(seconds: 0.25),
@@ -295,6 +318,10 @@
             Dialogue(
                 speaker_character_id: "npc_creator",
                 text: "Don't sit up fast. The left knee servo is new and I haven't set its torque yet.",
+            ),
+            Dialogue(
+                speaker_character_id: "npc_creator",
+                text: "We have a visitor. That's Alice, from the map office. She's come to meet you.",
             ),
             SetFlag(
                 id: "intro_started",

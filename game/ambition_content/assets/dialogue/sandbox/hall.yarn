@@ -7154,3 +7154,30 @@ The Housekeeper: *folds a towel*
 -> Anything else?
     The Housekeeper: Fresh towels in every room. Every room. Do the sums on that and don't tell Hylbert.
 ===
+
+title: hall_npc_robot_bolt
+---
+Bolt: Inspection paused. Surface contact permitted.
+-> Pet the dog.
+    <<pet>>
+-> Say hello.
+    Bolt: Acknowledged.
+===
+
+title: hall_npc_robot_fetch
+---
+Fetch: *wags its tail and looks up at you*
+-> Pet the dog.
+    <<pet>>
+-> Say hello.
+    Fetch: *wags its tail*
+===
+
+title: hall_npc_robot_trek
+---
+Trek: Search and rescue unit ready.
+-> Pet the dog.
+    <<pet>>
+-> Say hello.
+    Trek: Acknowledged.
+===

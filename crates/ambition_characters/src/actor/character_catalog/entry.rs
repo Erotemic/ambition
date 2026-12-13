@@ -578,6 +578,16 @@ pub struct CharacterPortraitRef {
     pub still_clip: String,
 }
 
+/// The visual affection feedback a pet emits. This changes presentation only;
+/// admission, contact, gesture timing and sound are independent of the style.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+pub enum PetAffectionEffect {
+    #[default]
+    Hearts,
+    CircuitHearts,
+    DigitalHearts,
+}
+
 /// A character that can be petted, and what it does about it.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -592,6 +602,9 @@ pub struct PettingSpec {
     /// own point.
     #[serde(default)]
     pub contact_offset: (f32, f32),
+    /// Which heart glyph rises from the pet's head. Omitted means ordinary hearts.
+    #[serde(default)]
+    pub affection_effect: PetAffectionEffect,
 }
 
 /// How important a character is to the pack's story.

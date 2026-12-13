@@ -23,6 +23,16 @@ use ambition_platformer2d_shared_tangle::sim_id::SimId;
 // platformer dependency.
 use ambition_geometry::{self as ae, AabbExt};
 
+/// Artwork for an upward affection burst. All styles share the same motion,
+/// lifetime and particle budget; only the rendered glyph and palette differ.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum HeartStyle {
+    #[default]
+    Organic,
+    Circuit,
+    Digital,
+}
+
 /// Particle flavour for a [`VfxMessage::Burst`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ParticleKind {
@@ -547,6 +557,7 @@ pub enum VfxMessage {
     Hearts {
         pos: ae::Vec2,
         count: u32,
+        style: HeartStyle,
     },
     /// [`Self::Effect`] riding `owner`: drawn at `pos` on the frame it opens,
     /// then kept at that offset from where `owner` is drawn (its presented

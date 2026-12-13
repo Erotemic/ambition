@@ -8,8 +8,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 use ambition_platformer2d_core as ae;
 use bevy::prelude::{App, Update};
 
-/// The prepared cast of a catalog with one pettable character and one that
-/// is not.
+/// The prepared cast includes all three heart styles and a non-pettable NPC.
 fn cast() -> PreparedCharacterRegistry {
     let text = r#"(
             brain_presets: { "idle": StandStill },
@@ -24,6 +23,26 @@ fn cast() -> PreparedCharacterRegistry {
                     default_brain: "idle",
                     default_action_set: "peaceful",
                     petting: Some((sound: Some("npc.dog.woof"))),
+                ),
+                "circuit_dog": (
+                    display_name: "Circuit Dog",
+                    manifest: "sprites/circuit_dog.ron",
+                    tier: MainHall,
+                    body_kind: Standard,
+                    composition: None,
+                    default_brain: "idle",
+                    default_action_set: "peaceful",
+                    petting: Some((affection_effect: CircuitHearts)),
+                ),
+                "digital_dog": (
+                    display_name: "Digital Dog",
+                    manifest: "sprites/digital_dog.ron",
+                    tier: MainHall,
+                    body_kind: Standard,
+                    composition: None,
+                    default_brain: "idle",
+                    default_action_set: "peaceful",
+                    petting: Some((affection_effect: DigitalHearts)),
                 ),
                 "shopkeeper": (
                     display_name: "Shopkeeper",
@@ -173,6 +192,40 @@ fn hearts(app: &App) -> usize {
         .iter_current_update_messages().map(|m| &m.vfx)
         .filter(|message| matches!(message, VfxMessage::Hearts { .. }))
         .count()
+}
+
+/// All styles take the same request, wait for arrival, and emit the same
+/// number of hearts exactly once. Omitted content defaults to organic hearts.
+#[test]
+fn petting_selects_only_the_affection_artwork() {
+    for (character, expected) in [
+        ("good_dog", HeartStyle::Organic),
+        ("circuit_dog", HeartStyle::Circuit),
+        ("digital_dog", HeartStyle::Digital),
+    ] {
+        let mut app = app();
+        let dog_at = ae::Vec2::new(100.0, 100.0);
+        let player = spawn_player(&mut app, dog_at + ae::Vec2::new(30.0, 0.0));
+        let dog = spawn_character(&mut app, dog_at, character);
+        ask_for_a_pet(&mut app, character);
+        app.update();
+        assert_eq!(hearts(&app), 0, "the gesture has not started");
+        arrive(&mut app, player);
+        app.update();
+        let emitted: Vec<_> = app.world()
+            .resource::<bevy::ecs::message::Messages<VfxInRoom>>()
+            .iter_current_update_messages()
+            .filter_map(|message| match &message.vfx {
+                VfxMessage::Hearts { count, style, .. } => Some((*count, *style)),
+                _ => None,
+            }).collect();
+        assert_eq!(emitted, vec![(5, expected)]);
+        assert!(anim(&app, player).petting && anim(&app, dog).petted);
+        assert_eq!(app.world().get::<PetBeat>(player).map(|beat| beat.stage),
+            Some(PetStage::Gesture { remaining: PET_SECONDS }));
+        app.update();
+        assert_eq!(hearts(&app), 0, "no repeated emission during the gesture");
+    }
 }
 
 const PLAYER: &str = "player";

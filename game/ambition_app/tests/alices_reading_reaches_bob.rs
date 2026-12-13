@@ -217,7 +217,13 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
     // A room's cover stays down until each body in it is drawn, and a press
     // under the cover does nothing: wait for play, as a player does.
     for _ in 0..60 * 20 {
-        if *app.world().resource::<bevy::prelude::State<GameMode>>().get() == GameMode::Playing {
+        let covered = app
+            .world()
+            .resource::<ambition_platformer2d::runtime::room_transition::RoomTransitionLoadState>()
+            .presentations()
+            .next()
+            .is_some();
+        if !covered && *app.world().resource::<bevy::prelude::State<GameMode>>().get() == GameMode::Playing {
             break;
         }
         app.update();
@@ -272,7 +278,9 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
         let room = room_of(app, body);
         use ambition_platformer2d::geometry_observation::{ObservationQuery, observe_all};
         let reach = observe_all(app.world_mut(), ObservationQuery { room: None, subject: Some(body) }, |name| name == "interaction.reach");
-        panic!("Interact beside `{npc_id}` did not open its dialogue: player {player:?} in {room:?}, `{npc_id}` at {speaker:?}; reach {reach:?}");
+        let mode = *app.world().resource::<bevy::prelude::State<GameMode>>().get();
+        let selected = app.world().get_resource::<ambition_platformer2d::interaction_runtime::InteractSelection>().map(|selection| selection.of(body));
+        panic!("Interact beside `{npc_id}` ({npc:?}) did not open its dialogue: player {player:?} in {room:?}, `{npc_id}` at {speaker:?}; mode {mode:?}; selected {selected:?}; reach {reach:?}");
     }
     let mut lines: Vec<String> = Vec::new();
     let mut next = choices.iter();

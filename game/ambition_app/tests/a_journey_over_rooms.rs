@@ -340,7 +340,8 @@ fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
     // The wake scene sends her up from the Plough.
     crate::neighbor_prefetch_prepares_rooms::cross(&mut app, body, PlayerSlot(0), WORKSHOP);
     converse(&mut app, "npc_alice", &["I'll tell him."]);
-    let lines = converse(&mut app, "npc_creator", &["I don't need a lesson.", "I'd like to rest."]);
+    converse(&mut app, "npc_creator", &["Ignore Dennis.", "Ignore Dennis again."]);
+    let lines = converse(&mut app, "npc_creator", &["I'd like to rest."]);
     let state = |app: &mut bevy::prelude::App| {
         use ambition_platformer2d::actors::body::journey::Journey;
         let world = app.world_mut();

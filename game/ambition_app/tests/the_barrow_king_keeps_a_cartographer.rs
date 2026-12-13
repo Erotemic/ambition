@@ -35,6 +35,14 @@ fn give(app: &mut App, dialog_id: &str) {
     app.world_mut().resource_mut::<ambition_platformer2d::item::OwnedItems>().grant(&catalog, item, 1);
 }
 
+/// What the rescue scene starts (`intro_bob_freed`): Bob walks from the
+/// tomb and Alice from the Plough to the gate clearing.
+fn both_walk_to_the_gate(app: &mut App) {
+    use crate::alices_reading_reaches_bob::run_line;
+    run_line(app, "actor.travel_to npc_bob intro_gate_clearing bob_gate_wait keeps_to_its_tasks bob_at_the_gate");
+    run_line(app, "actor.travel_to npc_alice intro_gate_clearing alice_gate_wait keeps_to_its_tasks alice_at_the_gate");
+}
+
 /// Where `id` stands in the live room, if it is there.
 fn stands(app: &mut App, id: &str) -> Option<f32> {
     let world = app.world_mut();
@@ -181,6 +189,7 @@ fn bob_first_at_the_clearing_can_acknowledge_shared_news() {
         let body = primary_body(&mut app);
         set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", known]);
         cross(&mut app, body, PlayerSlot(0), CLEARING);
+        both_walk_to_the_gate(&mut app);
         let lines = converse(&mut app, "npc_bob", &[]);
         assert!(lines.iter().any(|line| line.contains(expected)), "The news has a speaker: {lines:?}");
         assert!(flag(&app, "alice_knows_dennis"));
@@ -200,6 +209,7 @@ fn bob_can_receive_the_news_at_the_clearing() {
     let body = primary_body(&mut app);
     set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed"]);
     cross(&mut app, body, PlayerSlot(0), CLEARING);
+    both_walk_to_the_gate(&mut app);
     let lines = converse(&mut app, "npc_bob", &["Dennis is dead.", "Not yet."]);
     assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears the news: {lines:?}");
     assert!(flag(&app, "alice_knows_dennis"));

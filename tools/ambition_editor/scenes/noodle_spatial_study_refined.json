@@ -1,0 +1,66 @@
+{
+  "version": 2,
+  "resolution": [
+    1200,
+    720
+  ],
+  "camera": {
+    "target": [
+      0,
+      5
+    ],
+    "view_height": 580,
+    "yaw": 22,
+    "pitch": 17
+  },
+  "background": [
+    "#253b43",
+    "#516b65"
+  ],
+  "fog_max": 0,
+  "cards": [],
+  "solids": [
+    {
+      "id": "bridge",
+      "model": "spaghetti_bridge",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "scale": 0.72
+    },
+    {
+      "id": "landing-left",
+      "model": "lasagna_landing",
+      "pos": [
+        -313.2,
+        0,
+        0
+      ],
+      "scale": 0.62
+    },
+    {
+      "id": "stairs",
+      "model": "lasagna_staircase",
+      "pos": [
+        279.36,
+        0,
+        0
+      ],
+      "scale": 0.72
+    },
+    {
+      "id": "arch",
+      "model": "pasta_arch",
+      "pos": [
+        0,
+        -15,
+        -150
+      ],
+      "scale": 0.7,
+      "band": "study",
+      "density": 1
+    }
+  ]
+}

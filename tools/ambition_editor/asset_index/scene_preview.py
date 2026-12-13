@@ -335,34 +335,120 @@ def _fragment(camera, resolution, corners, image, number, paint, *, cull=False):
     return Fragment(x,y,rgba,field,number,paint),quad,depths
 
 
-def _compose(scene, fragments):
-    """Compose in eye-depth order at each pixel. Tiles bound the sort memory.
+def _triangle_fragment(scene, placement, corners, data, uv, normals, light_dir,
+                       number, paint, *, cull=False):
+    """Rasterize a triangle with perspective-correct UVs and smooth normals.
 
-    Paint and declaration order break only depth ties. A partially transparent
-    face does not prevent the contribution of the surfaces behind it.
+    A half-open edge rule gives shared edges to only one triangle. This also
+    prevents double alpha composition on transparent mesh surfaces.
+    """
+    camera, resolution = scene.camera, scene.resolution
+    xy, depths = camera.project(corners, resolution)
+    world_z = np.asarray(corners)[:,2]
+    uv = np.asarray(uv, dtype=float)
+    normals = np.asarray(normals, dtype=float)
+    def cross(a, b):
+        return a[..., 0]*b[..., 1] - a[..., 1]*b[..., 0]
+    area = cross(xy[1]-xy[0], xy[2]-xy[0])
+    if abs(area) < 1e-6 or (cull and area < 0):
+        return None, xy, depths
+    if area < 0:
+        xy, depths, uv, normals, world_z = (v[[0,2,1]] for v in (xy,depths,uv,normals,world_z))
+        area = -area
+    x0,y0 = np.maximum(0, np.floor(xy.min(axis=0)).astype(int))
+    x1,y1 = np.minimum(resolution, np.ceil(xy.max(axis=0)).astype(int))
+    if x1 <= x0 or y1 <= y0:
+        return None, xy, depths
+    yy,xx = np.mgrid[y0:y1,x0:x1]
+    at = np.stack((xx+.5, yy+.5), axis=-1)
+    edges = []
+    inside = np.ones(xx.shape, dtype=bool)
+    for i,j in ((1,2),(2,0),(0,1)):
+        d = xy[j]-xy[i]
+        e = cross(d, at-xy[i]); edges.append(e)
+        inclusive = d[1] < 0 or (abs(d[1]) < 1e-10 and d[0] > 0)
+        inside &= (e > 1e-8) | ((np.abs(e) <= 1e-8) & inclusive)
+    if not inside.any():
+        return None, xy, depths
+    weight = np.stack(edges, axis=-1)[inside]/area
+    if camera.projection == 'perspective':
+        weight /= depths
+        reciprocal = weight.sum(axis=-1)
+        distance = 1/reciprocal
+        weight /= reciprocal[:,None]
+    else:
+        distance = weight @ depths
+    coords = np.clip(weight @ uv, 0, 1)
+    height,width = data.shape[:2]
+    u,v = np.clip(coords * (width,height)-.5,0,(width-1,height-1)).T
+    ix,iy = u.astype(int),v.astype(int)
+    fx,fy = (u-ix)[:,None],(v-iy)[:,None]
+    jx,jy = np.minimum(ix+1,width-1),np.minimum(iy+1,height-1)
+    samples = ((1-fy)*((1-fx)*data[iy,ix]+fx*data[iy,jx]) +
+               fy*((1-fx)*data[jy,ix]+fx*data[jy,jx]))
+    n = weight @ normals
+    n /= np.maximum(1e-8,np.linalg.norm(n,axis=-1,keepdims=True))
+    diffuse = np.maximum(0,n @ light_dir)
+    samples[:,:3] *= (.70+.30*diffuse)[:,None] * (np.asarray(_color(placement.tint))/255)
+    fog = np.clip(-(weight @ world_z)/scene.fog_distance,0,scene.fog_max)[:,None]
+    samples[:,:3] = samples[:,:3]*(1-fog) + np.asarray(_color(scene.fog_color))*fog
+    samples[:,3] *= placement.opacity
+    rgba = np.zeros((*xx.shape,4),np.uint8)
+    rgba[inside] = np.rint(np.clip(samples,0,255)).astype(np.uint8)
+    field = np.full(xx.shape,np.inf)
+    field[inside] = np.round(distance,6)
+    field[rgba[...,3]==0] = np.inf
+    return Fragment(int(x0),int(y0),rgba,field,number,paint),xy,depths
+
+
+def _compose(scene, fragments):
+    """Depth-test opaque pixels, then blend visible translucent pixels.
+
+    Paint and declaration order break exact depth ties. Sort only partial
+    alpha pixels that can contribute in front of the nearest opaque pixel.
+    The same rule applies to cards and mesh fragments.
     """
     w,h=scene.resolution
     canvas=np.asarray(_gradient((w,h),scene.background)).copy()
     pick=np.zeros((h,w),np.uint32)
     eye=np.full((h,w),np.inf)
+    opaque_order=np.full((h,w),-1,dtype=np.int32)
     fragments=sorted(fragments,key=lambda f:(f.paint,f.number))
+    partial=[]
+    for order,f in enumerate(fragments):
+        sh,sw=f.rgba.shape[:2]
+        sl=(slice(f.y,f.y+sh),slice(f.x,f.x+sw))
+        alpha=f.rgba[...,3]
+        old=eye[sl]
+        mask=(alpha==255)&(f.depth<=old)
+        canvas[sl][mask]=f.rgba[mask]
+        old[mask]=f.depth[mask]
+        pick[sl][mask]=f.number
+        opaque_order[sl][mask]=order
+        if np.any((alpha>0)&(alpha<255)):
+            partial.append((order,f))
+    # The opaque depth must remain fixed while transparent picking changes eye.
+    opaque_depth=eye.copy()
     for y in range(0,h,96):
         for x in range(0,w,96):
             x1,y1=min(x+96,w),min(y+96,h); tw,th=x1-x,y1-y
-            active=[f for f in fragments if f.x<x1 and f.y<y1 and
+            active=[(o,f) for o,f in partial if f.x<x1 and f.y<y1 and
                     f.x+f.rgba.shape[1]>x and f.y+f.rgba.shape[0]>y]
             if not active:
                 continue
-            n=len(active)
-            depths=np.full((n,th,tw),np.inf)
-            rgba=np.zeros((n,th,tw,4),np.uint8)
-            numbers=np.asarray([f.number for f in active],np.uint32)
-            for i,f in enumerate(active):
+            depths=np.full((len(active),th,tw),np.inf)
+            rgba=np.zeros((len(active),th,tw,4),np.uint8)
+            numbers=np.asarray([f.number for _,f in active],np.uint32)
+            for i,(o,f) in enumerate(active):
                 l,t=max(x,f.x),max(y,f.y)
                 r,b=min(x1,f.x+f.rgba.shape[1]),min(y1,f.y+f.rgba.shape[0])
                 dst=(slice(t-y,b-y),slice(l-x,r-x))
                 src=(slice(t-f.y,b-f.y),slice(l-f.x,r-f.x))
-                depths[i][dst]=f.depth[src]; rgba[i][dst]=f.rgba[src]
+                patch=f.rgba[src]; d=f.depth[src]; a=patch[...,3]
+                nearest=opaque_depth[t:b,l:r]; tie=opaque_order[t:b,l:r]
+                visible=(a>0)&(a<255)&((d<nearest)|((d==nearest)&(o>tie)))
+                rgba[i][dst][visible]=patch[visible]
+                depths[i][dst][visible]=d[visible]
             order=np.argsort(-depths,axis=0,kind='stable')
             yy,xx=np.ogrid[:th,:tw]
             rgb=canvas[y:y1,x:x1,:3].astype(float)
@@ -412,17 +498,26 @@ def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only
                 loader=load_model or getattr(load,'model',None)
                 if loader is None:
                     raise ValueError('No spatial model loader supplied')
-                model=loader(obj); faces=[]
+                model=loader(obj); faces=[]; texture_arrays={}
                 for surface in model.surfaces:
                     corners=np.asarray(surface.corners)*obj.scale+obj.pos
                     # World-fixed light, not a painted projection. Face textures
                     # retain their appearance when the camera moves.
-                    shade=.70+.30*max(0,float(surface.normal@light_dir))
-                    image,_=_appearance(surface.texture,scene,obj,corners[:,2].mean(),shade)
-                    f,quad,depth=_fragment(scene.camera,size,corners,image,number,obj.paint,cull=not surface.two_sided)
+                    if len(corners) == 3:
+                        key = id(surface.texture)
+                        if key not in texture_arrays:
+                            texture_arrays[key] = np.asarray(surface.texture)
+                        normals = surface.normals if surface.normals is not None else (surface.normal,)*3
+                        f,quad,depth = _triangle_fragment(
+                            scene,obj,corners,texture_arrays[key],surface.uv,normals,light_dir,
+                            number,obj.paint,cull=not surface.two_sided)
+                    else:
+                        shade=.70+.30*max(0,float(surface.normal@light_dir))
+                        image,_=_appearance(surface.texture,scene,obj,corners[:,2].mean(),shade)
+                        f,quad,depth=_fragment(scene.camera,size,corners,image,number,obj.paint,cull=not surface.two_sided)
                     if f is not None:
                         fragments.append(f)
-                        faces.append(dict(name=surface.name,screen_quad=quad.round(2).tolist(),
+                        faces.append(dict(name=surface.name,screen_polygon=quad.round(2).tolist(),
                                           camera_depth=depth.round(2).tolist()))
                 row.update(model=obj.model,source=f'source:authoring/{obj.module}/{obj.model}',
                            density=obj.density,face_count=len(model.surfaces),visible_faces=faces,
@@ -441,7 +536,7 @@ def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only
     depth_rgb=np.rint(np.array((55,113,153))+t[...,None]*np.array((200,79,-80))).astype(np.uint8)
     depth_rgb[~mask]=(22,33,40)
     encoded=np.stack((pick&255,(pick>>8)&255,(pick>>16)&255),axis=-1).astype(np.uint8)
-    report=dict(version=2,resolution=list(size),camera=scene.camera.__dict__,
+    report=dict(version=3,resolution=list(size),camera=scene.camera.__dict__,
                 camera_depth_range=[near,far],cards=rows,solids=solid_rows,
                 pick_encoding='R + 256*G + 65536*B; zero is background; top alpha >=128; lookup cards or solids')
     return Result(canvas,Image.fromarray(depth_rgb),Image.fromarray(encoded),report)

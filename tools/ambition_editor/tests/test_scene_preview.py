@@ -237,3 +237,52 @@ def test_solid_validation_and_duplicate_ids():
         Solid('bad','box',(0,0,0),density=0)
     with pytest.raises(ValueError,match='Duplicate card ID'):
         replace(scene(card('same','red')),solids=(Solid('same','box',(0,0,0)),))
+
+
+@pytest.mark.parametrize('projection',['orthographic','perspective'])
+def test_triangles_cross_actor_with_true_depth(projection):
+    _, SpatialProp, _, Solid = spatial_types()
+    from ambition_sprite2d_renderer.authoring.spatial_prop import Triangle
+    tex=Image.new('RGBA',(2,2),'blue')
+    a,b,c,d=((-20,20,-10),(20,20,10),(20,-20,10),(-20,-20,-10))
+    model=SpatialProp('crossing',(Triangle('one',(a,b,c),tex),Triangle('two',(a,c,d),tex)))
+    s=replace(scene(card('actor','red',scale=2),camera=Camera(view_height=100,projection=projection)),
+              solids=(Solid('sloped','crossing',(0,0,0)),))
+    r=render(s,solid,load_model=lambda _:model)
+    assert decode(r,(38,50))==1
+    assert decode(r,(62,50))==2
+
+
+def test_shared_triangle_edge_does_not_double_blend():
+    _, SpatialProp, _, Solid=spatial_types()
+    from ambition_sprite2d_renderer.authoring.spatial_prop import Triangle
+    tex=Image.new('RGBA',(2,2),(255,255,255,128))
+    a,b,c,d=((-10,10,0),(10,10,0),(10,-10,0),(-10,-10,0))
+    model=SpatialProp('panel',(Triangle('one',(a,b,c),tex),Triangle('two',(a,c,d),tex)))
+    s=replace(scene(camera=Camera(view_height=100,projection='orthographic')),
+              solids=(Solid('panel','panel',(0,0,0)),))
+    r=render(s,solid,load_model=lambda _:model)
+    # Pixel centers along the shared diagonal have exactly one contribution.
+    assert r.image.getpixel((49,49))==r.image.getpixel((48,49))
+    assert 80<r.image.getpixel((49,49))[0]<130
+    assert decode(r,(49,49))==1
+
+
+def test_opaque_depth_fast_path_preserves_alpha_and_paint_ties():
+    # Equal depth partial alpha blends only if its paint follows the opaque face.
+    cards=(card('back','blue',0,paint=0),card('cover','red',0,paint=1),
+           card('overlay','green',0,paint=2),card('far','white',-1,paint=10))
+    def load(c):
+        rgba={'back':(0,0,255,128),'cover':(255,0,0,255),
+              'overlay':(0,255,0,128),'far':(255,255,255,128)}[c.id]
+        return Frame(Image.new('RGBA',(20,20),rgba),'test')
+    result=render(scene(*cards),load)
+    assert result.image.getpixel((50,50))==(127,128,0,255)
+    assert decode(result)==3
+
+
+def test_refined_gallery_replaces_painted_foreground():
+    s=load_scene(ROOT/'tools/ambition_editor/scenes/noodle_spring_gallery_refined.json')
+    assert {c.model for c in s.solids}>={'pasta_arch','soda_lake','hanging_noodles_left','hanging_noodles_right'}
+    assert 'near-curtain' not in {c.id for c in s.cards}
+    assert 'scout-on-bridge' in {c.id for c in s.cards}

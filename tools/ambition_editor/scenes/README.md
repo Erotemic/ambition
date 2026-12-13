@@ -23,7 +23,7 @@ Each output directory contains:
 - `scene.png`: the composited image.
 - `depth.png`: diagnostic topmost opaque depth, blue (far) to amber (near); background is dark. The range is the actual eye-depth range of the selected opaque pixels, not the center Z of each object.
 - `pick.png`: lossless RGB object ID buffer. Decode `R + 256*G + 65536*B`, with zero for background, and look up `pick_id` in either `cards` or `solids` in the report. Only a pixel of alpha >= 128 claims a pick ID; transparent and more translucent scenery still contributes to the color image.
-- `report.json`: camera and output dimensions; each rendered card's ID, target, exact source or selected bundle, logical frame size, position, projected quadrilateral, depth, opacity and coverage. `projected_opaque_pixels` counts the card's projected pixels above the alpha threshold; `topmost_opaque_pixels` counts those not covered by another pixel above that threshold. For solids the report also records the model, local bounds, face count and each projected front-facing face. These are inspection heuristics, not exact perceptual visibility. The report schema is version 2.
+- `report.json`: camera and output dimensions; each rendered card's ID, target, exact source or selected bundle, logical frame size, position, projected quadrilateral, depth, opacity and coverage. `projected_opaque_pixels` counts the card's projected pixels above the alpha threshold; `topmost_opaque_pixels` counts those not covered by another pixel above that threshold. For solids the report also records the model, local bounds, face count and each projected front-facing face. These are inspection heuristics, not exact perceptual visibility. The report schema is version 3. Solid face records use `screen_polygon` for both triangles and quads. Card records still use `screen_quad`.
 
 ## Scene recipes (versions 1 and 2)
 
@@ -49,7 +49,7 @@ Version 1 card-only recipes remain supported. A version 2 recipe can add a `soli
 
 A solid references a named procedural model rather than a pre-projected sprite. The `module` field defaults to `spatial_noodle`; `Assets.model` resolves a source model from `ambition_sprite2d_renderer.authoring.<module>.build(model, density)`. The local origin of the three initial models is the center of the base walking surface. `scale` multiplies all three world axes. `density` (1–4) changes texture sampling, never geometry. `band`, `paint`, `tint`, and `opacity` work for both representation types. Source mode is required for solids: they do not yet have a runtime publication format, and published mode must not silently load source geometry instead.
 
-The Noodle source models are `spaghetti_bridge`, `lasagna_landing`, and `lasagna_staircase`. Their reusable primitives live in `authoring/spatial_prop.py`, and their geometry/material recipes live in `authoring/spatial_noodle.py`. `Surface` specifies four local XYZ corners in texture order, an RGBA image, and optional two-sided visibility. The surfaces are nondegenerate parallelograms with outward normals; UVs map the entire image to the surface. A fixed world light shades faces in the preview, independent of camera angle. The source textures do not contain illustrated top or side faces. Tubular rails are faceted and open-ended; the adjoining posts and collars cover their ends. The model is presentation geometry, not a watertight collision volume.
+The Noodle source models are `spaghetti_bridge`, `lasagna_landing`, and `lasagna_staircase`. Their reusable primitives live in `authoring/spatial_prop.py`, and their geometry/material recipes live in `authoring/spatial_noodle.py`. `Surface` specifies four local XYZ corners in texture order, an RGBA image, and optional two-sided visibility. The surfaces are nondegenerate parallelograms with outward normals; UVs map the entire image to the surface. A fixed world light shades faces in the preview, independent of camera angle. The source textures do not contain illustrated top or side faces. `Triangle` provides three corners, explicit normalized UV coordinates, and optional unit vertex normals. `sweep_tube` builds continuous rings along a sampled path, with optional caps and variable radii. It uses a transported frame to avoid abrupt turns in the cross section. The preview interpolates UVs and normals with perspective correction and uses a half-open edge rule for triangles. The model is presentation geometry, not a collision volume.
 
 Compare the original and revised galleries without deleting either recipe:
 
@@ -67,10 +67,42 @@ Use `--only spatial-bridge` to inspect the bridge, or `--hide near-curtain` to r
 
 This change intentionally stops at the offline renderer and authoring representation. It does not introduce gameplay geometry or a new LDtk entity type. The next runtime step should publish a prepared spatial representation from the same authored surfaces (triangulated geometry, normals, UVs, textures and stable model origin). Integrate that into the existing 2.5D mesh presentation path, rather than adding a second camera or physics scene. Prepared assets should share meshes and materials across instances; use texture atlases or suitable material batches rather than creating one draw call per face. Keep the existing sprite representation for 2D, and keep physics and level collisions independently authored in their normal 2D system. Verify perspective occlusion against the offline crossing-surface test and an actual game capture. Do not convert existing props globally or replace their sprite assets until this path is working.
 
-The preview is not a general mesh renderer: it does not yet accept triangles, arbitrary polygonal faces, arbitrary instance rotations, near-plane clipping, shadows or physically based material shaders. Its fixed-light, per-pixel compositing is a geometry and art-review oracle, not a claim about runtime performance.
+The preview accepts textured parallelograms and triangles. It does not yet accept arbitrary polygonal faces, arbitrary instance rotations, near-plane clipping, shadows or physically based material shaders. Its fixed-light, per-pixel compositing is a geometry and art-review oracle, not a claim about runtime performance.
 
 ## Asset Inspector follow-up
 
 The renderer is a small library in `asset_index/scene_preview.py`: `load_scene`, `Assets`, `render`, and `write` are separable. The renderer accepts frame- and model-loading callbacks and returns the image, depth view, pick buffer, and report. A future Inspector view can hold an `Assets` instance for a fixed publication, render on edits, use the pick ID to select a card or solid, and link its target or model to the existing asset detail view. The first pass needs no server or browser changes. The CLI reads trusted local recipes; a server endpoint should restrict file paths and source adapters to its allowed assets, enforce resource limits, and not expose unrestricted local file loading.
 
 The gallery is deliberately a preview recipe only; it does not modify the Noodle Temple level or engine renderer. Its explicit depth values are an artistic experiment pending actual per-placement spatial depth authoring in the game. Review scene and depth views together before exporting any real level placements.
+
+## Spring Gallery refinement
+
+`noodle_spring_gallery_refined.json` replaces the near curtains and central
+painted arch with solid noodle sweeps. The scene also uses a horizontal soda
+lake, revised rail geometry and recessed lasagna faces. The earlier scene
+recipe remains available for comparison. The solid models for the bridge,
+landing and stairs use the revised materials in both recipes. This is not a
+pixel-identical archive of the earlier renders.
+
+The walk planes and placement bounds of the bridge deck and landing remain
+unchanged. The new landing uses a world-space texture field and recessed
+triangulated side panels. Texture density controls sampling, not geometry.
+The noodle sweeps have explicit depth, radius, lengthwise UVs and continuous
+side normals. They do not fix intersections between distinct strands.
+
+Use the same render command as before with the new recipe.
+
+```sh
+scene=tools/ambition_editor/scenes/noodle_spring_gallery_refined.json
+python -m asset_index.scene_preview "$scene" --assets source --out .agent/scene_previews/refined_front
+python -m asset_index.scene_preview "$scene" --assets source --yaw 18 --pitch 8 --out .agent/scene_previews/refined_oblique
+python -m asset_index.scene_preview "$scene" --assets source --yaw -22 --pitch 15 --out .agent/scene_previews/refined_reverse
+python -m asset_index.scene_preview tools/ambition_editor/scenes/noodle_spatial_study_refined.json --assets source --out .agent/scene_previews/refined_study
+```
+
+The renderer depth-tests opaque pixels first. It sorts partial-alpha
+fragments only when they can contribute in front of the opaque result.
+This retains the original paint-order tie rule and avoids sorting all of
+the triangles for each pixel. The color image and pick image still come
+from the same composition. This is an offline renderer; do not infer
+runtime draw-call or frame-time costs from this implementation.

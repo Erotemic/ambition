@@ -343,14 +343,14 @@ fn one_variant_of_a_slot_is_in_effect() {
     assert!(back.contains(crate::test_item("gunsword")), "the hand is equipped too");
 }
 
-/// The starter bag contains equipment. Players find key items and visual toggles.
+/// The starter bag holds equipment and every row that authors `starting`.
 #[test]
 fn the_starter_bag_unlocks_every_real_item() {
     let catalog = shipped();
     let owned = OwnedItems::starter(catalog);
     for item in shipped().items() {
-        let found_item = matches!(catalog.category(item), Some(ItemCategory::KeyItem | ItemCategory::PresentationToggle));
-        assert_eq!(owned.has(item), catalog.is_real(item) && !found_item, "{item:?}");
+        let given = catalog.meta(item).is_some_and(|meta| meta.starting > 0);
+        assert_eq!(owned.has(item), catalog.is_real(item) && given, "{item:?}");
         if catalog.category(item) == Some(ItemCategory::Ability) {
             assert_eq!(catalog.is_real(item), catalog.wears(item).is_some(), "{item:?}");
         }
@@ -365,9 +365,10 @@ fn the_starter_bag_unlocks_every_real_item() {
     // unlock.
     assert_eq!(catalog.category(crate::test_item("sparebattery")), Some(ItemCategory::KeyItem));
     assert!(!owned.has(crate::test_item("sparebattery")), "the battery is a quest reward");
-    // The lantern is found under Hobford, not given.
+    // The dev bag starts with the lantern; drop its `starting` row in
+    // items.ron to require the salt-run find again.
     assert_eq!(catalog.category(crate::test_item("lantern")), Some(ItemCategory::PresentationToggle));
-    assert!(!owned.has(crate::test_item("lantern")), "the lantern is found in the salt run");
+    assert!(owned.has(crate::test_item("lantern")), "the dev bag starts with the lantern");
     for key in [crate::test_item("barrowwardkey"), crate::test_item("barrowcrownkey")] {
         assert_eq!(catalog.category(key), Some(ItemCategory::KeyItem));
         assert!(!owned.has(key), "find the key in the dungeon");

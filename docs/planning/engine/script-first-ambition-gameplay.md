@@ -295,6 +295,15 @@ health read as an outcome. Each hit was read in its context.
   caller writes its respawn protection or flash after. Room arrival keeps
   `arrive_body_in_room`: a body that walks through a door keeps its
   reactions.
+- **The shipped Rhai scripts (sixth pass, 2026-12-13).** The four boss
+  scripts latch on the native beat start (`frame.started`) and keep no
+  reconstruction of their own. `new_car`'s crossing counter reads the held
+  pair's own count of its holder's crossings (`7195d340b`). `switch_lab`'s
+  half-second `reconcile` stays: it is how a mechanism survives a dropped
+  wakeup, and its second witness sets the history to zero to prove that.
+  Delivering activation outside the bounded inbox would give level facts
+  and edge facts (defeat, break, take, crossing) two delivery rules, which
+  is more for an author to know, not less.
 
 ## First-slice receipt (2026-11-17)
 

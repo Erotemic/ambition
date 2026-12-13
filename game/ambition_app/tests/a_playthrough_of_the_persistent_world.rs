@@ -9,7 +9,7 @@ use bevy::prelude::{App, Entity, KeyCode};
 use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, room_of};
 use crate::alices_reading_reaches_bob::{
     the_player_enters, the_shipped_session, bag, flag, talk_and_choose, ACCEPT_CHOICE, ALICE, BOB, ERRAND_FLAG,
-    DELIVERED_FLAG, MESSAGE_CHOICE, PENCIL,
+    DELIVERED_FLAG, MESSAGE_CHOICE, FIELD_SURVEY,
 };
 
 /// The rooms from the hub to Alice, each through an exit of the room before:
@@ -153,7 +153,7 @@ fn arrive_in(app: &mut App, room: &str) {
     assert_eq!(live_room(app), room);
 }
 
-/// Save the errand, the pencil, the lifted barrier and the held item, then
+/// Save the errand, the field survey, the lifted barrier and the held item, then
 /// load all of them in a new App.
 #[test]
 pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
@@ -167,7 +167,7 @@ pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
     assert!(flag(&app, ERRAND_FLAG), "Alice's errand is accepted");
     arrive_in(&mut app, BOB);
     talk_and_choose(&mut app, "npc_bob", MESSAGE_CHOICE);
-    assert_eq!((bag(&app, PENCIL), flag(&app, DELIVERED_FLAG)), (1, true), "(pencils, delivered) after Bob's answer");
+    assert_eq!((bag(&app, FIELD_SURVEY), flag(&app, DELIVERED_FLAG)), (1, true), "(maps, delivered) after Bob's answer");
 
     arrive_in(&mut app, CLEARING);
     assert!(gate_stands(&app, RETURN_LOCK), "control: the barrier stands before its lever");
@@ -185,7 +185,7 @@ pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
     );
     assert_eq!(live_room(&mut app), "central_hub_complex");
     assert_eq!(
-        (bag(&app, PENCIL), flag(&app, ERRAND_FLAG), flag(&app, DELIVERED_FLAG), flag(&app, BARRIER_FLAG)),
+        (bag(&app, FIELD_SURVEY), flag(&app, ERRAND_FLAG), flag(&app, DELIVERED_FLAG), flag(&app, BARRIER_FLAG)),
         (1, true, true, true),
     );
     arrive_in(&mut app, CLEARING);

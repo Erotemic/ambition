@@ -126,7 +126,7 @@ pub(crate) fn a_scene_holds(app: &App) -> bool {
 /// conversation showed, in order.
 ///
 /// A scene that already holds the player (a room's arrival scene) is
-/// pressed through first.
+/// pressed through first. A scene that the talk starts ends the talk.
 pub(crate) fn converse(app: &mut App, npc_id: &str, choices: &[&str]) -> Vec<String> {
     // A room's arrival scene starts a few frames after the crossing.
     for _ in 0..30 {
@@ -166,8 +166,11 @@ pub(crate) fn converse(app: &mut App, npc_id: &str, choices: &[&str]) -> Vec<Str
     }
     let mut lines: Vec<String> = Vec::new();
     let mut next = choices.iter();
+    let scene_plays = |app: &App| app.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>().is_playing();
     for _ in 0..200 {
-        if !dialog_active(app) {
+        // A talk that starts a scene hands the player to it: the scene's
+        // lines are not the talk's.
+        if !dialog_active(app) || scene_plays(app) {
             break;
         }
         let dialog = app.world().resource::<ambition_platformer2d::dialog::DialogState>();
@@ -200,7 +203,7 @@ pub(crate) fn converse(app: &mut App, npc_id: &str, choices: &[&str]) -> Vec<Str
         assert_eq!(selected(app), index, "the keys did not select {choice:?}");
         tap(app, KeyCode::Space);
     }
-    assert!(!dialog_active(app), "the conversation with `{npc_id}` did not end; lines {lines:?}");
+    assert!(!dialog_active(app) || scene_plays(app), "the conversation with `{npc_id}` did not end; lines {lines:?}");
     assert!(next.next().is_none(), "the conversation with `{npc_id}` ended before the script's last choice; lines {lines:?}");
     for _ in 0..5 {
         app.update();

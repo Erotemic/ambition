@@ -362,6 +362,13 @@
         held_item_id: None,
     ),
     (
+        id: "barrowcryptkey",
+        display_name: "Crypt Key",
+        description: "The Barrow King's key ring. One key is newer than the others, and fits the cage in his tomb.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    (
         id: "barrowcrownkey",
         display_name: "Crown Key",
         description: "The old guard kept it in the Reliquary. Its three teeth match the seal on the royal tomb.",

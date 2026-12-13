@@ -99,7 +99,11 @@ own binding/admission point (SS7). None needs a new scripting language.
   customer: the goat and the car behind Monty's doors in Hylbert's Hotel
   (`math_hotel_door_1..3`), which were `LockWall` pictures and are actors
   now. An `NpcSpawn` takes `present_when: "world.flag_set <flag>"` (or
-  `not ...`; anything else is refused by the converter). It is a plan-time
+  `not ...`; anything else is refused by the converter). Since 2026-12-13
+  the terms join with `and` and `or` (`and` binds first), so a story state
+  that two facts make is written on the placement:
+  `world.flag_set intro_raid_ready and not world.flag_set bob_freed`
+  (`PresenceCondition`, disjunctive normal form). It is a plan-time
   filter beside the population cap (`RoomFeatureConstructionPlan::prepare`),
   so an absent NPC has no row, no root and no id, and it spends no cap. The
   flags come from the durable save: `ActorConstructionContext::world_flags`,

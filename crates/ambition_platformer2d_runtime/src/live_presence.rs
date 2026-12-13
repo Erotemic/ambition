@@ -62,7 +62,8 @@ pub fn answer_live_presence(world: &mut World) {
         for (root, room, memo) in &roots {
             let Some(definition) = specs.definition_in(*room) else { continue };
             let spec = specs.rooms().spec(definition);
-            let answers: BTreeMap<String, bool> = conditions(spec).map(|condition| (condition.flag.clone(), flag(&condition.flag))).collect();
+            let answers: BTreeMap<String, bool> =
+                conditions(spec).flat_map(PresenceCondition::flags).map(|name| (name.to_owned(), flag(name))).collect();
             if answers.is_empty() {
                 continue;
             }
@@ -83,8 +84,8 @@ pub fn answer_live_presence(world: &mut World) {
         if changed.is_empty() {
             continue;
         }
-        let present = |condition: &PresenceCondition| answers.get(&condition.flag).copied().unwrap_or(false) != condition.negated;
-        let read_changed = |condition: &PresenceCondition| changed.contains(&condition.flag);
+        let present = |condition: &PresenceCondition| condition.holds(&|name| answers.get(name).copied().unwrap_or(false));
+        let read_changed = |condition: &PresenceCondition| condition.flags().any(|name| changed.iter().any(|flag| flag == name));
         // Each placement and boss that reads a changed flag: here now, or not.
         let mut arriving_records = Vec::new();
         let mut arriving_bosses = Vec::new();

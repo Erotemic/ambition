@@ -78,6 +78,24 @@
         seen_flag: Some("intro_nightfall_seen"),
     ),
     (
+        id: "intro_bob_freed",
+        // Scout opens Bob's cage in the royal tomb as their talk ends. Bob
+        // walks out by the way he came in and goes back to the Plough by
+        // himself; `bob_freed` puts him there. His lines are in the talk: a
+        // scene line spoken as a talk ends keeps the talker held, and a held
+        // body does not walk.
+        starts_in: ["intro_barrow_royal_tomb"],
+        starts_when: Some("world.flag_set bob_cage_unlocked"),
+        roles: [("bob", Character("npc_bob"))],
+        beats: [
+            Command(line: "actor.exit_through @bob royal_to_tally keeps_to_its_tasks"),
+            WaitFor(condition: "actor.gone @bob or actor.walk_failed @bob or actor.departure_refused @bob",
+                seconds_at_most: 15.0),
+            SetFlag(id: "bob_freed", on: true),
+        ],
+        seen_flag: Some("intro_bob_freed_seen"),
+    ),
+    (
         id: "intro_brute_takes_the_case",
         // Beaten down in the workshop, the brute stops fighting and takes
         // the case.

@@ -72,35 +72,91 @@ impl PlacementRecord {
     }
 }
 
-/// When an authored placement is in its room: while a world flag is set, or
-/// (`negated`) while it is not. The `gated_by` grammar of a `LockWall`,
-/// narrowed to the one question a plan can answer from the save before the
-/// room exists: `world.flag_set <flag>` or `not world.flag_set <flag>`.
+/// When an authored placement is in its room: a question about world flags
+/// that a plan can answer from the save before the room exists. It is the
+/// `gated_by` grammar of a `LockWall`, narrowed to `world.flag_set`: each
+/// term is `world.flag_set <flag>` or `not world.flag_set <flag>`, and terms
+/// join with `and` and `or` (`and` binds first). So a story state that two
+/// facts make is written where the placement is:
+/// `world.flag_set intro_raid_ready and not world.flag_set bob_freed`.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PresenceCondition {
+    /// The `or` of these clauses; each clause is the `and` of its terms.
+    pub any_of: Vec<Vec<PresenceTerm>>,
+}
+
+/// One flag a presence condition reads, and whether it asks for the flag's
+/// absence (`not`).
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct PresenceTerm {
     pub flag: String,
     pub negated: bool,
 }
 
 impl PresenceCondition {
-    /// Read `world.flag_set <flag>` or `not world.flag_set <flag>`; any other
-    /// text is refused, so a misspelt condition is not read as "always".
+    /// Read the condition. Any text that is not a term, or an empty clause,
+    /// is refused, so a misspelt condition is not read as "always".
     pub fn parse(text: &str) -> Result<Self, String> {
         let text = text.trim();
-        let (negated, rest) = match text.strip_prefix("not ") {
+        let any_of = text
+            .split(" or ")
+            .map(|clause| clause.split(" and ").map(|term| PresenceTerm::parse(term, text)).collect::<Result<Vec<_>, _>>())
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self { any_of })
+    }
+
+    /// The condition for one flag: present while `flag` is set, or (`negated`)
+    /// while it is not.
+    pub fn flag(flag: impl Into<String>, negated: bool) -> Self {
+        Self { any_of: vec![vec![PresenceTerm { flag: flag.into(), negated }]] }
+    }
+
+    pub fn holds(&self, flag_set: &dyn Fn(&str) -> bool) -> bool {
+        self.any_of.iter().any(|clause| clause.iter().all(|term| flag_set(&term.flag) != term.negated))
+    }
+
+    /// Each flag the condition reads (a flag may be named more than once).
+    pub fn flags(&self) -> impl Iterator<Item = &str> {
+        self.any_of.iter().flatten().map(|term| term.flag.as_str())
+    }
+}
+
+impl PresenceTerm {
+    fn parse(term: &str, whole: &str) -> Result<Self, String> {
+        let term = term.trim();
+        let (negated, rest) = match term.strip_prefix("not ") {
             Some(rest) => (true, rest.trim()),
-            None => (false, text),
+            None => (false, term),
         };
         let flag = rest
             .strip_prefix("world.flag_set ")
             .map(str::trim)
             .filter(|flag| !flag.is_empty() && !flag.contains(char::is_whitespace))
-            .ok_or_else(|| format!("`{text}` is not `world.flag_set <flag>` or `not world.flag_set <flag>`"))?;
+            .ok_or_else(|| {
+                format!("`{term}` in `{whole}` is not `world.flag_set <flag>` or `not world.flag_set <flag>`")
+            })?;
         Ok(Self { flag: flag.to_string(), negated })
     }
+}
 
-    pub fn holds(&self, flag_set: &dyn Fn(&str) -> bool) -> bool {
-        flag_set(&self.flag) != self.negated
+#[cfg(test)]
+mod presence_condition_tests {
+    use super::PresenceCondition;
+
+    #[test]
+    fn a_presence_condition_joins_flag_terms_with_and_and_or() {
+        let set = |flags: &'static [&'static str]| move |flag: &str| flags.contains(&flag);
+        let captive = PresenceCondition::parse("world.flag_set raid and not world.flag_set freed").unwrap();
+        assert!(captive.holds(&set(&["raid"])));
+        assert!(!captive.holds(&set(&["raid", "freed"])));
+        assert!(!captive.holds(&set(&[])));
+        let either = PresenceCondition::parse("world.flag_set a or world.flag_set b and not world.flag_set c").unwrap();
+        assert!(either.holds(&set(&["a", "c"])), "`and` binds first");
+        assert!(either.holds(&set(&["b"])));
+        assert!(!either.holds(&set(&["b", "c"])));
+        assert_eq!(either.flags().collect::<Vec<_>>(), ["a", "b", "c"]);
+        assert!(PresenceCondition::parse("world.flag_set a and").is_err(), "an empty term is refused");
+        assert!(PresenceCondition::parse("flag a").is_err(), "a term that is not a flag question is refused");
     }
 }
 

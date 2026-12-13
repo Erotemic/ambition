@@ -181,6 +181,7 @@ fn the_intro_world_authors_the_flag_that_opens_each_gated_wall() {
         vec![
             ("barrow_bronze_seal", "inventory.holds barrowwardkey"),
             ("barrow_crown_seal", "inventory.holds barrowcrownkey"),
+            ("bob_cage_door", "world.flag_set bob_cage_unlocked"),
             ("cistern_royal_grille", "boss.cleared intro_barrow_king_vigil"),
             ("high_pass_gallery_east", "world.flag_set high_pass_gallery_open"),
             ("high_pass_gallery_west", "world.flag_set high_pass_gallery_open"),

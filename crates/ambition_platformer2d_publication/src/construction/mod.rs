@@ -577,9 +577,10 @@ impl RoomFeatureConstructionPlan {
             .filter(|record| match &record.present_when {
                 None => true,
                 Some(condition) => {
-                    let set = flag_set(&condition.flag);
-                    presence.insert(condition.flag.clone(), set);
-                    set != condition.negated
+                    for name in condition.flags() {
+                        presence.insert(name.to_owned(), flag_set(name));
+                    }
+                    condition.holds(&flag_set)
                 }
             })
             .filter(|record| {
@@ -672,9 +673,10 @@ impl RoomFeatureConstructionPlan {
             room.boss_spawns.retain(|_| match kept.next().flatten() {
                 None => true,
                 Some(condition) => {
-                    let set = flag_set(&condition.flag);
-                    presence.insert(condition.flag.clone(), set);
-                    set != condition.negated
+                    for name in condition.flags() {
+                        presence.insert(name.to_owned(), flag_set(name));
+                    }
+                    condition.holds(&flag_set)
                 }
             });
             capped_room = room;

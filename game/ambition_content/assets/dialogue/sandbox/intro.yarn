@@ -350,6 +350,168 @@ Bob: The adventurers at the Plough say there's a king down there. I expect he's 
 -> ‹go›
 ===
 
+title: bob_crypt
+---
+<<present_speaker "npc_bob">>
+<<if verdict("inventory.holds", "barrowcryptkey") == "satisfied">>
+    Bob: Is that his key ring? You took it off him?
+    -> ‹unlock the cage›
+        <<jump bob_crypt__unlock>>
+    -> ‹not yet›
+        Bob: That's fine. I'll be here. I've got very good at being here.
+<<elseif verdict("world.flag_set", "bob_met_in_crypt") == "satisfied">>
+    Bob: The key's on his ring, with his grave goods. Past him, I'm afraid.
+    -> Why did he lock you up?
+        <<jump bob_crypt__why>>
+    -> Dennis is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
+        <<jump bob_crypt__dennis>>
+    -> ‹go›
+<<elseif verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
+    <<command "world.set_flag" "bob_met_in_crypt" true>>
+    Bob: Oh, thank God. A person. Sort of a person. You're Dennis's robot.
+    Bob: Don't go in there. There's a king in there. He's not mostly a story.
+    Bob: He keeps the key on his ring, with his grave goods. Past him.
+    -> Why did he lock you up?
+        <<jump bob_crypt__why>>
+    -> Dennis is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
+        <<jump bob_crypt__dennis>>
+    -> I'll get the key.
+        Bob: Please be careful. He jumps. You wouldn't think it to look at him.
+<<else>>
+    <<stop>>
+<<endif>>
+===
+
+title: bob_crypt__why
+---
+<<present_speaker "npc_bob">>
+Bob: He asked what I was doing in his tomb. I said I was a cartographer.
+Bob: He heard "cryptographer".
+Bob: He has a lot of inscriptions he would like read. He says I can go when they're done.
+Bob: I've told him I'm not one. He says that's exactly what a cryptographer would say.
+-> ‹go›
+===
+
+title: bob_crypt__dennis
+---
+<<present_speaker "npc_bob">>
+<<command "world.set_flag" "bob_knows_dennis" true>>
+Bob: What?
+Bob: No. Alice saw him yesterday. She said he talked for an hour about rivets. He was fine.
+Bob: How?
+-> Raiders. In the night.
+    Bob: Does Alice know? She'll... somebody has to tell Alice. Not like this. Not from in here.
+-> ‹say nothing›
+    Bob: Does Alice know? Somebody has to tell Alice.
+===
+
+title: bob_crypt__unlock
+---
+<<present_speaker "npc_bob">>
+Bob: Oh, that's a beautiful sound.
+Bob: I'll see myself out. I mapped the way out in the first hour. There wasn't much else to do.
+Bob: I'll be at the Plough. Thank you. I mean it.
+// The cage opens as the talk ends: the rescue scene walks Bob out.
+<<command "world.set_flag" "bob_cage_unlocked" true>>
+===
+
+title: alice_plough
+---
+<<present_speaker "npc_alice">>
+<<if verdict("world.flag_set", "intro_creator_dead") == "not_satisfied">>
+    Alice: Hello again! Bob's late. He's always late. He'll be measuring something.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "intro_creator_dead") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "alice_knows_dennis") == "satisfied">>
+    <<if verdict("world.flag_set", "bob_freed") == "satisfied">>
+        <<jump alice_plough__home>>
+    <<else>>
+        <<jump alice_plough__bob_missing>>
+    <<endif>>
+<<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied" and verdict("world.flag_set", "bob_freed") == "satisfied">>
+    <<command "world.set_flag" "alice_knows_dennis" true>>
+    Alice: Bob told me. About Dennis.
+    Alice: I was only just there. I sat in his barn and drank his tea, and I didn't even...
+    <<jump alice_plough__home>>
+<<elseif verdict("world.flag_set", "alice_knows_dennis") == "not_satisfied">>
+    Alice: Oh, hello! Is Dennis with you? Did he finally come down for his supper?
+    -> Dennis is dead.
+        <<jump alice_plough__told>>
+    -> ‹say nothing›
+<<else>>
+    <<stop>>
+<<endif>>
+===
+
+title: alice_plough__told
+---
+<<present_speaker "npc_alice">>
+<<command "world.set_flag" "alice_knows_dennis" true>>
+Alice: Dennis?
+Alice: Oh, God...
+Alice: I was only just there.
+<<if verdict("world.flag_set", "bob_freed") == "satisfied">>
+    <<command "world.set_flag" "bob_knows_dennis" true>>
+    Alice: Bob. Bob, come here. Sit down.
+    <<jump alice_plough__home>>
+<<else>>
+    <<jump alice_plough__bob_missing>>
+<<endif>>
+===
+
+title: alice_plough__bob_missing
+---
+<<present_speaker "npc_alice">>
+Alice: And Bob isn't back. He went out to the Barrows at first light. He said he'd be back for lunch, and he's never late for lunch.
+-> I found him. The Barrow King has him in a cage. <<if verdict("world.flag_set", "bob_met_in_crypt") == "satisfied">>
+    Alice: In a cage. Of course he's in a cage. He went to map it.
+    Alice: Get him out. Please. I'll be here.
+-> I'll find him.
+    Alice: Thank you. I'll stay here, in case he comes back by himself.
+-> ‹go›
+===
+
+title: alice_plough__home
+---
+<<present_speaker "npc_alice">>
+<<command "world.set_flag" "intro_cartographers_informed" true>>
+Alice: We need to go home.
+Alice: Someone at the office has to know what happened. Somebody has to write it down properly.
+Alice: Will you come with us? You shouldn't be in that barn on your own.
+-> I'll come.
+    <<command "world.set_flag" "intro_departure_agreed" true>>
+    Alice: Then we'll go to the gate when you're ready. Meet us in the clearing.
+-> Not yet.
+    Alice: All right. We'll wait. Not forever, but we'll wait.
+===
+
+title: bob_plough
+---
+<<present_speaker "npc_bob">>
+<<if verdict("world.flag_set", "intro_departure_agreed") == "satisfied">>
+    Bob: The clearing, then. I know the quickest way. Well, I know the shortest way. Those aren't always the same.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "intro_departure_agreed") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "alice_knows_dennis") == "satisfied">>
+    <<command "world.set_flag" "bob_knows_dennis" true>>
+    Bob: Alice told me. About Dennis.
+    Bob: I hardly knew him. Alice talked about him all the way here from the office.
+    Bob: Talk to Alice. She wants to go home.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
+    Bob: I told Alice. I didn't do it well. I don't think there is a way to do it well.
+    Bob: She was waiting for you.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
+    Bob: Thank you again. I've had a bath and two dinners. I'm writing up the tomb. The king's on page three.
+    -> ‹go›
+<<else>>
+    <<stop>>
+<<endif>>
+===
+
 title: hobford_hen
 ---
 The hen looks at you with one eye, then the other, and goes back to the ground.

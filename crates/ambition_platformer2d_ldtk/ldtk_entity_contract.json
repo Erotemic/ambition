@@ -730,11 +730,11 @@
           "name": "present_when",
           "presence": "optional",
           "patterns": [
-            "^(not )?world\\.flag_set [^ ]+$"
+            "^(not )?world\\.flag_set [^ ]+( (and|or) (not )?world\\.flag_set [^ ]+)*$"
           ],
           "on_invalid": "refused",
           "sample": "world.flag_set monty_goat_1",
-          "note": "the NPC is in its room only while this is true. It is answered when the room is prepared, and again whenever the flag changes while the room is live: the body arrives or leaves then (RoomPresence). Absent is always."
+          "note": "the NPC is in its room only while this is true. Terms join with `and` and `or` (`and` binds first). It is answered when the room is prepared, and again whenever the flag changes while the room is live: the body arrives or leaves then (RoomPresence). Absent is always."
         },
         {
           "name": "arrives_in",
@@ -1071,7 +1071,7 @@
           "name": "present_when",
           "presence": "optional",
           "patterns": [
-            "^(not )?world\\.flag_set [^ ]+$"
+            "^(not )?world\\.flag_set [^ ]+( (and|or) (not )?world\\.flag_set [^ ]+)*$"
           ],
           "on_invalid": "refused",
           "sample": "world.flag_set monty_prize_1",
@@ -1081,7 +1081,7 @@
           "name": "wakes_when",
           "presence": "optional",
           "patterns": [
-            "^(not )?world\\.flag_set [^ ]+$"
+            "^(not )?world\\.flag_set [^ ]+( (and|or) (not )?world\\.flag_set [^ ]+)*$"
           ],
           "on_invalid": "refused",
           "sample": "world.flag_set monty_won",

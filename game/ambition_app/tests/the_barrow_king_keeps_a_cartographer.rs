@@ -1,0 +1,97 @@
+//! The Barrow King keeps Bob in a cage in the royal tomb, the morning after
+//! the raid. Scout takes the king's key ring, opens the cage, and Bob walks
+//! out by himself; he is at the Plough with Alice after that. Scout tells
+//! Alice that Dennis is dead, Bob hears it beside her, and Alice asks Scout
+//! to come home with them.
+//!
+//! The test drives the shipped shell session with real key presses
+//! ([`converse`]).
+
+use ambition_platformer2d::characters::actor::CharacterForm;
+use ambition_platformer2d::characters::control::PlayerSlot;
+use ambition_platformer2d::engine_core::BodyKinematics;
+use ambition_platformer2d::persistence::save::AmbitionGameSave;
+use bevy::prelude::{App, KeyCode};
+
+use crate::alices_reading_reaches_bob::{a_scene_holds, converse, flag, tap, the_shipped_session};
+use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
+
+const TOMB: &str = "intro_barrow_royal_tomb";
+const PLOUGH: &str = "hobford_plough";
+const CRYPT_KEY: &str = "barrowcryptkey";
+
+fn set_flags(app: &mut App, flags: &[&str]) {
+    let mut save = app.world_mut().resource_mut::<AmbitionGameSave>();
+    for id in flags {
+        save.data_mut().set_flag(*id, true);
+    }
+}
+
+fn give(app: &mut App, dialog_id: &str) {
+    let catalog = ambition_platformer2d::items::item_catalog(app.world()).clone();
+    let item = catalog.item_by_dialog_id(dialog_id).unwrap_or_else(|| panic!("the catalog names `{dialog_id}`"));
+    app.world_mut().resource_mut::<ambition_platformer2d::item::OwnedItems>().grant(&catalog, item, 1);
+}
+
+/// Where `id` stands in the live room, if it is there.
+fn stands(app: &mut App, id: &str) -> Option<f32> {
+    let world = app.world_mut();
+    world
+        .query::<(&CharacterForm, &BodyKinematics)>()
+        .iter(world)
+        .find(|(worn, _)| worn.id() == id)
+        .map(|(_, kin)| kin.pos.x)
+}
+
+/// ⭐ BOB WALKS OUT OF THE CAGE, AND THE NEWS GOES BETWEEN THEM. The cage
+/// opens only for the key, Bob leaves through the tomb's west edge (he walks
+/// there: he is not removed where he stands), and he is not built again in
+/// the tomb. At the Plough, Scout's news reaches Alice and Bob together.
+#[test]
+fn the_cartographer_walks_out_and_hears_the_news_at_the_plough() {
+    let mut app = the_shipped_session();
+    let body = primary_body(&mut app);
+    // The morning after the raid: the night came (Alice went back to the
+    // Plough at nightfall), and Dennis is dead.
+    set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
+    cross(&mut app, body, PlayerSlot(0), TOMB);
+    let caged_at = stands(&mut app, "npc_bob").expect("Bob is in the royal tomb after the raid");
+
+    let lines = converse(&mut app, "npc_bob", &["Why did he lock you up?"]);
+    assert!(lines.iter().any(|line| line.contains("cryptographer")), "Bob explains the cage: {lines:?}");
+    assert!(!flag(&app, "bob_cage_unlocked"), "control: without the key, the talk does not open the cage");
+
+    give(&mut app, CRYPT_KEY);
+    converse(&mut app, "npc_bob", &["‹unlock the cage›"]);
+    let mut westmost = caged_at;
+    for frame in 0..1800 {
+        if let Some(x) = stands(&mut app, "npc_bob") {
+            westmost = westmost.min(x);
+        }
+        if flag(&app, "bob_freed") && !a_scene_holds(&app) {
+            break;
+        }
+        if a_scene_holds(&app) && frame % 10 == 0 {
+            tap(&mut app, KeyCode::Space);
+        } else {
+            app.update();
+        }
+    }
+    assert!(flag(&app, "bob_freed"), "the rescue scene records that Bob is free");
+    assert!(westmost < 64.0, "Bob walks to the tomb's west edge (from {caged_at}, got to {westmost})");
+    assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is gone from the tomb");
+
+    cross(&mut app, body, PlayerSlot(0), PLOUGH);
+    assert!(stands(&mut app, "npc_bob").is_some(), "Bob is back at the Plough");
+    let lines = converse(&mut app, "npc_alice", &["Dennis is dead.", "I'll come."]);
+    assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains("We need to go home.")), "Alice wants to go home: {lines:?}");
+    assert_eq!(
+        ["alice_knows_dennis", "bob_knows_dennis", "intro_departure_agreed"].map(|id| flag(&app, id)),
+        [true; 3],
+        "(Alice knows, Bob knows, departure agreed) after the talk at the Plough"
+    );
+
+    cross(&mut app, body, PlayerSlot(0), TOMB);
+    assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is not built in the tomb again");
+}

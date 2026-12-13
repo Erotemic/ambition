@@ -322,3 +322,107 @@ scale; runtime repeat_width is horizontal only. Keep matched clocks and
 cap/body registration. The ambient material and architecture studies show
 the retained animations. Actual runtime placement, playback and GPU cost
 remain untested. No physics, collision or runtime level changes.
+
+## Fantasy uplands and meadows (V1)
+
+`fantasy_mountain_layered.json` and `fantasy_meadow_layered.json` use the
+same 17-target `fantasy_upland_layers` kit. Snow ranges, exposed rock,
+rolling slopes, firs, cloud banks, grass and flowers have separate depth
+placements. The meadow has a lower mountain horizon and an earth walk
+face. The mountain has a slate walk face. The foreground plants share the
+depth of their supporting banks. Keep the central walk line clear.
+
+The shared `_flat_scenery_art.py` helper supplies the same logical frames
+and dense preview path as the Noodle kit. These recipes are offline
+studies. The walk faces are visual props, not collision geometry. The
+existing room themes and LDtk placements do not change.
+
+```bash
+for landscape in mountain meadow; do
+    scene="tools/ambition_editor/scenes/fantasy_${landscape}_layered.json"
+    PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
+        "$scene" --assets source --source-density 2 \
+        --out ".agent/scene_previews/fantasy_${landscape}_front"
+    PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
+        "$scene" --assets source --source-density 2 --yaw 18 --pitch 8 \
+        --out ".agent/scene_previews/fantasy_${landscape}_oblique"
+done
+```
+
+### Fantasy uplands V2: meadow, foothills, mountain pass
+
+The 32-target shared upland kit preserves all 17 V1 target IDs and their
+logical frames. Fifteen additional elevations provide horn and saddle
+snow ranges, rock escarpments, long meadow ridges, swales, knolls, mixed
+alpine shoulders, three plant-verge families, heather, low scrub, scree,
+broken slabs and near framing crags. Existing range faces have shared
+rib boundaries, irregular snow fields, exposed gullies and talus details;
+meadow silhouettes have tapered ends and localized broken color patches.
+Plants have varied heights, cluster widths and rooted bases. All art is
+frontal and independently reusable; no cast shadows or camera-relative
+projection are baked into the target.
+
+The three authored recipes demonstrate a visual transition, not a runtime
+biome generator. They deliberately share mountain targets, vegetation,
+scenery placement semantics, camera and Scout's walk line. As relief
+increases, place more and nearer ranges, increase the overlap of exposed
+rock and alpine shoulders, and exchange dense flowers for shorter grass,
+heather, firs and scree. Maintain clear silhouettes on the playable plane.
+Avoid hard switching the entire palette or replacing every layer at once.
+
+| Recipe | Main composition | Cards |
+| --- | --- | ---: |
+| `fantasy_meadow_layered.json` | Open grassland; distant snowy horizon; mixed flowering verges and soil foreground | 36 |
+| `fantasy_foothills_layered.json` | Grass slopes shared with the meadow; alpine shoulders, exposed slate, firs and scree | 39 |
+| `fantasy_mountain_layered.json` | Close high ranges, broken cliff shelves, scattered alpine plants and foreground crags | 41 |
+
+The same world-space scenery cards can be composed at differing depth
+bands; the prop-sheet entries establish their default runtime drawing
+roles, not a restriction on preview depths. Real room integration must
+still choose appropriate placement roles, anchors and collision geometry.
+These recipes do not modify playable rooms, physics or the renderer.
+
+```bash
+for landscape in meadow foothills mountain; do
+    scene="tools/ambition_editor/scenes/fantasy_${landscape}_layered.json"
+    PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
+        "$scene" --assets source --source-density 2 \
+        --out ".agent/scene_previews/fantasy_${landscape}_front"
+    PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
+        "$scene" --assets source --source-density 2 --yaw 18 --pitch 8 \
+        --out ".agent/scene_previews/fantasy_${landscape}_oblique"
+done
+```
+
+### Fantasy uplands V3: Hobford valley
+
+V3 retains the existing meadow, foothills and mountain-pass recipes and
+expands the kit with nine flat scenery targets (41 total). The valley wall,
+shoulder, bench, weathered spur and floor share a tapered landform painter
+with grass and exposed rock coverage. Deciduous trees, copses, damp meadow
+verges and short turf fringes are separate cards. The mountain recipe reuses
+these landforms as weathered shoulders and rock exposures, not as a separate
+biome palette.
+
+| Recipe | Composition |
+| --- | --- |
+| `fantasy_meadow_layered.json` | Open meadow with distant high ranges |
+| `fantasy_valley_meadow_layered.json` | Open valley floor enclosed by descending green walls; a reference for Hobford's outskirts |
+| `fantasy_foothills_layered.json` | Open intermediate grassy and rocky slopes |
+| `fantasy_valley_approach_layered.json` | Narrower valley opening with exposed spurs and benches |
+| `fantasy_mountain_layered.json` | High ranges, rocky slopes and slate foreground |
+
+The valley studies are not a specification of Hobford's exact geography or
+settlement placements. Vary the relative height, overlap, rock exposure,
+vegetation and distance of the same cards to suit the actual room geometry.
+Keep the walk crown aligned with authored platforms and keep character
+silhouettes readable. Existing collision and LDtk data are unchanged.
+
+```bash
+for landscape in meadow valley_meadow foothills valley_approach mountain; do
+    scene="tools/ambition_editor/scenes/fantasy_${landscape}_layered.json"
+    PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
+        "$scene" --assets source --source-density 2 \
+        --out ".agent/scene_previews/fantasy_${landscape}_front"
+done
+```

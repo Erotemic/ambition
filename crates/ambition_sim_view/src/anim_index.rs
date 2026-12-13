@@ -838,7 +838,7 @@ fn actor_anim_state(
 ) -> ambition_character_sprites::ActorAnimState {
     ambition_character_sprites::ActorAnimState {
         alive: health.alive(),
-        hit_flash: combat.hit_flash > 0.0 || combat.hitstun_timer > 0.05,
+        hit_flash: combat.hit_flash > 0.0 || combat.shows_hit_recoil(),
         aerial,
         // Movement overlays from the shared BodyAnimFacts (None → all off).
         wall_jump: anim.is_some_and(|f| f.wall_jump_anim_timer > 0.0),
@@ -869,7 +869,7 @@ fn body_state_request(
     free: bool,
 ) -> Option<ClipRequest> {
     // Hitstun can outlast the color flash.
-    let recoil = (combat.hitstun_timer > 0.05 || combat.hit_flash > 0.0).then(|| {
+    let recoil = (combat.shows_hit_recoil() || combat.hit_flash > 0.0).then(|| {
         ambition_character_sprites::Recoil::of(
             combat.struck_height,
             ambition_character_sprites::extent_along(kin.size(), gravity_dir),

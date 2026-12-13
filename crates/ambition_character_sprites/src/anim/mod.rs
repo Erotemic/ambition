@@ -876,7 +876,7 @@ pub fn pick_player_anim(
     // immediate — so its death cannot be read off liveness the way an actor's is.
     // The beat that owns the death arms this timer; see `death_anim_timer`.
     v.dead = anim.death_anim_timer > 0.0;
-    v.hit = combat.hitstun_timer > 0.05;
+    v.hit = combat.shows_hit_recoil();
     v.shooting = anim.shoot_anim_timer > 0.0;
     // Gate the attack row on the live swing's PHASE (startup/active), the same
     // read `pick_actor_anim` uses — NOT `slash_anim_timer`. Every body melees

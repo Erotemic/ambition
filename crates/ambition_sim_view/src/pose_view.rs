@@ -1211,7 +1211,7 @@ pub(crate) fn rebuild_body_pose_views(
                 })
                 .or_else(|| {
                     // The player road's own `hit` read (`pick_player_anim`).
-                    let recoil = combat.filter(|c| c.hitstun_timer > 0.05).map(|c| {
+                    let recoil = combat.filter(|c| c.shows_hit_recoil()).map(|c| {
                         ambition_character_sprites::Recoil::of(
                             c.struck_height,
                             ambition_character_sprites::extent_along(kinematics.size(), gravity_dir),

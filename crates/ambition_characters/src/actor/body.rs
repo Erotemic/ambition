@@ -238,6 +238,10 @@ impl BodyHealth {
 /// none of them depends on how long any flash is drawn.
 pub const RECENT_STRIKE_SECS: f32 = 0.2;
 
+/// The hitstun left, in seconds, below which a body no longer shows its hit
+/// recoil ([`BodyCombat::shows_hit_recoil`]).
+pub const RECOIL_PICTURE_MIN_HITSTUN: f32 = 0.05;
+
 /// Shared combat-reaction and presentation status for every body.
 /// Reaction timers use one decay and reset path across all controller/body kinds.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
@@ -609,6 +613,14 @@ impl BodyCombat {
     /// Was this body struck within [`RECENT_STRIKE_SECS`]?
     pub fn recently_struck(&self) -> bool {
         self.struck_recently > 0.0
+    }
+
+    /// Does this body show its hit recoil? The picture's question, asked by
+    /// every recoil row: a hitstun with more than [`RECOIL_PICTURE_MIN_HITSTUN`]
+    /// left. Gameplay that asks whether a body is still stunned reads
+    /// `hitstun_timer` itself.
+    pub fn shows_hit_recoil(&self) -> bool {
+        self.hitstun_timer > RECOIL_PICTURE_MIN_HITSTUN
     }
 
     /// Slow this body to `scale` of its speed for `seconds`. A body already

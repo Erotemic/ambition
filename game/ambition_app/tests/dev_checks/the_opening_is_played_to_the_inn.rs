@@ -210,8 +210,13 @@ fn go_route_again_after_a_death(app: &mut App, rooms: &[&str]) {
 struct Phases(Instant);
 
 impl Phases {
-    fn done(&self, name: &str) {
-        eprintln!("[opening] {name} at {:.0} s", self.0.elapsed().as_secs_f32());
+    /// Print the phase's end, with the player's health then: how much each
+    /// part of the opening costs a player who fights back plainly.
+    fn done(&self, app: &mut App, name: &str) {
+        let player = the_player(app.world_mut());
+        let health = app.world().get::<ambition_platformer2d::characters::actor::BodyHealth>(player)
+            .map(|health| format!("{}/{}", health.current(), health.max()));
+        eprintln!("[opening] {name} at {:.0} s, health {}", self.0.elapsed().as_secs_f32(), health.unwrap_or_default());
     }
 }
 
@@ -225,11 +230,11 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases) {
     assert!(flag(app, "bob_message_delivered"), "the message reached Bob");
     go_through(app, ALICE);
     converse_walked(app, "npc_creator", &["I don't need a lesson.", "I'd like to rest."]);
-    phases.done("the first day");
+    phases.done(app, "the first day");
 
     through_the_raid(&mut Keys::new(app)).unwrap_or_else(|why| panic!("the raid: {why}"));
     assert!(take_beats(app, |app| flag(app, "intro_creator_dead") && !a_scene_holds(app), 60 * 120), "Dennis dies");
-    phases.done("the raid");
+    phases.done(app, "the raid");
 }
 
 /// Across the freight yard on the loading gantry, over the goblin camp, and
@@ -318,9 +323,9 @@ fn the_barrows(app: &mut App, tell_bob: bool) {
 fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases) {
     converse_walked(app, "npc_bob", &["‹unlock the cage›"]);
     assert!(take_beats(app, |app| flag(app, "bob_freed") && !a_scene_holds(app), 60 * 60), "Bob walks out");
-    phases.done("the cage");
+    phases.done(app, "the cage");
     go_route_again_after_a_death(app, &[VAULT, "intro_barrow", "intro_moor", "intro_fell", YARD, CLEARING]);
-    phases.done("back at the gate");
+    phases.done(app, "back at the gate");
 }
 
 /// From the talk at the gate to a stable state at the inn: Alice asks
@@ -332,7 +337,7 @@ fn the_departure(app: &mut App, phases: &Phases, told: &str) {
     assert!(lines.iter().any(|line| line.contains(told)), "Alice at the gate: {lines:?}");
     assert!(flag(app, "intro_departure_agreed"), "Scout goes with them");
     assert!(take_beats(app, |app| flag(app, "hobford_dial_smashed") && !a_scene_holds(app), 60 * 60), "the bear smashes the dial");
-    phases.done("the bear");
+    phases.done(app, "the bear");
 
     // The smashed dial keeps only SIDING; at Halfway Siding they walk to the
     // inn, and Scout follows them there.
@@ -341,7 +346,7 @@ fn the_departure(app: &mut App, phases: &Phases, told: &str) {
     go_route(app, &["frontier_siding_street", INN]);
     let lines = converse_walked(app, "npc_alice", &["I'll wait with you."]);
     assert!(lines.iter().any(|line| line.contains("the dial would only take")), "Alice at the inn: {lines:?}");
-    phases.done("the inn");
+    phases.done(app, "the inn");
 
     // A stable state: out to the street and back, they are still there.
     go_route(app, &["frontier_siding_street", INN]);
@@ -354,7 +359,7 @@ fn the_departure(app: &mut App, phases: &Phases, told: &str) {
         [true; 9],
         "each fact of the opening's chronology is in the save"
     );
-    phases.done("done");
+    phases.done(app, "done");
 }
 
 /// ⭐ THE OPENING, PLAYED FROM THE CART TO THE INN, the Plough first. Each
@@ -373,7 +378,7 @@ fn the_opening_is_played_from_the_cart_to_the_inn() {
     go_route(&mut app, &[BOB, "intro_millstream", "intro_hobford", PLOUGH]);
     let lines = converse_walked(&mut app, "npc_alice", &["Dennis is dead.", "I'll find him."]);
     assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it: {lines:?}");
-    phases.done("the Plough");
+    phases.done(&mut app, "the Plough");
 
     // Out to the gate: the barrier, then the camp at the siding (the revenge
     // branch: the fight), and up the fell to the moor.
@@ -385,13 +390,13 @@ fn the_opening_is_played_from_the_cart_to_the_inn() {
     go_through(&mut app, YARD);
     let rally = Vec2::new(472.0, 512.0 - 24.0);
     let _ = walk_to(&mut Keys::new(&mut app), rally);
-    fight_here(&mut app, &["npc_lab_raider", "npc_goblin_bruiser"], |world| cleared(world, "intro_freight_yard_fight"), rally);
-    phases.done("the camp fight");
+    fight_here(&mut app, &["npc_lab_raider", "npc_goblin_bruiser", "npc_goblin_scavenger"], |world| cleared(world, "intro_freight_yard_fight"), rally);
+    phases.done(&mut app, "the camp fight");
     go_route_again_after_a_death(&mut app, &["intro_fell", "intro_moor", "intro_barrow"]);
-    phases.done("the moor");
+    phases.done(&mut app, "the moor");
 
     the_barrows(&mut app, false);
-    phases.done("the king");
+    phases.done(&mut app, "the king");
     the_cage_and_back_to_the_gate(&mut app, &phases);
     the_departure(&mut app, &phases, "You got him out.");
 }
@@ -417,12 +422,12 @@ fn the_opening_is_played_the_barrows_first_over_the_camp() {
     }
     go_through(&mut app, YARD);
     over_the_camp(&mut app);
-    phases.done("over the camp");
+    phases.done(&mut app, "over the camp");
     go_route_again_after_a_death(&mut app, &["intro_moor", "intro_barrow"]);
-    phases.done("the moor");
+    phases.done(&mut app, "the moor");
 
     the_barrows(&mut app, true);
-    phases.done("the king");
+    phases.done(&mut app, "the king");
     the_cage_and_back_to_the_gate(&mut app, &phases);
     assert!(!flag(&app, "alice_knows_dennis"), "Scout has not told Alice");
     assert!(!cleared(app.world(), "intro_freight_yard_fight"), "the camp is still there");

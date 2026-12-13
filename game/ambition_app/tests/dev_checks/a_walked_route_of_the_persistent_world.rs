@@ -141,7 +141,7 @@ fn the_player_walks_from_the_woods_to_the_siding_and_wins_its_fight() {
                     saw_foreman.set(true);
                     return true;
                 }
-                form.id() == "npc_lab_raider"
+                matches!(form.id(), "npc_lab_raider" | "npc_goblin_scavenger")
             })
     };
     let frames = fight(

@@ -476,8 +476,12 @@
         seen_flag: Some("intro_creator_notes_recovered"),
     ),
     // The work order on the freight crate names the workshop at the old mill.
+    // Scout reads it when the camp is beaten: a trigger on the platform
+    // started it in the middle of the fight and held everyone.
     (
         id: "work_order",
+        starts_in: ["intro_freight_yard"],
+        starts_when: Some("encounter.cleared intro_freight_yard_fight"),
         beats: [
             Dialogue(
                 speaker: "Work Order",

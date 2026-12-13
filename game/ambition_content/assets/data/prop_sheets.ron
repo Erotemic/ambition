@@ -3143,4 +3143,15 @@
     "noodle_flat_lasagna_overhanging_bank": (),
     "noodle_flat_soda_foam_crest": (over: Cast),
     "noodle_flat_soda_bubble_cluster": (),
+    // Flat Noodle elevations and independently placed scenery.
+    "noodle_cavern_vault_mantle": (backdrop: true),
+    "noodle_cavern_vault_ragged": (backdrop: true),
+    "noodle_cavern_canopy_rim": (over: Cast),
+    "noodle_cavern_recess_hollow": (backdrop: true),
+    "noodle_cavern_mineral_shelf_low": (backdrop: true),
+    "noodle_cavern_mineral_shelf_high": (backdrop: true),
+    "noodle_cavern_stalagmite_bank": (backdrop: true),
+    "noodle_cavern_stalactite_bank": (backdrop: true),
+    "noodle_cavern_pasta_drapery": (over: Cast),
+    "noodle_cavern_pasta_drapery_fine": (over: Cast),
 }

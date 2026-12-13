@@ -212,3 +212,28 @@ cheese crowns. `noodle_spring_gallery_lasagna_readability.json` and
 `noodle_flat_lasagna_readability_study.json` are unchanged: all 77 gallery
 cards, their depth registration, and the terrain's original profile/anchors
 are retained. Preview with `--assets source --source-density 2`.
+
+### V11: Cavern composition (flat elevations)
+
+`noodle_spring_gallery_cavern.json` builds on the V10 lasagna artwork and
+V9 gallery recipe. It is the preferred cavern composition study: 84
+independent XY cards, including 17 new cavern placements at separate
+world depths. Ten flat source targets in `noodle_cavern_layers` provide
+irregular aperture rims, quiet recess silhouettes, mineral shelf/needle
+banks, and hanging pasta drapery. Earlier gallery recipes remain unchanged.
+The walk line, Scout, all lasagna, bridge, water/foam, architecture and
+lantern placements are preserved. Only competing cavern masks/fringes are
+removed, with two distant webs and the rear curtain reduced in opacity.
+Fog/background values are composition-specific. No shadows are baked into
+any artwork. The foreground rim and rear hollow are separate cards, not
+painted tunnel walls or solid geometry. `noodle_cavern_layer_study.json`
+exercises the ten new targets separately at multiple depths.
+
+```bash
+PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
+    tools/ambition_editor/scenes/noodle_spring_gallery_cavern.json \
+    --assets source --source-density 2 --yaw 18 --pitch 8 \
+    --out .agent/scene_previews/cavern_oblique
+```
+
+These are authored preview placements, not runtime level edits.

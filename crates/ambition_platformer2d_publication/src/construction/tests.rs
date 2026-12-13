@@ -1626,6 +1626,53 @@ mod authored_enemy_reads_its_character {
         );
     }
 
+    /// Passive wildlife must seed the same peaceful standing that the
+    /// placement authors, not just disable contact damage in its tuning.
+    #[test]
+    fn a_peaceful_placement_without_a_provoked_policy_starts_passive() {
+        use ambition_combat::components::{ActorAggression, ActorDisposition};
+        use ambition_entity_catalog::placements::SpawnDisposition;
+        for (authored_disposition, standing, aggression) in [
+            (SpawnDisposition::Peaceful, ActorDisposition::Peaceful, ActorAggression::passive()),
+            (SpawnDisposition::Hostile, ActorDisposition::Hostile, ActorAggression::hostile()),
+        ] {
+            let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
+            let mut spec = ambition_platformer2d_world::rooms::EnemySpawnSpec::new(
+                ambition_entity_catalog::placements::CharacterBrain::Custom("medium_striker".to_string()),
+                "npc_busy_beaver",
+            );
+            spec.disposition = Some(authored_disposition);
+            let authored = ambition_platformer2d_world::rooms::Authored::new(
+                "EnemySpawn-standing", "Beaver",
+                ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::new(20.0, 30.0)), spec,
+            );
+            let mut app = App::new();
+            app.insert_resource(crate::construction::fixtures::catalog());
+            let prepared = prepared_complete();
+            assert!(ambition_platformer2d_actor_spawn::brain_builders::authored_provoked_policy(&prepared, "npc_busy_beaver").is_none());
+            app.insert_resource(prepared);
+            app.add_systems(Update, move |mut commands: Commands,
+                prepared: bevy::prelude::Res<ambition_characters::prepared::PreparedCharacterRegistry>| {
+                let root = commands.spawn_empty().id();
+                ambition_platformer2d_actor_spawn::spawn_enemy_with_faction_into(&sprite_content,
+                    &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(
+                        &mut commands, SessionSpawnScope::UNSCOPED, root,
+                    ),
+                    &Default::default(), &prepared, &Default::default(), &authored, &[],
+                    ambition_characters::actor::ActorFaction::Enemy,
+                    ambition_platformer2d_actor_spawn::RecordedFate::AsAuthored,
+                );
+            });
+            app.update();
+            let world = app.world_mut();
+            let mut q = world.query::<(&ActorDisposition, &ActorAggression, &ActorConfig)>();
+            let (actual, policy, config) = q.single(world).expect("one constructed body");
+            assert_eq!(*actual, standing);
+            assert_eq!(*policy, aggression);
+            assert_eq!(config.tuning.is_hostile, authored_disposition.is_hostile());
+        }
+    }
+
     /// Spawn one enemy and report the respawn policy its body ended up with.
     fn spawn_respawn(sprite_content: &ambition_sprite_sheet::SpriteContent,
         respawn: Option<ambition_entity_catalog::placements::RespawnPolicy>,

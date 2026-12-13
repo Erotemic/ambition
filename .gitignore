@@ -284,3 +284,4 @@ out/
 crates/ambition_platformer2d_actor/art_publication/
 
 .pi-*
+.agent/scene_previews

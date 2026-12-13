@@ -3399,3 +3399,64 @@ fn a_launching_hit_ends_its_victims_move_and_armor_keeps_it() {
     assert!(health < 5, "the armored hit was not delivered (health {health})");
     assert!(playing, "armor that absorbed the launch ended the move");
 }
+
+#[test]
+fn a_peaceful_creature_without_dialogue_can_bark_when_struck() {
+    use ambition_characters::actor::character_catalog::{CharacterCatalog, parse_catalog};
+    use ambition_combat::components::{ActorAggression, ActorDisposition, ActorInteraction, AggressionMode};
+    let catalog = CharacterCatalog::from_data(parse_catalog(r#"(
+        brain_presets: { "idle": StandStill },
+        action_set_presets: { "peaceful": (move_style: Walk) },
+        characters: {
+            "creature": (
+                display_name: "Creature", manifest: "c_spritesheet.ron",
+                tier: MainHall, body_kind: Standard, composition: None,
+                default_brain: "idle", default_action_set: "peaceful", tags: [],
+                barks: (on_hit: ["Ribbit!"]),
+            ),
+            "silent": (
+                display_name: "Silent", manifest: "s_spritesheet.ron",
+                tier: MainHall, body_kind: Standard, composition: None,
+                default_brain: "idle", default_action_set: "peaceful", tags: [],
+                fallback_dialogue: ["Not a hit response."],
+            ),
+        },
+    )"#));
+    for (worn, hp, expected) in [("creature", 3, Some("Ribbit!")), ("silent", 3, None), ("creature", 0, None)] {
+        let mut app = App::new();
+        app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
+        app.insert_resource(GameplayBanner::default());
+        app.insert_resource(ambition_characters::prepared::prepare_cast_for_test(&catalog, []));
+        app.insert_resource(catalog.clone());
+        app.init_resource::<ambition_platformer2d_construction::mechanics::SessionMechanics>();
+        install_hit_reaction_consumers(&mut app);
+        app.init_resource::<CapturedBubbleTexts>();
+        app.add_systems(Update, (apply_feature_hit_events, capture_bubble_texts.after(super::super::aggression::apply_actor_stimuli)).chain());
+        let body = spawn_talkable_npc(&mut app, hp);
+        app.world_mut().entity_mut(body).remove::<ActorInteraction>()
+            .insert((ambition_characters::actor::CharacterForm::new(worn), ActorAggression::passive()));
+        app.world_mut().write_message(HitEvent { status: None,
+            origin: None,
+            properties: Default::default(),
+            contact: None,
+            pieces: Vec::new(),
+            strike_sfx: None,
+            volume: ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::new(24.0, 40.0)).into(),
+            damage: 1,
+            source: HitSource::Melee,
+            attacker: None,
+            room: None,
+            target: HitTarget::Body(body),
+            mode: HitMode::Knockback,
+            knockback: None,
+            ignored_targets: Vec::new(),
+            attacker_move_instance: None,
+        });
+        app.update();
+        let lines = &app.world().resource::<CapturedBubbleTexts>().0;
+        assert_eq!(lines.iter().map(String::as_str).collect::<Vec<_>>(), expected.into_iter().collect::<Vec<_>>());
+        assert_eq!(app.world().get::<BodyHealth>(body).unwrap().health.current, hp);
+        assert_eq!(app.world().get::<ActorDisposition>(body), Some(&ActorDisposition::Peaceful));
+        assert_eq!(app.world().get::<ActorAggression>(body).unwrap().mode, AggressionMode::Passive);
+    }
+}

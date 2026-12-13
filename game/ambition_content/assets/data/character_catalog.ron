@@ -9249,7 +9249,7 @@
             tags: ["animal", "amphibian", "quadruped", "no_hands", "frog"],
             hall_dialogue_id: Some("hall_wild_frog"),
             max_health: Some(3),
-            barks: (hall: ["*it gives one clear croak from the edge of the water*"]),
+            barks: (on_interact: ["Ribbit"], on_hit: ["Ribbit!"], hall: ["*it gives one clear croak from the edge of the water*"]),
         ),
         "wild_toad": (
             display_name: "Wild Toad",

@@ -6,7 +6,7 @@
 //! a headless composition with the same gameplay domains selects the same
 //! operation without installing any display, and leaving a display out
 //! cannot change which operation takes a press. Each domain supplies its own
-//! availability: a talker is offered only with a conversation the dialogue
+//! availability: a talker is offered only with an authored reply or a conversation the dialogue
 //! domain would open ([`super::TalkableBodies`]), a mount only when the
 //! mount domain would let this body board it.
 
@@ -42,6 +42,16 @@ pub struct InteractTargets<'w, 's> {
 }
 
 impl InteractTargets<'_, '_> {
+    /// Whether the body has a short reply, for the reach observer.
+    pub fn actor_has_response(&self, entity: Entity) -> bool {
+        self.talkable.has_response(entity)
+    }
+
+    /// Whether the body can answer the subject, apart from physical reach.
+    pub fn actor_can_answer(&self, subject: Entity, entity: Entity) -> bool {
+        self.talkable.can_answer_subject(subject, entity)
+    }
+
     /// The target `subject`'s press is for, and what it does to it: the first
     /// of [`interact_order`] over what the press reaches. `door` is the
     /// distance to the door the body stands in, if any, which keeps the press

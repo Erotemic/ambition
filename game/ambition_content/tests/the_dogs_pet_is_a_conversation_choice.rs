@@ -58,6 +58,12 @@ fn choosing_pet_the_dog_runs_pet_and_the_other_choices_do_not() {
         (hall, "hall_npc_dog_roadie", "Pet the dog.", 1),
         (hall, "hall_npc_dog_bezoar", "Pet the dog.", 1),
         (intro, "hobford_dog", "‹scratch its ears›", 1),
+        (hall, "hall_npc_robot_bolt", "Pet the dog.", 1),
+        (hall, "hall_npc_robot_bolt", "Say hello.", 0),
+        (hall, "hall_npc_robot_fetch", "Pet the dog.", 1),
+        (hall, "hall_npc_robot_fetch", "Say hello.", 0),
+        (hall, "hall_npc_robot_trek", "Pet the dog.", 1),
+        (hall, "hall_npc_robot_trek", "Say hello.", 0),
     ] {
         let mut app = App::new();
         app.add_plugins(MinimalPlugins);

@@ -182,20 +182,19 @@ title: creator_intro__evening
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
 <<if verdict("world.flag_set", "dennis_page_read") == "satisfied">>
-    Dennis: Still up? The cart's on charge. I'll be a while yet.
+    Dennis: Still up? I'll just finish this chapter.
 <<elseif verdict("world.flag_set", "dennis_page_read") == "not_satisfied">>
-    Dennis is writing in a notebook at the bench. He puts his hand over the page when you come close.
-    Dennis: Oh. Scout. I didn't hear you come over.
+    Dennis is writing in his notebook.
+    Dennis: Oh, hello, Scout. Just a moment.
+    Dennis: There.
 <<else>>
     <<stop>>
 <<endif>>
 -> What are you writing? <<if verdict("world.flag_set", "dennis_page_read") == "not_satisfied">>
-    Dennis: Nothing. Notes.
-    Dennis: ...A story, if you must know. I write in the evenings. I have since I was a boy.
-    Dennis: It's about an inventor. He's very good at his work, and the people around him are slow to notice.
+    Dennis: A story. I've been working on this chapter for a fortnight.
     -> May I read it?
-        Dennis: It isn't finished.
-        Dennis: Oh, all right. One page. Then I want it back.
+        Dennis: Well, it's not finished yet.
+        Dennis: Here. Don't mind the crossings-out.
         <<command "world.set_flag" "dennis_page_read" true>>
         <<jump creator_intro__page>>
     -> ‹let him write›
@@ -208,17 +207,20 @@ title: creator_intro__evening
 
 title: creator_intro__page
 ---
-The page is headed CAPTAIN FERRO AND THE IRON SEA, CHAPTER NINETEEN, in very small writing.
-Captain Ferro looked at the broken engine. "We're finished," she said.
-"Not yet," said a calm voice. It was Dennis, the ship's new inventor. He had been in the engine room the whole time.
-He had already mended the engine. He explained how, which took four paragraphs.
-The crew listened. Captain Ferro, who had been the main character until then, sat down.
+CAPTAIN FERRO AND THE IRON SEA, CHAPTER NINETEEN
+"The engine is ruined!" cried Captain Ferro. "We'll never reach the island in time."
+"On the contrary," said Dennis, who had already repaired the engine. "I made a few improvements while I was in there."
+The ship surged forward.
+"A hundred knots!" cried the captain.
+"A hundred and twelve," Dennis said modestly.
 <<present_speaker "npc_creator">>
-Dennis: Well?
+Dennis: What do you think?
 -> It's good.
-    Dennis: You're kind. It needs work.
+    Dennis: Really? Thank you. I've rewritten that page three times.
 -> Who is Captain Ferro?
-    Dennis: From the serial. Everyone reads it. I've only improved it a little.
+    Dennis: She's from a serial I read. I wasn't terribly happy with the last installment.
+-> Why are you in it?
+    Dennis: She needed an engineer.
 -> ‹give the page back›
     Dennis: Thank you.
 ===
@@ -227,7 +229,6 @@ title: creator_intro__rest
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
-Dennis: Good idea. The cart's on charge. I'll bar the door when I go up.
 Dennis: Goodnight, Scout.
 <<command "world.set_flag" "intro_rest_requested" true>>
 ===

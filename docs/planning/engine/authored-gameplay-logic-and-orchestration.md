@@ -126,6 +126,11 @@ five:
 The only unmatched read is the `while_live_when` field's own doc example
 (`world.flag_set X`).
 
+*Re-measured 2026-12-13, with the intro's new flags in the tree:* 32
+distinct names read by `world.flag_set` in content and the map worlds;
+each has a writer, the nine Monty names through `monty_show.rhai`'s prefix
+table (`PRIZES`). Still no authored mistake; the hold stands.
+
 ### O2 — one authored-argument preparation road (closed)
 
 Dialogue commands delegate to

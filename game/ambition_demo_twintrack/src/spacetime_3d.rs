@@ -60,7 +60,9 @@ impl Default for SpacetimeMinimapState {
     }
 }
 
+/// Drawn while a TwinTrack room is current; the engine retires it after.
 #[derive(Component)]
+#[require(ambition_platformer2d::runtime::ModePresentation = ambition_platformer2d::runtime::ModePresentation(crate::TWINTRACK_EXPERIENCE))]
 struct TwinTrackSpacetime3d;
 
 #[derive(Component)]
@@ -138,12 +140,6 @@ pub(crate) fn install(app: &mut App) {
             .run_if(ambition_platformer2d::runtime::in_mode(TWINTRACK_EXPERIENCE)),
     );
 
-    // The cleanup runs on the opposite gate: outside TwinTrack's rooms.
-    app.add_systems(
-        Update,
-        cleanup_spacetime_3d_when_inactive
-            .run_if(not(ambition_platformer2d::runtime::in_mode(TWINTRACK_EXPERIENCE))),
-    );
 }
 
 fn track_color(label: &str) -> Color {
@@ -197,6 +193,7 @@ fn spawn_spacetime_3d(
     existing: Query<(), With<TwinTrackSpacetime3d>>,
     meshes: Option<ResMut<Assets<Mesh>>>,
     materials: Option<ResMut<Assets<StandardMaterial>>>,
+    mut minimap: ResMut<SpacetimeMinimapState>,
 ) {
     if !existing.is_empty() {
         return;
@@ -206,6 +203,8 @@ fn spawn_spacetime_3d(
     let (Some(mut meshes), Some(mut materials)) = (meshes, materials) else {
         return;
     };
+    // Each visit to TwinTrack opens with the minimap shown.
+    minimap.visible = true;
 
     let layer = RenderLayers::layer(SPACETIME_LAYER);
     let overlay_layer = RenderLayers::layer(SPACETIME_OVERLAY_LAYER);
@@ -1012,13 +1011,3 @@ fn update_legend(
     }
 }
 
-fn cleanup_spacetime_3d_when_inactive(
-    mut commands: Commands,
-    visuals: Query<Entity, With<TwinTrackSpacetime3d>>,
-    mut minimap: ResMut<SpacetimeMinimapState>,
-) {
-    minimap.visible = true;
-    for entity in &visuals {
-        commands.entity(entity).despawn();
-    }
-}

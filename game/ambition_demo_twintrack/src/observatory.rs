@@ -42,7 +42,9 @@ const CLOCK_TICK_COUNT: usize = 12;
 const ORBIT_DOT_COUNT: usize = 72;
 const ABERRATION_BEACON_COUNT: usize = 24;
 
+/// Drawn while a TwinTrack room is current; the engine retires it after.
 #[derive(Component)]
+#[require(ambition_platformer2d::runtime::ModePresentation = ambition_platformer2d::runtime::ModePresentation(crate::TWINTRACK_EXPERIENCE))]
 struct TwinTrackVisible;
 
 #[derive(Component)]
@@ -188,12 +190,6 @@ pub(crate) fn install(app: &mut App) {
             .run_if(ambition_platformer2d::runtime::in_mode(TWINTRACK_EXPERIENCE)),
     );
 
-    // The cleanup runs on the opposite gate: outside TwinTrack's rooms.
-    app.add_systems(
-        Update,
-        cleanup_visuals_when_inactive
-            .run_if(not(ambition_platformer2d::runtime::in_mode(TWINTRACK_EXPERIENCE))),
-    );
 }
 
 fn spawn_clock_pair(commands: &mut Commands, target: ClockVisualTarget, name: &str) {
@@ -1687,15 +1683,6 @@ fn update_optical_proxies(
         } else {
             spectral_color(source.doppler_factor, 1.0)
         };
-    }
-}
-
-fn cleanup_visuals_when_inactive(
-    mut commands: Commands,
-    visuals: Query<Entity, With<TwinTrackVisible>>,
-) {
-    for entity in &visuals {
-        commands.entity(entity).despawn();
     }
 }
 

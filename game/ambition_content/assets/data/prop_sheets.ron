@@ -3078,4 +3078,14 @@
     "noodle_civic_street_paving_plain": (),
     "noodle_civic_village_mailbox_flag_down": (),
     "noodle_civic_village_mailbox_flag_up": (),
+    // Noodle civic details and Fizzuvius landmarks.
+    "noodle_fizzuvius_fizzuvius_peak": (),
+    "noodle_fizzuvius_fizzuvius_peak_quiet": (),
+    "noodle_fizzuvius_fizzy_bath_pavilion": (),
+    "noodle_fizzuvius_fizzy_bath_pavilion_quiet": (),
+    "noodle_fizzuvius_fizzy_flats_pool": (),
+    "noodle_fizzuvius_fizzy_flats_pool_stepped": (),
+    "noodle_fizzuvius_fizzy_promenade": (),
+    "noodle_fizzuvius_fizzy_ribbon_bridge": (),
+    "noodle_fizzuvius_fizzy_shell_gateway": (),
 }

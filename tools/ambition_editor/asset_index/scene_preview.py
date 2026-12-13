@@ -82,6 +82,9 @@ class Card:
     opacity: float = 1
     tint: str = '#ffffff'
     flip: bool = False
+    repeat: tuple[int, int] = (1, 1)
+    loop_frames: int | None = None
+    frame_ms: int = 120
 
     def __post_init__(self):
         if not self.id or bool(self.target) == bool(self.image):
@@ -94,6 +97,17 @@ class Card:
             raise ValueError(f'{self.id}: invalid scale, opacity or anchor')
         if type(self.frame) is not int or self.frame < 0 or type(self.paint) is not int:
             raise ValueError(f'{self.id}: invalid frame or paint order')
+        if len(self.repeat)!=2 or any(type(n) is not int or not 1<=n<=32 for n in self.repeat):
+            raise ValueError(f'{self.id}: repeat requires two integers in [1,32]')
+        if type(self.frame_ms) is not int or self.frame_ms<=0:
+            raise ValueError(f'{self.id}: frame_ms must be a positive integer')
+        if self.loop_frames is not None and (self.image or type(self.loop_frames) is not int or not 1<=self.loop_frames<=256 or self.frame>=self.loop_frames):
+            raise ValueError(f'{self.id}: invalid loop frame count or start frame')
+
+    def at_time(self, time_ms):
+        if self.loop_frames is None:
+            return self
+        return replace(self,frame=(self.frame+time_ms//self.frame_ms)%self.loop_frames)
 
     def corners(self, size):
         w, h = (d * self.scale for d in size)
@@ -232,6 +246,9 @@ class Assets:
             if not module or not module.isidentifier() or category not in ('props', 'characters'):
                 raise ValueError(f'{target}: source mode requires an explicit authoring module')
             mod = importlib.import_module(f'ambition_sprite2d_renderer.targets.{category}.{module}')
+            if category == 'props' and hasattr(mod, 'source_frame'):
+                image,size=mod.source_frame(target,row,index,self.source_density)
+                return Frame(image,f'source:{category}/{module}/{target}:{row}[{index}]@{self.source_density}x',size)
             if category == 'props' and row == 'idle' and index == 0 and hasattr(mod, 'ART'):
                 spec = mod.ART[target]
                 if self.source_density > 1 and hasattr(spec, 'preview_frame'):
@@ -526,9 +543,11 @@ def _compose(scene, fragments):
     return Image.fromarray(canvas),pick,eye
 
 
-def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only=(), hide=(), bands=()) -> Result:
+def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only=(), hide=(), bands=(), time_ms=0) -> Result:
     """Project cards and solid faces into one depth-aware compositor."""
-    objects=(*scene.cards,*scene.solids)
+    if type(time_ms) is not int or time_ms<0:
+        raise ValueError('time_ms must be a nonnegative integer')
+    objects=(*(card.at_time(time_ms) for card in scene.cards),*scene.solids)
     if (set(only)|set(hide))-{c.id for c in objects}:
         raise ValueError('Unknown card ID in selection')
     if set(bands)-{c.band for c in objects}:
@@ -546,13 +565,22 @@ def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only
         try:
             if isinstance(obj,Card):
                 frame=load(obj); image=frame.image.convert('RGBA')
+                logical_size=frame.logical_size or image.size
+                if tuple(obj.repeat)!=(1,1):
+                    nx,ny=obj.repeat; w,h=image.size
+                    if w*h*nx*ny>32_000_000:
+                        raise ValueError('Repeated raster exceeds 32 million pixels')
+                    tiled=Image.new('RGBA',(w*nx,h*ny))
+                    for iy in range(ny):
+                        for ix in range(nx): tiled.paste(image,(ix*w,iy*h))
+                    image=tiled
+                    logical_size=(logical_size[0]*nx,logical_size[1]*ny)
                 if obj.flip:
                     image=image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-                logical_size=frame.logical_size or image.size
                 image,fog=_appearance(image,scene,obj,obj.pos[2],logical_size=logical_size)
                 f,quad,depth=_fragment(scene.camera,size,obj.corners(logical_size),image,number,obj.paint)
                 if f is not None: fragments.append(f)
-                row.update(target=obj.target,image=obj.image,source=frame.provenance,
+                row.update(target=obj.target,image=obj.image,source=frame.provenance,frame=obj.frame,repeat=list(obj.repeat),
                            frame_size=list(logical_size),raster_size=list(image.size),screen_quad=quad.round(2).tolist(),
                            camera_depth=depth.round(2).tolist(),fog=round(fog,3),
                            projected_opaque_pixels=int((f.rgba[...,3]>=128).sum()) if f is not None else 0)
@@ -599,7 +627,7 @@ def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only
     depth_rgb=np.rint(np.array((55,113,153))+t[...,None]*np.array((200,79,-80))).astype(np.uint8)
     depth_rgb[~mask]=(22,33,40)
     encoded=np.stack((pick&255,(pick>>8)&255,(pick>>16)&255),axis=-1).astype(np.uint8)
-    report=dict(version=3,resolution=list(size),camera=scene.camera.__dict__,
+    report=dict(version=3,time_ms=time_ms,resolution=list(size),camera=scene.camera.__dict__,
                 card_ambient=list(scene.card_ambient),card_lights=[light.__dict__ for light in scene.card_lights],
                 camera_depth_range=[near,far],cards=rows,solids=solid_rows,
                 pick_encoding='R + 256*G + 65536*B; zero is background; top alpha >=128; lookup cards or solids')
@@ -625,6 +653,10 @@ def main(argv=None):
     parser.add_argument('--pitch', type=float)
     parser.add_argument('--projection', choices=('perspective','orthographic'))
     parser.add_argument('--source-density',type=int,choices=(1,2,3),default=1,help='Repaint supported source cards at a higher density')
+    parser.add_argument('--time-ms',type=int,default=0,help='Sample animated cards at this elapsed time')
+    parser.add_argument('--loop-ms',type=int,help='Additionally render a looping GIF of this duration')
+    parser.add_argument('--step-ms',type=int,default=120,help='GIF sampling interval in milliseconds')
+    parser.add_argument('--size',type=int,nargs=2,metavar=('WIDTH','HEIGHT'),help='Override preview resolution')
     parser.add_argument('--no-card-lighting', action='store_true', help='Disable preview-only card illumination')
     parser.add_argument('--only', action='append', default=[])
     parser.add_argument('--hide', action='append', default=[])
@@ -636,9 +668,19 @@ def main(argv=None):
         scene = replace(scene, camera=replace(scene.camera, **overrides))
         if args.no_card_lighting:
             scene=replace(scene,card_ambient=(1.,1.,1.),card_lights=())
-        result = render(scene, Assets(args.repo.resolve(), args.scene.resolve().parent,args.assets,args.source_density),
-                        only=args.only, hide=args.hide, bands=args.band)
+        if args.size:
+            scene=replace(scene,resolution=tuple(args.size))
+        assets=Assets(args.repo.resolve(),args.scene.resolve().parent,args.assets,args.source_density)
+        selection=dict(only=args.only,hide=args.hide,bands=args.band)
+        if args.loop_ms is not None and (args.loop_ms<=0 or args.step_ms<=0 or args.step_ms%10 or args.loop_ms%args.step_ms or args.loop_ms//args.step_ms>120):
+            raise ValueError('GIF needs 1-120 complete steps in multiples of 10 ms')
+        result=render(scene,assets,time_ms=args.time_ms,**selection)
         write(result,args.out)
+        if args.loop_ms is not None:
+            images=[result.image.convert('RGB')]
+            for t in range(args.step_ms,args.loop_ms,args.step_ms):
+                images.append(render(scene,assets,time_ms=args.time_ms+t,**selection).image.convert('RGB'))
+            images[0].save(args.out/'loop.gif',save_all=True,append_images=images[1:],duration=args.step_ms,loop=0,disposal=2)
     except (OSError, ValueError, KeyError, TypeError, ImportError, np.linalg.LinAlgError) as e:
         parser.exit(2, f'scene-preview: {e}\n')
     print(f'{len(result.report["cards"])} cards, {len(result.report["solids"])} solids: {args.out / "scene.png"}')

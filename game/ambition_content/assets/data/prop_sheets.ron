@@ -3154,4 +3154,10 @@
     "noodle_cavern_stalactite_bank": (backdrop: true),
     "noodle_cavern_pasta_drapery": (over: Cast),
     "noodle_cavern_pasta_drapery_fine": (over: Cast),
+    // Flat Noodle elevations and independently placed scenery.
+    "noodle_soda_wave_cap": (repeat_width: Some(128.0)),
+    "noodle_soda_body": (repeat_width: Some(128.0)),
+    "noodle_soda_foam_strip": (repeat_width: Some(128.0)),
+    "noodle_soda_fizz_plume": (),
+    "noodle_soda_foam_patch": (),
 }

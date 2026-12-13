@@ -237,3 +237,56 @@ PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
 ```
 
 These are authored preview placements, not runtime level edits.
+
+### V12: Short liquid flipbooks, tile repetition and time sampling
+
+The `noodle_spring_gallery_fizz.json` recipe builds on the V11 cavern. Dry
+scenery, the route, lantern lights and mean waterline elevations are unchanged.
+It replaces the static water cards and foam/bubble decorations with animated
+flat cards. `noodle_soda_loop_study.json` shows the same pieces in isolation.
+
+`noodle_liquid_loops.py` follows `super_mary_o_construction.py`'s castle lava:
+a fixed-canvas wave cap sits above a separately repeatable body. The foam is
+another transparent cap-sized card, on the same plane with higher paint order.
+All three repeat every 128 logical pixels horizontally. The 32-pixel cap has a
+mean waterline at row 18; its bottom pixel row exactly matches the top and
+bottom rows of the 64-pixel body. Body tiles can be stacked without a seam.
+The five new targets publish eight-frame looping `idle` rows at 120 ms/frame
+(960 ms total). The 428,032 logical RGBA texels across all 40 frames are about
+1.63 MiB before packing, tiering and compression. Repeating the lake does not
+increase the sprite-sheet texel budget. The material palette and wave painter
+can be reused for additional liquids; no fluid solver or collision changes.
+
+The preview supports `repeat: [nx, ny]` (default `[1,1]`, each count 1–32),
+which repeats the image at native logical scale before projection, and optional
+`loop_frames` and `frame_ms` fields. `frame` is the starting phase offset.
+`--time-ms` samples a deterministic elapsed time; no wall clock or game state
+is involved. A source prop module may expose `source_frame(target,row,index,
+density) -> (RGBA image, logical_size)`. Published mode still reads the exact
+selected sheet. `--loop-ms` writes an optional `loop.gif` in the output folder;
+choose a duration that is a common multiple of the card loop periods, and a
+step in multiples of 10 ms. Preview timing is specified in the recipe, not
+inferred from the published animation metadata. The new recipe uses the same
+clock as the authored sheets. Repeated images are rasterized into one preview
+card; this is not a statement about runtime batching.
+
+```sh
+scene=tools/ambition_editor/scenes/noodle_spring_gallery_fizz.json
+python -m asset_index.scene_preview "$scene" --assets source --source-density 2 --time-ms 360 --out .agent/scene_previews/fizz_phase3
+python -m asset_index.scene_preview "$scene" --assets source --yaw 18 --pitch 8 --size 960 540 --loop-ms 960 --step-ms 120 --out .agent/scene_previews/fizz_loop
+python -m asset_index.scene_preview tools/ambition_editor/scenes/noodle_soda_loop_study.json --assets source --source-density 2 --loop-ms 960 --step-ms 120 --out .agent/scene_previews/fizz_study
+```
+
+Runtime placement: the three horizontally repeating targets register
+`repeat_width: Some(128.0)`. Use the existing Structure prop draw mode and
+128-world-unit period (at nominal scale), align the cap's bottom with the
+body's top, place foam at the cap with matching size and X origin, and order
+foam after cap. Stack separate body rows where a deeper pool is needed.
+Keep cap/foam on the same idle clock. Plumes and foam patches are ordinary
+nonrepeating props. The existing prop animator plays `idle` rows. The gallery
+has independent preview phase offsets for variety; these are not new runtime
+placement fields. Tiled cap/body have deliberately occupied frame edges, so
+publication's generic clipped-edge diagnostic can report them. Do not shrink
+or trim these frames to silence it: the exact edge rows are construction seams.
+Runtime level placement, actual animation playback, and GPU cost are not yet
+verified. Static cascades and terrace architecture remain unchanged.

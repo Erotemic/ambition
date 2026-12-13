@@ -1187,6 +1187,7 @@ fn a_lifecycle_boundary_voids_staged_player_hits() {
             .resource_mut::<ambition_combat::events::PendingPlayerHitEvents>()
             .0
             .push(ambition_combat::events::StagedPlayerHit {
+                reaction_replaced: false,
                 event: staged_hit(),
                 // The fixture builds the event by hand rather than through the
                 // staging system, so it names no identities. `None` is the

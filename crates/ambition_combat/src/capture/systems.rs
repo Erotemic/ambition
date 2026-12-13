@@ -381,8 +381,8 @@ pub enum CaptiveMoveEnd<'w> {
 /// is held (REL6), so a buffered dodge cannot spend it before the release.
 ///
 /// A granted hit-grab's hold also replaces the hit's reaction, as a burial
-/// does: its staged launch is dropped and its hitstun and recoil end. Its
-/// velocity is the hold's already: the admitted pose wrote its captor's.
+/// does ([`hold_replaces_reaction`]). Its velocity is the hold's already: the
+/// admitted pose wrote its captor's.
 fn settle_admitted_catch(replaces_reaction: bool) -> impl FnOnce(EntityWorldMut) {
     move |mut body: EntityWorldMut| {
         let air_jumps = body
@@ -400,14 +400,34 @@ fn settle_admitted_catch(replaces_reaction: bool) -> impl FnOnce(EntityWorldMut)
         if !replaces_reaction {
             return;
         }
-        if let Some(mut flight) = body.get_mut::<ae::BodyFlightState>() {
-            flight.take_launch();
+        if let Ok((mut flight, mut combat)) =
+            body.get_components_mut::<(&mut ae::BodyFlightState, &mut ambition_characters::actor::BodyCombat)>()
+        {
+            hold_replaces_reaction(&mut flight, &mut combat);
         }
-        if let Some(mut combat) = body.get_mut::<ambition_characters::actor::BodyCombat>() {
-            combat.hitstun_timer = 0.0;
-            combat.recoil_lock_timer = 0.0;
-        }
+        // A body whose hits react a tick late (the home body's staged FIFO)
+        // has not reacted yet: its captor's hits are marked, and the drain
+        // replaces their reaction when it lands.
+        let Some(captor) = body.get::<CapturedBy>().map(|held| held.captor) else {
+            return;
+        };
+        let victim = body.id();
+        body.world_scope(|world| {
+            if let Some(mut pending) = world.get_resource_mut::<crate::events::PendingPlayerHitEvents>() {
+                pending.replace_reactions(captor, victim);
+            }
+        });
     }
+}
+
+/// A hit-grab's hold replaces the reaction of the hit that caught the body:
+/// the staged launch is dropped and the hitstun and recoil end. The damage,
+/// hitlag and any status the hit installed stand. One rule for the body that
+/// reacted this tick and the body whose reaction drains on the next.
+pub fn hold_replaces_reaction(flight: &mut ae::BodyFlightState, combat: &mut ambition_characters::actor::BodyCombat) {
+    flight.take_launch();
+    combat.hitstun_timer = 0.0;
+    combat.recoil_lock_timer = 0.0;
 }
 
 /// The rebound of a parried grab: both bodies are pushed apart and locked, as

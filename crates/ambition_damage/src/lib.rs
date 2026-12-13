@@ -1221,6 +1221,7 @@ pub fn stage_player_victim_hit_events(
                     _ => None,
                 },
                 event: event.clone(),
+                reaction_replaced: false,
             });
         }
     }
@@ -1410,6 +1411,8 @@ pub fn apply_player_hit_events(
     let base_feel = *feel_tuning;
     // Lookup does not set processing order; the body query does.
     let mut resolved = std::collections::HashMap::<Entity, Vec<FeatureHitEvent>>::new();
+    // The bodies whose resolved hit (the first) a hit-grab's hold replaced.
+    let mut held_instead = std::collections::HashSet::<Entity>::new();
     // During a room replay the other rooms' victims are disabled, so this
     // tick cannot resolve their hits: they wait for the live tick after the
     // replay, the one they were staged for.
@@ -1420,7 +1423,11 @@ pub fn apply_player_hit_events(
                 pending_hits.0.push(staged);
                 continue;
             }
-            resolved.entry(target).or_default().push(staged.event);
+            let hits = resolved.entry(target).or_default();
+            if hits.is_empty() && staged.reaction_replaced {
+                held_instead.insert(target);
+            }
+            hits.push(staged.event);
         }
     }
 
@@ -1526,6 +1533,11 @@ pub fn apply_player_hit_events(
             pose_held,
             playing.map(|playback| playback.instance),
         );
+        // The hit-grab that struck this body took hold of it the tick the hit
+        // was staged, so the hold, not the hit, decides where it goes (AC3).
+        if held_instead.contains(&player_entity) {
+            ambition_combat::capture::systems::hold_replaces_reaction(&mut *clusters.flight, &mut combat);
+        }
         // Class-B transit authority (`docs/concepts/movement-collision.md`). Death and the
         // hazard safe-respawn both teleport the victim; recorded here because
         // this is where the entity id lives.

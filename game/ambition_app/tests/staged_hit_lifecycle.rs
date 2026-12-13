@@ -62,6 +62,7 @@ fn stage_a_hit_from_inside_the_frame(
         return;
     };
     pending.0.push(StagedPlayerHit {
+        reaction_replaced: false,
         event: HitEvent { status: None,
             origin: None,
             properties: Default::default(),

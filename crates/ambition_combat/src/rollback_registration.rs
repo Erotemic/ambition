@@ -777,6 +777,7 @@ fn pending_player_hits_checksum(pending: &crate::events::PendingPlayerHitEvents)
                 put_str(&mut bytes, id.as_str());
             }
         }
+        put_bool(&mut bytes, staged.reaction_replaced);
         let event = &staged.event;
         put_bool(&mut bytes, event.origin.is_some());
         if let Some(origin) = &event.origin { origin.encode_semantics(&mut bytes); }
@@ -954,6 +955,7 @@ mod pending_hit_checksum_tests {
     ) -> PendingPlayerHitEvents {
         use ambition_platformer2d_shared_tangle::sim_id::SimId;
         PendingPlayerHitEvents(vec![crate::events::StagedPlayerHit {
+            reaction_replaced: false,
             attacker_id: attacker.map(SimId::placement),
             victim_id: victim.map(SimId::placement),
             event: HitEvent { status: None,

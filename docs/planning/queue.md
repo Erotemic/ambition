@@ -491,12 +491,12 @@ G1–G6 work.
    with a captor in hitstun, or already holding, taking neither body. Since
    the same day the knocked-state waiver needs the captor's own accepted hit
    this tick, so an unaccepted contact cannot clear an unrelated reaction
-   (proved natively against invulnerable, reeling bodies). Still to do:
-   the waiver correlates by the captor and the tick, not by the exact hit
-   occurrence. Carry that occurrence only if a captor can land two hits on
-   one body in a tick, or once a home body becomes a capture participant
-   (its receiver drains a tick late). A moved clear or blanket
-   knocked-state exemption alone is not completion.
+   (proved natively against invulnerable, reeling bodies). Since 2026-12-13
+   a hit-grab on the home body (a capture participant since `13ddbdde8`)
+   marks its staged hit, and the next tick's drain replaces that reaction
+   with the hold instead of letting it break the hold. Gated: the waiver
+   correlates by captor and tick, not by the exact hit occurrence; carry
+   that only if a captor can land two hits on one body in a tick.
    [Combat CR1](engine/combat-reception-and-injury.md#cr1--finalize-one-native-hit-outcome)
    finalizes each hit once from its resolution and the body's reaction
    (2026-12-12). Its reporter-owned connect/block, damaging boss/lethal

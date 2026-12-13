@@ -42,6 +42,7 @@ fn after_a_status_hit(kind: HitStatusKind, invulnerable: bool) -> BodyCombat {
         .resource_mut::<PendingPlayerHitEvents>()
         .0
         .push(StagedPlayerHit {
+            reaction_replaced: false,
             event: HitEvent {
                 status: Some(HitStatus {
                     kind,

@@ -979,6 +979,9 @@ impl Plugin for CombatSchedulePlugin {
                 .run_if(ambition_platformer2d_core::a_message_waits::<ambition_combat::events::HitEvent>)
                 .in_set(GameplayGated)
                 .in_set(CombatSet::Settle)
+                // Before a catch settles: a hit-grab's hold marks the hit it
+                // replaces in the FIFO (`settle_admitted_catch`).
+                .before(ambition_combat::capture::CapturesAcquired)
                 .before(ambition_mount::MountRiderLinkEnforced),
         );
 

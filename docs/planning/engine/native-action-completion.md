@@ -144,11 +144,27 @@ full mailbox exercises the same admission path.
 
 ## AC3 — replace a hit reaction only with an admitted capture
 
-*Checked 2026-12-12: the remaining correlation waits.* The waiver matches
-a captor's accepted hit by victim, captor and tick. Exact hit occurrence
-matters only if a captor can land two hits on one body in a tick, or once a
-home body can be a capture participant. `CaptureParticipant` requires
-`ActorSurfaceState`, which only actor bodies carry, so neither holds today.
+*Home-body drain correlated 2026-12-13.* Since `13ddbdde8` the home body
+is a capture participant, and a goblin's `headlong_charge` hit-grab on the
+player was held for one tick: the hit's reaction, staged for the next
+tick's drain, then armed hitstun 0.32 and a launch, and
+`release_interrupted_captures` let go. Now the catch's settlement
+(`settle_admitted_catch`) marks the captor's hits still staged for its
+captive (`PendingPlayerHitEvents::replace_reactions`, the row's
+`reaction_replaced`), and the drain deals their damage and hitlag and then
+applies the same `hold_replaces_reaction` the actor road applies at once.
+Staging runs before acquisition so the hit is in the FIFO when the catch
+settles. A temporary probe (not kept) showed the hold standing and the
+player riding the charge with no hitstun or recoil. The exact hit
+occurrence still matters only if a captor can land two hits on one body in
+a tick; nothing does today.
+
+Residual, by decision: acquisition does not count a home body's staged
+hits as knocking it. A third body's hit staged on the same tick as a catch
+therefore lets the hold stand one tick before that hit's reaction drains
+and breaks it, where an actor is refused. A staged hit is not yet
+accepted, and counting it would refuse a grab on an invulnerable player
+touching contact damage, which is the worse divergence.
 
 *First step landed 2026-12-01.* `lower_struck_seizes` no longer changes the
 struck body or repeats the grab's eligibility checks. It writes a named
@@ -232,8 +248,8 @@ Still open:
   this tick. A seize comes from the overlap (`LandedBodyHit`), so a contact
   the receiver did not accept (an invulnerable or ignored overlap) could
   otherwise clear an earlier, unrelated hit's reaction. The home body's
-  next-tick receiver needs no exception, because the home body carries no
-  `ActorSurfaceState` and is never a capture participant. The combat schedule
+  next-tick receiver is correlated at the catch (see the top of this
+  section). The combat schedule
   runs acquisition on every tick a hit resolved as well as every tick an
   attempt waits, so its hit cursor never carries an earlier tick's hits.
   A temporary probe (not kept) in the capture unit harness sent a
@@ -241,19 +257,17 @@ Still open:
   was held. With a third body's hit or a hazard's, it was refused. The
   plain-grab control (`replaces_reaction: false`) was refused in all four
   cases.
-- The home-body receiver's next-tick drain is not correlated with the
-  grant. That matters only if a home body becomes a capture participant.
-  Today it is not one, and the waiver above requires a same-tick accepted
-  hit.
+- The home-body receiver's next-tick drain is correlated with the grant
+  (2026-12-13): the hold replaces the staged hit's reaction when it drains.
 - The native fixtures below: the two-victim case is built (2026-12-05),
   `a_tackle_holds_one_of_two`. In `switch_lab` a goblin's real
   `headlong_charge` strikes two standing goblins set on the other side, on
   one tick. Both are proposed; the captor holds one by the capture priority,
   and only that body's hitstun, recoil and staged launch are replaced. The
   other keeps all three, and both keep the hit's 8 damage. Setting it up
-  showed two things that are policy, not defects: the player's home body has
-  no `ActorSurfaceState`, so it is outside the capture participants and is
-  never taken; and a struck body the hit kills is a corpse and is refused.
+  showed two things that are policy, not defects: the player's home body
+  was then outside the capture participants (it has been one since
+  `13ddbdde8`); and a struck body the hit kills is a corpse and is refused.
   It runs under the sync test (check distance 7), so the strike and the
   grant are rewound and resimulated every tick; rollback health holds and
   the hold stands ten ticks on. The captor in hitstun case is built too

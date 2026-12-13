@@ -624,12 +624,31 @@ pub struct StagedPlayerHit {
     /// Who it was routed to, for a `HitTarget::Body` hit. `None` for every
     /// target that names no body.
     pub victim_id: Option<ambition_platformer2d_shared_tangle::sim_id::SimId>,
+    /// The attacker caught its victim with this hit (a hit-grab) on the tick
+    /// it was staged, and the hold replaces the hit's reaction: the drain
+    /// deals its damage and hitlag and then ends its launch, hitstun and
+    /// recoil, as the catch does at once for a body whose hits react where
+    /// they land (AC3). Set by the catch, never by staging.
+    pub reaction_replaced: bool,
 }
 
 /// Rollback-registered FIFO for victim-side hits that intentionally cross a frame boundary.
 /// Bevy message buffers and reader cursors are not rollback state.
 #[derive(bevy::prelude::Resource, Clone, Debug, Default)]
 pub struct PendingPlayerHitEvents(pub Vec<StagedPlayerHit>);
+
+impl PendingPlayerHitEvents {
+    /// `captor` took hold of `victim` with a hit-grab: the captor's hits on it
+    /// still waiting here have their reaction replaced by the hold. Another
+    /// attacker's hit keeps its reaction, and that reaction ends the hold.
+    pub fn replace_reactions(&mut self, captor: Entity, victim: Entity) {
+        for staged in &mut self.0 {
+            if staged.event.attacker == Some(captor) && staged.event.target == HitTarget::Body(victim) {
+                staged.reaction_replaced = true;
+            }
+        }
+    }
+}
 
 impl bevy::ecs::entity::MapEntities for PendingPlayerHitEvents {
     fn map_entities<M: bevy::ecs::entity::EntityMapper>(&mut self, mapper: &mut M) {

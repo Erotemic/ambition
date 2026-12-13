@@ -78,6 +78,7 @@ fn scripts_can_compose_status_clocks_credit_and_area_strikes_for_any_controller(
         ignored_targets: Vec::new(), attacker_move_instance: None,
     };
     world.resource_mut::<PendingPlayerHitEvents>().0.push(StagedPlayerHit {
+        reaction_replaced: false,
         event: paralyze(player), attacker_id: None, victim_id: None,
     });
     // A bystander only registers a hit; a combatant takes its status.

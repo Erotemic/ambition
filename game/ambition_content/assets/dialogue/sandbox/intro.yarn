@@ -417,13 +417,9 @@ Bob: How?
 title: bob_crypt__unlock
 ---
 <<present_speaker "npc_bob">>
-Bob: Oh, that's a beautiful sound.
-Bob: I'll see myself out. I mapped the way out in the first hour. There wasn't much else to do.
-Bob: I'll fetch Alice from the Plough, and we'll wait for you at the gate. It's on your way.
-Bob: Thank you. I mean it.
-// The cage opens as the talk ends: the rescue scene walks Bob out. The
-// checkpoint keeps the open cage: after a death on the way home the scene
-// plays again, and Bob walks out again.
+// The cage opens as the talk ends: the rescue scene has Bob's thanks and
+// walks him out. The checkpoint keeps the open cage: after a death on the
+// way back the scene plays again, and Bob walks out again.
 <<checkpoint>>
 <<command "world.set_flag" "bob_cage_unlocked" true>>
 ===

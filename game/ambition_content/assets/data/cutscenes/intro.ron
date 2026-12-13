@@ -100,14 +100,19 @@
     (
         id: "intro_bob_freed",
         // Scout opens Bob's cage in the royal tomb as their talk ends. Bob
-        // walks out by the way he came in and goes back to the Plough by
-        // himself; `bob_freed` puts him there. His lines are in the talk: a
-        // scene line spoken as a talk ends keeps the talker held, and a held
-        // body does not walk.
+        // says his thanks in the open cage, walks out by the way he came in,
+        // and fetches Alice from the Plough; `bob_freed` puts them both at
+        // the gate.
         starts_in: ["intro_barrow_royal_tomb"],
         starts_when: Some("world.flag_set bob_cage_unlocked"),
         roles: [("bob", Character("npc_bob"))],
         beats: [
+            Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "Oh, that's a beautiful sound."),
+            Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
+                text: "I'll see myself out. I mapped the way out in the first hour. There wasn't much else to do."),
+            Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
+                text: "I'll fetch Alice from the Plough, and we'll wait for you at the gate. It's on your way."),
+            Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "Thank you. I mean it."),
             Command(line: "actor.exit_through @bob royal_to_tally keeps_to_its_tasks"),
             WaitFor(condition: "actor.gone @bob or actor.walk_failed @bob or actor.departure_refused @bob",
                 seconds_at_most: 15.0),

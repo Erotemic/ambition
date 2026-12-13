@@ -207,10 +207,19 @@ through in a window.
     mill race. They are toads now. The frogs, the Reedwater's siren and its
     kappa belong in water.
 
+12. D26, the conversation hold over a scene's line, does not reproduce:
+    with a scene line before his walk, Bob stands in the open cage for it
+    and then walks out. His thanks moved from the talk into the rescue
+    scene, after the cage opens, as D26 planned.
+
 ## Open
 
-- D26: a scene that a talk starts keeps the talker under the conversation
-  hold while the scene's dialogue shows. The rescue works around it (the
-  lines are in the talk). The engine fix is not made.
 - A death on the way back from the Barrows comes back at the cage (the
   last checkpoint), five rooms from the gate.
+- No person has played the opening through. Whether the fights are
+  enjoyable, and how hard they are, is not measured: the play shows that
+  each fight can be won by the walker's plain attack, with no deaths.
+- The moor's tor is a perch out of the gunners' lane (they shoot level and
+  do not climb). It may be a fair place to rest, or a safe spot that takes
+  the threat out of the moor; it needs a person's judgement.
+- Hobford's ground is unchanged (D34).

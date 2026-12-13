@@ -549,8 +549,16 @@ Not the cause: an LDtk version change (all worlds are `jsonVersion` 1.5.3,
 
 - `allocate_iid` (`area_authoring.py`) derives iids from `nextUid`, so one
   extra allocation shifts every later iid and uid;
-- `ldtk/io.py` `write_project` always runs `normalize_project_for_editor`
-  (re-syncs definition uids, `__worldX/Y`, `realEditorValues`);
+- ~~`ldtk/io.py` `write_project` always runs `normalize_project_for_editor`
+  (re-syncs definition uids, `__worldX/Y`, `realEditorValues`)~~. Ruled out
+  2026-12-12: each of the 24 shipped worlds was loaded and written back to a
+  scratch file, with and without normalization. Without it, all 24 are
+  byte-identical. With it, 21 are identical. The three Sanic worlds change by
+  22 added and 10 removed lines: three or four `F_Bool` field definitions go
+  from `canBeNull: true` with no default to `canBeNull: false` with a
+  `false` default. So those worlds were last written without the
+  normalizer, and the next tool write to each will carry those lines once.
+  Neither explains a 96,000-line rewrite;
 - `scripts/regen/sprites.sh` rewrites worlds in place on each sprite
   regeneration (`visual_manifest apply-manifest --in-place
   --prune-unused-tilesets`, `asset editor-art --in-place`), so sprite-sheet size

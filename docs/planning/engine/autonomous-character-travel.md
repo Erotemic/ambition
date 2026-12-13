@@ -11,7 +11,7 @@ Alice and Bob in the Fantasy overworld (Level Zero).
 
 | Question | Owner | Where |
 | --- | --- | --- |
-| Who chooses the destination | A scene or a talk (`actor.travel_to`); later a life step | `body/direction.rs` |
+| Who chooses the destination | A scene or a talk (`actor.travel_to`), or a life step (`go_to <room>:<place>`) | `body/direction.rs`, `body/life.rs` |
 | Which body travels | The character's canonical occurrence (`canonical_occurrence`): identity does not depend on the destination | `body/journey.rs` |
 | Who owns the accepted request | `Journey` on the live body; its `JourneyRecord` in `Journeys` while the body is not live | `body/journey.rs` |
 | Who owns the current activity | One owner of the body's `Visit` (`VisitOwner`: Life, Direction, Journey); a journey leg is a `Journey` visit | `body/visit.rs` |
@@ -31,7 +31,8 @@ Alice and Bob in the Fantasy overworld (Level Zero).
 the next hop's zone and a `Leaving` through it, or, in the destination
 room, a visit to the place. The body walks with its own movement and
 crosses by the native road. A live crossing keeps the `Journey` on the
-body, and the next tick gives the next leg.
+body, and the next tick gives the next leg. The room route is searched
+when a leg starts, not while the body walks one.
 
 `keep_journey_records` writes each live traveler's record (intent, brain,
 arrival fact, walking speed) into `Journeys`, keyed by its occurrence
@@ -61,6 +62,14 @@ a direction's or a journey's (`Life::directed`). A visit owned by someone
 else makes the journey wait, not end. A pose (`actor.pose`) suspends the
 journey: it removes the leg and the journey takes up again when the pose
 ends.
+
+**A life's journey.** A life step `go_to <room>:<place>` in another room
+starts a journey with the brain the body walks with now. The life holds
+while the journey is under way (as it holds for a scene's walk) and plans
+again when it ends; the same step is then a visit in the room the journey
+came to. A refused journey is a failed step (`unreachable:<target>`). A
+body that comes back into a room on a journey is not placed by its
+schedule's catch-up: the journey put it where it is.
 
 **Persistent whereabouts.** A body with `KeepsItsWhereabouts` (a traveler,
 a directed body) has its place kept in `AuthoredOccurrences`: its first row
@@ -186,7 +195,9 @@ Still staged:
 
 ## Not in this slice
 
-Self-defense on the road, life-planned journeys (a life step whose place is
-in another room), gate crossings by travelers, gate sickness, the Garrett
-rename, journey inspection in the navigation overlay, hosted transfer of a
+Self-defense on the road beyond the rally (a peaceful body strikes back
+when it is struck, and joins Scout's fight in a dangerous room; a body
+alone on the road does not start a fight), the schedule catch-up of a life
+whose missed hours went to another room (the body stays where it is), gate
+crossings by travelers, gate sickness, journey inspection in the navigation overlay, hosted transfer of a
 dormant record.

@@ -361,6 +361,14 @@ pub fn drive_journeys(
             }
             continue;
         }
+        // On a leg in this room already: no new route search until it
+        // settles (one search a leg, not one a tick). A request that changes
+        // the destination takes the leg away (`direction::take_over`).
+        if visit.is_some_and(|visit| visit.outcome == VisitOutcome::Pending)
+            && leaving.is_some_and(|leaving| here_spec.loading_zones.iter().any(|zone| zone.id == leaving.zone))
+        {
+            continue;
+        }
         // A leg to the zone where the route to the room starts.
         let route = rooms
             .definition_by_id(&journey.room)

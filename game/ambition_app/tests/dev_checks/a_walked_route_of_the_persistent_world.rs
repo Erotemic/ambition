@@ -233,3 +233,22 @@ fn the_woods_canopy_is_walked_from_the_trunk_to_the_lookout() {
         assert!((at.1 - (top - 24.0)).abs() < 40.0, "Scout stands on {name} (at {at:?})");
     }
 }
+
+/// ⭐ THE MEADOW'S OAK AND TERRACES ARE WALKED. From the woods' path, Scout
+/// climbs from the hut roof to the oak's high bough (the crow's nest), then
+/// goes up the field terraces to the hilltop and on to the gate clearing.
+#[test]
+#[ignore = "dev check: change the high meadow's oak or terraces"]
+fn the_meadow_oak_and_terraces_are_walked_to_the_clearing() {
+    use crate::common::walk::walk_to;
+    use ambition_platformer2d::engine_core as ae;
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_high_meadow"))
+        .expect("the meadow boots");
+    sim.step_n(base(), 30);
+    // The oak's high bough (x 1168-1296, top y 784).
+    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(1240.0, 784.0 - 24.0)).unwrap_or_else(|why| panic!("to the crow's nest: {why}"));
+    let at = sim.observation().player_pos;
+    assert!((at.1 - 760.0).abs() < 40.0, "Scout stands on the oak's high bough (at {at:?})");
+    let steps = walk_through(&mut Pad::new(&mut sim), "intro_gate_clearing").unwrap_or_else(|why| panic!("up the terraces: {why}"));
+    eprintln!("WALKED the meadow's terraces to `intro_gate_clearing` in {steps} steps");
+}

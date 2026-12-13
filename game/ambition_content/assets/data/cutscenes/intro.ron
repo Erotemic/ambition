@@ -456,7 +456,7 @@
         beats: [
             Dialogue(
                 speaker: "Work Order",
-                text: "ONE PROTOTYPE, SWITCHED OFF. ONE LAB OF RESEARCH. THE WORKSHOP AT THE OLD MILL, HOBFORD. PAID IN ADVANCE.",
+                text: "ONE AUTHORITY ROBOT. ANY PAPERS UNDER LOCK. THE WORKSHOP AT THE OLD MILL, HOBFORD. PAID BY THE POUND.",
             ),
             SetFlag(
                 id: "wrong_list_clue_2",

@@ -156,3 +156,80 @@ fn the_player_walks_from_the_woods_to_the_siding_and_wins_its_fight() {
     assert!(saw_foreman.get(), "the Goblin Bruiser joined the siding fight");
     assert_eq!(sim.observation().active_room, "intro_freight_yard");
 }
+
+/// ⭐ THE GOBLIN CAMP IS OPTIONAL. From the freight track, Scout climbs the
+/// loading gantry, crosses the yard over the goblins, and goes on up the
+/// drove road to the fell: the foreman does not see it and no goblin comes.
+/// Control: the yard fight above walks the platform and starts it.
+#[test]
+#[ignore = "dev check: change the freight siding, its gantry or its fight"]
+fn the_gantry_passes_the_goblin_camp_to_the_fell() {
+    use crate::common::walk::walk_to;
+    use ambition_platformer2d::engine_core as ae;
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_freight_yard"))
+        .expect("the siding boots");
+    sim.step_n(base(), 30);
+    let goblins = |sim: &mut ambition_app::Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        world
+            .query::<&ambition_platformer2d::characters::actor::CharacterForm>()
+            .iter(world)
+            .filter(|form| matches!(form.id(), "npc_lab_raider" | "npc_goblin_bruiser"))
+            .count()
+    };
+    assert_eq!(goblins(&mut sim), 0, "control: no goblin before the fight starts");
+    // Up the gantry's west steps, short of the foreman's words (x 300), then
+    // along its deck to the east end (x 256-1648, top y 296).
+    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(240.0, 344.0 - 24.0)).unwrap_or_else(|why| panic!("up the gantry steps: {why}"));
+    assert_eq!(goblins(&mut sim), 0, "no goblin comes for a body on the gantry steps");
+    // A walk the route graph plans takes the floor; a player keeps to the
+    // deck: a hop up onto it, then the stick held east along it.
+    let mut lowest = f32::MIN;
+    for frame in 0..900 {
+        let at = sim.observation().player_pos;
+        if at.0 >= 1600.0 {
+            break;
+        }
+        if frame > 30 {
+            lowest = lowest.max(at.1);
+        }
+        let hop = frame < 20;
+        sim.step(ambition_app::AgentAction { move_x: 1.0, jump: hop && frame % 10 == 0, jump_held: hop, ..base() });
+        assert_eq!(goblins(&mut sim), 0, "no goblin comes for a body on the gantry (at {at:?})");
+    }
+    assert!(sim.observation().player_pos.0 >= 1600.0, "Scout reached the gantry's east end: {:?}", sim.observation().player_pos);
+    assert!(lowest < 296.0, "Scout kept to the deck (lowest centre y {lowest})");
+    let steps = walk_through(&mut Pad::new(&mut sim), "intro_fell").unwrap_or_else(|why| panic!("down to the drove road: {why}"));
+    eprintln!("WALKED the gantry to `intro_fell` in {steps} steps");
+    assert!(!flagged(sim.world(), "foreman_siding_seen"), "the foreman did not see Scout");
+    assert!(!won(sim.world(), "intro_freight_yard_fight"), "the fight was not fought");
+}
+
+/// ⭐ THE WOODS' CANOPY IS WALKED WITH THE LEVEL'S KIT. From the west edge,
+/// Scout gets to each canopy ledge in turn (`CANOPY` in the intro
+/// generator: the fallen trunk, the branches, the crown walk with its
+/// chest, the oak's crown, the crowns east of the oak) and the goblins'
+/// lookout, each by the real movement.
+#[test]
+#[ignore = "dev check: change the woods' canopy or its lookout"]
+fn the_woods_canopy_is_walked_from_the_trunk_to_the_lookout() {
+    use crate::common::walk::walk_to;
+    use ambition_platformer2d::engine_core as ae;
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_woods"))
+        .expect("the woods boot");
+    sim.step_n(base(), 30);
+    // (name, middle x, top y), west to east.
+    for (name, x, top) in [
+        ("the fallen trunk", 536.0, 408.0),
+        ("the low branch", 672.0, 352.0),
+        ("the high branch", 912.0, 304.0),
+        ("the crown walk", 1200.0, 272.0),
+        ("the oak's crown", 1504.0, 256.0),
+        ("the crowns east of the oak", 1936.0, 272.0),
+        ("the goblins' lookout", 2176.0, 336.0),
+    ] {
+        walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(x, top - 24.0)).unwrap_or_else(|why| panic!("to {name}: {why}"));
+        let at = sim.observation().player_pos;
+        assert!((at.1 - (top - 24.0)).abs() < 40.0, "Scout stands on {name} (at {at:?})");
+    }
+}

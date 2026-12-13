@@ -3,7 +3,7 @@
 //! A projection over the fighter brains in the world, not construction. The
 //! spawn capability builds the brain; this decides which rung a brain in the
 //! world fights at, from the ladder the room's rules declare
-//! ([`super::content_schema`]).
+//! (`super::content_schema`, behind `content_pack`).
 
 use ambition_characters::brain::{Brain, StateMachineCfg};
 

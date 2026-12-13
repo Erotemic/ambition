@@ -77,7 +77,7 @@ mod tests {
         );
         // The game's gear, by the pack file: the helmet, and Kagero's
         // talismans pasted on the Inugami (4dc7fa1d0).
-        let mut gear: Vec<String> = manifest.0.iter().map(|entry| entry.id.clone()).collect();
+        let mut gear: Vec<String> = manifest.entries().map(|entry| entry.id.clone()).collect();
         gear.sort();
         assert_eq!(gear, vec!["kagero_ofuda".to_owned(), "space_helmet".to_owned()]);
     }

@@ -1,7 +1,7 @@
 //! A session's checkpoint: establishing one, and coming back to it (the
 //! startup resume and the death/retry reset).
 //!
-//! Establishing is [`establish`]'s. Coming back is a question about the
+//! Establishing is [`RestCheckpoints::establish`]'s. Coming back is a question about the
 //! session: which room it opens in, which body is its subject, and whether
 //! the one lifecycle slot admits the crossing.
 //! [`SessionCheckpointHorizonPlugin`] installs both, so neither depends on

@@ -154,10 +154,9 @@ pub enum MoveReload {
     /// The rule is on `candidate_quest_book`.
     QuestBookRefused(String),
     /// The candidate gives a cutscene an id that ANOTHER PROVIDER's row holds in
-    /// the shared `CutsceneLibrary`. Nothing was staged. The library is one map
-    /// with no record of who wrote a row, so a publication that inserted the
-    /// candidate's row would erase the other provider's; refusing is the only
-    /// answer that loses nothing. See [`candidate_cutscene_ownership`].
+    /// the shared `CutsceneLibrary`. Nothing was staged. Publishing the
+    /// candidate's row would erase the other provider's, so refusing is the
+    /// only answer that loses nothing. See [`candidate_cutscene_ownership`].
     CutsceneOwnershipRefused(String),
     /// An owner of a catalog Ambition shares with other providers refuses the
     /// candidate's rows (an id another provider holds). Nothing was staged.
@@ -715,6 +714,38 @@ struct CandidateBosses {
     catalog: ambition_boss_encounter::BossCatalog,
 }
 
+/// A provider-keyed registry a generation carries a whole candidate of (the
+/// boss, audio, adaptive music and character catalogs), and the revision of
+/// the App's registry it was assembled from.
+///
+/// The candidate is assembled at the request from the registry as it was then,
+/// with Ambition's fragment replaced, and the route's session is prepared from
+/// it; the commit installs it whole. Another provider can publish its own
+/// fragment while the generation waits (a hosted demo's live audio or cast
+/// reload). Installing the carried registry then would erase that revision, and
+/// assembling it again would publish a catalog the prepared session was not
+/// built from. So the activation gate refuses the generation instead
+/// ([`ActivationRefusal::CatalogRevised`]), and a later request assembles from
+/// the revised registry.
+struct CatalogBase {
+    name: &'static str,
+    revision: fn(&bevy::ecs::world::World) -> Option<bevy::ecs::change_detection::Tick>,
+    at: Option<bevy::ecs::change_detection::Tick>,
+}
+
+impl CatalogBase {
+    /// The registry `R`, as the World holds it now.
+    fn of<R: bevy::prelude::Resource>(world: &bevy::ecs::world::World, name: &'static str) -> Self {
+        let revision = |world: &bevy::ecs::world::World| world.get_resource_change_ticks::<R>().map(|ticks| ticks.changed);
+        Self { name, revision, at: revision(world) }
+    }
+
+    /// Has the registry been published since this base was read?
+    fn revised(&self, world: &bevy::ecs::world::World) -> bool {
+        (self.revision)(world) != self.at
+    }
+}
+
 /// One mechanical family whose whole publication is a function of the candidate
 /// pack.
 ///
@@ -1195,22 +1226,43 @@ fn wielded_item_art_product() -> ambition_platformer2d::content::live_reload::Re
     Restater { schemas: vec![schema], prepare: std::sync::Arc::new(prepare) }
 }
 
+/// The shared-row products a reload's activation gate admitted, each with
+/// the schemas it is read from. The gate stores them on the
+/// [`PendingGeneration`] and the commit installs exactly these: what is
+/// published is what was admitted, at the cut the route activates under, and
+/// the commit prepares nothing again.
+pub(crate) struct AdmittedSharedRows(
+    Vec<(Vec<&'static str>, ambition_platformer2d::content::live_reload::Commit)>,
+);
+
+/// Admit every owner product of a shared catalog against the World as it is
+/// now, or the first refusal.
+fn admit_shared_rows(
+    world: &bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) -> Result<AdmittedSharedRows, String> {
+    shared_row_products()
+        .into_iter()
+        .map(|product| Ok(((product.prepare)(world, pack)?, product.schemas)))
+        .map(|admitted: Result<_, String>| admitted.map(|(commit, schemas)| (schemas, commit)))
+        .collect::<Result<Vec<_>, String>>()
+        .map(AdmittedSharedRows)
+}
+
 /// Would every owner of a shared catalog admit the candidate's rows against
-/// the World as it is now? Asked at the request and again at the activation.
+/// the World as it is now? Asked at the request; the activation gate admits
+/// them again and keeps the products ([`AdmittedSharedRows`]).
 pub(crate) fn candidate_shared_rows(
     world: &bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) -> Result<(), String> {
-    for product in shared_row_products() {
-        (product.prepare)(world, pack).map(drop)?;
-    }
-    Ok(())
+    admit_shared_rows(world, pack).map(drop)
 }
 
-/// Publish the product for `schema`. A reload's gate admitted it at this
-/// cut; the build's first statement has no gate, and a refusal there (a
+/// Publish the product for `schema` where no gate admitted it: the build's
+/// first statement, and a publication called directly. A refusal there (a
 /// content bug: another provider holds the id) is logged and leaves the rows
-/// out.
+/// out. A reload's commit installs what its gate admitted instead.
 fn publish_shared_rows(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
@@ -1486,14 +1538,12 @@ pub(crate) fn publish_encounter_waves(
 /// May the candidate's cutscene rows be written without erasing another
 /// provider's?
 ///
-/// ⛔ `CutsceneLibrary` is ONE map from id to script and records no writer, so
-/// "the rows Ambition owns" is not stored anywhere: it is derived as the rows
-/// the App's selected pack lowered (generation N) that the library still holds
-/// unchanged. A candidate row may take an id only when the library has no row
-/// there, or holds exactly generation N's row (Ambition's own, being replaced).
-/// A row at that id that is anything else belongs to another provider (or to a
-/// provider that overwrote ours), and the publication, which cannot refuse,
-/// would overwrite it. So this refuses, naming the ids.
+/// The library records which provider owns each id, so this asks it
+/// ([`ambition_cutscene::CutsceneLibrary::admits`]): a candidate row may take
+/// an id that is free or that Ambition owns, and an id another provider or an
+/// insertion holds refuses the candidate, naming the ids. A composition whose
+/// library holds none of Ambition's scripts is not asked; its publication
+/// writes nothing.
 ///
 /// Asked again at the activation gate: a provider can add a row between the
 /// request and the activation, and a check that held at the request must not be
@@ -1504,45 +1554,34 @@ pub(crate) fn candidate_cutscene_ownership(
     world: &bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) -> Result<(), String> {
-    let Some(library) = world.get_resource::<ambition_cutscene::CutsceneLibrary>() else {
+    let Some(library) = world
+        .get_resource::<ambition_cutscene::CutsceneLibrary>()
+        .filter(|library| library.states(crate::AMBITION_CONTENT_PROVIDER))
+    else {
         return Ok(());
     };
-    let previous = crate::pack::selected(world)
-        .map(crate::dialogue::cutscene_defaults::cutscene_scripts_of)
-        .unwrap_or_default();
     let next = crate::dialogue::cutscene_defaults::cutscene_scripts_of(pack);
-    if previous == next {
+    if !cutscene_family_changes(world, &next) {
         return Ok(());
     }
-    let mut taken: Vec<&str> = next
-        .iter()
-        .filter(|script| match library.get(&script.id) {
-            None => false,
-            Some(held) => !previous.iter().any(|ours| ours.id == script.id && ours == held),
-        })
-        .map(|script| script.id.as_str())
-        .collect();
-    taken.sort_unstable();
-    if taken.is_empty() {
-        Ok(())
-    } else {
-        Err(format!(
-            "the candidate's cutscene id(s) {} are held by another provider's row in the shared library; publishing would erase it",
-            taken.join(", ")
-        ))
-    }
+    library.admits(crate::AMBITION_CONTENT_PROVIDER, &next).map_err(|problem| {
+        format!("the candidate's cutscenes would erase another provider's row in the shared library: {problem}")
+    })
 }
 
-/// Replace the cutscene scripts THIS PACK owns, and only those.
-///
-/// ⛔ The library is a shared registry: `AmbitionDialogueContentPlugin` adds the
-/// pack's rows at composition, and another plugin or a test may add its own, so
-/// the publication is not "insert a new library". The rows Ambition owns are the
-/// ones the App's selected pack (generation N, still selected at this point)
-/// lowered; a row is removed only while the library still holds exactly that
-/// script, so a foreign row that reuses an id survives the removal. The insert
-/// would overwrite one, which is why [`candidate_cutscene_ownership`] refuses a
-/// candidate that names an id a foreign row holds, before this runs.
+/// Does `next` differ from the cutscenes the selected pack (generation N)
+/// ships? No selection means it does.
+fn cutscene_family_changes(world: &bevy::ecs::world::World, next: &[ambition_cutscene::CutsceneScript]) -> bool {
+    crate::pack::selected(world)
+        .map(crate::dialogue::cutscene_defaults::cutscene_scripts_of)
+        .is_none_or(|previous| previous != next)
+}
+
+/// Restate Ambition's cutscene scripts, and only those: the library withdraws
+/// an id Ambition owns and the candidate dropped, and leaves every other
+/// provider's row. [`candidate_cutscene_ownership`] refused a candidate that
+/// names an id somebody else holds before this runs, so a refusal here is
+/// logged.
 ///
 /// A cutscene that is PLAYING is not touched: `drain_cutscene_triggers` clones
 /// the script into the runtime when it starts, so the running cutscene finishes
@@ -1553,23 +1592,18 @@ fn publish_cutscene_library(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    let previous = crate::pack::selected(world)
-        .map(crate::dialogue::cutscene_defaults::cutscene_scripts_of)
-        .unwrap_or_default();
     let next = crate::dialogue::cutscene_defaults::cutscene_scripts_of(pack);
-    if previous == next {
+    if !cutscene_family_changes(world, &next) {
         return;
     }
-    let Some(mut library) = world.get_resource_mut::<ambition_cutscene::CutsceneLibrary>() else {
+    let Some(mut library) = world
+        .get_resource_mut::<ambition_cutscene::CutsceneLibrary>()
+        .filter(|library| library.states(crate::AMBITION_CONTENT_PROVIDER))
+    else {
         return;
     };
-    for script in &previous {
-        if library.get(&script.id) == Some(script) {
-            library.scripts.remove(&script.id);
-        }
-    }
-    for script in next {
-        library.insert(script);
+    if let Err(problem) = library.state(crate::AMBITION_CONTENT_PROVIDER, &next) {
+        bevy::log::error!("Ambition's reloaded cutscenes were refused: {problem}");
     }
 }
 
@@ -1585,17 +1619,39 @@ fn publish_cutscene_library(
 /// Absent in the candidate means remove. Keeping generation N's resource would
 /// promote the pack while the family stays at N.
 ///
+/// The exception is the rows Ambition states into a catalog other providers
+/// share ([`shared_row_products`]): their admission reads the catalog, so a
+/// reload's commit installs what its activation gate admitted
+/// ([`AdmittedSharedRows`], through [`publish_families`]). This entry point,
+/// with no gate, prepares them here.
+///
 /// Nothing here can refuse; the commit path stays infallible.
 ///
 /// No new ordering edge is needed. `project_authored_fighter_ladder` re-reads
 /// every fighter and rewrites when the rung differs, so it does not depend on
 /// when brains spawn. The `GameplaySessionSet::Providers` edge in [`register`]
 /// is for the cast.
+#[cfg(test)]
 fn publish_participant_families(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    for family in PACK_DERIVED_FAMILIES {
+    publish_families(world, pack, None);
+}
+
+/// [`publish_participant_families`], installing the shared-row products a
+/// gate `admitted` in place of preparing those families again.
+fn publish_families(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+    admitted: Option<AdmittedSharedRows>,
+) {
+    let mut carried: Vec<&'static str> = Vec::new();
+    for (schemas, commit) in admitted.map(|rows| rows.0).unwrap_or_default() {
+        carried.extend(schemas);
+        commit(world, pack);
+    }
+    for family in PACK_DERIVED_FAMILIES.iter().filter(|family| !carried.contains(&family.domain)) {
         (family.publish)(world, pack);
     }
     for rules in PACK_RULES {
@@ -2000,6 +2056,28 @@ pub fn request_reload(
         discard_staged_reload(world);
         return ReloadRequest::Refused(MoveReload::ContentGraphRefused(errors));
     }
+    // The registries the carried catalogs were assembled from, read at the same
+    // cut as the catalogs. The gate refuses if one is published meanwhile.
+    let mut catalog_bases = Vec::new();
+    if bosses.is_some() {
+        catalog_bases.push(CatalogBase::of::<ambition_boss_encounter::BossCatalogRegistry>(world, "boss catalog"));
+    }
+    if audio.is_some() {
+        catalog_bases.push(CatalogBase::of::<ambition_audio::catalog::AudioCatalogRegistry>(world, "audio catalog"));
+    }
+    #[cfg(feature = "audio")]
+    if adaptive_cues.is_some() {
+        catalog_bases.push(CatalogBase::of::<ambition_audio::music::AdaptiveMusicCatalogRegistry>(
+            world,
+            "adaptive music catalog",
+        ));
+    }
+    if character_catalog.is_some() {
+        catalog_bases.push(CatalogBase::of::<ambition_characters::actor::character_catalog::CharacterCatalogRegistry>(
+            world,
+            "character catalog",
+        ));
+    }
     let admitted_cast = match support
         .map(|support| match &character_catalog {
             Some(catalog) => {
@@ -2043,6 +2121,8 @@ pub fn request_reload(
             audio,
             adaptive_cues,
             sheets: sheet_mechanics(world),
+            catalog_bases,
+            shared_rows: Default::default(),
         },
     );
     // `ReplaceWith`, not `GoTo`: a reload is not navigation and must not push
@@ -2126,6 +2206,13 @@ pub struct PendingGeneration {
     /// sheets, so activation refuses when another generation's mechanics are
     /// live by then. A table that changes only frames does not refuse.
     sheets: Option<String>,
+    /// The registry revisions the carried catalogs were assembled from
+    /// ([`CatalogBase`]); the gate refuses when one was published since.
+    catalog_bases: Vec<CatalogBase>,
+    /// The shared-row products the activation gate admitted, which the commit
+    /// installs ([`AdmittedSharedRows`]). `None` until the gate admits; each
+    /// later admission replaces it. A lock only because a commit is not `Sync`.
+    shared_rows: std::sync::Mutex<Option<AdmittedSharedRows>>,
 }
 
 /// The mechanics digest of the sheet generation `world` reads now.
@@ -2377,6 +2464,9 @@ pub enum ActivationRefusal {
     /// A sheet table that changes mechanics was published after the candidate
     /// bound its cast to the one before it (`PendingGeneration::sheets`).
     SheetMechanicsChanged,
+    /// A provider-keyed registry the candidate carries a whole catalog of was
+    /// published after the candidate was assembled from it ([`CatalogBase`]).
+    CatalogRevised(&'static str),
 }
 
 impl std::fmt::Display for ActivationRefusal {
@@ -2402,29 +2492,40 @@ impl std::fmt::Display for ActivationRefusal {
                 "the sprite sheets' mechanics changed while the transaction was in \
                  flight, and the candidate's cast was bound to the sheets before them"
             ),
+            Self::CatalogRevised(name) => write!(
+                f,
+                "another provider published its part of the {name} while the transaction \
+                 was in flight, and the candidate's {name} was assembled from the one before it"
+            ),
         }
     }
 }
 
 /// The first content-side precondition of the pending generation that no longer
 /// holds, or `None` (also when nothing is pending). Quest compatibility is asked
-/// first, then cutscene ownership, then the sheet mechanics; a generation that
-/// fails several reports the first, and cancelling it ends them all.
+/// first, then cutscene ownership, the shared rows, the sheet mechanics and the
+/// carried catalogs' registries; a generation that fails several reports the
+/// first, and cancelling it ends them all.
 pub fn activation_refusal(world: &bevy::ecs::world::World) -> Option<ActivationRefusal> {
-    let pending = world.get_resource::<PendingGeneration>()?;
-    if let Err(why) = candidate_quest_book(world, &pending.pack) {
-        return Some(ActivationRefusal::QuestProgressIncompatible(why));
-    }
-    if let Err(why) = candidate_cutscene_ownership(world, &pending.pack) {
-        return Some(ActivationRefusal::CutsceneOwnershipChanged(why));
-    }
-    if let Err(why) = candidate_shared_rows(world, &pending.pack) {
-        return Some(ActivationRefusal::SharedRowsChanged(why));
-    }
+    admit_activation(world).err()
+}
+
+/// Ask every content-side precondition of the pending generation again, and
+/// admit its shared-row products at this cut (`None` when nothing is pending).
+fn admit_activation(world: &bevy::ecs::world::World) -> Result<Option<AdmittedSharedRows>, ActivationRefusal> {
+    let Some(pending) = world.get_resource::<PendingGeneration>() else {
+        return Ok(None);
+    };
+    candidate_quest_book(world, &pending.pack).map_err(ActivationRefusal::QuestProgressIncompatible)?;
+    candidate_cutscene_ownership(world, &pending.pack).map_err(ActivationRefusal::CutsceneOwnershipChanged)?;
+    let rows = admit_shared_rows(world, &pending.pack).map_err(ActivationRefusal::SharedRowsChanged)?;
     if pending.sheets.is_some() && pending.sheets != sheet_mechanics(world) {
-        return Some(ActivationRefusal::SheetMechanicsChanged);
+        return Err(ActivationRefusal::SheetMechanicsChanged);
     }
-    None
+    if let Some(base) = pending.catalog_bases.iter().find(|base| base.revised(world)) {
+        return Err(ActivationRefusal::CatalogRevised(base.name));
+    }
+    Ok(Some(rows))
 }
 
 /// The activation gate (`Q118`).
@@ -2452,12 +2553,24 @@ pub fn answer_the_publication_gate(
             // being the live pack, so a player who reached a step the candidate no
             // longer pins, or a foreign row that appeared, cancels the generation
             // instead of being clamped or overwritten. See [`ActivationRefusal`].
-            if let Some(reason) = activation_refusal(world) {
-                bevy::log::warn!(
-                    target: "ambition_content::reload",
-                    "the route was refused at its activation: {reason}"
-                );
-                return ShellGateVerdict::Refuse;
+            // An admission keeps its shared-row products for the commit, which
+            // installs them and prepares nothing again.
+            match admit_activation(world) {
+                Err(reason) => {
+                    bevy::log::warn!(
+                        target: "ambition_content::reload",
+                        "the route was refused at its activation: {reason}"
+                    );
+                    return ShellGateVerdict::Refuse;
+                }
+                Ok(Some(rows)) => {
+                    if let Some(mut pending) = world.get_resource_mut::<PendingGeneration>() {
+                        if let Ok(slot) = pending.shared_rows.get_mut() {
+                            *slot = Some(rows);
+                        }
+                    }
+                }
+                Ok(None) => {}
             }
             ShellGateVerdict::Admit
         }
@@ -2770,7 +2883,17 @@ pub fn commit_content_generation(
                     publish_adaptive_cues(world, generation.adaptive_cues);
                     // Every other participating family lands here too, from
                     // the same pack, in the same command.
-                    publish_participant_families(world, &generation.pack);
+                    // The shared rows the activation gate admitted are installed
+                    // as admitted. A commit no gate admitted (no hold was taken)
+                    // prepares them here, and says so.
+                    let admitted = generation.shared_rows.into_inner().ok().flatten();
+                    if admitted.is_none() {
+                        bevy::log::warn!(
+                            target: "ambition_content::reload",
+                            "no activation gate admitted this generation's shared rows; they are prepared at the commit"
+                        );
+                    }
+                    publish_families(world, &generation.pack, admitted);
                     // The pack lands at the same boundary, unconditionally.
                     crate::pack::install_selection(world, generation.pack, generation.libraries);
                     // And the code staged with it, so the script and the

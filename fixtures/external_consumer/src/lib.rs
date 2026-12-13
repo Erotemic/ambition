@@ -427,15 +427,16 @@ impl Plugin for OutlanderExperiencePlugin {
                     .in_set(Platformer2dSimulationPhase::PlayerSimulation),
             );
         }
-        // Consumer-owned authoritative state joins rollback through the public
-        // registrar; fixed-tick hosts intentionally treat this as a no-op.
-        {
-            use ambition_platformer2d::rollback::AmbitionRollbackApp;
-            app.rollback_component_canonical::<BeaconCharge>(
-                "outlander::beacon",
-                "outlander.beacon_charge",
-            );
-        }
+    }
+}
+
+/// Consumer-owned authoritative state, declared by the capability that owns
+/// it. The module mounts the plugin with `ModuleDraft::domain`, and the
+/// composition states these rows with each registrar it has (none in a
+/// fixed-tick host).
+impl ambition_platformer2d::rollback::DomainDeclaration for OutlanderExperiencePlugin {
+    fn rollback_rows<R: ambition_platformer2d::rollback::RollbackRegistrar>(registrar: &mut R) {
+        registrar.rollback_component_canonical::<BeaconCharge>("outlander::beacon", "outlander.beacon_charge");
     }
 }
 
@@ -470,7 +471,7 @@ impl ambition_platformer2d::app::GameModule for OutlanderModule {
                 OUTLANDER_ROOM_ID,
                 vec![outlander_room()],
             )
-            .capability(OutlanderExperiencePlugin);
+            .domain(OutlanderExperiencePlugin);
     }
 }
 

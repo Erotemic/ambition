@@ -209,7 +209,7 @@ fn lower_dismounts(mut outbox: ResMut<ExtensionOutbox>, mut dismounts: MessageWr
             DismountWhy::LeftPlay => DismountReason::RiderLeftPlay,
             DismountWhy::MountLost => DismountReason::MountLost,
         };
-        dismounts.write(DismountRequested { rider: submitted.scope, reason });
+        dismounts.write(DismountRequested { rider: submitted.scope, reason, answering: None });
     }
 }
 

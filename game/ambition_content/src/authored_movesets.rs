@@ -448,7 +448,7 @@ mod flow_tests {
         let drawn: std::collections::BTreeSet<String> = app
             .world()
             .get_resource::<ambition_platformer2d::platformer::held_item_art::HeldItemArtManifest>()
-            .map(|manifest| manifest.0.iter().map(|e| e.item_id.clone()).collect())
+            .map(|manifest| manifest.entries().map(|e| e.item_id.clone()).collect())
             .unwrap_or_default();
         assert!(
             !drawn.is_empty(),

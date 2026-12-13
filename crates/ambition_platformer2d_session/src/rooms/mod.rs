@@ -32,7 +32,7 @@ mod zone_wall_tests;
 // What this module re-exports below is what it OWNS.
 pub use travel::{
     admit_room_travel, settle_travel_outcomes, RoomTravelRequested, TravelOutcome, TravelOutcomes, TravelRefusal,
-    TravelTicket,
+    TravelTicket, TRAVEL_RECEIPTS_KEPT, TRAVEL_RECEIPT_TICKS, TRAVEL_WAIT_TICKS,
 };
 pub use reconstitution::retire_the_previous_attempt;
 pub use residency::{room_transfer_plan, RoomTransferPlan, rooms_released_by_transfer, claims_on, live_room_claims, live_room_claims_in, RoomClaim};

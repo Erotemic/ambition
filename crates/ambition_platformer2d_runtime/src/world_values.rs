@@ -197,7 +197,7 @@ fn row_as_read(world: &World, key: &str) -> Option<(Vec<u8>, u64)> {
     }
 }
 
-/// The value and revision of `key` as this tick reads it ([`row_as_read`]).
+/// The value and revision of `key` as this tick reads it (`row_as_read`).
 pub fn value_as_read(world: &World, key: &str) -> Option<(ScriptValue, u32)> {
     row_as_read(world, key).map(|(value, revision)| (decode(&value), script_revision(revision)))
 }

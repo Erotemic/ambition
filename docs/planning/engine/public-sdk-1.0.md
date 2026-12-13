@@ -76,6 +76,17 @@ game ships `pulse.ron` in its pack and mounts with
 profile is the one that runs. `from_prepared` and `PulseContentMissing` are
 gone.
 
+**The external consumer mounts its state the same way (2026-12-12).** The
+facade did not export `DomainDeclaration` or `RollbackRegistrar`, so a game
+outside the workspace could not use `ModuleDraft::domain`. Outlander, the
+external-architecture proof, still mounted its plugin as an opaque
+`capability` and called `AmbitionRollbackApp::rollback_component_canonical`
+from its `build`, naming the owner and row there. `ambition_platformer2d::rollback`
+now exports both traits. Outlander's plugin declares its beacon row, and
+the module mounts it with `.domain(OutlanderExperiencePlugin)`.
+`rollback_is_a_promise` still finds `outlander.beacon_charge` in the
+baseline.
+
 ## A selected composition is the public unit
 
 Expose a useful native service selection with its prerequisites, prepared

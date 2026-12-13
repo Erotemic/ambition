@@ -13,19 +13,19 @@
 //! - The owner opens the receipt before the request has an effect: a request
 //!   that gets no receipt has no effect.
 //! - A [`ReceiptRefusal::Full`] refusal is noted under its key, so the
-//!   requester can read it ([`Self::refusal_of`]). A note is kept as a settled
+//!   requester can read it ([`Receipts::refusal_of`]). A note is kept as a settled
 //!   receipt is, and the book keeps at most `capacity` notes (a new note
 //!   replaces the oldest). A requester that finds no receipt and no note for
 //!   its key after `keep_ticks` takes the request as lost.
 //! - An owner can forget a requester's settled receipts to make room for that
-//!   requester's new request ([`Self::forget_settled`]): the requester asked
+//!   requester's new request ([`Receipts::forget_settled`]): the requester asked
 //!   again, and reads its latest.
 //! - A settled receipt is kept for `keep_ticks` simulation ticks after it
 //!   settles, so a requester that reads once a frame sees it, and is then
 //!   forgotten. A requester acts on it within that time.
 //!
 //! The book is simulation state: its owner registers it for rollback (with
-//! the owner's resource), and advances its clock once a step ([`Self::tick`]).
+//! the owner's resource), and advances its clock once a step ([`Receipts::tick`]).
 
 use std::collections::BTreeMap;
 

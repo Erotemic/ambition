@@ -222,14 +222,14 @@ fn damage_floor(authored: i32) -> i32 {
 }
 
 /// The damage a use deals after staling: the authored damage times the stale
-/// scale, rounded, and never below [`damage_floor`]. The hitbox road and the
+/// scale, rounded, and never below `damage_floor`. The hitbox road and the
 /// throw road use this one law.
 pub(crate) fn staled_damage(authored: i32, stale: f32) -> i32 {
     scale_authored_damage(authored, stale)
 }
 
 /// Authored damage scaled by `scale` (staling, a difficulty slider): rounded,
-/// and never below [`damage_floor`], so a real hit keeps at least one and an
+/// and never below `damage_floor`, so a real hit keeps at least one and an
 /// authored zero stays zero.
 pub fn scale_authored_damage(authored: i32, scale: f32) -> i32 {
     ((authored as f32 * scale).round() as i32).max(damage_floor(authored))

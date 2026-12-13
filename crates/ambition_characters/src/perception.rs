@@ -1332,7 +1332,7 @@ impl WorldMemory {
     /// admits, so a full admission and as many fading memories fit.
     ///
     /// Decay bounds memory only in time; a body in a churning crowd meets new
-    /// peers faster than old ones fade. Above this, [`Self::bound_retention`]
+    /// peers faster than old ones fade. Above this, `Self::bound_retention`
     /// keeps living hostiles first, then the most confident, then by id —
     /// so the pursuit target ([`Self::last_known_hostile`]) is the last row
     /// evicted, and two hosts evict the same rows.

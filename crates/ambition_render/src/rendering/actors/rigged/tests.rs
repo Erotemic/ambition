@@ -28,7 +28,8 @@ fn a_library_wearer_asks_for_the_track_of_its_authored_fit() {
     app.insert_resource(WornGearView(vec![WornGearFact {
         body, feature: None, gear: "helmet".into(), room: None,
     }]));
-    app.insert_resource(WornGearManifest(vec![WornGearEntry {
+    let mut manifest = WornGearManifest::default();
+    manifest.register([WornGearEntry {
         id: "helmet".into(),
         anchor: Default::default(),
         slot: "head".into(),
@@ -39,7 +40,8 @@ fn a_library_wearer_asks_for_the_track_of_its_authored_fit() {
         fits: std::collections::BTreeMap::from([(target.to_owned(), GearFit {
             track: "head".into(), scale: 1.0, offset: Vec2::ZERO, turn_degrees: 0.0,
         })]),
-    }], Default::default()));
+    }]);
+    app.insert_resource(manifest);
     app.add_systems(Update, sync_worn_gear_visuals);
 
     app.update();

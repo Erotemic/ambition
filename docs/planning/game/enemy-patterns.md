@@ -744,14 +744,54 @@ AMBITION_QUALITY_PROFILE=medium target/debug/capture_scene \
 
 ## Dragon, Wyvern and Hydra
 
-The Dragon raises its wings, then releases a single fireball from its
-mouth. Scout jumped the fireball in the open west lane and returned for
-a 4 HP hit during recovery. An east shot can strike the platform.
-The Dragon can still use its close attack.
+The Dragon raises its wings and releases one fireball from its mouth.
+Scout jumped it in the open west lane and returned for a 4 HP hit
+during recovery. An east shot can strike the platform.
 
-The Wyvern draws back its head and bites low enough to reach Scout on
-the floor. The bite dealt 4 damage on Hard from either side. Scout
-stepped clear and returned for a 4 HP hit at tick 213 with full health.
+In Brackenford's cave, the Dragon draws one paw back before a low rake.
+It reaches down with its jaws on the next beat. Contact follows the
+forepaw and muzzle. The rake hit standing Scout for 4 HP on Hard.
+From farther away, Scout jumped into the bite and took 6 HP.
+Scout could step clear of both and return for a hit
+while the Dragon raised its head. The Dragon stays peaceful until
+provoked.
+
+In the Sandbox, the Dragon backed away from Scout on its rear flank
+before it turned and used the rake.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/dragon-cave-combat-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium LP_NUM_THREADS=2 target/debug/capture_scene fantasy_dragon_cave \
+  player target/dragon-cave-counter.png 864x486 --renderer plane --art-snapshot \
+  --player-at 1417.742,360@40 --at-tick 146 --frames 37 --stride 3 \
+  --player-holds right@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds left@160 --player-holds none@177 \
+  --player-holds right@213 --player-holds attack@232 --player-holds none@233
+```
+
+The Wyvern stays peaceful until provoked. It climbs, holds with its
+wings open, then tucks them as it dives with its jaws down. The
+descent dealt 4 HP from either side on Hard. Scout crossed under
+the Wyvern as it committed and hit it at tick 241 with full health.
+The ground bite is available to grounded controllers. The Sandbox
+resident now uses the aerial approach.
+[Combat measurements](../../../dev/ambition_dev_measurements/summaries/wyvern-dive-combat-2026-12-12.md).
+
+```bash
+AMBITION_QUALITY_PROFILE=medium LP_NUM_THREADS=2 target/debug/capture_scene npc_review_wyvern \
+  player target/wyvern-dive-counter.png 864x486 --renderer plane --art-snapshot \
+  --player-at 537,376@40 --at-tick 137 --frames 44 --stride 3 \
+  --player-holds left@45 --player-holds none@47 \
+  --player-holds attack@52 --player-holds none@53 \
+  --player-holds attack@81 --player-holds none@82 \
+  --player-holds attack@110 --player-holds none@111 \
+  --player-holds left@211 --player-holds none@229 \
+  --player-holds right@233 --player-holds none@236 \
+  --player-holds attack@239 --player-holds none@240
+```
 
 The Hydra sends five jaws out in order. The first and fifth reach low,
 with higher bites between them. Each jaw has its own contact region.

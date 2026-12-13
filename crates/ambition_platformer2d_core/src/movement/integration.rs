@@ -998,7 +998,7 @@ pub struct NormalSpineCtx {
     /// Is the body in a committed run (`AxisManeuverState::running`)?
     pub running: bool,
     /// Does this body keep its speed past its run on the ground while it holds
-    /// the way it is going, shedding it at [`super::abilities::SURGE_CARRY_DECEL`]
+    /// the way it is going, shedding it at `super::abilities::SURGE_CARRY_DECEL`
     /// instead of its run's acceleration (`AbilitySet::surge_dash`)?
     pub keeps_momentum: bool,
     /// This body is PLANTED: grounded, not steering, and nothing else is

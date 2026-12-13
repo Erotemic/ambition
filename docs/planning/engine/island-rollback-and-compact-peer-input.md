@@ -413,8 +413,13 @@ source that no longer asks for the crossing leaves none. Native probes
 (not kept): a destination input dated before the arrival kept one body in
 the destination, and a guest ten frames late delayed the commit from tick
 111 to 122 with one decision and one body. Not driven natively: a source
-correction that withdraws a decision (it holds by the rollback component),
-and a carried item through the hosted case. Since 2026-12-04 the
+correction that withdraws a decision (it holds by the rollback component).
+A carried item through the hosted case was driven on 2026-12-12 (probe,
+not kept): both seats guests, the hub's dog holding the Blink, and
+`actor.leave_through` into the room whose guest is ten frames late. After
+arrival there was one dog, one Blink and custody `Held` by the dog. The late
+inputs dated before the arrival were applied on the next tick, because the
+cut retired the destination's history. Since 2026-12-04 the
 destination also binds the decision: one that changes while the crossing
 waits is decided again. Still open: keeping the destination's history
 across an import (the later protocol above)

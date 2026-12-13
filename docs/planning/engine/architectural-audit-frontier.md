@@ -158,24 +158,12 @@ boundaries; it does not change the queue.
 
 ### Retain the next execution's time, input and native state
 
-[ACT2's producer](body-action-execution.md#include-gameplay-dilation-in-the-reaction-budget)
-must use the same gameplay dilation as its move, pose and travel consumers.
-The present reaction budget can clear a proper-time hold too soon. Keep the
-pre-decay share, unscaled hitstop and separate coordinate-travel semantics;
-fix the producer before selecting a broader tick-rate campaign.
-
-[IN1's follow-through](participant-action-system.md#in1-follow-through--scoped-replay-and-local-sampling)
-must retain local history at the admitted input cut, after fixed autoplay has
-published. Replay must consume that retained frame without acquiring input
-again. An armed global recorder must replace only the history selected by
-partial replay. Preserving foreign live input afterward does not repair
-columns already overwritten in its artifact.
-
-[Native continuation](construction-and-reconstitution.md#native-continuation-after-destructive-restore)
-requires a recreated lift's immutable platform key. Enrollment alone does
-not restore it. Add the value row at the world owner and prove the next
-retirement, preserving selective snapshots and the W2 GGRS receipt. These
-are completions of existing handoffs, not new general engine services.
+Done at the owners: [ACT2's dilation](body-action-execution.md#include-gameplay-dilation-in-the-reaction-budget)
+landed 2026-12-01, [IN1's follow-through](participant-action-system.md#in1-follow-through--scoped-replay-and-local-sampling)
+2026-12-04, and the scripted lift's platform key is saved with its occurrence
+(`entity.mechanism_lift`, `cf5f113fc`, 2026-12-01;
+[native continuation](construction-and-reconstitution.md#native-continuation-after-destructive-restore)).
+Do not re-select it.
 
 ### Preserve gameplay identity across prepared and live boundaries
 
@@ -293,41 +281,21 @@ all routes to exactly one handler or add a second execution registry.
 
 ### Retain the operation's actual result
 
-[World-post admission](addressed-behavior-inbox.md#finish-the-world-post-admission-result)
-still reports terminal success while a post is held and can later drop delivery
-at a full mailbox. World-value writes already retain their reply and report
-the actual confirmed result. Carry the post's identity and reply through its
-commit boundary; admit the intended destinations under a stated whole-post
-policy and replay the recorded outcome. Mailbox delivery is not handler
-completion.
-
-The local signal's per-route capacity check also misses two subscriptions
-sharing the last mailbox slot. Aggregate selected rows and distinct possible
-evictions per mailbox before mutation; preserve local and world authority
-decisions at their existing cuts. The inbox owner includes this bounded case.
-
-The [owner-declared outcome pilot](extension-domain-contracts.md#declare-outcomes-beside-the-native-operation)
-starts with those two native operations. One bounded owner declaration supplies
-result construction and existing inspection/port descriptions. Retain the
-`ActionResult` envelope and remove duplicate code/stage/terminal literals.
-This does not select a universal result taxonomy or continuation framework.
+Done at the owners. A held world post reports a nonterminal `Admitted`, and
+the whole fanout is admitted at confirmation with each mailbox's aggregate
+demand, local signals included (2026-11-30,
+[world-post admission](addressed-behavior-inbox.md#finish-the-world-post-admission-result)).
+Every closed action domain declares its outcomes beside the operation, checked
+at publication (2026-12-11,
+[declared outcomes](extension-domain-contracts.md#declare-outcomes-beside-the-native-operation)).
+Do not re-select this finding; a new gap needs new evidence.
 
 ### Admit a requested door closure
 
-[W4](reusable-authored-world-composition.md#w4--admit-a-door-that-would-occupy-a-bodys-space)
-now owns the previous frontier question about geometry appearing inside an
-occupied region. Existing door toggles and initially closed construction have
-no `CloseIfClear` operation. Keep immediate closure expressible; add the
-explicit desired-state operation that can refuse before publishing a new
-solid. Use current native material occupancy, including relevant portal parts,
-and refuse unsupported coverage under the selected policy.
-
-Check clearance at the actual publication cut, including closed construction.
-A refused request can be retried by its caller; it need not become a retained
-waiter. Native switches use the domain outcome directly; script adapters can
-return their ticketed result. Post-publication crush response cannot supply
-this admission decision. This is one door policy, not a universal policy for
-all solid changes, destruction, support loss or occupant displacement.
+Done at the owner: [W4](reusable-authored-world-composition.md#w4--admit-a-door-that-would-occupy-a-bodys-space)
+is complete (operation, script request and construction 2026-12-02, the last
+proof cases 2026-12-04). `DoorClose::IfClear` refuses a shut over a body at the
+mutation cut. Do not re-select it.
 
 ### Choose setup from demand and preserve the selected product
 
@@ -355,34 +323,10 @@ the same scene, command, features and device with the renderer isolated.
 
 ### Retain the selected representation and withdraw retired results
 
-[A6's rig handoff](asset-preparation-and-residency.md#retain-the-selected-rig-while-a-replacement-tier-loads)
-must keep the root and its parts on one selected realization while a new tier
-loads. A miss in a lookup rebuilt from the latest requested table does not
-authorize removal of the old drawable. Preserve genuine baked/character
-changes and reject late superseded candidates.
-
-[A6's parallax owner](asset-preparation-and-residency.md#each-live-room-selects-a-drawable-backdrop)
-must answer quality changes for every live room. Move this family replacement
-out of the sole-room host rebuild and distinguish requested selection from
-resolved fallback. Existing room/neighbor ownership and release receipts
-remain done; warm theme/layer keys alone cannot certify a new tier.
-
-[A7's readiness contributor](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies)
-must invalidate its retained answer when selected dependencies change before
-authorization. A character count is progress, not dependency identity. Reuse
-the existing work item, and preserve App-local GPU readiness and the distinct
-first-draw owner.
-
+Done at the owners: A6's rig handoff (`ca8922d3a`), A6's per-room backdrop
+(`163d0da4e`) and A7's readiness (`0f369c7b9`) landed 2026-12-02, and
 [PVS-2's part answers](runtime-rigged-sprite-animation.md#withdraw-part-answers-when-their-producer-retires)
-must become unavailable when the rig producer retires. Keep independent
-reader leases, and ensure old-owner cleanup cannot clear a replacement's
-answers. The real held-item reader accepts the retained world placement;
-producer retirement must withdraw that result before it is read again.
-
-These changes extend existing ownership. They need no all-roster copy,
-per-frame global census or new eviction service. Unchanged selections reuse
-their prepared values; declared residency owners and current or pending
-consumers determine which pages remain retained.
+on 2026-11-30 and 2026-12-01. Do not re-select it.
 
 ### Preserve combat intent and withdraw ended contributions
 
@@ -413,28 +357,9 @@ queries. No new effect store or general result bus is required.
 
 ### Transfer the state needed after room reconstruction
 
-[OW5's return-time handoff](open-world-runtime-and-residency.md#transfer-live-return-time-at-room-retirement)
-must carry the live local remainder into the dormant session-clock deadline.
-The first absence currently fixes the deadline while the live timer can
-follow a slower or held room. Reconstruction can therefore restore the
-object early. Project the replacement deadline at admitted retirement and
-preserve its original horizon owners and room-write undo. A refused candidate
-must leave the live record unchanged. Keep dormant records shared and idle;
-do not repair this by rewriting the whole schedule each tick.
-
-[Item creator reconstruction](item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
-must use the same selected continuity as the items it restores. A new root
-can otherwise count from zero beside a post-checkpoint child whose recipe
-survived in `RetainedMintRecipes`. Raise only the new root's counter from
-that admitted horizon, preserving reserved descendants and ordinary replay.
-Retained child identity and the authority that allocates the next identity
-must agree. Existing live descendants are not a valid reseed source for a
-rewound body.
-
-The native exchange and object-consumption owners already express their
-tested customers. Keep their checked commit and refusal behavior. These two
-findings complete reconstruction inputs at existing owners; they do not
-select a common persistence framework or centralize every mint operation.
+Done at the owners: [OW5's return-time handoff](open-world-runtime-and-residency.md#transfer-live-return-time-at-room-retirement)
+landed 2026-12-01, and [the creator reseed](item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
+2026-11-30. Do not re-select it.
 
 ### Complete capture at its actual native boundaries
 

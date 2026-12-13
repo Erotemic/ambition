@@ -80,7 +80,7 @@ mod tests {
             "polygon_mine",
         ] {
             assert!(
-                manifest.0.iter().any(|e| e.item_id == id),
+                manifest.entries().any(|e| e.item_id == id),
                 "{id} art must be registered"
             );
         }

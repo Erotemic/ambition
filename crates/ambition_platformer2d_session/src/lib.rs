@@ -1,8 +1,5 @@
 //! Session construction, admitted lifecycle operations, restoration, and retirement.
 
-/// Returning a session to its checkpoint: the startup resume and the
-/// death/retry reset. Carved out of `shrine` in A1b — a shrine owns an
-/// interaction, coming back owns the session's room, subject and lifecycle slot.
 pub mod checkpoint;
 #[cfg(test)]
 mod data;

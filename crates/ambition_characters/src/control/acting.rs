@@ -70,13 +70,13 @@ impl ActingParticipant<'_, '_> {
     }
 }
 
-/// [`ActingParticipant::consume_interact`] from a command that holds the
-/// world: an answer decided at its write cut (a mount's board) spends the
-/// press only when it is admitted. Same seat rule as the param.
-pub fn consume_interact_in(world: &mut World, body: Entity) {
-    let slot = world.get::<DrivingParticipant>(body).map_or(PlayerSlot::PRIMARY, |driver| driver.0);
+/// Spend `seat`'s buffered interact from a command that holds the world: an
+/// answer decided at its write cut (a mount's board, a bail when the ride
+/// ends) spends the press of the seat recorded when the press was made, not
+/// whichever seat drives the body by then.
+pub fn spend_seat_interact(world: &mut World, seat: PlayerSlot) {
     if let Some(mut state) = world.get_resource_mut::<SlotInteractionState>() {
-        if let Some(gestures) = state.get_mut(slot) {
+        if let Some(gestures) = state.get_mut(seat) {
             gestures.clear();
         }
     }

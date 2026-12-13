@@ -825,9 +825,10 @@ pub(crate) fn safe_respawn_player(
     motion_model: &mut ae::MotionModel,
 ) {
     let to = safety.last_safe_pos;
-    ae::reset_body_clusters(
+    ambition_characters::actor::restart_body(
         motion_model,
         clusters,
+        combat,
         to,
         // ⛔⛤ **`Keep`, BECAUSE THIS FUNCTION HAS NO SOURCE FOR A DIRECTION —
         // REVIEW 2026-09-21.** A hazard respawn returns the body to
@@ -843,9 +844,6 @@ pub(crate) fn safe_respawn_player(
         ae::ResetFacing::Keep,
         tuning.air_jumps,
     );
-    // The reaction owner's clear: a body back at its safe place is not still
-    // frozen, asleep or buried, and owes no hitlag displacement there.
-    combat.reset();
     combat.damage_invuln_timer = feel.hazard_respawn_invulnerability_time;
     combat.hit_flash = feel.reset_flash_time;
     if let Some(clock_resets) = clock_resets {

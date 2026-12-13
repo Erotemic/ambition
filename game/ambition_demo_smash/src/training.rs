@@ -76,9 +76,11 @@ pub fn reset_fighters(
         let mut item = clusters;
         let mut clusters = item.as_clusters_mut();
         let air_jumps = model.air_jumps();
-        ambition_platformer2d::engine_core::reset_body_clusters(
+        // Hitstun, a sleep, a burial: a reset fighter is free.
+        ambition_platformer2d::characters::actor::restart_body(
             &mut model,
             &mut clusters,
+            &mut combat,
             at,
             ambition_platformer2d::engine_core::ResetFacing::Toward(facing),
             air_jumps,
@@ -91,8 +93,6 @@ pub fn reset_fighters(
                 ambition_platformer2d::combat::moveset::MoveEnd::LeftPlay,
             );
         }
-        // Hitstun, a sleep, a burial: a reset fighter is free.
-        combat.reset();
         if let Some(mut health) = health {
             let damage = match reset.percent {
                 Some(percent) => crate::select::handicap_damage(percent, pool),

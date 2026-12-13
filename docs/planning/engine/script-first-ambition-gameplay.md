@@ -277,16 +277,20 @@ health read as an outcome. Each hit was read in its context.
   Twintrack's three opposite-gated presentation sweeps, because the mode
   sweep skips a tick with no live room, so its panes would outlive the mode
   at the title screen.
-- **A restart's reaction clear is the owner's (fifth pass).** Of the
-  production callers of `reset_body_clusters` that clear combat reactions
-  on the same tick, the sandbox reset, versus rounds and Smash training call
-  `BodyCombat::reset`. The hazard respawn cleared four fields by hand, so a
-  frozen, asleep, buried, paralysed or slowed body that touched spikes came
-  back still held, with its landing lag and a hitlag displacement it then
-  paid at the safe position (a temporary probe showed all four kept). It
-  now calls `reset` and grants its invulnerability and flash after, as the
-  sandbox reset does. The Smash respawn and the in-place revive come back
-  after an interval in which the reaction timers decay, so they are left.
+- **A restart's reaction clear is the owner's (fifth pass).** Each caller
+  of `reset_body_clusters` that starts a body again had to know to clear its
+  combat reactions too, and they disagreed: the sandbox reset, versus rounds
+  and Smash training called `BodyCombat::reset`; the hazard respawn cleared
+  four fields by hand, so a frozen, asleep, buried, paralysed or slowed body
+  that touched spikes came back still held, with its landing lag and a
+  hitlag displacement it then paid at the safe position (a temporary probe
+  showed all four kept; fixed in `917e5bcb6`); and the Smash respawn and
+  the actor's in-place revive cleared nothing, relying on the timers having
+  decayed during the interval. `ambition_characters::actor::restart_body`
+  now does both halves, and all seven production restarts call it; a
+  caller writes its respawn protection or flash after. Room arrival keeps
+  `arrive_body_in_room`: a body that walks through a door keeps its
+  reactions.
 
 ## First-slice receipt (2026-11-17)
 

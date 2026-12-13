@@ -1554,6 +1554,8 @@ fn a_respawn_gives_each_fighter_its_own_air_jumps() {
                     ambition_platformer2d::actor::MotionModel::axis_swept(params),
                     ambition_platformer2d::actor::MatchSeat(seat),
                     InRoomInstance(LiveRoomInstance::ACTIVATION),
+                    // Every seeded body carries its reactions; the respawn clears them.
+                    ambition_platformer2d::characters::actor::BodyCombat::default(),
                 ))
                 .id();
             (air_jumps, body)

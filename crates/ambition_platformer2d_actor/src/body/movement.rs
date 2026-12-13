@@ -145,9 +145,10 @@ impl<'a> ActorMutIntegrationExt for ActorMut<'a> {
                 // for a blink and wrong for coming back from the dead, and it
                 // does not announce `ae::BodyRestarted` to any provider.
                 let spawn = self.spawn.pos;
-                ae::reset_body_clusters(
+                ambition_characters::actor::restart_body(
                     motion_model,
                     &mut self.clusters_mut(),
+                    combat,
                     spawn,
                     // An IN-PLACE revive moves the body nowhere, so nothing
                     // about it turned around. ⚠ The authored `SpawnFacing` is

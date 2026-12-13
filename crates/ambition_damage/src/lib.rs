@@ -843,10 +843,10 @@ pub(crate) fn safe_respawn_player(
         ae::ResetFacing::Keep,
         tuning.air_jumps,
     );
+    // The reaction owner's clear: a body back at its safe place is not still
+    // frozen, asleep or buried, and owes no hitlag displacement there.
+    combat.reset();
     combat.damage_invuln_timer = feel.hazard_respawn_invulnerability_time;
-    combat.hitstun_timer = 0.0;
-    combat.recoil_lock_timer = 0.0;
-    combat.hitstop_timer = 0.0;
     combat.hit_flash = feel.reset_flash_time;
     if let Some(clock_resets) = clock_resets {
         clock_resets.write(ClockResetRequest::sim_clock(

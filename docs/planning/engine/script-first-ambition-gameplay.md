@@ -277,6 +277,16 @@ health read as an outcome. Each hit was read in its context.
   Twintrack's three opposite-gated presentation sweeps, because the mode
   sweep skips a tick with no live room, so its panes would outlive the mode
   at the title screen.
+- **A restart's reaction clear is the owner's (fifth pass).** Of the
+  production callers of `reset_body_clusters` that clear combat reactions
+  on the same tick, the sandbox reset, versus rounds and Smash training call
+  `BodyCombat::reset`. The hazard respawn cleared four fields by hand, so a
+  frozen, asleep, buried, paralysed or slowed body that touched spikes came
+  back still held, with its landing lag and a hitlag displacement it then
+  paid at the safe position (a temporary probe showed all four kept). It
+  now calls `reset` and grants its invulnerability and flash after, as the
+  sandbox reset does. The Smash respawn and the in-place revive come back
+  after an interval in which the reaction timers decay, so they are left.
 
 ## First-slice receipt (2026-11-17)
 

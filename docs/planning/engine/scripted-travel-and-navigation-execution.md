@@ -267,9 +267,25 @@ speed but walks it at half that when far, and at `NEAR_PACE` when near,
 so a long approach could outrun its 6 s margin and fail. It now prices the
 approach the same way.
 
+Cancellation and replacement, measured 2026-12-12 (probe, not kept). These
+are the policies as they run:
+- **Owner's cancellation:** removing the Visit while a hold withholds the
+  route clears the follower's goal at once (`task.take()` then
+  `nav.stop()`). After release the body returns to its own Roam picks.
+- **Script walk replacing the route:** a `CommandedMove` withholds the
+  follower and charges no retries. The walk reached its mark in 115 ticks
+  with zero misses. Removed, the visit re-planned from where the walk left
+  the body and arrived 778 ticks later.
+- **A blocked script walk:** a `CommandedMove` toward a mark behind an
+  obstacle stood at zero velocity for 800 ticks. The walk itself never ends:
+  each consumer bounds it with its own policy. Talk spacing and the pet beat
+  have their own timers; the `gnu_ton` conductor ends a stride at its own
+  tolerance or after twice the stride time; the encounter lure waits on its
+  hazard's alignment gate. A native walk outcome would replace those few
+  lines without changing any behaviour, so it waits for a consumer that
+  needs one.
+
 Still open:
-- An owner's cancellation and a script walk replacing a route, as explicit
-  policies. Today both are treated as withheld.
 - The player autopilot's own `RouteFollower`. It was not changed.
 
 Run with this change (2026-12-01): `ambition_platformer2d_core` lib 986,

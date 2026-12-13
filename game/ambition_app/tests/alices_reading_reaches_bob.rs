@@ -1,6 +1,6 @@
 //! WORLD-ACCEPTANCE, first slice: Alice's message reaches Bob.
 //!
-//! On the morning before the raid, Alice visits Dennis's workshop and asks
+//! On the morning before the raid, Alice visits Garrett's workshop and asks
 //! Scout to take a message to Bob, who surveys the bank path in the lane.
 //! Scout may refuse. Bob hears the message and gives Scout a copy of the map. A
 //! talk with Bob before Alice asks writes nothing.
@@ -18,7 +18,7 @@ use leafwing_input_manager::prelude::Buttonlike;
 
 use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross, room_of};
 
-/// Alice visits Dennis in the workshop on the morning before the raid; Bob
+/// Alice visits Garrett in the workshop on the morning before the raid; Bob
 /// surveys the bank path in the lane below it.
 pub(crate) const ALICE: &str = "intro_wake_room";
 pub(crate) const BOB: &str = "intro_hobford_lane";
@@ -82,11 +82,12 @@ pub(crate) fn npc(app: &mut App, id: &str) -> Entity {
 
 /// Wait, as a player does, for `id` to be in the live rooms and stood
 /// still: a traveler on its way here (`actor.travel_to`) comes in and walks
-/// to its place first. At most three minutes.
+/// to its place first. At most six minutes.
 pub(crate) fn wait_for_speaker(app: &mut App, id: &str) {
     use ambition_platformer2d::actors::body::journey::Journeys;
     use ambition_platformer2d::platformer::sim_id::SimId;
-    for _ in 0..60 * 180 {
+    // Six minutes: Bob's walk home from the royal tomb crosses ten rooms.
+    for _ in 0..60 * 360 {
         let world = app.world_mut();
         // A journey under way keeps its record, live or not (a body just
         // built has its record before its `Journey` is put back).
@@ -103,7 +104,7 @@ pub(crate) fn wait_for_speaker(app: &mut App, id: &str) {
     let records = format!("{:?}", app.world().resource::<Journeys>().records);
     let occurrences = app.world().resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>();
     let rows: Vec<String> = occurrences.rows().map(|(sim, row)| format!("{} {row:?}", sim.as_str())).collect();
-    panic!("`{id}` did not come to stand in the live rooms in three minutes; journeys {records}; rows {rows:?}");
+    panic!("`{id}` did not come to stand in the live rooms in six minutes; journeys {records}; rows {rows:?}");
 }
 
 /// Run one authored command line as a scene's `Command` beat does

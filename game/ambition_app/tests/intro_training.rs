@@ -154,7 +154,7 @@ fn the_lesson_waits_for_a_landing_and_a_real_hit_under_rewinds() {
 fn the_raiders_wait_in_view_until_the_last_line_is_dismissed() {
     let mut sim = workshop(false, 0);
     sim.teleport_player((1080.0, 328.0));
-    // Scout rests; the night falls and Dennis bars the door before the raid.
+    // Scout rests; the night falls and Garrett bars the door before the raid.
     crate::common::walk::rest_for_the_night(&mut sim);
     let mut saw_raider = false;
     let mut charge_released = false;
@@ -220,7 +220,7 @@ fn the_raiders_wait_in_view_until_the_last_line_is_dismissed() {
     finish_scene(&mut sim);
     let before = body(&mut sim, "player_robot_v3").1.current();
     // Attribute accepted health damage, not just a victim's flash. The
-    // player never attacks here; Dennis should contribute a raider's worth
+    // player never attacks here; Garrett should contribute a raider's worth
     // of damage, rather than merely registering one civilian swipe.
     use ambition_platformer2d::damage::BodyHitResolved;
     use bevy::prelude::{Entity, Messages};
@@ -256,7 +256,7 @@ fn the_raiders_wait_in_view_until_the_last_line_is_dismissed() {
     assert!(raider_struck && body(&mut sim, "player_robot_v3").1.current() < before,
         "the raiders strike Scout while Scout remains idle");
     assert!(dennis_damage >= 5,
-        "Dennis contributes at least one raider's health in eight seconds: {dennis_damage}");
+        "Garrett contributes at least one raider's health in eight seconds: {dennis_damage}");
     assert!(body(&mut sim, "npc_creator").1.current() > 0,
-        "Dennis lives until the scripted bomb injury");
+        "Garrett lives until the scripted bomb injury");
 }

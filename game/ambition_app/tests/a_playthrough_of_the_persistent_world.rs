@@ -13,7 +13,7 @@ use crate::alices_reading_reaches_bob::{
 };
 
 /// The rooms from the hub to Alice, each through an exit of the room before:
-/// she visits Dennis in the workshop.
+/// she visits Garrett in the workshop.
 pub(crate) const ROUTE_TO_ALICE: &[&str] = &[ALICE];
 /// The gate clearing: its barrier is the flag-gated wall these tests read.
 pub(crate) const CLEARING: &str = "intro_gate_clearing";

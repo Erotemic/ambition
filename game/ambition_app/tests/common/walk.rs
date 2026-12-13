@@ -821,12 +821,12 @@ fn held_by_talk(world: &World) -> bool {
             .is_some_and(|cutscene| cutscene.is_playing())
 }
 
-/// The story fact Dennis's conversation records when Scout chooses to rest
+/// The story fact Garrett's conversation records when Scout chooses to rest
 /// ("I'd like to rest."). The nightfall scene reads it, and the raid comes
 /// after the night falls.
 pub const REST_REQUESTED: &str = "intro_rest_requested";
 
-/// Record that Scout chose to rest, as Dennis's conversation does, in the
+/// Record that Scout chose to rest, as Garrett's conversation does, in the
 /// sim's save. The sim's agent action answers no dialogue box, so a sim test
 /// writes the choice's fact; the key-driven playthrough chooses it in his
 /// conversation. Rebased, so a sync test does not take the write back.

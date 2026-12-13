@@ -15,7 +15,7 @@ const RING: &str = "hobford_gate_zone";
 const TERMINAL: &str = "hobford_gate_terminal";
 const STATION: &str = "frontier_siding_station";
 
-/// The save after the bear: Dennis is dead, Bob is free, both know, Scout
+/// The save after the bear: Garrett is dead, Bob is free, both know, Scout
 /// agreed to go with them, and the bear has smashed the dial.
 fn after_the_bear() -> ambition_platformer2d::session::AmbitionGameSaveData {
     let mut data = ambition_platformer2d::session::AmbitionGameSaveData::default();
@@ -41,22 +41,37 @@ fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
     assert_eq!(travel(&mut sim, TERMINAL, RING, "SIDING"), STATION);
 
     let flag = |sim: &mut ambition_app::Platformer2dSimHarness, id: &str| save(sim).flag(id);
-    for frame in 0..60 * 60 {
+    for frame in 0..60 * 180 {
         if flag(&mut sim, "intro_arrived_siding") {
             break;
         }
         sim.step(ambition_app::AgentAction { confirm: frame % 10 == 0, ..crate::common::base() });
     }
+    let journeys = format!("{:?}", sim.world_mut().resource::<ambition_platformer2d::actors::body::journey::Journeys>().records);
+    let bodies = {
+        use ambition_platformer2d::actors::body::{direction::{Leaving, Posed}, journey::Journey, visit::Visit};
+        let world = sim.world_mut();
+        world
+            .query::<(&ambition_platformer2d::characters::actor::CharacterForm, &ambition_platformer2d::engine_core::BodyKinematics, Option<&Journey>, Option<&Visit>, Option<&Leaving>, bevy::prelude::Has<Posed>)>()
+            .iter(world)
+            .filter(|(form, ..)| matches!(form.id(), "npc_alice" | "npc_bob"))
+            .map(|(form, kin, journey, visit, leaving, posed)| {
+                format!("{} at {:?} vel {:?} posed {posed}; {journey:?}; {:?}; {:?}", form.id(), kin.pos, kin.vel, visit.map(|v| (v.place, v.outcome, v.owner)), leaving.map(|l| (&l.zone, l.refused)))
+            })
+            .collect::<Vec<_>>()
+            .join(" | ")
+    };
     assert_eq!(
         ["intro_departed", "intro_siding_arrival_seen", "intro_arrived_siding"].map(|id| flag(&mut sim, id)),
         [true; 3],
-        "(came out, arrival played, at the inn) at Halfway Siding"
+        "(came out, arrival played, at the inn) at Halfway Siding; journeys {journeys}; bodies {bodies}"
     );
     assert_eq!(room_id(&mut sim), STATION, "Scout stays where the ring put it");
 }
 
-/// ⭐ THE BEAR FALLS AS THEY SET OFF. Scout says it will go with them; a bear
-/// comes down onto the dialer, runs off, and the dial is smashed. The
+/// ⭐ THE BEAR FALLS AS THEY SET OFF. Scout says at the Plough that it will
+/// go with them; both walk to the gate, and when both are there a bear comes
+/// down onto the dialer, runs off, and the dial is smashed. The
 /// address it keeps is known after (`gate.known.SIDING`), and the bear is
 /// not in the clearing.
 #[test]
@@ -71,24 +86,24 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     {
         let mut game = app.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
         for id in ["alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", "alice_knows_dennis",
-            "bob_knows_dennis"] {
+            "bob_knows_dennis", "bob_back_at_the_plough", "hobford_barrier_lifted"] {
             game.data_mut().set_flag(id, true);
         }
     }
-    // Bob is free: Alice walks to the gate from the Plough, as the rescue
-    // scene sends her. Scout waits there for her.
+    // Bob is home: Scout agrees at the Plough, and both walk to the gate.
+    // (His body walks from the tomb, as the save never walked it home; the
+    // barrier is up, so his road in from the freight side is open.)
+    cross(&mut app, body, ambition_platformer2d::characters::control::PlayerSlot(0), "hobford_plough");
+    converse(&mut app, "npc_alice", &["I'll come."]);
+    assert!(flag(&app, "intro_departure_begun"), "they set off");
     cross(&mut app, body, ambition_platformer2d::characters::control::PlayerSlot(0), CLEARING);
-    crate::alices_reading_reaches_bob::run_line(
-        &mut app,
-        "actor.travel_to npc_alice intro_gate_clearing alice_gate_wait keeps_to_its_tasks alice_at_the_gate",
-    );
     let bears = |app: &mut bevy::prelude::App| {
         let world = app.world_mut();
         world.query::<&CharacterForm>().iter(world).filter(|worn| worn.id() == "npc_bear_mauler").count()
     };
-    assert_eq!(bears(&mut app), 0, "control: no bear before they set off");
-
-    converse(&mut app, "npc_alice", &["I'll come."]);
+    assert_eq!(bears(&mut app), 0, "control: no bear before they are both at the gate");
+    crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_alice");
+    crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_bob");
     let mut saw_the_bear = false;
     for frame in 0..1800 {
         saw_the_bear |= bears(&mut app) > 0;

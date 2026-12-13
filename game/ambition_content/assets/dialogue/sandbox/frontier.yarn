@@ -213,6 +213,12 @@ title: frontier_innkeeper
 ===
 title: frontier_station_alice
 ---
+// Alice is one body: once she is at the inn, this is her inn talk.
+<<if verdict("world.flag_set", "intro_arrived_siding") == "satisfied">>
+    <<jump frontier_inn_alice>>
+<<elseif verdict("world.flag_set", "intro_arrived_siding") == "unanswerable">>
+    <<stop>>
+<<endif>>
 <<present_speaker "npc_alice">>
 Alice: Just a minute, Scout. I don't feel very well.
 -> ‹go›
@@ -220,6 +226,12 @@ Alice: Just a minute, Scout. I don't feel very well.
 
 title: frontier_station_bob
 ---
+// Bob is one body: once he is at the inn, this is his inn talk.
+<<if verdict("world.flag_set", "intro_bob_at_the_inn") == "satisfied">>
+    <<jump frontier_inn_bob>>
+<<elseif verdict("world.flag_set", "intro_bob_at_the_inn") == "unanswerable">>
+    <<stop>>
+<<endif>>
 <<present_speaker "npc_bob">>
 Bob: I think I'd better sit down.
 -> ‹go›

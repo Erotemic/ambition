@@ -42,7 +42,7 @@ fn scroll_lab_has_a_return_door_on_the_ledge() {
     assert_eq!(sim.observation().active_room, HUB);
 }
 
-/// The rooms from the hub through Dennis's workshop, down the lane past Bob's
+/// The rooms from the hub through Garrett's workshop, down the lane past Bob's
 /// survey, and on through Hobford to the woods, each through an exit of the
 /// room before. The workshop's yard is open before the raid.
 const ROUTE_TO_BOB: &[&str] = &[

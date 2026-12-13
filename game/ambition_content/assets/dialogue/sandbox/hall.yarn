@@ -346,11 +346,11 @@ Bob: Have you seen Alice? I borrowed her survey chain. I ought to take it back b
 
 title: hall_npc_creator
 ---
-Dennis: Dennis the Finch. If you've got something that needs fixing, I can have a look.
+Garrett: Garrett the Finch. If you've got something that needs fixing, I can have a look.
 -> What sort of robots do you build?
-    Dennis: The survey kind. I can get one over a wall now without having to climb over it myself to fetch it. Getting it to keep useful notes is the harder job.
+    Garrett: The survey kind. I can get one over a wall now without having to climb over it myself to fetch it. Getting it to keep useful notes is the harder job.
 -> Do you like making robots?
-    Dennis: Yes. Especially when they've learned something I didn't teach them. Then I have to go back and change the questions in my notebook.
+    Garrett: Yes. Especially when they've learned something I didn't teach them. Then I have to go back and change the questions in my notebook.
 ===
 
 title: hall_npc_oiler

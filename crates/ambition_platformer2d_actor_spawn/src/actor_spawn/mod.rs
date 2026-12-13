@@ -236,6 +236,7 @@ pub(super) struct EnemyActorSpawnPlan {
     enemy: ambition_body_seed::ActorClusterSeed,
     ceiling_grip: bool,
     faction: ambition_characters::actor::ActorFaction,
+    disposition: ambition_combat::components::ActorDisposition,
     aggression: ambition_combat::components::ActorAggression,
     brain: ambition_characters::brain::Brain,
     action_set: ambition_characters::brain::ActionSet,
@@ -284,6 +285,7 @@ impl EnemyActorSpawnPlan {
             enemy,
             ceiling_grip: false,
             faction: ambition_characters::actor::ActorFaction::Enemy,
+            disposition: ambition_combat::components::ActorDisposition::Hostile,
             aggression: ambition_combat::components::ActorAggression::hostile(),
             brain,
             action_set,
@@ -329,7 +331,7 @@ impl EnemyActorSpawnPlan {
             }
         }
         let footprint = built_footprint(&self.enemy);
-        let (disposition, combat) = self::conversion::enemy_component_snapshot(&self.enemy);
+        let (disposition, combat) = self::conversion::actor_component_snapshot(&self.enemy, self.disposition);
         let cluster_bundle = self.enemy.into_components();
         scope.insert_session_scoped((
                     Name::new(self.entity_name),
@@ -1069,6 +1071,7 @@ pub fn spawn_enemy_with_faction_into(sprite_content: &ambition_sprite_sheet::Spr
             enemy,
             authored,
             faction,
+            self::brain_builders::authored_provoked_policy(prepared, character.as_str()).is_some(),
         );
         if let Some(plane) = plane {
             scope.insert(plane);
@@ -1354,6 +1357,7 @@ pub(super) fn spawn_solo_enemy_into(
         ambition_platformer2d_world::rooms::EnemySpawnSpec,
     >,
     faction: ambition_characters::actor::ActorFaction,
+    has_provoked_policy: bool,
 ) {
     // The geometry this body was BUILT from, read before the seed moves into
     // the plan: the quad from the same resolution that sized its collider.
@@ -1365,6 +1369,14 @@ pub(super) fn spawn_solo_enemy_into(
         enemy,
     )
     .with_faction(faction);
+    // An explicitly peaceful placement with no authored retaliation policy
+    // is passive wildlife (or another noncombatant), regardless of its
+    // faction. Seed both targeting and standing, not only tuning.is_hostile.
+    // Do not change hostile placements or the policy of retaliating actors.
+    if authored.payload.disposition.is_some_and(|d| !d.is_hostile()) && !has_provoked_policy {
+        plan.disposition = ambition_combat::components::ActorDisposition::Peaceful;
+        plan.aggression = ambition_combat::components::ActorAggression::passive();
+    }
     plan.ceiling_grip = authored.payload.grounding
         == ambition_platformer2d_world::rooms::SpawnGrounding::Ceiling;
     plan.spawn_into(&mut scope.reborrow());

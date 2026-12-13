@@ -468,6 +468,9 @@ pub enum BarkSituation {
     /// `Hall` — a character says nothing about being left until somebody writes
     /// it a line, and that line is the character's voice to author.
     ConversationCut,
+    /// A short reply to an Interact press. Does not start a conversation.
+    /// Only an authored pool enables this response.
+    OnInteract,
 }
 
 /// Per-character speech-bubble pools, one list per [`BarkSituation`]. All
@@ -500,6 +503,9 @@ pub struct CharacterBarks {
     /// See [`BarkSituation::ConversationCut`] for why a HIT is not this.
     #[serde(default)]
     pub conversation_cut: Vec<String>,
+    /// Short nonblocking replies to Interact, if no dialogue node is specified.
+    #[serde(default)]
+    pub on_interact: Vec<String>,
 }
 
 impl CharacterBarks {
@@ -511,6 +517,7 @@ impl CharacterBarks {
             BarkSituation::Idle => &self.idle,
             BarkSituation::Hall => &self.hall,
             BarkSituation::ConversationCut => &self.conversation_cut,
+            BarkSituation::OnInteract => &self.on_interact,
         }
     }
 
@@ -1114,7 +1121,8 @@ pub(crate) fn pick_line<'a>(
     if let Some(line) = barks.pick(situation, rotation) {
         return Some(line);
     }
-    if fallback.is_empty() {
+    // A general voice does not grant an interaction capability.
+    if situation == BarkSituation::OnInteract || fallback.is_empty() {
         return None;
     }
     Some(fallback[(rotation as usize) % fallback.len()].as_str())

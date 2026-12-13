@@ -901,3 +901,145 @@ fn a_talk_is_dated_in_the_talkers_room() {
         .collect();
     assert_eq!(dated_events, [Some((rooms[1].ordinal(), 7))], "the talk's quest step was not dated in the talker's room");
 }
+
+/// The response belongs to the character's voice, not its placement kind.
+fn install_reply_cast(app: &mut App) {
+    use ambition_characters::actor::character_catalog::{CharacterCatalog, parse_catalog};
+    let catalog = CharacterCatalog::from_data(parse_catalog(r#"(
+        brain_presets: { "idle": StandStill },
+        action_set_presets: { "peaceful": (move_style: Walk) },
+        characters: {
+            "creature": (
+                display_name: "Creature", manifest: "c_spritesheet.ron",
+                tier: MainHall, body_kind: Standard, composition: None,
+                default_brain: "idle", default_action_set: "peaceful", tags: [],
+                barks: (on_interact: ["Ribbit"]),
+            ),
+            "silent": (
+                display_name: "Silent", manifest: "s_spritesheet.ron",
+                tier: MainHall, body_kind: Standard, composition: None,
+                default_brain: "idle", default_action_set: "peaceful", tags: [],
+                fallback_dialogue: ["Not an interaction response."],
+            ),
+        },
+    )"#));
+    app.insert_resource(ambition_characters::prepared::prepare_cast_for_test(&catalog, []));
+}
+
+fn spawn_reply_body(app: &mut App, pos: ae::Vec2, worn: &str) -> Entity {
+    app.world_mut().spawn((
+        FeatureSimEntity,
+        CenteredAabb::from_center_size(pos, ae::Vec2::new(16.0, 16.0)),
+        ActorDisposition::Peaceful,
+        ActorIdentity::new("creature_placement", "Creature"),
+        CharacterForm::new(worn),
+        ambition_combat::components::ActorAggression::passive(),
+        ambition_characters::actor::BodyHealth::new(ambition_characters::actor::Health::new(3)),
+    )).id()
+}
+
+#[derive(Resource, Default)]
+struct CapturedReplies(Vec<String>);
+
+fn capture_replies(mut reader: MessageReader<VfxInRoom>, mut replies: ResMut<CapturedReplies>) {
+    for message in reader.read() {
+        if let VfxMessage::SpeechBubble { text, .. } = &message.vfx {
+            replies.0.push(text.clone());
+        }
+    }
+}
+
+fn install_reply_capture(app: &mut App) {
+    app.init_resource::<CapturedReplies>();
+    app.add_systems(Update, capture_replies.after(interact_ecs_actors_and_switches));
+}
+
+#[test]
+fn a_short_reply_consumes_only_the_acting_seats_press() {
+    let mut app = interaction_app();
+    install_reply_cast(&mut app);
+    install_reply_capture(&mut app);
+    let pos = ae::Vec2::new(100.0, 100.0);
+    let player = spawn_driven_body(&mut app, pos, 0);
+    let other = spawn_driven_body(&mut app, pos + ae::Vec2::new(300.0, 0.0), 1);
+    let creature = spawn_reply_body(&mut app, pos, "creature");
+    buffer_interact(&mut app, 0, 0.15);
+    buffer_interact(&mut app, 1, 0.15);
+    app.update();
+
+    let choice = app.world().resource::<ambition_platformer2d_interaction::InteractSelection>()
+        .of(player).expect("the reply is offered to the player");
+    assert_eq!(choice.operation, InteractOperation::Talk);
+    assert_eq!(choice.target, Some(creature));
+    assert_eq!(app.world().resource::<CapturedReplies>().0, ["Ribbit"]);
+    assert_eq!(buffered_secs(&app, 0), 0.0);
+    assert_eq!(buffered_secs(&app, 1), 0.15);
+    assert!(!app.world().resource::<ambition_conversation::ActiveConversation>().is_live());
+    assert!(!app.world().resource::<ambition_dialog::DialogState>().active());
+    assert!(matches!(app.world().resource::<NextState<ambition_platformer2d_shared_tangle::schedule::GameMode>>(), NextState::Unchanged));
+    assert!(app.world().get::<ambition_characters::control::ControlHolds>(player).is_none());
+    assert!(app.world().get::<ambition_characters::control::ControlHolds>(creature).is_none());
+    assert_eq!(app.world().get::<ambition_characters::actor::BodyAnimFacts>(player).unwrap().interact_anim_timer, 0.0);
+    assert!(app.world().resource::<bevy::ecs::message::Messages<SetFlagsRequested>>().iter_current_update_messages().next().is_none());
+    assert!(app.world().resource::<bevy::ecs::message::Messages<QuestAdvanceRequested>>().iter_current_update_messages().next().is_none());
+
+    // No new press, no reply. A different seat may interact on its own.
+    app.update();
+    assert_eq!(app.world().resource::<CapturedReplies>().0, ["Ribbit"]);
+    app.world_mut().get_mut::<ambition_platformer2d_core::BodyKinematics>(other).unwrap().pos = pos;
+    app.update();
+    assert_eq!(app.world().resource::<CapturedReplies>().0, ["Ribbit", "Ribbit"]);
+    assert_eq!(buffered_secs(&app, 1), 0.0);
+    buffer_interact(&mut app, 0, 0.15);
+    app.update();
+    assert_eq!(app.world().resource::<CapturedReplies>().0, ["Ribbit", "Ribbit", "Ribbit"]);
+}
+
+#[test]
+fn a_short_reply_requires_a_reachable_living_willing_authored_body() {
+    for refusal in ["fallback", "hostile", "dead", "distant"] {
+        let mut app = interaction_app();
+        install_reply_cast(&mut app);
+        install_reply_capture(&mut app);
+        let pos = ae::Vec2::new(100.0, 100.0);
+        let player = spawn_driven_body(&mut app, pos, 0);
+        let creature = spawn_reply_body(
+            &mut app,
+            if refusal == "distant" { pos + ae::Vec2::new(300.0, 0.0) } else { pos },
+            if refusal == "fallback" { "silent" } else { "creature" },
+        );
+        if refusal == "hostile" {
+            app.world_mut().entity_mut(creature).insert((ActorDisposition::Hostile,
+                ambition_combat::components::ActorAggression::hostile()));
+        }
+        if refusal == "dead" {
+            app.world_mut().get_mut::<ambition_characters::actor::BodyHealth>(creature).unwrap().health.current = 0;
+        }
+        buffer_interact(&mut app, 0, 0.15);
+        app.update();
+        assert!(app.world().resource::<ambition_platformer2d_interaction::InteractSelection>().of(player).is_none(), "{refusal}");
+        assert!(app.world().resource::<CapturedReplies>().0.is_empty(), "{refusal}");
+        assert_eq!(buffered_secs(&app, 0), 0.15, "{refusal}");
+    }
+}
+
+#[test]
+fn an_explicit_conversation_takes_precedence_over_a_short_reply() {
+    let pos = ae::Vec2::new(100.0, 100.0);
+    let mut app = dialogue_app(&["hall_creature"]);
+    install_reply_cast(&mut app);
+    install_reply_capture(&mut app);
+    spawn_interaction_player_wearing(&mut app, pos, "goblin");
+    let creature = spawn_pedestal(&mut app, pos, "creature", "hall_creature");
+    app.world_mut().entity_mut(creature).insert(CharacterForm::new("creature"));
+    app.add_systems(Update, (
+        selection::select_interactions,
+        interact_ecs_actors_and_switches,
+        ambition_conversation::project_the_dialog_ui_from_the_conversation,
+    ).chain());
+    app.update();
+    assert!(app.world().resource::<CapturedReplies>().0.is_empty());
+    let state = app.world().resource::<ambition_dialog::DialogState>();
+    assert!(state.active());
+    assert_eq!(state.dialogue_id(), "hall_creature");
+}

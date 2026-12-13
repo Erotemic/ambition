@@ -22,6 +22,25 @@ existing domain requests. It does not restore the deleted table for every
 combat button, add a universal action transaction, or replace the participant
 input road.
 
+## Short character replies
+
+A character can author `barks: (on_interact: ["Ribbit"])` in the character
+catalog. This opts its worn form into an ordinary Talk opportunity without
+requiring an NPC placement or a Yarn node. The shared selector and executor
+use the same eligibility: the target must be reachable, alive, in the same
+live room and willing to talk. An explicitly named conversation node takes
+precedence. General voice fallback does not enable a reply.
+
+On acceptance, the acting seat spends its buffered press and the target
+emits a room-local speech bubble. Neither body enters a conversation or
+receives a control hold; no flags, quests or activation commits result.
+An accepted hit on a peaceful actor without a conversation payload can
+similarly emit its explicit `on_hit` pool, without altering damage policy.
+
+The wild frog is the first authored use. The existing Hall conversation
+remains available through its explicit node. Runtime presentation and
+physical hit feedback still need playtesting.
+
 ## Current evidence
 
 | Owner | Source fact | Missing distinction |

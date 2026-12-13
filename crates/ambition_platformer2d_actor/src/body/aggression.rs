@@ -112,6 +112,18 @@ pub fn apply_actor_stimuli(
                     });
                     banner.show_in(room, format!("{} turns hostile", identity.name), 2.6);
                 }
+            } else if let Some(line) = worn.and_then(|form| {
+                prepared.get()?.get(form.id())?.voice.authored_line(
+                    ambition_characters::actor::character_catalog::BarkSituation::OnHit,
+                    aggression.strikes.saturating_sub(1) as u32,
+                )
+            }) {
+                // A peaceful body without a conversation can still react to
+                // an accepted strike. Only its authored hit pool answers.
+                vfx.write_in(rooms.of(entity), VfxMessage::SpeechBubble {
+                    pos: crate::body::movement::bark_anchor(kin),
+                    text: line.to_string(),
+                });
             }
         }
         if disposition.is_peaceful() && provoked_policy.is_none() {

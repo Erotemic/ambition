@@ -118,8 +118,9 @@ fn reach_of_subject(
                 ObservedShape::aabb(zone.aabb.min.to_array(), zone.aabb.max.to_array()), refused));
         }
     }
-    for (entity, aabb, disposition, aggression, health, out_of_play, plane, requires_facing) in &actors {
-        if entity == subject || rooms.live().of(entity) != room {
+    for (entity, aabb, disposition, aggression, health, out_of_play, plane, requires_facing, has_dialogue) in &actors {
+        if entity == subject || rooms.live().of(entity) != room
+            || (!has_dialogue && !targets.actor_has_response(entity)) {
             continue;
         }
         let refused = if let Some(reason) = ambition_combat::util::talk_refusal(*disposition, aggression, health, out_of_play, plane) {
@@ -128,6 +129,8 @@ fn reach_of_subject(
             Some(reason)
         } else if InteractReach::a_door_keeps_the_press(door, aabb.center.distance(reach.pos())) {
             Some("a door nearer takes the press")
+        } else if !targets.actor_can_answer(subject, entity) {
+            Some("no available conversation or response")
         } else {
             None
         };

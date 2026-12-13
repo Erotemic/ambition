@@ -13,6 +13,9 @@
 // `features/ecs` module — a channel no `crate::` grep sees. Measured by
 // deleting it: bevy's prelude, `ambition_vfx`'s two message types and
 // `RoomVisual`, which is `shared_tangle`'s. No monolith vocabulary.
+use ambition_characters::actor::{CharacterForm, character_catalog::BarkSituation};
+use ambition_characters::prepared::PreparedCharacterRegistry;
+use ambition_characters::session_cast::SessionCast;
 use ambition_combat::components::{
     ActorDisposition, ActorIdentity, ActorInteraction, CenteredAabb, FeatureName,
 };
@@ -32,9 +35,9 @@ use ambition_conversation::{DialogueDispatch, npc_talk_dialogue_id};
 use no_dialogue::{NoDialogue as DialogueDispatch, npc_talk_dialogue_id};
 
 /// What a composition without the dialogue domain answers the three questions
-/// the interaction asks it: nothing, so no body is a speaker, and the press
-/// falls through to the switches as it does for a body with no identity.
-/// Uninhabited, so only `None` of it exists and no talk can be reached.
+/// the conversation branch asks it: nothing. Short authored replies and
+/// switches still work without a dialogue domain.
+/// Uninhabited, so only `None` of it exists.
 #[cfg(not(feature = "dialogue"))]
 mod no_dialogue {
     use bevy::prelude::Entity;
@@ -90,6 +93,25 @@ fn talk_of<'a>(interaction: &'a ActorInteraction, identity: &'a ActorIdentity) -
     (dialogue_id, interactable.character_id().unwrap_or(&identity.id))
 }
 
+/// A character can reply without a conversation payload. A placement with
+/// an explicit dialogue node keeps that conversation instead of the reply.
+/// Use the worn character and the session's cast, not a placement name.
+fn interaction_bark<'a>(
+    cast: Option<&'a PreparedCharacterRegistry>,
+    worn: Option<&CharacterForm>,
+    interaction: Option<&ActorInteraction>,
+    rotation: u32,
+) -> Option<&'a str> {
+    if interaction.is_some_and(|interaction| matches!(
+        &interaction.interactable.kind,
+        ambition_interaction::InteractionKind::Npc { dialogue_id: Some(id), .. }
+            if !id.trim().is_empty()
+    )) {
+        return None;
+    }
+    cast?.get(worn?.id())?.voice.line(BarkSituation::OnInteract, rotation)
+}
+
 /// The seat a conversation opened by a body driven from `slot` belongs to.
 /// The `ParticipantId` <-> `PlayerSlot` correspondence lives in one place
 /// (`crate::participant_seat`), and that place is this crate.
@@ -99,9 +121,9 @@ fn input_owner_of(slot: Option<ambition_characters::control::PlayerSlot>) -> amb
     })
 }
 
-/// The bodies Interact can talk to: peaceful feature actors with a
-/// conversation payload, in reach, with a conversation the acting seat can
-/// open now. The selection ([`selection::select_interactions`]) asks it,
+/// The bodies Interact can talk to: peaceful feature actors in reach, with
+/// an authored short response or a conversation the acting seat can open.
+/// The selection ([`selection::select_interactions`]) asks it,
 /// and so the prompt, the door and the executors follow it; the conversation part is the dialogue domain's own decision
 /// (`ambition_conversation::conversation_entry`), the one the opening asks.
 ///
@@ -123,14 +145,15 @@ pub struct TalkableBodies<'w, 's> {
                 Has<ambition_combat::components::RequiresFacing>,
                 Option<&'static ambition_combat::components::ActorAggression>,
             ),
-            (&'static ActorIdentity, &'static ActorInteraction),
+            (&'static ActorIdentity, Option<&'static ActorInteraction>, Option<&'static CharacterForm>),
         ),
-        With<FeatureSimEntity>,
+        (With<FeatureSimEntity>, Or<(With<ActorInteraction>, With<CharacterForm>)>),
     >,
+    cast: SessionCast<'w>,
     /// The acting body's own payload and identity, which say who it speaks as.
     speakers: Query<'w, 's, (Option<&'static ActorInteraction>, Option<&'static ActorIdentity>)>,
     // `Option`: a composition without the dialogue domain has no
-    // conversation to offer, so no body is talkable, as the press finds.
+    // conversation to offer. Authored short replies remain independent.
     #[cfg(feature = "dialogue")]
     conversation: Option<ambition_conversation::ConversationAvailability<'w, 's>>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms<'w, 's>,
@@ -141,9 +164,7 @@ impl TalkableBodies<'_, '_> {
     /// is the distance to the door it stands in, which keeps the press from a
     /// body no nearer ([`InteractReach::a_door_keeps_the_press`]).
     pub fn talkers(&self, subject: Entity, reach: &InteractReach, door: Option<f32>) -> Vec<(Entity, Vec2)> {
-        let Some((speaker_id, owner)) = self.speaker(subject) else {
-            return Vec::new();
-        };
+        let speaker = self.speaker(subject);
         self.bodies
             .iter()
             .filter(|(entity, aabb, disposition, health, (out_of_play, plane, requires_facing, aggression), _)| {
@@ -152,12 +173,44 @@ impl TalkableBodies<'_, '_> {
                     && ambition_combat::util::talk_refusal(**disposition, *aggression, *health, *out_of_play, *plane).is_none()
                     && !InteractReach::a_door_keeps_the_press(door, aabb.center.distance(reach.pos()))
             })
-            .filter(|(entity, .., (identity, interaction))| {
-                let (dialogue_id, listener_id) = talk_of(interaction, identity);
-                self.has_conversation(subject, *entity, dialogue_id, &speaker_id, listener_id, owner)
+            .filter(|(entity, .., (identity, interaction, worn))| {
+                self.can_answer(subject, *entity, identity, *interaction, *worn, speaker.as_ref())
             })
             .map(|(entity, aabb, ..)| (entity, aabb.center))
             .collect()
+    }
+
+    /// Whether this body has an authored short response, for observation.
+    pub(crate) fn has_response(&self, entity: Entity) -> bool {
+        self.bodies.get(entity).is_ok_and(|(.., (_, interaction, worn))| {
+            interaction_bark(self.cast.get(), worn, interaction, 0).is_some()
+        })
+    }
+
+    /// Whether the body can answer this speaker, before the reach checks.
+    pub(crate) fn can_answer_subject(&self, subject: Entity, entity: Entity) -> bool {
+        self.bodies.get(entity).is_ok_and(|(.., (identity, interaction, worn))| {
+            self.can_answer(subject, entity, identity, interaction, worn, self.speaker(subject).as_ref())
+        })
+    }
+
+    fn can_answer(
+        &self,
+        subject: Entity,
+        entity: Entity,
+        identity: &ActorIdentity,
+        interaction: Option<&ActorInteraction>,
+        worn: Option<&CharacterForm>,
+        speaker: Option<&(String, ambition_input::InputOwner)>,
+    ) -> bool {
+        if interaction_bark(self.cast.get(), worn, interaction, 0).is_some() {
+            return true;
+        }
+        let (Some(interaction), Some((speaker_id, owner))) = (interaction, speaker) else {
+            return false;
+        };
+        let (dialogue_id, listener_id) = talk_of(interaction, identity);
+        self.has_conversation(subject, entity, dialogue_id, speaker_id, listener_id, *owner)
     }
 
     /// The live rooms, for the selection's other targets.
@@ -216,7 +269,7 @@ impl TalkableBodies<'_, '_> {
 pub fn interact_ecs_actors_and_switches(
     // `Option`: a composition that leaves dialogue out (`Capability::Dialogue`)
     // has no conversation authority, and the interaction system still serves
-    // switches. No dispatch is the same state as a body with no dialogue
+    // switches and short authored replies. No dispatch is the same state as a body with no dialogue
     // identity below: dialogue is skipped, the rest of the system runs.
     #[cfg(feature = "dialogue")] mut dialogue: Option<DialogueDispatch>,
     mut next_mode: ResMut<NextState<ambition_platformer2d_shared_tangle::schedule::GameMode>>,
@@ -258,17 +311,16 @@ pub fn interact_ecs_actors_and_switches(
     // character instead.
     identities: Query<&ActorIdentity>,
     interactions: Query<&ActorInteraction>,
-    // Talkable actors carry the shared `ActorInteraction` payload (dialogue
-    // is an actor capability, not an NPC type). Dialogue is offered only to a
-    // PEACEFUL talkable actor — a provoked one keeps its `ActorInteraction`
-    // but its `ActorDisposition::Hostile` gates dialogue off.
+    // A body can have a full conversation payload or an authored short
+    // response from its worn character. Both use the same reach and refusal rules.
     actors: Query<
         (
             Entity,
             &CenteredAabb,
             &ActorDisposition,
             &ActorIdentity,
-            &ActorInteraction,
+            Option<&ActorInteraction>,
+            Option<&CharacterForm>,
             Option<&ambition_characters::actor::BodyHealth>,
             (
                 bevy::prelude::Has<ambition_combat::death_rules::OutOfPlay>,
@@ -277,7 +329,7 @@ pub fn interact_ecs_actors_and_switches(
                 Option<&ambition_combat::components::ActorAggression>,
             ),
         ),
-        With<FeatureSimEntity>,
+        (With<FeatureSimEntity>, Or<(With<ActorInteraction>, With<CharacterForm>)>),
     >,
     // ⛔ NO SWITCH STATE HERE. Whether a switch is on is the SAVE's answer, and
     // `drain_switch_activations` performs the toggle; this system only reports
@@ -301,7 +353,7 @@ pub fn interact_ecs_actors_and_switches(
     // The live rooms with their specs: a door the body stands in is nearer
     // than a body to talk to, or not.
     // And the tick, which dates a talk in the talker's room.
-    (mut switch_activated, rooms, seats, tick, objects, mut committed, selection, geometry): (
+    (mut switch_activated, rooms, seats, tick, objects, mut committed, selection, geometry, cast): (
         MessageWriter<SwitchActivated>,
         ambition_platformer2d_world::rooms::LiveRoomSpecs,
         Query<&ambition_characters::control::DrivingParticipant>,
@@ -313,6 +365,7 @@ pub fn interact_ecs_actors_and_switches(
         // The openings that cut a body: a switch is touched by its admitted
         // material, as the selection had it.
         Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
+        SessionCast,
     ),
     mut vfx: VfxWriter,
 ) {
@@ -375,25 +428,43 @@ pub fn interact_ecs_actors_and_switches(
         // `continue` below leaves the press unspent and goes on to the next
         // body: a body's press is selected for one operation, so nothing else
         // of this body's is to be tried.
-        if let Some((actor_entity, aabb, disposition, identity, interaction_payload, health, (out_of_play, plane, requires_facing, aggression),
+        if let Some((actor_entity, aabb, disposition, identity, interaction_payload, worn, health, (out_of_play, plane, requires_facing, aggression),
         )) = selected_target(InteractOperation::Talk).and_then(|entity| actors.get(entity).ok())
         {
-            let (Some(speaker_id), Some(dialogue)) = (speaker_id.as_deref(), dialogue.as_mut()) else {
-                continue;
-            };
             // A hostile actor gates dialogue off (an ally fighting beside the
             // player still talks); a dead one is an intangible corpse and
             // cannot be talked to.
             if ambition_combat::util::talk_refusal(*disposition, aggression, health, out_of_play, plane).is_some() {
                 continue;
             }
-            let interactable = &interaction_payload.interactable;
-            if !reach.can_talk_to(|| live_rooms.of(actor_entity), aabb, requires_facing)
+            if actor_entity == subject || !reach.can_talk_to(|| live_rooms.of(actor_entity), aabb, requires_facing)
                 || InteractReach::a_door_keeps_the_press(door, aabb.center.distance(subject_kin.pos),
                 )
             {
                 continue;
             }
+            // A short reply spends only this press. It does not change mode,
+            // hold either body, open Yarn, write quest facts, or play the full
+            // conversation's activation effects. The simulation tick selects
+            // a line without a new random stream or persistent counter.
+            if let Some(line) = interaction_bark(cast.get(), worn, interaction_payload, vfx.tick() as u32) {
+                let pos = bodies.get(actor_entity).map_or_else(
+                    |_| aabb.center + Vec2::new(0.0, -aabb.size().y * 0.72 - 16.0),
+                    |(kin, ..)| crate::body::movement::bark_anchor(kin),
+                );
+                acting.consume_interact(subject);
+                vfx.write_in(live_rooms.of(actor_entity), VfxMessage::SpeechBubble {
+                    pos,
+                    text: line.to_string(),
+                });
+                continue;
+            }
+            let (Some(interaction_payload), Some(speaker_id), Some(dialogue)) =
+                (interaction_payload, speaker_id.as_deref(), dialogue.as_mut())
+            else {
+                continue;
+            };
+            let interactable = &interaction_payload.interactable;
             let (dialogue_id, listener_id) = talk_of(interaction_payload, identity);
 
             // THE DIALOGUE DECISION IS THE DIALOGUE DOMAIN'S. Whether this pair

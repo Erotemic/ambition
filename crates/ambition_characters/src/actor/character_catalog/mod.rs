@@ -757,6 +757,11 @@ mod tests {
         );
         // Nothing authored at all stays `None`, so callers keep their generic.
         assert_eq!(catalog.bark_line("npc_mute", BarkSituation::Idle, 0), None);
+        // Fallback dialogue must not make a body an interaction target.
+        assert_eq!(catalog.bark_line("npc_only_fallback", BarkSituation::OnInteract, 0), None);
+        assert_eq!(catalog.voice("npc_only_fallback").line(BarkSituation::OnInteract, 0), None);
+        assert_eq!(catalog.voice("npc_only_fallback").authored_line(BarkSituation::OnHit, 0), None);
+        assert_eq!(catalog.voice("npc_pool_wins").authored_line(BarkSituation::OnHit, 0), Some("Ow, specifically."));
     }
 
 }
@@ -775,5 +780,12 @@ impl CharacterVoice {
     /// [`CharacterCatalog::bark_line`] answers it.
     pub fn line(&self, situation: BarkSituation, rotation: u32) -> Option<&str> {
         self.0.iter().find_map(|(barks, fallback)| entry::pick_line(barks, fallback, situation, rotation))
+    }
+
+    /// A line from a situation-specific pool, with no generic fallback.
+    /// A response can require explicit authoring, even when the character
+    /// has other dialogue. Inheritance follows the same voice order.
+    pub fn authored_line(&self, situation: BarkSituation, rotation: u32) -> Option<&str> {
+        self.0.iter().find_map(|(barks, _)| barks.pick(situation, rotation))
     }
 }

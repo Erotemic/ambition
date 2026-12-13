@@ -1,0 +1,995 @@
+{
+  "version": 1,
+  "resolution": [
+    1440,
+    810
+  ],
+  "camera": {
+    "target": [
+      0,
+      0
+    ],
+    "view_height": 540,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "background": [
+    "#213c3e",
+    "#416060"
+  ],
+  "fog_color": "#597974",
+  "fog_distance": 1750,
+  "fog_max": 0.64,
+  "card_ambient": [
+    0.83,
+    0.87,
+    0.88
+  ],
+  "card_lights": [
+    {
+      "pos": [
+        -220,
+        -145,
+        -75
+      ],
+      "radius": 260,
+      "color": "#bdecd0",
+      "strength": 0.36
+    },
+    {
+      "pos": [
+        410,
+        -105,
+        -80
+      ],
+      "radius": 280,
+      "color": "#fae6b3",
+      "strength": 0.3
+    }
+  ],
+  "cards": [
+    {
+      "id": "deep-recess",
+      "target": "noodle_cavern_recess_hollow",
+      "module": "noodle_cavern_layers",
+      "pos": [
+        40,
+        -380,
+        -1200
+      ],
+      "scale": 3.0,
+      "band": "far-cavern",
+      "tint": "#849f9b"
+    },
+    {
+      "id": "deep-ceiling",
+      "target": "noodle_karst_scalloped_aperture",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        40,
+        542,
+        -970
+      ],
+      "scale": 2.6,
+      "band": "far-cavern",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "tint": "#a3b6a2"
+    },
+    {
+      "id": "deep-shelf-left",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        -570,
+        -415,
+        -920
+      ],
+      "scale": 1.85,
+      "band": "far-cavern",
+      "tint": "#789c99"
+    },
+    {
+      "id": "deep-shelf-right",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        540,
+        -385,
+        -890
+      ],
+      "scale": 1.95,
+      "band": "far-cavern",
+      "tint": "#789c99",
+      "flip": true
+    },
+    {
+      "id": "deep-elbows-left",
+      "target": "noodle_karst_elbow_reef",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        -560,
+        -256.51,
+        -920
+      ],
+      "scale": 1.34,
+      "band": "far-cavern",
+      "tint": "#b2ba9e",
+      "paint": 1
+    },
+    {
+      "id": "deep-elbows-right",
+      "target": "noodle_karst_elbow_reef",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        585,
+        -227.48,
+        -890
+      ],
+      "scale": 1.22,
+      "band": "far-cavern",
+      "tint": "#b7bea4",
+      "flip": true,
+      "paint": 1
+    },
+    {
+      "id": "deep-shells",
+      "target": "noodle_karst_tortellini_bank",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        160,
+        -338.36,
+        -795
+      ],
+      "scale": 1.52,
+      "band": "far-cavern",
+      "tint": "#809e97",
+      "paint": 1
+    },
+    {
+      "id": "mid-ceiling",
+      "target": "noodle_karst_scalloped_aperture",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        -180,
+        427,
+        -560
+      ],
+      "scale": 2.0,
+      "band": "far-cavern",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "tint": "#c0c4a5",
+      "flip": true
+    },
+    {
+      "id": "mid-sheet-left",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        -440,
+        -280,
+        -520
+      ],
+      "scale": 1.38,
+      "band": "far-cavern",
+      "tint": "#9ab0a5"
+    },
+    {
+      "id": "mid-sheet-right",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        470,
+        -295,
+        -498
+      ],
+      "scale": 1.43,
+      "band": "far-cavern",
+      "tint": "#a7b9a5",
+      "flip": true
+    },
+    {
+      "id": "mid-fusilli-left",
+      "target": "noodle_karst_fusilli_spires",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        -400,
+        -152.46,
+        -520
+      ],
+      "scale": 1.02,
+      "band": "far-cavern",
+      "tint": "#c4c5a5",
+      "paint": 1
+    },
+    {
+      "id": "mid-fusilli-right",
+      "target": "noodle_karst_fusilli_spires",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        405,
+        -161.98,
+        -498
+      ],
+      "scale": 1.1,
+      "band": "far-cavern",
+      "tint": "#c4c5a5",
+      "flip": true,
+      "paint": 1
+    },
+    {
+      "id": "mid-elbows",
+      "target": "noodle_karst_macaroni_knot",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        420,
+        -179.41,
+        -498
+      ],
+      "scale": 0.75,
+      "band": "far-cavern",
+      "tint": "#c4c7a7",
+      "paint": 1
+    },
+    {
+      "id": "distant-fizz",
+      "target": "noodle_soda_fizz_plume",
+      "module": "noodle_liquid_loops",
+      "pos": [
+        -75,
+        -216,
+        -285
+      ],
+      "scale": 0.75,
+      "band": "spring",
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "frame": 2,
+      "opacity": 0.55
+    },
+    {
+      "id": "mid-falls-left",
+      "target": "noodle_karst_fettuccine_falls",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        -470,
+        276.2,
+        -560
+      ],
+      "scale": 0.9,
+      "band": "far-cavern",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "tint": "#c4c59d",
+      "paint": -1
+    },
+    {
+      "id": "mid-falls-right",
+      "target": "noodle_karst_vermicelli_falls",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        440,
+        -43.6,
+        -560
+      ],
+      "scale": 0.84,
+      "band": "far-cavern",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "tint": "#a5b7a5",
+      "flip": true,
+      "paint": -1
+    },
+    {
+      "id": "rear-water-cap",
+      "target": "noodle_soda_wave_cap",
+      "module": "noodle_liquid_loops",
+      "pos": [
+        0,
+        -238,
+        -300
+      ],
+      "scale": 1.95,
+      "band": "spring",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "repeat": [
+        6,
+        1
+      ],
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "frame": 1,
+      "tint": "#9cbeb8"
+    },
+    {
+      "id": "rear-water-body",
+      "target": "noodle_soda_body",
+      "module": "noodle_liquid_loops",
+      "pos": [
+        0,
+        -612.4,
+        -300
+      ],
+      "scale": 1.95,
+      "band": "spring",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "repeat": [
+        6,
+        3
+      ],
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "frame": 1,
+      "tint": "#9cbeb8"
+    },
+    {
+      "id": "rear-water-foam",
+      "target": "noodle_soda_foam_strip",
+      "module": "noodle_liquid_loops",
+      "pos": [
+        0,
+        -238,
+        -300
+      ],
+      "scale": 1.95,
+      "band": "shoreline",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "repeat": [
+        6,
+        1
+      ],
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "frame": 1,
+      "tint": "#9cbeb8",
+      "paint": 1
+    },
+    {
+      "id": "rear-shelf-left",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        -375,
+        -338,
+        -260
+      ],
+      "scale": 1.12,
+      "band": "far-cavern",
+      "tint": "#bdc5ad"
+    },
+    {
+      "id": "rear-shelf-right",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        390,
+        -341,
+        -230
+      ],
+      "scale": 1.18,
+      "band": "far-cavern",
+      "tint": "#b6c2a9",
+      "flip": true
+    },
+    {
+      "id": "rear-crystals-left",
+      "target": "noodle_terrain_mint_sugar_cluster",
+      "module": "noodle_temple_terrain",
+      "pos": [
+        -260,
+        -235.29,
+        -260
+      ],
+      "scale": 0.85,
+      "band": "rear-garden",
+      "tint": "#bde8da",
+      "paint": 1
+    },
+    {
+      "id": "rear-crystals-right",
+      "target": "noodle_terrain_amber_sugar_cluster",
+      "module": "noodle_temple_terrain",
+      "pos": [
+        430,
+        -226.0,
+        -230
+      ],
+      "scale": 1.04,
+      "band": "rear-garden",
+      "paint": 1
+    },
+    {
+      "id": "left-willow",
+      "target": "noodle_flat_willow_slender",
+      "module": "noodle_flat_scenery",
+      "pos": [
+        -390,
+        -148.0,
+        -78
+      ],
+      "scale": 0.9,
+      "band": "rear-garden",
+      "tint": "#c9ccac",
+      "paint": 1
+    },
+    {
+      "id": "right-shells",
+      "target": "noodle_karst_tortellini_bank",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        460,
+        -117.46,
+        -75
+      ],
+      "scale": 0.74,
+      "band": "rear-garden",
+      "tint": "#c4c1a4",
+      "paint": 1
+    },
+    {
+      "id": "left-ledge-rear",
+      "target": "noodle_flat_lasagna_broken_bank",
+      "module": "noodle_flat_scenery",
+      "pos": [
+        -399,
+        -364,
+        -78
+      ],
+      "scale": 1.1,
+      "band": "play-plane",
+      "tint": "#afb3a2"
+    },
+    {
+      "id": "right-ledge-rear",
+      "target": "noodle_flat_lasagna_overhanging_bank",
+      "module": "noodle_flat_scenery",
+      "pos": [
+        414,
+        -333,
+        -75
+      ],
+      "scale": 1.14,
+      "band": "play-plane",
+      "tint": "#b6bcaa",
+      "flip": true
+    },
+    {
+      "id": "left-walk",
+      "target": "noodle_terrain_white_lasagna_cliff",
+      "module": "noodle_temple_terrain",
+      "pos": [
+        -390,
+        -403,
+        0
+      ],
+      "scale": 1.72,
+      "band": "play-plane"
+    },
+    {
+      "id": "right-walk",
+      "target": "noodle_terrain_white_lasagna_cliff",
+      "module": "noodle_temple_terrain",
+      "pos": [
+        419,
+        -344,
+        0
+      ],
+      "scale": 1.62,
+      "band": "play-plane",
+      "flip": true
+    },
+    {
+      "id": "left-flowers",
+      "target": "noodle_flora_buttercup_patch",
+      "module": "noodle_flora",
+      "pos": [
+        -462,
+        -118.96,
+        0
+      ],
+      "scale": 0.72,
+      "band": "play-plane",
+      "paint": 1
+    },
+    {
+      "id": "right-fern",
+      "target": "noodle_flora_fusilli_fern",
+      "module": "noodle_flora",
+      "pos": [
+        386,
+        -77.36,
+        0
+      ],
+      "scale": 0.68,
+      "band": "play-plane",
+      "paint": 1
+    },
+    {
+      "id": "right-flowers",
+      "target": "noodle_flora_buttercup_patch",
+      "module": "noodle_flora",
+      "pos": [
+        488,
+        -77.36,
+        0
+      ],
+      "scale": 0.72,
+      "band": "play-plane",
+      "paint": 1
+    },
+    {
+      "id": "stepping-ledge-a",
+      "target": "noodle_terrain_white_lasagna_ledge",
+      "module": "noodle_temple_terrain",
+      "pos": [
+        -70,
+        -252,
+        0
+      ],
+      "scale": 0.82,
+      "band": "play-plane"
+    },
+    {
+      "id": "stepping-ledge-b",
+      "target": "noodle_terrain_white_lasagna_ledge",
+      "module": "noodle_temple_terrain",
+      "pos": [
+        130,
+        -218,
+        0
+      ],
+      "scale": 0.79,
+      "band": "play-plane"
+    },
+    {
+      "id": "scout-on-ledge",
+      "target": "player_robot_v3",
+      "category": "characters",
+      "module": "player_robot_v3",
+      "pos": [
+        -286,
+        -104,
+        0
+      ],
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "scale": 0.82,
+      "band": "play-plane",
+      "row": "idle",
+      "frame": 0
+    },
+    {
+      "id": "pool-cap",
+      "target": "noodle_soda_wave_cap",
+      "module": "noodle_liquid_loops",
+      "pos": [
+        0,
+        -247.2,
+        50
+      ],
+      "scale": 1.65,
+      "band": "water",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "repeat": [
+        6,
+        1
+      ],
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "frame": 0
+    },
+    {
+      "id": "pool-body",
+      "target": "noodle_soda_body",
+      "module": "noodle_liquid_loops",
+      "pos": [
+        0,
+        -458.4,
+        50
+      ],
+      "scale": 1.65,
+      "band": "water",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "repeat": [
+        6,
+        2
+      ],
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "frame": 0
+    },
+    {
+      "id": "pool-foam",
+      "target": "noodle_soda_foam_strip",
+      "module": "noodle_liquid_loops",
+      "pos": [
+        0,
+        -247.2,
+        50
+      ],
+      "scale": 1.65,
+      "band": "shoreline",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "repeat": [
+        6,
+        1
+      ],
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "frame": 0,
+      "paint": 1
+    },
+    {
+      "id": "pool-fizz",
+      "target": "noodle_soda_fizz_plume",
+      "module": "noodle_liquid_loops",
+      "pos": [
+        30,
+        -241,
+        63
+      ],
+      "scale": 0.55,
+      "band": "atmosphere",
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "frame": 3,
+      "opacity": 0.56
+    },
+    {
+      "id": "pool-foam-local",
+      "target": "noodle_soda_foam_patch",
+      "module": "noodle_liquid_loops",
+      "pos": [
+        -115,
+        -220,
+        68
+      ],
+      "scale": 0.6,
+      "band": "shoreline",
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "frame": 4,
+      "opacity": 0.73
+    },
+    {
+      "id": "near-rim",
+      "target": "noodle_karst_offset_aperture",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        -10,
+        427,
+        155
+      ],
+      "scale": 1.42,
+      "band": "foreground",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "tint": "#b6ad86"
+    },
+    {
+      "id": "near-ribbons-left",
+      "target": "noodle_karst_braided_fringe",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        -365,
+        254.0,
+        155
+      ],
+      "scale": 0.65,
+      "band": "foreground",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "tint": "#ada481",
+      "paint": -1
+    },
+    {
+      "id": "near-shells-left",
+      "target": "noodle_karst_ravioli_bank",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        -510,
+        -326.1,
+        145
+      ],
+      "scale": 0.78,
+      "band": "foreground",
+      "tint": "#b3aa8e",
+      "paint": 1
+    },
+    {
+      "id": "near-shells-right",
+      "target": "noodle_karst_conch_bank",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        515,
+        -301.28,
+        165
+      ],
+      "scale": 0.78,
+      "band": "foreground",
+      "tint": "#a9a082",
+      "flip": true,
+      "paint": 1
+    },
+    {
+      "id": "near-flower",
+      "target": "noodle_flora_giant_buttercup",
+      "module": "noodle_flora",
+      "pos": [
+        600,
+        -267.6,
+        165
+      ],
+      "scale": 0.48,
+      "band": "foreground",
+      "tint": "#d1c397",
+      "paint": 1
+    },
+    {
+      "id": "deep-drapery-center",
+      "target": "noodle_karst_vermicelli_falls",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        105,
+        405.27,
+        -970
+      ],
+      "scale": 0.91,
+      "band": "far-cavern",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "tint": "#7b9995",
+      "opacity": 0.58,
+      "paint": -1
+    },
+    {
+      "id": "deep-tangle-left",
+      "target": "noodle_karst_hanging_knot",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        -335,
+        309.2,
+        -970
+      ],
+      "scale": 0.76,
+      "band": "far-cavern",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "tint": "#b0bc9d",
+      "opacity": 0.8,
+      "paint": -1
+    },
+    {
+      "id": "inner-shells",
+      "target": "noodle_karst_conch_bank",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        -65,
+        -255.93,
+        -650
+      ],
+      "scale": 0.85,
+      "band": "far-cavern",
+      "tint": "#82a29a",
+      "opacity": 0.78,
+      "paint": 1
+    },
+    {
+      "id": "inner-elbows",
+      "target": "noodle_karst_elbow_reef",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        -190,
+        -298.38,
+        -650
+      ],
+      "scale": 0.82,
+      "band": "far-cavern",
+      "tint": "#acbba2",
+      "flip": true,
+      "paint": 1
+    },
+    {
+      "id": "left-foreground-lip",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        -510,
+        -384,
+        145
+      ],
+      "scale": 0.84,
+      "band": "foreground",
+      "tint": "#9b9c7c"
+    },
+    {
+      "id": "right-foreground-lip",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        510,
+        -373,
+        165
+      ],
+      "scale": 0.88,
+      "band": "foreground",
+      "tint": "#a5a181",
+      "flip": true
+    },
+    {
+      "id": "inner-tortellini",
+      "target": "noodle_karst_tortellini_bank",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        100,
+        -316.92,
+        -370
+      ],
+      "scale": 0.75,
+      "band": "far-cavern",
+      "tint": "#91afa2",
+      "paint": 1
+    },
+    {
+      "id": "left-ravioli",
+      "target": "noodle_karst_ravioli_bank",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        -535,
+        -198.85,
+        -78
+      ],
+      "scale": 0.55,
+      "band": "rear-garden",
+      "tint": "#a9b59b",
+      "paint": 1
+    },
+    {
+      "id": "deep-knot",
+      "target": "noodle_karst_hanging_knot",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        535,
+        338.2,
+        -970
+      ],
+      "scale": 0.81,
+      "band": "far-cavern",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "tint": "#b0c09d",
+      "paint": -1
+    },
+    {
+      "id": "rear-braid",
+      "target": "noodle_karst_braided_fringe",
+      "module": "noodle_pasta_tangles",
+      "pos": [
+        105,
+        241.39,
+        -560
+      ],
+      "scale": 0.59,
+      "band": "far-cavern",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "tint": "#839d90",
+      "opacity": 0.8,
+      "paint": -1
+    },
+    {
+      "id": "deep-center-bed",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        80,
+        -474,
+        -795
+      ],
+      "scale": 1.66,
+      "band": "far-cavern",
+      "flip": false,
+      "tint": "#91a79a"
+    },
+    {
+      "id": "inner-bed",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        -70,
+        -398,
+        -650
+      ],
+      "scale": 1.54,
+      "band": "far-cavern",
+      "flip": false,
+      "tint": "#a1b7a0"
+    },
+    {
+      "id": "inner-tortellini-bed",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "pos": [
+        120,
+        -384,
+        -370
+      ],
+      "scale": 0.91,
+      "band": "far-cavern",
+      "flip": false,
+      "tint": "#a5b99f"
+    },
+    {
+      "id": "step-foundation-a",
+      "target": "noodle_terrain_white_lasagna_cliff",
+      "module": "noodle_temple_terrain",
+      "pos": [
+        -70,
+        -373.76,
+        0
+      ],
+      "scale": 0.82,
+      "band": "foundation",
+      "tint": "#ded3b6",
+      "paint": -1,
+      "flip": false
+    },
+    {
+      "id": "step-foundation-b",
+      "target": "noodle_terrain_white_lasagna_cliff",
+      "module": "noodle_temple_terrain",
+      "pos": [
+        130,
+        -334.72,
+        0
+      ],
+      "scale": 0.79,
+      "band": "foundation",
+      "tint": "#ded3b6",
+      "paint": -1,
+      "flip": true
+    }
+  ]
+}

@@ -1605,9 +1605,12 @@ the size of `CONTACT_SLOP`), and 1 px right, right edge 49.0, with
 `on_wall` and normal -1: one pixel inside the ledge. Ruled out by putting the
 morning's `sandbox.ldtk` back, and by reversing `cbda11de6` (frame
 selection): red both times. The room has no entry cutscene or quest. The
-lead is the kernel's support legs and side sweep (`4523ea7fb`, 2026-12-04,
-"Admit rectangular support legs before the side sweep"), which no longer
-reverses cleanly; a core-level reproduction of that tick is the next step.
+kernel's support legs and side sweep (`4523ea7fb`) looked likely, but a
+core-level reproduction (the left wall, the ledge from x=48, the 480 floor,
+a 30.07 x 48 body at the tick-27 pose, `TEST_TUNING`) lands cleanly at feet
+480 with no wall contact. So the lift comes from what the app adds: the
+robot's authored motion parameters, its posed body, or the walk-out's
+release. Next: repeat that reproduction with the robot's `MotionModel`.
 
 **Inherited reds seen 2026-12-04 (focused runs, red at `8515afdd3`):**
 `a_dog_sent_to_a_place::a_passive_dog_asks_nothing_and_a_direct_visit_needs_no_traversal_build`

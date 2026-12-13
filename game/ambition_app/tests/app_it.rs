@@ -163,6 +163,7 @@ mod the_admission_road_answers_for_the_shipped_ownership_mode;
 mod a_room_entry_cutscene_plays_on_first_entry_and_holds_input;
 mod alices_reading_reaches_bob;
 mod the_barrow_king_keeps_a_cartographer;
+mod the_cartographers_go_home_by_halfway_siding;
 mod a_boss_name_card_is_drawn;
 mod a_conversation_waits_under_the_pause_menu;
 mod the_keyboard_moves_the_player_in_the_shipped_host;

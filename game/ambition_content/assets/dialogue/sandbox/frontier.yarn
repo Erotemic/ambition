@@ -195,19 +195,36 @@ title: frontier_innkeeper
 <<present_speaker "npc_frontier_innkeeper">>
 <<if verdict("world.flag_set", "frontier_innkeeper_met") == "satisfied">>
     Pearl: Lie down or move along, dear. The cots are for lying down.
-    -> Where are Alice and Bob?
+    -> Where are Alice and Bob? <<if verdict("world.flag_set", "intro_arrived_siding") == "satisfied">>
         Pearl: The cots by the window. Try not to open the curtains all at once.
     -> ‹go›
 <<elseif verdict("world.flag_set", "frontier_innkeeper_met") == "not_satisfied">>
     <<command "world.set_flag" "frontier_innkeeper_met" true>>
     Pearl: Welcome to the Lie-Down. A cot by the hour, a bucket with every cot.
     -> I'm a robot. I don't get gate-sick.
-        Pearl: Then you can carry buckets. No, I'm teasing. Two surveyors are by the window; try not to let the sun in on them.
+        Pearl: Then you can carry buckets. No, I'm teasing.
+        <<if verdict("world.flag_set", "intro_arrived_siding") == "satisfied">>
+            Pearl: Two surveyors are by the window. Try not to let the sun in on them.
+        <<endif>>
     -> ‹go›
 <<else>>
     <<stop>>
 <<endif>>
 ===
+title: frontier_station_alice
+---
+<<present_speaker "npc_alice">>
+Alice: Don't talk to me for a minute. Not because of you. Because of my stomach.
+-> ‹go›
+===
+
+title: frontier_station_bob
+---
+<<present_speaker "npc_bob">>
+Bob: The sign says arrivals should rest before they travel on. I'm going to do what the sign says.
+-> ‹go›
+===
+
 title: frontier_inn_alice
 ---
 <<present_speaker "npc_alice">>
@@ -215,7 +232,7 @@ title: frontier_inn_alice
     Alice: Still here. Bob's just managed to sit up. We'll be a while yet.
 <<elseif verdict("world.flag_set", "frontier_inn_alice_met") == "not_satisfied">>
     <<command "world.set_flag" "frontier_inn_alice_met" true>>
-    Alice: This isn't where we meant to come out. After the bear, Bob and I took the first route we could get to answer.
+    Alice: This isn't where we meant to come out. After the bear, the dial would only take the freight route's address.
     Alice: Bob and I need about an hour before we can set off again. We'll look at the routes to the city when we can read a map without feeling worse.
 <<else>>
     <<stop>>

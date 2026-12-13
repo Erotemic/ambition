@@ -512,6 +512,46 @@ title: bob_plough
 <<endif>>
 ===
 
+title: alice_clearing
+---
+<<present_speaker "npc_alice">>
+<<if verdict("world.flag_set", "hobford_dial_smashed") == "satisfied">>
+    Alice: SIDING. It's the only address it will take now. Lift the barrier and dial it. We'll be right behind you.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "hobford_dial_smashed") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "intro_departure_begun") == "satisfied">>
+    Alice: Give it a moment. I want to be sure it's gone.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "intro_departure_begun") == "not_satisfied">>
+    Alice: There you are. The gatekeeper says we can use the ring whenever we like.
+    Alice: LEGAL. The Authority concourse. The office is a short walk from there.
+    -> Let's go home.
+        Alice: Yes. Let's.
+        // The bear falls as the talk ends (`intro_bear_on_the_dial`).
+        <<command "world.set_flag" "intro_departure_begun" true>>
+    -> In a minute.
+        Alice: We'll be here.
+<<else>>
+    <<stop>>
+<<endif>>
+===
+
+title: bob_clearing
+---
+<<present_speaker "npc_bob">>
+<<if verdict("world.flag_set", "hobford_dial_smashed") == "satisfied">>
+    Bob: It came out of the sky. I keep saying that, and it keeps being true.
+    Bob: SIDING, then. Halfway Siding. Their ring posts LEGAL, so it's only a detour.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "hobford_dial_smashed") == "unanswerable">>
+    <<stop>>
+<<else>>
+    Bob: Alice has the papers. I have the instruments. You have... you're good at hitting things. We've got everything.
+    -> ‹go›
+<<endif>>
+===
+
 title: hobford_hen
 ---
 The hen looks at you with one eye, then the other, and goes back to the ground.

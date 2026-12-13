@@ -57,9 +57,13 @@ ring's zone. A dial never moves a body.
    Science dimension's gravity trail (`ASCENT`) and its orbital station
    (`GALACTIC`) are far apart, and each dials the other.
 7. **Status is deterministic.** A ring is `Online`, `Offline(reason)`,
-   `PoweredBy { switch }` (offline until the save switch is on) or
-   `BusyWhile { flag }`. Live links make a ring busy for another link. No
-   status reads chance.
+   `PoweredBy { switch }` (offline until the save switch is on),
+   `BusyWhile { flag }`, or `DialsOnlyWhile { flag, zone }` (while the flag
+   is set, a dial from the ring reaches only the ring at `zone`; dialed from
+   another ring, it works). Hobford's ring has the last: the bear smashes its
+   dial as the cartographers leave, and it keeps only the freight route's
+   address, SIDING. Live links make a ring busy for another link. No status
+   reads chance.
 8. **A connection works both ways.** Both rings open, and either one reaches
    the other without another dial. Each end shows its own destination colour
    and address. A traveller does not close the connection. It closes after

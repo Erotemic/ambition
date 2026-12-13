@@ -201,6 +201,11 @@ pub enum GateStatusRule {
     PoweredBy { switch: String, reason: String },
     /// The ring is busy while the flag is set.
     BusyWhile { flag: String, reason: String },
+    /// While the flag is set, a dial from this ring reaches only the ring
+    /// whose zone is `zone`: the dial is broken, and the one address it keeps
+    /// is the only one that answers. A dial to another ring is refused for
+    /// the reason. Dialed from another ring, this ring works.
+    DialsOnlyWhile { flag: String, zone: String, reason: String },
 }
 
 /// Why a dial did not open a link. Each kind is its own, so a game can word
@@ -347,6 +352,8 @@ fn ring_status(ring: &GateRing, facts: &GateFacts<'_>) -> Result<(), DialRefusal
                 Ok(())
             }
         }
+        // The ring works; what its dial reaches is checked with the far ring.
+        GateStatusRule::DialsOnlyWhile { .. } => Ok(()),
     }
 }
 
@@ -356,7 +363,8 @@ fn ring_status(ring: &GateRing, facts: &GateFacts<'_>) -> Result<(), DialRefusal
 ///
 /// 1. the address is not empty and each symbol is on the ring;
 /// 2. the dialing ring works;
-/// 3. a ring answers the address;
+/// 3. a ring answers the address, and the dialing ring's dial reaches it
+///    ([`GateStatusRule::DialsOnlyWhile`]);
 /// 4. the far ring is not in the dialing ring's facility;
 /// 5. the far ring works and its room is in this world;
 /// 6. the far ring is not in another link.
@@ -389,6 +397,11 @@ pub fn resolve_dial<'a>(
     let Some(far) = catalog.ring_at(address) else {
         return Err(DialRefusal::Unknown);
     };
+    if let GateStatusRule::DialsOnlyWhile { flag, zone, reason } = &from.status {
+        if (facts.flag)(flag) && far.zone != *zone {
+            return Err(DialRefusal::Offline(reason.clone()));
+        }
+    }
     if far.kind != from.kind {
         return Err(DialRefusal::WrongKind);
     }
@@ -485,6 +498,12 @@ pub fn gate_network_problems(catalog: &GateNetworkCatalog) -> Vec<String> {
             GateStatusRule::Offline(reason) => Some(("", reason)),
             GateStatusRule::PoweredBy { switch, reason } => Some((switch.as_str(), reason)),
             GateStatusRule::BusyWhile { flag, reason } => Some((flag.as_str(), reason)),
+            GateStatusRule::DialsOnlyWhile { flag, zone: kept, reason } => {
+                if !catalog.rings.iter().any(|other| other.zone == *kept && other.zone != ring.zone) {
+                    problems.push(format!("`{zone}.status` keeps `{kept}`, which is no other ring's zone"));
+                }
+                Some((flag.as_str(), reason))
+            }
         };
         if let Some((fact, reason)) = status_text {
             let names_a_fact = !matches!(ring.status, GateStatusRule::Offline(_));
@@ -819,6 +838,28 @@ mod tests {
     /// The symbols that reach the ring `zone`.
     fn at(catalog: &GateNetworkCatalog, zone: &str) -> Vec<GateSymbol> {
         catalog.ring(zone).expect("the fixture has the ring").address.clone()
+    }
+
+    /// A broken dial reaches only the ring it keeps, while its flag is set.
+    /// Dialed from another ring, its ring works. A kept zone that is no
+    /// other ring is a catalog problem.
+    #[test]
+    fn a_broken_dial_reaches_only_the_ring_it_keeps() {
+        let mut catalog = catalog();
+        catalog.rings[0].status = GateStatusRule::DialsOnlyWhile {
+            flag: "smashed".into(), zone: "fort".into(), reason: "the dial is broken".into(),
+        };
+        let state = GateNetworkState::default();
+        let (math, fort, hub) = (at(&catalog, "math"), at(&catalog, "fort"), at(&catalog, "hub"));
+        assert_eq!(dial(&catalog, &state, "hub", &math, &[]), Ok("math"), "control: a whole dial reaches any ring");
+        assert_eq!(dial(&catalog, &state, "hub", &math, &["smashed"]), Err(DialRefusal::Offline("the dial is broken".into())));
+        assert_eq!(dial(&catalog, &state, "hub", &fort, &["smashed"]), Ok("fort"));
+        assert_eq!(dial(&catalog, &state, "math", &hub, &["smashed"]), Ok("hub"), "the ring still answers a dial");
+        assert!(gate_network_problems(&catalog).is_empty());
+        catalog.rings[0].status = GateStatusRule::DialsOnlyWhile {
+            flag: "smashed".into(), zone: "hub".into(), reason: "the dial is broken".into(),
+        };
+        assert_eq!(gate_network_problems(&catalog), ["`hub.status` keeps `hub`, which is no other ring's zone"]);
     }
 
     #[test]

@@ -153,7 +153,15 @@
             room: "intro_gate_clearing",
             address: Some("TILLAGE"),
             terminal: Some("hobford_gate_terminal"),
-            note: "Freight window daily at noon. Persons by appointment.",
+            // The bear that falls on the dialer as the cartographers leave
+            // (`intro_bear_on_the_dial`) breaks it: it keeps only the freight
+            // route's address.
+            status: DialsOnlyWhile(
+                flag: "hobford_dial_smashed",
+                zone: "frontier_siding_gate",
+                reason: "The dial is smashed. It only takes the freight route's address: SIDING.",
+            ),
+            note: "Freight window daily at noon, to Halfway Siding. Persons by appointment.",
         ),
         // ── Math ──────────────────────────────────────────────────────────
         (

@@ -96,6 +96,73 @@
         seen_flag: Some("intro_bob_freed_seen"),
     ),
     (
+        id: "intro_bear_on_the_dial",
+        // Alice and Bob set off for home from the gate clearing. A bear falls
+        // out of the sky onto the dialer, gets up, and runs off down the
+        // freight track. The dial keeps only the freight route's address
+        // (`gate_network.ron`: DialsOnlyWhile), so they go by Halfway Siding.
+        starts_in: ["intro_gate_clearing"],
+        starts_when: Some("world.flag_set intro_departure_begun"),
+        roles: [("bear", FirstOf("npc_bear_mauler"))],
+        beats: [
+            Wait(seconds: 1.4),
+            Dialogue(speaker_character_id: "npc_bob", text: "That was a bear."),
+            Dialogue(speaker_character_id: "npc_alice", text: "It came out of the sky. Bears don't come out of the sky."),
+            Command(line: "actor.exit_through @bear clearing_to_siding runs_where_sent"),
+            // Off the hilltop's view by then; if it is still in the clearing,
+            // the smashed dial takes it out of the room.
+            WaitFor(condition: "actor.gone @bear or actor.walk_failed @bear or actor.departure_refused @bear",
+                seconds_at_most: 7.0),
+            SetFlag(id: "hobford_dial_smashed", on: true),
+            SetFlag(id: "gate.known.SIDING", on: true),
+            Dialogue(speaker_character_id: "npc_bob", text: "It landed on the dial. Most of the dial."),
+            Dialogue(speaker_character_id: "npc_bob",
+                text: "It only takes the address it keeps for the freight now. SIDING. Halfway Siding."),
+            Dialogue(speaker_character_id: "npc_alice",
+                text: "That's in the West. Their ring posts LEGAL, so we can go home from there. It's a detour, that's all."),
+            Dialogue(speaker_character_id: "npc_alice", text: "Lift the barrier and dial it, Scout. Bob's hands are shaking."),
+            Dialogue(speaker_character_id: "npc_bob", text: "They're not. A bit."),
+        ],
+        seen_flag: Some("intro_bear_on_the_dial_seen"),
+    ),
+    (
+        id: "intro_siding_arrival",
+        // Scout comes out of the ring at Halfway Siding with Alice and Bob
+        // behind, gate-sick. They go to the Lie-Down Inn, where they stay
+        // (`intro_arrived_siding`).
+        starts_in: ["frontier_siding_station"],
+        starts_when: Some("world.flag_set hobford_dial_smashed"),
+        roles: [("alice", FirstOf("npc_alice")), ("bob", FirstOf("npc_bob"))],
+        beats: [
+            SetFlag(id: "intro_departed", on: true),
+            Wait(seconds: 0.8),
+            Dialogue(speaker_character_id: "npc_alice", text: "Oh. Oh, I'm going to be sick."),
+            Dialogue(speaker_character_id: "npc_bob",
+                text: "Gate-sick. Freight rings aren't built for people. They shake you like a parcel."),
+            Dialogue(speaker_character_id: "npc_alice", text: "Is there an inn? Tell me there's an inn."),
+            Dialogue(speaker_character_id: "npc_bob", text: "The Lie-Down Inn. Down the street."),
+            Dialogue(speaker_character_id: "npc_alice", text: "Of course it is."),
+        ],
+        seen_flag: Some("intro_siding_arrival_seen"),
+    ),
+    (
+        id: "intro_siding_to_the_inn",
+        // After their arrival lines, Alice and Bob walk into town while Scout
+        // plays on. They lie down at the inn when both are gone; a room built
+        // again before then starts the walk again.
+        starts_in: ["frontier_siding_station"],
+        starts_when: Some("world.flag_set intro_siding_arrival_seen"),
+        roles: [("alice", FirstOf("npc_alice")), ("bob", FirstOf("npc_bob"))],
+        holds: Cast,
+        beats: [
+            Command(line: "actor.exit_through @alice station_to_street runs_where_sent"),
+            Command(line: "actor.exit_through @bob station_to_street runs_where_sent"),
+            WaitFor(condition: "actor.gone @alice and actor.gone @bob", seconds_at_most: 40.0),
+            SetFlag(id: "intro_arrived_siding", on: true),
+        ],
+        seen_flag: Some("intro_arrived_siding"),
+    ),
+    (
         id: "intro_brute_takes_the_case",
         // Beaten down in the workshop, the brute stops fighting and takes
         // the case.

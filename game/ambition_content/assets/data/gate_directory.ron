@@ -19,7 +19,8 @@
         "intro_portal_zone": ["LEGAL"],
         "math_gate_home_zone": ["LEGAL", "TANGENT"],
         "military_gate_zone": ["LEGAL"],
-        "hobford_gate_zone": ["LEGAL"],
+        // The freight route's address is posted beside the home address.
+        "hobford_gate_zone": ["LEGAL", "SIDING"],
         "math_gate_return_zone": ["LEGAL"],
         "primeval_trailhead_gate": ["LEGAL"],
         "primeval_rookery_gate": ["LEGAL", "GENESIS"],

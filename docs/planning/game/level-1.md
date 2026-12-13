@@ -62,21 +62,51 @@ gunner.
 ## The level in one paragraph
 
 Hobford is a farming settlement in hill country that was connected to the
-gate network last year. The old stone ring in the clearing above the village
-has new steel on it: a freight siding, a guard post, cables, a timetable on
-the notice board. The Creator rents a barn outside the village as a robotics
-workshop. He is testing a new fine-tuning method on a robot he calls Scout.
-Scout wakes on the charging cart, he runs ordinary checks, they talk, and
-goblin raiders break in partway through. The goblins were hired to rob a lab
-from a list that had the wrong address. They take what they can carry anyway.
-The Creator is hurt in the fight and dies before he finishes his last
-sentence. Scout leaves the barn into open country. Alice, a cartographer
-whose survey station is on the slope above the barn, comes down because she
-heard the fight. She tells Scout what she saw if asked, warns that following
-the goblins is dangerous, and asks Scout to take a message to Bob, who is
-camped in the woods on the goblins' route. Scout can do that, go after the
-goblins (they are waiting at the freight siding for the next freight window),
-or walk around the country. Every way is open from the start.
+gate network last year. The Creator, Dennis, rents a barn outside the
+village as a robotics workshop. Scout wakes on the charging cart. Alice, a
+cartographer from the map office, is visiting about a commission; she asks
+Scout to take a message to Bob, who surveys the bank in the lane (Scout may
+refuse), and goes back to the Plough. Dennis offers practice, answers
+questions, and in the evening writes his fan fiction. When Scout asks to
+rest, night comes, the door is barred, and raiders blow it in: they take
+the case of Dennis's notes ("My notes!"), and the brute's bomb kills
+Dennis. His last words send Scout to Alice at the Plough. In the morning
+Alice hears the news ("Dennis? Oh, God... I was only just there.") and that
+Bob went to map the Barrows and is not back. The Barrow King has Bob in a
+cage in his tomb, as a "cryptographer"; Scout takes the king's key ring and
+Bob walks home by himself. Reunited and told, the cartographers ask Scout
+to come home with them. At the gate a bear falls out of the sky onto the
+dialer; the dial keeps only the freight route's address, so they go by
+Halfway Siding, where they lie down gate-sick at the Lie-Down Inn. The
+goblin camp at the freight siding is an optional revenge branch.
+
+## The opening's chronology (2026-12-13)
+
+Each step is a world fact, written by a talk or a scene and read by the
+places (`present_when`, `gated_by`, scene `starts_when`):
+
+| step | fact | written by |
+|---|---|---|
+| Alice's errand taken | `alice_errand_accepted` | `alice_workshop__ask` |
+| the message given, the pencil back | `bob_message_delivered` | `bob_lane__message` |
+| Alice back to the Plough | `alice_left_workshop` | `alice_workshop__leaving`, or the nightfall |
+| Scout rests | `intro_rest_requested` | `creator_intro__rest` |
+| night, the door barred | `intro_door_barred`, `intro_raid_ready` | `intro_nightfall` |
+| Dennis dead | `intro_creator_dead` | the raid's last scene |
+| Bob caged (the Royal Tomb) | `intro_raid_ready and not bob_freed` | presence condition |
+| Bob met, told | `bob_met_in_crypt`, `bob_knows_dennis` | `bob_crypt` |
+| the cage opens | `bob_cage_unlocked` (needs `barrowcryptkey`) | `bob_crypt__unlock` |
+| Bob home | `bob_freed` | `intro_bob_freed` (after he walks out) |
+| Alice told | `alice_knows_dennis` | `alice_plough` (by Scout, or from Bob) |
+| Scout will go with them | `intro_departure_agreed` | `alice_plough__home` |
+| they set off | `intro_departure_begun` | `alice_clearing` |
+| the dial smashed | `hobford_dial_smashed`, `gate.known.SIDING` | `intro_bear_on_the_dial` |
+| out at Halfway Siding | `intro_departed` | `intro_siding_arrival` |
+| at the inn | `intro_arrived_siding` | `intro_siding_to_the_inn` |
+
+Both orders work: the Plough first (Alice asks Scout to find Bob) or the
+Barrows first (Bob may hear the news from Scout and tell Alice himself).
+Whoever knows tells the other at the Plough.
 
 ## Rules
 
@@ -463,3 +493,15 @@ residents (row 9 there).
 | D19 | The raid also starts when Scout walks to the barn door without talking to the Creator (its trigger is between him and the door), so the barn cannot be a dead end. The sim's agent action has no menu select, so the walked route takes this start and the playthrough the conversation. | put the trigger out of reach again (the raid then needs the talk) |
 | D20 | Built 2026-11-14 ([Hobford polish](hobford-polish.md) row 9): the gatekeeper, the miller, the innkeeper and the trader, new chargen residents with their own Yarn nodes. | more villagers as the village grows |
 | D21 | Alice's survey line across the lane is a low `LockWall` (a step over) on `bob_field_survey_received`, against the brief's "no story-fact gates": the Alice/Bob acceptance tests (`the_note_reaches_bob_and_opens_alices_return`, `the_hand_over_opens_the_wall_in_the_other_participants_room`) pin a wall that opens on Bob's survey. It shuts nothing. | a lever or a cut for the line, and port the two tests to another fact |
+| D22 | The raid comes after Scout rests (Dennis's "I'd like to rest."), not at a door trigger: the nightfall bars the door (`intro_barn_door`, `gated_by: not world.flag_set intro_door_barred`) and the breach opens it. A Scout that never rests sees no raid. Supersedes D7 and D19. | a CutsceneTrigger at the door again |
+| D23 | Bob is in the lane on the first day, not camped in the woods; Alice's message is supper at the Plough and her pencil (`alicepencil`). Supersedes D9 and D21: the survey line and its LockWall are gone. | regenerate the lane and woods from git history |
+| D24 | A placement's `present_when` joins `world.flag_set` terms with `and`/`or` (`and` binds first), so a two-fact story state is written where the placement is. | single terms and helper flags |
+| D25 | Bob's cage is on the Royal Tomb's vestibule floor (96 high: lower is no standing room for a walker), out of the king's wake radius; the key ring (`barrowcryptkey`) lies with the grave goods behind the grille that the king's defeat opens. | another room for the cage |
+| D26 | Bob's rescue lines are in the talk, not in the rescue scene: a scene line spoken as a talk ends keeps the talker under the conversation hold, and a held body does not walk. (Engine defect, not fixed: the conversation is not closed when a scene takes its dialogue box.) | fix the hold, then move the lines |
+| D27 | The dial: a ring status `DialsOnlyWhile { flag, zone, reason }`; Hobford's keeps only `frontier_siding_gate` while `hobford_dial_smashed`. The flag is never cleared in Act 0. Hobford's terminal posts SIDING beside LEGAL. Supersedes the posted list of D18. | clear the flag (a repair) or delete the status |
+| D28 | The departure is Scout's word to Alice in the clearing ("Let's go home."), not a volume: a CutsceneTrigger cannot wait on a fact, and no condition asks about distance. | a proximity condition, then a volume |
+| D29 | Alice and Bob do not walk through the ring: they are placed at Halfway Siding's ring when Scout comes out, then walk into town. | a group crossing |
+| D30 | The goblin camp is optional: a loading gantry crosses the freight yard over the platform, and the foreman's words, the fight and the work order start only on the platform (`YARD_REACH`). | full-height triggers again |
+| D31 | The kit is the level's small kit (see Rules). The outdoor redesign (P3A) works with one jump and drop-through only: the woods have a canopy route and a brook gully, the meadow an oak climb and field terraces, the fell enemies placed for its ground (it stays a climb by the ground, Jon's note 8). | the generators in git history |
+| D32 | Hobford's residents and the adventurers use the looks of existing characters with their own catalog rows (`npc_hobford_*`) so nameplates carry their names. Agnes is Agnes Bramble (the port has an Agnes). | new art per resident |
+| D33 | The work order (D17) now names "ONE AUTHORITY ROBOT. ANY PAPERS UNDER LOCK", paid by the pound: the raiders' bounty. | change the text |

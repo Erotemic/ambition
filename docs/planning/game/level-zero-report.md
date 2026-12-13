@@ -104,18 +104,27 @@ small kit (one jump, about 88 px; the generator's reach check uses 64):
 
 ### Automated, and passing
 
-- `dev_checks::the_opening_is_played_to_the_inn`: **pass** (2026-12-13, run
-  14 of 14; 20.4 min; no deaths). The whole opening in the shipped App,
-  with the opening's kit, from the charging cart to the Lie-Down Inn. The
-  thirteen runs before it stopped at the things listed under "What the
-  play found", in order.
-- `the_barrow_king_keeps_a_cartographer` (the cage, Bob walks out, the news
-  at the Plough), `the_cartographers_go_home_by_halfway_siding` (the bear,
-  the dial, the arrival), the raid tests, `alices_reading_reaches_bob`.
-- Walked dev checks: the woods canopy, the gantry past the camp, the meadow
-  oak and terraces, the moor and cairnfield tops, the woods-to-siding
-  fight, the Fantasy country's barrow routes, doors and fights.
-- `content_it` (46).
+- `dev_checks::the_opening_is_played_to_the_inn`, both orders: **pass**
+  (2026-12-13, after the reunion at the gate, the camp, Eli and the
+  brain fix; no deaths in either).
+  - `the_opening_is_played_from_the_cart_to_the_inn`, the Plough first,
+    with the camp fight: 20.0 min.
+  - `the_opening_is_played_the_barrows_first_over_the_camp`: the gantry
+    over the camp (the camp not fought, the foreman does not see Scout),
+    Bob told in his cage, Bob tells Alice: 19.2 min.
+  The whole opening in the shipped App, with the opening's kit, from the
+  charging cart to the Lie-Down Inn. The runs before these stopped at the
+  things listed under "What the play found".
+- `the_cartographer_walks_out_and_hears_the_news_at_the_gate`,
+  `the_cartographers_go_home_by_halfway_siding` (the bear, the dial, the
+  arrival), the raid tests, `alices_reading_reaches_bob`.
+- Walked dev checks: the woods canopy (past the spider), the gantry past
+  the camp, the meadow oak and terraces, the moor and cairnfield tops
+  (both ways), the clearing's stones and gantry (both ways), the lane's
+  oak (both ways), the woods-to-siding fight, the Fantasy country's barrow
+  routes, doors and fights, Hobford's doors with the small kit.
+- `content_it` (46); `ambition_characters` lib (595); `ambition_combat`
+  lib (937).
 
 ### Played, not by a person
 
@@ -126,12 +135,13 @@ through in a window.
 
 ### Not tested
 
-- The Barrows-first order end to end (each half is tested: Bob told in the
-  crypt, `bob_crypt__dennis`, and Alice told by Bob at the Plough).
-- The gantry bypass inside the full route (it is tested alone).
-- Death and reload in the middle of the route.
-- Feel: how hard the fights are for a person, and how long the walk back
-  from the Barrows feels.
+- Death and reload in the middle of the route by a person (the checkpoint
+  rollback is tested by the play's own deaths in earlier runs).
+- Feel: how hard the fights are for a person (the moor's gunners now keep
+  shooting: a probe took 2 damage about every 2.6 s standing still), and
+  how the walk feels.
+- The camp's idle barks and Eli's talk are in content checks only; no
+  walked check talks to Eli.
 
 ## What the play found
 

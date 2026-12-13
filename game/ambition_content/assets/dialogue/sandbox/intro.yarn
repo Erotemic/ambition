@@ -53,7 +53,7 @@ title: creator_intro
         <<jump creator_intro__questions>>
     -> Could we do the training run again?
         <<jump creator_intro__training>>
-    -> Who is she?
+    -> Who is Alice?
         <<jump creator_intro__alice>>
     -> ‹take a look around›
 <<elseif verdict("world.flag_set", "intro_training_complete") == "not_satisfied">>
@@ -78,7 +78,7 @@ title: creator_intro
     -> Who are you?
         Dennis: Dennis. I built you, Scout. I was up late making a few adjustments. If something feels different from yesterday, tell me where.
         <<jump creator_intro__offer>>
-    -> Who is she?
+    -> Who is Alice?
         <<jump creator_intro__alice>>
     -> ‹look around first›
 <<else>>
@@ -104,7 +104,7 @@ title: creator_intro__alice
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
-Dennis: That's Alice. She's mapping the valley for the Authority's map office, with her partner Bob.
+Dennis: Alice is mapping the valley for the Authority's map office, with her partner Bob.
 Dennis: The office asked me to build her a scout. Something small that doesn't get sick in a gate, to go ahead and have a look.
 Dennis: That's you, if you'd like to help her. She managed before you, and she'll manage without you.
 <<command "world.set_flag" "dennis_explained_commission" true>>
@@ -169,7 +169,7 @@ title: creator_intro__ready
 Dennis: Anything else?
 -> Could we do the training run again?
     <<jump creator_intro__training>>
--> Who is she? <<if condition("world.flag_set", "intro_questions_done")>>
+-> Who is Alice? <<if condition("world.flag_set", "intro_questions_done")>>
     <<jump creator_intro__alice>>
 -> I'd like to rest.
     <<jump creator_intro__rest>>
@@ -226,6 +226,11 @@ title: creator_intro__rest
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
+<<if verdict("world.flag_set", "alice_left_workshop") == "not_satisfied">>
+    Dennis: Alice will want to be back in {$village} before dark. I'll tell her we're done for the day.
+    <<command "world.set_flag" "alice_left_workshop" true>>
+    <<command "actor.travel_to" "npc_alice" "hobford_plough" "alice_lodging" "keeps_to_its_tasks" "alice_back_at_the_plough">>
+<<endif>>
 Dennis: Good idea. The cart's on charge. I'll bar the door when I go up.
 Dennis: Goodnight, Scout.
 <<command "world.set_flag" "intro_rest_requested" true>>
@@ -309,7 +314,7 @@ Alice: I should get back to {$village} before dark. We're staying at the Plough 
 Alice: Goodbye, Dennis!
 <<command "world.set_flag" "alice_left_workshop" true>>
 <<command "actor.walk_to" "npc_creator" "intro_bench_station" "keeps_to_its_tasks">>
-<<command "actor.exit_through" "@talker" "workshop_to_lane" "keeps_to_its_tasks">>
+<<command "actor.travel_to" "@talker" "hobford_plough" "alice_lodging" "keeps_to_its_tasks" "alice_back_at_the_plough">>
 ===
 
 title: bob_lane
@@ -361,6 +366,13 @@ Bob: The adventurers at the Plough say there's a king down there. I expect he's 
 
 title: bob_crypt
 ---
+// Bob is one body from the raid on: once he is free, on his way to the gate
+// or at it, this is the clearing talk.
+<<if verdict("world.flag_set", "bob_freed") == "satisfied">>
+    <<jump bob_clearing>>
+<<elseif verdict("world.flag_set", "bob_freed") == "unanswerable">>
+    <<stop>>
+<<endif>>
 <<present_speaker "npc_bob">>
 <<if verdict("inventory.holds", "barrowcryptkey") == "satisfied">>
     Bob: Is that his key ring? You took it off him?
@@ -426,6 +438,18 @@ title: bob_crypt__unlock
 
 title: alice_plough
 ---
+// Alice is one body: this is her node wherever she is. Before her visit
+// ends she is on her way to the workshop or in it; after Bob is free she
+// is on her way to the gate or at it.
+<<if verdict("world.flag_set", "alice_left_workshop") == "not_satisfied">>
+    <<jump alice_workshop>>
+<<elseif verdict("world.flag_set", "alice_left_workshop") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "bob_freed") == "satisfied">>
+    <<jump alice_clearing>>
+<<elseif verdict("world.flag_set", "bob_freed") == "unanswerable">>
+    <<stop>>
+<<endif>>
 <<present_speaker "npc_alice">>
 <<if verdict("world.flag_set", "intro_creator_dead") == "not_satisfied">>
     Alice: Hello again! Bob's late. He's always late. He'll be measuring something.

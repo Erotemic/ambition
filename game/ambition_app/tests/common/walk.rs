@@ -863,7 +863,16 @@ pub fn through_the_raid(walker: &mut impl Walker) -> Result<usize, String> {
         frames += 1;
     }
     if !raiders_called(walker.world()) {
-        return Err("the raid was not called: the night fell and the raiders did not come".into());
+        // The night waits for Alice to walk out: where is she?
+        let world = walker.world_mut();
+        let alice: Vec<String> = world
+            .query::<(&ambition_platformer2d::characters::actor::CharacterForm, &ambition_platformer2d::engine_core::BodyKinematics,
+                Option<&ambition_platformer2d::actors::body::journey::Journey>, Option<&ambition_platformer2d::actors::body::visit::Visit>)>()
+            .iter(world)
+            .filter(|(form, ..)| form.id() == "npc_alice")
+            .map(|(_, kin, journey, visit)| format!("at {:?} vel {:?}; {journey:?}; {:?}", kin.pos, kin.vel, visit.map(|v| (v.place, v.outcome))))
+            .collect();
+        return Err(format!("the raid was not called: the night fell and the raiders did not come; Alice: {alice:?}"));
     }
     // The three raiders, and the brute of the second wave.
     let raider = |world: &World, entity: Entity| {

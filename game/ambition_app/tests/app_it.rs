@@ -209,6 +209,7 @@ mod mary_o_hud_surround;
 mod mary_o_lap_in_the_host;
 mod movement_axis;
 mod neighbor_prefetch_prepares_rooms;
+mod a_journey_over_rooms;
 mod a_route_over_rooms;
 mod hylberts_hotel_rooms;
 mod a_dog_sent_for_an_item;

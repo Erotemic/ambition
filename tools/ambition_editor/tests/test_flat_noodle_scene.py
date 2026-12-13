@@ -87,3 +87,16 @@ def test_shoreline_gallery_preserves_route_and_water_registration():
     assert np.array_equal(water.corners((640,160)),foam.corners((640,160)))
     for p in scene.cards:
         assert all(v[2]==p.pos[2] for v in p.corners((100,100)))
+
+
+def test_lasagna_material_revision_preserves_exact_geometry():
+    old=load_scene(SCENES/'noodle_spring_gallery_shoreline.json')
+    scene=load_scene(SCENES/'noodle_spring_gallery_lasagna_readability.json')
+    assert not scene.solids and len(scene.cards)==len(old.cards)==77
+    assert scene.camera==old.camera and scene.card_lights==old.card_lights
+    for a,b in zip(old.cards,scene.cards):
+        # Only lasagna card tints are allowed to change. Everything else,
+        # including depth, scale, target, logical anchor, orientation, is fixed.
+        assert a==replace(b,tint=a.tint)
+        if 'lasagna' not in a.target:
+            assert a==b

@@ -189,3 +189,26 @@ plumes are separate cards, not painted top-view ripples.
 `noodle_flat_shoreline_study.json` isolates the new geology with a neutral
 front camera. Use `--assets source --source-density 2` for both scenes.
 These remain offline art studies, not runtime placement changes.
+
+### Noodle Spring Gallery V9: recognizable lasagna
+
+`noodle_spring_gallery_lasagna_readability.json` preserves all 77 V8
+card placements, depths, sizes, lighting, and all non-lasagna cards.
+Lasagna now uses red tomato ragu, distinct ricotta, pale pasta sheets and
+browned cheese crust. All shapes remain frontal elevations; the existing
+legacy white_lasagna target IDs are retained for compatibility. Only the
+lasagna tint values were neutralized slightly to preserve the warm filling
+colors behind the cool fog. No collision or runtime geometry changes.
+
+`noodle_flat_lasagna_readability_study.json` shows all eight affected
+lasagna silhouettes head-on, without tinted scenery or atmospheric fog.
+Use `--assets source --source-density 2` for both recipes.
+
+### V10 material polish (same V9 scene recipes)
+
+The eight lasagna elevations now use shared pasta course boundaries, localized
+compression of fillings, irregular folded pasta edges, and thicker toasted
+cheese crowns. `noodle_spring_gallery_lasagna_readability.json` and
+`noodle_flat_lasagna_readability_study.json` are unchanged: all 77 gallery
+cards, their depth registration, and the terrain's original profile/anchors
+are retained. Preview with `--assets source --source-density 2`.

@@ -18,6 +18,7 @@ use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
 
 const TOMB: &str = "intro_barrow_royal_tomb";
 const PLOUGH: &str = "hobford_plough";
+const CLEARING: &str = "intro_gate_clearing";
 const CRYPT_KEY: &str = "barrowcryptkey";
 
 fn set_flags(app: &mut App, flags: &[&str]) {
@@ -46,9 +47,10 @@ fn stands(app: &mut App, id: &str) -> Option<f32> {
 /// ⭐ BOB WALKS OUT OF THE CAGE, AND THE NEWS GOES BETWEEN THEM. The cage
 /// opens only for the key, Bob leaves through the tomb's west edge (he walks
 /// there: he is not removed where he stands), and he is not built again in
-/// the tomb. At the Plough, Scout's news reaches Alice and Bob together.
+/// the tomb. He fetches Alice from the Plough, they wait at the gate, and
+/// there Scout's news reaches them together.
 #[test]
-fn the_cartographer_walks_out_and_hears_the_news_at_the_plough() {
+fn the_cartographer_walks_out_and_hears_the_news_at_the_gate() {
     let mut app = the_shipped_session();
     let body = primary_body(&mut app);
     // The morning after the raid: the night came (Alice went back to the
@@ -82,16 +84,18 @@ fn the_cartographer_walks_out_and_hears_the_news_at_the_plough() {
     assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is gone from the tomb");
 
     cross(&mut app, body, PlayerSlot(0), PLOUGH);
-    assert!(stands(&mut app, "npc_bob").is_some(), "Bob is back at the Plough");
+    assert_eq!(stands(&mut app, "npc_alice"), None, "Bob has fetched Alice from the Plough");
+    cross(&mut app, body, PlayerSlot(0), TOMB);
+    assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is not built in the tomb again");
+
+    cross(&mut app, body, PlayerSlot(0), CLEARING);
+    assert!(stands(&mut app, "npc_bob").is_some(), "Bob waits at the gate");
     let lines = converse(&mut app, "npc_alice", &["Dennis is dead.", "I'll come."]);
     assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it: {lines:?}");
     assert!(lines.iter().any(|line| line.contains("We need to go home.")), "Alice wants to go home: {lines:?}");
     assert_eq!(
-        ["alice_knows_dennis", "bob_knows_dennis", "intro_departure_agreed"].map(|id| flag(&app, id)),
-        [true; 3],
-        "(Alice knows, Bob knows, departure agreed) after the talk at the Plough"
+        ["alice_knows_dennis", "bob_knows_dennis", "intro_departure_agreed", "intro_departure_begun"].map(|id| flag(&app, id)),
+        [true; 4],
+        "(Alice knows, Bob knows, departure agreed, they set off) after the talk at the gate"
     );
-
-    cross(&mut app, body, PlayerSlot(0), TOMB);
-    assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is not built in the tomb again");
 }

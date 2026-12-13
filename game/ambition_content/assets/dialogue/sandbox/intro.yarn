@@ -419,7 +419,8 @@ title: bob_crypt__unlock
 <<present_speaker "npc_bob">>
 Bob: Oh, that's a beautiful sound.
 Bob: I'll see myself out. I mapped the way out in the first hour. There wasn't much else to do.
-Bob: I'll be at the Plough. Thank you. I mean it.
+Bob: I'll fetch Alice from the Plough, and we'll wait for you at the gate. It's on your way.
+Bob: Thank you. I mean it.
 // The cage opens as the talk ends: the rescue scene walks Bob out. The
 // checkpoint keeps the open cage: after a death on the way home the scene
 // plays again, and Bob walks out again.
@@ -436,16 +437,7 @@ title: alice_plough
 <<elseif verdict("world.flag_set", "intro_creator_dead") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "alice_knows_dennis") == "satisfied">>
-    <<if verdict("world.flag_set", "bob_freed") == "satisfied">>
-        <<jump alice_plough__home>>
-    <<else>>
-        <<jump alice_plough__bob_missing>>
-    <<endif>>
-<<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied" and verdict("world.flag_set", "bob_freed") == "satisfied">>
-    <<command "world.set_flag" "alice_knows_dennis" true>>
-    Alice: Bob told me. About Dennis.
-    Alice: I was only just there. I sat in his barn and drank his tea, and I didn't even...
-    <<jump alice_plough__home>>
+    <<jump alice_plough__bob_missing>>
 <<elseif verdict("world.flag_set", "alice_knows_dennis") == "not_satisfied">>
     Alice: Oh, hello! Is Dennis with you? Did he finally come down for his supper?
     -> Dennis is dead.
@@ -465,13 +457,7 @@ title: alice_plough__told
 Alice: Dennis?
 Alice: Oh, God...
 Alice: I was only just there.
-<<if verdict("world.flag_set", "bob_freed") == "satisfied">>
-    <<command "world.set_flag" "bob_knows_dennis" true>>
-    Alice: Bob. Bob, come here. Sit down.
-    <<jump alice_plough__home>>
-<<else>>
-    <<jump alice_plough__bob_missing>>
-<<endif>>
+<<jump alice_plough__bob_missing>>
 ===
 
 title: alice_plough__bob_missing
@@ -486,48 +472,6 @@ Alice: And Bob isn't back. He went out to the Barrows at first light. He said he
 -> ‹go›
 ===
 
-title: alice_plough__home
----
-<<present_speaker "npc_alice">>
-<<command "world.set_flag" "intro_cartographers_informed" true>>
-<<checkpoint>>
-Alice: We need to go home.
-Alice: Someone at the office has to know what happened. Somebody has to write it down properly.
-Alice: Will you come with us? You shouldn't be in that barn on your own.
--> I'll come.
-    <<command "world.set_flag" "intro_departure_agreed" true>>
-    <<checkpoint>>
-    Alice: Then we'll go to the gate when you're ready. Meet us in the clearing.
--> Not yet.
-    Alice: All right. We'll wait. Not forever, but we'll wait.
-===
-
-title: bob_plough
----
-<<present_speaker "npc_bob">>
-<<if verdict("world.flag_set", "intro_departure_agreed") == "satisfied">>
-    Bob: The clearing, then. I know the quickest way. Well, I know the shortest way. Those aren't always the same.
-    -> ‹go›
-<<elseif verdict("world.flag_set", "intro_departure_agreed") == "unanswerable">>
-    <<stop>>
-<<elseif verdict("world.flag_set", "alice_knows_dennis") == "satisfied">>
-    <<command "world.set_flag" "bob_knows_dennis" true>>
-    Bob: Alice told me. About Dennis.
-    Bob: I hardly knew him. Alice talked about him all the way here from the office.
-    Bob: Talk to Alice. She wants to go home.
-    -> ‹go›
-<<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
-    Bob: I told Alice. I didn't do it well. I don't think there is a way to do it well.
-    Bob: She was waiting for you.
-    -> ‹go›
-<<elseif verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
-    Bob: Thank you again. I've had a bath and two dinners. I'm writing up the tomb. The king's on page three.
-    -> ‹go›
-<<else>>
-    <<stop>>
-<<endif>>
-===
-
 title: alice_clearing
 ---
 <<present_speaker "npc_alice">>
@@ -539,19 +483,55 @@ title: alice_clearing
 <<elseif verdict("world.flag_set", "intro_departure_begun") == "satisfied">>
     Alice: Give it a moment. I want to be sure it's gone.
     -> ‹go›
-<<elseif verdict("world.flag_set", "intro_departure_begun") == "not_satisfied">>
-    Alice: There you are. The gatekeeper says we can use the ring whenever we like.
-    Alice: LEGAL. The Authority concourse. The office is a short walk from there.
-    -> Let's go home.
-        Alice: Yes. Let's.
+<<elseif verdict("world.flag_set", "intro_departure_begun") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "intro_cartographers_informed") == "satisfied">>
+    Alice: There you are.
+    <<jump alice_clearing__home>>
+<<elseif verdict("world.flag_set", "alice_knows_dennis") == "satisfied">>
+    // She told Bob on the way.
+    <<command "world.set_flag" "bob_knows_dennis" true>>
+    Alice: You got him out. Thank you. He hasn't stopped talking since the Plough.
+    <<jump alice_clearing__home>>
+<<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
+    <<command "world.set_flag" "alice_knows_dennis" true>>
+    Alice: Bob told me. About Dennis.
+    Alice: I was only just there. I sat in his barn and drank his tea, and I didn't even...
+    <<jump alice_clearing__home>>
+<<elseif verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
+    Alice: You got him out. Thank you. Is Dennis coming down to see us off?
+    -> Dennis is dead.
+        <<command "world.set_flag" "alice_knows_dennis" true>>
+        <<command "world.set_flag" "bob_knows_dennis" true>>
         <<checkpoint>>
-        // The bear falls as the talk ends (`intro_bear_on_the_dial`).
-        <<command "world.set_flag" "intro_departure_begun" true>>
-    -> In a minute.
-        Alice: We'll be here.
+        Alice: Dennis?
+        Alice: Oh, God...
+        Alice: I was only just there.
+        Alice: Bob. Bob, come here.
+        <<jump alice_clearing__home>>
+    -> ‹say nothing›
 <<else>>
     <<stop>>
 <<endif>>
+===
+
+title: alice_clearing__home
+---
+<<present_speaker "npc_alice">>
+<<command "world.set_flag" "intro_cartographers_informed" true>>
+<<checkpoint>>
+Alice: We need to go home.
+Alice: Someone at the office has to know what happened. Somebody has to write it down properly.
+Alice: Will you come with us? You shouldn't be in that barn on your own.
+-> I'll come.
+    <<command "world.set_flag" "intro_departure_agreed" true>>
+    Alice: Then let's go. The gatekeeper says we can use the ring whenever we like.
+    Alice: LEGAL. The Authority concourse. The office is a short walk from there.
+    <<checkpoint>>
+    // The bear falls as the talk ends (`intro_bear_on_the_dial`).
+    <<command "world.set_flag" "intro_departure_begun" true>>
+-> Not yet.
+    Alice: All right. We'll wait here. Not forever, but we'll wait.
 ===
 
 title: bob_clearing
@@ -563,8 +543,15 @@ title: bob_clearing
     -> ‹go›
 <<elseif verdict("world.flag_set", "hobford_dial_smashed") == "unanswerable">>
     <<stop>>
-<<else>>
+<<elseif verdict("world.flag_set", "intro_departure_agreed") == "satisfied">>
     Bob: Alice has the papers. I have the instruments. You have... you're good at hitting things. We've got everything.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
+    Bob: I'm sorry about Dennis. I hardly knew him. Alice talked about him all the way here from the office.
+    Bob: Talk to her. She wants to go home.
+    -> ‹go›
+<<else>>
+    Bob: Alice is waiting for you. She wants to go home. So do I. I've had enough of being somewhere else.
     -> ‹go›
 <<endif>>
 ===
@@ -1069,4 +1056,40 @@ Manifest Clerk: {$village} sent it back marked DENIED. I don't have their origin
 -> Ask another question.
     <<jump manifest_kiosk_wrong_list>>
 -> ‹step away›
+===
+
+title: siding_camper
+---
+<<present_speaker "npc_siding_camper">>
+Lookout: Platform's closed. Freight only. Come back tomorrow, when the window opens.
+-> ‹go›
+===
+
+title: siding_foreman
+---
+<<present_speaker "npc_siding_foreman">>
+Foreman: Off the platform. Can't you read the sign? No persons.
+-> ‹go›
+===
+
+title: moor_eli
+---
+<<present_speaker "npc_moor_eli">>
+<<if verdict("world.flag_set", "moor_eli_met") == "not_satisfied">>
+    <<command "world.set_flag" "moor_eli_met" true>>
+    Eli: Candles! String! Chalk for marking the way back! Everything you forget to bring to the Barrows, sold at the Barrows.
+    Eli: I'm Eli. That's my barrow. I didn't plan it. It's where the wheel stopped.
+<<else>>
+    Eli: Back again? Still got candles. Always got candles.
+<<endif>>
+-> Why sell here?
+    Eli: Everyone who goes in wishes they'd brought a candle. Nobody who comes out wants to carry one home.
+    Eli: I sell them going in and buy them back coming out, at half price. It's the same six candles. I've had them since spring.
+-> Did a man with a notebook go in? <<if verdict("world.flag_set", "bob_freed") == "not_satisfied">>
+    Eli: Measuring rods, notebook, a hat with a pencil in it? First light. Asked me how deep it goes.
+    Eli: Didn't buy a candle. They never buy a candle.
+-> Did my friend come out? <<if verdict("world.flag_set", "bob_freed") == "satisfied">>
+    Eli: The one with the pencil? He came out at a run. Bought a candle on the way out.
+    Eli: Funny order to do it in. I didn't say anything. A sale's a sale.
+-> ‹go›
 ===

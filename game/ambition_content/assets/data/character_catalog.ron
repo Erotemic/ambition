@@ -5076,6 +5076,67 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["intro", "hobford"],
         ),
+        // The goblins' camp at the freight siding before the fight
+        // (`intro_freight_yard`): they wait for the freight window, and a
+        // body on the gantry hears them. When the foreman sees Scout they
+        // leave, and the fight's goblins come in their places.
+        "npc_siding_camper": (
+            // In the look of `npc_lab_raider`.
+            display_name: "Goblin Lookout",
+            manifest: "sprites/full/goblin_intro_raider_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["intro", "goblin", "peaceful"],
+            barks: (
+                idle: [
+                    "Window's tomorrow. Window's always tomorrow.",
+                    "Paid by the pound, he said. I've been eating less so the crate weighs more.",
+                    "If the robot comes, I'm on lookout. I've been on lookout all day. Nothing.",
+                    "Who reads a notebook that heavy? The Authority, that's who.",
+                ],
+            ),
+        ),
+        "npc_siding_foreman": (
+            // In the look of `npc_goblin_bruiser`.
+            display_name: "Foreman",
+            sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
+            manifest: "sprites/full/goblin_bruiser_club_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(56.8),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["intro", "goblin", "peaceful"],
+            barks: (
+                idle: [
+                    "Nobody sits on the crate. The crate is the money.",
+                    "One robot, any papers under lock. We did the papers. The robot can come to us.",
+                    "Count the pallets again. The freight master counts everything twice.",
+                ],
+            ),
+        ),
+        // A barrow boy at the Barrows (the brainstorm of 2026-11-28): he
+        // sells candles and string to the people who go in.
+        "npc_moor_eli": (
+            // In the look of `npc_merchant_prototype`.
+            display_name: "Eli",
+            manifest: "sprites/full/merchant_prototype_v2_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(65.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["intro", "moor", "peaceful"],
+            barks: (
+                idle: [
+                    "Candles! String! Chalk for the way back!",
+                    "Everything you forget to bring to the Barrows, sold at the Barrows!",
+                    "Half price for candles coming out. Nobody wants to carry one home.",
+                ],
+            ),
+        ),
         "npc_hobford_jean_claude": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_ninja_shadow_duelist_blue_scarf`.
             display_name: "Jean-Claude",

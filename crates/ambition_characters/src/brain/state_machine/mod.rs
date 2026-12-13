@@ -1226,6 +1226,13 @@ fn tick_skirmisher(
         if ready && !in_lane {
             return;
         }
+        // A lane shooter starts a volley from its stand-off place only. Its
+        // recoil pushes it back (the gun-sword's, about 100 px on the
+        // ground), and a volley from where it lands pushes it back again,
+        // out of its aggro radius: it walks back in first.
+        if ready && level_tolerance.is_some() && approach_dist > cfg.standoff_px * 0.5 {
+            return;
+        }
         let approaching = ready && state.cooldown_remaining > 0.0;
         let approach_frame = *out;
         let aim = if level_tolerance.is_some() {

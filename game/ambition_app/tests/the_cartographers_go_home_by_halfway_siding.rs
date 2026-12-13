@@ -55,7 +55,7 @@ fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
     assert_eq!(room_id(&mut sim), STATION, "Scout stays where the ring put it");
 }
 
-/// ⭐ THE BEAR FALLS AS THEY SET OFF. Scout tells Alice to go home; a bear
+/// ⭐ THE BEAR FALLS AS THEY SET OFF. Scout says it will go with them; a bear
 /// comes down onto the dialer, runs off, and the dial is smashed. The
 /// address it keeps is known after (`gate.known.SIDING`), and the bear is
 /// not in the clearing.
@@ -71,7 +71,7 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     {
         let mut game = app.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
         for id in ["alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", "alice_knows_dennis",
-            "bob_knows_dennis", "intro_departure_agreed"] {
+            "bob_knows_dennis"] {
             game.data_mut().set_flag(id, true);
         }
     }
@@ -82,7 +82,7 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     };
     assert_eq!(bears(&mut app), 0, "control: no bear before they set off");
 
-    converse(&mut app, "npc_alice", &["Let's go home."]);
+    converse(&mut app, "npc_alice", &["I'll come."]);
     let mut saw_the_bear = false;
     for frame in 0..1800 {
         saw_the_bear |= bears(&mut app) > 0;

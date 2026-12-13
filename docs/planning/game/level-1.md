@@ -74,8 +74,9 @@ Dennis. His last words send Scout to Alice at the Plough. In the morning
 Alice hears the news ("Dennis? Oh, God... I was only just there.") and that
 Bob went to map the Barrows and is not back. The Barrow King has Bob in a
 cage in his tomb, as a "cryptographer"; Scout takes the king's key ring and
-Bob walks home by himself. Reunited and told, the cartographers ask Scout
-to come home with them. At the gate a bear falls out of the sky onto the
+Bob walks out by himself to fetch Alice from the Plough. They wait for
+Scout at the gate clearing, on Scout's way back; reunited and told, they
+ask Scout to come home with them, and Scout's yes sets them off. A bear falls out of the sky onto the
 dialer; the dial keeps only the freight route's address, so they go by
 Halfway Siding, where they lie down gate-sick at the Lie-Down Inn. The
 goblin camp at the freight siding is an optional revenge branch.
@@ -97,16 +98,17 @@ places (`present_when`, `gated_by`, scene `starts_when`):
 | Bob met, told | `bob_met_in_crypt`, `bob_knows_dennis` | `bob_crypt` |
 | the cage opens | `bob_cage_unlocked` (needs `barrowcryptkey`) | `bob_crypt__unlock` |
 | Bob home | `bob_freed` | `intro_bob_freed` (after he walks out) |
-| Alice told | `alice_knows_dennis` | `alice_plough` (by Scout, or from Bob) |
-| Scout will go with them | `intro_departure_agreed` | `alice_plough__home` |
-| they set off | `intro_departure_begun` | `alice_clearing` |
+| Alice told | `alice_knows_dennis` | `alice_plough__told` (by Scout), or `alice_clearing` (by Scout, or from Bob) |
+| Scout will go with them | `intro_departure_agreed` | `alice_clearing__home` ("I'll come.") |
+| they set off | `intro_departure_begun` | `alice_clearing__home` (the same answer) |
 | the dial smashed | `hobford_dial_smashed`, `gate.known.SIDING` | `intro_bear_on_the_dial` |
 | out at Halfway Siding | `intro_departed` | `intro_siding_arrival` |
 | at the inn | `intro_arrived_siding` | `intro_siding_to_the_inn` |
 
 Both orders work: the Plough first (Alice asks Scout to find Bob) or the
 Barrows first (Bob may hear the news from Scout and tell Alice himself).
-Whoever knows tells the other at the Plough.
+Whoever knows tells the other on the way to the gate; if nobody knows,
+Alice asks Scout there.
 
 ## Rules
 
@@ -505,5 +507,7 @@ residents (row 9 there).
 | D31 | The kit is the level's small kit (see Rules). The outdoor redesign (P3A) works with one jump and drop-through only: the woods have a canopy route and a brook gully, the meadow an oak climb and field terraces, the fell enemies placed for its ground (it stays a climb by the ground, Jon's note 8). | the generators in git history |
 | D32 | Hobford's residents and the adventurers use the looks of existing characters with their own catalog rows (`npc_hobford_*`) so nameplates carry their names. Agnes is Agnes Bramble (the port has an Agnes). | new art per resident |
 | D33 | The work order (D17) now names "ONE AUTHORITY ROBOT. ANY PAPERS UNDER LOCK", paid by the pound: the raiders' bounty. | change the text |
-| D34 | The outdoor redesign (P3A) leaves the ground of the lane, Hobford and the clearing as it is. The lane is the first view and already has its climb (the ridge steps to the high road); Hobford is already vertical (upper street, guild hall, watch tower); the clearing's play is the barrier and the freight track. The moor (tor, stone row, crate stack) and the cairnfield (a cairn on each mound) are redone; the millstream gets frogs only. See `level-zero-report.md`. | redo those rooms with the same generator patterns |
+| D34 | The outdoor redesign (P3A) leaves Hobford's ground as it is: it is already vertical (upper street, guild hall galleries, watch tower), and its doors are walked with the small kit. The moor (tor, stone row, crate stack), the cairnfield (a cairn on each mound), the gate clearing (a trilithon with a coin on its beam; a signal gantry over the freight landing with a goblin scout on it) and the lane (an oak climbed from Bob's survey crates, a coin in its fork) are redone, each walked both ways; the millstream gets frogs only. See `level-zero-report.md`. Superseded in part: the lane and the clearing were first left as they were. | redo Hobford with the same generator patterns |
 | D35 | The opening banks its story at checkpoints written in the talks (`<<checkpoint>>`): Alice told, her ask to come home, "I'll come.", the cage unlocked, "Let's go home.", Alice at the inn. A death puts the flags back to the last checkpoint (Q164); without these, one death on the way home undid the rescue. | one checkpoint, at the inn |
+| D36 | A lane shooter (a Skirmisher whose volley has `aim: Level`) starts a volley only from its stand-off place, so it walks back in after its recoil. The gun-sword's recoil (380, tuned for a pirate on a shark) pushed a grounded goblin about 100 px per shot; it fired from where it landed and was out of its aggro radius after two shots, so the moor's scavengers stopped fighting. The recoil stays: it reads on a rider. | a grounded gun-sword with less recoil |
+| D37 | The reunion is at the gate clearing, not the Plough: Bob, let out, fetches Alice from the Plough, and they wait by the gate office (`present_when: bob_freed and not intro_departed`). "I'll come." both agrees and sets off (`intro_departure_agreed`, `intro_departure_begun`). The walk after the king was ten rooms to the Plough and four back out to the clearing; it is now five, the way Scout came. Supersedes the Plough reunion of D28 (the departure is still Scout's word to Alice in the clearing). | Bob and Alice at the Plough again, and the two talks |

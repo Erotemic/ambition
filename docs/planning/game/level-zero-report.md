@@ -3,7 +3,7 @@
 The opening (Act 0, "Level Zero") from the workshop through Hobford to
 Halfway Siding, against the brief "build and playtest the complete
 opening". The story plan, the chronology of world facts and the decisions
-D22-D34 are in [level-1.md](level-1.md); this report says what was built,
+D22-D37 are in [level-1.md](level-1.md); this report says what was built,
 what was played, and what is still open.
 
 ## Play it with the small kit
@@ -28,29 +28,33 @@ past the gate (the barrier lever), the freight siding (the goblin camp:
 fight it, or cross the loading gantry over it), up the fell, over the moor
 and into the Barrows: the warden's key, the wheelworks, the reliquary's
 crown key, the Barrow King, his key ring, and Bob in a cage in the royal
-tomb. Bob walks home by himself. At the Plough, Alice asks Scout to come
-home with them; in the clearing, as they set off, a bear falls onto the
+tomb. Bob walks out by himself to fetch Alice from the Plough, and they
+wait for Scout at the gate clearing, on Scout's way back. There Alice asks
+Scout to come home with them; as they set off, a bear falls onto the
 dialer. The dial keeps only the freight route's address (SIDING), so they
 come out at Halfway Siding and lie down gate-sick at the Lie-Down Inn.
 
-Both orders work: the Barrows first (Bob hears the news from Scout and
-tells Alice himself) or the Plough first (Alice asks Scout to find him).
+Both orders work, and each is played end to end: the Barrows first (Bob
+hears the news from Scout and tells Alice himself) or the Plough first
+(Alice asks Scout to find him). If Scout tells nobody, Alice asks at the
+gate.
 
 ## Rooms and changes
 
 | room | change |
 |---|---|
 | workshop (`intro_wake_room`) | Alice visits; Dennis's evening; the rest starts the night; the door is barred; the raid |
-| lane (`intro_hobford_lane`) | Bob surveys the landing on the first day (no change to the ground: see the overworld review) |
+| lane (`intro_hobford_lane`) | Bob surveys the landing on the first day; an oak climbed from his survey crates, with a coin in its fork |
 | millstream | Rusk the miller, Goose fishing, two frogs on the stepping stones |
 | Hobford | residents about the street: Gherkin, Agnes Bramble, Mayor Widdershins, Purl, Kit; Tuppence the trader |
-| the Plough (`hobford_plough`) | Mrs. Tallow; Alice from the evening, Bob after his rescue; the adventurer party (Sir Cumference, Gordon, Duckworth, Cricket, Jean-Claude) |
-| woods | canopy route over a brook gully; the goblins' lookout |
+| the Plough (`hobford_plough`) | Mrs. Tallow; Alice from the evening until Bob fetches her; the adventurer party (Sir Cumference, Gordon, Duckworth, Cricket, Jean-Claude) |
+| woods | canopy route over a brook gully, a spider in the crowns by the magpie's hoard; frogs in the brook; the goblins' lookout |
 | high meadow | the oak's boughs (a crow's nest) and field terraces to the hilltop; a boar and a crow |
-| gate clearing | Alice and Bob from Scout's promise; the bear; the smashed dial keeps SIDING |
-| freight yard | the loading gantry over the camp (the camp is optional); the work order names the raid |
+| gate clearing | a trilithon with a coin on its beam; a signal gantry over the freight landing with a goblin scout; Alice and Bob wait by the gate office from Bob's rescue (the reunion, D37); the bear; the smashed dial keeps SIDING |
+| freight yard | the loading gantry over the camp (the camp is optional); the camp before the fight: two lookouts and the foreman, waiting for the freight window, heard from the gantry; the work order names the raid |
 | fell | a boar, a crow and a goblin scout placed for the climb |
-| moor | a tor with a scavenger lookout, the stone row up a knoll, the scavengers' crate stack with a raider (crossed both ways) |
+| moor | a tor with a scavenger lookout, the stone row up a knoll, the scavengers' crate stack with a raider (crossed both ways); Eli, a barrow boy, selling candles at the Barrows' door |
+| salt run | toads in the mill race (two slugs stood in its water) |
 | cairnfield | a cairn on each mound; a crow and a shambler |
 | Barrows: wheelworks | a step east of the sluice: the way back from the reliquary |
 | Barrows: royal tomb | Bob's cage (narrow, a step on each side), the king's barks, the crypt key ring behind the grille |
@@ -62,9 +66,10 @@ Before and after captures are in the published report. With the level's
 small kit (one jump, about 88 px; the generator's reach check uses 64):
 
 - **Woods.** Before: a flat floor. After: two ways east. Below, a brook
-  gully with a spider and a slug. Above, a canopy from a root and the
-  fallen trunk through the crowns (a magpie's hoard) to the oak's crown and
-  the goblins' lookout.
+  gully with frogs in it. Above, a canopy from a root and the fallen trunk
+  through the crowns (a spider by a magpie's hoard) to the oak's crown and
+  the goblins' lookout. (The spider and a slug first stood in the brook's
+  water; Jon: "You put a spider in water, that doesn't make much sense.")
 - **High meadow.** Before: a slope and a terrace. After: the oak climbs
   from the hut roof to a crow's nest; the path to the hilltop is four field
   terraces, each faced with a wall, with a crow and a boar on them.
@@ -83,11 +88,17 @@ small kit (one jump, about 88 px; the generator's reach check uses 64):
   shambler at the empty survey shelter.
 - **Millstream.** Ground unchanged (the stepping stones, the hollow and the
   mill climb were already there); two frogs on the stones.
-- **Lane, Hobford, clearing: unchanged ground, by decision (D34).** The
-  lane is the first view and already has its climb (the ridge steps to the
-  high road, an air jump). Hobford is already vertical (the upper street,
-  the guild hall's galleries, the watch tower). The clearing's play is the
-  barrier and the freight track.
+- **Gate clearing.** Before: the barrier, the freight track and a flat
+  ring. After: a trilithon in the stone ring (a coin left on its beam, up
+  from a fallen stone), and a signal gantry over the freight landing with
+  a goblin scout on it and the scout's tin; a scavenger works the lower
+  slope. Both are walked both ways.
+- **Lane.** Before: the ridge steps to the high road. After: Bob's survey
+  crates at the foot of an oak, two boughs up to a coin in its fork. The
+  lane is walked both ways, oak and all.
+- **Hobford: unchanged ground (D34).** It is already vertical (the upper
+  street, the guild hall's galleries, the watch tower); every street door
+  is walked with the small kit.
 
 ## Test results
 
@@ -161,18 +172,35 @@ through in a window.
    changes. And under a shaft with no ladder it held Up and never jumped;
    it jumps now.
 
+8. The moor's scavengers stopped fighting. A probe stood Scout on the
+   heather beside them: two shots, then the gunner stood 385 px away and
+   did nothing. The gun-sword's recoil (tuned for a pirate on a shark)
+   pushes a goblin on the ground about 100 px per shot, and the brain
+   started each volley from where it landed, so two shots took it out of
+   its aggro radius. Fixed in the brain (D36): a lane shooter walks back to
+   its stand-off place before the next warning. Now it shoots, recoils,
+   walks in and shoots again, a shot about every 2.6 s (2 damage each).
+   A body on the tor's shelves is still out of their lane (they shoot
+   level, within 12 px): the tor is a perch, and they cannot climb it.
+
+9. The walk after the king was fourteen rooms: ten back to the Plough
+   for the reunion, then four out again to the clearing to leave. Fixed
+   by staging (D37): Bob fetches Alice and they wait at the gate, on
+   Scout's way back; "I'll come." agrees and sets off at once. Now five
+   rooms.
+10. The camp was empty until the fight: a body on the gantry crossed over
+    a bare platform. Now two lookouts and the foreman wait there (idle
+    barks about the freight window and the bounty); when the foreman sees
+    Scout they leave, and the fight's goblins come in at their places.
+11. Placement by habitat (Jon's note on the spider): a check of every
+    foe's feet against the water volumes found two slugs in the salt run's
+    mill race. They are toads now. The frogs, the Reedwater's siren and its
+    kappa belong in water.
+
 ## Open
 
 - D26: a scene that a talk starts keeps the talker under the conversation
   hold while the scene's dialogue shows. The rescue works around it (the
   lines are in the talk). The engine fix is not made.
-- The walk back from the Barrows to the Plough is long (ten rooms). A
-  shortcut (the watch-mound loop to the cairnfield, then a road to the
-  fell) or Bob waiting at the cairnfield would shorten it.
-- The moor's scavengers did not attack a body standing on the tor's top
-  shelf beside them (two minutes, full health, in a probe). The tor may be
-  a safe perch, or the scavengers do not notice a body above them; how the
-  moor fights is for a person to judge.
-- A death on the way home from the Barrows comes back at the cage (the
-  last checkpoint), ten rooms from the Plough.
-- Eli near the Barrows, and camp barks, are not done.
+- A death on the way back from the Barrows comes back at the cage (the
+  last checkpoint), five rooms from the gate.

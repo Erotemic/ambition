@@ -1049,19 +1049,6 @@ pub enum CutsceneEvent {
 // these are the running-cutscene state the presentation player mutates each frame
 // and gameplay/HUD systems read. Kept here so the cutscene runtime is one crate.
 
-/// The ids of the rooms that were live when this trigger last looked, sorted
-/// and without repeats — ROLLBACK STATE, not a system local.
-///
-/// This must be rollback state: a non-rewound memory can suppress the
-/// trigger during resimulation and skip the cutscene entirely.
-///
-/// A set, not one id (OW1): with two live rooms (Alice and Bob apart), each
-/// room becomes live on its own, and one id could remember only one of them.
-/// With one live room the set has one member, and it flips as the one id did.
-/// The same shape as the quest producer's `LastQuestRoom`.
-#[derive(Component, Debug, Default, Clone, PartialEq, Eq)]
-pub struct LastCutsceneRoom(pub Vec<String>);
-
 /// One playing cutscene: its playback, the room it plays for, and the skip
 /// its answering seat is holding.
 #[derive(Clone, Debug, PartialEq)]
@@ -1484,7 +1471,7 @@ impl CutsceneLibrary {
 /// ⛔⛔ **EVERY PRODUCER MUST RUN INSIDE THE REWINDING SIMULATION SCHEDULE.**
 /// The queue HOLDS ACROSS FRAMES (`drain_cutscene_triggers` returns without
 /// draining while a cutscene plays), so it is rollback state and rewinds with
-/// `ActiveCutscene` and `LastCutsceneRoom` (`cutscene.trigger_queue`). A
+/// `ActiveCutscene` (`cutscene.trigger_queue`). A
 /// producer outside that schedule therefore loses its trigger on every rewind:
 /// the restore puts back the queue from before it, and nothing re-produces it.
 /// A cutscene dismiss raised on the host side had exactly that defect
@@ -2420,25 +2407,6 @@ mod snapshot {
         }
     }
 
-    impl SnapshotState for LastCutsceneRoom {
-        fn encode(&self, out: &mut Vec<u8>) {
-            put_u32(out, self.0.len() as u32);
-            for room in &self.0 {
-                put_str(out, room);
-            }
-        }
-
-        fn decode(reader: &mut Reader<'_>) -> Option<Self> {
-            // A count of 0 is a valid empty memory, not a decode failure.
-            let count = reader.u32()? as usize;
-            let mut rooms = Vec::with_capacity(count.min(64));
-            for _ in 0..count {
-                rooms.push(reader.str()?.to_owned());
-            }
-            Some(Self(rooms))
-        }
-    }
-
     fn put_roles(roles: &[(String, String)], out: &mut Vec<u8>) {
         put_u32(out, roles.len() as u32);
         for (role, id) in roles {
@@ -2646,30 +2614,6 @@ mod snapshot {
             before.encode(&mut bytes);
             let after = CutsceneTriggerQueue::decode(&mut Reader::new(&bytes)).expect("a snapshot this crate wrote decodes");
             assert_eq!(after, before);
-        }
-
-        /// The trigger's live rooms are rollback state; none, one and two
-        /// rooms round-trip.
-        #[test]
-        fn the_last_triggered_room_survives_the_wire_including_absent() {
-            for rooms in [
-                Vec::new(),
-                vec!["intro_wake_room".to_string()],
-                vec!["central_hub_complex".to_string(), "switch_lab".to_string()],
-            ] {
-                let before = LastCutsceneRoom(rooms.clone());
-                let mut bytes = Vec::new();
-                before.encode(&mut bytes);
-                let mut reader = Reader::new(&bytes);
-                let after = LastCutsceneRoom::decode(&mut reader)
-                    .expect("a snapshot this crate wrote decodes");
-                assert_eq!(
-                    after, before,
-                    "the trigger's room memory did not survive a rewind, so a \
-                     resimulation re-entering that room emits nothing and its \
-                     cutscene is skipped"
-                );
-            }
         }
 
         /// A missing `seen_flag` is valid and must survive decoding.

@@ -259,6 +259,25 @@ health read as an outcome. Each hit was read in its context.
   so a gone body is its ordinary miss path, and a carry string fades on
   after its holder by design.
 
+- **Room entry moved to the room owner (fourth pass).** The quest producer
+  and the entry-cutscene trigger each kept their own memory of the live
+  room ids on the session root (`LastQuestRoom`, `LastCutsceneRoom`), each
+  sorted, deduplicated and diffed them to find the rooms entered, each kept
+  the memory while no room was live, and each was gated off room replays
+  because only the replayed room is live then. The world crate now keeps one
+  `RoomEntries` record on the session root (`session.room_entries`, checksummed):
+  `note_room_entries` names the rooms that became live this tick, with the
+  first live room of each id, and names none during a replay. Both readers
+  only read it (`require_room_entries` installs the writer once), and the two
+  memories, their rollback rows and their replay gates are gone. The memory's
+  tests (rewind, a second live room, a new session in the same room) moved
+  to `rooms::entries`. Two consumers left unchanged after reading: the
+  GNU-ton conductor and the boss pattern's `OnHitTaken` read a hit as a fall
+  in health since the last tick, a stated policy with no failing case; and
+  Twintrack's three opposite-gated presentation sweeps, because the mode
+  sweep skips a tick with no live room, so its panes would outlive the mode
+  at the title screen.
+
 ## First-slice receipt (2026-11-17)
 
 - The new flagship feature is the Boss of the Game's encore stage jets

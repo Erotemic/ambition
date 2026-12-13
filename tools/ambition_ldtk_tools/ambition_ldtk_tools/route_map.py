@@ -28,10 +28,10 @@ import json
 from pathlib import Path
 
 from ambition_ldtk_tools import ron_parse
+from ambition_ldtk_tools.ldtk.paths import default_content_assets_dir, default_worlds_dir
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
-DATA = REPO_ROOT / "game" / "ambition_content" / "assets" / "data"
-WORLDS = REPO_ROOT / "game" / "ambition_content" / "assets" / "worlds"
+DATA = default_content_assets_dir() / "data"
+WORLDS = default_worlds_dir()
 GATES = {"BreakablePlatform", "LockWall", "BlinkWall"}
 MOUTH = 32.0
 

@@ -61,6 +61,15 @@ where
     );
     registrar.clear_message_on_rollback::<super::ZoneRouteRefused>(OWNER, "message.zone_route_refused");
     registrar.require_rollback::<super::RoomSet>(OWNER, "root:room_set");
+    // The rooms the session entered: a rewind across a room change must enter
+    // the room again when it resimulates. On the session root, so a new
+    // session's root is born with no memory.
+    registrar.rollback_component_clone_checksum::<super::RoomEntries>(
+        OWNER,
+        "session.room_entries",
+        "the room ids live at the last look and the rooms entered on this tick",
+        super::RoomEntries::checksum,
+    );
     // What scenes did to a live room's props: a panel raised, a bulb
     // blinking. On the room root, so the room rewinds it alone.
     registrar.rollback_component_clone_probed::<super::RoomSetPieces>(OWNER, "room.set_pieces", |pieces| pieces.probe());

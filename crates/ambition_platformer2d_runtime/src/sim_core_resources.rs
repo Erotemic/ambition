@@ -233,9 +233,6 @@ impl Plugin for SimCoreResourcesPlugin {
         // construction reads it as optional and refuses a boss placement
         // without it (`ActorConstructionError::BossWithoutBossDomain`).
 
-        // The room the quest producer last announced: a component of each session
-        // root (C03), born empty with the root.
-        ambition_platformer2d_shared_tangle::lifecycle::require_on_session_root::<ambition_persistence::quest::LastQuestRoom>(app);
         // Each seat's door countdown: a component of each session root (C03),
         // born with every seat free.
         ambition_platformer2d_shared_tangle::lifecycle::require_on_session_root::<

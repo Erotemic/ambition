@@ -1,6 +1,6 @@
 {
   "peer_checksum_schema": {
-    "version": "ggrs-rollback-schema-v595",
+    "version": "ggrs-rollback-schema-v597",
     "rows": [
       "actions.mailbox\tcomponent-canonical\tActionMailbox",
       "actor.active_combatant\tcomponent-canonical\tActiveCombatant",
@@ -95,7 +95,6 @@
       "content.pending_cut_rope_room_replay\tresource-clone-custom-checksum\tPendingCutRopeRoomReplay\tthe dialogue-authored room replay, latched until the conversation ends",
       "content.sanic_spent_monitors\tresource-clone-custom-checksum\tSpentMonitors\tbevy_ggrs clone snapshot + an order-independent checksum over the spent names",
       "cutscene.changes_in_rooms\tresource-canonical\tCutscenesInRooms\tbevy_ggrs canonical codec snapshot + presence-aware canonical checksum projection",
-      "cutscene.last_room\tcomponent-canonical\tLastCutsceneRoom",
       "cutscene.playback\tresource-canonical\tActiveCutscene\tbevy_ggrs canonical codec snapshot + presence-aware canonical checksum projection",
       "cutscene.trigger_queue\tresource-canonical\tCutsceneTriggerQueue\tbevy_ggrs canonical codec snapshot + presence-aware canonical checksum projection",
       "death.fees\tresource-clone-custom-checksum\tDeathFees\tbevy_ggrs clone snapshot + owed fees and lying parcels, Debug-text FNV",
@@ -166,7 +165,6 @@
       "resource.pending_projectile_emissions\tresource-clone-custom-checksum\tPendingProjectileEmissions\tbevy_ggrs clone snapshot + captured emission data with semantic owner identity and local session counters excluded",
       "resource.placement_continuity\tresource-clone-custom-checksum\tAuthoredOccurrences\tbevy_ggrs clone snapshot + authoritative occurrence whereabouts; domain-separated fold over (SimId, whereabouts)",
       "resource.projectile_seq_counter\tresource-canonical\tProjectileSeqCounter\tbevy_ggrs canonical codec snapshot + identical canonical checksum projection",
-      "resource.quest_last_room\tcomponent-clone-custom-checksum\tLastQuestRoom\tbevy_ggrs clone snapshot + the room ids that were live when the RoomEntered producer last looked",
       "resource.quest_registry\tresource-clone-custom-checksum\tQuestRegistry\tbevy_ggrs clone snapshot + quest identity, progression, pending-advance and caused-advance checksum projection",
       "resource.requested_clock_scale\tresource-canonical\tRequestedClockScale\tbevy_ggrs canonical codec snapshot + identical canonical checksum projection",
       "resource.retained_mint_recipes\tcomponent-clone-custom-checksum\tRetainedMintRecipes\tbevy_ggrs clone snapshot + entity-free recipe checksum of every live and dormant runtime mint",
@@ -204,6 +202,7 @@
       "script.world_value_changes\tcomponent-canonical\tWorldValueChanges",
       "session.participants\tcomponent-canonical\tSessionParticipants",
       "session.party_travel\tcomponent-clone-custom-checksum\tPartyTravel\tbevy_ggrs clone snapshot + party travel rules and pending zone agreements",
+      "session.room_entries\tcomponent-clone-custom-checksum\tRoomEntries\tbevy_ggrs clone snapshot + the room ids live at the last look and the rooms entered on this tick",
       "session.room_preparation\tcomponent-clone-custom-checksum\tCapturedRoomPreparation\tbevy_ggrs clone snapshot + the admitted room operation and its immutable continuity inputs",
       "smash.hold_state\tcomponent-canonical\tSmashHoldState"
     ]
@@ -260,7 +259,6 @@
     "ambition_cutscene::CutsceneScript",
     "ambition_cutscene::CutsceneTriggerQueue",
     "ambition_cutscene::CutscenesInRooms",
-    "ambition_cutscene::LastCutsceneRoom",
     "ambition_cutscene_playback::CutsceneAsks",
     "ambition_demo_twintrack::TwinTrackExperiment",
     "ambition_encounter::EncounterLifecycle",

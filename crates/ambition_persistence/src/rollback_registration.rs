@@ -45,18 +45,6 @@ where
             "quest identity, progression, pending-advance and caused-advance checksum projection",
             crate::quest::registry::QuestRegistry::checksum,
         )
-        // The room-entry producer's memory. It was a system `Local` — one of the
-        // "~6 systems that pair a non-rewinding edge-detector with these very
-        // resources" the paragraph above names — so a rewind across a room
-        // change could resimulate without the `RoomEntered` push.
-        // ⭐ A COMPONENT OF THE SESSION ROOT (C03, 2026-10-07), under the same key:
-        // a new session's root is born with no memory, so none is reset.
-        .rollback_component_clone_checksum::<crate::quest::registry::LastQuestRoom>(
-            OWNER,
-            "resource.quest_last_room",
-            "the room ids that were live when the RoomEntered producer last looked",
-            crate::quest::registry::LastQuestRoom::checksum,
-        )
         // ⛔ A SAME-TICK HANDSHAKE. The quest advance is announced and consumed
         // inside one tick, so a cursor GGRS did not rewind would let the
         // consumer fire for an advance the resimulation never committed to.

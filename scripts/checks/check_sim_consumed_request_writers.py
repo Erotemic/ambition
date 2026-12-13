@@ -67,7 +67,8 @@ restore puts the resource back and nothing re-produces the request"* is the
 failure mode of a REGISTERED resource drained in-sim. Measured against
 `game/ambition_app/tests/rollback_schema_baseline.txt`: `CutsceneTriggerQueue` is
 **not registered at all** — only `cutscene.playback` (`ActiveCutscene`) and
-`cutscene.last_room` (`LastCutsceneRoom`) are. A rewind therefore does not put
+`cutscene.last_room` (`LastCutsceneRoom`, since 2026-12-12 the room owner's
+`RoomEntries`, `session.room_entries`) are. A rewind therefore does not put
 the queue back; it leaves both the write and the DRAIN where the rolled-forward
 frames left them, which is a different hazard in the opposite direction: a
 request drained on a frame that is then rolled back is simply gone, and only a
@@ -123,7 +124,7 @@ SUBJECTS: dict[str, tuple[str, dict[str, str]]] = {
     "CutsceneTriggerQueue": (
         "drained by `drain_cutscene_triggers` inside the sim schedule's `Cutscene` "
         "phase, and it holds across frames while `ActiveCutscene` and "
-        "`LastCutsceneRoom` rewind around it — so a writer outside the rewinding "
+        "the room owner's `RoomEntries` rewind around it — so a writer outside the rewinding "
         "schedule loses its trigger on every rewind",
         {
             "crates/ambition_cutscene_playback/src/lib.rs::auto_trigger_room_cutscenes": (

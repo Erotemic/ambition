@@ -289,6 +289,16 @@ MIRRORS: dict[str, str] = {
         "is overwritten from its body's `Life`, a component the room's snapshot "
         "restores; a replay sees only its own room's bodies (`body/life.rs`)"
     ),
+    "keep_journey_records": (
+        "overwrites each traveler's `Journeys` row from its body's `Journey`, a "
+        "component the room's snapshot restores, and removes the row when that "
+        "journey has ended; a replay sees only its own room's bodies (`body/journey.rs`)"
+    ),
+    "resume_journeys": (
+        "a body that is live has no dormant clock: it clears the clock of the row "
+        "of each body built without its `Journey`, and puts the `Journey` back "
+        "from the row; a replay sees only its own room's bodies (`body/journey.rs`)"
+    ),
     "record_placed_bodies": (
         "rewrites each resting body's `Placed` row from its live kinematics; a "
         "replay sees only its own room's bodies, which the room's snapshot "

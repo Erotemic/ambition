@@ -318,6 +318,16 @@ const PLACE: ParamSpec = ParamSpec {
     kind: ParamKind::Name,
     summary: "a name in the body's room: a sign, a placement, a prop or a zone",
 };
+const DESTINATION_ROOM: ParamSpec = ParamSpec {
+    name: "room",
+    kind: ParamKind::Name,
+    summary: "the authored id of the room the journey goes to",
+};
+const ARRIVAL_FACT: ParamSpec = ParamSpec {
+    name: "fact",
+    kind: ParamKind::Name,
+    summary: "the world flag the arrival sets, or `-` for none",
+};
 const ZONE: ParamSpec = ParamSpec {
     name: "zone",
     kind: ParamKind::Name,
@@ -561,6 +571,16 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
         },
         leave_through,
         Deferred { outcomes: outcomes::LEAVE, cancel: DeferredCancel::Owner(cancel_directed_work) },
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "travel_to"),
+            summary: "send each body of a character in the asking room on a journey to a named place in a room, \
+                which can be another room: it walks and crosses rooms with its own movement, goes on while its \
+                room is not live, and its arrival writes the fact (`-` for none)",
+            params: &[CHARACTER, DESTINATION_ROOM, PLACE, BRAIN, ARRIVAL_FACT],
+        },
+        travel_to,
     );
     app.publish_command(
         CommandDescriptor {
@@ -993,9 +1013,10 @@ fn send(
         };
         point.x += spacing * index as f32;
         super::errand::cancel_replaced(world, body);
+        super::journey::end_journey_of(world, &sim_id);
         let mut entity = world.entity_mut(body);
         bind_direction(&mut entity);
-        entity.remove::<(Errand, Departed, Fighting)>();
+        entity.remove::<(Errand, Departed, Fighting, super::journey::Journey)>();
         // A takeover: the body's life stops its plan and leaves this walk
         // alone (`life::yield_to_direction`), even where the life was going
         // to the same place.
@@ -1020,6 +1041,15 @@ fn send(
         return CommandOutcome::refused(format!("the room of {character} has no {what} named `{place}`"));
     }
     if reply.is_some() { CommandOutcome::Queued } else { CommandOutcome::Done }
+}
+
+/// [`bind_direction`] for `body`, as a queued command.
+pub(crate) fn bind_direction_of(body: Entity) -> impl FnOnce(&mut World) + Send + 'static {
+    move |world: &mut World| {
+        if let Ok(mut entity) = world.get_entity_mut(body) {
+            bind_direction(&mut entity);
+        }
+    }
 }
 
 fn bind_direction(entity: &mut bevy::ecs::world::EntityWorldMut<'_>) {
@@ -1079,6 +1109,75 @@ fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer
 }
 
 
+/// Send each body of a character in the asking room on a journey to a place
+/// in a room, which can be another room (`body/journey.rs`). The journey goes
+/// on when the body is not live, and the arrival writes `fact` (`-` for
+/// none).
+fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    let (Some(character), Some(room_id), Some(place), Some(brain), Some(fact)) =
+        (Who::of(&args[0]), args[1].as_name(), args[2].as_name(), args[3].as_name(), args[4].as_name())
+    else {
+        return CommandOutcome::refused("`actor.travel_to` takes a character, a room, a place, a brain preset and a fact");
+    };
+    {
+        let mut state: SystemState<ambition_platformer2d_world::rooms::LiveRoomSpecs> = SystemState::new(world);
+        let Ok(specs) = state.get(world) else {
+            return CommandOutcome::refused("no rooms are live");
+        };
+        let Some(destination) = specs.rooms().definition_by_id(room_id) else {
+            return CommandOutcome::refused(format!("no room `{room_id}`"));
+        };
+        if super::life::place_named(destination.spec(), place, ae::Vec2::ZERO).is_none() {
+            return CommandOutcome::refused(format!("room `{room_id}` has no place named `{place}`"));
+        }
+    }
+    let arrival_fact = (fact != "-").then(|| fact.to_owned());
+    let cast = match (cast_of(world, character, context.room), character) {
+        (Ok(cast), _) if !cast.is_empty() => cast,
+        // A character with no body in the asking room: its canonical
+        // occurrence, live in another room, or, when no room of it is live,
+        // its row (the journey then starts dormant).
+        (here, Who::Character(name)) => {
+            let occurrence = match super::journey::canonical_occurrence(world, name, room_id) {
+                Ok(occurrence) => occurrence,
+                Err(why) => {
+                    let here = here.err().unwrap_or_else(|| format!("no body of `{name}` is here"));
+                    return CommandOutcome::refused(format!("{here}; and {why}"));
+                }
+            };
+            let id = occurrence.0.clone();
+            match carrying(world, &id).as_slice() {
+                [(body, at, true)] => vec![(*body, id, *at)],
+                [] => {
+                    return match super::journey::send_unseen(world, occurrence, room_id, place, brain, arrival_fact) {
+                        Ok(()) => CommandOutcome::Done,
+                        Err(why) => CommandOutcome::refused(why),
+                    };
+                }
+                [(_, _, false)] => return CommandOutcome::refused(format!("`{name}` has fallen")),
+                many => return CommandOutcome::refused(format!("{} bodies are `{name}`", many.len())),
+            }
+        }
+        (Ok(_), _) => return CommandOutcome::refused(format!("no body of {character} is here")),
+        (Err(why), _) => return CommandOutcome::refused(why),
+    };
+    for (body, sim_id, at) in cast {
+        super::errand::cancel_replaced(world, body);
+        let mut entity = world.entity_mut(body);
+        bind_direction(&mut entity);
+        entity.remove::<(Errand, Departed, Fighting, Visit, Leaving)>();
+        if let Some(mut life) = entity.get_mut::<super::life::Life>() {
+            super::life::yield_to_direction(&mut life);
+        }
+        let mut journey = super::journey::Journey::to(room_id, place, brain);
+        journey.arrival_fact = arrival_fact.clone();
+        entity.insert(journey);
+        super::journey::note_journey(world, body);
+        world.write_message(BrainCommand::use_preset(LiveBodyId::new(sim_id, at), brain.to_owned()));
+    }
+    CommandOutcome::Done
+}
+
 fn walk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     send(world, args, room, "walk_to", None, 0.0, context.reply.clone())
@@ -1113,9 +1212,10 @@ fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
     };
     for (body, sim_id, at) in cast {
         super::errand::cancel_replaced(world, body);
+        super::journey::end_journey_of(world, &sim_id);
         let mut entity = world.entity_mut(body);
         let from = entity.take::<DirectedFrom>();
-        entity.remove::<(Visit, Leaving, Posed, Errand, Departed, Fighting)>();
+        entity.remove::<(Visit, Leaving, Posed, Errand, Departed, Fighting, super::journey::Journey)>();
         let target = LiveBodyId::new(sim_id, at);
         // What the scene took it from, when that was a preset of its own (a
         // placement's override); otherwise its default, as before.

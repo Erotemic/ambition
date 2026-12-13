@@ -53,6 +53,7 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for ActorDomain {
         session
             .reset_with_each_session::<control::possession::PossessionState>()
             .reset_with_each_session::<ambition_platformer2d_shared_tangle::markers::ControlledSubject>()
-            .reset_with_each_session::<body::life::LifeLedger>();
+            .reset_with_each_session::<body::life::LifeLedger>()
+            .reset_with_each_session::<body::journey::Journeys>();
     }
 }

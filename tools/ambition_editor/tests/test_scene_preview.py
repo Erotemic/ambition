@@ -162,3 +162,78 @@ def test_scene_recipe_is_readable():
     assert len(s.cards)==62
     assert len({c.pos[2] for c in s.cards})>=15
     assert {c.id for c in s.cards}>={'bridge-rear','bridge-middle','bridge-front','scout-on-bridge'}
+
+
+def spatial_types():
+    sys.path.insert(0, str(ROOT/'tools/ambition_sprite2d_renderer'))
+    from ambition_sprite2d_renderer.authoring.spatial_prop import Surface, SpatialProp, cuboid
+    from asset_index.scene_preview import Solid
+    return Surface, SpatialProp, cuboid, Solid
+
+
+@pytest.mark.parametrize('projection',['orthographic','perspective'])
+def test_crossing_surface_uses_per_pixel_depth(projection):
+    Surface, SpatialProp, _, Solid = spatial_types()
+    face = Surface('crossing', ((-20,20,-10),(20,20,10),(20,-20,10),(-20,-20,-10)),
+                   Image.new('RGBA',(20,20),'blue'))
+    model = SpatialProp('crossing',(face,))
+    s = replace(scene(card('actor','red',scale=2),camera=Camera(view_height=100,projection=projection)),
+                solids=(Solid('sloped','crossing',(0,0,0)),))
+    result = render(s,solid,load_model=lambda _:model)
+    # One surface crosses the card. No whole-object draw order can pass this.
+    assert decode(result,(38,50))==1
+    assert decode(result,(62,50))==2
+    assert result.image.getpixel((38,50))==(255,0,0,255)
+    assert result.image.getpixel((62,50))[2]>0
+    assert result.report['solids'][0]['topmost_opaque_pixels']>0
+    assert result.report['camera_depth_range'][1]>result.report['camera_depth_range'][0]
+
+
+def test_translucent_surface_blends_with_card_and_preserves_pick():
+    Surface, SpatialProp, _, Solid = spatial_types()
+    face = Surface('panel', ((-15,15,10),(15,15,10),(15,-15,10),(-15,-15,10)),
+                   Image.new('RGBA',(20,20),(0,0,255,64)))
+    s = replace(scene(card('actor','red')),solids=(Solid('panel','panel',(0,0,0)),))
+    result = render(s,solid,load_model=lambda _:SpatialProp('panel',(face,)))
+    r,g,b,a = result.image.getpixel((50,50))
+    assert 190<=r<=192 and g==0 and 40<=b<=64 and a==255
+    assert decode(result)==1
+
+
+def test_opposite_camera_angles_expose_opposite_cube_faces():
+    _, SpatialProp, cuboid, Solid = spatial_types()
+    model = SpatialProp('box',cuboid('box',(-15,-15,-15),(15,15,15),
+                                   lambda *_:Image.new('RGBA',(2,2),'white')))
+    s = replace(scene(camera=Camera(view_height=100,yaw=28,pitch=15)),
+                solids=(Solid('box','box',(0,0,0)),))
+    names = lambda result: {f['name'] for f in result.report['solids'][0]['visible_faces']}
+    right = names(render(s,solid,load_model=lambda _:model))
+    left = names(render(replace(s,camera=replace(s.camera,yaw=-28)),solid,load_model=lambda _:model))
+    assert right=={'box/front','box/right','box/top'}
+    assert left=={'box/front','box/left','box/top'}
+
+
+def test_spatial_recipe_and_model_source(tmp_path):
+    _, _, _, Solid = spatial_types()
+    recipe=ROOT/'tools/ambition_editor/scenes/noodle_spring_gallery_spatial.json'
+    s=load_scene(recipe)
+    assert len(s.solids)==5 and len(s.cards)==53
+    assert 'spatial-bridge' in {p.id for p in s.solids}
+    loader=Assets(ROOT,recipe.parent,'source')
+    model=loader.model(Solid('bridge','spaghetti_bridge',(0,0,0),density=1))
+    assert model.name=='spaghetti_bridge'
+    sample=replace(scene(),solids=(Solid('stairs','lasagna_staircase',(0,-5,0),scale=.2,density=1),))
+    result=render(sample,loader)
+    write(result,tmp_path)
+    report=json.loads((tmp_path/'report.json').read_text())
+    assert report['solids'][0]['model']=='lasagna_staircase'
+    assert report['solids'][0]['topmost_opaque_pixels']>0
+    assert decode(render(sample,loader,hide=['stairs']))==0
+
+
+def test_solid_validation_and_duplicate_ids():
+    _, _, _, Solid = spatial_types()
+    with pytest.raises(ValueError,match='texture density'):
+        Solid('bad','box',(0,0,0),density=0)
+    with pytest.raises(ValueError,match='Duplicate card ID'):
+        replace(scene(card('same','red')),solids=(Solid('same','box',(0,0,0)),))

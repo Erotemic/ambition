@@ -1,8 +1,8 @@
-"""Offline scene-card preview. Not a simulation or a runtime scene importer.
+"""Offline spatial scene preview. Not a simulation or runtime scene importer.
 
-Coordinates: X right, Y up, Z toward the reference camera. All cards are
-parallel to XY; the camera can orbit the play plane. Rendering and asset
-loading are separate so the editor can reuse the renderer without a CLI.
+Coordinates: X right, Y up, Z toward the reference camera. Cards remain
+parallel to XY. Spatial props have camera-independent textured faces.
+Both use the same per-pixel depth and alpha composition.
 """
 from __future__ import annotations
 
@@ -106,6 +106,30 @@ class Card:
 
 
 @dataclass(frozen=True)
+class Solid:
+    id: str
+    model: str
+    pos: tuple[float, float, float]
+    module: str = 'spatial_noodle'
+    scale: float = 1
+    density: int = 2
+    band: str = 'scenery'
+    paint: int = 0
+    tint: str = '#ffffff'
+    opacity: float = 1
+
+    def __post_init__(self):
+        if not self.id or not self.model or not self.module.isidentifier():
+            raise ValueError('Solid needs an ID, model and authoring module')
+        if len(self.pos) != 3 or not all(math.isfinite(v) for v in (*self.pos,self.scale,self.opacity)):
+            raise ValueError(f'{self.id}: invalid position or scale')
+        if self.scale <= 0 or not 0 <= self.opacity <= 1 or type(self.paint) is not int:
+            raise ValueError(f'{self.id}: invalid scale, opacity or paint')
+        if type(self.density) is not int or not 1 <= self.density <= 4:
+            raise ValueError(f'{self.id}: invalid texture density')
+
+
+@dataclass(frozen=True)
 class Scene:
     camera: Camera
     cards: tuple[Card, ...]
@@ -114,23 +138,26 @@ class Scene:
     fog_color: str = '#749c91'
     fog_distance: float = 600
     fog_max: float = .65
+    solids: tuple[Solid, ...] = ()
 
     def __post_init__(self):
         if len(self.resolution) != 2 or any(type(n) is not int or not 1 <= n <= 8192 for n in self.resolution):
             raise ValueError('Resolution must be two integers from 1 to 8192')
         if len(self.background) != 2 or not math.isfinite(self.fog_distance) or self.fog_distance <= 0 or not 0 <= self.fog_max <= 1:
             raise ValueError('Invalid background or fog')
-        if len({c.id for c in self.cards}) != len(self.cards):
+        if len({c.id for c in (*self.cards,*self.solids)}) != len(self.cards)+len(self.solids):
             raise ValueError('Duplicate card ID')
 
 
 def load_scene(path: Path) -> Scene:
     data = json.loads(path.read_text())
-    if data.pop('version') != 1:
+    version = data.pop('version')
+    if version not in (1, 2) or (version == 1 and 'solids' in data):
         raise ValueError('Unsupported scene version')
     camera = Camera(**data.pop('camera'))
     cards = tuple(Card(**card) for card in data.pop('cards'))
-    return Scene(camera, cards, **data)
+    solids = tuple(Solid(**solid) for solid in data.pop('solids', []))
+    return Scene(camera, cards, solids=solids, **data)
 
 
 @dataclass(frozen=True)
@@ -159,6 +186,12 @@ class Assets:
             path = (self.scene_dir / card.image).resolve()
             return self.read_png(path)
         return self.read_target(card.target, card.module, card.category, card.row, card.frame)
+
+    def model(self, solid: Solid):
+        if self.mode != 'source':
+            raise ValueError(f'{solid.id}: spatial models are source-only; use --assets source')
+        mod = importlib.import_module(f'ambition_sprite2d_renderer.authoring.{solid.module}')
+        return mod.build(solid.model, solid.density)
 
     @lru_cache(maxsize=256)
     def read_png(self, path):
@@ -247,69 +280,171 @@ class Result:
     report: dict
 
 
-def render(scene: Scene, load: Callable[[Card], Frame], *, only=(), hide=(), bands=()) -> Result:
-    """Render parallel cards far-to-near. Same-plane ties use paint then scene order."""
-    ids = {c.id for c in scene.cards}
-    if (set(only) | set(hide)) - ids:
+def _appearance(image, scene, placement, z, light=1):
+    """Apply preview light and fog to RGB; preserve source alpha."""
+    image = image.convert('RGBA')
+    fog = min(scene.fog_max, max(0, -z / scene.fog_distance))
+    alpha = image.getchannel('A').point(lambda a: round(a*placement.opacity))
+    rgb = image.convert('RGB')
+    if placement.tint != '#ffffff':
+        rgb = ImageChops.multiply(rgb, Image.new('RGB', image.size, _color(placement.tint)))
+    if light != 1:
+        rgb = rgb.point(lambda a: round(a*light))
+    if fog:
+        rgb = Image.blend(rgb, Image.new('RGB', image.size, _color(scene.fog_color)), fog)
+    image = rgb.convert('RGBA'); image.putalpha(alpha)
+    return image, fog
+
+
+@dataclass
+class Fragment:
+    x: int
+    y: int
+    rgba: np.ndarray
+    depth: np.ndarray
+    number: int
+    paint: int
+
+
+def _fragment(camera, resolution, corners, image, number, paint, *, cull=False):
+    quad, depths = camera.project(corners, resolution)
+    # Clockwise in screen coordinates is the front of the texture face.
+    a,b = quad[1]-quad[0],quad[3]-quad[0]
+    area = a[0]*b[1]-a[1]*b[0]
+    if abs(area)<1e-6 or (cull and area<0):
+        return None, quad, depths
+    warped = _warp(image, quad, resolution)
+    if not warped:
+        return None, quad, depths
+    (x,y), patch = warped
+    rgba = np.asarray(patch)
+    # In screen space inverse eye depth is affine for a perspective plane.
+    # Eye depth itself is affine for an orthographic plane. Fit the three
+    # noncollinear corners, then evaluate at the pixel centers.
+    points = quad[[0,1,3]] - (x,y)
+    m = np.column_stack((points,np.ones(3)))
+    values = depths[[0,1,3]]
+    if camera.projection == 'perspective':
+        values = 1/values
+    u,v,k = np.linalg.solve(m,values)
+    yy,xx=np.ogrid[:patch.height,:patch.width]
+    field = u*(xx+.5)+v*(yy+.5)+k
+    if camera.projection == 'perspective':
+        field = np.divide(1,field,out=np.full_like(field,np.inf),where=field>0)
+    field = np.where(rgba[...,3]>0,np.round(field,6),np.inf)
+    return Fragment(x,y,rgba,field,number,paint),quad,depths
+
+
+def _compose(scene, fragments):
+    """Compose in eye-depth order at each pixel. Tiles bound the sort memory.
+
+    Paint and declaration order break only depth ties. A partially transparent
+    face does not prevent the contribution of the surfaces behind it.
+    """
+    w,h=scene.resolution
+    canvas=np.asarray(_gradient((w,h),scene.background)).copy()
+    pick=np.zeros((h,w),np.uint32)
+    eye=np.full((h,w),np.inf)
+    fragments=sorted(fragments,key=lambda f:(f.paint,f.number))
+    for y in range(0,h,96):
+        for x in range(0,w,96):
+            x1,y1=min(x+96,w),min(y+96,h); tw,th=x1-x,y1-y
+            active=[f for f in fragments if f.x<x1 and f.y<y1 and
+                    f.x+f.rgba.shape[1]>x and f.y+f.rgba.shape[0]>y]
+            if not active:
+                continue
+            n=len(active)
+            depths=np.full((n,th,tw),np.inf)
+            rgba=np.zeros((n,th,tw,4),np.uint8)
+            numbers=np.asarray([f.number for f in active],np.uint32)
+            for i,f in enumerate(active):
+                l,t=max(x,f.x),max(y,f.y)
+                r,b=min(x1,f.x+f.rgba.shape[1]),min(y1,f.y+f.rgba.shape[0])
+                dst=(slice(t-y,b-y),slice(l-x,r-x))
+                src=(slice(t-f.y,b-f.y),slice(l-f.x,r-f.x))
+                depths[i][dst]=f.depth[src]; rgba[i][dst]=f.rgba[src]
+            order=np.argsort(-depths,axis=0,kind='stable')
+            yy,xx=np.ogrid[:th,:tw]
+            rgb=canvas[y:y1,x:x1,:3].astype(float)
+            picked=pick[y:y1,x:x1]; distance=eye[y:y1,x:x1]
+            for rank in order:
+                pixels=rgba[rank,yy,xx]
+                alpha=pixels[...,3:4]/255.
+                rgb=rgb*(1-alpha)+pixels[...,:3]*alpha
+                mask=pixels[...,3]>=128
+                picked[mask]=numbers[rank[mask]]
+                distance[mask]=depths[rank,yy,xx][mask]
+            canvas[y:y1,x:x1,:3]=np.rint(rgb).astype(np.uint8)
+    return Image.fromarray(canvas),pick,eye
+
+
+def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only=(), hide=(), bands=()) -> Result:
+    """Project cards and solid faces into one depth-aware compositor."""
+    objects=(*scene.cards,*scene.solids)
+    if (set(only)|set(hide))-{c.id for c in objects}:
         raise ValueError('Unknown card ID in selection')
-    if set(bands) - {c.band for c in scene.cards}:
+    if set(bands)-{c.band for c in objects}:
         raise ValueError('Unknown band in selection')
-    size = tuple(scene.resolution)
-    canvas = _gradient(size, scene.background)
-    pick = np.zeros((size[1], size[0]), dtype=np.uint32)
-    rows = []
-    cards = [(i+1, c) for i,c in enumerate(scene.cards) if (not only or c.id in only)
-             and c.id not in hide and (not bands or c.band in bands)]
-    if len(scene.cards) >= 2**24:
-        raise ValueError('Too many cards for a 24-bit pick image')
-    for number, card in sorted(cards, key=lambda item: (item[1].pos[2], item[1].paint, item[0])):
-        frame = load(card)
-        image = frame.image.convert('RGBA')
-        if card.flip:
-            image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-        # Fog blends material RGB, never the alpha or the source raster.
-        fog = min(scene.fog_max, max(0, -card.pos[2] / scene.fog_distance))
-        alpha = image.getchannel('A').point(lambda a: round(a*card.opacity))
-        rgb = image.convert('RGB')
-        if card.tint != '#ffffff':
-            rgb = ImageChops.multiply(rgb, Image.new('RGB', image.size, _color(card.tint)))
-        if fog:
-            rgb = Image.blend(rgb, Image.new('RGB', image.size, _color(scene.fog_color)), fog)
-        image = rgb.convert('RGBA')
-        image.putalpha(alpha)
+    if len(objects)>=2**24:
+        raise ValueError('Too many objects for a 24-bit pick image')
+    size=tuple(scene.resolution)
+    fragments=[]; rows=[]; solid_rows=[]
+    light_dir=np.asarray((-.36,.86,.36)); light_dir/=np.linalg.norm(light_dir)
+    for number,obj in enumerate(objects,1):
+        if (only and obj.id not in only) or obj.id in hide or (bands and obj.band not in bands):
+            continue
+        row=dict(id=obj.id,band=obj.band,z=obj.pos[2],position=list(obj.pos),paint=obj.paint,
+                 pick_id=number,tint=obj.tint,opacity=obj.opacity)
         try:
-            quad, depth = scene.camera.project(card.corners(image.size), size)
+            if isinstance(obj,Card):
+                frame=load(obj); image=frame.image.convert('RGBA')
+                if obj.flip:
+                    image=image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                image,fog=_appearance(image,scene,obj,obj.pos[2])
+                f,quad,depth=_fragment(scene.camera,size,obj.corners(image.size),image,number,obj.paint)
+                if f is not None: fragments.append(f)
+                row.update(target=obj.target,image=obj.image,source=frame.provenance,
+                           frame_size=list(image.size),screen_quad=quad.round(2).tolist(),
+                           camera_depth=depth.round(2).tolist(),fog=round(fog,3),
+                           projected_opaque_pixels=int((f.rgba[...,3]>=128).sum()) if f is not None else 0)
+                rows.append(row)
+            else:
+                loader=load_model or getattr(load,'model',None)
+                if loader is None:
+                    raise ValueError('No spatial model loader supplied')
+                model=loader(obj); faces=[]
+                for surface in model.surfaces:
+                    corners=np.asarray(surface.corners)*obj.scale+obj.pos
+                    # World-fixed light, not a painted projection. Face textures
+                    # retain their appearance when the camera moves.
+                    shade=.70+.30*max(0,float(surface.normal@light_dir))
+                    image,_=_appearance(surface.texture,scene,obj,corners[:,2].mean(),shade)
+                    f,quad,depth=_fragment(scene.camera,size,corners,image,number,obj.paint,cull=not surface.two_sided)
+                    if f is not None:
+                        fragments.append(f)
+                        faces.append(dict(name=surface.name,screen_quad=quad.round(2).tolist(),
+                                          camera_depth=depth.round(2).tolist()))
+                row.update(model=obj.model,source=f'source:authoring/{obj.module}/{obj.model}',
+                           density=obj.density,face_count=len(model.surfaces),visible_faces=faces,
+                           local_bounds=[list(b) for b in model.bounds])
+                solid_rows.append(row)
         except ValueError as e:
-            raise ValueError(f'{card.id}: {e}') from e
-        warped = _warp(image, quad, size)
-        coverage = 0
-        if warped:
-            (x, y), patch = warped
-            canvas.alpha_composite(patch, (x, y))
-            mask = np.asarray(patch.getchannel('A')) >= 128
-            coverage = int(mask.sum())
-            pick[y:y+patch.height, x:x+patch.width][mask] = number
-        rows.append(dict(id=card.id, target=card.target, image=card.image, source=frame.provenance,
-                         band=card.band, z=card.pos[2], position=list(card.pos), paint=card.paint,
-                         frame_size=list(image.size), screen_quad=quad.round(2).tolist(),
-                         camera_depth=depth.round(2).tolist(), pick_id=number,
-                         projected_opaque_pixels=coverage, fog=round(fog, 3), tint=card.tint, opacity=card.opacity))
-    counts = np.bincount(pick.ravel(), minlength=len(scene.cards)+1)
-    # Quantized depth view is a diagnostic only; alpha >= 128 selects the top card.
-    depth_lut = np.zeros((len(scene.cards)+1, 3), dtype=np.uint8)
-    depth_lut[0] = (22, 33, 40)
-    zmin = min((r['z'] for r in rows), default=0)
-    zmax = max((r['z'] for r in rows), default=0)
-    for r in rows:
-        n = r['pick_id']
-        r['topmost_opaque_pixels'] = int(counts[n])
-        t = (r['z']-zmin)/(zmax-zmin) if zmax != zmin else .5
-        depth_lut[n] = tuple(round(a+(b-a)*t) for a,b in zip((55,113,153), (255,192,73)))
-    encoded = np.stack((pick & 255, (pick >> 8) & 255, (pick >> 16) & 255), axis=-1).astype(np.uint8)
-    report = dict(version=1, resolution=list(size), camera=scene.camera.__dict__,
-                  depth_range=[zmin,zmax], cards=rows,
-                  pick_encoding='R + 256*G + 65536*B; zero is background; top alpha >=128')
-    return Result(canvas, Image.fromarray(depth_lut[pick]), Image.fromarray(encoded), report)
+            raise ValueError(f'{obj.id}: {e}') from e
+    canvas,pick,eye=_compose(scene,fragments)
+    counts=np.bincount(pick.ravel(),minlength=len(objects)+1)
+    for r in (*rows,*solid_rows):
+        r['topmost_opaque_pixels']=int(counts[r['pick_id']])
+    # Use actual eye depth of the selected pixel, not an object's center.
+    mask=pick!=0
+    near,far=(float(eye[mask].min()),float(eye[mask].max())) if mask.any() else (0.,0.)
+    t=np.clip((far-eye)/max(far-near,1e-6),0,1) if far!=near else np.full(eye.shape,.5)
+    depth_rgb=np.rint(np.array((55,113,153))+t[...,None]*np.array((200,79,-80))).astype(np.uint8)
+    depth_rgb[~mask]=(22,33,40)
+    encoded=np.stack((pick&255,(pick>>8)&255,(pick>>16)&255),axis=-1).astype(np.uint8)
+    report=dict(version=2,resolution=list(size),camera=scene.camera.__dict__,
+                camera_depth_range=[near,far],cards=rows,solids=solid_rows,
+                pick_encoding='R + 256*G + 65536*B; zero is background; top alpha >=128; lookup cards or solids')
+    return Result(canvas,Image.fromarray(depth_rgb),Image.fromarray(encoded),report)
 
 
 def write(result: Result, out: Path):
@@ -343,7 +478,7 @@ def main(argv=None):
         write(result,args.out)
     except (OSError, ValueError, KeyError, TypeError, ImportError, np.linalg.LinAlgError) as e:
         parser.exit(2, f'scene-preview: {e}\n')
-    print(f'{len(result.report["cards"])} cards: {args.out / "scene.png"}')
+    print(f'{len(result.report["cards"])} cards, {len(result.report["solids"])} solids: {args.out / "scene.png"}')
     return 0
 
 

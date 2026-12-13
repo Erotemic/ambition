@@ -252,3 +252,32 @@ fn the_meadow_oak_and_terraces_are_walked_to_the_clearing() {
     let steps = walk_through(&mut Pad::new(&mut sim), "intro_gate_clearing").unwrap_or_else(|why| panic!("up the terraces: {why}"));
     eprintln!("WALKED the meadow's terraces to `intro_gate_clearing` in {steps} steps");
 }
+
+/// ⭐ THE MOOR AND THE CAIRNFIELD ARE WALKED. On the moor Scout gets to the
+/// tor's top shelf, the top of the stone row and the scavengers' crate
+/// stack (`TOR`, `STONE_ROW`, `CACHE` in the intro generator), goes on along
+/// the burial road, and gets to the cairn on each of the cairnfield's
+/// mounds (`FIELD_CAIRNS`), each by the real movement.
+#[test]
+#[ignore = "dev check: change the moor's tor, stone row or cache, or the cairnfield's cairns"]
+fn the_moor_and_the_cairnfield_are_walked_to_their_tops() {
+    use crate::common::walk::walk_to;
+    use ambition_platformer2d::engine_core as ae;
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_moor"))
+        .expect("the moor boots");
+    sim.step_n(base(), 30);
+    let stand_on = |sim: &mut ambition_app::Platformer2dSimHarness, name: &str, x: f32, top: f32| {
+        walk_to(&mut Pad::new(sim), ae::Vec2::new(x, top - 24.0)).unwrap_or_else(|why| panic!("to {name}: {why}"));
+        let at = sim.observation().player_pos;
+        assert!((at.1 - (top - 24.0)).abs() < 40.0, "Scout stands on {name} (at {at:?})");
+    };
+    // (name, middle x, top y), west to east.
+    for (name, x, top) in [("the tor's top", 632.0, 528.0), ("the top row stone", 1352.0, 544.0), ("the crate stack", 2496.0, 544.0)] {
+        stand_on(&mut sim, name, x, top);
+    }
+    let steps = walk_through(&mut Pad::new(&mut sim), "intro_barrow_cairnfield").unwrap_or_else(|why| panic!("along the burial road: {why}"));
+    eprintln!("WALKED the moor to `intro_barrow_cairnfield` in {steps} steps");
+    for (name, x, top) in [("the votive cairn", 1142.0, 528.0), ("the watch cairn", 2232.0, 512.0)] {
+        stand_on(&mut sim, name, x, top);
+    }
+}

@@ -476,9 +476,22 @@ the feet, and dx/dy from the takeoff. Run on `magical_void_falls` from its
 spawn floor (feet y=1216, body 30×48): a tap rises 30 px and a full hold
 88 px to either side. Holds of 4 to 12 ticks land on a one-way ledge
 48 px up. A straight-up hold of 18 ticks or more catches the wall 116 px
-up, and a full hold to the left catches one 68 px up. Open: drawing these
-arcs on the room render, a chosen character (the report uses the room's
-starting body), and a route check from floor to exit.
+up, and a full hold to the left catches one 68 px up.
+
+*Character and route, 2026-12-12.* `--character ID` puts a look on the
+body through combat's `wear_look` (refused, as in play, when the session's
+cast lacks it: `player_robot` is not in the Ambition session's cast;
+`robot` is). `--to X,Y` or `--to exit` searches breadth first over
+landings, each a new takeoff, and prints the shortest route or the highest
+landing reached. A jump that crosses out of the room ends its sample with
+the room it reached, and the next sample starts in a fresh simulation of
+the room. The Void Falls with `robot` (19×48): no route to the shaft's
+west exit at y=576 within 30 stops; the highest landing is the one-way
+ledge 48 px over the floor, which is the reported miss. The search follows
+landings only, so a wall-cling climb is not tried. `--to exit` finds two
+jumps into `magical_void_heart` through the Void Heart arch zone. Open:
+drawing the arcs on the room render, and cling and wall-jump steps in the
+route search.
 
 ### Ladder landings
 

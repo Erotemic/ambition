@@ -9,7 +9,16 @@
 //! start, so one-way ledges, the underside of solid ledges, ceilings and
 //! walls act on the arc as they do in play.
 //!
-//! The body is the player the room starts with (the default character).
+//! The body is the player the room starts with, or the character named by
+//! `--character`, which it wears through combat's `wear_look` (the one
+//! change of a worn look) before the first sample.
+//!
+//! `--to X,Y` searches for a route of such jumps from the takeoff to the
+//! feet point X,Y (within 48 px), and `--to exit` for one out of the room by
+//! any of its exits: each landing is a new takeoff, breadth first, up to
+//! `--max-stops` distinct landings. It prints the shortest route found, or
+//! the highest landing reached when none arrives. A jump that crosses out of
+//! the room ends its sample there, and the next starts in the room again.
 //! World y grows downward; "rise" is how far above the takeoff floor the
 //! feet went, and "lands" is where the feet stood when the body next
 //! stood on ground.
@@ -19,6 +28,8 @@
 //! ```bash
 //! cargo run -p ambition_app_tools --features sim --bin jump_reach -- ROOM X,Y
 //! cargo run -p ambition_app_tools --features sim --bin jump_reach -- ROOM spawn
+//! cargo run -p ambition_app_tools --features sim --bin jump_reach -- ROOM spawn --character mary_o
+//! cargo run -p ambition_app_tools --features sim --bin jump_reach -- ROOM spawn --to 900,400
 //! ```
 
 use ambition_app::rl_sim::TimestepMode;
@@ -31,14 +42,42 @@ const SETTLE_TICKS: u32 = 120;
 /// The held-jump lengths sampled (ticks at 60 Hz): a tap to a full hold.
 const HOLDS: [u32; 6] = [1, 4, 8, 12, 18, 60];
 
+/// How near the target feet point a landing counts as arriving (px).
+const ARRIVE_RADIUS: f32 = 48.0;
+/// Landings closer than this are one stop of a route search (px).
+const STOP_GRID: f32 = 16.0;
+
 /// How a sample's jump ended.
 enum End {
     /// It stood on ground again, its feet here.
     Lands((f32, f32)),
     /// It caught a wall and hangs there, its feet here.
     Clings((f32, f32)),
-    /// Neither, within `MAX_AIR_TICKS`.
+    /// It crossed out of the room, into this one.
+    Leaves(String),
+    /// None of these, within `MAX_AIR_TICKS`.
     Flies,
+}
+
+/// What every sample starts from: the room, and the look the body wears.
+struct Setup {
+    room: String,
+    character: Option<String>,
+}
+
+impl Setup {
+    /// A simulation in the room, its body wearing the look.
+    fn build(&self) -> Result<Platformer2dSimHarness, String> {
+        let mut sim = Platformer2dSimHarness::new_with_options(
+            Platformer2dSimHarnessOptions::default()
+                .with_timestep(TimestepMode::fixed_60hz())
+                .with_required_start_room(self.room.as_str()),
+        )?;
+        if let Some(character) = &self.character {
+            wear(&mut sim, character)?;
+        }
+        Ok(sim)
+    }
 }
 
 struct Sample {
@@ -65,7 +104,7 @@ fn settle(sim: &mut Platformer2dSimHarness, at: (f32, f32)) -> Result<(f32, f32)
     Err(format!("the body did not come to rest on a floor within {SETTLE_TICKS} ticks of ({}, {})", at.0, at.1))
 }
 
-fn jump(sim: &mut Platformer2dSimHarness, at: (f32, f32), dir: f32, hold: u32) -> Result<Sample, String> {
+fn jump(sim: &mut Platformer2dSimHarness, setup: &Setup, at: (f32, f32), dir: f32, hold: u32) -> Result<Sample, String> {
     let takeoff = settle(sim, at)?;
     let mut highest = takeoff.1;
     let mut left_ground = false;
@@ -82,6 +121,12 @@ fn jump(sim: &mut Platformer2dSimHarness, at: (f32, f32), dir: f32, hold: u32) -
         let (_, y) = feet(&obs);
         highest = highest.min(y);
         left_ground |= !obs.on_ground;
+        if obs.active_room != setup.room {
+            // A crossing: the next sample starts again in the room.
+            let to = obs.active_room.clone();
+            *sim = setup.build()?;
+            return Ok(Sample { dir, hold, rise: takeoff.1 - highest, end: End::Leaves(to), air_ticks: tick + 1 });
+        }
         let end = if left_ground && obs.on_ground {
             End::Lands(feet(&obs))
         } else if obs.wall_clinging {
@@ -94,43 +139,187 @@ fn jump(sim: &mut Platformer2dSimHarness, at: (f32, f32), dir: f32, hold: u32) -
     Ok(Sample { dir, hold, rise: takeoff.1 - highest, end: End::Flies, air_ticks: MAX_AIR_TICKS })
 }
 
+/// Put the look `id` on the primary player through combat's wear, then let
+/// its template apply and its arrival beat end.
+fn wear(sim: &mut Platformer2dSimHarness, id: &str) -> Result<(), String> {
+    use ambition_platformer2d::characters::actor::{CharacterForm, RecharacterizeBody, WornSkin};
+    use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::prelude::*;
+
+    let look = ambition_platformer2d::entity_catalog::CharacterId::new(id);
+    let worn = sim
+        .world_mut()
+        .run_system_once(
+            move |mut commands: Commands,
+                  cast: ambition_platformer2d::characters::prepared::SessionCast,
+                  sprites: Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
+                  authored: Option<Res<ambition_platformer2d::character::AuthoredSheets>>,
+                  mut bodies: Query<(Entity, &mut CharacterForm, Option<&WornSkin>), PrimaryPlayerOnly>| {
+                let (body, mut form, skin) = bodies.single_mut().map_err(|_| "the room has no primary player".to_string())?;
+                ambition_platformer2d::combat::wear::wear_look(&mut commands, body, &look, cast.get(), &sprites, authored.as_deref(), &mut form, skin)
+                    .map_err(|refusal| refusal.to_string())
+            },
+        )
+        .map_err(|error| format!("could not run the wear: {error}"))?;
+    worn?;
+    for _ in 0..240 {
+        sim.step(AgentAction::default());
+        let world = sim.world_mut();
+        let mut busy = world.query_filtered::<(Has<RecharacterizeBody>, Has<ambition_platformer2d::combat::transform_beat::TransformBeat>), PrimaryPlayerOnly>();
+        if busy.iter(world).all(|(pending, beat)| !pending && !beat) {
+            return Ok(());
+        }
+    }
+    Err(format!("`{id}` was put on, and its change did not finish within 240 ticks"))
+}
+
+/// Every jump of the sample grid from `at`: each direction and hold.
+fn fan(sim: &mut Platformer2dSimHarness, setup: &Setup, at: (f32, f32)) -> Result<Vec<Sample>, String> {
+    let mut samples = Vec::new();
+    for dir in [-1.0, 0.0, 1.0] {
+        for hold in HOLDS {
+            samples.push(jump(sim, setup, at, dir, hold)?);
+        }
+    }
+    Ok(samples)
+}
+
+fn way(dir: f32) -> &'static str {
+    match dir {
+        d if d < 0.0 => "left",
+        d if d > 0.0 => "right",
+        _ => "up",
+    }
+}
+
+/// Breadth-first over landings, from `start` (a takeoff centre) toward the
+/// feet point `to`. Each stop's key is its feet on a `STOP_GRID` lattice.
+/// Where a route search goes: a feet point, or out of the room by any exit.
+enum Goal {
+    Point((f32, f32)),
+    Exit,
+}
+
+fn route(sim: &mut Platformer2dSimHarness, setup: &Setup, start: (f32, f32), goal: Goal, max_stops: usize, half_height: f32) -> Result<(), String> {
+    let key = |feet: (f32, f32)| ((feet.0 / STOP_GRID).round() as i32, (feet.1 / STOP_GRID).round() as i32);
+    let first = settle(sim, start)?;
+    // Each stop: its feet, and the stop and jump it was reached by.
+    let mut stops: Vec<((f32, f32), Option<(usize, f32, u32)>)> = vec![(first, None)];
+    let mut seen = std::collections::HashSet::from([key(first)]);
+    let mut next = 0;
+    let arrived = |feet: (f32, f32)| match goal {
+        Goal::Point(to) => ((feet.0 - to.0).powi(2) + (feet.1 - to.1).powi(2)).sqrt() <= ARRIVE_RADIUS,
+        Goal::Exit => false,
+    };
+    // The room a crossing jump reached, for an exit goal.
+    let mut exit_to = None;
+    let mut found = arrived(first).then_some(0);
+    'search: while found.is_none() && next < stops.len() && stops.len() < max_stops {
+        let (feet, _) = stops[next];
+        let takeoff = (feet.0, feet.1 - half_height - 1.0);
+        for sample in fan(sim, setup, takeoff)? {
+            let landing = match sample.end {
+                End::Lands(landing) => landing,
+                End::Leaves(room) if matches!(goal, Goal::Exit) => {
+                    stops.push((feet, Some((next, sample.dir, sample.hold))));
+                    exit_to = Some(room);
+                    found = Some(stops.len() - 1);
+                    break 'search;
+                }
+                _ => continue,
+            };
+            if !seen.insert(key(landing)) {
+                continue;
+            }
+            stops.push((landing, Some((next, sample.dir, sample.hold))));
+            if arrived(landing) {
+                found = Some(stops.len() - 1);
+                break 'search;
+            }
+        }
+        next += 1;
+    }
+    let goal_name = match goal {
+        Goal::Point(to) => format!("({:.0}, {:.0})", to.0, to.1),
+        Goal::Exit => "an exit".to_string(),
+    };
+    let Some(end) = found else {
+        let best = stops.iter().map(|(feet, _)| *feet).min_by(|a, b| a.1.total_cmp(&b.1)).unwrap_or(first);
+        println!(
+            "no route to {goal_name} within {} stops; the highest landing reached is ({:.0}, {:.0})",
+            stops.len(), best.0, best.1
+        );
+        return Ok(());
+    };
+    let mut path = Vec::new();
+    let mut at = end;
+    while let (feet, Some((from, dir, hold))) = stops[at] {
+        path.push((feet, dir, hold));
+        at = from;
+    }
+    path.reverse();
+    println!("route to {goal_name} in {} jumps ({} stops searched):", path.len(), stops.len());
+    println!("  from ({:.0}, {:.0})", first.0, first.1);
+    let last = path.len();
+    for (index, (feet, dir, hold)) in path.into_iter().enumerate() {
+        match (&exit_to, index + 1 == last) {
+            (Some(room), true) => println!("  {:>5}, hold {:>2} -> out of the room into {room}", way(dir), hold),
+            _ => println!("  {:>5}, hold {:>2} -> ({:.0}, {:.0})", way(dir), hold, feet.0, feet.1),
+        }
+    }
+    Ok(())
+}
+
 fn parse_point(raw: &str) -> Result<(f32, f32), String> {
     let (x, y) = raw.split_once(',').ok_or_else(|| format!("expected X,Y, got {raw:?}"))?;
     Ok((x.trim().parse().map_err(|_| format!("bad x in {raw:?}"))?, y.trim().parse().map_err(|_| format!("bad y in {raw:?}"))?))
 }
 
 fn main() -> Result<(), String> {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let [room, point] = args.as_slice() else {
-        return Err("usage: jump_reach ROOM X,Y|spawn".into());
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let mut flag = |name: &str| -> Option<String> {
+        let at = args.iter().position(|arg| arg == name)?;
+        let value = args.get(at + 1).cloned();
+        args.drain(at..(at + 2).min(args.len()));
+        value
     };
-    let mut sim = Platformer2dSimHarness::new_with_options(
-        Platformer2dSimHarnessOptions::default()
-            .with_timestep(TimestepMode::fixed_60hz())
-            .with_required_start_room(room.as_str()),
-    )?;
+    let character = flag("--character");
+    let to = flag("--to");
+    let max_stops = flag("--max-stops").map(|raw| raw.parse::<usize>().map_err(|_| format!("bad --max-stops {raw:?}"))).transpose()?.unwrap_or(24);
+    let [room, point] = args.as_slice() else {
+        return Err("usage: jump_reach ROOM X,Y|spawn [--character ID] [--to X,Y [--max-stops N]]".into());
+    };
+    let setup = Setup { room: room.clone(), character: character.clone() };
+    let mut sim = setup.build()?;
     // `spawn` is the room's spawn point.
     let at = if point == "spawn" { sim.observation().world_spawn } else { parse_point(point)? };
     let takeoff = settle(&mut sim, at)?;
     let size = sim.observation().player_size;
-    println!("room {room}: takeoff feet at ({:.0}, {:.0}), body {:.0}x{:.0}", takeoff.0, takeoff.1, size.0, size.1);
+    let who = character.as_deref().unwrap_or("the room's starting body");
+    println!("room {room}: {who}, takeoff feet at ({:.0}, {:.0}), body {:.0}x{:.0}", takeoff.0, takeoff.1, size.0, size.1);
+    if let Some(to) = to {
+        let goal = if to == "exit" { Goal::Exit } else { Goal::Point(parse_point(&to)?) };
+        return route(&mut sim, &setup, at, goal, max_stops, size.1 * 0.5);
+    }
     println!("{:>5} {:>5} {:>7} {:>7} {:>14} {:>8} {:>8} {:>5}", "dir", "hold", "rise", "ends", "feet at", "dx", "dy", "air");
-    for dir in [-1.0, 0.0, 1.0] {
-        for hold in HOLDS {
-            let sample = jump(&mut sim, at, dir, hold)?;
-            let way = match sample.dir { d if d < 0.0 => "left", d if d > 0.0 => "right", _ => "up" };
-            let (ends, at) = match sample.end {
-                End::Lands(at) => ("lands", Some(at)),
-                End::Clings(at) => ("clings", Some(at)),
-                End::Flies => ("flies", None),
-            };
-            match at {
-                Some((x, y)) => println!(
-                    "{way:>5} {:>5} {:>7.1} {ends:>7} {:>14} {:>8.1} {:>8.1} {:>5}",
-                    sample.hold, sample.rise, format!("({x:.0}, {y:.0})"), x - takeoff.0, takeoff.1 - y, sample.air_ticks
-                ),
-                None => println!("{way:>5} {:>5} {:>7.1} {ends:>7}", sample.hold, sample.rise),
+    for sample in fan(&mut sim, &setup, at)? {
+        let way = way(sample.dir);
+        let (ends, at) = match sample.end {
+            End::Lands(at) => ("lands", Some(at)),
+            End::Clings(at) => ("clings", Some(at)),
+            End::Flies => ("flies", None),
+            End::Leaves(ref room) => {
+                println!("{way:>5} {:>5} {:>7.1} {:>7} into {room}", sample.hold, sample.rise, "leaves");
+                continue;
             }
+        };
+        match at {
+            Some((x, y)) => println!(
+                "{way:>5} {:>5} {:>7.1} {ends:>7} {:>14} {:>8.1} {:>8.1} {:>5}",
+                sample.hold, sample.rise, format!("({x:.0}, {y:.0})"), x - takeoff.0, takeoff.1 - y, sample.air_ticks
+            ),
+            None => println!("{way:>5} {:>5} {:>7.1} {ends:>7}", sample.hold, sample.rise),
         }
     }
     println!("dy > 0: the feet ended above the takeoff floor (a ledge reached, or a wall caught that high); hold is in ticks of 60 Hz.");

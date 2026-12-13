@@ -558,7 +558,7 @@ pub fn advance_presented_body_poses(
             // The attacker shares the freeze and holds still.
             // A paralyzed body crackles the same way, at the freeze's least
             // strength, for as long as it is held.
-            let frozen = combat.is_some_and(|c| (c.hitstop_timer > 0.0 && c.hit_flash > 0.0) || c.is_paralyzed());
+            let frozen = combat.is_some_and(|c| (c.is_in_hitlag() && c.hit_flash > 0.0) || c.is_paralyzed());
             presented.jitter = if frozen {
                 let strength = crate::defense_view::hit_strength(
                     entity,

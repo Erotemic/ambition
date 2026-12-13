@@ -178,8 +178,7 @@ pub fn apply_custody_handoffs(
         if !holds_it {
             continue;
         }
-        ambition_combat::hand::refold_in_world_with_held(world, holder, None);
-        world.entity_mut(holder).remove::<HeldItem>();
+        ambition_held_items::empty_hand_in_world(world, holder);
         stripped += 1;
     }
     stripped

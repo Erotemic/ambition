@@ -1255,6 +1255,16 @@ pub fn empty_hand(
     commands.entity(player).remove::<(HeldItem, SupportedCarry)>();
 }
 
+/// [`empty_hand`] for a caller holding the whole `World`: the repertoire is
+/// folded for the empty hand, and the hand and any shared carry it led end
+/// together, so the supporter is free again.
+pub fn empty_hand_in_world(world: &mut World, body: Entity) {
+    ambition_combat::hand::refold_in_world_with_held(world, body, None);
+    if let Ok(mut entity) = world.get_entity_mut(body) {
+        entity.remove::<(HeldItem, SupportedCarry)>();
+    }
+}
+
 /// The catalog [`Item`](ambition_items::Item) a body's hand holds, if the
 /// hand holds something the catalog has a row for: a [`HeldItem`] whose id
 /// maps through `ItemCatalog::item_by_held_item_id` (the pirates' `gun_sword_heavy` maps

@@ -434,8 +434,7 @@ fn stow(world: &mut World, args: &[AuthoredArg], context: &CommandContext) -> Co
         let mut goods = entity.take::<BodyInventory>().unwrap_or_default();
         goods.grant(&catalog, item, 1);
         entity.insert(goods);
-        ambition_combat::hand::refold_in_world_with_held(world, body, None);
-        world.entity_mut(body).remove::<HeldItem>();
+        ambition_held_items::empty_hand_in_world(world, body);
         end_carried_object(world, object);
     }
     CommandOutcome::Done
@@ -502,8 +501,7 @@ fn hand_over(world: &mut World, args: &[AuthoredArg], context: &CommandContext) 
         *custody = ItemCustody::Held { holder: taker };
     }
     world.entity_mut(object).insert(ambition_held_items::HeldMaterialBasis(material));
-    ambition_combat::hand::refold_in_world_with_held(world, giver, None);
-    world.entity_mut(giver).remove::<HeldItem>();
+    ambition_held_items::empty_hand_in_world(world, giver);
     let taken = HeldItem::occurrence(held.spec);
     ambition_combat::hand::refold_in_world_with_held(world, taker, Some(&taken));
     let mut entity = world.entity_mut(taker);

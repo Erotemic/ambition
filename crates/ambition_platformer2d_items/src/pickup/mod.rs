@@ -467,8 +467,6 @@ pub fn clear_item_residue_on_fresh_run(
         commands.entity(item).despawn();
     }
     for (player, mut repertoire) in &mut players {
-        // The hand component goes below, so the hand this refolds for is empty.
-        repertoire.refold(ambition_characters::repertoire::Hand::Empty);
-        commands.entity(player).remove::<ambition_combat::held_items::HeldItem>();
+        ambition_held_items::empty_hand(&mut commands, player, &mut repertoire);
     }
 }

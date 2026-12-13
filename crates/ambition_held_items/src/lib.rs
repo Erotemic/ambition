@@ -29,6 +29,8 @@
 
 pub mod conditions;
 mod release;
+mod delivery;
+pub use delivery::{deliver_held_object, DeliveryRefusal};
 mod hand;
 pub use hand::{draw_into_hand, hand_over, held_object, prepare_stow, DrawRefusal, HandLetGo, HandTransferRefusal, LetGoFailure, PreparedStow};
 mod motion;

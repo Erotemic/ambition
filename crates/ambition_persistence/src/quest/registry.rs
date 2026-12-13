@@ -56,34 +56,6 @@ pub struct CausedQuestAdvance {
     pub after: (crate::save_data::PersistedQuestState, u8),
 }
 
-/// The ids of the rooms that were live when `push_room_entered_quest_events`
-/// last looked, sorted and without repeats — ROLLBACK STATE, not a system
-/// `Local`.
-///
-/// The producer fires a `RoomEntered` quest event on the frame a room id
-/// becomes live, so it has to remember which ids were live; a `Local`
-/// remembers them across a rewind and lets a resimulation skip the push.
-/// Registered beside `QuestRegistry` in this crate's rollback declaration.
-///
-/// A set, not one id: with two live rooms (Alice and Bob apart, OW1), each
-/// room is entered on its own, and one id could remember only one of them.
-/// With one live room the set has one member, and it flips as the one id did.
-#[derive(bevy::prelude::Component, Debug, Default, Clone, PartialEq, Eq)]
-pub struct LastQuestRoom(pub Vec<String>);
-
-impl LastQuestRoom {
-    /// Checksum projection: the count, then each room id in order.
-    pub fn checksum(&self) -> u64 {
-        use ambition_platformer2d_core::snapshot::{checksum_bytes, put_str, put_u64};
-        let mut out = Vec::new();
-        put_u64(&mut out, self.0.len() as u64);
-        for room in &self.0 {
-            put_str(&mut out, room);
-        }
-        checksum_bytes(&out)
-    }
-}
-
 impl QuestRegistry {
     /// Canonical projection of the progression a rewind has to reproduce.
     ///

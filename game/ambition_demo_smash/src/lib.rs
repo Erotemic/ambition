@@ -843,12 +843,13 @@ fn announce_the_opening_countdown(
 
 /// Put a respawning fighter back over the platform.
 ///
-/// Uses `reset_body_clusters`, not `transit_body`. Both re-resolve the pose
-/// against the world (ADR 0024), but `transit_body` keeps maneuver state
-/// (coyote, buffers, dash timers). A fighter that lost a stock must not keep
-/// them. `reset_body_clusters` is the "this body starts again" verb (also used
-/// by the sandbox reset and versus rounds). It raises `BodyRestartLatch`, so
-/// `announce_body_restarts` triggers `ae::BodyRestarted` for providers.
+/// Uses `restart_body`, not `transit_body`. Both re-resolve the pose against
+/// the world (ADR 0024), but `transit_body` keeps maneuver state (coyote,
+/// buffers, dash timers). A fighter that lost a stock must not keep them, nor
+/// its combat reactions. `restart_body` is the "this body starts again" verb
+/// (also used by the sandbox reset and versus rounds). It raises
+/// `BodyRestartLatch`, so `announce_body_restarts` triggers
+/// `ae::BodyRestarted` for providers.
 fn place_respawning_fighters(
     mut commands: bevy::prelude::Commands,
     mut due: bevy::prelude::MessageReader<ambition_platformer2d::actor::FighterRespawnDue>,
@@ -861,6 +862,7 @@ fn place_respawning_fighters(
         // The swing in progress at the knockout. Needed by value: only the
         // playback knows which strike boxes to despawn.
         Option<&mut ambition_platformer2d::combat::moveset::MovePlayback>,
+        &mut ambition_platformer2d::characters::actor::BodyCombat,
     )>,
     stage: StageCentre,
     packs: ambition_platformer2d::content::SelectedPacks,
@@ -870,7 +872,7 @@ fn place_respawning_fighters(
     // D192: the cue is the interval elapsing. Eliminated fighters never get a
     // pending respawn, so the engine decides who returns; this decides where.
     for event in due.read() {
-        let Ok((clusters, mut model, seat, playback)) = bodies.get_mut(event.body) else {
+        let Ok((clusters, mut model, seat, playback, mut combat)) = bodies.get_mut(event.body) else {
             continue;
         };
         let seat = seat.map_or(0, |seat| seat.0);
@@ -882,9 +884,12 @@ fn place_respawning_fighters(
         let placement = respawn_placement(selected_pack, centre, seat);
         // The fighter's own air game, as its movement policy authors it.
         let air_jumps = model.air_jumps();
-        ambition_platformer2d::engine_core::reset_body_clusters(
+        // The stock before leaves no reaction behind: not asleep, frozen or
+        // buried on arrival.
+        ambition_platformer2d::characters::actor::restart_body(
             &mut model,
             &mut clusters,
+            &mut combat,
             placement,
             // Face the stage centre. `respawn_placement` alternates seats
             // either side of centre, so a fixed facing sends odd seats back

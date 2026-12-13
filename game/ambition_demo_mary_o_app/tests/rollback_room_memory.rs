@@ -33,7 +33,8 @@
 //! ⭐ THE ENGINE FIXED THE ROOM-MEMORY SHAPE ONCE ALREADY, for cutscene
 //! triggers: see the `narrative trigger seam` note in
 //! `game/ambition_app/tests/rollback_coverage.rs`, whose memory became
-//! `ambition_cutscene::LastCutsceneRoom` for exactly this reason.
+//! `ambition_cutscene::LastCutsceneRoom` for exactly this reason (since
+//! 2026-12-12 the room owner's `RoomEntries`, which quests read too).
 
 use ambition_demo_mary_o::level_1_2::LEVEL_1_2_ROOM_ID;
 use ambition_demo_mary_o::LEVEL_1_1_ROOM_ID;

@@ -52,8 +52,8 @@ pub use generator::{
 };
 pub use generator_lifecycle::despawn_orphaned_portals;
 pub use gun_projectile::{
-    is_portal_placeable, portal_fire_system, step_portal_shot, PortalShot, PortalShotStep,
-    PortalShotWorld,
+    is_portal_placeable, open_gun_portals, portal_fire_system, step_portal_shot, GunPlacement,
+    GunPortalOutcome, PortalShot, PortalShotStep, PortalShotWorld,
 };
 pub use lifecycle::clear_portals_on_reset;
 pub use link::{

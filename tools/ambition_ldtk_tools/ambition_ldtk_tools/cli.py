@@ -361,6 +361,14 @@ def cmd_gates(args, rest):
     return _todo(f"gates {args.gates_action}")
 
 
+def cmd_route_map(args, rest):
+    return _delegate("ambition_ldtk_tools.route_map", rest)
+
+
+def cmd_arch(args, rest):
+    return _delegate("ambition_ldtk_tools.edit.arch", [args.arch_action, *rest])
+
+
 def cmd_portal(args, rest):
     if args.portal_action == "pair":
         return _delegate("ambition_ldtk_tools.edit.portals", rest)
@@ -666,6 +674,34 @@ def build_parser() -> argparse.ArgumentParser:
     sp_level.set_defaults(func=cmd_level)
 
     # entity {add,set-field,move,delete,even-space}
+    # route-map — a set of rooms and the zones between them, listed or drawn
+    sp_route_map = sub.add_parser(
+        "route-map",
+        help=(
+            "A route map of rooms drawn from their loading zones: route-map (--area NAME | "
+            "--rooms a,b,c) [--name ROOM=TEXT] [--at ROOM=X,Y] [--svg OUT] [--json]. Drops are "
+            "one-way zones; gated shortcuts have a breakable or lock wall at their mouth."
+        ),
+    )
+    sp_route_map.set_defaults(func=cmd_route_map)
+
+    # arch move — move a gate's arch (zone, ring, portal, terminal) as one unit
+    sp_arch = sub.add_parser("arch", help="Gate arch authoring")
+    arch_sub = sp_arch.add_subparsers(dest="arch_action", required=True)
+    arch_sub.add_parser(
+        "move",
+        help=(
+            "Move a gate's arch as one unit: arch move --gate ZONE_ID [--by=DX,DY] "
+            "[--terminal-by=DX,DY] (--dry-run | --in-place | --output PATH). Its parts "
+            "are read from gate_network.ron and gate_portals.ron."
+        ),
+    )
+    arch_sub.add_parser(
+        "show",
+        help="Where a body stands to use each gate's zone and terminal: arch show [--gate ZONE_ID [--svg OUT]].",
+    )
+    sp_arch.set_defaults(func=cmd_arch)
+
     # portal pair — author a linked pair in one command
     sp_portal = sub.add_parser("portal", help="Portal authoring")
     portal_sub = sp_portal.add_subparsers(dest="portal_action", required=True)

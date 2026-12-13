@@ -9,6 +9,7 @@ pub mod binding;
 mod binding_tests;
 mod camera;
 mod definition;
+mod entries;
 mod door_lock;
 mod gate_network;
 mod gate_portal;
@@ -26,6 +27,7 @@ mod zone_routes;
 
 pub use binding::RoomBindings;
 pub use graph::ZoneWay;
+pub use entries::{note_room_entries, require_room_entries, RoomEntries, RoomEntriesNoted, RoomEntriesRef, RoomEntry};
 pub use definition::{LiveRoomDefinition, ResolvedRoom, RoomExit, RoomRefusal, RoomSource, RoomSources};
 pub use admission::CrossingAdmission;
 pub use camera::*;

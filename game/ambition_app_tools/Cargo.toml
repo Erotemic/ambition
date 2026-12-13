@@ -250,6 +250,13 @@ test = false
 bench = false
 
 [[bin]]
+name = "jump_reach"
+required-features = ["sim"]
+path = "src/bin/jump_reach.rs"
+test = false
+bench = false
+
+[[bin]]
 name = "trace_replay"
 required-features = ["sim"]
 path = "src/bin/trace_replay.rs"

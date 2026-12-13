@@ -318,11 +318,15 @@ session ended in would otherwise skip its first room's quest event and cutscene.
   moves 319 -> 320.
 - **Deleted:** the two members of `SessionScopedResources` and their two reset lines.
   `SessionScopedResources` was 37 and the App-resource total 38.
-- **Witnesses:** `quest::tests::a_new_session_in_the_same_room_announces_it_again` and
-  `cutscene::tests::a_new_session_in_the_same_room_queues_its_entry_cutscene_again`
+- **Witnesses:** then `quest::tests::a_new_session_in_the_same_room_announces_it_again` and
+  `cutscene::tests::a_new_session_in_the_same_room_queues_its_entry_cutscene_again` cite-ok
   (A live and having announced `hall`; a candidate beside it has no memory and
   changes none; after the swap B announces `hall`). Each poisoned by giving B A's
   memory at the swap: the arm fails on "B was born with A's memory".
+- **Merged, 2026-12-12:** the two memories became one record kept by the room
+  owner, `RoomEntries` (`session.room_entries`, on the session root), which
+  both producers read. The witness is
+  `entries::tests::a_new_session_in_the_same_room_enters_it_again`.
 - `RoomTransitionCooldown`, the third of the group, landed as family 4. The
   reason first given for leaving it (its readers sit below `SessionRoot`) did not
   hold: the type and `SessionRoot` are both in `shared_tangle`.

@@ -21,6 +21,8 @@ pub struct ProgressionSchedulePlugin;
 impl Plugin for ProgressionSchedulePlugin {
     fn build(&self, app: &mut App) {
         let sim = app.sim_schedule();
+        // The quest producer reads the session's room entries.
+        ambition_platformer2d_world::rooms::require_room_entries(app);
         // R5 encounter-script messages: the named gate (rope cut / hazard impact
         // / cues) + the on-death payload-release signal.
         // ADR 0020 / Q19: mount dissolution. Written in the `Combat` set (earlier
@@ -64,14 +66,8 @@ impl Plugin for ProgressionSchedulePlugin {
         app.add_systems(
             sim,
             (
-                // Not during a room replay: only the replayed room is live
-                // then, so its memory of the live rooms would shrink to that
-                // one and the others would be entered again after it.
-                crate::quest::push_room_entered_quest_events.run_if(bevy::ecs::schedule::common_conditions::not(
-                    bevy::ecs::schedule::common_conditions::resource_exists::<
-                        ambition_platformer2d_shared_tangle::lifecycle::RoomReplay,
-                    >,
-                )),
+                crate::quest::push_room_entered_quest_events
+                    .after(ambition_platformer2d_world::rooms::RoomEntriesNoted),
                 // Only with an event to apply: it took the registry mutably
                 // each tick, so the registry read as changed each tick.
                 ambition_persistence::quest::apply_quest_advance_events.run_if(

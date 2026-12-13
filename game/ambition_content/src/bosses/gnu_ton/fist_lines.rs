@@ -16,7 +16,7 @@ use bevy::prelude::*;
 use ambition_combat::moveset::MovePlayback;
 use ambition_entity_catalog::MoveEventKind;
 use ambition_platformer2d::platformer::lifecycle::{
-    InRoomInstance, LiveRoomInstance, LiveRooms, SessionCommands, SpawnSessionScopedExt,
+    LiveRoomInstance, LiveRooms, SessionCommands, SpawnSessionScopedExt,
 };
 use ambition_portal2d::{PortalChannel, PortalChannelColor};
 use ambition_portal2d_presentation::PortalLightLine;
@@ -98,7 +98,7 @@ pub fn light_fist_lines(sprite_content: bevy::prelude::Res<ambition_platformer2d
     for (fighter, room, at, normal, length) in wanted {
         commands
             .spawn_room_in_session(
-                scope,
+                scope.in_room(Some(room)),
                 (
                     PortalLightLine {
                         // The colour of the line by the giant's shoulder in his boss fight.
@@ -111,7 +111,6 @@ pub fn light_fist_lines(sprite_content: bevy::prelude::Res<ambition_platformer2d
                     FistLine { fighter },
                     Name::new("GNU-ton fist line"),
                 ),
-            )
-            .insert(InRoomInstance(room));
+            );
     }
 }

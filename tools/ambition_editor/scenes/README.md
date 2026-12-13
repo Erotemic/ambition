@@ -426,3 +426,28 @@ for landscape in meadow valley_meadow foothills valley_approach mountain; do
         --out ".agent/scene_previews/fantasy_${landscape}_front"
 done
 ```
+
+### Fantasy woodland: meadow edge, light woods and deep forest
+
+The woodland kit adds 20 reusable flat scenery targets. Trees share the
+existing landscape branch and foliage painters, with an optional crown
+spread parameter. The default spread preserves the existing landscape art.
+The kit includes complete trees and stands, individual overhead boughs,
+shrubs, ferns, flowers, fungi, deadwood, roots, and forest floor elevations.
+
+The three recipes use the same camera and play-plane walking height as the
+uplands studies. The meadow edge retains the distant ranges and meadow
+vegetation. Light woods increase the number of tree layers while keeping
+openings between crowns. Deep forest adds nearer crowns, taller trees,
+and more understory. Use placement depth and fog color for recession.
+Tree roots and foreground plants align with the terrain silhouettes.
+These are composition studies, not new LDtk rooms or collision shapes.
+
+```bash
+for landscape in meadow_edge light_woods deep_forest; do
+    scene="tools/ambition_editor/scenes/fantasy_${landscape}_layered.json"
+    PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
+        "$scene" --assets source --source-density 2 \
+        --out ".agent/scene_previews/fantasy_${landscape}_front"
+done
+```

@@ -903,6 +903,21 @@ pub(super) fn integrate_normal_clusters(
     // The player adapter: project its clusters + private maneuver state into
     // the actor-generic spine context (ability components → gating flags) and
     // run the one spine.
+    //
+    // ⛔ MAY NOT STEER IS NOT MAY NOT STOP, for a body with no horizontal drive
+    // at all. Without `move_horizontal` its stick moves nothing, but on the
+    // ground it still coasts as a hands-off body does. With the whole ground
+    // law off, a flyer or a boss (both steer only in flight) that died lost its
+    // flight, landed, and slid on at the speed it was last steered at. A raised
+    // guard is a different case: a decision, with its own planting rule below.
+    let steers = abilities.abilities.move_horizontal;
+    let input = if steers {
+        input
+    } else {
+        let mut hands_off = input;
+        hands_off.axes = crate::reference_frame::LocalAxes::new(0.0, input.axes.vec().y);
+        hands_off
+    };
     let initial_dash_dir = resolve_initial_dash(state, ground.on_ground, input, dt, tuning);
 
     integrate_normal_spine(
@@ -947,7 +962,7 @@ pub(super) fn integrate_normal_clusters(
             // the stick edit the same velocity from the other law instead.
             // ⭐ AND A MOVE HOLDING ITS OWN SIDE SPEED is the same case as an
             // evade: the velocity was authored, so the stick does not edit it.
-            can_move_horizontal: abilities.abilities.move_horizontal
+            can_move_horizontal: (steers || ground.on_ground)
                 && !(input.shield_held && ground.on_ground)
                 && state.dodge_roll_timer <= 0.0
                 && state.air_dodge_timer <= 0.0

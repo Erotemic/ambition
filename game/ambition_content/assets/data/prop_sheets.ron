@@ -2990,4 +2990,10 @@
     "noodle_flora_fusilli_fern": (),
     "noodle_flora_fizz_lilies": (),
     "noodle_flora_soda_bubble_reeds": (),
+    // Cumulative Noodle prop batches.
+    "noodle_flora_buttercup": (),
+    "noodle_flora_buttercup_patch": (),
+    "noodle_flora_buttercup_meadow": (),
+    "noodle_flora_butter_pat_flower": (),
+    "noodle_flora_giant_buttercup": (),
 }

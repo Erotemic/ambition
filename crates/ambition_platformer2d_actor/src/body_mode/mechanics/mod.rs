@@ -81,10 +81,10 @@ pub fn update_body_mode(
         if facts.wall_clinging || facts.wall_climbing || facts.ledge.is_some() {
             continue;
         }
-        // In-water posture: leave water swim mechanics alone.
-        if env_contact.water.is_some() {
-            continue;
-        }
+        // In water the swim mechanics own the posture, past the ladder: a
+        // ladder that stands in water (a dock's, out of a harbour) is still
+        // taken and climbed. See the check after the climbing entry.
+        let in_water = env_contact.water.is_some();
 
         // Crouch/climb directions use the body's resolved motion frame.
         let gravity_dir = resolved_frame.down();
@@ -220,6 +220,9 @@ pub fn update_body_mode(
                 gravity_dir,
                 solid,
             );
+            continue;
+        }
+        if in_water {
             continue;
         }
 

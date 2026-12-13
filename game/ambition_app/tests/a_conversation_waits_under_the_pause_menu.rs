@@ -5,7 +5,7 @@
 //! bevy_ui node draws on the order-9 front camera, and the cube is the order-8
 //! `Camera3d`, so the box covered the menu.
 //!
-//! The scenario: Interact with Alice, open the pause menu while her first line
+//! The scenario: Interact with Bob, open the pause menu while his first line
 //! is still revealing, drive the menu, close it. While the menu is open no
 //! dialogue box is drawn, the line does not reveal or advance, and the menu
 //! takes Confirm. After the menu closes, the box is back on the same line at the
@@ -64,8 +64,9 @@ fn a_conversation_waits_under_the_pause_menu() {
     app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f64(1.0 / 60.0)));
     let body = primary_body(&mut app);
     cross(&mut app, body, PlayerSlot(0), "intro_hobford_lane");
-    let alice = npc(&mut app, "npc_alice");
-    let at = app.world().get::<BodyKinematics>(alice).expect("a live NPC").pos;
+    // Bob measures the bank in the lane.
+    let bob = npc(&mut app, "npc_bob");
+    let at = app.world().get::<BodyKinematics>(bob).expect("a live NPC").pos;
     put_body_at(&mut app, body, at);
     for _ in 0..10 {
         app.update();
@@ -80,7 +81,7 @@ fn a_conversation_waits_under_the_pause_menu() {
             break;
         }
     }
-    assert!(revealing, "Interact beside Alice did not start her first line");
+    assert!(revealing, "Interact beside Bob did not start his first line");
     assert_eq!(shown_dialog_boxes(&mut app), 1, "premise: the conversation draws its box");
 
     // Escape opens the pause menu during the conversation.

@@ -229,6 +229,12 @@ title: creator_intro__rest
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
+// Alice walks home before the night: the raid comes to the barn.
+<<if verdict("world.flag_set", "alice_left_workshop") == "not_satisfied">>
+    Dennis: Alice will want to be back in {$village} before dark. I'll tell her we're done for the day.
+    <<command "world.set_flag" "alice_left_workshop" true>>
+    <<command "actor.travel_to" "npc_alice" "hobford_plough" "alice_lodging" "keeps_to_its_tasks" "alice_back_at_the_plough">>
+<<endif>>
 Dennis: Goodnight, Scout.
 <<command "world.set_flag" "intro_rest_requested" true>>
 ===
@@ -310,7 +316,7 @@ Alice: I'd better get back. We'll be at the inn in {$village} until the end of t
 Alice: Thanks again, Dennis.
 <<command "world.set_flag" "alice_left_workshop" true>>
 <<command "actor.walk_to" "npc_creator" "intro_bench_station" "keeps_to_its_tasks">>
-<<command "actor.exit_through" "@talker" "workshop_to_lane" "keeps_to_its_tasks">>
+<<command "actor.travel_to" "@talker" "hobford_plough" "alice_lodging" "keeps_to_its_tasks" "alice_back_at_the_plough">>
 ===
 
 title: bob_lane
@@ -362,6 +368,13 @@ Bob: Might be worth a look.
 
 title: bob_crypt
 ---
+// Bob is one body from the raid on: once he is free, on his way to the gate
+// or at it, this is the clearing talk.
+<<if verdict("world.flag_set", "bob_freed") == "satisfied">>
+    <<jump bob_clearing>>
+<<elseif verdict("world.flag_set", "bob_freed") == "unanswerable">>
+    <<stop>>
+<<endif>>
 <<present_speaker "npc_bob">>
 <<if verdict("inventory.holds", "barrowcryptkey") == "satisfied">>
     <<if verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
@@ -428,6 +441,18 @@ title: bob_crypt__unlock
 
 title: alice_plough
 ---
+// Alice is one body: this is her node wherever she is. Before her visit
+// ends she is on her way to the workshop or in it; after Bob is free she
+// is on her way to the gate or at it.
+<<if verdict("world.flag_set", "alice_left_workshop") == "not_satisfied">>
+    <<jump alice_workshop>>
+<<elseif verdict("world.flag_set", "alice_left_workshop") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "bob_freed") == "satisfied">>
+    <<jump alice_clearing>>
+<<elseif verdict("world.flag_set", "bob_freed") == "unanswerable">>
+    <<stop>>
+<<endif>>
 <<present_speaker "npc_alice">>
 <<if verdict("world.flag_set", "intro_creator_dead") == "not_satisfied">>
     Alice: Hello, Scout. Have you seen Bob?
@@ -1210,10 +1235,12 @@ Manifest Clerk: {$village} sent it back marked DENIED. I don't have their origin
 title: siding_camper
 ---
 <<present_speaker "npc_siding_camper">>
-<<if condition("world.flag_set", "intro_case_in_transit")>>
+<<if verdict("world.flag_set", "intro_case_in_transit") == "satisfied">>
     Lookout: Not now. I'm trying to read.
-<<else>>
+<<elseif verdict("world.flag_set", "intro_case_in_transit") == "not_satisfied">>
     Lookout: Freight only. Move along.
+<<else>>
+    <<stop>>
 <<endif>>
 -> ‹go›
 ===

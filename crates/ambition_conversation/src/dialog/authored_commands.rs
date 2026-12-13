@@ -24,8 +24,10 @@ pub const YARN_COMMAND_NAME: &str = "command";
 /// How many arguments one authored call may carry after the id.
 ///
 /// a limit of this file, not of Yarn — see the header. Stated as a
-/// constant so the refusal message and the tuple below cannot disagree.
-pub const MAX_AUTHORED_ARGS: usize = 3;
+/// constant so the refusal message and the tuple below cannot disagree. Five
+/// is the longest published verb (`actor.travel_to`: who, room, place,
+/// brain, arrival fact).
+pub const MAX_AUTHORED_ARGS: usize = 5;
 
 /// Install the one generic command verb on a freshly built runner.
 ///
@@ -48,7 +50,7 @@ pub fn install_command_binding(
 /// logging is a silent no-op, which is how an author spends an afternoon on a
 /// typo.
 fn request_authored_command(
-    In((raw_id, a0, a1, a2)): In<(String, Option<String>, Option<String>, Option<String>)>,
+    In((raw_id, a0, a1, a2, a3, a4)): In<(String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>)>,
     catalog: Option<Res<CommandCatalog>>,
     conversation: crate::RunnerConversation,
     mut narrative: NarrativeInputWriter<RunAuthoredCommand>,
@@ -86,7 +88,7 @@ fn request_authored_command(
         );
         return;
     };
-    let authored = [a0, a1, a2];
+    let authored = [a0, a1, a2, a3, a4];
     let instance = conversation.live().map(|live| &live.instance);
     let roles = crate::dialog::conversation_roles(instance);
     // The command runs for the room the conversation opened in, as a scene's

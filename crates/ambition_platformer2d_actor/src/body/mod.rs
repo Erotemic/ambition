@@ -54,6 +54,7 @@ mod death_effects;
 mod dismounted_rider;
 pub mod dormancy;
 pub mod errand;
+pub mod journey;
 pub mod crossing;
 pub mod life;
 pub mod visit;
@@ -348,6 +349,42 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .run_if(any_with_component::<crate::body::direction::Fighting>)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                 .after(crate::body::visit::settle_visits),
+        );
+        // A journey gives its traveler its next leg after the visit is
+        // settled and before the leaving road reads it; its record is kept
+        // after the crossing; a body a room built again gets its journey back
+        // first (`body/journey.rs`).
+        app.init_resource::<crate::body::journey::Journeys>();
+        app.add_systems(
+            sim,
+            (
+                crate::body::journey::resume_journeys
+                    .run_if(|journeys: Res<crate::body::journey::Journeys>| !journeys.records.is_empty()),
+                crate::body::journey::drive_journeys.run_if(any_with_component::<crate::body::journey::Journey>),
+            )
+                .chain()
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .after(crate::body::visit::settle_visits)
+                .before(crate::body::direction::leave_through_zones),
+        );
+        app.add_systems(
+            sim,
+            crate::body::journey::keep_journey_records
+                .run_if(|journeys: Res<crate::body::journey::Journeys>, travelers: Query<(), With<crate::body::journey::Journey>>| {
+                    !journeys.records.is_empty() || !travelers.is_empty()
+                })
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .after(crate::body::direction::leave_through_zones),
+        );
+        // The journeys in the durable save; a New Game clears them.
+        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
+            crate::body::journey::JourneysSection,
+            _,
+            _,
+        >(app, crate::body::journey::mirror_journeys, crate::body::journey::restore_journeys);
+        app.add_systems(
+            ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
+            crate::body::journey::start_journeys_fresh,
         );
         app.add_systems(
             sim,

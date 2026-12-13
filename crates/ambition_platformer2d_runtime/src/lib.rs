@@ -668,6 +668,8 @@ impl PluginGroup for PlatformerEnginePlugins {
             // A placement whose `present_when` changes while its room is
             // live arrives or leaves then.
             .add(crate::live_presence::LivePresencePlugin)
+            // A journey goes on while its traveler's room is not live.
+            .add(crate::journey_dormancy::JourneyDormancyPlugin)
             // The props a scene slides, blinks or hides (a stage panel).
             .add(ambition_platformer2d_world::rooms::set_pieces::SetPiecePlugin)
             .add(crate::world_facts::WorldFactConditionsPlugin)
@@ -827,6 +829,7 @@ mod gated_lock_wall_tests;
 
 pub mod world_facts;
 pub mod live_presence;
+pub mod journey_dormancy;
 
 #[cfg(test)]
 #[path = "tests/projectile/mod.rs"]

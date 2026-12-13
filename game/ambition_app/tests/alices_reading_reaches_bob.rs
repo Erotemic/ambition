@@ -12,6 +12,7 @@
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::characters::control::PlayerSlot;
 use ambition_platformer2d::engine_core::BodyKinematics;
+use ambition_platformer2d::platformer::schedule::GameMode;
 use bevy::prelude::{App, Entity, KeyCode};
 use leafwing_input_manager::prelude::Buttonlike;
 
@@ -77,6 +78,46 @@ pub(crate) fn npc(app: &mut App, id: &str) -> Entity {
         .find(|(_, worn)| worn.id() == id)
         .map(|(entity, _)| entity)
         .unwrap_or_else(|| panic!("the room stages `{id}`"))
+}
+
+/// Wait, as a player does, for `id` to be in the live rooms and stood
+/// still: a traveler on its way here (`actor.travel_to`) comes in and walks
+/// to its place first. At most three minutes.
+pub(crate) fn wait_for_speaker(app: &mut App, id: &str) {
+    use ambition_platformer2d::actors::body::journey::Journeys;
+    use ambition_platformer2d::platformer::sim_id::SimId;
+    for _ in 0..60 * 180 {
+        let world = app.world_mut();
+        // A journey under way keeps its record, live or not (a body just
+        // built has its record before its `Journey` is put back).
+        let travelers: Vec<SimId> = world.resource::<Journeys>().records.keys().cloned().collect();
+        let standing = world
+            .query::<(&CharacterForm, Option<&SimId>)>()
+            .iter(world)
+            .any(|(worn, sim)| worn.id() == id && sim.is_none_or(|sim| !travelers.contains(sim)));
+        if standing {
+            return;
+        }
+        app.update();
+    }
+    let records = format!("{:?}", app.world().resource::<Journeys>().records);
+    let occurrences = app.world().resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>();
+    let rows: Vec<String> = occurrences.rows().map(|(sim, row)| format!("{} {row:?}", sim.as_str())).collect();
+    panic!("`{id}` did not come to stand in the live rooms in three minutes; journeys {records}; rows {rows:?}");
+}
+
+/// Run one authored command line as a scene's `Command` beat does
+/// (`actor.travel_to npc_alice ...`), and update once. A line that does not
+/// prepare is a broken test and panics.
+pub(crate) fn run_line(app: &mut App, line: &str) {
+    use ambition_platformer2d::platformer::authored_logic::{AuthoredAsk, CommandCatalog, RunAuthoredCommand};
+    let prepared = app
+        .world()
+        .resource::<CommandCatalog>()
+        .prepare_line(line)
+        .unwrap_or_else(|problem| panic!("`{line}` does not prepare: {problem}"));
+    app.world_mut().write_message(RunAuthoredCommand::prepared(&prepared, AuthoredAsk::new("test", line)));
+    app.update();
 }
 
 pub(crate) fn put_body_at(app: &mut App, body: Entity, at: ambition_platformer2d::engine_core::Vec2) {
@@ -172,6 +213,15 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
         }
     }
     assert!(!a_scene_holds(app), "a scene still holds the player before the talk with `{npc_id}`");
+    wait_for_speaker(app, npc_id);
+    // A room's cover stays down until each body in it is drawn, and a press
+    // under the cover does nothing: wait for play, as a player does.
+    for _ in 0..60 * 20 {
+        if *app.world().resource::<bevy::prelude::State<GameMode>>().get() == GameMode::Playing {
+            break;
+        }
+        app.update();
+    }
     let npc = npc(app, npc_id);
     let at = app.world().get::<BodyKinematics>(npc).expect("a live NPC").pos;
     let body = primary_body(app);
@@ -220,7 +270,9 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
         let player = app.world().get::<BodyKinematics>(body).map(|kin| kin.pos);
         let speaker = app.world().get::<BodyKinematics>(npc).map(|kin| kin.pos);
         let room = room_of(app, body);
-        panic!("Interact beside `{npc_id}` did not open its dialogue: player {player:?} in {room:?}, `{npc_id}` at {speaker:?}");
+        use ambition_platformer2d::geometry_observation::{ObservationQuery, observe_all};
+        let reach = observe_all(app.world_mut(), ObservationQuery { room: None, subject: Some(body) }, |name| name == "interaction.reach");
+        panic!("Interact beside `{npc_id}` did not open its dialogue: player {player:?} in {room:?}, `{npc_id}` at {speaker:?}; reach {reach:?}");
     }
     let mut lines: Vec<String> = Vec::new();
     let mut next = choices.iter();

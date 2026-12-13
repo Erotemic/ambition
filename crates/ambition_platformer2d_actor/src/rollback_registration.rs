@@ -172,6 +172,19 @@ where
         "actor.item_gesture",
         |gesture| gesture.probe(),
     );
+    // A body sent to a place, which can be in another room
+    // (`actor.travel_to`), and every journey under way, live or not.
+    registrar.rollback_component_clone_probed::<crate::body::journey::Journey>(
+        OWNER,
+        "actor.journey",
+        |journey| journey.probe(),
+    );
+    registrar.rollback_resource_clone_checksum::<crate::body::journey::Journeys>(
+        OWNER,
+        "actor.journeys",
+        "each traveler's journey, its condition and its dormant leg",
+        crate::body::journey::Journeys::probe,
+    );
     // What a body is doing with its authored life: its facts, its plan and
     // how far it is. A replay plans from the restored facts.
     registrar.rollback_component_clone_probed::<crate::body::life::Life>(

@@ -59,9 +59,11 @@
         id: "intro_nightfall",
         // Scout rests on the charging cart. Dennis bars the door and the
         // night comes; the raid (`intro_raid_ready`) starts once the screen
-        // is light again. Alice, if she is still here, has gone home.
+        // is light again. Alice has walked out on her way home first.
         starts_in: ["intro_wake_room"],
-        starts_when: Some("world.flag_set intro_rest_requested"),
+        // Alice walks out first: the night does not fall on her in the barn,
+        // where the raid comes.
+        starts_when: Some("world.flag_set intro_rest_requested and actor.count_is npc_alice 0"),
         beats: [
             Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.9),
             SetFlag(id: "alice_left_workshop", on: true),
@@ -95,8 +97,10 @@
     ),
     (
         id: "intro_bob_freed",
-        // Scout opens the cage. Bob speaks before he leaves the tomb.
-        // The existing departure command and flag move the story to the gate.
+        // Scout opens the cage. Bob speaks before he leaves the tomb, and
+        // walks out on his way to the gate clearing, by the barrows; Alice
+        // walks there from the Plough. Both are bodies on the way
+        // (`actor.travel_to`).
         starts_in: ["intro_barrow_royal_tomb"],
         starts_when: Some("world.flag_set bob_cage_unlocked"),
         roles: [("bob", Character("npc_bob"))],
@@ -112,10 +116,11 @@
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
                     text: "I'd better find Alice. I still have some measurements to take up by the gate. See you there."),
             ]),
-            Command(line: "actor.exit_through @bob royal_to_tally keeps_to_its_tasks"),
+            Command(line: "actor.travel_to @bob intro_gate_clearing bob_gate_wait keeps_to_its_tasks bob_at_the_gate"),
             WaitFor(condition: "actor.gone @bob or actor.walk_failed @bob or actor.departure_refused @bob",
                 seconds_at_most: 15.0),
             SetFlag(id: "bob_freed", on: true),
+            Command(line: "actor.travel_to npc_alice intro_gate_clearing alice_gate_wait keeps_to_its_tasks alice_at_the_gate"),
         ],
         seen_flag: Some("intro_bob_freed_seen"),
     ),
@@ -424,6 +429,9 @@
                 speaker_character_id: "npc_creator",
                 text: "Hey you, you're finally awake.",
             ),
+            // Alice lodges at the Plough and walks up by the lane: a body on
+            // the way, met wherever Scout goes (`actor.travel_to`).
+            Command(line: "actor.travel_to npc_alice intro_wake_room alice_visit keeps_to_its_tasks alice_at_the_workshop"),
             SetFlag(
                 id: "intro_started",
                 on: true,
@@ -476,8 +484,12 @@
         seen_flag: Some("intro_creator_notes_recovered"),
     ),
     // The work order on the freight crate names the workshop at the old mill.
+    // Scout reads it when the camp is beaten: a trigger on the platform
+    // started it in the middle of the fight and held everyone.
     (
         id: "work_order",
+        starts_in: ["intro_freight_yard"],
+        starts_when: Some("encounter.cleared intro_freight_yard_fight"),
         beats: [
             Dialogue(
                 speaker: "Work Order",

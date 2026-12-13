@@ -55,6 +55,8 @@ actor.identity	component-clone	ActorIdentity	bevy_ggrs clone snapshot; not in th
 actor.identity_kit	component-clone	IdentityKit	bevy_ggrs clone snapshot; not in the session checksum
 actor.interaction	component-clone	ActorInteraction	bevy_ggrs clone snapshot; not in the session checksum
 actor.item_gesture	component-clone	ItemGesture	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.journey	component-clone	Journey	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.journeys	resource-clone-custom-checksum	Journeys	bevy_ggrs clone snapshot + each traveler's journey, its condition and its dormant leg
 actor.knows_the_fight	component-clone	KnowsTheFight	bevy_ggrs clone snapshot; not in the session checksum
 actor.leaving	component-clone	Leaving	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.ledge	component-canonical	BodyLedgeState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection

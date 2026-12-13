@@ -94,6 +94,8 @@ links to.
   — character reactions to world state.
 - [`game/inhabited-world-dialogue-pass.md`](game/inhabited-world-dialogue-pass.md) —
   inhabited-world dialogue and presentation follow-up.
+- [`game/level-zero-report.md`](game/level-zero-report.md) — the opening
+  (Act 0) build and playtest report: what passes, what is not tested.
 - [`game/art-dimension.md`](game/art-dimension.md) — visual language and art-direction requirements.
 - [`game/character-combat-quality.md`](game/character-combat-quality.md) —
   NPC combat coverage, readable attacks, per-strike depiction and bounded
@@ -333,6 +335,9 @@ links to.
 - [`engine/kinematic-world-objects.md`](engine/kinematic-world-objects.md)
 - [`engine/platformer-navigation-and-reachability.md`](engine/platformer-navigation-and-reachability.md)
 - [`engine/scripted-travel-and-navigation-execution.md`](engine/scripted-travel-and-navigation-execution.md)
+- [`engine/autonomous-character-travel.md`](engine/autonomous-character-travel.md)
+  — a character's journey over rooms: one occurrence, real crossings, a
+  dormant walk while no room of it is live; Alice and Bob in the opening.
   — scripted walk lifetime, admitted route execution, shared Visit ownership
   and native story results; preserves flat walking and preparation reuse.
 - [`engine/cross-room-travel-and-custody.md`](engine/cross-room-travel-and-custody.md)

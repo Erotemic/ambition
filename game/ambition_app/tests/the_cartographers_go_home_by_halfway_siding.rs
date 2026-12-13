@@ -75,7 +75,13 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
             game.data_mut().set_flag(id, true);
         }
     }
+    // Bob is free: Alice walks to the gate from the Plough, as the rescue
+    // scene sends her. Scout waits there for her.
     cross(&mut app, body, ambition_platformer2d::characters::control::PlayerSlot(0), CLEARING);
+    crate::alices_reading_reaches_bob::run_line(
+        &mut app,
+        "actor.travel_to npc_alice intro_gate_clearing alice_gate_wait keeps_to_its_tasks alice_at_the_gate",
+    );
     let bears = |app: &mut bevy::prelude::App| {
         let world = app.world_mut();
         world.query::<&CharacterForm>().iter(world).filter(|worn| worn.id() == "npc_bear_mauler").count()

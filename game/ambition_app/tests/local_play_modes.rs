@@ -298,7 +298,7 @@ fn two_players_talk_at_once_each_in_its_own_box() {
     let (app, pads) = session(2, true);
     let (mut app, pads) = player_two_dialogue_at_choices(app, pads, true);
     let alices_choice = app.world().resource::<DialogState>().selected_option();
-    // Player one walks up to a hen and talks to it while player two is at Alice's choices.
+    // Player one walks up to a hen and talks to it while player two is at Bob's choices.
     let one = the_primary(&mut app);
     let hen = npc(&mut app, "chicken_hen");
     let at = app.world().get::<BodyKinematics>(hen).unwrap().pos;
@@ -315,7 +315,7 @@ fn two_players_talk_at_once_each_in_its_own_box() {
     let mut roots = world.query_filtered::<&ambition_platformer2d::render::dialog_ui::DialogBoxSource,
         With<ambition_platformer2d::render::dialog_ui::DialogOverlayRoot>>();
     assert_eq!(roots.iter(world).count(), 2, "a box for each conversation");
-    // Player one's presses move only the hen's talk: Alice's box keeps its choice.
+    // Player one's presses move only the hen's talk: Bob's box keeps its choice.
     for _ in 0..40 {
         tap(&mut app, pads[0], GamepadButton::South);
         let world = app.world_mut();
@@ -345,8 +345,9 @@ fn player_two_dialogue_at_choices(mut app: App, pads: Vec<Entity>, together: boo
     if together {
         cross(&mut app, one, PlayerSlot(0), "intro_hobford_lane");
     }
-    let alice = npc(&mut app, "npc_alice");
-    let at = app.world().get::<BodyKinematics>(alice).unwrap().pos;
+    // Bob measures the bank in the lane.
+    let bob = npc(&mut app, "npc_bob");
+    let at = app.world().get::<BodyKinematics>(bob).unwrap().pos;
     put_body_at(&mut app, two, at);
     for _ in 0..10 { app.update(); }
     tap(&mut app, pads[1], GamepadButton::RightTrigger);
@@ -356,7 +357,7 @@ fn player_two_dialogue_at_choices(mut app: App, pads: Vec<Entity>, together: boo
         tap(&mut app, pads[1], GamepadButton::South);
         app.update();
     }
-    assert!(app.world().resource::<DialogState>().options().len() >= 2, "player two could not reach Alice's choices");
+    assert!(app.world().resource::<DialogState>().options().len() >= 2, "player two could not reach Bob's choices");
     let selected = app.world().resource::<DialogState>().selected_option();
     tap(&mut app, pads[0], GamepadButton::DPadDown);
     assert_eq!(app.world().resource::<DialogState>().selected_option(), selected);

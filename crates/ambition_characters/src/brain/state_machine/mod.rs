@@ -867,6 +867,9 @@ fn tick_melee_brute(
 fn melee_backstep(snapshot: &BrainSnapshot, toward: f32, facing: f32) -> Option<f32> {
     (toward.abs() < snapshot.melee_gap_px || facing * toward < 0.0)
         .then(|| -toward.signum_or(snapshot.actor_facing))
+        // A body against a wall or a crate on that side cannot step back: it
+        // fights where it stands. Before, it pressed into the wall for ever.
+        .filter(|away| snapshot.side_contact_normal != Some(-*away))
 }
 
 /// How long footsies hold before the `swings`th commit: the authored wait,
@@ -1226,11 +1229,14 @@ fn tick_skirmisher(
         if ready && !in_lane {
             return;
         }
-        // A lane shooter starts a volley from its stand-off place only. Its
-        // recoil pushes it back (the gun-sword's, about 100 px on the
-        // ground), and a volley from where it lands pushes it back again,
-        // out of its aggro radius: it walks back in first.
-        if ready && level_tolerance.is_some() && approach_dist > cfg.standoff_px * 0.5 {
+        // A shooter on the ground (or in a lane) does not start a volley from
+        // beyond its stand-off distance. Its recoil pushes it back (the
+        // gun-sword's, about 100 px on the ground), and a volley from where it
+        // lands pushes it back again, out of its aggro radius: it walks back
+        // in first. Nearer than that it shoots, also where its stand-off
+        // place is behind a wall.
+        let walks_in = level_tolerance.is_some() || !snapshot.actor_aerial;
+        if ready && walks_in && to_target_local.x.abs() > cfg.standoff_px * 1.5 {
             return;
         }
         let approaching = ready && state.cooldown_remaining > 0.0;

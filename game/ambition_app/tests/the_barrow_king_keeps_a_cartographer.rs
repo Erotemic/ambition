@@ -48,14 +48,15 @@ fn stands(app: &mut App, id: &str) -> Option<f32> {
 /// ⭐ BOB WALKS OUT OF THE CAGE, AND THE NEWS GOES BETWEEN THEM. The cage
 /// opens only for the key, Bob leaves through the tomb's west edge (he walks
 /// there: he is not removed where he stands), and he is not built again in
-/// the tomb. He fetches Alice from the Plough, they wait at the gate, and
-/// there Scout's news reaches them together.
+/// the tomb: he walks on to the gate clearing. Alice walks from the Plough
+/// to the gate, they wait there, and there Scout's news reaches them
+/// together.
 #[test]
 fn the_cartographer_walks_out_and_hears_the_news_at_the_gate() {
     let mut app = the_shipped_session();
     let body = primary_body(&mut app);
-    // The morning after the raid: the night came (Alice went back to the
-    // Plough at nightfall), and Dennis is dead.
+    // The morning after the raid: the night came (Alice is at the Plough,
+    // her lodging), and Dennis is dead.
     set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
     cross(&mut app, body, PlayerSlot(0), TOMB);
     let caged_at = stands(&mut app, "npc_bob").expect("Bob is in the royal tomb after the raid");
@@ -102,13 +103,26 @@ fn the_cartographer_walks_out_and_hears_the_news_at_the_gate() {
     assert!(westmost < 64.0, "Bob walks to the tomb's west edge (from {caged_at}, got to {westmost})");
     assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is gone from the tomb");
 
+    // Alice sets off from the Plough for the gate (`actor.travel_to`):
+    // Scout finds her there and sees her walk out.
     cross(&mut app, body, PlayerSlot(0), PLOUGH);
-    assert_eq!(stands(&mut app, "npc_alice"), None, "Bob has fetched Alice from the Plough");
+    assert!(stands(&mut app, "npc_alice").is_some(), "Alice is at the Plough as she sets off");
+    let mut left = false;
+    for _ in 0..60 * 60 {
+        app.update();
+        if stands(&mut app, "npc_alice").is_none() {
+            left = true;
+            break;
+        }
+    }
+    assert!(left, "Alice walks out of the Plough for the gate");
     cross(&mut app, body, PlayerSlot(0), TOMB);
     assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is not built in the tomb again");
 
+    // Both walk to the gate (`actor.travel_to`); Scout waits for them.
     cross(&mut app, body, PlayerSlot(0), CLEARING);
-    assert!(stands(&mut app, "npc_bob").is_some(), "Bob waits at the gate");
+    crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_bob");
+    assert!(flag(&app, "bob_at_the_gate"), "Bob walked to the gate");
     let lines = converse(&mut app, "npc_alice", &["‹say nothing›"]);
     assert!(!lines.iter().any(|line| line.contains("We need to get back to HQ.")), "Alice has not heard the news: {lines:?}");
     assert_eq!(

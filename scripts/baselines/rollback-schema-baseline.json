@@ -21,6 +21,7 @@
       "actor.control_claims\tcomponent-canonical\tControlClaims",
       "actor.death_interlude\tcomponent-canonical\tDeathInterlude",
       "actor.disposition\tcomponent-canonical\tActorDisposition",
+      "actor.journeys\tresource-clone-custom-checksum\tJourneys\tbevy_ggrs clone snapshot + each traveler's journey, its condition and its dormant leg",
       "actor.ledge\tcomponent-canonical\tBodyLedgeState",
       "actor.life_ledger\tresource-clone-custom-checksum\tLifeLedger\tbevy_ggrs clone snapshot + each character's facts and planned hour, and the hours booked",
       "actor.match_seat\tcomponent-canonical\tMatchSeat",

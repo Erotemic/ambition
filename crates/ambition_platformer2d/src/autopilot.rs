@@ -513,6 +513,17 @@ pub fn drive_autopilot(
         pilot.goal = Some(goal);
     }
     pilot.retry_in = pilot.retry_in.saturating_sub(1);
+    let answer = pilot.follower.needs_route().map(|goal| (goal, graph.next(feet, goal)));
+    // A leg's approach is given the time of the pace it is walked at (below);
+    // the follower re-prices the rest when the near pace takes over.
+    let ahead = pilot.follower.leg.or(match answer {
+        Some((_, ae::navigation::NavNext::Leg(leg))) => Some(leg),
+        _ => None,
+    });
+    let walk_pace = |leg: &ae::navigation::NavLeg| {
+        let far = (approach_point(leg) - feet).dot(graph.ground.frame.side).abs() > FAR_BEYOND;
+        if far { graph.run_speed * FAR_PACE_FRACTION } else { NEAR_PACE.min(graph.run_speed) }
+    };
     let facts = FollowFacts {
         leg: LegFacts {
             feet,
@@ -525,9 +536,9 @@ pub fn drive_autopilot(
             // A player runs at its top speed and stops by its own braking.
             approach: graph.approach_law(),
         },
-        walk_speed: graph.run_speed,
+        walk_speed: ahead.as_ref().map_or(graph.run_speed, walk_pace),
         run_speed: graph.run_speed,
-        answer: pilot.follower.needs_route().map(|goal| (goal, graph.next(feet, goal))),
+        answer,
     };
     let step = pilot.follower.step(&facts);
     pilot.status = match step.followed {
@@ -547,9 +558,7 @@ pub fn drive_autopilot(
         // cosmic form runs at 620 px/s, and ran off the edge a hop starts at).
         Some((mut input, leg)) => {
             if !input.full_speed {
-                let far = (approach_point(&leg) - feet).dot(graph.ground.frame.side).abs() > FAR_BEYOND;
-                let pace = if far { graph.run_speed * FAR_PACE_FRACTION } else { NEAR_PACE.min(graph.run_speed) };
-                input.axis *= pace / graph.run_speed.max(1.0);
+                input.axis *= walk_pace(&leg) / graph.run_speed.max(1.0);
             }
             input
         }

@@ -259,6 +259,43 @@ health read as an outcome. Each hit was read in its context.
   so a gone body is its ordinary miss path, and a carry string fades on
   after its holder by design.
 
+- **Room entry moved to the room owner (fourth pass).** The quest producer
+  and the entry-cutscene trigger each kept their own memory of the live
+  room ids on the session root (`LastQuestRoom`, `LastCutsceneRoom`), each
+  sorted, deduplicated and diffed them to find the rooms entered, each kept
+  the memory while no room was live, and each was gated off room replays
+  because only the replayed room is live then. The world crate now keeps one
+  `RoomEntries` record on the session root (`session.room_entries`, checksummed):
+  `note_room_entries` names the rooms that became live this tick, with the
+  first live room of each id, and names none during a replay. Both readers
+  only read it (`require_room_entries` installs the writer once), and the two
+  memories, their rollback rows and their replay gates are gone. The memory's
+  tests (rewind, a second live room, a new session in the same room) moved
+  to `rooms::entries`. Two consumers left unchanged after reading: the
+  GNU-ton conductor and the boss pattern's `OnHitTaken` read a hit as a fall
+  in health since the last tick, a stated policy with no failing case.
+  Twintrack's three opposite-gated presentation sweeps moved to the mode
+  owner: `ModePresentation(mode)` marks a mode's drawables, and
+  `retire_mode_presentation` despawns them on the first frame no current
+  room is in the mode, the question `in_mode` asks, so at the title screen
+  too (the simulation's `ModeScopedEntity` sweep keeps a mode through a tick
+  with no live room, which is why it did not fit). Twintrack's four marker
+  types require the tag, and its sweeps are gone.
+- **A restart's reaction clear is the owner's (fifth pass).** Each caller
+  of `reset_body_clusters` that starts a body again had to know to clear its
+  combat reactions too, and they disagreed: the sandbox reset, versus rounds
+  and Smash training called `BodyCombat::reset`; the hazard respawn cleared
+  four fields by hand, so a frozen, asleep, buried, paralysed or slowed body
+  that touched spikes came back still held, with its landing lag and a
+  hitlag displacement it then paid at the safe position (a temporary probe
+  showed all four kept; fixed in `917e5bcb6`); and the Smash respawn and
+  the actor's in-place revive cleared nothing, relying on the timers having
+  decayed during the interval. `ambition_characters::actor::restart_body`
+  now does both halves, and all seven production restarts call it; a
+  caller writes its respawn protection or flash after. Room arrival keeps
+  `arrive_body_in_room`: a body that walks through a door keeps its
+  reactions.
+
 ## First-slice receipt (2026-11-17)
 
 - The new flagship feature is the Boss of the Game's encore stage jets

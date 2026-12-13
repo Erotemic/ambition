@@ -434,6 +434,16 @@ check to look for a place where a body can stand and use the door. Show
 the support and the obstruction in the report so the author can adjust
 the placement.
 
+**Done 2026-12-12** (`validate.loading_zone_door_blocked`, in
+`validate_rules/authoring_hygiene.py`). A supported Door now also needs a
+place on a walkable top inside it, or within the support gap below it,
+where a 16×24 body stands with no Solid or solid Collision cell in its
+box. A door that fails names its supports and the blocking rects in the
+issue's data. Over the 483 Door zones of the shipped worlds it reports
+none (the Gram Reaper door was moved since). The control: 30 solid cells
+painted over that door raise it with the cells named, and removing them
+clears it. The 18 mid-air doors are unchanged.
+
 ### Portal placement in room previews
 
 The Void Heart arch has a zone, two props for the arch, a terminal switch,
@@ -441,6 +451,29 @@ and a prop for the terminal. Use the portal's existing references to find
 the zone, arch props, and switch. Attach the terminal prop to the switch.
 Let an author move the arch as a unit and adjust the terminal offset. Show
 the arrival area and the space in which a body can use the terminal.
+
+*Move as a unit, 2026-12-12.* The arch's parts have no EntityRefs between
+them; the gate data joins them: `gate_network.ron` names the zone and the
+terminal switch, `gate_portals.ron` the ring and portal props, and the
+dialer prop is the one drawn around the switch. `arch move --gate ZONE
+--by=DX,DY` moves the five together, and `--terminal-by=DX,DY` moves the
+terminal and its dialer alone (`edit/arch.py`). A gate whose `room` is an
+area (`central_hub_complex`) resolves to the level of that area that
+holds its zone. All 36 gate rings resolve every part. Dry runs on
+`magical_heart_arch` and `hub_public_gate_zone` move exactly those five
+entities (semantic diff: 5 moves, 0 other changes).
+
+*Arrival and use space, 2026-12-12.* `arch show [--gate ZONE [--svg OUT]]`
+prints, for each gate, where a body stands in its zone (where a traveller
+arrives and enters) and at its terminal. The places are found by the door
+check's own `LevelCollision.standing_places`, now a module type the
+validator and this command share. `--svg` draws the arch's surroundings:
+collision, the zone and terminal, the props, and the standing space. Over
+the 36 gates, 35 have both places. `math_gate_return_zone` in
+`math_gate_hall` has none: its zone ends at y=656 and the floor is at
+y=704, so a 48-tall body on the floor only touches the zone's bottom edge.
+It is also one of the validator's 18 mid-air doors. A content lead, not
+changed here.
 
 ### Jump reach in room previews
 
@@ -455,12 +488,72 @@ still miss the first ledge. Use the landing preview to check a route from
 the floor to the next exit. Include the one-way ledges and the side of the
 solid ledge that can stop an upward jump.
 
+**First step landed 2026-12-12: a text report, not yet a preview overlay.**
+`jump_reach ROOM X,Y|spawn` (`ambition_app_tools`, feature `sim`) stands
+the room's starting body at the takeoff point, lets it settle, and jumps
+left, up and right for held-jump lengths from a 1-tick tap to a full
+hold, each from the same start in the real simulation, so one-way ledges,
+undersides, ceilings and walls act as in play. Each row gives the rise,
+how the jump ended (lands, clings to a wall, or still flying after 6 s),
+the feet, and dx/dy from the takeoff. Run on `magical_void_falls` from its
+spawn floor (feet y=1216, body 30×48): a tap rises 30 px and a full hold
+88 px to either side. Holds of 4 to 12 ticks land on a one-way ledge
+48 px up. A straight-up hold of 18 ticks or more catches the wall 116 px
+up, and a full hold to the left catches one 68 px up.
+
+*Character and route, 2026-12-12.* `--character ID` puts a look on the
+body through combat's `wear_look` (refused, as in play, when the session's
+cast lacks it: `player_robot` is not in the Ambition session's cast;
+`robot` is). `--to X,Y` or `--to exit` searches breadth first over
+landings, each a new takeoff, and prints the shortest route or the highest
+landing reached. A jump that crosses out of the room ends its sample with
+the room it reached, and the next sample starts in a fresh simulation of
+the room. The Void Falls with `robot` (19×48): no route to the shaft's
+west exit at y=576 within 30 stops; the highest landing is the one-way
+ledge 48 px over the floor, which is the reported miss. The search follows
+landings only, so a wall-cling climb is not tried. `--to exit` finds two
+jumps into `magical_void_heart` through the Void Heart arch zone.
+
+*Wall jumps, 2026-12-12.* A jump that catches a wall is tried again with a
+wall jump from it (either side, a short and a full hold), each replayed
+from the takeoff, so a route can climb by walls. With them, both the
+starting body and `robot` rise from the Falls' floor (y=1216) to a landing
+at y=1055 within about 40 stops, breadth first. A point goal now searches
+best first (the landing nearest the goal first). With 160 stops, `robot`
+reaches the west exit at y=576 in 9 jumps, 4 of them wall jumps off the
+decks' edges (83 stops searched). So the shaft can be climbed, but only
+with wall jumps, and the earlier "no route" was the stop budget. `--svg`
+draws the room with the arcs, the ladder climbs, or the found route.
+
 ### Ladder landings
 
 In the Works, the balcony's one-way surface stopped descent onto the
 ladder. A ladder beside the balcony let the body climb in both directions.
 Show the ladder contact and the space to enter and leave at each end in
 the room preview.
+
+*Ladder census, 2026-12-12 (`jump_reach ROOM ladders`).* For each ladder
+of the room the report climbs it from its foot (Up) and from its top
+(Down+Jump, the gesture `body_mode::mechanics` takes for a grounded body
+on a ladder top; Down alone is a crouch). It reports where the body
+stopped: at the far end, on the floor beside it, on something short of
+it, not moving at all, or crossing out of the room (an exit zone at that
+end). Run over the 108 rooms with ladder cells (169 ladders). It found a
+runtime defect, fixed in `a79bfcc02`: the body-mode driver ignored a
+ladder while the body touched water, so the harbour ladders of
+`pirate_port_docks`, the Wreckers' Reef and the smugglers' tunnel could
+not be climbed from the water. Content leads, not changed here (the map
+data is the submodule's):
+- The Void Falls and Void Coliseum shaft ladders hang from their top
+  exits and end 176 and 272 px over the floor. The Falls' best jump rises
+  116 px, so the bottom of its ladder is out of reach.
+- The smugglers' tunnel ladder tops and two Wreckers' Reef tops stand
+  under a surface that Down+Jump does not pass.
+- `noodly_belfry`'s ladder has a deck across it at y=768, 80 px below its top.
+- Ladders under a `LockWall` (the GNU-ton arena, the castle barracks)
+  are locked by their encounters, as authored.
+
+Still open: drawing ladder contacts in the room render.
 
 The Callosum fibre bundle uses ladder art from the Neural theme.
 The vine placeholder covers the local prop with a green rectangle.
@@ -479,12 +572,34 @@ The rectangle touched two grid rows. It made two visible decks at y=448
 and y=464. Show the resulting walk surfaces before the author applies a
 one-way rectangle. Warn when one rectangle makes two rows.
 
+**Done 2026-12-12.** Read against the import first: equal one-way runs in
+stacked rows merge into one one-way block (`merge_intgrid_rects`), so such
+a rect lands bodies on its top row (y=448, 8 px above the rect) and the
+second "deck" is the per-cell tile pass drawing each row. `intgrid paint`
+now prints the walk surface of every one-way paint, and it, a spec's
+`intgrid.paint` and `area create`'s lowering of a `OneWayPlatform` warn
+when one rect covers more than one row, naming the rows and where bodies
+land (`edit/intgrid.py::one_way_rows`). Control on `hall_of_bosses`, dry
+run: y=456 warns with rows 448 and 464; y=448 reports one surface at 448.
+Specs are generated, not committed, so the generator population was not
+measured; the shipped worlds have stacked one-way cells in 174 rooms,
+mostly deliberate thick decks, and this change does not judge them.
+
 The Resonant Reach lift recipe and the platform look have the same frame
 size and deck position. Use the sheet's published frame size and top
 anchor for the look. Add sheet anchors for the left and right deck ends
 so the renderer can align the art with the collision width.
 The Cathedral lift also needs a prop sheet entry for the moving deck.
 Give the platform look the sheet entry so an author enters the kind once.
+
+*Checked 2026-12-12, blocked.* `platform_looks.ron` restates each sheet's
+full-size frame (`frame_px`) and its deck (`span_px`, `top_px`), which the
+prop generators already know (`PALETTE_FRAME`, `PALETTE_SPAN`,
+`PALETTE_TOP`). Removing the restatement means the sprite renderer
+publishing deck anchors and the full-size frame in each sheet's manifest
+(`tools/ambition_sprite2d_renderer`, whose pin this lane does not move),
+and this VM has no published prop art to read or verify a manifest
+against. The look keeps its numbers until both hold.
 
 ### Route maps
 
@@ -493,6 +608,20 @@ shows the routes between them. The painted lines and the loading zones
 are separate sources. Let the author choose rooms, names, and positions
 for a route map. Use the loading zones for the connections. Show drops
 and gated shortcuts with different marks.
+
+*Landed 2026-12-12 as a tool (`route-map`, `route_map.py`).* The rooms are
+an area card's (`--area`, from `area_cards.ron`) or a list; `--name` and
+`--at` set a room's label and its point on the map (map pixels; default:
+its world centre, scaled). Routes are the chosen rooms' LoadingZones whose
+`target_room` is another chosen room. A zone that is not `bidirectional`
+is a drop (dashed, with an arrow), and a zone with a BreakablePlatform,
+LockWall or BlinkWall within 32 px of its mouth is a gated shortcut (red).
+It prints the routes (or `--json`), warns of a room with no route in the
+map, and draws an SVG. Painter's Plaza: 4 rooms, 6 zones, all two-way.
+The Void: its crack in the Heart's west wall is the one gated route.
+Open: the Curator's painted map (`art_curators_route_map`) is a sprite of
+the renderer submodule; drawing it from this output is that generator's
+change.
 
 ### Content diffs need domain-aware comparison (Q62, Q78)
 
@@ -549,12 +678,24 @@ Not the cause: an LDtk version change (all worlds are `jsonVersion` 1.5.3,
 
 - `allocate_iid` (`area_authoring.py`) derives iids from `nextUid`, so one
   extra allocation shifts every later iid and uid;
-- `ldtk/io.py` `write_project` always runs `normalize_project_for_editor`
-  (re-syncs definition uids, `__worldX/Y`, `realEditorValues`);
-- `scripts/regen/sprites.sh` rewrites worlds in place on each sprite
+- ~~`ldtk/io.py` `write_project` always runs `normalize_project_for_editor`
+  (re-syncs definition uids, `__worldX/Y`, `realEditorValues`)~~. Ruled out
+  2026-12-12: each of the 24 shipped worlds was loaded and written back to a
+  scratch file, with and without normalization. Without it, all 24 are
+  byte-identical. With it, 21 are identical. The three Sanic worlds change by
+  22 added and 10 removed lines: three or four `F_Bool` field definitions go
+  from `canBeNull: true` with no default to `canBeNull: false` with a
+  `false` default. So those worlds were last written without the
+  normalizer, and the next tool write to each will carry those lines once.
+  Neither explains a 96,000-line rewrite;
+- ~~`scripts/regen/sprites.sh` rewrites worlds in place on each sprite
   regeneration (`visual_manifest apply-manifest --in-place
-  --prune-unused-tilesets`, `asset editor-art --in-place`), so sprite-sheet size
-  changes reach the maps;
+  --prune-unused-tilesets`, `asset editor-art --in-place`)~~. No longer true
+  (checked 2026-12-12). `sprites.sh` now only runs
+  `ambition_sprite2d_renderer.publication`, which publishes immutable
+  bundles. The renderer package has no LDtk writer. No tracked script passes
+  `--prune-unused-tilesets`. A world changes only when someone runs those
+  LDtk tool commands by hand;
 - the whole-world generators (`author_*_ldtk.py`,
   `generate_hall_of_characters.py`).
 

@@ -34,45 +34,27 @@ use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
 use ambition_cutscene::CutsceneTriggerQueue;
 use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt;
 
-/// Bevy system: when a room id becomes live, queue up the cutscene the room
+/// Bevy system: queue the cutscene each room the session entered on this tick
 /// says it starts (`RoomMetadata::entry_cutscene`, the LDtk level field
-/// `entry_cutscene`). `drain_cutscene_triggers` skips a cutscene that was seen.
+/// `entry_cutscene`), for that room. `drain_cutscene_triggers` skips a cutscene
+/// that was seen. Which rooms were entered is the room owner's record
+/// ([`RoomEntries`]): once per room id as it becomes live, and none during a
+/// room replay.
 ///
-/// Every live room (OW1 Cut C): the sole live room was read, so while two
-/// rooms were live no room-entry cutscene was queued. A second live room of
-/// an id already live queues nothing. With no room live the memory is kept.
+/// [`RoomEntries`]: ambition_platformer2d_world::rooms::RoomEntries
 pub fn auto_trigger_room_cutscenes(
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
+    entries: ambition_platformer2d_world::rooms::RoomEntriesRef,
     mut queue: ResMut<CutsceneTriggerQueue>,
-    mut last_rooms: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldMut<ambition_cutscene::LastCutsceneRoom>,
 ) {
-    // Each live room's id, its entry cutscene, and the room it plays for.
-    let mut live: Vec<(String, Option<String>, u32)> = rooms
-        .live_rooms()
-        .map(|(instance, definition)| {
-            let spec = rooms.rooms().spec(definition);
-            (spec.id.clone(), spec.metadata.entry_cutscene.clone(), instance.ordinal())
-        })
-        .collect();
-    if live.is_empty() {
-        return;
-    }
-    live.sort();
-    live.dedup_by(|a, b| a.0 == b.0);
-    let ids: Vec<String> = live.iter().map(|(id, ..)| id.clone()).collect();
-    // Read through the immutable deref: on every frame but a change there is
-    // nothing to write, and a `DerefMut` would mark the resource changed.
-    if last_rooms.0 == ids {
-        return;
-    }
-    // In sorted room order, so a resimulation queues the same cutscenes in
-    // the same order.
-    for (_, cutscene, room) in live.iter().filter(|(id, ..)| !last_rooms.0.contains(id)) {
+    for entry in entries.entered() {
+        let cutscene = rooms
+            .definition_in(entry.room)
+            .and_then(|definition| rooms.rooms().spec(definition).metadata.entry_cutscene.as_ref());
         if let Some(cutscene) = cutscene {
-            queue.request_in(cutscene, *room);
+            queue.request_in(cutscene, entry.room.ordinal());
         }
     }
-    last_rooms.0 = ids;
 }
 
 /// Queue the cutscene of each authored trigger volume a player body stands
@@ -140,7 +122,7 @@ pub fn drain_cutscene_triggers(
 ) {
     // One trigger starts per room; the rest wait their turn. Two rooms entered
     // on one tick each start their entry cutscene, and each room is announced
-    // once (`LastCutsceneRoom`), so a trigger kept waiting is never dropped. A
+    // once (`RoomEntries`), so a trigger kept waiting is never dropped. A
     // cutscene of the whole world waits for every room's to end, and the
     // triggers behind it wait with it.
     let mut pending = std::mem::take(&mut queue.0).into_iter();
@@ -875,7 +857,7 @@ pub fn trigger_cutscenes_on_conditions(world: &mut World) {
         return;
     };
     let scripts: Vec<ambition_cutscene::CutsceneScript> =
-        library.scripts.values().filter(|script| script.starts_when.is_some()).cloned().collect();
+        library.scripts().values().filter(|script| script.starts_when.is_some()).cloned().collect();
     let flag = |world: &World, flag: &str| {
         world.get_resource::<ambition_persistence::save::AmbitionGameSave>().is_some_and(|save| save.data().flag(flag))
     };
@@ -975,7 +957,7 @@ pub fn reserve_scene_objects(
         (Some(library), Some(active)) => active
             .iter()
             .flat_map(|scene| {
-                let roles = library.scripts.get(scene.script_id()).map(|script| script.reserves.as_slice()).unwrap_or_default();
+                let roles = library.scripts().get(scene.script_id()).map(|script| script.reserves.as_slice()).unwrap_or_default();
                 roles.iter().filter_map(move |role| scene.role(role))
             })
             .collect(),
@@ -995,13 +977,13 @@ pub fn reserve_scene_objects(
 /// Run condition of [`reserve_scene_objects`]: an object is reserved, or a
 /// script reserves one.
 pub fn a_scene_reserves(library: Option<Res<CutsceneLibrary>>, reserved: Query<(), bevy::prelude::With<SceneReserved>>) -> bool {
-    !reserved.is_empty() || library.is_some_and(|library| library.scripts.values().any(|script| !script.reserves.is_empty()))
+    !reserved.is_empty() || library.is_some_and(|library| library.scripts().values().any(|script| !script.reserves.is_empty()))
 }
 
 /// Run condition of [`trigger_cutscenes_on_conditions`]: some script starts on
 /// a condition.
 pub fn a_cutscene_starts_on_a_condition(library: Res<CutsceneLibrary>) -> bool {
-    library.scripts.values().any(|script| script.starts_when.is_some())
+    library.scripts().values().any(|script| script.starts_when.is_some())
 }
 
 /// Answer each playing cutscene's `WaitFor` condition for this tick, through
@@ -1066,7 +1048,7 @@ pub fn check_cutscene_lines(
     mut refusals: ResMut<CutsceneLineRefusals>,
 ) {
     let mut found = Vec::new();
-    for script in library.scripts.values() {
+    for script in library.scripts().values() {
         for line in script_line_refusals(script, commands.as_deref(), conditions.as_deref()) {
             error!("{line}");
             found.push(line);
@@ -1250,8 +1232,8 @@ impl Plugin for CutsceneSchedulePlugin {
             check_cutscene_lines.run_if(bevy::prelude::resource_changed::<CutsceneLibrary>),
         );
         app.init_resource::<CutsceneTriggerQueue>();
-        // The room this session last announced: a component of the session root.
-        ambition_platformer2d_shared_tangle::lifecycle::require_on_session_root::<ambition_cutscene::LastCutsceneRoom>(app);
+        // The entry trigger reads the session's room entries.
+        ambition_platformer2d_world::rooms::require_room_entries(app);
         app.init_resource::<ActiveCutscene>();
         ambition_platformer2d_shared_tangle::lifecycle::declare_session::<Self>(app);
         // The cutscene's changes, dated in their room, so a room that rewinds
@@ -1272,9 +1254,7 @@ impl Plugin for CutsceneSchedulePlugin {
         app.add_systems(
             sim,
             (
-                auto_trigger_room_cutscenes.run_if(bevy::ecs::schedule::common_conditions::not(
-                    bevy::ecs::schedule::common_conditions::resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>,
-                )),
+                auto_trigger_room_cutscenes.after(ambition_platformer2d_world::rooms::RoomEntriesNoted),
                 // Off replays as its siblings are: it asks on every tick a body
                 // stands inside, so the first live tick after a replay asks
                 // again, and a replay does not queue a second request.
@@ -1720,80 +1700,6 @@ mod tests {
         assert_eq!(queued, [("a", None), ("b", None), ("c", Some(7))]);
     }
 
-    /// ⭐ **THE CUTSCENE ROOM MEMORY IS THE SESSION'S, AND SO IS THE QUEST ONE
-    /// (C03, 2026-10-07).** A new game that starts in the room the last session
-    /// ended in must queue that room's entry cutscene again; the memory was a
-    /// process-global resource that a reset cleared, and is a component of the
-    /// session root now. A candidate beside a live session has none, and the live
-    /// session's is not changed by it. Poisoned by giving the new root the old
-    /// one's memory at the swap: the second request is skipped.
-    #[test]
-    fn a_new_session_in_the_same_room_queues_its_entry_cutscene_again() {
-        use ambition_cutscene::{CutsceneTriggerQueue, LastCutsceneRoom};
-        use ambition_platformer2d_shared_tangle::lifecycle::{
-            require_on_session_root, session_world_entity, CandidateSessionRoot, SessionRoot,
-            SessionScopeId,
-        };
-        use ambition_platformer2d_world::rooms::{RoomSet, RoomSpec};
-
-        let rooms = || {
-            let mut spec = RoomSpec::new(
-                "hall",
-                ambition_platformer2d_core::World::new(
-                    "hall",
-                    ambition_platformer2d_core::Vec2::new(640.0, 480.0),
-                    ambition_platformer2d_core::Vec2::new(16.0, 16.0),
-                    Vec::new(),
-                ),
-            );
-            spec.metadata.entry_cutscene = Some("hall_intro".to_owned());
-            RoomSet::from_parts_or_panic("hall", vec![spec], Vec::new())
-        };
-        let mut app = App::new();
-        app.init_resource::<CutsceneTriggerQueue>()
-            .add_systems(Update, auto_trigger_room_cutscenes);
-        require_on_session_root::<LastCutsceneRoom>(&mut app);
-        app.world_mut().spawn((SessionRoot(SessionScopeId(1)), rooms()));
-        ambition_platformer2d_world::rooms::seat_sole_live_room_by_id(app.world_mut(), "hall")
-            .expect("the fixture set holds its room");
-        let queued = |app: &App| app.world().resource::<CutsceneTriggerQueue>().0.len();
-        app.update();
-        assert_eq!(queued(&app), 1, "the first frame queues the entry cutscene");
-        // Played: the drain takes it (a trigger still waiting is not queued twice).
-        app.world_mut().resource_mut::<CutsceneTriggerQueue>().0.clear();
-        let a = session_world_entity(app.world()).expect("session A is live");
-
-        let b = app
-            .world_mut()
-            .spawn((CandidateSessionRoot(SessionScopeId(2)), rooms()))
-            .id();
-        assert!(app.world().get::<LastCutsceneRoom>(b).is_none());
-        app.update();
-        assert_eq!(queued(&app), 0, "a candidate queued a cutscene");
-        assert_eq!(
-            app.world().get::<LastCutsceneRoom>(a).unwrap().0,
-            vec!["hall".to_owned()],
-            "preparing a candidate changed the live session's memory"
-        );
-
-        app.world_mut().despawn(a);
-        app.world_mut().entity_mut(b).remove::<CandidateSessionRoot>();
-        app.world_mut().entity_mut(b).insert(SessionRoot(SessionScopeId(2)));
-        ambition_platformer2d_world::rooms::seat_sole_live_room_by_id(app.world_mut(), "hall")
-            .expect("B holds its room");
-        assert_eq!(
-            app.world().get::<LastCutsceneRoom>(b).unwrap().0,
-            Vec::<String>::new(),
-            "B was born with A's memory"
-        );
-        app.update();
-        assert_eq!(
-            queued(&app),
-            1,
-            "a new game that starts in the room the last session ended in skipped its \
-             entry cutscene"
-        );
-    }
 }
 
 fn cutscene_room_is_running(

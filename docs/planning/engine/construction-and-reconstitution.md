@@ -93,6 +93,8 @@ population change without introducing a second construction transaction.
 
 ## Native continuation after destructive restore
 
+**State:** done. `cf5f113fc` (2026-12-01, schema 562) saves the lift's platform key with its occurrence (`entity.mechanism_lift`, a component value row beside its enrollment), and the rollback coverage waiver is gone. The finding below is kept as the record.
+
 **DONE 2026-12-04: native acceptance**
 (`a_lift_recreated_by_a_room_restore_takes_its_row_when_retired`, in
 [`a_guests_room_rewinds_on_the_host`](../../../game/ambition_app/tests/a_guests_room_rewinds_on_the_host.rs)).

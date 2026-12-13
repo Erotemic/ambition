@@ -695,6 +695,23 @@ impl BodyCombat {
     }
 }
 
+/// Start a body again at `spawn`: its movement state through
+/// [`reset_body_clusters`](ambition_platformer2d_core::reset_body_clusters),
+/// which also announces `BodyRestarted`, and its combat reactions through
+/// [`BodyCombat::reset`], on the same tick. A caller that grants respawn
+/// protection or a reset flash writes it after.
+pub fn restart_body(
+    model: &mut ambition_platformer2d_core::movement::MotionModel,
+    clusters: &mut ambition_platformer2d_core::BodyClustersMut<'_>,
+    combat: &mut BodyCombat,
+    spawn: ambition_platformer2d_core::Vec2,
+    facing: ambition_platformer2d_core::ResetFacing,
+    air_jumps_default: u8,
+) {
+    ambition_platformer2d_core::reset_body_clusters(model, clusters, spawn, facing, air_jumps_default);
+    combat.reset();
+}
+
 /// ACT2: the share of this step's interval a body's ACTION may spend, resolved
 /// once at the reaction cut before hitstop and paralysis decay
 /// (`advance_body_reactions`). Travel, move playback and the physical pose

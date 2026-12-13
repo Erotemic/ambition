@@ -74,9 +74,10 @@ pub fn reset_sandbox(
     feel: FeelTuning,
 ) {
     let reset_from = clusters.kinematics.pos;
-    ae::reset_body_clusters(
+    ambition_characters::actor::restart_body(
         motion_model,
         clusters,
+        combat,
         world.spawn,
         ae::ResetFacing::Toward(1.0),
         tuning.air_jumps,
@@ -91,7 +92,6 @@ pub fn reset_sandbox(
         ));
     }
     anim.reset();
-    combat.reset();
     if let Some(health) = health {
         health.reset();
     }
@@ -557,9 +557,10 @@ pub fn return_a_fallen_participant(
             continue;
         }
         // Raises the restart latch, and the restart clears `OutOfPlay`.
-        ae::reset_body_clusters(
+        ambition_characters::actor::restart_body(
             &mut motion_model,
             &mut clusters,
+            &mut combat,
             at,
             ae::ResetFacing::Keep,
             active_tuning.0.air_jumps,
@@ -568,7 +569,6 @@ pub fn return_a_fallen_participant(
             safety.last_safe_pos = at;
         }
         anim.reset();
-        combat.reset();
         combat.damage_invuln_timer = feel_tuning.hazard_respawn_invulnerability_time;
         combat.hit_flash = feel_tuning.reset_flash_time;
         if let Some(mut health) = health {

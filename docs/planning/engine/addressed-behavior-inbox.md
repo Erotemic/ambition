@@ -318,15 +318,15 @@ typed native values; portable execution still uses the port's checked codec.
 
 ### Preserve each retirement subscription
 
-**Open, source review 2026-11-29 at `c903d99e8c2e`.**
+**Landed 2026-11-30 (receipt at the end of this section).** Source review
+2026-11-29 at `c903d99e8c2e` found the defect.
 [`behavior_events::prepare`](../../../crates/ambition_platformer2d_runtime/src/behavior_events.rs)
 admits two distinct subscription keys for the same source and retirement fact.
-The route index and `recipients` retain both keys. `publish_retirements` checks
-`RetirementsHeard` by source, then sets that marker inside the loop over
-subscription rows. After the first key queues, the second key sees the marker
-and is skipped. This occurs with an empty mailbox in one authority; it is not
-the signal capacity issue below. No overflow is counted for the skipped row.
-A source-control-flow model reproduces this branch. It is not a native test.
+The route index and `recipients` retain both keys. Before the fix,
+`publish_retirements` checked `RetirementsHeard` by source and set that marker
+inside the loop over subscription rows, so the second key saw the marker the
+first set and was skipped, with an empty mailbox and no overflow counted. The
+contract below is what the fix keeps.
 
 Keep the fact identity and delivery identity distinct. Recognize one source's
 retirement once for each receiving instance, and attempt every selected

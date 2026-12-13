@@ -20,7 +20,6 @@
       "crates/ambition_characters/src/actor/limb.rs: private `LimbSlot -> LIMB_SLOT_CAP`",
       "crates/ambition_characters/src/boss_encounter.rs: unresolved `BossEncounterEvent`",
       "crates/ambition_characters/src/brain/attack_kit.rs: unresolved `Features`",
-      "crates/ambition_characters/src/brain/fighter/options.rs: private `reach_fit -> REACH_TOLERANCE`",
       "crates/ambition_characters/src/brain/fighter/situation.rs: unresolved `Neutral`",
       "crates/ambition_characters/src/brain/mod.rs: unresolved `ActorTuning`",
       "crates/ambition_characters/src/brain/smash.rs: unresolved `BrainSnapshot`",
@@ -54,9 +53,7 @@
       "crates/ambition_entity_catalog/src/authoring.rs: unresolved `ChargeSustain`",
       "crates/ambition_entity_catalog/src/authoring.rs: unresolved `WindboxVolume::repeating`"
     ],
-    "ambition_items": [
-      "crates/ambition_items/src/lib.rs: private `to_persisted -> Self::stored`"
-    ],
+    "ambition_items": [],
     "ambition_match": [
       "crates/ambition_match/src/prepared.rs: unresolved `crate::character_runtime::MatchRoster::time_limit_ticks`",
       "crates/ambition_match/src/prepared.rs: unresolved `super::staging::MatchParticipantRoster::item_spawns`"
@@ -109,10 +106,7 @@
       "crates/ambition_platformer2d_core/src/player_state.rs: unresolved `classify_player_safety`",
       "crates/ambition_platformer2d_core/src/world.rs: unresolved `crate::movement::tuning::FLIGHT_TERMINAL_SPEED`"
     ],
-    "ambition_platformer2d_interaction": [
-      "crates/ambition_platformer2d_interaction/src/lib.rs: unresolved `TalkableBodies`",
-      "crates/ambition_platformer2d_interaction/src/lib.rs: unresolved `interact_ecs_actors_and_switches`"
-    ],
+    "ambition_platformer2d_interaction": [],
     "ambition_platformer2d_items": [
       "crates/ambition_platformer2d_items/src/loot.rs: private `drop_currency_coin -> dynamic_drop_origin`",
       "crates/ambition_platformer2d_items/src/loot.rs: unresolved `ambition_interaction::RespawnPolicy::Never`",
@@ -133,7 +127,6 @@
     ],
     "ambition_platformer2d_world": [
       "crates/ambition_platformer2d_world/src/gated_lock_walls.rs: private `prepare_authored_gate -> names_its_own_condition`",
-      "crates/ambition_platformer2d_world/src/navigation/surfaces.rs: private `surfaces -> chain_walks`",
       "crates/ambition_platformer2d_world/src/platforms/mod.rs: private `LiftStage -> MovingPlatformMotion::Lift`",
       "crates/ambition_platformer2d_world/src/rooms/metadata.rs: unresolved `ambition_platformer2d_core::WorldEdgeMargins::fall`",
       "crates/ambition_platformer2d_world/src/rooms/specs.rs: unresolved `RoomSpec`",

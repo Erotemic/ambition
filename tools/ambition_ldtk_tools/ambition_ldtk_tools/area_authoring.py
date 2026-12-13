@@ -852,6 +852,13 @@ def build_level(project: dict, spec: dict) -> dict:
             value,
         )
         lowered_count += 1
+        if ent_spec.get("type") == "OneWayPlatform":
+            top, height = int(px[1]), int(size[1])
+            rows = [cy * grid_size for cy in range(top // grid_size, (top + height + grid_size - 1) // grid_size)]
+            if len(rows) > 1:
+                from ambition_ldtk_tools.edit.intgrid import describe_one_way_paint
+
+                print(describe_one_way_paint(level_id, rows, top, height), file=sys.stderr)
     if lowered_count:
         print(
             f"  lowered {lowered_count} static-collision entit{'y' if lowered_count == 1 else 'ies'} "
@@ -1004,7 +1011,7 @@ def build_level(project: dict, spec: dict) -> dict:
     # again alone and come out whole.
     paints = (spec.get("intgrid") or {}).get("paint") or []
     if paints:
-        from ambition_ldtk_tools.edit.intgrid import paint_rect, parse_value
+        from ambition_ldtk_tools.edit.intgrid import describe_one_way_paint, one_way_rows, paint_rect, parse_value
 
         by_id = {lyr["__identifier"]: lyr for lyr in layer_instances if lyr.get("__type") == "IntGrid"}
         for item in paints:
@@ -1012,7 +1019,11 @@ def build_level(project: dict, spec: dict) -> dict:
             if target is None:
                 raise SystemExit(f"spec paint names IntGrid layer {item['layer']!r}; this world has {sorted(by_id)}")
             (x, y), (w, h) = item["px"], item["size"]
-            paint_rect(target, int(x), int(y), int(w), int(h), parse_value(project, item["layer"], str(item["value"])))
+            value = parse_value(project, item["layer"], str(item["value"]))
+            paint_rect(target, int(x), int(y), int(w), int(h), value)
+            rows = one_way_rows(project, item["layer"], target, int(y), int(h), value)
+            if len(rows) > 1:
+                print(describe_one_way_paint(level_id, rows, int(y), int(h)), file=sys.stderr)
 
     level = {
         "identifier": level_id,

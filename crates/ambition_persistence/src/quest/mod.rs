@@ -21,7 +21,7 @@ use crate::save_data::PersistedQuestState;
 #[cfg(feature = "content_pack")]
 pub mod content_schema;
 pub mod registry;
-pub use registry::{apply_quest_advance_events, LastQuestRoom, QuestRegistry};
+pub use registry::{apply_quest_advance_events, QuestRegistry};
 
 /// A single advance event the sandbox emits during gameplay.
 ///

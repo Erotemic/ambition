@@ -847,9 +847,11 @@ pub fn sync_grown_form(sprite_content: bevy::prelude::Res<ambition_platformer2d:
             &mut CharacterForm,
             &ae::BodyKinematics,
             Option<&WornEquipment>,
+            Option<&ambition_platformer2d::characters::actor::WornSkin>,
         ),
         With<PlayerEntity>,
     >,
+    cast: ambition_platformer2d::characters::prepared::SessionCast,
     mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
     // ⭐ THE CATALOG IS WHERE THE FORM'S SHEET IS AUTHORED. The beat's length is
     // read off the art, and WHICH art is a question this demo already answered
@@ -871,7 +873,7 @@ pub fn sync_grown_form(sprite_content: bevy::prelude::Res<ambition_platformer2d:
     let forms_row = crate::forms::mary_o_forms(&packs);
     let forms: &crate::forms::MaryOForms = &forms_row;
     // Each player body: a second player has her ladder too.
-    for (body, mut worn_char, kin, worn) in &mut players {
+    for (body, mut worn_char, kin, worn, skin) in &mut players {
         // The form is the rung her worn rows put her on. The fire (beacon) and grown
         // (wand) forms are the SAME height: the beacon downgrades INTO the wand on a
         // hit, so across that transition she stays tall and only her look and spark
@@ -893,6 +895,22 @@ pub fn sync_grown_form(sprite_content: bevy::prelude::Res<ambition_platformer2d:
         // and resizes her feet-planted through the one resize op that owns that rule. Growing is a
         // consequence of the art, not an instruction.
         let previous_id = worn_char.id().to_string();
+        // The transformation MOMENT, in BOTH directions. The shrink clip is about the form, so it gets
+        // the same beat the growth does. Same shape as the cue below: the transition picks it.
+        let beat = transform_beat_policy(forms, rules, &sprite_content,
+            catalog.as_deref(),
+            authored.as_deref(),
+            target_id,
+            power_tier(forms, &previous_id),
+            power_tier(forms, target_id),
+        );
+        let rung = ambition_platformer2d::entity_catalog::CharacterId::new(target_id);
+        if let Err(refusal) = ambition_platformer2d::combat::wear::wear_look_with_beat(
+            &mut commands, body, &rung, cast.get(), &mut worn_char, skin, beat,
+        ) {
+            warn!(target: "ambition_demo_mary_o::powerups", "her form `{target_id}` is refused: {refusal}");
+            continue;
+        }
         if let Some(cue_id) = power_transition_sfx(forms, &previous_id, target_id) {
             // The named transition is content-authority: small→big, big→fire, and
             // each loss path have different layered sound design rather than sharing
@@ -906,23 +924,6 @@ pub fn sync_grown_form(sprite_content: bevy::prelude::Res<ambition_platformer2d:
                 },
             );
         }
-        // The transformation MOMENT, in BOTH directions. The shrink clip is about the form, so it gets
-        // the same beat the growth does. Same shape as the cue above: the transition picks it.
-        commands.entity(body).try_insert(
-            ambition_platformer2d::combat::transform_beat::TransformBeatRequested(
-                transform_beat_policy(forms, rules, &sprite_content,
-                    catalog.as_deref(),
-                    authored.as_deref(),
-                    target_id,
-                    power_tier(forms, &previous_id),
-                    power_tier(forms, target_id),
-                ),
-            ),
-        );
-        worn_char.0 = target_id.into();
-        commands
-            .entity(body)
-            .try_insert(ambition_platformer2d::characters::actor::RecharacterizeBody);
     }
 }
 
@@ -1139,6 +1140,21 @@ mod tests {
     /// The catalog row of the rung of rank `rank` on her ladder.
     fn character(rank: usize) -> &'static str {
         ambition_platformer2d::content::interned_id(&crate::forms::shipped_forms().ladder[rank].character)
+    }
+
+    /// The cast a session of hers is prepared with: every rung of her ladder.
+    /// Her change of form is admitted against it, as every worn look is.
+    fn her_cast(app: &mut App) {
+        for rung in &crate::forms::shipped_forms().ladder {
+            let id = rung.character.as_str();
+            ambition_platformer2d::characters::prepared::stage_authored_character(
+                app,
+                ambition_platformer2d::characters::actor::definition::CharacterDefinition::new(id, id, "fixture"),
+                &Default::default(),
+            )
+            .expect("her rung stages");
+        }
+        ambition_platformer2d::characters::prepared::close_preparation_barrier(app.world_mut());
     }
 
     /// The sound of the change of form from rung `from` to rung `to`.
@@ -1609,6 +1625,7 @@ mod tests {
             .id();
         app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
         app.add_systems(Update, sync_grown_form);
+        her_cast(&mut app);
 
         // Equip the wand -> she grows on the next tick.
         app.world_mut()
@@ -1668,6 +1685,7 @@ mod tests {
             .id();
         app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
         app.add_systems(Update, sync_grown_form);
+        her_cast(&mut app);
 
         // She is small, wearing nothing — the state an authored `AlwaysLantern`
         // block hands a lantern to.
@@ -1738,6 +1756,7 @@ mod tests {
             .id();
         app.add_message::<ambition_platformer2d::sfx::OwnedSfxMessage>();
         app.add_systems(Update, sync_grown_form);
+        her_cast(&mut app);
 
         let form = |app: &App| {
             app.world()
@@ -1810,6 +1829,7 @@ mod tests {
             .id();
         app.add_message::<OwnedSfxMessage>();
         app.add_systems(Update, sync_grown_form);
+        her_cast(&mut app);
 
         // Every cue this frame voiced, in order.
         let voiced = |app: &mut App| -> Vec<SfxId> {

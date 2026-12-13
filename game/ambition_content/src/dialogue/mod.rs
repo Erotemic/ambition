@@ -33,14 +33,19 @@ impl Plugin for AmbitionDialogueContentPlugin {
         voiceprints::register(app);
         app.insert_resource(ambition_cutscene::ActiveCutscene::default())
             .insert_resource(ambition_cutscene::CutsceneTriggerQueue::default());
-        // The registries are shared: other plugins (the intro) add their rows
-        // too. So this plugin adds its rows and does not replace the registry,
-        // and the order in which the plugins are added does not matter.
+        // The library is shared with other providers, so Ambition states its
+        // scripts as its own: a reload then replaces exactly these.
         let world = app.world_mut();
         let pack = crate::pack::select(world);
-        world
+        let scripts = cutscene_defaults::cutscene_scripts_of(&pack);
+        // A refusal is a content bug: another provider holds one of the ids.
+        // Logged, not panicked, as the door locks: the startup validator then
+        // names each room binding left without its script.
+        if let Err(problem) = world
             .get_resource_or_init::<ambition_cutscene::CutsceneLibrary>()
-            .scripts
-            .extend(cutscene_defaults::cutscene_library_of(&pack).scripts);
+            .state(crate::AMBITION_CONTENT_PROVIDER, &scripts)
+        {
+            bevy::log::error!("Ambition's cutscenes were refused: {problem}");
+        }
     }
 }

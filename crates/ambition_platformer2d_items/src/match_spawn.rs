@@ -7,7 +7,7 @@
 //! spawn countdown or identity counter is needed.
 
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_shared_tangle::lifecycle::{SessionCommands, SpawnSessionScopedExt};
+use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms, SessionCommands, SpawnSessionScopedExt};
 use bevy::prelude::*;
 
 /// Which of the two draws a tick makes. Distinct salts, because
@@ -31,6 +31,8 @@ pub fn spawn_match_items(
     // HOW LONG THIS MATCH HAS BEEN FOUGHT — the same reading the timeout uses,
     // which is the whole point of the row this closes.
     live: Res<ambition_match::live_match_clock::LiveMatchTicks>,
+    seated: Query<(Entity, &ambition_match::MatchSeat)>,
+    rooms: LiveRooms,
 ) {
     let (Some(prepared), Some(active)) = (prepared, active) else {
         return;
@@ -100,7 +102,7 @@ pub fn spawn_match_items(
         ambition_platformer2d_shared_tangle::sim_id::SimId::match_spawn(match_ordinal, ordinal)
     });
     let mut spawned = commands.spawn_room_in_session(
-        scope,
+        scope.in_room(fought_in(&seated, &rooms)),
         (
             // AT REST, and the constructor is now what says so. A dropped item falls
             // under `ground_item_physics` from wherever the stage put its point;
@@ -117,6 +119,15 @@ pub fn spawn_match_items(
     if let Some(sim_id) = sim_id {
         spawned.insert(sim_id);
     }
+}
+
+/// The live room the match is fought in: the one its seated fighters share.
+/// `None` when they are in different rooms or none is seated, and the item
+/// is then in no room.
+fn fought_in(seated: &Query<(Entity, &ambition_match::MatchSeat)>, rooms: &LiveRooms) -> Option<LiveRoomInstance> {
+    let mut fighters = seated.iter().map(|(fighter, _)| rooms.of(fighter));
+    let first = fighters.next()??;
+    fighters.all(|room| room == Some(first)).then_some(first)
 }
 
 #[cfg(test)]

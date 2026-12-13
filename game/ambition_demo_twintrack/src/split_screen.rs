@@ -147,8 +147,10 @@ impl SplitObserverPane {
     }
 }
 
-/// The camera that draws one observer pane.
+/// The camera that draws one observer pane, while a TwinTrack room is
+/// current; the engine retires it after.
 #[derive(Component, Clone, Copy, Debug)]
+#[require(ambition_platformer2d::runtime::ModePresentation = ambition_platformer2d::runtime::ModePresentation(crate::TWINTRACK_EXPERIENCE))]
 pub struct SplitObserverCamera(pub SplitObserverPane);
 
 /// Which ordering question a strip answers.
@@ -214,6 +216,7 @@ impl OrderingRow {
 /// markers would need a hand-kept `Without<..>` matrix on a dozen
 /// `&mut Transform` queries, which breaks at runtime when an element is added.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+#[require(ambition_platformer2d::runtime::ModePresentation = ambition_platformer2d::runtime::ModePresentation(crate::TWINTRACK_EXPERIENCE))]
 enum PaneElement {
     Title,
     WaitingNotice,
@@ -247,12 +250,6 @@ pub(crate) fn install(app: &mut App) {
             .run_if(ambition_platformer2d::runtime::in_mode(TWINTRACK_EXPERIENCE)),
     );
 
-    // The cleanup runs on the opposite gate: outside TwinTrack's rooms.
-    app.add_systems(
-        Update,
-        cleanup_split_observer_panes_when_inactive
-            .run_if(not(ambition_platformer2d::runtime::in_mode(TWINTRACK_EXPERIENCE))),
-    );
 }
 
 fn beacon_color(beacon: TwinTrackBeacon) -> Color {
@@ -898,12 +895,3 @@ fn update_split_observer_panes(
     }
 }
 
-fn cleanup_split_observer_panes_when_inactive(
-    mut commands: Commands,
-    cameras: Query<Entity, With<SplitObserverCamera>>,
-    visuals: Query<Entity, With<PaneElement>>,
-) {
-    for entity in cameras.iter().chain(visuals.iter()) {
-        commands.entity(entity).despawn();
-    }
-}

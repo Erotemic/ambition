@@ -136,6 +136,9 @@ type FighterQuery<'w, 's> = Query<
         // by VALUE because cancelling a move means despawning the strike boxes
         // it derived, and only the playback knows which entities those are.
         Option<&'static mut ambition_platformer2d::combat::moveset::MovePlayback>,
+        // Hitstun, recoil lock, i-frames and the damage blink are round-scoped
+        // reactions to a fight that is over; the restart clears them.
+        &'static mut BodyCombat,
     ),
 >;
 
@@ -164,7 +167,6 @@ pub fn settle_versus_round(
     // A round boundary must not enumerate the transient entity families that might exist.
     mut rounds: ResMut<ambition_platformer2d::platformer::lifecycle::ActiveRoundScope>,
     mut fighters: FighterQuery,
-    mut reactions: Query<&mut BodyCombat, With<MatchSeat>>,
     mut holds: Query<&mut ambition_platformer2d::characters::control::ControlHolds>,
     mut firing: Query<
         &mut ambition_platformer2d::projectiles::PlayerProjectileState,
@@ -366,7 +368,6 @@ pub fn settle_versus_round(
     begin_round(
         &geometry,
         &mut fighters,
-        &mut reactions,
         &mut commands,
         &mut rounds,
     );
@@ -470,7 +471,6 @@ fn request_freeze(
 fn begin_round(
     geometry: &ae::RoomGeometry,
     fighters: &mut FighterQuery,
-    reactions: &mut Query<&mut BodyCombat, With<MatchSeat>>,
     commands: &mut Commands,
     rounds: &mut ambition_platformer2d::platformer::lifecycle::ActiveRoundScope,
 ) {
@@ -483,7 +483,7 @@ fn begin_round(
     // culls whatever belonged to the last one.
     rounds.begin();
     let centre = geometry.0.spawn;
-    for (entity, seat, _, mut health, item, mut model, playback) in fighters.iter_mut() {
+    for (entity, seat, _, mut health, item, mut model, playback, mut combat) in fighters.iter_mut() {
         health.health.current = health.health.max;
         let (at, facing) = seat_placement(seat.0, centre);
         let mut item = item;
@@ -497,12 +497,14 @@ fn begin_round(
         // buffered maneuver, a live dash timer, or a shield/dodge state left over
         // from the frame it was knocked out on.
         //
-        // `reset_body_clusters` is the verb that means "this body starts again",
-        // the same one the sandbox reset uses, and it clears the whole
-        // movement/ability cluster set rather than the place-facts subset.
-        ae::reset_body_clusters(
+        // `restart_body` is the verb that means "this body starts again", the
+        // same one the sandbox reset uses: it clears the whole movement/ability
+        // cluster set rather than the place-facts subset, and the combat
+        // reactions with it.
+        ambition_platformer2d::characters::actor::restart_body(
             &mut model,
             &mut clusters,
+            &mut combat,
             at,
             // ⛔⛤ **ONE OWNER OF THE POST-RESET FACING, NOT TWO — 2026-09-21.**
             // This used to read `ResetFacing::Toward`'s value into a bare
@@ -546,11 +548,6 @@ fn begin_round(
         // the wrong shape: seven other production resets did NOT, so ordinary
         // play still leaked provider state and only the versus stage did not
         // .
-    }
-    // Hitstun, recoil lock, i-frames and the damage blink are all round-scoped
-    // reactions to a fight that is over.
-    for mut combat in reactions.iter_mut() {
-        combat.reset();
     }
 }
 

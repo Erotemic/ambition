@@ -615,8 +615,9 @@ impl InRoomInstance {
     /// ⚠ **AN UNSTAMPED RESIDENT LEAVES WITH ANY DEPARTING ROOM.** That is the
     /// rule from before rooms had instances, and it is exact while a session has
     /// one live room. The roads that still spawn room residents without a stamp
-    /// are named: portal shots (the intent names no shooter), match and world
-    /// items, and presentation `RoomVisual`s. A census over every shipped room
+    /// are named: portal shots (the intent names no shooter), world items a
+    /// caller spawns with no room, a match item whose fighters are split
+    /// between rooms, and presentation `RoomVisual`s. A census over every shipped room
     /// (`every_room_resident_carries_its_live_room_after_combat`) holds the
     /// simulated population at zero. A second live instance must stamp them
     /// before this arm can be deleted.

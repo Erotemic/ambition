@@ -9,12 +9,12 @@
 //! A chain's flat is ground when it has no earth over it (a ceiling's
 //! underside is no floor) and either earth under it (painted earth or a
 //! solid outline just below its middle) or a body's width of it clear of
-//! the other still flats for half a body's height ([`chain_walks`]). The
+//! the other still flats for half a body's height (`chain_walks`). The
 //! presentation fill of a chain is not read: a bare authored floor is ground,
 //! and a stack of lines no body stands between is not (the Hanoi room's 64
 //! disk tops, which as surfaces took its dog graph from 43 ms to 8 s). The
 //! parts of a chain between its flats
-//! are its slope pieces ([`chain_walks`]), which a slope leg walks from one
+//! are its slope pieces (`chain_walks`), which a slope leg walks from one
 //! surface to the next.
 //!
 //! Positions are in the body's motion frame: `along` is the side axis and
@@ -328,7 +328,7 @@ const FLAT_TOLERANCE: f32 = 0.5;
 const OVER_PROBE: f32 = 2.0;
 
 /// The share of a body's height within which another still line above a bare
-/// flat makes the two one stack ([`chain_walks`]), not a floor and a ledge
+/// flat makes the two one stack (`chain_walks`), not a floor and a ledge
 /// over it: a hill's flat under a platform is still ground.
 const STACK_SHARE: f32 = 0.5;
 

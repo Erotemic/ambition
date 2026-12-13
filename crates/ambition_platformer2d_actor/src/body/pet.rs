@@ -40,6 +40,7 @@
 //! talks and the pet does not take the conversation's place.
 
 use ambition_characters::actor::body::{PETTED_CLIPS, PETTING_CLIPS};
+use ambition_characters::actor::character_catalog::PetAffectionEffect;
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use ambition_characters::session_cast::SessionCast;
 use ambition_characters::actor::BodyAnimFacts;
@@ -56,7 +57,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 };
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use ambition_sfx::{SfxId, SfxMessage, SfxWriter};
-use ambition_vfx::vfx::VfxMessage;
+use ambition_vfx::vfx::{HeartStyle, VfxMessage};
 use ambition_vfx::vfx::VfxWriter;
 use bevy::prelude::*;
 
@@ -370,6 +371,7 @@ pub fn advance_pet_beats(
     pettable: Query<(&CenteredAabb, &ActorInteraction)>,
     mut petters: Query<(Entity, &mut PetBeat)>,
     mut bodies: Query<(&mut BodyKinematics, Option<&BodyCombat>)>,
+    walks: Query<&CommandedMove>,
     frames: Query<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
     landmarks: BodyLandmarks,
     mut sfx: SfxWriter,
@@ -403,7 +405,10 @@ pub fn advance_pet_beats(
         match beat.stage {
             PetStage::Walk { remaining } => {
                 let remaining = remaining - dt;
-                let arrived = off_the_mark <= PET_ARRIVE_TOLERANCE;
+                // The walk says when it is on its mark. A petter already on
+                // it was given no walk; the gesture's own check below ends a
+                // beat whose petter is pushed off.
+                let arrived = walks.get(petter).ok().is_none_or(|walk| walk.arrived_on(petter_kin.pos, frame.side));
                 if knocked || (!arrived && remaining <= 0.0) {
                     end_pet_beat(&mut commands, petter);
                     continue;
@@ -464,6 +469,11 @@ pub fn advance_pet_beats(
                             - frame.down * half_on(center.half_size, frame.down),
                     ),
                     count: 5,
+                    style: match petting.affection_effect {
+                        PetAffectionEffect::Hearts => HeartStyle::Organic,
+                        PetAffectionEffect::CircuitHearts => HeartStyle::Circuit,
+                        PetAffectionEffect::DigitalHearts => HeartStyle::Digital,
+                    },
                 });
             }
             PetStage::Gesture { remaining } => {

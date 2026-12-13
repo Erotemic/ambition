@@ -63,8 +63,8 @@ pub fn draw_into_hand(world: &mut World, body: Entity, item: ambition_items::Ite
     let sequence = world.get_mut::<SimIdCounter>(body).ok_or(DrawRefusal::NotABody)?.next();
     let object = {
         let mut commands = state.get_mut(world).map_err(|_| DrawRefusal::NoSession)?;
-        let mut object = commands.spawn_room_in_session(
-            scope,
+        let object = commands.spawn_room_in_session(
+            scope.in_room(room.map(|room| room.0)),
             (
                 GroundItem::at_rest(spec.clone(), kin.pos, MINTED_ITEM_HALF_EXTENT),
                 ItemCustody::Held { holder: body },
@@ -74,9 +74,6 @@ pub fn draw_into_hand(world: &mut World, body: Entity, item: ambition_items::Ite
                 Name::new("Ground item: drawn"),
             ),
         );
-        if let Some(room) = room {
-            object.insert(room);
-        }
         object.id()
     };
     state.apply(world);
@@ -84,6 +81,118 @@ pub fn draw_into_hand(world: &mut World, body: Entity, item: ambition_items::Ite
     ambition_combat::hand::refold_in_world_with_held(world, body, Some(&held));
     world.entity_mut(body).insert(held);
     Ok(object)
+}
+
+/// The object in `body`'s custody, if one is.
+pub fn held_object(world: &World, body: Entity) -> Option<Entity> {
+    let mut items = world.try_query::<(Entity, &ItemCustody)>()?;
+    items.iter(world).find(|(_, custody)| custody.held_by(body)).map(|(entity, _)| entity)
+}
+
+/// Why [`prepare_stow`] or [`hand_over`] changed nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HandTransferRefusal {
+    /// The hand holds nothing.
+    HoldsNothing,
+    /// The hand holds no object of its own (a granted or brandished form).
+    NotAnObject,
+    /// The hand names an object that no custody record gives it.
+    NoObjectInCustody,
+    /// The held form is no item of the catalog, so goods have no place for it.
+    NotACatalogItem,
+    /// The goods have no room for another.
+    NoRoom,
+    /// The recipient's hand is not empty.
+    RecipientHandFull,
+}
+
+impl HandTransferRefusal {
+    pub fn reason(self) -> &'static str {
+        match self {
+            Self::HoldsNothing => "holds nothing",
+            Self::NotAnObject => "holds no object of its own",
+            Self::NoObjectInCustody => "has no object in its custody",
+            Self::NotACatalogItem => "holds something that is no item of the catalog, so it has no place in goods",
+            Self::NoRoom => "has no room for it",
+            Self::RecipientHandFull => "the recipient's hand is not empty",
+        }
+    }
+}
+
+/// The object a body's hand holds, checked to be its own and in its custody.
+fn own_object(world: &World, body: Entity) -> Result<(HeldItem, Entity), HandTransferRefusal> {
+    let held = world.get::<HeldItem>(body).cloned().ok_or(HandTransferRefusal::HoldsNothing)?;
+    if held.source != HeldSource::Occurrence {
+        return Err(HandTransferRefusal::NotAnObject);
+    }
+    let object = held_object(world, body).ok_or(HandTransferRefusal::NoObjectInCustody)?;
+    Ok((held, object))
+}
+
+/// A stow [`prepare_stow`] admitted; [`Self::commit`] does it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PreparedStow {
+    pub body: Entity,
+    pub object: Entity,
+    pub item: ambition_items::Item,
+}
+
+/// Admit putting the object in `body`'s hand away into its goods: the inverse
+/// of [`draw_into_hand`]. Nothing changes until [`PreparedStow::commit`], so a
+/// caller can admit several bodies before changing any.
+pub fn prepare_stow(world: &World, body: Entity) -> Result<PreparedStow, HandTransferRefusal> {
+    let (held, object) = own_object(world, body)?;
+    let catalog = ambition_items::item_catalog(world);
+    let item = catalog.item_by_held_item_id(held.id()).ok_or(HandTransferRefusal::NotACatalogItem)?;
+    let room = world
+        .get::<ambition_items::BodyInventory>(body)
+        .map_or(catalog.stack(item).is_some_and(|stack| stack > 0), |goods| goods.has_room_for(catalog, item));
+    if !room {
+        return Err(HandTransferRefusal::NoRoom);
+    }
+    Ok(PreparedStow { body, object, item })
+}
+
+impl PreparedStow {
+    /// The goods receive one, the hand is emptied, and the object's ledger row
+    /// ends as it leaves the world: one change.
+    pub fn commit(self, world: &mut World) {
+        let catalog = ambition_items::item_catalog(world).clone();
+        let mut entity = world.entity_mut(self.body);
+        let mut goods = entity.take::<ambition_items::BodyInventory>().unwrap_or_default();
+        goods.grant(&catalog, self.item, 1);
+        entity.insert(goods);
+        crate::empty_hand_in_world(world, self.body);
+        if let Some(id) = world.get::<SimId>(self.object).cloned() {
+            if let Some(mut ledger) = world.get_resource_mut::<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>() {
+                let _ = ledger.end_carried(&id);
+            }
+        }
+        if let Some(mut custody) = world.get_mut::<ItemCustody>(self.object) {
+            *custody = ItemCustody::InWorld;
+        }
+        world.despawn(self.object);
+    }
+}
+
+/// Hand the object in `giver`'s hand to `taker`'s empty hand: ONE custody
+/// transfer. The object stays in no room's world, and its new holder's
+/// material becomes its basis. Returns the taker's new hand.
+pub fn hand_over(world: &mut World, giver: Entity, taker: Entity) -> Result<HeldItem, HandTransferRefusal> {
+    if world.get::<HeldItem>(taker).is_some() {
+        return Err(HandTransferRefusal::RecipientHandFull);
+    }
+    let (held, object) = own_object(world, giver)?;
+    let material = world.get::<BodyKinematics>(taker).map_or(ae::frame::BodyMaterial::IDENTITY, |body| body.material);
+    if let Some(mut custody) = world.get_mut::<ItemCustody>(object) {
+        *custody = ItemCustody::Held { holder: taker };
+    }
+    world.entity_mut(object).insert(HeldMaterialBasis(material));
+    crate::empty_hand_in_world(world, giver);
+    let taken = HeldItem::occurrence(held.spec);
+    ambition_combat::hand::refold_in_world_with_held(world, taker, Some(&taken));
+    world.entity_mut(taker).insert(taken.clone());
+    Ok(taken)
 }
 
 /// Why [`HandLetGo::let_go`] let go of nothing.

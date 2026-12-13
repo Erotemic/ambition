@@ -335,7 +335,7 @@ def test_unknown_entity_type_suggestion(tmp_path: Path) -> None:
             {
                 "id": "typo_area",
                 "level_id": "typo_level",
-                "world_x": 100_000,
+                "world_x": 10_000_000,
                 "world_y": 0,
                 "px_wid": 256,
                 "px_hei": 128,
@@ -366,7 +366,7 @@ def test_unknown_field_rejected(tmp_path: Path) -> None:
                 "id": "field_area",
                 "level_id": "field_level",
                 # Far from any authored level — see `test_unknown_entity_type_suggestion`.
-                "world_x": 100_000,
+                "world_x": 10_000_000,
                 "world_y": 256,
                 "px_wid": 256,
                 "px_hei": 128,

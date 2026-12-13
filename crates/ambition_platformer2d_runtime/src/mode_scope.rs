@@ -236,6 +236,29 @@ pub fn despawn_departed_mode_entities(
     }
 }
 
+/// A presentation entity of a mode: it exists while a current room belongs to
+/// that mode, and is despawned on the first frame none does — the question
+/// [`in_mode`] asks for the mode's systems, so with no world (the title
+/// screen) too. The simulation's [`ModeScopedEntity`] sweep keeps a mode
+/// through a tick with no live room, which is right for its owner and wrong
+/// for a camera or a sprite left on screen. A mode's spawner tags what it
+/// draws and keeps no cleanup of its own.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ModePresentation(pub &'static str);
+
+/// Despawn every [`ModePresentation`] whose mode no current room belongs to.
+pub fn retire_mode_presentation(
+    mut commands: Commands,
+    room: CurrentRoom,
+    shown: Query<(Entity, &ModePresentation)>,
+) {
+    for (entity, mode) in &shown {
+        if !room.in_scope(RulesScope::Mode(mode.0)) {
+            commands.entity(entity).despawn();
+        }
+    }
+}
+
 /// Project the active room's declared rule `T` into `R`, a resource that a
 /// crate which cannot see rooms reads.
 ///
@@ -445,6 +468,10 @@ impl Plugin for ModeScopePlugin {
                 );
             }
         }
+        app.add_systems(
+            Update,
+            retire_mode_presentation.run_if(any_with_component::<ModePresentation>),
+        );
         app.add_systems(sim, follow_mode_owner_rooms.in_set(ModeOwnerStep::Placed));
         app.add_systems(
             sim,

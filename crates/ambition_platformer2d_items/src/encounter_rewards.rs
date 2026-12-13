@@ -79,15 +79,7 @@ pub fn sync_encounter_reward_chests_ecs(
             reward.encounter_id == *encounter_id && in_room(*entity)
         });
         if let Some((entity, _, _, opened)) = existing {
-            match (looted, opened.is_some()) {
-                (true, false) => {
-                    commands.entity(entity).insert(Opened);
-                }
-                (false, true) => {
-                    commands.entity(entity).remove::<Opened>();
-                }
-                _ => {}
-            }
+            ambition_world_items::containers::show_looted(commands, entity, opened.is_some(), looted);
             continue;
         }
         let chest_pos = ambition_encounter::encounter_reward_chest_pos(spec, chest_size);

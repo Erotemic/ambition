@@ -1049,19 +1049,6 @@ pub enum CutsceneEvent {
 // these are the running-cutscene state the presentation player mutates each frame
 // and gameplay/HUD systems read. Kept here so the cutscene runtime is one crate.
 
-/// The ids of the rooms that were live when this trigger last looked, sorted
-/// and without repeats — ROLLBACK STATE, not a system local.
-///
-/// This must be rollback state: a non-rewound memory can suppress the
-/// trigger during resimulation and skip the cutscene entirely.
-///
-/// A set, not one id (OW1): with two live rooms (Alice and Bob apart), each
-/// room becomes live on its own, and one id could remember only one of them.
-/// With one live room the set has one member, and it flips as the one id did.
-/// The same shape as the quest producer's `LastQuestRoom`.
-#[derive(Component, Debug, Default, Clone, PartialEq, Eq)]
-pub struct LastCutsceneRoom(pub Vec<String>);
-
 /// One playing cutscene: its playback, the room it plays for, and the skip
 /// its answering seat is holding.
 #[derive(Clone, Debug, PartialEq)]
@@ -1396,15 +1383,25 @@ impl CutscenesInRooms {
 /// Registry of cutscene scripts keyed by id. A game's content installs scripts
 /// here at startup; the trigger/playback systems look one up by id when a
 /// trigger fires.
+///
+/// Several providers share it, so it records who wrote each id. A provider
+/// [states](Self::state) its scripts; [`insert`](Self::insert) writes a script
+/// no provider owns (a test, a host's own row), taking the id from whoever held
+/// it. A provider's restatement replaces and withdraws only the ids it still
+/// owns, and refuses an id somebody else holds.
 #[derive(Resource, Default, Clone)]
 pub struct CutsceneLibrary {
-    pub scripts: BTreeMap<String, CutsceneScript>,
-    /// The script ids each content provider stated ([`Self::state`]).
-    stated: BTreeMap<String, Vec<String>>,
+    scripts: BTreeMap<String, CutsceneScript>,
+    /// The provider that owns each stated script id. An inserted id has none.
+    owners: BTreeMap<String, String>,
+    /// Every provider that has stated scripts here, even none.
+    providers: std::collections::BTreeSet<String>,
 }
 
 impl CutsceneLibrary {
+    /// Write `script` under its id, owned by no provider.
     pub fn insert(&mut self, script: CutsceneScript) {
+        self.owners.remove(&script.id);
         self.scripts.insert(script.id.clone(), script);
     }
 
@@ -1412,28 +1409,47 @@ impl CutsceneLibrary {
         self.scripts.get(id)
     }
 
-    /// State `provider`'s scripts: they replace what it stated before, and an
-    /// id it no longer states is withdrawn. The library remembers which ids
-    /// are `provider`'s, so the provider keeps no list of its own. A script id
-    /// another provider (or a plain insertion) holds is refused, and nothing
-    /// changes.
-    pub fn state(&mut self, provider: &str, scripts: &[CutsceneScript]) -> Result<(), String> {
-        let previous = self.stated.get(provider).cloned().unwrap_or_default();
-        let taken: Vec<&str> = scripts
+    /// Every script, by id.
+    pub fn scripts(&self) -> &BTreeMap<String, CutsceneScript> {
+        &self.scripts
+    }
+
+    /// Whether `provider` has stated scripts here.
+    pub fn states(&self, provider: &str) -> bool {
+        self.providers.contains(provider)
+    }
+
+    /// Would [`Self::state`] accept these scripts from `provider`? It refuses
+    /// an id that another provider, or an insertion, holds. Changes nothing.
+    pub fn admits(&self, provider: &str, scripts: &[CutsceneScript]) -> Result<(), String> {
+        let mut taken: Vec<&str> = scripts
             .iter()
             .map(|script| script.id.as_str())
-            .filter(|id| self.scripts.contains_key(*id) && !previous.iter().any(|known| known == id))
+            .filter(|id| self.scripts.contains_key(*id) && self.owners.get(*id).map(String::as_str) != Some(provider))
             .collect();
-        if !taken.is_empty() {
-            return Err(format!("cutscene id(s) {taken:?} belong to another provider"));
+        if taken.is_empty() {
+            return Ok(());
         }
-        for id in &previous {
-            self.scripts.remove(id);
+        taken.sort_unstable();
+        Err(format!("cutscene id(s) {taken:?} belong to another provider"))
+    }
+
+    /// State `provider`'s scripts: they replace the ids it owns, and an id it
+    /// owns but no longer states is withdrawn. A refusal ([`Self::admits`])
+    /// changes nothing.
+    pub fn state(&mut self, provider: &str, scripts: &[CutsceneScript]) -> Result<(), String> {
+        self.admits(provider, scripts)?;
+        let owned: Vec<String> =
+            self.owners.iter().filter(|(_, owner)| *owner == provider).map(|(id, _)| id.clone()).collect();
+        for id in owned {
+            self.owners.remove(&id);
+            self.scripts.remove(&id);
         }
         for script in scripts {
-            self.insert(script.clone());
+            self.owners.insert(script.id.clone(), provider.to_string());
+            self.scripts.insert(script.id.clone(), script.clone());
         }
-        self.stated.insert(provider.to_string(), scripts.iter().map(|script| script.id.clone()).collect());
+        self.providers.insert(provider.to_string());
         Ok(())
     }
 }
@@ -1455,7 +1471,7 @@ impl CutsceneLibrary {
 /// ⛔⛔ **EVERY PRODUCER MUST RUN INSIDE THE REWINDING SIMULATION SCHEDULE.**
 /// The queue HOLDS ACROSS FRAMES (`drain_cutscene_triggers` returns without
 /// draining while a cutscene plays), so it is rollback state and rewinds with
-/// `ActiveCutscene` and `LastCutsceneRoom` (`cutscene.trigger_queue`). A
+/// `ActiveCutscene` (`cutscene.trigger_queue`). A
 /// producer outside that schedule therefore loses its trigger on every rewind:
 /// the restore puts back the queue from before it, and nothing re-produces it.
 /// A cutscene dismiss raised on the host side had exactly that defect
@@ -2391,25 +2407,6 @@ mod snapshot {
         }
     }
 
-    impl SnapshotState for LastCutsceneRoom {
-        fn encode(&self, out: &mut Vec<u8>) {
-            put_u32(out, self.0.len() as u32);
-            for room in &self.0 {
-                put_str(out, room);
-            }
-        }
-
-        fn decode(reader: &mut Reader<'_>) -> Option<Self> {
-            // A count of 0 is a valid empty memory, not a decode failure.
-            let count = reader.u32()? as usize;
-            let mut rooms = Vec::with_capacity(count.min(64));
-            for _ in 0..count {
-                rooms.push(reader.str()?.to_owned());
-            }
-            Some(Self(rooms))
-        }
-    }
-
     fn put_roles(roles: &[(String, String)], out: &mut Vec<u8>) {
         put_u32(out, roles.len() as u32);
         for (role, id) in roles {
@@ -2617,30 +2614,6 @@ mod snapshot {
             before.encode(&mut bytes);
             let after = CutsceneTriggerQueue::decode(&mut Reader::new(&bytes)).expect("a snapshot this crate wrote decodes");
             assert_eq!(after, before);
-        }
-
-        /// The trigger's live rooms are rollback state; none, one and two
-        /// rooms round-trip.
-        #[test]
-        fn the_last_triggered_room_survives_the_wire_including_absent() {
-            for rooms in [
-                Vec::new(),
-                vec!["intro_wake_room".to_string()],
-                vec!["central_hub_complex".to_string(), "switch_lab".to_string()],
-            ] {
-                let before = LastCutsceneRoom(rooms.clone());
-                let mut bytes = Vec::new();
-                before.encode(&mut bytes);
-                let mut reader = Reader::new(&bytes);
-                let after = LastCutsceneRoom::decode(&mut reader)
-                    .expect("a snapshot this crate wrote decodes");
-                assert_eq!(
-                    after, before,
-                    "the trigger's room memory did not survive a rewind, so a \
-                     resimulation re-entering that room emits nothing and its \
-                     cutscene is skipped"
-                );
-            }
         }
 
         /// A missing `seen_flag` is valid and must survive decoding.

@@ -64,20 +64,24 @@ pub fn install_for_technique_execution(app: &mut App) {
 /// extension host's schedule, so any composition that offers the port keeps
 /// its `closes_on_use` contract. Installed once for both phases.
 fn install_held_pair_crossings(app: &mut App) {
-    #[derive(Resource)]
-    struct HeldPairCrossingsInstalled;
-    if app.world().contains_resource::<HeldPairCrossingsInstalled>() {
-        return;
+    if !app.is_plugin_added::<HeldPairCrossings>() {
+        app.add_plugins(HeldPairCrossings);
     }
-    app.insert_resource(HeldPairCrossingsInstalled);
-    app.add_message::<crate::PortalBodyTransited>();
-    let schedule = ambition_extension_host::extension_schedule(app.world())
-        .expect("add ExtensionHostPlugin before installing the held portal pair");
-    // After link resolution: a transit names its exit by channel.
-    app.add_systems(schedule, count_held_pair_crossings
-        .run_if(any_with_component::<HeldPortalPairs>)
-        .after(crate::PortalLinkResolution)
-        .in_set(crate::PortalSet::Transited));
+}
+
+struct HeldPairCrossings;
+
+impl Plugin for HeldPairCrossings {
+    fn build(&self, app: &mut App) {
+        app.add_message::<crate::PortalBodyTransited>();
+        let schedule = ambition_extension_host::extension_schedule(app.world())
+            .expect("add ExtensionHostPlugin before installing the held portal pair");
+        // After link resolution: a transit names its exit by channel.
+        app.add_systems(schedule, count_held_pair_crossings
+            .run_if(any_with_component::<HeldPortalPairs>)
+            .after(crate::PortalLinkResolution)
+            .in_set(crate::PortalSet::Transited));
+    }
 }
 
 fn recovery_space_of(world: &World, body: Entity) -> Option<ambition_portal_port::RecoverySpace> {
@@ -632,7 +636,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
         let ends = [0usize, 1].map(|index| {
             let mut spawned = commands
                 .spawn_room_in_session(
-                    scope,
+                    scope.in_room(Some(room)),
                     (
                         prepared[index].clone(),
                         link,
@@ -642,7 +646,6 @@ fn lower_held_portal_pairs<L: LowersIn>(
                         Name::new(format!("held portal {index} of {module} slot {}", pair.slot)),
                     ),
                 );
-            spawned.insert(InRoomInstance(room));
             if let Some(region) = interest(&prepared[index]) {
                 spawned.insert(region);
             }

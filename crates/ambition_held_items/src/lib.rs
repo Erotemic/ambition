@@ -29,8 +29,10 @@
 
 pub mod conditions;
 mod release;
+mod delivery;
+pub use delivery::{deliver_held_object, DeliveryRefusal};
 mod hand;
-pub use hand::{draw_into_hand, DrawRefusal, HandLetGo, LetGoFailure};
+pub use hand::{draw_into_hand, hand_over, held_object, prepare_stow, DrawRefusal, HandLetGo, HandTransferRefusal, LetGoFailure, PreparedStow};
 mod motion;
 pub use motion::ground_item_physics;
 pub use release::{HeldMaterialBasis, ItemReleaseWorld, PreparedItemRelease, put_down, release_carried_item};
@@ -1255,6 +1257,16 @@ pub fn empty_hand(
     commands.entity(player).remove::<(HeldItem, SupportedCarry)>();
 }
 
+/// [`empty_hand`] for a caller holding the whole `World`: the repertoire is
+/// folded for the empty hand, and the hand and any shared carry it led end
+/// together, so the supporter is free again.
+pub fn empty_hand_in_world(world: &mut World, body: Entity) {
+    ambition_combat::hand::refold_in_world_with_held(world, body, None);
+    if let Ok(mut entity) = world.get_entity_mut(body) {
+        entity.remove::<(HeldItem, SupportedCarry)>();
+    }
+}
+
 /// The catalog [`Item`](ambition_items::Item) a body's hand holds, if the
 /// hand holds something the catalog has a row for: a [`HeldItem`] whose id
 /// maps through `ItemCatalog::item_by_held_item_id` (the pirates' `gun_sword_heavy` maps
@@ -2039,7 +2051,7 @@ pub fn spawn_let_go(
 ) {
     let body = released.body;
     let mut thrown = commands.spawn_room_in_session(
-        scope,
+        scope.in_room(room.map(|room| room.0)),
         (
             GroundItem::released(spec, body.pos, body.vel, MINTED_ITEM_HALF_EXTENT),
             ReleasedAs(release),
@@ -2049,9 +2061,6 @@ pub fn spawn_let_go(
     thrown.insert((body, ae::SweepSample::at_tick_end(body, Vec2::ZERO)));
     if let Some((sim_id, origin)) = minted {
         thrown.insert((sim_id, origin));
-    }
-    if let Some(room) = room {
-        thrown.insert(room);
     }
 }
 

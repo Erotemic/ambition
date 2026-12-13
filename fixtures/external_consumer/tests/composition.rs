@@ -119,7 +119,7 @@ fn a_declared_route_no_capability_registers_is_refused() {
                 .launcher_route(outlander::OUTLANDER_LAUNCHER_ROUTE)
                 // Registered by nobody.
                 .gameplay_route("ghost/gameplay")
-                .capability(outlander::OutlanderExperiencePlugin);
+                .domain(outlander::OutlanderExperiencePlugin);
         }
     }
 
@@ -178,7 +178,7 @@ fn probe_what_the_refusals_tell_a_stranger() {
                 .experience(outlander::OUTLANDER_EXPERIENCE)
                 .launcher_route(outlander::OUTLANDER_LAUNCHER_ROUTE)
                 .gameplay_route("ghost/gameplay")
-                .capability(outlander::OutlanderExperiencePlugin);
+                .domain(outlander::OutlanderExperiencePlugin);
         }
     }
     let route = PlatformerApp::headless()

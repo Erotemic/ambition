@@ -20,7 +20,6 @@
 //! sounds and looks like.
 
 pub mod empowerment;
-/// A body takes another character's look, with its arrival beat.
 pub mod wear;
 pub mod allegiance;
 pub mod damage_box;
@@ -50,7 +49,6 @@ pub mod dormancy_rule;
 pub mod events;
 pub mod extension;
 pub mod fade;
-/// The notice and windup rows an enemy reads by, pinned from its brain and swing.
 pub mod telegraph_rows;
 pub mod feel;
 pub mod finish_zoom;

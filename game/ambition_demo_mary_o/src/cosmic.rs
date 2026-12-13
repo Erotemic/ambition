@@ -29,7 +29,9 @@ use ambition_platformer2d::combat::transform_beat::TransformBeat;
 use ambition_platformer2d::combat::transform_beat::TransformBeatPolicy;
 use ambition_platformer2d::combat::transform_beat::TransformBeatRequested;
 use ambition_platformer2d::characters::action_scheme::ResolvedTechniqueEdges;
-use ambition_platformer2d::characters::actor::{RecharacterizeBody, CharacterForm};
+use ambition_platformer2d::characters::actor::{CharacterForm, WornSkin};
+use ambition_platformer2d::combat::wear::wear_look_with_beat;
+use ambition_platformer2d::entity_catalog::CharacterId;
 use ambition_platformer2d::characters::equipment::WornEquipment;
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
@@ -119,7 +121,9 @@ pub fn toggle_cosmic_form(sprite_content: bevy::prelude::Res<ambition_platformer
         &ae::BodyKinematics,
         Option<&WornEquipment>,
         Option<&mut TransformBeat>,
+        Option<&WornSkin>,
     )>,
+    cast: ambition_platformer2d::characters::prepared::SessionCast,
     catalog: Option<Res<ambition_platformer2d::character::CharacterCatalog>>,
     authored: Option<Res<ambition_platformer2d::character::AuthoredSheets>>,
     mut sfx: ambition_platformer2d::sfx::BodySfxWriter,
@@ -130,7 +134,7 @@ pub fn toggle_cosmic_form(sprite_content: bevy::prelude::Res<ambition_platformer
     let rules: &crate::rules::MaryORules = &rules_row;
     let forms_row = crate::forms::mary_o_forms(&packs);
     let forms: &crate::forms::MaryOForms = &forms_row;
-    for (body, edges, mut worn, kin, equipment, beat) in &mut bodies {
+    for (body, edges, mut worn, kin, equipment, beat, skin) in &mut bodies {
         if !edges.pressed(TRANSFORM_TECHNIQUE_ID) {
             continue;
         }
@@ -160,11 +164,11 @@ pub fn toggle_cosmic_form(sprite_content: bevy::prelude::Res<ambition_platformer
             let forms = crate::forms::mary_o_forms(&packs);
             let Some(clips) = forms.cosmic_clips(worn.id()) else { continue; };
             let Some(policy) = cosmic_beat(rules, &sprite_content, catalog.as_deref(), authored.as_deref(), &clips.enter, CharacterAnim::Transform) else { continue; };
-            worn.0 = COSMIC_CHARACTER_ID.into();
-            commands.entity(body).try_insert((
-                TransformBeatRequested(policy),
-                RecharacterizeBody,
-            ));
+            let cosmic = CharacterId::new(COSMIC_CHARACTER_ID);
+            if let Err(refusal) = wear_look_with_beat(&mut commands, body, &cosmic, cast.get(), &mut worn, skin, policy) {
+                warn!(target: "ambition_demo_mary_o::cosmic", "the cosmic form is refused: {refusal}");
+                continue;
+            }
             crate::forms::mary_o_forms(&packs).top_cue_up().map(ambition_platformer2d::content::interned_id)
         } else {
             // A body that is not Mary-O has no such form.
@@ -219,7 +223,8 @@ pub fn update_cosmic_return_clip(
 /// longer than the hold: a beat is not gone before this sees its end.
 pub fn come_back_from_the_form(
     time: Res<ambition_platformer2d::time::WorldTime>,
-    mut bodies: Query<(Entity, &mut CharacterForm, Option<&WornEquipment>, &TransformBeat)>,
+    mut bodies: Query<(Entity, &mut CharacterForm, Option<&WornEquipment>, &TransformBeat, Option<&WornSkin>)>,
+    cast: ambition_platformer2d::characters::prepared::SessionCast,
     mut commands: Commands,
     packs: ambition_platformer2d::content::SelectedPacks,
 ) {
@@ -227,17 +232,17 @@ pub fn come_back_from_the_form(
     let rules: &crate::rules::MaryORules = &rules_row;
     let forms_row = crate::forms::mary_o_forms(&packs);
     let forms: &crate::forms::MaryOForms = &forms_row;
-    for (body, mut worn, equipment, beat) in &mut bodies {
+    for (body, mut worn, equipment, beat, skin) in &mut bodies {
         if !is_cosmic(worn.id()) || !is_leaving(beat) {
             continue;
         }
         if beat.remaining > rules.cosmic.leave_hold_seconds.max(2.0 * time.wall_dt()) {
             continue;
         }
-        worn.0 = crate::powerups::ladder_character(forms, equipment).into();
-        commands
-            .entity(body)
-            .try_insert((TransformBeatRequested(arrive_beat(rules)), RecharacterizeBody));
+        let rung = CharacterId::new(crate::powerups::ladder_character(forms, equipment));
+        if let Err(refusal) = wear_look_with_beat(&mut commands, body, &rung, cast.get(), &mut worn, skin, arrive_beat(rules)) {
+            warn!(target: "ambition_demo_mary_o::cosmic", "her way out of the cosmic form is refused: {refusal}");
+        }
     }
 }
 

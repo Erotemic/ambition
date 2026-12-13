@@ -240,12 +240,53 @@ rate as an unheld pending visit. There was one ground preparation. A motion
 measure appeared only in the shoved runs, with the fix on or off, so it
 follows the displacement, not the hold.
 
+Rewind across hold and release, measured 2026-12-12 (probe, not kept):
+the hub dog's visit to a place only its jump reaches, run under the sync-test
+rollback host (`with_sync_test_rollback_settings(4, 10)`). A conversation
+`ControlHolds` hold went in 30 ticks into the route and lasted 1500 ticks.
+The visit stayed Pending through the hold and, released, ended Arrived 865
+ticks later, with the feet 4 px across and 16 px down from the place. The
+sync test found no mismatch.
+
+The obstruction contrast was measured the same day (probe, not kept). The
+dog was sent to the same place and pinned in place each tick, standing in
+for a blocker. Unheld, its route spent its three retries and the visit
+ended `ExecutionFailed`. Held by a conversation and pinned the same way, it
+stayed Pending for 8000 ticks. The unheld run also showed that the
+follower's deadline disagreed with its execution. Each leg's approach was
+budgeted at the brain's near pace (`pace(false)`), but a far approach is
+walked at its far pace (`trot_speed` for Roam). So a blocked dog spent
+about 28 s per miss and failed after 84 s. The follower now gives
+`RouteFollower` the pace this tick's drive uses. `RouteFollower` already
+re-prices the rest of an approach when that pace changes, so the budget is
+the far part at the far pace plus the last 160 px at the near pace. The
+same blocked visit now fails after 53 s (17.6 s per miss). The free dog's
+whole route took 865 ticks, inside the new 1055-tick leg. The player
+autopilot had the opposite error: it budgeted the approach at its full run
+speed but walks it at half that when far, and at `NEAR_PACE` when near,
+so a long approach could outrun its 6 s margin and fail. It now prices the
+approach the same way.
+
+Cancellation and replacement, measured 2026-12-12 (probe, not kept). These
+are the policies as they run:
+- **Owner's cancellation:** removing the Visit while a hold withholds the
+  route clears the follower's goal at once (`task.take()` then
+  `nav.stop()`). After release the body returns to its own Roam picks.
+- **Script walk replacing the route:** a `CommandedMove` withholds the
+  follower and charges no retries. The walk reached its mark in 115 ticks
+  with zero misses. Removed, the visit re-planned from where the walk left
+  the body and arrived 778 ticks later.
+- **A blocked script walk:** a `CommandedMove` toward a mark behind an
+  obstacle stood at zero velocity for 800 ticks. The walk itself never ends:
+  each consumer bounds it with its own policy. Talk spacing and the pet beat
+  have their own timers; the `gnu_ton` conductor ends a stride at its own
+  tolerance or after twice the stride time; the encounter lure waits on its
+  hazard's alignment gate. Talk spacing and the pet beat used to recompute
+  arrival with the same rule and tolerance they gave the walk; they now ask
+  the walk (`CommandedMove::arrived_on`). Each keeps its own time limit,
+  which is that feature's gameplay policy.
+
 Still open:
-- Rewind across hold and release.
-- A route that really pushes against an obstruction during the same
-  scenario. Only that should spend retries.
-- An owner's cancellation and a script walk replacing a route, as explicit
-  policies. Today both are treated as withheld.
 - The player autopilot's own `RouteFollower`. It was not changed.
 
 Run with this change (2026-12-01): `ambition_platformer2d_core` lib 986,

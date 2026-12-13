@@ -368,7 +368,7 @@ fn retiring_returns(
 }
 
 /// Move each retiring occurrence's record to its live remainder
-/// ([`retiring_returns`]), keeping its owners: the body that leaves last does
+/// (`retiring_returns`), keeping its owners: the body that leaves last does
 /// not take over another participant's break. The move is logged as a write
 /// of its room, as the mirrors' are. It runs in `lifecycle::RoomRetirement`,
 /// which the publication runs at its accepted cut, before the room's bodies

@@ -117,19 +117,7 @@ pub fn spawn_world_item(
     room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
     item: WorldItem,
 ) -> Entity {
-    let mut entity = commands.spawn_room_in_session(scope, (item, id, Name::new("World item")));
-    stamp_room(&mut entity, room);
-    entity.id()
-}
-
-/// Give a spawned item the live room it is in. See [`spawn_world_item`].
-fn stamp_room(
-    entity: &mut EntityCommands<'_>,
-    room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
-) {
-    if let Some(room) = room {
-        entity.insert(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(room));
-    }
+    commands.spawn_room_in_session(scope.in_room(room), (item, id, Name::new("World item"))).id()
 }
 
 /// Spawn a `WorldItem` that MOVES — the same room-scoped pickup plus an authored
@@ -146,17 +134,12 @@ pub fn spawn_moving_world_item(
     item: WorldItem,
     plan: crate::item_motion::ItemMotionPlan,
 ) -> Entity {
-    let mut entity = commands.spawn_room_in_session(
-        scope,
-        (
-            item,
-            id,
-            crate::item_motion::ItemMotion::new(plan),
-            Name::new("World item"),
-        ),
-    );
-    stamp_room(&mut entity, room);
-    entity.id()
+    commands
+        .spawn_room_in_session(
+            scope.in_room(room),
+            (item, id, crate::item_motion::ItemMotion::new(plan), Name::new("World item")),
+        )
+        .id()
 }
 
 /// Collect overlapping consumable `WorldItem`s for bodies in

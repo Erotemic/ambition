@@ -137,6 +137,38 @@ pub fn wear_look(
     worn: &mut CharacterForm,
     skin: Option<&WornSkin>,
 ) -> Result<(), WearRefusal> {
+    put_on(commands, entity, character, cast, worn, skin, |sheet| {
+        arrival_beat(sprite_content, authored, sheet)
+    })
+}
+
+/// [`wear_look`], with the beat the body plays on its arrival given by the
+/// game instead of read off the look's `transform` row: a game whose change
+/// of form has a clip, a length or a hold of its own (Mary-O's ladder and her
+/// cosmic form). Everything else is [`wear_look`]'s: the admission against
+/// the cast, the skin, the form and the template applied again.
+#[allow(clippy::too_many_arguments)]
+pub fn wear_look_with_beat(
+    commands: &mut Commands,
+    entity: Entity,
+    character: &CharacterId,
+    cast: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
+    worn: &mut CharacterForm,
+    skin: Option<&WornSkin>,
+    beat: TransformBeatPolicy,
+) -> Result<(), WearRefusal> {
+    put_on(commands, entity, character, cast, worn, skin, |_| Some(beat))
+}
+
+fn put_on(
+    commands: &mut Commands,
+    entity: Entity,
+    character: &CharacterId,
+    cast: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
+    worn: &mut CharacterForm,
+    skin: Option<&WornSkin>,
+    beat: impl FnOnce(Option<&str>) -> Option<TransformBeatPolicy>,
+) -> Result<(), WearRefusal> {
     let Some(admitted) = cast.and_then(|cast| cast.get(character.as_str())) else {
         return Err(WearRefusal::NotInTheCast(character.clone()));
     };
@@ -160,7 +192,7 @@ pub fn wear_look(
     *worn = CharacterForm(character.clone());
     let mut body = commands.entity(entity);
     body.try_insert(RecharacterizeBody);
-    if let Some(beat) = arrival_beat(sprite_content, authored, admitted.sheet.as_deref()) {
+    if let Some(beat) = beat(admitted.sheet.as_deref()) {
         body.try_insert(TransformBeatRequested(beat));
     }
     Ok(())

@@ -27,7 +27,7 @@ use crate::rendering::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 // emit a cue without depending on this render module. Re-exported so
 // `crate::fx::*` paths still resolve.
 pub use ambition_vfx::vfx::{FireworksRequest, FxRequest, ParticleKind, SlashKind, VfxMessage};
-use ambition_vfx::vfx::{VfxInRoom, VfxWriter};
+use ambition_vfx::vfx::{HeartStyle, VfxInRoom, VfxWriter};
 
 /// Resolve an effect from this App's selected content generation.
 pub fn authored_effect_for(sprite_content: &ambition_sprite_sheet::SpriteContent, fx: FxId) -> Option<&AuthoredEffect> {
@@ -325,10 +325,10 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
     // Speech bubbles use typographic quotes, so they need a real face.
     // `None` falls back to Bevy's ASCII-only subset.
     ui_fonts: Option<Res<crate::ui_fonts::UiFonts>>,
-    // The heart particle's image, drawn once on first use. Without an image
-    // store (a headless test) hearts are drawn as plain pink squares.
+    // Each heart style is drawn once on first use. Without an image store
+    // (a headless test) the particles retain their fallback colour.
     mut images: Option<ResMut<Assets<Image>>>,
-    mut heart_image: Local<Option<Handle<Image>>>,
+    mut heart_images: Local<std::collections::HashMap<HeartStyle, Handle<Image>>>,
     time: Res<Time>,
     mut fault_episodes: Local<portal_fault::FaultEpisodes>,
     quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
@@ -466,11 +466,11 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
                 spawn_hit_marker(&sprite_content, &mut commands, spawn_scope, world, assets.as_deref(), pos, blow)
             }
             VfxMessage::CoinPop { pos } => spawn_coin_pop(&mut commands, spawn_scope, world, pos),
-            VfxMessage::Hearts { pos, count } => {
+            VfxMessage::Hearts { pos, count, style } => {
                 let image = images.as_deref_mut().map(|images| {
-                    heart_image.get_or_insert_with(|| images.add(heart_sprite_image())).clone()
+                    heart_images.entry(style).or_insert_with(|| images.add(heart_sprite_image(style))).clone()
                 });
-                spawn_hearts(&mut commands, spawn_scope, world, image, pos, count as usize)
+                spawn_hearts(&mut commands, spawn_scope, world, image, pos, count as usize, style)
             }
             VfxMessage::Effect {
                 pos,
@@ -1412,8 +1412,9 @@ pub fn spawn_hearts(
     image: Option<Handle<Image>>,
     pos: ae::Vec2,
     count: usize,
+    style: HeartStyle,
 ) {
-    const PINK: [f32; 4] = [1.0, 0.42, 0.62, 1.0];
+    let color = heart_color(style, image.is_some());
     const RADIUS: f32 = 11.0;
     let Some(session_scope) = session_scope else {
         return;
@@ -1424,7 +1425,7 @@ pub fn spawn_hearts(
         let spread = (i as f32 + 0.5) / count.max(1) as f32 - 0.5;
         let vel = ae::Vec2::new(spread * 90.0, -(70.0 + 22.0 * ((i * 5 + 2) % 4) as f32));
         let radius = RADIUS * (0.8 + 0.25 * ((i * 3 + 1) % 3) as f32);
-        let mut sprite = Sprite::from_color(rgba(PINK[0], PINK[1], PINK[2], PINK[3]), BVec2::splat(radius));
+        let mut sprite = Sprite::from_color(rgba(color[0], color[1], color[2], color[3]), BVec2::splat(radius));
         if let Some(image) = &image {
             sprite.image = image.clone();
         }
@@ -1440,7 +1441,7 @@ pub fn spawn_hearts(
                     age: 0.0,
                     lifetime: 1.1 + 0.15 * ((i * 7 + 3) % 4) as f32,
                     radius,
-                    rgba: PINK,
+                    rgba: color,
                     gravity: particle_gravity(ParticleKind::Heart),
                     drag: particle_drag(ParticleKind::Heart),
                 },
@@ -1449,13 +1450,90 @@ pub fn spawn_hearts(
     }
 }
 
-/// A white heart on a transparent square, tinted by the sprite colour.
-///
-/// Drawn from the implicit heart curve `(x² + y² − 1)³ − x² y³ ≤ 0` so the game
-/// ships no image for it.
-fn heart_sprite_image() -> Image {
-    use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-    const SIZE: u32 = 32;
+/// Organic hearts use the historical pink tint. Machine glyphs contain their
+/// own high-contrast colours, so their textured sprites use a white tint.
+fn heart_color(style: HeartStyle, textured: bool) -> [f32; 4] {
+    match (style, textured) {
+        (HeartStyle::Organic, _) => [1.0, 0.42, 0.62, 1.0],
+        (HeartStyle::Circuit, false) => [0.35, 0.84, 0.70, 1.0],
+        (HeartStyle::Digital, false) => [0.42, 0.80, 1.0, 1.0],
+        (_, true) => [1.0; 4],
+    }
+}
+
+const HEART_SIZE: u32 = 32;
+
+// A tiny authored glyph, not a second effect system. Both are rasterized at
+// 32 px and animated by the existing ParticleKind::Heart update.
+// . transparent; o edge; b body; t circuit trace; n terminal; h glint.
+const CIRCUIT_HEART: [&str; 16] = [
+    "................",
+    "................",
+    "...ooo....ooo...",
+    "..obbbo..obbbo..",
+    ".obnnbboobbnnbo.",
+    ".obbtbbbbbbtbbo.",
+    ".obbttbbbbttbbo.",
+    ".obbbbtbbtbbbbo.",
+    "..obbbttttbbbo..",
+    "...obbttttbbo...",
+    "....obbttbbo....",
+    ".....obnnbo.....",
+    "......onno......",
+    ".......oo.......",
+    "................",
+    "................",
+];
+
+const DIGITAL_HEART: [&str; 16] = [
+    "................",
+    "................",
+    "..oooo....oooo..",
+    "..oooo....oooo..",
+    "oohhbbbbbbbbbboo",
+    "oohhbbbbbbbbbboo",
+    "oobbbbbbbbbbbboo",
+    "oobbbbbbbbbbbboo",
+    "..oobbbbbbbboo..",
+    "..oobbbbbbbboo..",
+    "....oobbbboo....",
+    "....oobbbboo....",
+    "......oooo......",
+    "......oooo......",
+    "................",
+    "................",
+];
+
+fn machine_heart_rgba(style: HeartStyle) -> Vec<u8> {
+    let rows = match style {
+        HeartStyle::Circuit => &CIRCUIT_HEART,
+        HeartStyle::Digital => &DIGITAL_HEART,
+        HeartStyle::Organic => unreachable!("organic hearts use the implicit curve"),
+    };
+    let mut data = Vec::with_capacity((HEART_SIZE * HEART_SIZE * 4) as usize);
+    for row in 0..HEART_SIZE as usize {
+        for col in 0..HEART_SIZE as usize {
+            let cell = rows[row / 2].as_bytes()[col / 2];
+            let pixel = match (style, cell) {
+                (_, b'.') => [0, 0, 0, 0],
+                (HeartStyle::Circuit, b'o') => [39, 126, 116, 255],
+                (HeartStyle::Circuit, b'b') => [83, 194, 160, 255],
+                (HeartStyle::Circuit, b't') => [218, 255, 237, 255],
+                (HeartStyle::Circuit, b'n') => [250, 255, 245, 255],
+                (HeartStyle::Digital, b'o') => [60, 131, 189, 255],
+                (HeartStyle::Digital, b'b') => [102, 202, 244, 255],
+                (HeartStyle::Digital, b'h') => [214, 247, 255, 255],
+                _ => unreachable!("invalid machine heart glyph cell"),
+            };
+            data.extend_from_slice(&pixel);
+        }
+    }
+    data
+}
+
+/// The original antialiased implicit heart curve, unchanged.
+fn organic_heart_rgba() -> Vec<u8> {
+    const SIZE: u32 = HEART_SIZE;
     let mut data = Vec::with_capacity((SIZE * SIZE * 4) as usize);
     for row in 0..SIZE {
         for col in 0..SIZE {
@@ -1472,10 +1550,19 @@ fn heart_sprite_image() -> Image {
             data.extend_from_slice(&[255, 255, 255, (inside * 255.0) as u8]);
         }
     }
+    data
+}
+
+fn heart_sprite_image(style: HeartStyle) -> Image {
+    use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+    let data = match style {
+        HeartStyle::Organic => organic_heart_rgba(),
+        HeartStyle::Circuit | HeartStyle::Digital => machine_heart_rgba(style),
+    };
     Image::new(
         Extent3d {
-            width: SIZE,
-            height: SIZE,
+            width: HEART_SIZE,
+            height: HEART_SIZE,
             depth_or_array_layers: 1,
         },
         TextureDimension::D2,
@@ -1649,6 +1736,23 @@ mod jet_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn affection_glyphs_have_distinct_art_and_transparency() {
+        let organic = organic_heart_rgba();
+        let circuit = machine_heart_rgba(HeartStyle::Circuit);
+        let digital = machine_heart_rgba(HeartStyle::Digital);
+        for data in [&organic, &circuit, &digital] {
+            assert_eq!(data.len(), (HEART_SIZE * HEART_SIZE * 4) as usize);
+            assert_eq!(data[3], 0, "the corner is transparent");
+            assert!(data.chunks_exact(4).any(|px| px[3] == 255));
+        }
+        assert_ne!(organic, circuit);
+        assert_ne!(circuit, digital);
+        assert_eq!(heart_color(HeartStyle::Organic, true), [1.0, 0.42, 0.62, 1.0]);
+        assert_eq!(heart_color(HeartStyle::Circuit, true), [1.0; 4]);
+        assert_eq!(heart_color(HeartStyle::Digital, true), [1.0; 4]);
+    }
 
     /// The generic hit marker names a row that the art ships.
     ///

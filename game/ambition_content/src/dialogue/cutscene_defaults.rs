@@ -14,8 +14,9 @@ pub fn cutscene_scripts_of(
         .unwrap_or_default()
 }
 
-/// Every cutscene `pack` ships, as a library. Installed at composition, and
-/// revised by a content reload (`reload::publish_cutscene_library`).
+/// Every cutscene `pack` ships, as a stand-alone library to read (no provider
+/// owns its rows). The game's shared library gets them stated as Ambition's
+/// (`AmbitionDialogueContentPlugin`, `reload::publish_cutscene_library`).
 pub fn cutscene_library_of(pack: &ambition_content_pack::PreparedContentPack) -> CutsceneLibrary {
     let mut library = CutsceneLibrary::default();
     for script in cutscene_scripts_of(pack) {
@@ -45,7 +46,7 @@ mod tests {
         let shipped = crate::pack::compile_pack().expect("the shipped pack compiles");
         let mut shipped_ids = ids(&shipped);
         shipped_ids.sort();
-        let installed: Vec<String> = cutscene_library_of(crate::pack::shipped()).scripts.into_keys().collect();
+        let installed: Vec<String> = cutscene_library_of(crate::pack::shipped()).scripts().keys().cloned().collect();
         assert_eq!(shipped_ids, installed);
 
         let append = |file: &'static str, script: &'static str| {

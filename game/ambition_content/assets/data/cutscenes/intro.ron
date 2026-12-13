@@ -440,16 +440,21 @@
     (
         id: "foreman_siding",
         beats: [
-            Dialogue(
-                speaker: "Foreman",
-                speaker_character_id: "npc_goblin_bruiser",
-                text: "That's the robot from the barn. They walked all the way here.",
-            ),
-            Dialogue(
-                speaker: "Foreman",
-                speaker_character_id: "npc_goblin_bruiser",
-                text: "Window's tomorrow, lads. I'm not waiting here with them on our tail. Get them.",
-            ),
+            Branch(condition: "world.flag_set intro_case_in_transit", then: [
+                Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
+                    text: "Nobody's going to pay us for a story about Captain Ferro."),
+                Dialogue(speaker: "Goblin", speaker_character_id: "npc_siding_camper",
+                    text: "Can I have it back, then?"),
+                Dialogue(speaker: "Another goblin", speaker_character_id: "npc_siding_camper",
+                    text: "It's my turn. You've had it all morning."),
+                Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
+                    text: "Wait. That's the robot from the barn!"),
+                Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
+                    text: "Get it!"),
+            ], otherwise: [
+                Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
+                    text: "Oi! Off the platform!"),
+            ]),
             SetFlag(
                 id: "foreman_siding_seen",
                 on: true,
@@ -462,7 +467,11 @@
         // A player who picks the case up at the siding has the notes back.
         starts_in: ["intro_freight_yard"],
         starts_when: Some("custody.held_by_a_player placement:intro_bench_case"),
-        beats: [SetFlag(id: "intro_creator_notes_recovered", on: true)],
+        beats: [
+            Dialogue(speaker: "Dennis's manuscript",
+                text: "The ship surged forward. \"A hundred knots!\" cried the captain. \"A hundred and twelve,\" Dennis said modestly."),
+            SetFlag(id: "intro_creator_notes_recovered", on: true),
+        ],
         seen_flag: Some("intro_creator_notes_recovered"),
     ),
     // The work order on the freight crate names the workshop at the old mill.

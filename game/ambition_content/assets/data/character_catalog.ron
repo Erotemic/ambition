@@ -5091,10 +5091,9 @@
             tags: ["intro", "goblin", "peaceful"],
             barks: (
                 idle: [
-                    "Window's tomorrow. Window's always tomorrow.",
-                    "Paid by the pound, he said. I've been eating less so the crate weighs more.",
-                    "If the robot comes, I'm on lookout. I've been on lookout all day. Nothing.",
-                    "Who reads a notebook that heavy? The Authority, that's who.",
+                    "How much longer?",
+                    "I should have brought something to eat.",
+                    "Wake me if the freight comes in.",
                 ],
             ),
         ),
@@ -5111,9 +5110,9 @@
             tags: ["intro", "goblin", "peaceful"],
             barks: (
                 idle: [
-                    "Nobody sits on the crate. The crate is the money.",
-                    "One robot, any papers under lock. We did the papers. The robot can come to us.",
-                    "Count the pallets again. The freight master counts everything twice.",
+                    "Get off that crate.",
+                    "Keep an eye on the track.",
+                    "I thought the freight was due by now.",
                 ],
             ),
         ),

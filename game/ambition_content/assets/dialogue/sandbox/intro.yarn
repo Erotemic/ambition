@@ -1058,14 +1058,18 @@ Manifest Clerk: {$village} sent it back marked DENIED. I don't have their origin
 title: siding_camper
 ---
 <<present_speaker "npc_siding_camper">>
-Lookout: Platform's closed. Freight only. Come back tomorrow, when the window opens.
+<<if condition("world.flag_set", "intro_case_in_transit")>>
+    Lookout: Not now. I'm trying to read.
+<<else>>
+    Lookout: Freight only. Move along.
+<<endif>>
 -> ‹go›
 ===
 
 title: siding_foreman
 ---
 <<present_speaker "npc_siding_foreman">>
-Foreman: Off the platform. Can't you read the sign? No persons.
+Foreman: Off the platform.
 -> ‹go›
 ===
 

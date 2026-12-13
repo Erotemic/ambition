@@ -274,7 +274,11 @@ Typed local references within actor and prop factory batches have loaded Rhai
 and WASM witnesses. Runtime birth subscriptions have a cross-object witness.
 Mixed construction batches, general discovery, live subscription replacement,
 other native sources and cross-room message causality during
-independent room replay remain open. See
+independent room replay remain open. Consumers checked 2026-12-13: no
+shipped script or example creates props (`create_breakables` appears only
+in test fixtures), the two that create actors (`cloud_sheep`, the bridge
+warden) create no props, and no script re-attaches a binding, so none of
+these has a production customer yet. See
 [object behaviors](../../sdk/object-behaviors.md).
 
 The remaining contracts need more than aliases: general world-object

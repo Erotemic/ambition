@@ -517,7 +517,7 @@ data is the submodule's):
   116 px, so the bottom of its ladder is out of reach.
 - The smugglers' tunnel ladder tops and two Wreckers' Reef tops stand
   under a surface that Down+Jump does not pass.
-- `noodly_belfry`'s ladder has a deck across it 64 px below the top.
+- `noodly_belfry`'s ladder has a deck across it at y=768, 80 px below its top.
 - Ladders under a `LockWall` (the GNU-ton arena, the castle barracks)
   are locked by their encounters, as authored.
 

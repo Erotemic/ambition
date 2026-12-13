@@ -3271,4 +3271,14 @@
     "fantasy_forest_woodland_floor": (backdrop: true),
     "fantasy_forest_walk_face": (),
     "fantasy_forest_rooted_bank": (over: Cast),
+    // V18-V19 Noodly Temple sanctuary elevations.
+    "noodle_sanctuary_monumental_arch": (),
+    "noodle_sanctuary_rigatoni_column": (),
+    "noodle_sanctuary_mosaic_panel": (backdrop: true),
+    "noodle_sanctuary_colander_window": (),
+    "noodle_sanctuary_deity_relief": (),
+    "noodle_sanctuary_altar": (),
+    "noodle_sanctuary_banner": (),
+    "noodle_sanctuary_votives": (),
+    "noodle_sanctuary_pasta_foundation": (),
 }

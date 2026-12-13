@@ -243,7 +243,7 @@ fn find_cast(
     use ambition_cutscene::RoleCast;
     use ambition_platformer2d_shared_tangle::sim_id::SimId;
     let here = |body: Entity| room.is_none() || rooms.of(body).map(|at| at.ordinal()) == room;
-    let live = |health: Option<&ambition_characters::actor::BodyHealth>| health.is_none_or(|health| health.health.current > 0);
+    let live = |health: Option<&ambition_characters::actor::BodyHealth>| health.is_none_or(|health| health.alive());
     let mut found: Vec<&SimId> = match cast {
         RoleCast::Character(character) | RoleCast::FirstOf(character) => bodies
             .iter()

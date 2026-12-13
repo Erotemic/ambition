@@ -111,7 +111,7 @@ pub(crate) fn observe_actor_decision_inputs(
     facts.side_contacts.clear();
     let mut observation = super::crowd_observation::CrowdObservation::default();
     for (entity, health) in &controlled {
-        if health.current() <= 0 {
+        if !health.alive() {
             observation.note_dead(entity);
         }
     }

@@ -175,7 +175,7 @@ pub fn apply_hazard_contacts(
         // Knockback is left to the victim consumer (actor knockback rides the
         // resolver, not the event — see §A2).
         for (victim, kin, sweep, hurtbox, facts, shield, combat, health) in &actor_victims {
-            if health.current() <= 0
+            if !health.alive()
                 || !crate::util::body_vulnerable(
                     health.health.invulnerable,
                     facts.evading_hazards(),

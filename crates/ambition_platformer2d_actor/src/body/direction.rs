@@ -162,7 +162,7 @@ pub fn settle_fights(
 ) {
     use ambition_extension_sdk::action::ActionStage;
     let down = |health: &ambition_characters::actor::BodyHealth, caps: Option<&ambition_combat::components::CombatCapabilities>| {
-        health.health.current <= 0 || caps.and_then(|caps| caps.beaten_at).is_some_and(|floor| health.health.current <= floor)
+        !health.alive() || caps.and_then(|caps| caps.beaten_at).is_some_and(|floor| health.health.current <= floor)
     };
     for (body, mut fighting) in &mut fighters {
         let foe = bodies.iter().find(|(id, ..)| **id == fighting.foe);
@@ -903,7 +903,7 @@ fn bound_body(world: &World, id: &SimId, room: Option<LiveRoomInstance>) -> Resu
 
 /// A body that has not fallen. A body with no health is never felled.
 fn alive(health: Option<&ambition_characters::actor::BodyHealth>) -> bool {
-    health.is_none_or(|health| health.health.current > 0)
+    health.is_none_or(|health| health.alive())
 }
 
 /// How many live bodies wear `character`.

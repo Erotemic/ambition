@@ -224,7 +224,8 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases) {
     converse_walked(app, "npc_bob", &[MESSAGE_CHOICE]);
     assert!(flag(app, "bob_message_delivered"), "the message reached Bob");
     go_through(app, ALICE);
-    converse_walked(app, "npc_creator", &["I don't need a lesson.", "I'd like to rest."]);
+    converse_walked(app, "npc_creator", &["Ignore Dennis.", "Ignore Dennis again."]);
+    converse_walked(app, "npc_creator", &["I'd like to rest."]);
     phases.done("the first day");
 
     through_the_raid(&mut Keys::new(app)).unwrap_or_else(|why| panic!("the raid: {why}"));

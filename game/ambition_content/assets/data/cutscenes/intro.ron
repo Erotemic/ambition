@@ -336,20 +336,20 @@
         id: "intro_training_combat",
         beats: [
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Good! Knee held. Come down on the sandbag side."),
+                text: "Good. There's a sandbag hanging over there."),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Face the bag, get within reach, and press Attack. See if you can get it swinging."),
+                text: "Get within reach and give it a few good hits."),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "It won't hit back. Try as many times as you like."),
+                text: "Face it and press Attack."),
         ],
     ),
     (
         id: "intro_training_finished",
         beats: [
             Dialogue(speaker_character_id: "npc_creator",
-                text: "There you go! Let the blade finish its swing before you try another."),
+                text: "Good. I think that'll do for now."),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "That's the basic run. Keep practising if you want. Come and talk to me when you're ready, or if you'd like to do it again."),
+                text: "Keep practising if you like. Come and find me if you want to go through it again."),
             SetFlag(id: "intro_training_complete", on: true),
             SetFlag(id: "intro_training_active", on: false),
         ],
@@ -424,14 +424,6 @@
             Dialogue(
                 speaker_character_id: "npc_creator",
                 text: "Hey you, you're finally awake.",
-            ),
-            Dialogue(
-                speaker_character_id: "npc_creator",
-                text: "Don't sit up fast. The left knee servo is new and I haven't set its torque yet.",
-            ),
-            Dialogue(
-                speaker_character_id: "npc_creator",
-                text: "We have a visitor. That's Alice, from the map office. She's come to meet you.",
             ),
             SetFlag(
                 id: "intro_started",

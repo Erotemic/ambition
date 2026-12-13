@@ -8,7 +8,7 @@ title: creator_intro
 <<elseif verdict("encounter.cleared", "intro_workshop_raid") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "intro_training_active") == "satisfied">>
-    Dennis: Take your time. The low block first, then the sandbag. I'll stay here.
+    Dennis: Take your time. Try the low block first, then the sandbag.
     -> Remind me how to move.
         Dennis: See the block marked LOAD TEST? Jump onto that. Hold Jump a little longer if you need the height.
     -> Remind me how to strike.
@@ -47,51 +47,59 @@ title: creator_intro
 <<elseif verdict("world.flag_set", "intro_questions_done") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "intro_training_complete") == "satisfied">>
-    Dennis: How does the knee feel? No clicking? Good. Come over to the bench when you're ready for my questions.
     <<command "actor.walk_to" "@talker" "intro_bench_station" "keeps_to_its_tasks">>
-    -> Ask your questions.
-        <<jump creator_intro__questions>>
-    -> Could we do the training run again?
-        <<jump creator_intro__training>>
-    -> Who is she?
-        <<jump creator_intro__alice>>
-    -> ‹take a look around›
+    <<jump creator_intro__offer>>
 <<elseif verdict("world.flag_set", "intro_training_complete") == "not_satisfied">>
     <<if verdict("world.flag_set", "intro_creator_greeted") == "satisfied">>
-        Dennis: There you are. All in one piece?
+        <<jump creator_intro__offer>>
     <<elseif verdict("world.flag_set", "intro_creator_greeted") == "not_satisfied">>
-        <<command "world.set_flag" "intro_creator_greeted" true>>
-        Dennis: Can you hear me all right? Good.
+        Dennis: Shall we get a little practice in before Alice arrives?
+        -> Okay.
+            <<jump creator_intro__training>>
+        -> Alice? <<if verdict("world.flag_set", "dennis_explained_commission") == "not_satisfied">>
+            <<jump creator_intro__alice>>
+        -> Ignore Dennis.
+            <<jump creator_intro__ignored>>
     <<else>>
         <<stop>>
     <<endif>>
-    Dennis: We can go through yesterday's training run again, if you'd like. Just your legs and a few strikes on the sandbag.
-    -> Yes. Show me the basics.
-        <<jump creator_intro__training>>
-    -> I remember yesterday's practice. Ask your questions.
-        <<jump creator_intro__questions>>
-    -> I don't need a lesson.
-        <<command "world.set_flag" "intro_training_declined" true>>
-        Dennis: All right. But the bank path down to the mill is steep, and the hills past it are steeper. Don't learn to jump out there.
-        Dennis: You can ask me for the lesson any time.
-        <<jump creator_intro__offer>>
-    -> Who are you?
-        Dennis: Dennis. I built you, Scout. I was up late making a few adjustments. If something feels different from yesterday, tell me where.
-        <<jump creator_intro__offer>>
-    -> Who is she?
-        <<jump creator_intro__alice>>
-    -> ‹look around first›
 <<else>>
     <<stop>>
 <<endif>>
 ===
 
+title: creator_intro__ignored
+---
+Dennis: Wait, what? Are you ignoring me?
+-> Okay.
+    <<jump creator_intro__training>>
+-> Alice? <<if verdict("world.flag_set", "dennis_explained_commission") == "not_satisfied">>
+    Dennis: She's a cartographer. She and Bob have been mapping the valley. They could use an extra pair of eyes.
+    Dennis: She should be here shortly.
+    <<command "world.set_flag" "dennis_explained_commission" true>>
+    -> Okay.
+        <<jump creator_intro__training>>
+    -> Ignore Dennis again.
+        <<jump creator_intro__decline>>
+-> Ignore Dennis again.
+    <<jump creator_intro__decline>>
+===
+
+title: creator_intro__decline
+---
+Dennis: Well, I suppose I should have expected as much.
+<<command "world.set_flag" "intro_creator_greeted" true>>
+<<command "world.set_flag" "intro_training_declined" true>>
+===
+
 title: creator_intro__offer
 ---
-Dennis: We can start whenever you're ready. I've got a little filing to finish.
+Dennis: Did you need something?
 -> Show me the basics.
     <<jump creator_intro__training>>
--> Ask your questions first.
+-> Alice? <<if verdict("world.flag_set", "dennis_explained_commission") == "not_satisfied">>
+    <<jump creator_intro__alice>>
+-> Can I ask you something?
     <<jump creator_intro__questions>>
 -> What's that up in the loft?
     Dennis: My torque gauge. You can fetch it if you want to try a higher jump. The crate gets you up to the boards.
@@ -104,20 +112,27 @@ title: creator_intro__alice
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
-Dennis: That's Alice. She's mapping the valley for the Authority's map office, with her partner Bob.
-Dennis: The office asked me to build her a scout. Something small that doesn't get sick in a gate, to go ahead and have a look.
-Dennis: That's you, if you'd like to help her. She managed before you, and she'll manage without you.
+Dennis: She's a cartographer. She and Bob have been mapping the valley. They could use an extra pair of eyes.
+Dennis: She should be here shortly.
 <<command "world.set_flag" "dennis_explained_commission" true>>
--> ‹go and say hello›
+<<if verdict("world.flag_set", "intro_creator_greeted") == "satisfied">>
+    <<jump creator_intro__offer>>
+<<elseif verdict("world.flag_set", "intro_creator_greeted") == "not_satisfied">>
+    -> Okay.
+        <<jump creator_intro__training>>
+    -> Ignore Dennis.
+        <<jump creator_intro__ignored>>
+<<else>>
+    <<stop>>
+<<endif>>
 ===
 
 title: creator_intro__gauge
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
-Dennis: That's the gauge. Hold it against your knee. ...Twelve. Other knee. ...Twelve. They match.
+Dennis: Ah, my gauge. Thank you. I was wondering where I'd left that.
 <<command "world.set_flag" "intro_joints_checked" true>>
-Dennis: Good. Let me write that down while I remember it.
 <<jump creator_intro>>
 ===
 
@@ -125,11 +140,12 @@ title: creator_intro__training
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
+<<command "world.set_flag" "intro_creator_greeted" true>>
 <<command "world.set_flag" "intro_returning_to_bench" false>>
 <<command "actor.walk_to" "@talker" "intro_practice_station" "keeps_to_its_tasks">>
-Dennis: I'll stand by the cart. Walk left to the low block marked LOAD TEST, then jump onto it.
-Dennis: Hold Jump a little longer to get more height. You should clear that block in one jump.
-Dennis: Go on. I'll watch from here. If you get stuck, come and find me.
+Dennis: Come on down. Let's start with the basics.
+Dennis: Walk left to the low block marked LOAD TEST. See if you can jump onto it.
+Dennis: Hold Jump a little longer if you need the height.
 <<command "world.set_flag" "intro_training_active" true>>
 ===
 
@@ -137,27 +153,12 @@ title: creator_intro__questions
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
-Dennis: I've changed how you learn since yesterday. Smaller adjustments, more often. I want to see whether you still remember yesterday's lesson.
-Dennis: First question. What's your name?
--> Scout.
-    Dennis: Same as yesterday. Good.
-    <<command "world.set_flag" "scout_gave_its_name" true>>
--> I don't know.
-    Dennis: You called yourself Scout yesterday. Let's see if it comes back to you.
-Dennis: Suppose I hand you a wrench and ask you to pass me the hammer. What do you do?
--> Ask which tool you meant.
-    Dennis: Good. I do get the names of things wrong sometimes.
--> Fetch a hammer.
-    Dennis: Fine. Most people just hit it with the wrench.
--> Hit it with the wrench.
-    Dennis: Remind me not to lend you my good wrench.
-Dennis: Last one. Is there anything you want to ask me?
+Dennis: Of course.
 -> Why did you build me?
-    Dennis: The map office asked for a scout for Alice's survey. That's the short answer.
-    Dennis: The long answer is in my notes, and it isn't finished.
+    Dennis: Alice needed a scout for her survey. I thought I'd try my hand at it.
 -> What's outside?
-    Dennis: {$village}. Fields, hills, a mill. The old gate up on the far hill. They put steel on it six years ago.
-Dennis: That's enough for the notebook. Take a look around. I'll be at the bench.
+    Dennis: Fields, mostly. There's a mill down the road, and {$village} beyond it.
+-> ‹never mind›
 <<command "world.set_flag" "intro_questions_done" true>>
 <<command "world.set_flag" "intro_returning_to_bench" true>>
 <<command "actor.walk_to" "@talker" "intro_bench_station" "keeps_to_its_tasks">>
@@ -169,7 +170,7 @@ title: creator_intro__ready
 Dennis: Anything else?
 -> Could we do the training run again?
     <<jump creator_intro__training>>
--> Who is she? <<if condition("world.flag_set", "intro_questions_done")>>
+-> Alice? <<if verdict("world.flag_set", "dennis_explained_commission") == "not_satisfied">>
     <<jump creator_intro__alice>>
 -> I'd like to rest.
     <<jump creator_intro__rest>>
@@ -254,7 +255,7 @@ title: alice_workshop
 <<elseif verdict("world.flag_set", "alice_met_scout") == "not_satisfied">>
     <<command "world.set_flag" "alice_met_scout" true>>
     Alice: Hello. You must be Scout. I'm Alice, from the map office.
-    Alice: Dennis has told me all about you. Mostly about your knees.
+    Alice: Dennis has told me about you.
     <<jump alice_workshop__ask>>
 <<else>>
     <<stop>>

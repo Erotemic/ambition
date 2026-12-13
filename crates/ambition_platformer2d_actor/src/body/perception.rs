@@ -321,7 +321,7 @@ pub fn body_phase(
     shield: Option<&ae::BodyShieldState>,
 ) -> (BodyPhase, f32) {
     if let Some(c) = combat {
-        if c.hitstun_timer > 0.0 || c.recoil_lock_timer > 0.0 {
+        if c.is_knocked() {
             return (BodyPhase::Hitstun, c.hitstun_timer.max(c.recoil_lock_timer));
         }
     }

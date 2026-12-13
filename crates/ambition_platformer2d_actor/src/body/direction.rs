@@ -1528,7 +1528,7 @@ fn health_at_most(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         return ConditionOutcome::Unanswerable("`actor.health_at_most` takes a share from 0 to 1".into());
     };
     let low = |health: &ambition_characters::actor::BodyHealth| {
-        health.health.current > 0 && f64::from(health.health.current) <= f64::from(health.health.max) * share
+        health.alive() && f64::from(health.health.current) <= f64::from(health.health.max) * share
     };
     let held = match Who::of(&args[0]) {
         Some(Who::Body(id, room)) => match bound_body(world, id, room) {
@@ -1574,7 +1574,7 @@ fn beaten(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
                 .get::<ambition_characters::actor::BodyHealth>(body)
                 .zip(world.get::<ambition_combat::components::CombatCapabilities>(body))
                 .is_some_and(|(health, caps)| {
-                    health.health.current > 0 && caps.beaten_at.is_some_and(|floor| health.health.current <= floor)
+                    health.alive() && caps.beaten_at.is_some_and(|floor| health.health.current <= floor)
                 });
             return if beaten {
                 ConditionOutcome::Satisfied
@@ -1593,7 +1593,7 @@ fn beaten(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     };
     let beaten = bodies.iter(world).any(|(worn, health, caps)| {
         worn.0.as_str() == character
-            && health.health.current > 0
+            && health.alive()
             && caps.beaten_at.is_some_and(|floor| health.health.current <= floor)
     });
     if beaten {

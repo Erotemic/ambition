@@ -531,7 +531,7 @@ impl Platformer2dSimHarness {
         };
         let combat = combat_query.single(world).ok();
         let recently_damaged = combat.is_some_and(|c| c.damage_invuln_timer > 0.0);
-        let in_hitstun = combat.is_some_and(|c| c.hitstun_timer > 0.0);
+        let in_hitstun = combat.is_some_and(|c| c.is_in_hitstun());
         let last_safe_pos = safety_query
             .single(world)
             .map(|s| s.last_safe_pos)

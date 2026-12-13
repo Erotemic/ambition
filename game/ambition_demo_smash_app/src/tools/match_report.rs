@@ -1233,7 +1233,7 @@ fn sample(
                 shielding: shield.is_some_and(|s| s.active || s.parrying()),
                 evading: facts.is_some_and(|f| f.evading()),
                 ledge: facts.is_some_and(|f| f.ledge_intangible),
-                hitstop: combat.hitstop_timer > 0.0,
+                hitstop: combat.is_in_hitlag(),
             }
         })
         .collect();

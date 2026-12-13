@@ -27,7 +27,7 @@ pub fn mash_out_of_paralysis(
     let mash = crate::rules::smash_rules_in(selected_pack).paralysis_mash_seconds;
     for (mut combat, control) in &mut held {
         // Read before write: a free body takes no change-detection write.
-        if combat.paralysis_timer <= 0.0 {
+        if !combat.is_paralyzed() {
             continue;
         }
         if pressed_any(control) {
@@ -49,7 +49,7 @@ pub fn mash_out_of_burial(
     let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
     let mash = crate::rules::smash_rules_in(selected_pack).bury_mash_seconds;
     for (mut combat, control) in &mut buried {
-        if combat.bury_timer <= 0.0 {
+        if !combat.is_buried() {
             continue;
         }
         if pressed_any(control) {
@@ -71,7 +71,7 @@ pub fn mash_out_of_freeze(
     let selected_pack: &ambition_platformer2d::content::PreparedContentPack = &selected_generation;
     let mash = crate::rules::smash_rules_in(selected_pack).freeze_mash_seconds;
     for (mut combat, control) in &mut frozen {
-        if combat.freeze_timer <= 0.0 {
+        if !combat.is_frozen() {
             continue;
         }
         if pressed_any(control) {

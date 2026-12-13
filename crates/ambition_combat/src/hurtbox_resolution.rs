@@ -91,7 +91,7 @@ impl ReactionBeat {
         if let Some(motion) = motion.filter(|motion| motion.tumbling) {
             return Some(if motion.launched.is_some() { Self::Launch } else { Self::Tumble });
         }
-        (combat.hitstun_timer > 0.0 || combat.hit_flash > 0.0).then_some(Self::Recoil)
+        (combat.is_in_hitstun() || combat.hit_flash > 0.0).then_some(Self::Recoil)
     }
 }
 
@@ -502,7 +502,7 @@ pub fn advance_body_pose_clocks(
         }
         let Some(mut clock) = clock else { continue; };
         let pose = body_pose(
-            combat.hitstun_timer > 0.0,
+            combat.is_in_hitstun(),
             body_mode.is_some_and(|m| {
                 m.body_mode == ambition_platformer2d_core::player_state::BodyMode::Crouching
             }),

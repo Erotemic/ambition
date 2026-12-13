@@ -19,6 +19,11 @@
 //! `--max-stops` distinct landings. It prints the shortest route found, or
 //! the highest landing reached when none arrives. A jump that crosses out of
 //! the room ends its sample there, and the next starts in the room again.
+//!
+//! `ladders` in place of the point climbs each ladder of the room from its
+//! foot and from its top with the real controls, and says where the body
+//! stopped: at the far end, or short of it (a one-way surface across the
+//! ladder, a ceiling, no floor to step onto).
 //! World y grows downward; "rise" is how far above the takeoff floor the
 //! feet went, and "lands" is where the feet stood when the body next
 //! stood on ground.
@@ -30,6 +35,7 @@
 //! cargo run -p ambition_app_tools --features sim --bin jump_reach -- ROOM spawn
 //! cargo run -p ambition_app_tools --features sim --bin jump_reach -- ROOM spawn --character mary_o
 //! cargo run -p ambition_app_tools --features sim --bin jump_reach -- ROOM spawn --to 900,400
+//! cargo run -p ambition_app_tools --features sim --bin jump_reach -- ROOM ladders
 //! ```
 
 use ambition_app::rl_sim::TimestepMode;
@@ -271,6 +277,94 @@ fn route(sim: &mut Platformer2dSimHarness, setup: &Setup, start: (f32, f32), goa
     Ok(())
 }
 
+/// The ladders of the room the body is in, as (left, top, right, bottom).
+fn room_ladders(sim: &mut Platformer2dSimHarness) -> Vec<(f32, f32, f32, f32)> {
+    use ambition_platformer2d::engine_core::{AabbExt, ClimbableKind, RoomGeometry};
+    let world = sim.world_mut();
+    let mut rooms = world.query::<&RoomGeometry>();
+    let mut ladders: Vec<_> = rooms
+        .iter(world)
+        .flat_map(|geometry| geometry.0.climbable_regions.iter())
+        .filter(|region| region.kind == ClimbableKind::Ladder)
+        .map(|region| (region.aabb.left(), region.aabb.top(), region.aabb.right(), region.aabb.bottom()))
+        .collect();
+    ladders.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    ladders
+}
+
+/// Hold `move_y` (one press, then held) from where the body is until it
+/// stops moving or leaves the ladder after climbing; its last observation.
+/// Down starts with Jump on its first tick: a grounded Down is a crouch, and
+/// Down+Jump is the gesture that takes a body off a ladder top onto the
+/// ladder (`body_mode::mechanics`, the climb initiator).
+fn climb(sim: &mut Platformer2dSimHarness, move_y: f32) -> AgentObservation {
+    let press = AgentAction { move_y, up_pressed: move_y < 0.0, down_pressed: move_y > 0.0, jump: move_y > 0.0, ..AgentAction::default() };
+    let mut obs = sim.step(press);
+    let mut climbed = false;
+    let mut still = 0;
+    for _ in 0..900 {
+        let before = obs.player_pos;
+        obs = sim.step(AgentAction { move_y, ..AgentAction::default() });
+        climbed |= obs.body_mode == "Climbing";
+        let moved = (obs.player_pos.0 - before.0).abs() + (obs.player_pos.1 - before.1).abs() > 0.05;
+        still = if moved { 0 } else { still + 1 };
+        if still >= 20 || (climbed && obs.body_mode != "Climbing" && obs.on_ground) {
+            break;
+        }
+    }
+    obs
+}
+
+/// Climb each ladder of the room from its foot and from its top, and say
+/// where the body ends: on the floor at the far end, or stopped short.
+fn ladders(sim: &mut Platformer2dSimHarness, setup: &Setup, half_height: f32) -> Result<(), String> {
+    let ladders = room_ladders(sim);
+    println!("{} ladder(s); feet y grows downward", ladders.len());
+    for (left, top, right, bottom) in ladders {
+        let x = (left + right) * 0.5;
+        println!("ladder x={left:.0}..{right:.0} y={top:.0}..{bottom:.0}");
+        for (way, from_y, move_y, goal) in [("up", bottom, -1.0, top), ("down", top, 1.0, bottom)] {
+            sim.teleport_player((x, from_y - half_height - 1.0));
+            for _ in 0..30 {
+                sim.step(AgentAction::default());
+            }
+            let settled = sim.observation();
+            if settled.active_room != setup.room {
+                println!("  {way:>4}: the body standing there crossed into {} before climbing (an exit zone at that end)", settled.active_room);
+                *sim = setup.build()?;
+                continue;
+            }
+            let start = feet(&settled);
+            let end = climb(sim, move_y);
+            let at = feet(&end);
+            let short = if move_y < 0.0 { at.1 - goal } else { goal - at.1 };
+            let end_name = if move_y < 0.0 { "top" } else { "bottom" };
+            let moved = (at.0 - start.0).abs() + (at.1 - start.1).abs();
+            let verdict = if end.active_room != setup.room {
+                format!("leaves the room into {}", end.active_room)
+            } else if short <= 8.0 {
+                format!("reaches the {end_name} end")
+            } else if short <= 24.0 && end.on_ground {
+                format!("stands on the floor {short:.0} px from the {end_name} end")
+            } else if moved < 1.0 {
+                "does not move: the ladder is not taken from here".to_string()
+            } else if end.on_ground {
+                format!("stands on something {short:.0} px short of the {end_name} end")
+            } else {
+                format!("stops {short:.0} px short")
+            };
+            println!(
+                "  {way:>4}: from feet ({:.0}, {:.0}) to ({:.0}, {:.0}), {}, {}: {verdict}",
+                start.0, start.1, at.0, at.1, end.body_mode, if end.on_ground { "on ground" } else { "not on ground" },
+            );
+            if end.active_room != setup.room {
+                *sim = setup.build()?;
+            }
+        }
+    }
+    Ok(())
+}
+
 fn parse_point(raw: &str) -> Result<(f32, f32), String> {
     let (x, y) = raw.split_once(',').ok_or_else(|| format!("expected X,Y, got {raw:?}"))?;
     Ok((x.trim().parse().map_err(|_| format!("bad x in {raw:?}"))?, y.trim().parse().map_err(|_| format!("bad y in {raw:?}"))?))
@@ -288,10 +382,15 @@ fn main() -> Result<(), String> {
     let to = flag("--to");
     let max_stops = flag("--max-stops").map(|raw| raw.parse::<usize>().map_err(|_| format!("bad --max-stops {raw:?}"))).transpose()?.unwrap_or(24);
     let [room, point] = args.as_slice() else {
-        return Err("usage: jump_reach ROOM X,Y|spawn [--character ID] [--to X,Y [--max-stops N]]".into());
+        return Err("usage: jump_reach ROOM X,Y|spawn|ladders [--character ID] [--to X,Y|exit [--max-stops N]]".into());
     };
     let setup = Setup { room: room.clone(), character: character.clone() };
     let mut sim = setup.build()?;
+    if point == "ladders" {
+        let half_height = sim.observation().player_size.1 * 0.5;
+        println!("room {room}: {}", character.as_deref().unwrap_or("the room's starting body"));
+        return ladders(&mut sim, &setup, half_height);
+    }
     // `spawn` is the room's spawn point.
     let at = if point == "spawn" { sim.observation().world_spawn } else { parse_point(point)? };
     let takeoff = settle(&mut sim, at)?;

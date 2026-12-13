@@ -500,6 +500,29 @@ ladder. A ladder beside the balcony let the body climb in both directions.
 Show the ladder contact and the space to enter and leave at each end in
 the room preview.
 
+*Ladder census, 2026-12-12 (`jump_reach ROOM ladders`).* For each ladder
+of the room the report climbs it from its foot (Up) and from its top
+(Down+Jump, the gesture `body_mode::mechanics` takes for a grounded body
+on a ladder top; Down alone is a crouch). It reports where the body
+stopped: at the far end, on the floor beside it, on something short of
+it, not moving at all, or crossing out of the room (an exit zone at that
+end). Run over the 108 rooms with ladder cells (169 ladders). It found a
+runtime defect, fixed in `a79bfcc02`: the body-mode driver ignored a
+ladder while the body touched water, so the harbour ladders of
+`pirate_port_docks`, the Wreckers' Reef and the smugglers' tunnel could
+not be climbed from the water. Content leads, not changed here (the map
+data is the submodule's):
+- The Void Falls and Void Coliseum shaft ladders hang from their top
+  exits and end 176 and 272 px over the floor. The Falls' best jump rises
+  116 px, so the bottom of its ladder is out of reach.
+- The smugglers' tunnel ladder tops and two Wreckers' Reef tops stand
+  under a surface that Down+Jump does not pass.
+- `noodly_belfry`'s ladder has a deck across it 64 px below the top.
+- Ladders under a `LockWall` (the GNU-ton arena, the castle barracks)
+  are locked by their encounters, as authored.
+
+Still open: drawing ladder contacts in the room render.
+
 The Callosum fibre bundle uses ladder art from the Neural theme.
 The vine placeholder covers the local prop with a green rectangle.
 Let themes supply art for vines and climbable walls as they do for ladders.

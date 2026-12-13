@@ -531,6 +531,16 @@ impl BodyCombat {
         self.recoil_lock_timer > 0.0 || self.hitstun_timer > 0.0
     }
 
+    /// Whether this body is in hitstun now.
+    pub fn is_in_hitstun(&self) -> bool {
+        self.hitstun_timer > 0.0
+    }
+
+    /// Whether this body is asleep now.
+    pub fn is_asleep(&self) -> bool {
+        self.sleep_timer > 0.0
+    }
+
     /// Whether this body is held by a paralysis now: its step is frozen and it
     /// cannot act.
     pub fn is_paralyzed(&self) -> bool {

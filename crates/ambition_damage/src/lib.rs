@@ -1540,7 +1540,7 @@ pub fn apply_player_hit_events(
 
         let ctx = SafePositionContext {
             damaged_this_frame,
-            in_hitstun: combat.hitstun_timer > 0.0,
+            in_hitstun: combat.is_in_hitstun(),
             feature_requested_reset: false,
             blink_grace_active: facts.blink_grace,
             room_transitioning: drivers.get(player_entity).ok()

@@ -30,7 +30,7 @@ use crate::AttackPhase;
 pub fn faded(policy: Option<&ActorPolicy>, swing: Option<&MeleeSwing>, combat: Option<&BodyCombat>) -> bool {
     policy.is_some_and(|policy| policy.0.tactics.fades)
         && swing.is_none_or(MeleeSwing::done)
-        && combat.is_none_or(|combat| combat.hitstun_timer <= 0.0)
+        && combat.is_none_or(|combat| !combat.is_in_hitstun())
 }
 
 /// The sheet rows of a fade.

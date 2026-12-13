@@ -1623,7 +1623,7 @@ pub fn rebuild_launched_bodies_view(
                 // consumer reading only the tumble would drop the row the instant a
                 // launched body stopped tumbling, mid-flight.
                 let launched = motion.is_some_and(|f| f.tumbling)
-                    || combat.is_some_and(|c| c.hitstun_timer > 0.0);
+                    || combat.is_some_and(|c| c.is_in_hitstun());
                 launched.then(|| LaunchedBodyFact {
                     pos: presented.map_or(kin.pos, |p| p.presented()),
                     vel: kin.vel,

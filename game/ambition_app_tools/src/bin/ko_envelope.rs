@@ -914,7 +914,7 @@ impl KoProbe {
                     .is_some_and(|h| h.health.invulnerable.holds(Invulnerability::RESPAWN));
             let frozen = w
                 .get::<ambition_platformer2d::characters::actor::BodyCombat>(self.victim)
-                .is_some_and(|c| c.is_in_hitlag() || c.hitstun_timer > 0.0);
+                .is_some_and(|c| c.is_in_hitlag() || c.is_in_hitstun());
             let captured = w
                 .get::<ambition_platformer2d::combat::capture::CapturedBy>(self.victim)
                 .is_some();
@@ -955,7 +955,7 @@ impl KoProbe {
                 blocked.push("captured");
             }
             if w.get::<ambition_platformer2d::characters::actor::BodyCombat>(self.victim)
-                .is_some_and(|c| c.is_in_hitlag() || c.hitstun_timer > 0.0)
+                .is_some_and(|c| c.is_in_hitlag() || c.is_in_hitstun())
             {
                 blocked.push("frozen");
             }
@@ -1440,7 +1440,7 @@ impl KoProbe {
                 let w = self.app.world();
                 let stunned = w
                     .get::<ambition_platformer2d::characters::actor::BodyCombat>(self.victim)
-                    .is_some_and(|c| c.is_in_hitlag() || c.hitstun_timer > 0.0);
+                    .is_some_and(|c| c.is_in_hitlag() || c.is_in_hitstun());
                 let tumbling = w
                     .get::<ambition_platformer2d::actor::MotionModel>(self.victim)
                     .is_some_and(|m| match m {
@@ -1494,7 +1494,7 @@ impl KoProbe {
                 let w = self.app.world();
                 let frozen = w
                     .get::<ambition_platformer2d::characters::actor::BodyCombat>(self.victim)
-                    .is_some_and(|c| c.is_in_hitlag() || c.hitstun_timer > 0.0);
+                    .is_some_and(|c| c.is_in_hitlag() || c.is_in_hitstun());
                 let grounded = w
                     .get::<ambition_platformer2d::engine_core::BodyGroundState>(self.victim)
                     .is_some_and(|g| g.on_ground);
@@ -1699,7 +1699,7 @@ impl KoProbe {
             let w = self.app.world();
             let (hitlag, stunned) = w
                 .get::<ambition_platformer2d::characters::actor::BodyCombat>(self.victim)
-                .map(|c| (c.is_in_hitlag(), c.is_in_hitlag() || c.hitstun_timer > 0.0))
+                .map(|c| (c.is_in_hitlag(), c.is_in_hitlag() || c.is_in_hitstun()))
                 .unwrap_or_default();
             let tumbling = w
                 .get::<ambition_platformer2d::actor::MotionModel>(self.victim)

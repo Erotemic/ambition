@@ -39,7 +39,7 @@ pub fn mash_out_of_sleep(
     for (mut combat, control) in &mut sleepers {
         // Read before write: an awake body must not take a change-detection
         // write to rollback state every tick.
-        if combat.sleep_timer <= 0.0 {
+        if !combat.is_asleep() {
             continue;
         }
         let frame = &control.0;

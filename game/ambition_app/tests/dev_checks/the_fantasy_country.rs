@@ -578,6 +578,12 @@ fn defeat_barrow_king(pad: &mut Pad<'_>) {
         pad.step(Default::default());
     }
     assert!(!gate_stands(pad.world_mut(), GRILLE));
+    let said = |flag: &str| pad.world().resource::<AmbitionGameSave>().data().flag(flag);
+    assert_eq!(
+        [said("intro_barrow_king_woke"), said("intro_barrow_king_fell")],
+        [true, true],
+        "(the king's waking bark, his parting bark) played"
+    );
     let player = the_player(pad.world_mut());
     let balance = |world: &World| world.get::<ambition_platformer2d::characters::actor::BodyWallet>(player).unwrap().balance;
     let before = balance(pad.world());

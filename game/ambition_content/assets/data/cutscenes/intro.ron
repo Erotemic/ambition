@@ -78,6 +78,26 @@
         seen_flag: Some("intro_nightfall_seen"),
     ),
     (
+        id: "intro_barrow_king_wakes",
+        // The king wakes for Scout in his tomb.
+        starts_in: ["intro_barrow_royal_tomb"],
+        // A bark: the fight does not stop for it.
+        starts_when: Some("boss.engaged intro_barrow_king_vigil"),
+        roles: [("king", Character("barrow_king"))],
+        holds: Cast,
+        beats: [Say(role: "king", text: "Oh! Are you still working? I'd rather you weren't.")],
+        seen_flag: Some("intro_barrow_king_woke"),
+    ),
+    (
+        id: "intro_barrow_king_falls",
+        starts_in: ["intro_barrow_royal_tomb"],
+        starts_when: Some("boss.cleared intro_barrow_king_vigil"),
+        roles: [("king", Character("barrow_king"))],
+        holds: Cast,
+        beats: [Say(role: "king", text: "Next time...")],
+        seen_flag: Some("intro_barrow_king_fell"),
+    ),
+    (
         id: "intro_bob_freed",
         // Scout opens Bob's cage in the royal tomb as their talk ends. Bob
         // walks out by the way he came in and goes back to the Plough by

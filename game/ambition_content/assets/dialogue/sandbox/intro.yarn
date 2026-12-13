@@ -88,6 +88,8 @@ Dennis: We can start whenever you're ready. I've got a little filing to finish.
     <<jump creator_intro__questions>>
 -> What's that up in the loft?
     Dennis: My torque gauge. You can fetch it if you want to try a higher jump. The crate gets you up to the boards.
+-> I'd like to rest.
+    <<jump creator_intro__rest>>
 -> ‹look around›
 ===
 

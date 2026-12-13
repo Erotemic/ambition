@@ -3199,4 +3199,13 @@
     "noodle_temple_ravioli_frieze": (),
     "noodle_temple_rotelle_medallion": (),
     "noodle_temple_farfalle_pilaster": (),
+    // V15-V16 flat pasta geology and temple ornament elevations.
+    "noodle_karst_elbow_reef": (backdrop: true),
+    "noodle_karst_macaroni_knot": (),
+    "noodle_karst_hanging_knot": (over: Cast),
+    "noodle_karst_scalloped_aperture": (backdrop: true),
+    "noodle_karst_offset_aperture": (over: Cast),
+    "noodle_karst_tortellini_bank": (),
+    "noodle_karst_ravioli_bank": (),
+    "noodle_karst_braided_fringe": (over: Cast),
 }

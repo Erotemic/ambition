@@ -67,3 +67,23 @@ def test_lantern_gallery_uses_only_cards_and_preserves_route():
         assert lamp.pos[1]<light.pos[1]<lamp.pos[1]+100*lamp.scale
     for p in new.cards:
         assert all(v[2]==p.pos[2] for v in p.corners((100,100)))
+
+
+def test_shoreline_gallery_preserves_route_and_water_registration():
+    old=load_scene(SCENES/'noodle_spring_gallery_lanterns.json')
+    scene=load_scene(SCENES/'noodle_spring_gallery_shoreline.json')
+    assert not scene.solids and len(scene.cards)==77
+    a={p.id:p for p in old.cards}; b={p.id:p for p in scene.cards}
+    for id in ('scout-on-bridge','bridge-rear','bridge-middle','bridge-front'):
+        assert a[id]==b[id]
+    assert old.card_lights==scene.card_lights
+    for id,p in a.items():
+        if id.startswith(('rear-land','landing-')):
+            assert p==b[id]
+    water,foam=b['front-water'],b['front-shoreline-foam']
+    assert water.pos==foam.pos and water.scale==foam.scale
+    assert water.anchor==foam.anchor and water.flip==foam.flip
+    assert foam.paint>water.paint
+    assert np.array_equal(water.corners((640,160)),foam.corners((640,160)))
+    for p in scene.cards:
+        assert all(v[2]==p.pos[2] for v in p.corners((100,100)))

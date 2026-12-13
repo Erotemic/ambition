@@ -3138,4 +3138,9 @@
     "noodle_flat_willow_broad": (),
     "noodle_flat_hanging_bough": (over: Cast),
     "noodle_flat_cavern_overhang": (backdrop: true),
+    // Flat Noodle elevations and independently placed scenery.
+    "noodle_flat_lasagna_broken_bank": (),
+    "noodle_flat_lasagna_overhanging_bank": (),
+    "noodle_flat_soda_foam_crest": (over: Cast),
+    "noodle_flat_soda_bubble_cluster": (),
 }

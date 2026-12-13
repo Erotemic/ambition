@@ -173,3 +173,19 @@ at higher raster density without changing logical dimensions, anchors or
 publication sizes. Other source assets use their usual frames. This option
 requires `--assets source`. The report gives both logical `frame_size` and
 `raster_size`. It does not change runtime publication or memory budgets.
+
+### Noodle Spring Gallery V8: sugar and shoreline geology
+
+`noodle_spring_gallery_shoreline.json` is the preferred flat composition.
+It keeps the V7 bridge and Scout placements, revises existing crystal and
+arch targets in their logical frames, and adds separate broken and
+overhanging lasagna bank cards. The new bank silhouettes are decorative
+formations, not replacement collision surfaces. Vegetation is registered
+to their visible crowns. The foam crest shares the front water card's
+logical frame, XY, scale and physical depth; a later paint order keeps
+the foam attached to the waterline from either camera direction. Bubble
+plumes are separate cards, not painted top-view ripples.
+
+`noodle_flat_shoreline_study.json` isolates the new geology with a neutral
+front camera. Use `--assets source --source-density 2` for both scenes.
+These remain offline art studies, not runtime placement changes.

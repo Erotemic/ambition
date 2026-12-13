@@ -341,7 +341,7 @@ fn the_departure(app: &mut App, phases: &Phases, told: &str) {
     assert!(take_beats(app, |app| flag(app, "intro_arrived_siding") && !a_scene_holds(app), 60 * 60), "they reach the inn");
     go_route(app, &["frontier_siding_street", INN]);
     let lines = converse_walked(app, "npc_alice", &["I'll wait with you."]);
-    assert!(lines.iter().any(|line| line.contains("the dial would only take")), "Alice at the inn: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains("about an hour before we can face another gate")), "Alice at the inn: {lines:?}");
     phases.done("the inn");
 
     // A stable state: out to the street and back, they are still there.

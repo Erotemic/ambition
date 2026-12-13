@@ -214,14 +214,14 @@ title: frontier_innkeeper
 title: frontier_station_alice
 ---
 <<present_speaker "npc_alice">>
-Alice: Don't talk to me for a minute. Not because of you. Because of my stomach.
+Alice: Just a minute, Scout. I don't feel very well.
 -> ‹go›
 ===
 
 title: frontier_station_bob
 ---
 <<present_speaker "npc_bob">>
-Bob: The sign says arrivals should rest before they travel on. I'm going to do what the sign says.
+Bob: I think I'd better sit down.
 -> ‹go›
 ===
 
@@ -229,32 +229,32 @@ title: frontier_inn_alice
 ---
 <<present_speaker "npc_alice">>
 <<if verdict("world.flag_set", "frontier_inn_alice_met") == "satisfied">>
-    Alice: Still here. Bob's just managed to sit up. We'll be a while yet.
+    Alice: A little better, thanks. We're not quite ready to go yet.
 <<elseif verdict("world.flag_set", "frontier_inn_alice_met") == "not_satisfied">>
     <<command "world.set_flag" "frontier_inn_alice_met" true>>
     // The arrival is kept: a death after it comes back here.
     <<checkpoint>>
-    Alice: This isn't where we meant to come out. After the bear, the dial would only take the freight route's address.
-    Alice: Bob and I need about an hour before we can set off again. We'll look at the routes to the city when we can read a map without feeling worse.
+    Alice: There you are, Scout. We'll need about an hour before we can face another gate.
+    Alice: Feel free to have a look around. We'll be here.
 <<else>>
     <<stop>>
 <<endif>>
 -> Where can I find the mechanic?
-    Alice: Across the trestle on Sprocket Row. If you've taken a few knocks, ask the mechanic to check your joints.
+    Alice: Across the trestle, on Sprocket Row.
 -> I'll wait with you.
-    Alice: Thanks. Could you put that bucket between the cots? Bob says he's fine. He's gone a funny colour.
+    Alice: Thank you, Scout.
 -> ‹go›
 ===
 title: frontier_inn_bob
 ---
 <<present_speaker "npc_bob">>
 <<if verdict("world.flag_set", "frontier_inn_bob_met") == "satisfied">>
-    Bob: Tell Alice I'll be up in a minute. On second thoughts, make that ten.
+    Bob: I think I'll give it another few minutes.
     -> ‹go›
 <<elseif verdict("world.flag_set", "frontier_inn_bob_met") == "not_satisfied">>
     <<command "world.set_flag" "frontier_inn_bob_met" true>>
-    Bob: I told Alice I'd carry the instruments this time. I barely got them as far as the inn.
-    Bob: Halfway Siding. I've got the name written down at least. I'll ask Alice to check the spelling when she's feeling better.
+    Bob: I tried looking at the map. That was a mistake.
+    Bob: I'll have another look at it in a bit.
     -> ‹go›
 <<else>>
     <<stop>>

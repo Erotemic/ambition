@@ -125,7 +125,7 @@ fn the_cartographer_walks_out_and_hears_the_news_at_the_gate() {
         "They know, but Scout has postponed departure"
     );
     let lines = converse(&mut app, "npc_alice", &["I'll come."]);
-    assert!(!lines.iter().any(|line| line.contains("I was only just there.")), "Alice does not hear the news a second time: {lines:?}");
+    assert!(!lines.iter().any(|line| line.contains("I was only just there.") || line.contains("We need to go home.")), "Alice does not hear the news or announce the decision a second time: {lines:?}");
     assert_eq!(
         ["alice_knows_dennis", "bob_knows_dennis", "intro_departure_agreed", "intro_departure_begun"].map(|id| flag(&app, id)),
         [true; 4],

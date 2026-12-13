@@ -482,17 +482,17 @@ title: alice_clearing
 ---
 <<present_speaker "npc_alice">>
 <<if verdict("world.flag_set", "hobford_dial_smashed") == "satisfied">>
-    Alice: SIDING. It's the only address it will take now. Lift the barrier and dial it. We'll be right behind you.
+    Alice: Try SIDING, Scout. If the barrier's still down, you'll need to lift it first.
     -> ‹go›
 <<elseif verdict("world.flag_set", "hobford_dial_smashed") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "intro_departure_begun") == "satisfied">>
-    Alice: Give it a moment. I want to be sure it's gone.
+    Alice: Just a moment, Scout.
     -> ‹go›
 <<elseif verdict("world.flag_set", "intro_departure_begun") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "intro_cartographers_informed") == "satisfied">>
-    Alice: There you are.
+    Alice: Ready, Scout?
     <<jump alice_clearing__home>>
 <<elseif verdict("world.flag_set", "alice_knows_dennis") == "satisfied">>
     // She told Bob on the way.
@@ -525,14 +525,15 @@ title: alice_clearing
 title: alice_clearing__home
 ---
 <<present_speaker "npc_alice">>
+<<if verdict("world.flag_set", "intro_cartographers_informed") == "not_satisfied">>
+    Alice: We need to go home.
+<<endif>>
 <<command "world.set_flag" "intro_cartographers_informed" true>>
 <<checkpoint>>
-Alice: We need to go home.
 Alice: Will you come with us, Scout?
 -> I'll come.
     <<command "world.set_flag" "intro_departure_agreed" true>>
-    Alice: Then let's go. The gatekeeper says we can use the ring whenever we like.
-    Alice: LEGAL. The Authority concourse. The office is a short walk from there.
+    Alice: Let's go straight to the concourse. LEGAL.
     <<checkpoint>>
     // The bear falls as the talk ends (`intro_bear_on_the_dial`).
     <<command "world.set_flag" "intro_departure_begun" true>>
@@ -544,17 +545,18 @@ title: bob_clearing
 ---
 <<present_speaker "npc_bob">>
 <<if verdict("world.flag_set", "hobford_dial_smashed") == "satisfied">>
-    Bob: It came out of the sky. I keep saying that, and it keeps being true.
-    Bob: SIDING, then. Halfway Siding. Their ring posts LEGAL, so it's only a detour.
+    Bob: We can dial LEGAL from Halfway Siding. We'll have to go that way.
     -> ‹go›
 <<elseif verdict("world.flag_set", "hobford_dial_smashed") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "intro_departure_agreed") == "satisfied">>
-    Bob: Alice has the papers. I have the instruments. You have... you're good at hitting things. We've got everything.
+    Bob: I've got the instruments. I think that's everything.
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
     Bob: I'm so sorry about Dennis, Scout.
-    Bob: Have you spoken to Alice?
+    <<if verdict("world.flag_set", "alice_knows_dennis") == "not_satisfied">>
+        Bob: Have you spoken to Alice?
+    <<endif>>
     -> ‹go›
 <<else>>
     Bob: Hello, Scout. Good to see you again.
@@ -924,7 +926,7 @@ Knight-Errant: Stand back, it's on. It's always on. I can't find where it goes o
     Knight-Errant: Rats, mostly. The cellar rats of this valley have never been so frightened, or so well done.
     Knight-Errant: When it's charged, I'm off to the barrow on the moor, past the fell. Ghosts have been hauling rubbish up there in daylight. The innkeeper asked me to look into it.
 -> There are goblins at the siding. <<if verdict("encounter.cleared", "intro_freight_yard_fight") == "not_satisfied">>
-    Knight-Errant: I know. I'm waiting for it to charge. It charges in the Plough's window, when there's sun.
+    Knight-Errant: I know. I'm waiting for it to charge. It charges in the inn's window, when there's sun.
 -> You could have helped with the goblins. <<if verdict("encounter.cleared", "intro_freight_yard_fight") == "satisfied">>
     Knight-Errant: You did it with your hands? No sword at all?
     Knight-Errant: Never mind the barrow. I'm putting this back on the shelf and asking for my father's sword back.

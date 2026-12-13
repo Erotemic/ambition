@@ -209,6 +209,30 @@ fn build(
     Ok(())
 }
 
+/// Give each room that went live this tick the answers its plan was built
+/// with, before any scene of it plays. A room's plan is promoted only while
+/// the save answers its flags as the plan did, so at the commit the save's
+/// answers are the plan's. A scene can set a flag in the first tick of its
+/// room (Halfway Siding's arrival sets `intro_departed`); without this the
+/// first answer would be taken after it, and the placement that reads that
+/// flag would never arrive.
+pub fn seed_room_presence(
+    mut commands: Commands,
+    specs: ambition_platformer2d_world::rooms::LiveRoomSpecs,
+    roots: Query<(Entity, &LiveRoomInstance), (With<RoomInstanceRoot>, Without<RoomPresence>)>,
+    save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
+) {
+    let flag = |flag: &str| save.as_ref().is_some_and(|save| save.data().flag(flag));
+    for (root, room) in &roots {
+        let Some(definition) = specs.definition_in(*room) else { continue };
+        let answers: BTreeMap<String, bool> =
+            conditions(specs.rooms().spec(definition)).flat_map(PresenceCondition::flags).map(|name| (name.to_owned(), flag(name))).collect();
+        if !answers.is_empty() {
+            commands.entity(root).insert(RoomPresence(answers));
+        }
+    }
+}
+
 /// Live presence: placements arrive and leave as their flags change.
 pub struct LivePresencePlugin;
 
@@ -221,6 +245,13 @@ impl Plugin for LivePresencePlugin {
 fn install(app: &mut App) {
     use ambition_platformer2d_shared_tangle::schedule::{GameplaySimulationRoot, Platformer2dSimulationPhase, SimScheduleExt as _};
     let sim = app.sim_schedule();
+    app.add_systems(
+        sim,
+        seed_room_presence
+            .in_set(GameplaySimulationRoot)
+            .in_set(Platformer2dSimulationPhase::RoomTransition)
+            .after(ambition_platformer2d_shared_tangle::schedule::RoomTransitionSet::Apply),
+    );
     app.add_systems(
         sim,
         answer_live_presence

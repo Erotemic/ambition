@@ -111,6 +111,7 @@ fn the_player_walks_from_the_woods_to_the_siding_and_wins_its_fight() {
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_woods"))
         .expect("the woods boot");
     sim.step_n(base(), 30);
+    crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
     for target in ["intro_high_meadow", "intro_gate_clearing"] {
         let from = sim.observation().active_room.clone();
         let steps = walk_through(&mut Pad::new(&mut sim), target).unwrap_or_else(|why| panic!("`{from}` to `{target}`: {why}"));
@@ -169,6 +170,7 @@ fn the_gantry_passes_the_goblin_camp_to_the_fell() {
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_freight_yard"))
         .expect("the siding boots");
     sim.step_n(base(), 30);
+    crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
     let goblins = |sim: &mut ambition_app::Platformer2dSimHarness| {
         let world = sim.world_mut();
         world
@@ -218,6 +220,7 @@ fn the_woods_canopy_is_walked_from_the_trunk_to_the_lookout() {
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_woods"))
         .expect("the woods boot");
     sim.step_n(base(), 30);
+    crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
     // (name, middle x, top y), west to east.
     for (name, x, top) in [
         ("the fallen trunk", 536.0, 408.0),
@@ -245,6 +248,7 @@ fn the_meadow_oak_and_terraces_are_walked_to_the_clearing() {
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_high_meadow"))
         .expect("the meadow boots");
     sim.step_n(base(), 30);
+    crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
     // The oak's high bough (x 1168-1296, top y 784).
     walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(1240.0, 784.0 - 24.0)).unwrap_or_else(|why| panic!("to the crow's nest: {why}"));
     let at = sim.observation().player_pos;
@@ -266,6 +270,7 @@ fn the_moor_and_the_cairnfield_are_walked_to_their_tops() {
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_moor"))
         .expect("the moor boots");
     sim.step_n(base(), 30);
+    crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
     let stand_on = |sim: &mut ambition_app::Platformer2dSimHarness, name: &str, x: f32, top: f32| {
         walk_to(&mut Pad::new(sim), ae::Vec2::new(x, top - 24.0)).unwrap_or_else(|why| panic!("to {name}: {why}"));
         let at = sim.observation().player_pos;

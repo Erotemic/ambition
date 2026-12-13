@@ -128,6 +128,26 @@ pub(crate) fn a_scene_holds(app: &App) -> bool {
 /// A scene that already holds the player (a room's arrival scene) is
 /// pressed through first. A scene that the talk starts ends the talk.
 pub(crate) fn converse(app: &mut App, npc_id: &str, choices: &[&str]) -> Vec<String> {
+    converse_from(app, npc_id, choices, Approach::Placed)
+}
+
+/// [`converse`], but the player walks to `npc_id` by keys first
+/// (`common::walk::walk_to`), to its feet or, where a wall stands between
+/// (a cage), to the nearest place beside it. Nothing puts the body there.
+pub(crate) fn converse_walked(app: &mut App, npc_id: &str, choices: &[&str]) -> Vec<String> {
+    converse_from(app, npc_id, choices, Approach::Walked)
+}
+
+/// How the player gets beside the speaker before Interact.
+#[derive(Clone, Copy, PartialEq)]
+enum Approach {
+    /// The body is put at the speaker's feet: a fixture, not a player.
+    Placed,
+    /// The player walks there by keys.
+    Walked,
+}
+
+fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approach) -> Vec<String> {
     // A room's arrival scene starts a few frames after the crossing.
     for _ in 0..30 {
         app.update();
@@ -145,7 +165,35 @@ pub(crate) fn converse(app: &mut App, npc_id: &str, choices: &[&str]) -> Vec<Str
     let npc = npc(app, npc_id);
     let at = app.world().get::<BodyKinematics>(npc).expect("a live NPC").pos;
     let body = primary_body(app);
-    put_body_at(app, body, at);
+    match approach {
+        Approach::Placed => put_body_at(app, body, at),
+        Approach::Walked => {
+            let mut walked = Err(String::new());
+            for dx in [0.0, 56.0, -56.0, 88.0, -88.0] {
+                let beside = ambition_platformer2d::engine_core::Vec2::new(at.x + dx, at.y);
+                walked = crate::common::walk::walk_to(&mut crate::common::walk::Keys::new(app), beside).map(|_| ());
+                if walked.is_ok() {
+                    break;
+                }
+            }
+            walked.unwrap_or_else(|why| panic!("the player did not walk to `{npc_id}`: {why}"));
+            // Then up to the speaker, as a player does: a walk ends where
+            // the floor's graph puts it, short of the bars of a cage.
+            use crate::common::walk::Walker as _;
+            let mut keys = crate::common::walk::Keys::new(app);
+            for _ in 0..60 {
+                let world = keys.world_mut();
+                let me = world.get::<BodyKinematics>(body).expect("the player has a body").pos;
+                let walled = world.get::<ambition_platformer2d::engine_core::BodyWallState>(body).is_some_and(|wall| wall.on_wall);
+                let dx = at.x - me.x;
+                if dx.abs() < 40.0 || walled {
+                    break;
+                }
+                keys.step(crate::common::walk::Press { axis: dx.signum(), ..Default::default() });
+            }
+            drop(keys);
+        }
+    }
     for _ in 0..10 {
         app.update();
     }

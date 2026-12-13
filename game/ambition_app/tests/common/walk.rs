@@ -190,6 +190,20 @@ impl Walker for Keys<'_> {
 }
 
 /// The player's body entity.
+/// Turn off the developer's "unlock all abilities" (the dev menu's toggle,
+/// on by default in playtests and in the sim harness), so each room's
+/// withheld verbs apply and the player has the kit the room was made for.
+/// A walk that claims a level's kit starts with this.
+pub fn the_designed_kit(walker: &mut impl Walker) {
+    walker
+        .world_mut()
+        .resource_mut::<ambition_platformer2d::dev_tools::dev_tools::EditableAbilitySet>()
+        .unlock_all_abilities = false;
+    for _ in 0..10 {
+        walker.step(Press::default());
+    }
+}
+
 pub fn the_player(world: &mut World) -> Entity {
     world
         .query_filtered::<Entity, bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
@@ -440,13 +454,16 @@ fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, mut goal: ae
         if into_the_exit {
             if let Some(exit) = &exit {
                 // An exit over the body's head (a shaft up, a ladder's top):
-                // hold up and climb, kept under it. One beside the body: walk
-                // on into it.
+                // hold up and climb, kept under it; where nothing is climbed
+                // (a shaft's top step), jump into it. One beside the body:
+                // walk on into it.
                 let head = graph.ground.frame.below(feet) - 2.0 * graph.ground.half.y;
                 let overhead = graph.ground.frame.below(exit.zone.max) <= head;
                 let along = (exit.zone.center() - feet).dot(graph.ground.frame.side);
                 if overhead {
                     press.up = true;
+                    press.jump_pressed = on_ground && step % 20 == 0;
+                    press.jump_held = true;
                     press.axis = if along.abs() > 6.0 { along.signum() * 0.5 } else { 0.0 };
                     walker.step(press);
                     continue;
@@ -578,6 +595,7 @@ pub fn fight(
     let mut leg: Option<(NavLeg, LegPhase)> = None;
     let mut goal: Option<ae::Vec2> = None;
     let mut last_swing = 0usize;
+    let mut aimed_at: Option<Entity> = None;
     // Deaths in the fight: a death starts the attempt again, and its fight
     // with it. Counted by the death the game announces, because a hazard
     // kills a body at full health.
@@ -631,6 +649,15 @@ pub fn fight(
             })
             .min_by(|a, b| (a.1 - kinematics.pos).length().total_cmp(&(b.1 - kinematics.pos).length()));
         let feet = kinematics.pos + graph.ground.frame.down * graph.ground.half.y;
+        // A goal is for one target: a foe, or the rally place while none
+        // stands. A new target (a wave comes in while the body walks back to
+        // rally) plans again.
+        let target = nearest.map(|(entity, ..)| entity);
+        if target != aimed_at {
+            aimed_at = target;
+            leg = None;
+            goal = None;
+        }
         let mut press = Press::default();
         let at = match nearest {
             Some((_, at, _)) => at,

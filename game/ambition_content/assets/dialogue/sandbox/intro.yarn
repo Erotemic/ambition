@@ -57,7 +57,14 @@ title: creator_intro
         <<jump creator_intro__alice>>
     -> ‹take a look around›
 <<elseif verdict("world.flag_set", "intro_training_complete") == "not_satisfied">>
-    Dennis: Can you hear me all right? Good.
+    <<if verdict("world.flag_set", "intro_creator_greeted") == "satisfied">>
+        Dennis: There you are. All in one piece?
+    <<elseif verdict("world.flag_set", "intro_creator_greeted") == "not_satisfied">>
+        <<command "world.set_flag" "intro_creator_greeted" true>>
+        Dennis: Can you hear me all right? Good.
+    <<else>>
+        <<stop>>
+    <<endif>>
     Dennis: We can go through yesterday's training run again, if you'd like. Just your legs and a few strikes on the sandbag.
     -> Yes. Show me the basics.
         <<jump creator_intro__training>>
@@ -413,7 +420,10 @@ title: bob_crypt__unlock
 Bob: Oh, that's a beautiful sound.
 Bob: I'll see myself out. I mapped the way out in the first hour. There wasn't much else to do.
 Bob: I'll be at the Plough. Thank you. I mean it.
-// The cage opens as the talk ends: the rescue scene walks Bob out.
+// The cage opens as the talk ends: the rescue scene walks Bob out. The
+// checkpoint keeps the open cage: after a death on the way home the scene
+// plays again, and Bob walks out again.
+<<checkpoint>>
 <<command "world.set_flag" "bob_cage_unlocked" true>>
 ===
 
@@ -450,6 +460,8 @@ title: alice_plough__told
 ---
 <<present_speaker "npc_alice">>
 <<command "world.set_flag" "alice_knows_dennis" true>>
+// A death after this does not take the news back.
+<<checkpoint>>
 Alice: Dennis?
 Alice: Oh, God...
 Alice: I was only just there.
@@ -478,11 +490,13 @@ title: alice_plough__home
 ---
 <<present_speaker "npc_alice">>
 <<command "world.set_flag" "intro_cartographers_informed" true>>
+<<checkpoint>>
 Alice: We need to go home.
 Alice: Someone at the office has to know what happened. Somebody has to write it down properly.
 Alice: Will you come with us? You shouldn't be in that barn on your own.
 -> I'll come.
     <<command "world.set_flag" "intro_departure_agreed" true>>
+    <<checkpoint>>
     Alice: Then we'll go to the gate when you're ready. Meet us in the clearing.
 -> Not yet.
     Alice: All right. We'll wait. Not forever, but we'll wait.
@@ -530,6 +544,7 @@ title: alice_clearing
     Alice: LEGAL. The Authority concourse. The office is a short walk from there.
     -> Let's go home.
         Alice: Yes. Let's.
+        <<checkpoint>>
         // The bear falls as the talk ends (`intro_bear_on_the_dial`).
         <<command "world.set_flag" "intro_departure_begun" true>>
     -> In a minute.

@@ -75,7 +75,7 @@ fn both_pirate_sky_lookout_platforms_can_be_reached_from_the_floor() {
     }
 }
 
-fn gate_stands(world: &mut World, gate: &str) -> bool {
+pub(crate) fn gate_stands(world: &mut World, gate: &str) -> bool {
     sole_live_room_component::<FeatureEcsWorldOverlay>(world)
         .expect("the live room has a collision overlay")
         .gate_solids
@@ -343,12 +343,12 @@ fn the_small_mounds_link_the_moor_and_the_burial_vaults() {
     }
 }
 
-fn has_key(world: &World, id: &str) -> bool {
+pub(crate) fn has_key(world: &World, id: &str) -> bool {
     let key = world.resource::<ItemCatalog>().item_by_dialog_id(id).expect("authored key");
     world.resource::<OwnedItems>().count(key) > 0
 }
 
-fn use_at(pad: &mut Pad<'_>, x: f32, floor: f32) {
+pub(crate) fn use_at(pad: &mut impl crate::common::walk::Walker, x: f32, floor: f32) {
     walk_to(pad, Vec2::new(x, floor)).unwrap_or_else(|why| panic!("reach ({x}, {floor}): {why}"));
     pad.step(Press::default());
     pad.step(Press { interact: true, ..Press::default() });
@@ -458,6 +458,7 @@ fn the_barrow_keys_and_wheels_lead_to_the_king_and_back() {
     let mut sim = fixed_60hz_room_sim("intro_barrow");
     sim.step_n(base(), 30);
     let mut pad = Pad::new(&mut sim);
+    crate::common::walk::the_designed_kit(&mut pad);
 
     walk_through(&mut pad, VAULT).expect("descend to the tally vault");
     assert!(gate_stands(pad.world_mut(), "barrow_bronze_seal"));
@@ -519,11 +520,12 @@ fn the_barrow_king_approaches_and_opens_the_treasury_when_defeated() {
     let mut sim = fixed_60hz_room_sim("intro_barrow_royal_tomb");
     sim.step_n(base(), 30);
     let mut pad = Pad::new(&mut sim);
+    crate::common::walk::the_designed_kit(&mut pad);
     defeat_barrow_king(&mut pad);
     walk_through(&mut pad, "intro_barrow_tally_vault").expect("leave the royal tomb");
 }
 
-fn defeat_barrow_king(pad: &mut Pad<'_>) {
+pub(crate) fn defeat_barrow_king(pad: &mut impl crate::common::walk::Walker) {
     const GRILLE: &str = "royal_treasury_grille";
     const VIGIL: &str = "intro_barrow_king_vigil";
 

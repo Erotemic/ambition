@@ -97,6 +97,9 @@ pub(crate) mod the_gate_network;
 /// Run when you change the rendered composition or its render app.
 pub(crate) mod a_playthrough_of_the_persistent_world;
 
+/// Run when you change any room, talk, scene or fight of the opening.
+pub(crate) mod the_opening_is_played_to_the_inn;
+
 
 /// Run when you change the notice or windup rows of the pirate crew or the duelists.
 pub(crate) mod an_enemy_notices_then_telegraphs;

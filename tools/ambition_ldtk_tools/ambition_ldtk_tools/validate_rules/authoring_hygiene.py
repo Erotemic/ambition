@@ -244,6 +244,11 @@ def spawn_overlap_issues(project: dict[str, Any]) -> list[Issue]:
     return issues
 
 
+#: The body a door check stands on a door's floor (wide, tall), in pixels:
+#: a small walking body, so a door it refuses is blocked for larger ones too.
+DOOR_BODY = (16.0, 24.0)
+
+
 def loading_zone_support_issues(project: dict[str, Any]) -> list[Issue]:
     """Warn about unsupported Door LoadingZones and unblocked room edges."""
 
@@ -307,6 +312,52 @@ def loading_zone_support_issues(project: dict[str, Any]) -> list[Issue]:
                         return True
             return False
 
+        def intgrid_rects(rect_xywh: tuple[float, float, float, float], values: tuple[int, ...]) -> list[tuple[float, float, float, float]]:
+            """The Collision cells of `values` that `rect_xywh` overlaps, as rects."""
+            if not (intgrid_layer and ig_c_wid and ig_c_hei and ig_csv):
+                return []
+            rx, ry, rw, rh = rect_xywh
+            cells = []
+            for cy in range(max(0, int(ry) // ig_grid), min(ig_c_hei - 1, int(ry + rh - 1) // ig_grid) + 1):
+                for cx in range(max(0, int(rx) // ig_grid), min(ig_c_wid - 1, int(rx + rw - 1) // ig_grid) + 1):
+                    if ig_csv[cy * ig_c_wid + cx] in values:
+                        cells.append((float(cx * ig_grid), float(cy * ig_grid), float(ig_grid), float(ig_grid)))
+            return cells
+
+        def standing_place(door: tuple[float, float, float, float]) -> tuple[bool, list, list]:
+            """Whether a body can stand under or in `door` with room to use it.
+
+            A support is a walkable top (a Solid, a OneWayPlatform, or a
+            Collision cell of either) whose top is inside the door or within
+            `stand_gap` below it. A place is free when a `DOOR_BODY` box
+            standing on that top, under the door, overlaps no Solid. Returns
+            the answer, the supports seen and the solids that block them.
+            """
+            dx, dy, dw, dh = door
+            reach = (dx, dy, dw, dh + stand_gap)
+            walkable = (
+                [r for r in solids if strict_rects_intersect(reach, r)]
+                + [r for r in one_ways if strict_rects_intersect(reach, r)]
+                + intgrid_rects(reach, (1, 2))
+            )
+            tops = sorted({r[1] for r in walkable if dy < r[1] <= dy + dh + stand_gap})
+            blockers: list = []
+            body_w, body_h = DOOR_BODY
+            x = dx
+            while x + body_w <= dx + dw or x == dx:
+                for top in tops:
+                    under = (x, top, min(body_w, dw), 1.0)
+                    if not any(strict_rects_intersect(under, r) for r in walkable):
+                        continue
+                    box = (x, top - body_h, min(body_w, dw), body_h)
+                    blocking = [r for r in solids if strict_rects_intersect(box, r)] + intgrid_rects(box, (1,))
+                    if not blocking:
+                        return True, walkable, []
+                    blockers.extend(r for r in blocking if r not in blockers)
+                    break
+                x += 4.0
+            return False, walkable, blockers
+
         for name, layer_id, activation, (dx, dy, dw, dh) in doors:
             if activation != "Door":
                 continue
@@ -316,6 +367,29 @@ def loading_zone_support_issues(project: dict[str, Any]) -> list[Issue]:
                 or any(strict_rects_intersect(probe, one_way) for one_way in one_ways)
                 or intgrid_rect_intersects_walkable(probe)
             )
+            if supports:
+                usable, walkable, blockers = standing_place((dx, dy, dw, dh))
+                if not usable:
+                    issues.append(
+                        Issue(
+                            severity="warning",
+                            code="validate.loading_zone_door_blocked",
+                            message=(
+                                f"LoadingZone {name!r} is a Door with a floor under it, and no place on "
+                                f"that floor where a {int(DOOR_BODY[0])}x{int(DOOR_BODY[1])} body can "
+                                "stand inside it without being in a Solid"
+                            ),
+                            level=level_id,
+                            layer=layer_id,
+                            fix_hint="Move the door off the blocking Solid, or clear the Solid from in front of it.",
+                            data={
+                                "door": name,
+                                "rect": [dx, dy, dw, dh],
+                                "supports": [list(r) for r in walkable],
+                                "obstructions": [list(r) for r in blockers],
+                            },
+                        )
+                    )
             if not supports:
                 issues.append(
                     Issue(

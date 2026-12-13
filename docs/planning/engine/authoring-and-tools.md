@@ -434,6 +434,16 @@ check to look for a place where a body can stand and use the door. Show
 the support and the obstruction in the report so the author can adjust
 the placement.
 
+**Done 2026-12-12** (`validate.loading_zone_door_blocked`, in
+`validate_rules/authoring_hygiene.py`). A supported Door now also needs a
+place on a walkable top inside it, or within the support gap below it,
+where a 16×24 body stands with no Solid or solid Collision cell in its
+box. A door that fails names its supports and the blocking rects in the
+issue's data. Over the 483 Door zones of the shipped worlds it reports
+none (the Gram Reaper door was moved since). The control: 30 solid cells
+painted over that door raise it with the cells named, and removing them
+clears it. The 18 mid-air doors are unchanged.
+
 ### Portal placement in room previews
 
 The Void Heart arch has a zone, two props for the arch, a terminal switch,

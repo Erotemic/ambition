@@ -15,8 +15,9 @@
 //!
 //! `--to X,Y` searches for a route of such jumps from the takeoff to the
 //! feet point X,Y (within 48 px), and `--to exit` for one out of the room by
-//! any of its exits: each landing is a new takeoff, breadth first, up to
-//! `--max-stops` distinct landings. It prints the shortest route found, or
+//! any of its exits: each landing is a new takeoff (the landing nearest a
+//! point goal first; breadth first for an exit), up to `--max-stops`
+//! distinct landings. It prints the shortest route found, or
 //! the highest landing reached when none arrives. A jump that crosses out of
 //! the room ends its sample there, and the next starts in the room again.
 //! A jump that catches a wall is tried again with a wall jump from it (each
@@ -26,6 +27,10 @@
 //! foot and from its top with the real controls, and says where the body
 //! stopped: at the far end, or short of it (a one-way surface across the
 //! ladder, a ceiling, no floor to step onto).
+//!
+//! `--svg OUT` draws the room (solids grey, one-way decks blue, hazards red,
+//! ladders brown) with every sampled arc over it, coloured by direction
+//! (left amber, up pink, right green), or with every ladder climb.
 //! World y grows downward; "rise" is how far above the takeoff floor the
 //! feet went, and "lands" is where the feet stood when the body next
 //! stood on ground.
@@ -38,6 +43,7 @@
 //! cargo run -p ambition_app_tools --features sim --bin jump_reach -- ROOM spawn --character mary_o
 //! cargo run -p ambition_app_tools --features sim --bin jump_reach -- ROOM spawn --to 900,400
 //! cargo run -p ambition_app_tools --features sim --bin jump_reach -- ROOM ladders
+//! cargo run -p ambition_app_tools --features sim --bin jump_reach -- ROOM spawn --svg arcs.svg
 //! ```
 
 use ambition_app::rl_sim::TimestepMode;
@@ -117,6 +123,8 @@ struct Sample {
     rise: f32,
     end: End,
     air_ticks: u32,
+    /// The feet at the takeoff and at each tick after it.
+    path: Vec<(f32, f32)>,
 }
 
 fn feet(obs: &AgentObservation) -> (f32, f32) {
@@ -146,6 +154,7 @@ fn jump_move(sim: &mut Platformer2dSimHarness, setup: &Setup, at: (f32, f32), st
     let takeoff = settle(sim, at)?;
     let mut highest = takeoff.1;
     let mut left_ground = false;
+    let mut path = vec![takeoff];
     // The tick the wall jump began, once it has.
     let mut walled: Option<u32> = None;
     for tick in 0..MAX_AIR_TICKS {
@@ -171,12 +180,15 @@ fn jump_move(sim: &mut Platformer2dSimHarness, setup: &Setup, at: (f32, f32), st
         let obs = sim.step(action);
         let (_, y) = feet(&obs);
         highest = highest.min(y);
+        if obs.active_room == setup.room {
+            path.push(feet(&obs));
+        }
         left_ground |= !obs.on_ground;
         if obs.active_room != setup.room {
             // A crossing: the next sample starts again in the room.
             let to = obs.active_room.clone();
             *sim = setup.build()?;
-            return Ok(Sample { dir, hold, wall, rise: takeoff.1 - highest, end: End::Leaves(to), air_ticks: tick + 1 });
+            return Ok(Sample { dir, hold, wall, rise: takeoff.1 - highest, end: End::Leaves(to), air_ticks: tick + 1, path });
         }
         let end = if left_ground && obs.on_ground {
             End::Lands(feet(&obs))
@@ -188,9 +200,9 @@ fn jump_move(sim: &mut Platformer2dSimHarness, setup: &Setup, at: (f32, f32), st
         } else {
             continue;
         };
-        return Ok(Sample { dir, hold, wall, rise: takeoff.1 - highest, end, air_ticks: tick + 1 });
+        return Ok(Sample { dir, hold, wall, rise: takeoff.1 - highest, end, air_ticks: tick + 1, path });
     }
-    Ok(Sample { dir, hold, wall, rise: takeoff.1 - highest, end: End::Flies, air_ticks: MAX_AIR_TICKS })
+    Ok(Sample { dir, hold, wall, rise: takeoff.1 - highest, end: End::Flies, air_ticks: MAX_AIR_TICKS, path })
 }
 
 /// Put the look `id` on the primary player through combat's wear, then let
@@ -247,19 +259,19 @@ fn way(dir: f32) -> &'static str {
     }
 }
 
-/// Breadth-first over landings, from `start` (a takeoff centre) toward the
-/// feet point `to`. Each stop's key is its feet on a `STOP_GRID` lattice.
 /// Where a route search goes: a feet point, or out of the room by any exit.
 enum Goal {
     Point((f32, f32)),
     Exit,
 }
 
-fn route(sim: &mut Platformer2dSimHarness, setup: &Setup, start: (f32, f32), goal: Goal, max_stops: usize, half_height: f32) -> Result<(), String> {
+fn route(sim: &mut Platformer2dSimHarness, setup: &Setup, start: (f32, f32), goal: Goal, max_stops: usize, half_height: f32, svg: Option<&str>) -> Result<(), String> {
     let key = |feet: (f32, f32)| ((feet.0 / STOP_GRID).round() as i32, (feet.1 / STOP_GRID).round() as i32);
     let first = settle(sim, start)?;
     // Each stop: its feet, and the stop and jump it was reached by.
     let mut stops: Vec<((f32, f32), Option<(usize, Move)>)> = vec![(first, None)];
+    // The feet along the jump that reached each stop.
+    let mut stop_paths: Vec<Vec<(f32, f32)>> = vec![Vec::new()];
     let mut seen = std::collections::HashSet::from([key(first)]);
     let mut next = 0;
     let arrived = |feet: (f32, f32)| match goal {
@@ -269,7 +281,24 @@ fn route(sim: &mut Platformer2dSimHarness, setup: &Setup, start: (f32, f32), goa
     // The room a crossing jump reached, for an exit goal.
     let mut exit_to = None;
     let mut found = arrived(first).then_some(0);
-    'search: while found.is_none() && next < stops.len() && stops.len() < max_stops {
+    let mut expanded = vec![false; 1];
+    'search: while found.is_none() && stops.len() < max_stops {
+        // A point goal expands the landing nearest it first (a shaft of
+        // decks is climbed, not every floor spot tried); an exit goal goes
+        // breadth first, as an exit may be any way out.
+        expanded.resize(stops.len(), false);
+        let pick = match goal {
+            Goal::Point(to) => (0..stops.len())
+                .filter(|&i| !expanded[i])
+                .min_by(|&a, &b| {
+                    let d = |i: usize| (stops[i].0 .0 - to.0).powi(2) + (stops[i].0 .1 - to.1).powi(2);
+                    d(a).total_cmp(&d(b))
+                }),
+            Goal::Exit => (next < stops.len()).then_some(next),
+        };
+        let Some(pick) = pick else { break };
+        next = pick;
+        expanded[pick] = true;
         let (feet, _) = stops[next];
         let takeoff = (feet.0, feet.1 - half_height - 1.0);
         let mut samples = fan(sim, setup, takeoff)?;
@@ -286,6 +315,7 @@ fn route(sim: &mut Platformer2dSimHarness, setup: &Setup, start: (f32, f32), goa
                 End::Lands(landing) => landing,
                 End::Leaves(room) if matches!(goal, Goal::Exit) => {
                     stops.push((feet, Some((next, step))));
+                    stop_paths.push(sample.path.clone());
                     exit_to = Some(room);
                     found = Some(stops.len() - 1);
                     break 'search;
@@ -296,6 +326,7 @@ fn route(sim: &mut Platformer2dSimHarness, setup: &Setup, start: (f32, f32), goa
                 continue;
             }
             stops.push((landing, Some((next, step))));
+            stop_paths.push(sample.path.clone());
             if arrived(landing) {
                 found = Some(stops.len() - 1);
                 break 'search;
@@ -307,19 +338,35 @@ fn route(sim: &mut Platformer2dSimHarness, setup: &Setup, start: (f32, f32), goa
         Goal::Point(to) => format!("({:.0}, {:.0})", to.0, to.1),
         Goal::Exit => "an exit".to_string(),
     };
+    let picture = svg.map(|_| room_picture(sim));
     let Some(end) = found else {
         let best = stops.iter().map(|(feet, _)| *feet).min_by(|a, b| a.1.total_cmp(&b.1)).unwrap_or(first);
         println!(
             "no route to {goal_name} within {} stops; the highest landing reached is ({:.0}, {:.0})",
             stops.len(), best.0, best.1
         );
+        if let (Some(out), Some(picture)) = (svg, &picture) {
+            let paths: Vec<_> = stop_paths.iter().skip(1).map(|p| ("#5c6370", p.clone())).collect();
+            let mut marks: Vec<_> = vec![("#ffffff", first, "start".to_string()), ("#ff5555", best, "highest".to_string())];
+            if let Goal::Point(to) = goal {
+                marks.push(("#e86fd6", to, "goal".to_string()));
+            }
+            write_svg(out, picture, &paths, &marks)?;
+            println!("drawn: {out} (every jump tried, grey)");
+        }
         return Ok(());
     };
     let mut path = Vec::new();
     let mut at = end;
+    let mut drawn = Vec::new();
     while let (feet, Some((from, step))) = stops[at] {
         path.push((feet, step));
+        drawn.push(("#3ec7a0", stop_paths[at].clone()));
         at = from;
+    }
+    if let (Some(out), Some(picture)) = (svg, &picture) {
+        write_svg(out, picture, &drawn, &[("#ffffff", first, "start".to_string())])?;
+        println!("drawn: {out} (the route, green)");
     }
     path.reverse();
     println!("route to {goal_name} in {} jumps ({} stops searched):", path.len(), stops.len());
@@ -354,14 +401,16 @@ fn room_ladders(sim: &mut Platformer2dSimHarness) -> Vec<(f32, f32, f32, f32)> {
 /// Down starts with Jump on its first tick: a grounded Down is a crouch, and
 /// Down+Jump is the gesture that takes a body off a ladder top onto the
 /// ladder (`body_mode::mechanics`, the climb initiator).
-fn climb(sim: &mut Platformer2dSimHarness, move_y: f32) -> AgentObservation {
+fn climb(sim: &mut Platformer2dSimHarness, move_y: f32) -> (AgentObservation, Vec<(f32, f32)>) {
     let press = AgentAction { move_y, up_pressed: move_y < 0.0, down_pressed: move_y > 0.0, jump: move_y > 0.0, ..AgentAction::default() };
     let mut obs = sim.step(press);
+    let mut path = vec![feet(&obs)];
     let mut climbed = false;
     let mut still = 0;
     for _ in 0..900 {
         let before = obs.player_pos;
         obs = sim.step(AgentAction { move_y, ..AgentAction::default() });
+        path.push(feet(&obs));
         climbed |= obs.body_mode == "Climbing";
         let moved = (obs.player_pos.0 - before.0).abs() + (obs.player_pos.1 - before.1).abs() > 0.05;
         still = if moved { 0 } else { still + 1 };
@@ -369,13 +418,16 @@ fn climb(sim: &mut Platformer2dSimHarness, move_y: f32) -> AgentObservation {
             break;
         }
     }
-    obs
+    (obs, path)
 }
 
 /// Climb each ladder of the room from its foot and from its top, and say
 /// where the body ends: on the floor at the far end, or stopped short.
-fn ladders(sim: &mut Platformer2dSimHarness, setup: &Setup, half_height: f32) -> Result<(), String> {
+fn ladders(sim: &mut Platformer2dSimHarness, setup: &Setup, half_height: f32, svg: Option<&str>) -> Result<(), String> {
     let ladders = room_ladders(sim);
+    let picture = svg.map(|_| room_picture(sim));
+    let mut paths: Vec<(&str, Vec<(f32, f32)>)> = Vec::new();
+    let mut marks: Vec<(&str, (f32, f32), String)> = Vec::new();
     println!("{} ladder(s); feet y grows downward", ladders.len());
     for (left, top, right, bottom) in ladders {
         let x = (left + right) * 0.5;
@@ -392,7 +444,7 @@ fn ladders(sim: &mut Platformer2dSimHarness, setup: &Setup, half_height: f32) ->
                 continue;
             }
             let start = feet(&settled);
-            let end = climb(sim, move_y);
+            let (end, path) = climb(sim, move_y);
             let at = feet(&end);
             let short = if move_y < 0.0 { at.1 - goal } else { goal - at.1 };
             let end_name = if move_y < 0.0 { "top" } else { "bottom" };
@@ -414,12 +466,85 @@ fn ladders(sim: &mut Platformer2dSimHarness, setup: &Setup, half_height: f32) ->
                 "  {way:>4}: from feet ({:.0}, {:.0}) to ({:.0}, {:.0}), {}, {}: {verdict}",
                 start.0, start.1, at.0, at.1, end.body_mode, if end.on_ground { "on ground" } else { "not on ground" },
             );
-            if end.active_room != setup.room {
+            if end.active_room == setup.room {
+                let colour = if move_y < 0.0 { "#3ec7a0" } else { "#f0b429" };
+                if short > 8.0 {
+                    marks.push(("#ff5555", at, format!("{way} stops")));
+                }
+                paths.push((colour, path));
+            } else {
                 *sim = setup.build()?;
             }
         }
     }
+    if let (Some(out), Some(picture)) = (svg, picture) {
+        write_svg(out, &picture, &paths, &marks)?;
+        println!("drawn: {out} (up green, down amber, a stop short in red)");
+    }
     Ok(())
+}
+
+/// The room as an SVG drawing: its size, and its blocks and ladders by kind.
+struct Picture {
+    size: (f32, f32),
+    shapes: Vec<(&'static str, (f32, f32, f32, f32))>,
+}
+
+/// What the room the body is in looks like to a picture: solids, one-way
+/// decks, hazards and ladders, as (left, top, right, bottom).
+fn room_picture(sim: &mut Platformer2dSimHarness) -> Picture {
+    use ambition_platformer2d::engine_core::{AabbExt, BlockKind, ClimbableKind, RoomGeometry};
+    let world = sim.world_mut();
+    let mut rooms = world.query::<&RoomGeometry>();
+    let mut picture = Picture { size: (0.0, 0.0), shapes: Vec::new() };
+    for geometry in rooms.iter(world) {
+        let room = &geometry.0;
+        picture.size = (room.size.x, room.size.y);
+        for block in room.blocks.iter() {
+            let colour = match block.kind {
+                BlockKind::Solid => "#7c808a",
+                BlockKind::OneWay => "#4678d2",
+                BlockKind::Hazard => "#d24646",
+                _ => continue,
+            };
+            picture.shapes.push((colour, (block.aabb.left(), block.aabb.top(), block.aabb.right(), block.aabb.bottom())));
+        }
+        for region in room.climbable_regions.iter().filter(|r| r.kind == ClimbableKind::Ladder) {
+            picture.shapes.push(("#b07a3a", (region.aabb.left(), region.aabb.top(), region.aabb.right(), region.aabb.bottom())));
+        }
+    }
+    picture
+}
+
+/// Write `picture` with each line of `paths` (its colour and points) and
+/// each mark (a colour, a point and a label) over it, to `out`.
+fn write_svg(out: &str, picture: &Picture, paths: &[(&str, Vec<(f32, f32)>)], marks: &[(&str, (f32, f32), String)]) -> Result<(), String> {
+    use std::fmt::Write as _;
+    let (w, h) = picture.size;
+    let mut svg = String::new();
+    let _ = writeln!(svg, r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">"#);
+    let _ = writeln!(svg, r##"<rect x="0" y="0" width="{w}" height="{h}" fill="#15161a"/>"##);
+    for (colour, (l, t, r, b)) in &picture.shapes {
+        let _ = writeln!(svg, r#"<rect x="{l}" y="{t}" width="{}" height="{}" fill="{colour}" fill-opacity="0.85"/>"#, r - l, b - t);
+    }
+    for (colour, points) in paths {
+        let line: Vec<String> = points.iter().map(|(x, y)| format!("{x:.1},{y:.1}")).collect();
+        let _ = writeln!(svg, r#"<polyline points="{}" fill="none" stroke="{colour}" stroke-width="2" stroke-opacity="0.9"/>"#, line.join(" "));
+    }
+    for (colour, (x, y), label) in marks {
+        let _ = writeln!(svg, r#"<circle cx="{x}" cy="{y}" r="5" fill="{colour}"/><text x="{}" y="{}" fill="{colour}" font-size="14" font-family="monospace">{label}</text>"#, x + 7.0, y - 7.0);
+    }
+    svg.push_str("</svg>\n");
+    std::fs::write(out, svg).map_err(|error| format!("could not write {out}: {error}"))
+}
+
+/// The colour of a jump by its direction.
+fn arc_colour(dir: f32) -> &'static str {
+    match dir {
+        d if d < 0.0 => "#f0b429",
+        d if d > 0.0 => "#3ec7a0",
+        _ => "#e86fd6",
+    }
 }
 
 fn parse_point(raw: &str) -> Result<(f32, f32), String> {
@@ -437,16 +562,17 @@ fn main() -> Result<(), String> {
     };
     let character = flag("--character");
     let to = flag("--to");
+    let svg = flag("--svg");
     let max_stops = flag("--max-stops").map(|raw| raw.parse::<usize>().map_err(|_| format!("bad --max-stops {raw:?}"))).transpose()?.unwrap_or(24);
     let [room, point] = args.as_slice() else {
-        return Err("usage: jump_reach ROOM X,Y|spawn|ladders [--character ID] [--to X,Y|exit [--max-stops N]]".into());
+        return Err("usage: jump_reach ROOM X,Y|spawn|ladders [--character ID] [--to X,Y|exit [--max-stops N]] [--svg OUT]".into());
     };
     let setup = Setup { room: room.clone(), character: character.clone() };
     let mut sim = setup.build()?;
     if point == "ladders" {
         let half_height = sim.observation().player_size.1 * 0.5;
         println!("room {room}: {}", character.as_deref().unwrap_or("the room's starting body"));
-        return ladders(&mut sim, &setup, half_height);
+        return ladders(&mut sim, &setup, half_height, svg.as_deref());
     }
     // `spawn` is the room's spawn point.
     let at = if point == "spawn" { sim.observation().world_spawn } else { parse_point(point)? };
@@ -456,10 +582,18 @@ fn main() -> Result<(), String> {
     println!("room {room}: {who}, takeoff feet at ({:.0}, {:.0}), body {:.0}x{:.0}", takeoff.0, takeoff.1, size.0, size.1);
     if let Some(to) = to {
         let goal = if to == "exit" { Goal::Exit } else { Goal::Point(parse_point(&to)?) };
-        return route(&mut sim, &setup, at, goal, max_stops, size.1 * 0.5);
+        return route(&mut sim, &setup, at, goal, max_stops, size.1 * 0.5, svg.as_deref());
     }
     println!("{:>5} {:>5} {:>7} {:>7} {:>14} {:>8} {:>8} {:>5}", "dir", "hold", "rise", "ends", "feet at", "dx", "dy", "air");
-    for sample in fan(&mut sim, &setup, at)? {
+    let samples = fan(&mut sim, &setup, at)?;
+    if let Some(out) = &svg {
+        let picture = room_picture(&mut sim);
+        let paths: Vec<_> = samples.iter().map(|s| (arc_colour(s.dir), s.path.clone())).collect();
+        let marks = vec![("#ffffff", takeoff, "takeoff".to_string())];
+        write_svg(out, &picture, &paths, &marks)?;
+        println!("drawn: {out}");
+    }
+    for sample in samples {
         let way = way(sample.dir);
         let (ends, at) = match sample.end {
             End::Lands(at) => ("lands", Some(at)),

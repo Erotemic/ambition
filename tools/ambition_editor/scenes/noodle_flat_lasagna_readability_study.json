@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "resolution": [
+    1440,
+    1000
+  ],
+  "camera": {
+    "target": [
+      0,
+      0
+    ],
+    "view_height": 690,
+    "fov": 22
+  },
+  "background": [
+    "#354449",
+    "#53635c"
+  ],
+  "fog_max": 0,
+  "cards": [
+    {
+      "id": "lasagna-0",
+      "module": "noodle_temple_terrain",
+      "target": "noodle_terrain_white_lasagna_cliff",
+      "pos": [
+        -365,
+        60,
+        0
+      ],
+      "scale": 1.14,
+      "band": "study"
+    },
+    {
+      "id": "lasagna-1",
+      "module": "noodle_temple_terrain",
+      "target": "noodle_terrain_white_lasagna_ledge",
+      "pos": [
+        -81,
+        60,
+        0
+      ],
+      "scale": 1.03,
+      "band": "study"
+    },
+    {
+      "id": "lasagna-2",
+      "module": "noodle_temple_architecture",
+      "target": "noodle_temple_lasagna_platform",
+      "pos": [
+        156,
+        60,
+        0
+      ],
+      "scale": 0.95,
+      "band": "study"
+    },
+    {
+      "id": "lasagna-3",
+      "module": "noodle_temple_architecture",
+      "target": "noodle_temple_lasagna_staircase",
+      "pos": [
+        385,
+        60,
+        0
+      ],
+      "scale": 1.03,
+      "band": "study"
+    },
+    {
+      "id": "lasagna-4",
+      "module": "noodle_flat_scenery",
+      "target": "noodle_flat_lasagna_bank",
+      "pos": [
+        -245,
+        -127,
+        0
+      ],
+      "scale": 0.69,
+      "band": "study"
+    },
+    {
+      "id": "lasagna-5",
+      "module": "noodle_flat_scenery",
+      "target": "noodle_flat_lasagna_bank_variant",
+      "pos": [
+        245,
+        -127,
+        0
+      ],
+      "scale": 0.69,
+      "band": "study"
+    },
+    {
+      "id": "lasagna-6",
+      "module": "noodle_flat_scenery",
+      "target": "noodle_flat_lasagna_broken_bank",
+      "pos": [
+        -245,
+        -327,
+        0
+      ],
+      "scale": 0.69,
+      "band": "study"
+    },
+    {
+      "id": "lasagna-7",
+      "module": "noodle_flat_scenery",
+      "target": "noodle_flat_lasagna_overhanging_bank",
+      "pos": [
+        245,
+        -327,
+        0
+      ],
+      "scale": 0.69,
+      "band": "study"
+    }
+  ]
+}

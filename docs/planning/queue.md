@@ -1595,6 +1595,20 @@ No assertion was lost, and seven hosted boots are saved per run. Use
 current `AGENTS.md` verification policy: no test-count/source-count floors or
 new meta-test machinery as a proxy for behavior.
 
+**Inherited red seen 2026-12-13, localized, not fixed:**
+`door_entry::walking_out_of_gap_run_door_stays_clear_of_stagger_steps_platform`
+(routine-skipped, so a routine lane does not see it). The robot (30.07 x 48)
+leaves the `gap_run` door into `stagger_steps` clear of the ledge that starts
+at x=48, its right edge at 47.999. The walk-out holds it for 0.42 s; on the
+first free tick (28) it is set 2.6 px up, feet 476 over the 480 floor (4 px,
+the size of `CONTACT_SLOP`), and 1 px right, right edge 49.0, with
+`on_wall` and normal -1: one pixel inside the ledge. Ruled out by putting the
+morning's `sandbox.ldtk` back, and by reversing `cbda11de6` (frame
+selection): red both times. The room has no entry cutscene or quest. The
+lead is the kernel's support legs and side sweep (`4523ea7fb`, 2026-12-04,
+"Admit rectangular support legs before the side sweep"), which no longer
+reverses cleanly; a core-level reproduction of that tick is the next step.
+
 **Inherited reds seen 2026-12-04 (focused runs, red at `8515afdd3`):**
 `a_dog_sent_to_a_place::a_passive_dog_asks_nothing_and_a_direct_visit_needs_no_traversal_build`
 (line 119: the 96 px roam leg from the dog's feet is no longer a `NavNext::Leg`) and

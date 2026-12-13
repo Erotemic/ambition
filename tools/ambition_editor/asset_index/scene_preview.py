@@ -281,6 +281,13 @@ class Assets:
         # The part table reader expects its sidecar beside the manifest. All
         # full-tier runtime members in a normal bundle share that directory.
         sheet = PublishedFrames(path, target, manifest, {}, resolve_page=lambda name: members[Path(name).name])
+        # V13 scenery recipes can still request any of their former eight
+        # frames after the sway IDs have been republished as static props.
+        if (category == 'props' and module == 'noodle_ambient_loops'
+                and target.startswith('noodle_sway_') and row == 'idle'
+                and row in sheet.rows and sheet.rows[row]['frame_count'] == 1
+                and 0 <= index < 8):
+            index = 0
         if row not in sheet.rows or index >= sheet.rows[row]['frame_count']:
             raise ValueError(f'{target}: missing {row}[{index}]')
         return Frame(sheet.frame_at(row, index).convert('RGBA'), f'published:{key}/{target}:{row}[{index}]')

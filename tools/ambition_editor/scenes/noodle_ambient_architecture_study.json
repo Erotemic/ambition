@@ -83,45 +83,39 @@
       "band": "study"
     },
     {
-      "id": "noodle_sway_willow_broad",
-      "target": "noodle_sway_willow_broad",
-      "module": "noodle_ambient_loops",
+      "id": "noodle_flat_willow_broad",
+      "target": "noodle_flat_willow_broad",
+      "module": "noodle_flat_scenery",
       "pos": [
         -235,
         -193,
         0
       ],
       "scale": 0.76,
-      "loop_frames": 8,
-      "frame_ms": 240,
       "band": "study"
     },
     {
-      "id": "noodle_sway_willow_slender",
-      "target": "noodle_sway_willow_slender",
-      "module": "noodle_ambient_loops",
+      "id": "noodle_flat_willow_slender",
+      "target": "noodle_flat_willow_slender",
+      "module": "noodle_flat_scenery",
       "pos": [
         -56,
         -193,
         0
       ],
       "scale": 0.76,
-      "loop_frames": 8,
-      "frame_ms": 240,
       "band": "study"
     },
     {
-      "id": "noodle_sway_drapery",
-      "target": "noodle_sway_drapery",
-      "module": "noodle_ambient_loops",
+      "id": "noodle_cavern_pasta_drapery",
+      "target": "noodle_cavern_pasta_drapery",
+      "module": "noodle_cavern_layers",
       "pos": [
         135,
         0,
         0
       ],
       "scale": 0.76,
-      "loop_frames": 8,
-      "frame_ms": 240,
       "band": "study",
       "anchor": [
         0.5,
@@ -129,17 +123,15 @@
       ]
     },
     {
-      "id": "noodle_sway_drapery_fine",
-      "target": "noodle_sway_drapery_fine",
-      "module": "noodle_ambient_loops",
+      "id": "noodle_cavern_pasta_drapery_fine",
+      "target": "noodle_cavern_pasta_drapery_fine",
+      "module": "noodle_cavern_layers",
       "pos": [
         278,
         0,
         0
       ],
       "scale": 0.67,
-      "loop_frames": 8,
-      "frame_ms": 240,
       "band": "study",
       "anchor": [
         0.5,

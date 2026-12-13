@@ -233,8 +233,8 @@
     },
     {
       "id": "rear-willow--1",
-      "module": "noodle_ambient_loops",
-      "target": "noodle_sway_willow_broad",
+      "module": "noodle_flat_scenery",
+      "target": "noodle_flat_willow_broad",
       "pos": [
         -353,
         -111,
@@ -242,10 +242,7 @@
       ],
       "scale": 1.06,
       "band": "rear-hall",
-      "tint": "#b8c2a2",
-      "loop_frames": 8,
-      "frame_ms": 240,
-      "frame": 0
+      "tint": "#b8c2a2"
     },
     {
       "id": "rear-crystals--1",
@@ -303,8 +300,8 @@
     },
     {
       "id": "rear-willow-1",
-      "module": "noodle_ambient_loops",
-      "target": "noodle_sway_willow_slender",
+      "module": "noodle_flat_scenery",
+      "target": "noodle_flat_willow_slender",
       "pos": [
         353,
         -111,
@@ -312,10 +309,7 @@
       ],
       "scale": 1.16,
       "band": "rear-hall",
-      "tint": "#b8c2a2",
-      "loop_frames": 8,
-      "frame_ms": 240,
-      "frame": 6
+      "tint": "#b8c2a2"
     },
     {
       "id": "rear-crystals-1",
@@ -347,8 +341,8 @@
     },
     {
       "id": "rear-curtain",
-      "module": "noodle_ambient_loops",
-      "target": "noodle_sway_curtain_rear",
+      "module": "noodle_flat_scenery",
+      "target": "noodle_flat_curtain_rear",
       "pos": [
         0,
         275,
@@ -361,10 +355,7 @@
         0
       ],
       "tint": "#9ba990",
-      "opacity": 0.62,
-      "loop_frames": 8,
-      "frame_ms": 240,
-      "frame": 4
+      "opacity": 0.62
     },
     {
       "id": "central-arch",
@@ -863,8 +854,8 @@
     },
     {
       "id": "near-curtain",
-      "module": "noodle_ambient_loops",
-      "target": "noodle_sway_curtain_front",
+      "module": "noodle_flat_scenery",
+      "target": "noodle_flat_curtain_front",
       "pos": [
         -36,
         339,
@@ -877,10 +868,7 @@
         0
       ],
       "tint": "#b8b69a",
-      "opacity": 0.63,
-      "loop_frames": 8,
-      "frame_ms": 240,
-      "frame": 2
+      "opacity": 0.63
     },
     {
       "id": "root-fringe-left",
@@ -919,8 +907,8 @@
     },
     {
       "id": "left-tangle",
-      "module": "noodle_ambient_loops",
-      "target": "noodle_sway_hanging_tangle",
+      "module": "noodle_flat_scenery",
+      "target": "noodle_flat_hanging_tangle",
       "pos": [
         -431,
         345,
@@ -933,15 +921,12 @@
         0
       ],
       "tint": "#b4aa87",
-      "opacity": 0.67,
-      "loop_frames": 8,
-      "frame_ms": 240,
-      "frame": 5
+      "opacity": 0.67
     },
     {
       "id": "right-tangle",
-      "module": "noodle_ambient_loops",
-      "target": "noodle_sway_hanging_tangle",
+      "module": "noodle_flat_scenery",
+      "target": "noodle_flat_hanging_tangle",
       "pos": [
         478,
         356,
@@ -955,15 +940,12 @@
       ],
       "flip": true,
       "tint": "#b2ab89",
-      "opacity": 0.57,
-      "loop_frames": 8,
-      "frame_ms": 240,
-      "frame": 0
+      "opacity": 0.57
     },
     {
       "id": "rear-sapling-left",
-      "target": "noodle_sway_willow_slender",
-      "module": "noodle_ambient_loops",
+      "target": "noodle_flat_willow_slender",
+      "module": "noodle_flat_scenery",
       "pos": [
         -520,
         -122,
@@ -972,15 +954,12 @@
       "scale": 0.62,
       "band": "rear-garden",
       "tint": "#96aa92",
-      "flip": true,
-      "loop_frames": 8,
-      "frame_ms": 240,
-      "frame": 3
+      "flip": true
     },
     {
       "id": "rear-sapling-right",
-      "target": "noodle_sway_willow_broad",
-      "module": "noodle_ambient_loops",
+      "target": "noodle_flat_willow_broad",
+      "module": "noodle_flat_scenery",
       "pos": [
         517,
         -124,
@@ -989,10 +968,7 @@
       "scale": 0.58,
       "band": "rear-garden",
       "tint": "#a1b29a",
-      "flip": true,
-      "loop_frames": 8,
-      "frame_ms": 240,
-      "frame": 6
+      "flip": true
     },
     {
       "id": "undercut-bank--1",
@@ -1268,8 +1244,8 @@
     },
     {
       "id": "cavern-mid-drapery-left",
-      "module": "noodle_ambient_loops",
-      "target": "noodle_sway_drapery_fine",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_pasta_drapery_fine",
       "pos": [
         -465,
         339,
@@ -1281,15 +1257,12 @@
       "anchor": [
         0.5,
         0
-      ],
-      "loop_frames": 8,
-      "frame_ms": 240,
-      "frame": 1
+      ]
     },
     {
       "id": "cavern-mid-drapery-right",
-      "module": "noodle_ambient_loops",
-      "target": "noodle_sway_drapery",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_pasta_drapery",
       "pos": [
         445,
         352,
@@ -1302,10 +1275,7 @@
         0.5,
         0
       ],
-      "flip": true,
-      "loop_frames": 8,
-      "frame_ms": 240,
-      "frame": 4
+      "flip": true
     },
     {
       "id": "cavern-near-rim",
@@ -1326,8 +1296,8 @@
     },
     {
       "id": "cavern-near-pasta-left",
-      "module": "noodle_ambient_loops",
-      "target": "noodle_sway_drapery",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_pasta_drapery",
       "pos": [
         -462,
         365,
@@ -1339,15 +1309,12 @@
       "anchor": [
         0.5,
         0
-      ],
-      "loop_frames": 8,
-      "frame_ms": 240,
-      "frame": 7
+      ]
     },
     {
       "id": "cavern-near-pasta-right",
-      "module": "noodle_ambient_loops",
-      "target": "noodle_sway_drapery_fine",
+      "module": "noodle_cavern_layers",
+      "target": "noodle_cavern_pasta_drapery_fine",
       "pos": [
         485,
         356,
@@ -1360,10 +1327,7 @@
         0.5,
         0
       ],
-      "flip": true,
-      "loop_frames": 8,
-      "frame_ms": 240,
-      "frame": 2
+      "flip": true
     }
   ],
   "card_ambient": [

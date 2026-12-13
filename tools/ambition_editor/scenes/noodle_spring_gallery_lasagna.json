@@ -1,0 +1,736 @@
+{
+  "version": 2,
+  "resolution": [
+    1440,
+    810
+  ],
+  "camera": {
+    "target": [
+      0,
+      0
+    ],
+    "view_height": 540,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "background": [
+    "#182f38",
+    "#4b7268"
+  ],
+  "fog_color": "#577c77",
+  "fog_distance": 800,
+  "fog_max": 0.68,
+  "cards": [
+    {
+      "id": "far-web-0",
+      "module": "noodle_scenery_layers",
+      "target": "noodle_layer_noodle_web_rear",
+      "pos": [
+        -470,
+        140,
+        -420
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        0.25
+      ],
+      "band": "far-cavern",
+      "tint": "#8eaaa0"
+    },
+    {
+      "id": "far-web-1",
+      "module": "noodle_scenery_layers",
+      "target": "noodle_layer_noodle_web_rear",
+      "pos": [
+        460,
+        140,
+        -420
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        0.25
+      ],
+      "band": "far-cavern",
+      "tint": "#8eaaa0"
+    },
+    {
+      "id": "far-crystals-0",
+      "module": "noodle_temple_terrain",
+      "target": "noodle_terrain_mint_sugar_cluster",
+      "pos": [
+        -460,
+        -106,
+        -296
+      ],
+      "scale": 1.5,
+      "band": "rear-hall"
+    },
+    {
+      "id": "far-crystals-1",
+      "module": "noodle_temple_terrain",
+      "target": "noodle_terrain_rose_sugar_cluster",
+      "pos": [
+        460,
+        -106,
+        -296
+      ],
+      "scale": 1.5,
+      "band": "rear-hall"
+    },
+    {
+      "id": "far-ceiling-0",
+      "module": "noodle_scenery_layers",
+      "target": "noodle_layer_ceiling_curtain_rear",
+      "pos": [
+        -450,
+        235,
+        -250
+      ],
+      "scale": 1.3,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "rear-hall",
+      "tint": "#a7b6a1"
+    },
+    {
+      "id": "far-ceiling-1",
+      "module": "noodle_scenery_layers",
+      "target": "noodle_layer_ceiling_curtain_rear",
+      "pos": [
+        450,
+        235,
+        -250
+      ],
+      "scale": 1.3,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "rear-hall",
+      "tint": "#a7b6a1"
+    },
+    {
+      "id": "rear-willow-0",
+      "module": "noodle_flora",
+      "target": "noodle_flora_spaghetti_willow",
+      "pos": [
+        -390,
+        -106,
+        -170
+      ],
+      "scale": 1.05,
+      "band": "rear-hall"
+    },
+    {
+      "id": "rear-willow-1",
+      "module": "noodle_flora",
+      "target": "noodle_flora_spaghetti_willow",
+      "pos": [
+        390,
+        -106,
+        -170
+      ],
+      "scale": 1.05,
+      "band": "rear-hall"
+    },
+    {
+      "id": "landing-flowers-0",
+      "module": "noodle_flora",
+      "target": "noodle_flora_buttercup_patch",
+      "pos": [
+        -428.73,
+        -76,
+        25
+      ],
+      "scale": 0.68,
+      "band": "play-plane"
+    },
+    {
+      "id": "landing-flowers-1",
+      "module": "noodle_flora",
+      "target": "noodle_flora_buttercup_patch",
+      "pos": [
+        428.73,
+        -76,
+        25
+      ],
+      "scale": 0.68,
+      "band": "play-plane"
+    },
+    {
+      "id": "near-flowers-0",
+      "module": "noodle_scenery_layers",
+      "target": "noodle_layer_buttercup_bank_front",
+      "pos": [
+        -382,
+        -265,
+        205
+      ],
+      "scale": 1.18,
+      "band": "foreground",
+      "tint": "#a7b4a1"
+    },
+    {
+      "id": "near-buttercup-0",
+      "module": "noodle_flora",
+      "target": "noodle_flora_giant_buttercup",
+      "pos": [
+        -465.92,
+        -262,
+        230
+      ],
+      "scale": 0.92,
+      "band": "foreground",
+      "tint": "#b5bea3"
+    },
+    {
+      "id": "near-flowers-1",
+      "module": "noodle_scenery_layers",
+      "target": "noodle_layer_buttercup_bank_front",
+      "pos": [
+        382,
+        -265,
+        205
+      ],
+      "scale": 1.18,
+      "band": "foreground",
+      "tint": "#a7b4a1"
+    },
+    {
+      "id": "near-buttercup-1",
+      "module": "noodle_flora",
+      "target": "noodle_flora_giant_buttercup",
+      "pos": [
+        465.92,
+        -262,
+        230
+      ],
+      "scale": 0.92,
+      "band": "foreground",
+      "tint": "#b5bea3"
+    },
+    {
+      "id": "distant-bubbles",
+      "module": "noodle_scenery_layers",
+      "target": "noodle_layer_soda_mist_rear",
+      "pos": [
+        0,
+        -215,
+        -140
+      ],
+      "scale": 1.3,
+      "band": "atmosphere",
+      "opacity": 0.62
+    },
+    {
+      "id": "scout-on-bridge",
+      "target": "player_robot_v3",
+      "category": "characters",
+      "module": "player_robot_v3",
+      "pos": [
+        58,
+        -76,
+        0
+      ],
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "scale": 0.82,
+      "band": "play-plane",
+      "row": "idle",
+      "frame": 0
+    },
+    {
+      "id": "pool-crystals-0",
+      "target": "noodle_terrain_mint_sugar_cluster",
+      "module": "noodle_temple_terrain",
+      "pos": [
+        -218,
+        -244,
+        -205
+      ],
+      "scale": 1.3,
+      "band": "spring"
+    },
+    {
+      "id": "pool-crystals-1",
+      "target": "noodle_terrain_rose_sugar_cluster",
+      "module": "noodle_temple_terrain",
+      "pos": [
+        232,
+        -244,
+        -184
+      ],
+      "scale": 1.12,
+      "band": "spring"
+    },
+    {
+      "id": "pool-crystals-2",
+      "target": "noodle_terrain_amber_sugar_cluster",
+      "module": "noodle_temple_terrain",
+      "pos": [
+        -525,
+        -244,
+        -120
+      ],
+      "scale": 1.25,
+      "band": "spring"
+    },
+    {
+      "id": "spring-reeds-0",
+      "target": "noodle_flora_spaghetti_reed_bank",
+      "module": "noodle_flora",
+      "pos": [
+        -235,
+        -252,
+        -146
+      ],
+      "scale": 0.82,
+      "band": "spring"
+    },
+    {
+      "id": "spring-reeds-1",
+      "target": "noodle_flora_spaghetti_reed_bank",
+      "module": "noodle_flora",
+      "pos": [
+        255,
+        -252,
+        -146
+      ],
+      "scale": 0.82,
+      "band": "spring"
+    },
+    {
+      "id": "deep-grotto-0",
+      "target": "noodle_terrain_mint_sugar_cluster",
+      "module": "noodle_temple_terrain",
+      "pos": [
+        -130,
+        -150,
+        -698
+      ],
+      "scale": 0.92,
+      "band": "far-cavern"
+    },
+    {
+      "id": "deep-grotto-1",
+      "target": "noodle_terrain_rose_sugar_cluster",
+      "module": "noodle_temple_terrain",
+      "pos": [
+        155,
+        -150,
+        -698
+      ],
+      "scale": 0.85,
+      "band": "far-cavern"
+    }
+  ],
+  "solids": [
+    {
+      "id": "spatial-bridge",
+      "model": "spaghetti_bridge",
+      "pos": [
+        0,
+        -76,
+        0
+      ],
+      "band": "bridge",
+      "density": 1
+    },
+    {
+      "id": "spatial-landing-0",
+      "model": "lasagna_landing",
+      "pos": [
+        -460,
+        -76,
+        0
+      ],
+      "band": "play-plane",
+      "density": 1,
+      "module": "spatial_noodle_lasagna"
+    },
+    {
+      "id": "spatial-landing-1",
+      "model": "lasagna_landing",
+      "pos": [
+        460,
+        -76,
+        0
+      ],
+      "band": "play-plane",
+      "density": 1,
+      "module": "spatial_noodle_lasagna"
+    },
+    {
+      "id": "spatial-rear-terrace-0",
+      "model": "lasagna_landing",
+      "pos": [
+        -390,
+        -106,
+        -235
+      ],
+      "scale": 0.75,
+      "band": "rear-hall",
+      "density": 1,
+      "module": "spatial_noodle_lasagna"
+    },
+    {
+      "id": "spatial-rear-terrace-1",
+      "model": "lasagna_landing",
+      "pos": [
+        390,
+        -106,
+        -235
+      ],
+      "scale": 0.75,
+      "band": "rear-hall",
+      "density": 1,
+      "module": "spatial_noodle_lasagna"
+    },
+    {
+      "id": "spring-lake",
+      "model": "soda_lake",
+      "pos": [
+        0,
+        -254,
+        -90
+      ],
+      "band": "spring",
+      "density": 1,
+      "scale": 1.6
+    },
+    {
+      "id": "spatial-pasta-arch",
+      "model": "pasta_arch",
+      "pos": [
+        0,
+        -112,
+        -100
+      ],
+      "scale": 1.12,
+      "band": "architecture",
+      "density": 1
+    },
+    {
+      "id": "spatial-drape-left",
+      "model": "draped_noodles",
+      "pos": [
+        -335,
+        322,
+        -45
+      ],
+      "scale": 1.03,
+      "band": "ceiling",
+      "density": 1
+    },
+    {
+      "id": "spatial-drape-right",
+      "model": "draped_noodles",
+      "pos": [
+        335,
+        330,
+        -65
+      ],
+      "scale": 1.03,
+      "band": "ceiling",
+      "density": 1
+    },
+    {
+      "id": "near-noodles-left",
+      "model": "hanging_noodles_left",
+      "pos": [
+        -400,
+        305,
+        155
+      ],
+      "scale": 1.12,
+      "band": "foreground",
+      "tint": "#b5bead",
+      "density": 1
+    },
+    {
+      "id": "near-noodles-right",
+      "model": "hanging_noodles_right",
+      "pos": [
+        395,
+        325,
+        190
+      ],
+      "scale": 1.16,
+      "band": "foreground",
+      "tint": "#aeb9a5",
+      "density": 1
+    },
+    {
+      "id": "mid-noodles-left",
+      "model": "hanging_noodles_right",
+      "pos": [
+        -367,
+        315,
+        -110
+      ],
+      "scale": 0.72,
+      "band": "ceiling",
+      "density": 1
+    },
+    {
+      "id": "mid-noodles-right",
+      "model": "hanging_noodles_left",
+      "pos": [
+        372,
+        325,
+        -130
+      ],
+      "scale": 0.76,
+      "band": "ceiling",
+      "density": 1
+    },
+    {
+      "id": "far-ridge-0",
+      "module": "spatial_noodle_architecture",
+      "model": "bread_bank",
+      "pos": [
+        -648,
+        -150,
+        -600
+      ],
+      "scale": 2.7,
+      "density": 1,
+      "band": "far-cavern",
+      "tint": "#c9ccb0"
+    },
+    {
+      "id": "far-ridge-1",
+      "module": "spatial_noodle_architecture",
+      "model": "bread_bank",
+      "pos": [
+        0,
+        -150,
+        -600
+      ],
+      "scale": 2.7,
+      "density": 1,
+      "band": "far-cavern",
+      "tint": "#c9ccb0"
+    },
+    {
+      "id": "far-ridge-2",
+      "module": "spatial_noodle_architecture",
+      "model": "bread_bank",
+      "pos": [
+        648,
+        -150,
+        -600
+      ],
+      "scale": 2.7,
+      "density": 1,
+      "band": "far-cavern",
+      "tint": "#c9ccb0"
+    },
+    {
+      "id": "far-arch-0",
+      "module": "spatial_noodle_architecture",
+      "model": "natural_macaroni_arch",
+      "pos": [
+        -648,
+        -150,
+        -550
+      ],
+      "scale": 2.4,
+      "density": 1,
+      "band": "far-cavern",
+      "tint": "#c6cbb6"
+    },
+    {
+      "id": "far-arch-1",
+      "module": "spatial_noodle_architecture",
+      "model": "natural_macaroni_arch",
+      "pos": [
+        0,
+        -150,
+        -550
+      ],
+      "scale": 2.4,
+      "density": 1,
+      "band": "far-cavern",
+      "tint": "#c6cbb6"
+    },
+    {
+      "id": "far-arch-2",
+      "module": "spatial_noodle_architecture",
+      "model": "natural_macaroni_arch",
+      "pos": [
+        648,
+        -150,
+        -550
+      ],
+      "scale": 2.4,
+      "density": 1,
+      "band": "far-cavern",
+      "tint": "#c6cbb6"
+    },
+    {
+      "id": "far-gateway",
+      "module": "spatial_noodle_architecture",
+      "model": "grand_gateway",
+      "pos": [
+        0,
+        -150,
+        -320
+      ],
+      "scale": 1.6,
+      "density": 1,
+      "band": "rear-hall"
+    },
+    {
+      "id": "gateway-foundation",
+      "model": "lasagna_landing",
+      "pos": [
+        0,
+        -150,
+        -320
+      ],
+      "scale": 0.95,
+      "band": "rear-hall",
+      "density": 1,
+      "tint": "#d7dccc",
+      "module": "spatial_noodle_lasagna"
+    },
+    {
+      "id": "back-colonnade-0",
+      "module": "spatial_noodle_architecture",
+      "model": "temple_column",
+      "pos": [
+        -460,
+        -106,
+        -268
+      ],
+      "scale": 1.8,
+      "density": 1,
+      "band": "rear-hall"
+    },
+    {
+      "id": "back-colonnade-1",
+      "module": "spatial_noodle_architecture",
+      "model": "temple_column",
+      "pos": [
+        460,
+        -106,
+        -268
+      ],
+      "scale": 1.8,
+      "density": 1,
+      "band": "rear-hall"
+    },
+    {
+      "id": "far-fizz-0",
+      "module": "spatial_noodle_architecture",
+      "model": "soda_cascade",
+      "pos": [
+        -330,
+        -106,
+        -225
+      ],
+      "scale": 0.9,
+      "density": 1,
+      "band": "rear-hall"
+    },
+    {
+      "id": "far-fizz-1",
+      "module": "spatial_noodle_architecture",
+      "model": "soda_cascade",
+      "pos": [
+        330,
+        -106,
+        -225
+      ],
+      "scale": 0.9,
+      "density": 1,
+      "band": "rear-hall"
+    },
+    {
+      "id": "garden-spring",
+      "module": "spatial_noodle_architecture",
+      "model": "soda_spring_terraces",
+      "pos": [
+        0,
+        -254,
+        -145
+      ],
+      "scale": 1.23,
+      "density": 1,
+      "band": "spring"
+    },
+    {
+      "id": "pillar-0",
+      "module": "spatial_noodle_architecture",
+      "model": "temple_column_lit",
+      "pos": [
+        -406,
+        -76,
+        -55
+      ],
+      "scale": 1.55,
+      "density": 1,
+      "band": "architecture"
+    },
+    {
+      "id": "pillar-1",
+      "module": "spatial_noodle_architecture",
+      "model": "temple_column_lit",
+      "pos": [
+        406,
+        -76,
+        -55
+      ],
+      "scale": 1.55,
+      "density": 1,
+      "band": "architecture"
+    },
+    {
+      "id": "pasta-arch-foot-0",
+      "module": "spatial_noodle_architecture",
+      "model": "arch_pedestal",
+      "pos": [
+        -232,
+        -254,
+        -100
+      ],
+      "scale": 1,
+      "density": 1,
+      "band": "architecture"
+    },
+    {
+      "id": "pasta-arch-foot-1",
+      "module": "spatial_noodle_architecture",
+      "model": "arch_pedestal",
+      "pos": [
+        232,
+        -254,
+        -100
+      ],
+      "scale": 1,
+      "density": 1,
+      "band": "architecture"
+    },
+    {
+      "id": "deep-grotto-2",
+      "model": "soda_cascade",
+      "module": "spatial_noodle_architecture",
+      "pos": [
+        8,
+        -150,
+        -680
+      ],
+      "scale": 0.52,
+      "density": 1,
+      "band": "far-cavern"
+    }
+  ]
+}

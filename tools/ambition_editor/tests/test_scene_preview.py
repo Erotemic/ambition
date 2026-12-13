@@ -286,3 +286,51 @@ def test_refined_gallery_replaces_painted_foreground():
     assert {c.model for c in s.solids}>={'pasta_arch','soda_lake','hanging_noodles_left','hanging_noodles_right'}
     assert 'near-curtain' not in {c.id for c in s.cards}
     assert 'scout-on-bridge' in {c.id for c in s.cards}
+
+
+def test_card_light_is_local_and_does_not_change_pick_or_depth():
+    from asset_index.scene_preview import CardLight, _appearance
+    a=card('gray','gray',0,scale=2)
+    base=scene(a)
+    lit=replace(base,card_ambient=(.5,.5,.5),
+                card_lights=(CardLight((-12,0,0),18,'#ffc080',.7),))
+    im=Image.new('RGBA',(20,20),(180,180,180,255))
+    painted,_=_appearance(im,lit,a,0)
+    assert painted.getpixel((4,10))[0]>painted.getpixel((17,10))[0]
+    assert painted.getpixel((4,10))[0]>painted.getpixel((4,10))[2]
+    assert painted.getchannel('A').tobytes()==im.getchannel('A').tobytes()
+    turned=replace(lit,camera=replace(lit.camera,yaw=25,pitch=10))
+    assert _appearance(im,turned,a,0)[0].tobytes()==painted.tobytes()
+    far=replace(a,pos=(0,0,-30))
+    assert _appearance(im,lit,far,-30)[0].getpixel((4,10))==(90,90,90,255)
+    f=lambda _:Frame(im,'test')
+    original=render(base,f); result=render(lit,f)
+    assert original.pick.tobytes()==result.pick.tobytes()
+    assert original.depth.tobytes()==result.depth.tobytes()
+    assert original.image.tobytes()!=result.image.tobytes()
+
+
+def test_light_validation_and_legacy_defaults():
+    from asset_index.scene_preview import CardLight
+    with pytest.raises(ValueError): CardLight((0,0,0),0)
+    with pytest.raises(ValueError): CardLight((0,0,float('nan')),10)
+    with pytest.raises(ValueError): CardLight((0,0,0),10,strength=-.1)
+    with pytest.raises(ValueError): replace(scene(),card_ambient=(1,2,1))
+    assert scene().card_lights==() and scene().card_ambient==(1.,1.,1.)
+
+
+def test_dense_frame_keeps_logical_corners_and_world_light():
+    from asset_index.scene_preview import CardLight, _appearance
+    a=card('gray','gray',0)
+    s=replace(scene(a),card_ambient=(.6,.7,.8),card_lights=(CardLight((0,0,0),30),))
+    im=Image.new('RGBA',(20,20),(150,150,150,255))
+    dense=im.resize((40,40))
+    low=render(s,lambda _:Frame(im,'base'))
+    high=render(s,lambda _:Frame(dense,'dense',(20,20)))
+    assert low.report['cards'][0]['screen_quad']==high.report['cards'][0]['screen_quad']
+    assert high.report['cards'][0]['frame_size']==[20,20]
+    assert high.report['cards'][0]['raster_size']==[40,40]
+    assert low.pick.tobytes()==high.pick.tobytes()
+    lo,_=_appearance(im,s,a,0); hi,_=_appearance(dense,s,a,0,logical_size=(20,20))
+    delta=np.abs(np.asarray(lo,dtype=int)-np.asarray(hi.resize((20,20),Image.Resampling.BOX),dtype=int))
+    assert delta.max()<=1

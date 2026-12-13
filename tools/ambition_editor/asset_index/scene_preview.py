@@ -130,6 +130,23 @@ class Solid:
 
 
 @dataclass(frozen=True)
+class CardLight:
+    """Preview-only light in world coordinates, independent of the camera."""
+    pos: tuple[float, float, float]
+    radius: float
+    color: str = '#ffd494'
+    strength: float = .65
+
+    def __post_init__(self):
+        if len(self.pos) != 3 or not all(math.isfinite(v) for v in (*self.pos,self.radius,self.strength)):
+            raise ValueError('Light needs finite world coordinates and parameters')
+        if self.radius <= 0 or not 0 <= self.strength <= 2:
+            raise ValueError('Invalid light radius or strength')
+        if len(_color(self.color)) != 3:
+            raise ValueError('Light color must be RGB')
+
+
+@dataclass(frozen=True)
 class Scene:
     camera: Camera
     cards: tuple[Card, ...]
@@ -139,12 +156,18 @@ class Scene:
     fog_distance: float = 600
     fog_max: float = .65
     solids: tuple[Solid, ...] = ()
+    card_ambient: tuple[float, float, float] = (1., 1., 1.)
+    card_lights: tuple[CardLight, ...] = ()
 
     def __post_init__(self):
         if len(self.resolution) != 2 or any(type(n) is not int or not 1 <= n <= 8192 for n in self.resolution):
             raise ValueError('Resolution must be two integers from 1 to 8192')
         if len(self.background) != 2 or not math.isfinite(self.fog_distance) or self.fog_distance <= 0 or not 0 <= self.fog_max <= 1:
             raise ValueError('Invalid background or fog')
+        if len(self.card_ambient) != 3 or not all(math.isfinite(v) and 0 <= v <= 1 for v in self.card_ambient):
+            raise ValueError('Card ambient must have three values in [0,1]')
+        if len(self.card_lights) > 32:
+            raise ValueError('At most 32 card lights are supported')
         if len({c.id for c in (*self.cards,*self.solids)}) != len(self.cards)+len(self.solids):
             raise ValueError('Duplicate card ID')
 
@@ -157,21 +180,26 @@ def load_scene(path: Path) -> Scene:
     camera = Camera(**data.pop('camera'))
     cards = tuple(Card(**card) for card in data.pop('cards'))
     solids = tuple(Solid(**solid) for solid in data.pop('solids', []))
-    return Scene(camera, cards, solids=solids, **data)
+    lights = tuple(CardLight(**light) for light in data.pop('card_lights', []))
+    return Scene(camera, cards, solids=solids, card_lights=lights, **data)
 
 
 @dataclass(frozen=True)
 class Frame:
     image: Image.Image
     provenance: str
+    logical_size: tuple[int, int] | None = None
 
 
 class Assets:
     """Load exact logical frames. Never silently substitute source for published art."""
-    def __init__(self, repo: Path, scene_dir: Path, mode: str):
+    def __init__(self, repo: Path, scene_dir: Path, mode: str, source_density: int = 1):
         self.repo = repo
         self.scene_dir = scene_dir
         self.mode = mode
+        if type(source_density) is not int or source_density not in (1,2,3) or (mode != 'source' and source_density != 1):
+            raise ValueError('Source density must be 1, 2 or 3; only source mode supports dense frames')
+        self.source_density = source_density
         sys.path.insert(0, str(repo / 'tools/ambition_sprite2d_renderer'))
         self.store = None
         if mode == 'published':
@@ -205,7 +233,11 @@ class Assets:
                 raise ValueError(f'{target}: source mode requires an explicit authoring module')
             mod = importlib.import_module(f'ambition_sprite2d_renderer.targets.{category}.{module}')
             if category == 'props' and row == 'idle' and index == 0 and hasattr(mod, 'ART'):
-                image = mod.ART[target].assemble()
+                spec = mod.ART[target]
+                if self.source_density > 1 and hasattr(spec, 'preview_frame'):
+                    image=spec.preview_frame(self.source_density)
+                    return Frame(image, f'source:{category}/{module}/{target}:{row}[{index}]@{self.source_density}x',spec.size)
+                image = spec.assemble()
             elif category == 'characters' and getattr(mod, 'TARGET_NAME', None) == target and hasattr(mod, 'published_frame'):
                 # This is an opt-in source frame API, not a full character build.
                 count = next((n for name,n,_ in mod.ROWS if name == row), 0)
@@ -280,7 +312,35 @@ class Result:
     report: dict
 
 
-def _appearance(image, scene, placement, z, light=1):
+def _card_lighting(rgb, scene, placement, logical_size):
+    """Apply ambient and finite-radius light to a card in its own XY plane.
+
+    This is a color study in RGB, not a physical lighting or shadow solver.
+    Compute the field before projection, so turning the camera cannot move
+    light across an asset. Light neither changes alpha nor emits pick pixels.
+    """
+    if not scene.card_lights and tuple(scene.card_ambient)==(1.,1.,1.):
+        return rgb
+    w,h=rgb.size
+    lw,lh=logical_size
+    left,top,z=placement.corners(logical_size)[0]
+    xx=left+(np.arange(w,dtype=np.float32)+.5)*placement.scale*lw/w
+    yy=top-(np.arange(h,dtype=np.float32)+.5)*placement.scale*lh/h
+    field=np.broadcast_to(np.asarray(scene.card_ambient,dtype=np.float32),(h,w,3)).copy()
+    for source in scene.card_lights:
+        x,y,lz=source.pos
+        dz=z-lz
+        if abs(dz)>=source.radius:
+            continue
+        if x+source.radius<xx[0] or x-source.radius>xx[-1] or y+source.radius<yy[-1] or y-source.radius>yy[0]:
+            continue
+        distance2=(xx[None,:]-x)**2+(yy[:,None]-y)**2+dz**2
+        weight=np.maximum(0,1-distance2/source.radius**2)**2*source.strength
+        field+=weight[...,None]*(np.asarray(_color(source.color),dtype=np.float32)/255)
+    return Image.fromarray(np.rint(np.clip(np.asarray(rgb,dtype=np.float32)*field,0,255)).astype(np.uint8))
+
+
+def _appearance(image, scene, placement, z, light=1, *, logical_size=None):
     """Apply preview light and fog to RGB; preserve source alpha."""
     image = image.convert('RGBA')
     fog = min(scene.fog_max, max(0, -z / scene.fog_distance))
@@ -288,6 +348,8 @@ def _appearance(image, scene, placement, z, light=1):
     rgb = image.convert('RGB')
     if placement.tint != '#ffffff':
         rgb = ImageChops.multiply(rgb, Image.new('RGB', image.size, _color(placement.tint)))
+    if isinstance(placement,Card):
+        rgb = _card_lighting(rgb,scene,placement,logical_size or image.size)
     if light != 1:
         rgb = rgb.point(lambda a: round(a*light))
     if fog:
@@ -486,11 +548,12 @@ def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only
                 frame=load(obj); image=frame.image.convert('RGBA')
                 if obj.flip:
                     image=image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-                image,fog=_appearance(image,scene,obj,obj.pos[2])
-                f,quad,depth=_fragment(scene.camera,size,obj.corners(image.size),image,number,obj.paint)
+                logical_size=frame.logical_size or image.size
+                image,fog=_appearance(image,scene,obj,obj.pos[2],logical_size=logical_size)
+                f,quad,depth=_fragment(scene.camera,size,obj.corners(logical_size),image,number,obj.paint)
                 if f is not None: fragments.append(f)
                 row.update(target=obj.target,image=obj.image,source=frame.provenance,
-                           frame_size=list(image.size),screen_quad=quad.round(2).tolist(),
+                           frame_size=list(logical_size),raster_size=list(image.size),screen_quad=quad.round(2).tolist(),
                            camera_depth=depth.round(2).tolist(),fog=round(fog,3),
                            projected_opaque_pixels=int((f.rgba[...,3]>=128).sum()) if f is not None else 0)
                 rows.append(row)
@@ -537,6 +600,7 @@ def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only
     depth_rgb[~mask]=(22,33,40)
     encoded=np.stack((pick&255,(pick>>8)&255,(pick>>16)&255),axis=-1).astype(np.uint8)
     report=dict(version=3,resolution=list(size),camera=scene.camera.__dict__,
+                card_ambient=list(scene.card_ambient),card_lights=[light.__dict__ for light in scene.card_lights],
                 camera_depth_range=[near,far],cards=rows,solids=solid_rows,
                 pick_encoding='R + 256*G + 65536*B; zero is background; top alpha >=128; lookup cards or solids')
     return Result(canvas,Image.fromarray(depth_rgb),Image.fromarray(encoded),report)
@@ -560,6 +624,8 @@ def main(argv=None):
     parser.add_argument('--yaw', type=float)
     parser.add_argument('--pitch', type=float)
     parser.add_argument('--projection', choices=('perspective','orthographic'))
+    parser.add_argument('--source-density',type=int,choices=(1,2,3),default=1,help='Repaint supported source cards at a higher density')
+    parser.add_argument('--no-card-lighting', action='store_true', help='Disable preview-only card illumination')
     parser.add_argument('--only', action='append', default=[])
     parser.add_argument('--hide', action='append', default=[])
     parser.add_argument('--band', action='append', default=[])
@@ -568,7 +634,9 @@ def main(argv=None):
         scene = load_scene(args.scene)
         overrides = {k: getattr(args,k) for k in ('yaw','pitch','projection') if getattr(args,k) is not None}
         scene = replace(scene, camera=replace(scene.camera, **overrides))
-        result = render(scene, Assets(args.repo.resolve(), args.scene.resolve().parent,args.assets),
+        if args.no_card_lighting:
+            scene=replace(scene,card_ambient=(1.,1.,1.),card_lights=())
+        result = render(scene, Assets(args.repo.resolve(), args.scene.resolve().parent,args.assets,args.source_density),
                         only=args.only, hide=args.hide, bands=args.band)
         write(result,args.out)
     except (OSError, ValueError, KeyError, TypeError, ImportError, np.linalg.LinAlgError) as e:

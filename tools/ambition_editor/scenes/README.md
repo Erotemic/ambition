@@ -106,3 +106,70 @@ This retains the original paint-order tie rule and avoids sorting all of
 the triangles for each pixel. The color image and pick image still come
 from the same composition. This is an offline renderer; do not infer
 runtime draw-call or frame-time costs from this implementation.
+
+## Preferred Noodle scenery: flat elevations (V5)
+
+`noodle_spring_gallery_flat.json` is the current composition reference.
+Every placement in this scene is an upright flat sprite card. Depth is
+provided by independently authored positions, parallax, and occlusion;
+artwork must not paint a receding top, side, arch interior or stair plane.
+`noodle_flat_elevation_study.json` isolates the new front-readable artwork.
+
+The shared `_noodle_flat_art.py` authoring helpers revise 21 existing targets
+without renaming them or changing their logical frames. Nine additional
+`noodle_flat_scenery` targets provide cavern masks, curtains, water banks,
+and larger lasagna banks. The existing prop catalog remains additive.
+Individual surfaces may have decorative shading, but their drawings must
+not encode a camera angle. Review existing level placements after refreshing
+artwork, especially where older silhouettes were used as a visual walk edge.
+
+The earlier V2-V4 spatial mesh experiments remain optional authoring tools
+and comparison recipes, not the preferred representation of Noodle scenery.
+They still reference the current sprite library and are not frozen renders.
+
+```sh
+scene=tools/ambition_editor/scenes/noodle_spring_gallery_flat.json
+python -m asset_index.scene_preview "$scene" --assets source --out .agent/scene_previews/flat_front
+python -m asset_index.scene_preview "$scene" --assets source --yaw 18 --pitch 8 --out .agent/scene_previews/flat_oblique
+python -m asset_index.scene_preview "$scene" --assets source --yaw -22 --pitch 15 --out .agent/scene_previews/flat_reverse
+python -m asset_index.scene_preview tools/ambition_editor/scenes/noodle_flat_elevation_study.json --assets source --out .agent/scene_previews/flat_study
+```
+
+These recipes are offline artistic studies, not exported level placements.
+They need no runtime mesh support. Authored physical depth per placement
+and in-game review are still necessary to reproduce this composition.
+
+### Noodle Spring Gallery V6: flat material and composition polish
+
+`noodle_spring_gallery_polished.json` is the current preferred scene. It uses
+only upright flat cards at independent depth coordinates. It keeps the V5
+Scout position and bridge attachment line, adds separate recessed cavern,
+buttress, hanging tangle and root-fringe cards, and deliberately lowers
+foreground railings and background contrast. The former flat and mesh scene
+recipes remain useful historical composition layouts; because they reference
+shared targets, their art will reflect the current source revision.
+
+`noodle_flat_polished_study.json` isolates the revised architectural elevations.
+No mesh, LDtk placement, collision, or Bevy runtime changes are required.
+
+### Noodle Spring Gallery V7: woven pasta and lantern light
+
+`noodle_spring_gallery_lanterns.json` is the preferred flat composition.
+It uses separate upright cards for woven bridge ribbons, forked willow
+silhouettes, hanging boughs and scalloped cave overhangs. The bridge walk
+edge, three bridge placements and Scout placement remain unchanged.
+`noodle_flat_woven_study.json` shows the bridge and three willow variants.
+
+Optional `card_ambient` and `card_lights` fields control preview-only RGB
+illumination of cards. Each light has a world position, positive radius,
+RGB color and strength in [0,2]. Its contribution is zero outside its
+radius. The field is sampled on the card before projection and fog. It
+changes neither alpha nor depth/picking, and does not cast shadows or
+illuminate solids. Existing recipes without these fields retain their
+appearance. Use `--no-card-lighting` to compare the same recipe without it.
+
+Use `--source-density 2` or `3` to repaint supported flat procedural cards
+at higher raster density without changing logical dimensions, anchors or
+publication sizes. Other source assets use their usual frames. This option
+requires `--assets source`. The report gives both logical `frame_size` and
+`raster_size`. It does not change runtime publication or memory budgets.

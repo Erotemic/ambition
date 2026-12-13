@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "resolution": [
+    1440,
+    810
+  ],
+  "camera": {
+    "target": [
+      0,
+      25
+    ],
+    "view_height": 550,
+    "fov": 22
+  },
+  "background": [
+    "#202e35",
+    "#425a5a"
+  ],
+  "fog_max": 0,
+  "cards": [
+    {
+      "id": "cliff",
+      "module": "noodle_temple_terrain",
+      "target": "noodle_terrain_white_lasagna_cliff",
+      "pos": [
+        -365,
+        -155,
+        0
+      ],
+      "scale": 1.04,
+      "band": "study"
+    },
+    {
+      "id": "stairs",
+      "module": "noodle_temple_architecture",
+      "target": "noodle_temple_lasagna_staircase",
+      "pos": [
+        -123,
+        -155,
+        0
+      ],
+      "scale": 1.04,
+      "band": "study"
+    },
+    {
+      "id": "platform",
+      "module": "noodle_temple_architecture",
+      "target": "noodle_temple_lasagna_platform",
+      "pos": [
+        105,
+        -155,
+        0
+      ],
+      "scale": 1.04,
+      "band": "study"
+    },
+    {
+      "id": "ledge",
+      "module": "noodle_temple_terrain",
+      "target": "noodle_terrain_white_lasagna_ledge",
+      "pos": [
+        352,
+        -155,
+        0
+      ],
+      "scale": 0.88,
+      "band": "study"
+    },
+    {
+      "id": "natural-arch",
+      "module": "noodle_temple_terrain",
+      "target": "noodle_terrain_natural_macaroni_arch",
+      "pos": [
+        -350,
+        32,
+        -45
+      ],
+      "scale": 0.83,
+      "band": "study"
+    },
+    {
+      "id": "gateway",
+      "module": "noodle_temple_terrain",
+      "target": "noodle_terrain_grand_gateway",
+      "pos": [
+        -103,
+        32,
+        -45
+      ],
+      "scale": 0.8,
+      "band": "study"
+    },
+    {
+      "id": "column",
+      "module": "noodle_temple_architecture",
+      "target": "noodle_temple_column",
+      "pos": [
+        125,
+        32,
+        -45
+      ],
+      "scale": 0.86,
+      "band": "study"
+    },
+    {
+      "id": "spiral-column",
+      "module": "noodle_temple_terrain",
+      "target": "noodle_terrain_spiral_column",
+      "pos": [
+        214,
+        32,
+        -45
+      ],
+      "scale": 0.82,
+      "band": "study"
+    },
+    {
+      "id": "willow",
+      "module": "noodle_flora",
+      "target": "noodle_flora_spaghetti_willow",
+      "pos": [
+        367,
+        32,
+        -45
+      ],
+      "scale": 0.82,
+      "band": "study"
+    }
+  ]
+}

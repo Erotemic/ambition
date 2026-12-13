@@ -366,7 +366,7 @@ def cmd_route_map(args, rest):
 
 
 def cmd_arch(args, rest):
-    return _delegate("ambition_ldtk_tools.edit.arch", ["move", *rest])
+    return _delegate("ambition_ldtk_tools.edit.arch", [args.arch_action, *rest])
 
 
 def cmd_portal(args, rest):
@@ -695,6 +695,10 @@ def build_parser() -> argparse.ArgumentParser:
             "[--terminal-by=DX,DY] (--dry-run | --in-place | --output PATH). Its parts "
             "are read from gate_network.ron and gate_portals.ron."
         ),
+    )
+    arch_sub.add_parser(
+        "show",
+        help="Where a body stands to use each gate's zone and terminal: arch show [--gate ZONE_ID [--svg OUT]].",
     )
     sp_arch.set_defaults(func=cmd_arch)
 

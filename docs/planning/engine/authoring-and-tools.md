@@ -461,8 +461,19 @@ terminal and its dialer alone (`edit/arch.py`). A gate whose `room` is an
 area (`central_hub_complex`) resolves to the level of that area that
 holds its zone. All 36 gate rings resolve every part. Dry runs on
 `magical_heart_arch` and `hub_public_gate_zone` move exactly those five
-entities (semantic diff: 5 moves, 0 other changes). Open: the arrival
-area and the terminal's use space drawn in the room preview.
+entities (semantic diff: 5 moves, 0 other changes).
+
+*Arrival and use space, 2026-12-12.* `arch show [--gate ZONE [--svg OUT]]`
+prints, for each gate, where a body stands in its zone (where a traveller
+arrives and enters) and at its terminal. The places are found by the door
+check's own `LevelCollision.standing_places`, now a module type the
+validator and this command share. `--svg` draws the arch's surroundings:
+collision, the zone and terminal, the props, and the standing space. Over
+the 36 gates, 35 have both places. `math_gate_return_zone` in
+`math_gate_hall` has none: its zone ends at y=656 and the floor is at
+y=704, so a 48-tall body on the floor only touches the zone's bottom edge.
+It is also one of the validator's 18 mid-air doors. A content lead, not
+changed here.
 
 ### Jump reach in room previews
 

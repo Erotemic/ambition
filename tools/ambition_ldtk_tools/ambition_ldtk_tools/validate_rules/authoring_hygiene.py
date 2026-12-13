@@ -244,6 +244,77 @@ def spawn_overlap_issues(project: dict[str, Any]) -> list[Issue]:
     return issues
 
 
+class LevelCollision:
+    """A level's collision as an authoring check reads it: Solid and
+    OneWayPlatform entities, and the Collision IntGrid's solid (1) and
+    one-way (2) cells."""
+
+    def __init__(self, level: dict[str, Any]) -> None:
+        self.solids: list[tuple[float, float, float, float]] = []
+        self.one_ways: list[tuple[float, float, float, float]] = []
+        self.layer: dict[str, Any] | None = None
+        for layer in level.get("layerInstances") or []:
+            if layer.get("__identifier") == "Collision":
+                self.layer = layer
+            for entity in layer.get("entityInstances") or []:
+                if entity.get("__identifier") == "Solid":
+                    self.solids.append(rect(entity))
+                elif entity.get("__identifier") == "OneWayPlatform":
+                    self.one_ways.append(rect(entity))
+
+    def cells(self, area: tuple[float, float, float, float], values: tuple[int, ...]) -> list[tuple[float, float, float, float]]:
+        """The Collision cells of `values` that `area` overlaps, as rects."""
+        layer = self.layer
+        if not layer or not layer.get("intGridCsv"):
+            return []
+        grid, c_wid, c_hei = int(layer.get("__gridSize", 16)), int(layer.get("__cWid", 0)), int(layer.get("__cHei", 0))
+        csv = layer["intGridCsv"]
+        rx, ry, rw, rh = area
+        found = []
+        for cy in range(max(0, int(ry) // grid), min(c_hei - 1, int(ry + rh - 1) // grid) + 1):
+            for cx in range(max(0, int(rx) // grid), min(c_wid - 1, int(rx + rw - 1) // grid) + 1):
+                if csv[cy * c_wid + cx] in values:
+                    found.append((float(cx * grid), float(cy * grid), float(grid), float(grid)))
+        return found
+
+    def standing_places(self, zone: tuple[float, float, float, float], gap: float) -> tuple[list, list, list]:
+        """Where a `DOOR_BODY` stands under or in `zone` with room to use it.
+
+        A support is a walkable top (a Solid, a OneWayPlatform, or a
+        Collision cell of either) whose top is inside the zone or within
+        `gap` below it. A place is free when the body's box standing on that
+        top, under the zone, overlaps no Solid. Returns the free boxes (one
+        per 4 px column that has one), the supports seen and the solids that
+        block the others.
+        """
+        dx, dy, dw, dh = zone
+        reach = (dx, dy, dw, dh + gap)
+        walkable = (
+            [r for r in self.solids if strict_rects_intersect(reach, r)]
+            + [r for r in self.one_ways if strict_rects_intersect(reach, r)]
+            + self.cells(reach, (1, 2))
+        )
+        tops = sorted({r[1] for r in walkable if dy < r[1] <= dy + dh + gap})
+        places: list = []
+        blockers: list = []
+        body_w, body_h = DOOR_BODY
+        x = dx
+        while x + body_w <= dx + dw or x == dx:
+            for top in tops:
+                under = (x, top, min(body_w, dw), 1.0)
+                if not any(strict_rects_intersect(under, r) for r in walkable):
+                    continue
+                box = (x, top - body_h, min(body_w, dw), body_h)
+                blocking = [r for r in self.solids if strict_rects_intersect(box, r)] + self.cells(box, (1,))
+                if not blocking:
+                    places.append(box)
+                else:
+                    blockers.extend(r for r in blocking if r not in blockers)
+                break
+            x += 4.0
+        return places, walkable, (blockers if not places else [])
+
+
 #: The body a door check stands on a door's floor (wide, tall), in pixels:
 #: a small walking body, so a door it refuses is blocked for larger ones too.
 DOOR_BODY = (16.0, 24.0)
@@ -312,51 +383,7 @@ def loading_zone_support_issues(project: dict[str, Any]) -> list[Issue]:
                         return True
             return False
 
-        def intgrid_rects(rect_xywh: tuple[float, float, float, float], values: tuple[int, ...]) -> list[tuple[float, float, float, float]]:
-            """The Collision cells of `values` that `rect_xywh` overlaps, as rects."""
-            if not (intgrid_layer and ig_c_wid and ig_c_hei and ig_csv):
-                return []
-            rx, ry, rw, rh = rect_xywh
-            cells = []
-            for cy in range(max(0, int(ry) // ig_grid), min(ig_c_hei - 1, int(ry + rh - 1) // ig_grid) + 1):
-                for cx in range(max(0, int(rx) // ig_grid), min(ig_c_wid - 1, int(rx + rw - 1) // ig_grid) + 1):
-                    if ig_csv[cy * ig_c_wid + cx] in values:
-                        cells.append((float(cx * ig_grid), float(cy * ig_grid), float(ig_grid), float(ig_grid)))
-            return cells
-
-        def standing_place(door: tuple[float, float, float, float]) -> tuple[bool, list, list]:
-            """Whether a body can stand under or in `door` with room to use it.
-
-            A support is a walkable top (a Solid, a OneWayPlatform, or a
-            Collision cell of either) whose top is inside the door or within
-            `stand_gap` below it. A place is free when a `DOOR_BODY` box
-            standing on that top, under the door, overlaps no Solid. Returns
-            the answer, the supports seen and the solids that block them.
-            """
-            dx, dy, dw, dh = door
-            reach = (dx, dy, dw, dh + stand_gap)
-            walkable = (
-                [r for r in solids if strict_rects_intersect(reach, r)]
-                + [r for r in one_ways if strict_rects_intersect(reach, r)]
-                + intgrid_rects(reach, (1, 2))
-            )
-            tops = sorted({r[1] for r in walkable if dy < r[1] <= dy + dh + stand_gap})
-            blockers: list = []
-            body_w, body_h = DOOR_BODY
-            x = dx
-            while x + body_w <= dx + dw or x == dx:
-                for top in tops:
-                    under = (x, top, min(body_w, dw), 1.0)
-                    if not any(strict_rects_intersect(under, r) for r in walkable):
-                        continue
-                    box = (x, top - body_h, min(body_w, dw), body_h)
-                    blocking = [r for r in solids if strict_rects_intersect(box, r)] + intgrid_rects(box, (1,))
-                    if not blocking:
-                        return True, walkable, []
-                    blockers.extend(r for r in blocking if r not in blockers)
-                    break
-                x += 4.0
-            return False, walkable, blockers
+        collision = LevelCollision(level)
 
         for name, layer_id, activation, (dx, dy, dw, dh) in doors:
             if activation != "Door":
@@ -368,8 +395,8 @@ def loading_zone_support_issues(project: dict[str, Any]) -> list[Issue]:
                 or intgrid_rect_intersects_walkable(probe)
             )
             if supports:
-                usable, walkable, blockers = standing_place((dx, dy, dw, dh))
-                if not usable:
+                places, walkable, blockers = collision.standing_places((dx, dy, dw, dh), stand_gap)
+                if not places:
                     issues.append(
                         Issue(
                             severity="warning",

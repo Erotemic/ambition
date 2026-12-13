@@ -100,15 +100,16 @@ pub fn note_room_entries(
         clear(&mut entries);
         return;
     }
-    let mut live: Vec<(String, LiveRoomInstance)> = rooms
+    // Borrowed ids: on a tick with no change nothing is cloned.
+    let mut live: Vec<(&str, LiveRoomInstance)> = rooms
         .live_rooms()
-        .map(|(room, definition)| (rooms.rooms().spec(definition).id.clone(), room))
+        .map(|(room, definition)| (rooms.rooms().spec(definition).id.as_str(), room))
         .collect();
     if live.is_empty() {
         clear(&mut entries);
         return;
     }
-    live.sort();
+    live.sort_unstable();
     live.dedup_by(|a, b| a.0 == b.0);
     if live.len() == entries.live.len() && live.iter().zip(&entries.live).all(|((id, _), last)| id == last) {
         clear(&mut entries);
@@ -116,11 +117,11 @@ pub fn note_room_entries(
     }
     let entered = live
         .iter()
-        .filter(|(id, _)| !entries.live.contains(id))
-        .map(|(id, room)| RoomEntry { id: id.clone(), room: *room })
+        .filter(|(id, _)| !entries.live.iter().any(|last| last == id))
+        .map(|(id, room)| RoomEntry { id: (*id).to_owned(), room: *room })
         .collect();
     entries.entered = entered;
-    entries.live = live.into_iter().map(|(id, _)| id).collect();
+    entries.live = live.into_iter().map(|(id, _)| id.to_owned()).collect();
 }
 
 /// The session's room entries, read by a system ordered after [`RoomEntriesNoted`].

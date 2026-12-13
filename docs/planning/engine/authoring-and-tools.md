@@ -595,6 +595,20 @@ are separate sources. Let the author choose rooms, names, and positions
 for a route map. Use the loading zones for the connections. Show drops
 and gated shortcuts with different marks.
 
+*Landed 2026-12-12 as a tool (`route-map`, `route_map.py`).* The rooms are
+an area card's (`--area`, from `area_cards.ron`) or a list; `--name` and
+`--at` set a room's label and its point on the map (map pixels; default:
+its world centre, scaled). Routes are the chosen rooms' LoadingZones whose
+`target_room` is another chosen room. A zone that is not `bidirectional`
+is a drop (dashed, with an arrow), and a zone with a BreakablePlatform,
+LockWall or BlinkWall within 32 px of its mouth is a gated shortcut (red).
+It prints the routes (or `--json`), warns of a room with no route in the
+map, and draws an SVG. Painter's Plaza: 4 rooms, 6 zones, all two-way.
+The Void: its crack in the Heart's west wall is the one gated route.
+Open: the Curator's painted map (`art_curators_route_map`) is a sprite of
+the renderer submodule; drawing it from this output is that generator's
+change.
+
 ### Content diffs need domain-aware comparison (Q62, Q78)
 
 Rulings 2026-10-04 ([`../maintainer-decisions.md`](../maintainer-decisions.md)):

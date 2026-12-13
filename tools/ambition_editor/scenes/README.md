@@ -429,11 +429,16 @@ done
 
 ### Fantasy woodland: meadow edge, light woods and deep forest
 
-The woodland kit adds 20 reusable flat scenery targets. Trees share the
+The woodland kit contains 24 reusable flat scenery targets. Trees share the
 existing landscape branch and foliage painters, with an optional crown
 spread parameter. The default spread preserves the existing landscape art.
 The kit includes complete trees and stands, individual overhead boughs,
 shrubs, ferns, flowers, fungi, deadwood, roots, and forest floor elevations.
+Spreading and leaning oaks, a pale-barked beech and a mixed-age stand
+add distinct silhouettes. The new variants retain the shared branch
+and foliage painter; the previous 20 targets remain unchanged.
+The light and deep woods add another far woodland layer and staggered
+individual tree depths rather than transparent foreground foliage.
 
 The three recipes use the same camera and play-plane walking height as the
 uplands studies. The meadow edge retains the distant ranges and meadow

@@ -187,13 +187,13 @@
     {
       "id": "distant-copse-l",
       "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_edge_stand",
+      "target": "fantasy_forest_irregular_stand",
       "pos": [
-        -714.404,
+        -823.766,
         -143.0,
-        -650
+        -840
       ],
-      "scale": 0.6031,
+      "scale": 0.5483,
       "anchor": [
         0.5,
         0.964583
@@ -240,13 +240,13 @@
     {
       "id": "copse-r",
       "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_edge_stand",
+      "target": "fantasy_forest_irregular_stand",
       "pos": [
-        468.616,
+        580.895,
         -143.0,
-        -280
+        -340
       ],
-      "scale": 0.6371,
+      "scale": 0.5671,
       "anchor": [
         0.5,
         0.964583
@@ -257,32 +257,32 @@
     {
       "id": "oak-left",
       "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_oak",
+      "target": "fantasy_forest_spreading_oak",
       "pos": [
-        -397.024,
+        -422.289,
         -143.0,
         -115
       ],
-      "scale": 0.831,
+      "scale": 0.8011,
       "anchor": [
         0.5,
-        0.966
+        0.969091
       ],
       "band": "woodland"
     },
     {
       "id": "young-left",
       "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_young_tree",
+      "target": "fantasy_forest_leaning_oak",
       "pos": [
-        -260.935,
+        -291.633,
         -143.0,
         -210
       ],
-      "scale": 0.6279,
+      "scale": 0.3884,
       "anchor": [
         0.5,
-        0.953846
+        0.969643
       ],
       "band": "woodland",
       "flip": true
@@ -307,16 +307,16 @@
     {
       "id": "ash-right",
       "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_ash",
+      "target": "fantasy_forest_beech",
       "pos": [
-        262.73,
+        240.237,
         -143.0,
-        -175
+        -200
       ],
-      "scale": 0.509,
+      "scale": 0.5025,
       "anchor": [
         0.5,
-        0.967308
+        0.969643
       ],
       "band": "woodland",
       "tint": "#e1e8cd"
@@ -390,6 +390,40 @@
       ],
       "band": "understory",
       "paint": -1
+    },
+    {
+      "id": "far-copse-gap",
+      "module": "fantasy_forest_layers",
+      "target": "fantasy_forest_irregular_stand",
+      "pos": [
+        581.83,
+        -143.0,
+        -1060
+      ],
+      "scale": 0.5301,
+      "anchor": [
+        0.5,
+        0.964583
+      ],
+      "band": "woodland",
+      "flip": true,
+      "tint": "#dbe6d1"
+    },
+    {
+      "id": "edge-young-pair",
+      "module": "fantasy_forest_layers",
+      "target": "fantasy_forest_young_tree",
+      "pos": [
+        315.889,
+        -143.0,
+        -90
+      ],
+      "scale": 0.3824,
+      "anchor": [
+        0.5,
+        0.953846
+      ],
+      "band": "woodland"
     },
     {
       "id": "walk-surface",

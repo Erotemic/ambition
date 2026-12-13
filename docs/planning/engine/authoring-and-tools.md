@@ -553,7 +553,11 @@ data is the submodule's):
 - Ladders under a `LockWall` (the GNU-ton arena, the castle barracks)
   are locked by their encounters, as authored.
 
-Still open: drawing ladder contacts in the room render.
+`jump_reach ROOM ladders --svg OUT` draws each climb over the room, its
+short stop in red, and the body's box where it took the ladder (white) and
+where it ended (2026-12-13), so a deck across a ladder or an end with no
+room to stand shows in the picture. In `noodly_belfry` the lower ladder's
+descent ends in a red box on the one-way deck at y=768.
 
 The Callosum fibre bundle uses ladder art from the Neural theme.
 The vine placeholder covers the local prop with a green rectangle.

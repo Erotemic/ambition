@@ -425,7 +425,11 @@ fn climb(sim: &mut Platformer2dSimHarness, move_y: f32) -> (AgentObservation, Ve
 /// where the body ends: on the floor at the far end, or stopped short.
 fn ladders(sim: &mut Platformer2dSimHarness, setup: &Setup, half_height: f32, svg: Option<&str>) -> Result<(), String> {
     let ladders = room_ladders(sim);
-    let picture = svg.map(|_| room_picture(sim));
+    let mut picture = svg.map(|_| room_picture(sim));
+    let size = sim.observation().player_size;
+    // The body's box where it stood to take the ladder and where it ended:
+    // the space it needs to enter and to leave at each end.
+    let body_box = |(x, feet): (f32, f32)| (x - size.0 * 0.5, feet - size.1, x + size.0 * 0.5, feet);
     let mut paths: Vec<(&str, Vec<(f32, f32)>)> = Vec::new();
     let mut marks: Vec<(&str, (f32, f32), String)> = Vec::new();
     println!("{} ladder(s); feet y grows downward", ladders.len());
@@ -471,6 +475,10 @@ fn ladders(sim: &mut Platformer2dSimHarness, setup: &Setup, half_height: f32, sv
                 if short > 8.0 {
                     marks.push(("#ff5555", at, format!("{way} stops")));
                 }
+                if let Some(picture) = picture.as_mut() {
+                    picture.outlines.push(("#ffffff", body_box(start)));
+                    picture.outlines.push((if short > 8.0 { "#ff5555" } else { colour }, body_box(at)));
+                }
                 paths.push((colour, path));
             } else {
                 *sim = setup.build()?;
@@ -479,7 +487,7 @@ fn ladders(sim: &mut Platformer2dSimHarness, setup: &Setup, half_height: f32, sv
     }
     if let (Some(out), Some(picture)) = (svg, picture) {
         write_svg(out, &picture, &paths, &marks)?;
-        println!("drawn: {out} (up green, down amber, a stop short in red)");
+        println!("drawn: {out} (up green, down amber, a stop short in red; boxes: the body where it took the ladder, white, and where it ended)");
     }
     Ok(())
 }
@@ -488,6 +496,8 @@ fn ladders(sim: &mut Platformer2dSimHarness, setup: &Setup, half_height: f32, sv
 struct Picture {
     size: (f32, f32),
     shapes: Vec<(&'static str, (f32, f32, f32, f32))>,
+    /// Unfilled boxes drawn over the room (a body's space), as shapes are.
+    outlines: Vec<(&'static str, (f32, f32, f32, f32))>,
 }
 
 /// What the room the body is in looks like to a picture: solids, one-way
@@ -496,7 +506,7 @@ fn room_picture(sim: &mut Platformer2dSimHarness) -> Picture {
     use ambition_platformer2d::engine_core::{AabbExt, BlockKind, ClimbableKind, RoomGeometry};
     let world = sim.world_mut();
     let mut rooms = world.query::<&RoomGeometry>();
-    let mut picture = Picture { size: (0.0, 0.0), shapes: Vec::new() };
+    let mut picture = Picture { size: (0.0, 0.0), shapes: Vec::new(), outlines: Vec::new() };
     for geometry in rooms.iter(world) {
         let room = &geometry.0;
         picture.size = (room.size.x, room.size.y);
@@ -526,6 +536,9 @@ fn write_svg(out: &str, picture: &Picture, paths: &[(&str, Vec<(f32, f32)>)], ma
     let _ = writeln!(svg, r##"<rect x="0" y="0" width="{w}" height="{h}" fill="#15161a"/>"##);
     for (colour, (l, t, r, b)) in &picture.shapes {
         let _ = writeln!(svg, r#"<rect x="{l}" y="{t}" width="{}" height="{}" fill="{colour}" fill-opacity="0.85"/>"#, r - l, b - t);
+    }
+    for (colour, (l, t, r, b)) in &picture.outlines {
+        let _ = writeln!(svg, r#"<rect x="{l}" y="{t}" width="{}" height="{}" fill="none" stroke="{colour}" stroke-width="1.5"/>"#, r - l, b - t);
     }
     for (colour, points) in paths {
         let line: Vec<String> = points.iter().map(|(x, y)| format!("{x:.1},{y:.1}")).collect();

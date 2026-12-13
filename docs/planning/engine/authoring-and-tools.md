@@ -465,6 +465,21 @@ still miss the first ledge. Use the landing preview to check a route from
 the floor to the next exit. Include the one-way ledges and the side of the
 solid ledge that can stop an upward jump.
 
+**First step landed 2026-12-12: a text report, not yet a preview overlay.**
+`jump_reach ROOM X,Y|spawn` (`ambition_app_tools`, feature `sim`) stands
+the room's starting body at the takeoff point, lets it settle, and jumps
+left, up and right for held-jump lengths from a 1-tick tap to a full
+hold, each from the same start in the real simulation, so one-way ledges,
+undersides, ceilings and walls act as in play. Each row gives the rise,
+how the jump ended (lands, clings to a wall, or still flying after 6 s),
+the feet, and dx/dy from the takeoff. Run on `magical_void_falls` from its
+spawn floor (feet y=1216, body 30×48): a tap rises 30 px and a full hold
+88 px to either side. Holds of 4 to 12 ticks land on a one-way ledge
+48 px up. A straight-up hold of 18 ticks or more catches the wall 116 px
+up, and a full hold to the left catches one 68 px up. Open: drawing these
+arcs on the room render, a chosen character (the report uses the room's
+starting body), and a route check from floor to exit.
+
 ### Ladder landings
 
 In the Works, the balcony's one-way surface stopped descent onto the

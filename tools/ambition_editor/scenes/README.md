@@ -203,3 +203,12 @@ colors behind the cool fog. No collision or runtime geometry changes.
 `noodle_flat_lasagna_readability_study.json` shows all eight affected
 lasagna silhouettes head-on, without tinted scenery or atmospheric fog.
 Use `--assets source --source-density 2` for both recipes.
+
+### V10 material polish (same V9 scene recipes)
+
+The eight lasagna elevations now use shared pasta course boundaries, localized
+compression of fillings, irregular folded pasta edges, and thicker toasted
+cheese crowns. `noodle_spring_gallery_lasagna_readability.json` and
+`noodle_flat_lasagna_readability_study.json` are unchanged: all 77 gallery
+cards, their depth registration, and the terrain's original profile/anchors
+are retained. Preview with `--assets source --source-density 2`.

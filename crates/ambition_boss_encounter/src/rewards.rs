@@ -79,15 +79,7 @@ pub fn sync_boss_reward_chests_ecs(
             reward.encounter_id == *placement_id && room.map(|room| room.0) == session_scope.room()
         });
         if let Some((entity, _, _, opened, falling, _)) = existing {
-            match (looted, opened.is_some()) {
-                (true, false) => {
-                    commands.entity(entity).insert(Opened);
-                }
-                (false, true) => {
-                    commands.entity(entity).remove::<Opened>();
-                }
-                _ => {}
-            }
+            ambition_world_items::containers::show_looted(commands, entity, opened.is_some(), looted);
             if looted && falling.is_some() {
                 commands.entity(entity).remove::<FallingChest>();
             }

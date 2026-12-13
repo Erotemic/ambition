@@ -333,3 +333,18 @@ impl ChestFeature {
 /// Marker inserted once a chest is opened.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Opened;
+
+/// Show a chest as its loot record says: opened once looted, closed while
+/// not. `opened` is whether it carries [`Opened`] now; nothing is written when
+/// the two already agree.
+pub fn show_looted(commands: &mut Commands, chest: Entity, opened: bool, looted: bool) {
+    match (looted, opened) {
+        (true, false) => {
+            commands.entity(chest).insert(Opened);
+        }
+        (false, true) => {
+            commands.entity(chest).remove::<Opened>();
+        }
+        _ => {}
+    }
+}

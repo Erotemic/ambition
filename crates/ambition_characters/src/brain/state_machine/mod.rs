@@ -669,7 +669,7 @@ fn tick_melee_brute(
         state.noticed = true;
         state.noticing = tactics.notice_s;
     }
-    if state.noticing > 0.0 && snapshot.alive {
+    if state.is_noticing() && snapshot.alive {
         state.noticing = (state.noticing - snapshot.dt).max(0.0);
         out.facing = snapshot.face_toward(local_target_side(snapshot));
         state.last_health = snapshot.health_fraction;
@@ -1130,7 +1130,7 @@ fn tick_skirmisher(
         state.noticed = true;
         state.noticing = cfg.notice_s;
     }
-    if state.noticing > 0.0 {
+    if state.is_noticing() {
         state.noticing = (state.noticing - snapshot.dt).max(0.0);
         out.facing = snapshot.face_toward(to_target_local.x);
         return;
@@ -1804,7 +1804,7 @@ fn tick_aerial_hostile(
         state.noticed = true;
         state.noticing = cfg.notice_s;
     }
-    if state.noticing > 0.0 {
+    if state.is_noticing() {
         state.noticing = (state.noticing - snapshot.dt).max(0.0);
         state.mode = CharacterAiMode::Chase;
         return;

@@ -98,7 +98,7 @@ fn engages(engagement: FighterEngagement, state: &mut FighterState, snapshot: &B
         state.idle_health = Some(snapshot.health_fraction);
         return false;
     }
-    if state.noticing > 0.0 {
+    if state.is_noticing() {
         state.noticing = (state.noticing - snapshot.dt).max(0.0);
         return false;
     }

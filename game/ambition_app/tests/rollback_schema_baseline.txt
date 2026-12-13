@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v597
+ggrs-rollback-schema-v598
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -32,6 +32,7 @@ actor.brain_binding	component-canonical	BrainBinding	bevy_ggrs canonical codec s
 actor.centered_aabb	component-canonical	CenteredAabb	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.charges_projectiles	component-clone	ChargesProjectiles	bevy_ggrs clone snapshot; not in the session checksum
 actor.clock_dilation	component-canonical	ClockDilation	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.conditions	resource-clone-custom-checksum	OccurrenceConditions	bevy_ggrs clone snapshot + each persistent character's health pool and damage meter while it is less than whole
 actor.config	component-clone	ActorConfig	bevy_ggrs clone snapshot; not in the session checksum
 actor.control	component-canonical	ActorControl	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.control_claims	component-canonical	ControlClaims	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
@@ -56,7 +57,7 @@ actor.identity_kit	component-clone	IdentityKit	bevy_ggrs clone snapshot; not in 
 actor.interaction	component-clone	ActorInteraction	bevy_ggrs clone snapshot; not in the session checksum
 actor.item_gesture	component-clone	ItemGesture	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.journey	component-clone	Journey	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
-actor.journeys	resource-clone-custom-checksum	Journeys	bevy_ggrs clone snapshot + each traveler's journey, its condition and its dormant leg
+actor.journeys	resource-clone-custom-checksum	Journeys	bevy_ggrs clone snapshot + each traveler's journey and its dormant leg
 actor.knows_the_fight	component-clone	KnowsTheFight	bevy_ggrs clone snapshot; not in the session checksum
 actor.leaving	component-clone	Leaving	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.ledge	component-canonical	BodyLedgeState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
@@ -655,6 +656,7 @@ root.room_instance	component-canonical	RoomInstanceRoot	bevy_ggrs canonical code
 root.room_set	component-clone-custom-checksum	RoomSet	bevy_ggrs clone snapshot + activation/start room identity and next live room checksum
 root:room_instance	required-rollback	RoomInstanceRoot	component presence automatically installs bevy_ggrs::Rollback
 root:room_set	required-rollback	RoomSet	component presence automatically installs bevy_ggrs::Rollback
+scope.keeps_its_whereabouts	component-clone	KeepsItsWhereabouts	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 scope.mode	component-canonical	ModeScopedEntity	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 scope.room	component-canonical	RoomScopedEntity	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 scope.room_instance	component-canonical	InRoomInstance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection

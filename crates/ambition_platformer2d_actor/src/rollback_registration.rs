@@ -182,8 +182,16 @@ where
     registrar.rollback_resource_clone_checksum::<crate::body::journey::Journeys>(
         OWNER,
         "actor.journeys",
-        "each traveler's journey, its condition and its dormant leg",
+        "each traveler's journey and its dormant leg",
         crate::body::journey::Journeys::probe,
+    );
+    // Each persistent character's condition while it is less than whole
+    // (`body/condition.rs`).
+    registrar.rollback_resource_clone_checksum::<crate::body::condition::OccurrenceConditions>(
+        OWNER,
+        "actor.conditions",
+        "each persistent character's health pool and damage meter while it is less than whole",
+        crate::body::condition::OccurrenceConditions::probe,
     );
     // What a body is doing with its authored life: its facts, its plan and
     // how far it is. A replay plans from the restored facts.

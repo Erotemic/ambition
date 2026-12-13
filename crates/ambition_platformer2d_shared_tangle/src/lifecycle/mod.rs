@@ -54,7 +54,7 @@ pub use session_mirror::{
 
 pub use cleanup::despawn_scoped_entity;
 pub use continuity::{
-    AuthoredOccurrences, AwayFromAuthoredRoom, CustodyRestoredOnLoad, OccurrenceBaseline,
+    AuthoredOccurrences, AwayFromAuthoredRoom, CustodyRestoredOnLoad, KeepsItsWhereabouts, OccurrenceBaseline,
     OccurrenceDisposition,
     OccurrenceWhereabouts, RoomOccurrenceOutlook, capture_occurrence_baseline,
     compact_ended_mints_at_checkpoint, project_custody_onto_authored_occurrences,

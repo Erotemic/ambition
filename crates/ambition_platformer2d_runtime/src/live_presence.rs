@@ -175,6 +175,24 @@ fn build(
     records: Vec<ambition_platformer2d_world::placements::PlacementRecord>,
     bosses: &[String],
 ) -> Result<(), String> {
+    materialize(world, root, spec, records, bosses, None)
+}
+
+/// Build authored placements and bosses of `spec` (the room that authors
+/// them, which names their identity and provenance) in the live room of
+/// `root`, which can be another room, through one runtime commit. With
+/// `relocate`, each body's feet are put there: an occurrence that lies away
+/// from its record (a traveler walking into a live room). The one road for
+/// a placement that arrives while its room stands, here and in
+/// `journey_dormancy`. `Err` builds nothing.
+pub fn materialize(
+    world: &mut World,
+    root: Entity,
+    spec: &ambition_platformer2d_world::rooms::RoomSpec,
+    records: Vec<ambition_platformer2d_world::placements::PlacementRecord>,
+    bosses: &[String],
+    relocate: Option<ambition_platformer2d_core::Vec2>,
+) -> Result<(), String> {
     let paths = ambition_platformer2d_world::rooms::kinematic_path_lookup(&spec.kinematic_paths);
     let cast = world
         .get_resource::<ambition_characters::session_cast::ActiveSessionCast>()
@@ -200,8 +218,13 @@ fn build(
                 .map_err(|error| error.to_string())?,
         );
     }
+    if let Some(at) = relocate {
+        for row in &mut rows {
+            ambition_platformer2d_construction::relocate_request(row, at);
+        }
+    }
     if rows.is_empty() {
-        return Ok(());
+        return if relocate.is_some() { Err("the placement lowered to nothing".into()) } else { Ok(()) };
     }
     let context = ambition_platformer2d_construction::runtime::RuntimeConstruction::prepare(world, root, 1)?;
     let states: BTreeMap<SimId, &()> = BTreeMap::new();

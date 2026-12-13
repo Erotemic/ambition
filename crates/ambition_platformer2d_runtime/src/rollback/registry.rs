@@ -513,7 +513,11 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // tick), so a failed scene does not start again in its room instance (Q191).
 // 595 -> 596: Actor control records requests to hold the current floor edge.
 // 596 -> 597: Crawler motion records the remaining floor lunge time.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 597;
+// 597 -> 598: A journey records its setbacks and wait, a dormant leg its
+// points, estimate and wait; a persistent character's condition is its
+// occurrence's (`actor.conditions`), and a body an undertaking moved keeps
+// its whereabouts (`scope.keeps_its_whereabouts`).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 598;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

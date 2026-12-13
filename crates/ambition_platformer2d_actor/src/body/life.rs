@@ -906,7 +906,7 @@ pub const DIRECTION: &str = "direction";
 /// Whether a scene holds the body: its walk, or `held` (an errand, a pose,
 /// a departure).
 fn directed(visit: Option<&Visit>, held: bool) -> bool {
-    held || visit.is_some_and(|visit| visit.owner == VisitOwner::Direction)
+    held || visit.is_some_and(|visit| matches!(visit.owner, VisitOwner::Direction | VisitOwner::Journey))
 }
 
 /// Direction takes the body over: the life lets go of its claim and stops

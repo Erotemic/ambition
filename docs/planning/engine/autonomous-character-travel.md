@@ -1,228 +1,192 @@
 # Autonomous character travel
 
-**State:** design receipt and first implementation, 2026-12-13. Engine
-source at the start: `038930e96`. The customer is Alice and Bob in the
-Fantasy overworld (Level Zero): they warped between story places.
+**State:** implemented, second pass, 2026-12-13. The first pass (engine
+source `038930e96`) gave journeys and the Alice/Bob adoption; the second
+pass repaired continuity, ownership and the dormant leg, and moved the
+opening story to the Story repo's handoff
+(`ambition_story/docs/storylines/arcs/opening-handoff.md`). The customer is
+Alice and Bob in the Fantasy overworld (Level Zero).
 
 ## Ownership map
 
-| Question | Owner | Change |
+| Question | Owner | Where |
 | --- | --- | --- |
-| Who chooses the destination | A scene (`actor.travel_to`), later a life step or a policy | New command; the destination is a room id and a place name in it |
-| Who owns the accepted request | `Journey` on the live body; its `JourneyRecord` in `Journeys` while the body is not live | New, in `body/journey.rs` |
-| Who produces movement | The body's own brain and navigation (`Visit`, `advise_navigation`) | None |
-| Who owns a crossing | `leave_through_zones` with `CrossingRoad` (gates, arrival fit, custody, hosted cut) | None: a hop is a `Leaving` |
-| Who owns durable whereabouts | `AuthoredOccurrences` (`Placed { room, at }`) | The dormant advance moves the row hop by hop |
-| Who settles the outcome | `drive_journeys` (live) and `advance_dormant_journeys` (dormant) | New |
-| Who builds a body into a live room | `RuntimeConstruction` (as `live_presence` does) | Reused, with the home room's lowering plan |
-
-Missing links before this work: no request named a place in another room
-(Errand fetches an item, Visit is in-room, `leave_through` is one zone); a
-body that left the live rooms stopped at the next room's arrival; a body
-rebuilt from its row had forgotten what it was doing; nothing built a
-dormant traveler into a room that is already live.
+| Who chooses the destination | A scene or a talk (`actor.travel_to`); later a life step | `body/direction.rs` |
+| Which body travels | The character's canonical occurrence (`canonical_occurrence`): identity does not depend on the destination | `body/journey.rs` |
+| Who owns the accepted request | `Journey` on the live body; its `JourneyRecord` in `Journeys` while the body is not live | `body/journey.rs` |
+| Who owns the current activity | One owner of the body's `Visit` (`VisitOwner`: Life, Direction, Journey); a journey leg is a `Journey` visit | `body/visit.rs` |
+| Who produces movement | The body's own brain and navigation (`Visit`, `advise_navigation`) | unchanged |
+| Who owns a live crossing | `leave_through_zones` with `CrossingRoad` | unchanged: a hop is a `Leaving` |
+| Who admits a dormant crossing | `CrossingAdmission::lets_through` (locks, portals): the same rule a live body meets | world rooms `admission.rs` |
+| Who owns durable whereabouts | `AuthoredOccurrences`, sparse: no row means as authored | shared_tangle lifecycle |
+| Who owns the character's condition | `OccurrenceConditions`, by occurrence, sparse: no row means whole | `body/condition.rs` |
+| Who settles the outcome | `drive_journeys` (live) and `advance_dormant_journeys` (dormant) | actor, runtime |
+| Who builds a body into a live room | `live_presence::materialize`, the one road a placement arrives by (ADR 0030) | runtime `live_presence.rs` |
 
 ## Design
 
 **One journey, two fidelities.** A journey is the intent "go to `place` in
 `room`". While the body is live, `drive_journeys` reads the room graph
-(`RoomSet::route`) and gives the body its next leg: a `Visit` to the next
-hop's zone and a `Leaving` through it, or, in the destination room, a
-`Visit` to the place. The body walks with its own movement and crosses by
-the native road. A live crossing leaves the `Journey` on the body, and the
-next tick gives the next leg.
+(`RoomSet::route`) and gives the body its next leg: a `Journey` visit to
+the next hop's zone and a `Leaving` through it, or, in the destination
+room, a visit to the place. The body walks with its own movement and
+crosses by the native road. A live crossing keeps the `Journey` on the
+body, and the next tick gives the next leg.
 
-`keep_journey_records` writes each live traveler's record (intent, its
-health pool and damage meter, walking speed) into `Journeys`, keyed by its occurrence
-`SimId`. When the body crosses into a room that is not live it is despawned
-and its `Placed` row names that room. The record stays: it is the dormant
-truth.
+`keep_journey_records` writes each live traveler's record (intent, brain,
+arrival fact, walking speed) into `Journeys`, keyed by its occurrence
+`SimId`. The record does not keep health: the condition belongs to the
+occurrence (below).
+
+**Outcomes.** A journey ends `Arrived`, or `Refused` with a reason:
+`NoRoute` (the room graph has no road), `CannotLeaveWhole` (the crossing
+cannot take the body whole), `Incapacitated` (the body is down), `Gone`
+(the occurrence is dead or consumed). A leg that fails while a road exists
+(the body cannot walk to the zone, the next room has no space at its
+arrival) is a **setback**, not an end: the journey waits
+(`SETBACK_WAIT_TICKS`) and tries again. After `SETBACKS_BEFORE_BLOCKED`
+setbacks in a row it is **blocked** and waits longer
+(`BLOCKED_WAIT_TICKS`). An arrival at a hop clears the count. A dormant
+leg that cannot end waits with a reason (`DormantWait`: `Shut`, a crossing
+the admission refuses; `NotBuilt`, a live room could not build the body;
+`Ambiguous`, the next room is live more than once) and tries again each
+second.
+
+**Activity ownership.** A body has one `Visit` and one owner of it.
+`VisitOwner::Journey` is the journey's own; a direction (`actor.walk_to`,
+`actor.send`, `actor.fetch`) takes the body over (`take_over`): it ends the
+journey, binds the direction, removes the errand, the fight and the leg,
+and makes the life yield. A life does not plan over a body whose visit is
+a direction's or a journey's (`Life::directed`). A visit owned by someone
+else makes the journey wait, not end. A pose (`actor.pose`) suspends the
+journey: it removes the leg and the journey takes up again when the pose
+ends.
+
+**Persistent whereabouts.** A body with `KeepsItsWhereabouts` (a traveler,
+a directed body) has its place kept in `AuthoredOccurrences`: its first row
+is written when it stands away from its authored feet, through the same
+admission a crossing uses. A body that never moved has no row. A live body
+is the authority; a row is what a room builds from when it comes back.
+
+**Condition.** `OccurrenceConditions` keeps the health pool and damage
+meter of each persistent occurrence (authored, `DeadStaysDead`) while it is
+less than whole. A room that builds the body spends its pool down to the
+kept value (a cost, not an injury: no invulnerability and no death report).
+Starting, ending or resuming a journey does not change the condition; a
+dormant leg does not heal. A dead occurrence is not built again (its fate
+keeps it), and a journey on a dead occurrence ends `Gone`.
 
 **Dormant advance.** `advance_dormant_journeys` (runtime crate) reads each
-record with no live body. Its row names the room the body is in. The leg
-there lasts the walking distance from the row's point to the next hop's
-zone (or to the place) at the body's walking speed, times 1.5, plus two
-seconds, in simulation time: the leg counts the ticks it walked, and only
-a tick the gameplay runs counts (a conversation or a pause stops a dormant
-walk as it stops a live one). At half the leg the row moves to
-the room's far anchor (the arrival point of the reverse link, which stands
-beside the exit zone). At the end the row moves to the next room's arrival
-point. If that room is live, the body is built there (the home room's
-lowering plan, relocated) and walks in. In the destination room the row
-ends at the place and the journey is done.
+record with no live body. Where the traveler is comes from
+`whereabouts_of`: its row, else its authored feet. A leg is fixed when it
+starts (`DormantLeg`): the room, the hop the route takes out of it, the two
+points, and the estimate (the straight walk at the body's top speed, times
+1.5, plus two seconds). The route search runs once a leg, not each tick.
+Only a gameplay tick counts. The row moves at half the leg and at its end;
+a leg does not shorten when it is read again. At the end:
 
-**Observation handoff.** A room the traveler is in is built with the body
-at its row (the outlook reinstates it). `resume_journeys` puts the
-`Journey` back on any body built with a record, with its health pool and
-meter: a body that walked in, a body whose room came back, and a body that
-its own room rebuilt (a presence condition changed: a played run lost
-Alice's walk home this way when Dennis's line set a flag). A direction
-that takes a journey away (`actor.walk_to`, `actor.release`, ...) drops the
-record itself (`end_journey_of`), so no rebuilt body takes it up again.
-The error of the handoff is bounded by the anchors: the body is at the
-room's entry or beside its exit.
+- the crossing is admitted by `CrossingAdmission` (a lock or an off portal
+  makes it wait);
+- the next room comes from the hop's own transition, not from a reverse
+  connection;
+- a next room that is not live gets the row;
+- a next room that is live builds the body first (`materialize`,
+  relocated to the arrival); the row moves only when the build succeeds,
+  and a failed build leaves the row and the record as they were;
+- in the destination room the row ends at the place, the arrival fact is
+  set, and the record goes.
 
-**A journey that starts dormant.** `actor.travel_to npc_alice ...` names
-a character. When no body of it is in the asking room, the command takes
-the character's canonical occurrence (`canonical_occurrence`): its one
-placement in the session that is present now (no `present_when`, or one
-that holds), outside a gallery room, with a route of rooms to the
-destination. Two such placements are a refusal: no one of them travels.
-If that occurrence is live in another room, the journey goes on its body.
-If not, `send_unseen` writes its row (its home record's feet, if it never
-moved) and a dormant record; the dormant advance walks it from there. A
-traveler that never was live walks at `UNSEEN_WALK_SPEED` (120 px/s) in
-the estimate. A second request for a traveler under way replaces its
-destination and keeps its leg.
+No dormant step runs while a room replays alone (`RoomReplay`).
 
-**Save and rewind.** `Journey` (component) and `Journeys` (resource) are
-rollback rows (`actor.journey`, `actor.journeys`). `Journeys` is the
-durable section `actor.journeys`: each record without its clock. A load
-makes every saved record dormant with its leg starting at the load tick;
-a room that builds the traveler gives the journey back (`resume_journeys`).
-A New Game clears the records, and each session starts with none.
+**Observation handoff.** A room the traveler is in builds the body at its
+row. `resume_journeys` puts the `Journey` back on any body built with a
+record: a body that walked in, a body whose room came back, and a body
+that its own room rebuilt. A direction that takes a journey away drops the
+record (`end_journey_of`). The error of the handoff is bounded by the leg:
+the body is at its start, at its half or at its end.
 
-**What dormant execution guarantees.** Progress only by gameplay ticks,
-in route order, never faster than the estimate; no completion while the
-row's room is the same as the body's live room; no progress for an
-incapacitated traveler (health at zero). It does not simulate fights, falls
-or jumps; a route that the graph has but the body cannot walk is found only
-when the body is live there.
+**A journey that starts dormant.** `actor.travel_to npc_alice ...` names a
+character. The command takes its canonical occurrence: the present
+placements outside a gallery whose occurrence is not dead; one is the
+answer; of several, the one in play (a live body, a journey record or a
+row). Otherwise the request is ambiguous and refused. The destination does
+not choose the body: a body that has no road is refused `NoRoute`, it is
+not exchanged for another copy. `send_unseen` writes the record and no
+row: the dormant advance starts from the authored feet.
 
-## Production adoption: Alice (2026-12-13)
+**Save and rewind.** `Journey`, `Journeys`, `OccurrenceConditions` and
+`KeepsItsWhereabouts` are rollback rows (`actor.journey`,
+`actor.journeys`, `actor.conditions`, `scope.keeps_its_whereabouts`).
+`Journeys` and `OccurrenceConditions` are durable sections
+(`actor.journeys`, `actor.conditions`). A load gives each record no leg; it
+starts a new one from the row. A New Game clears both.
 
-Alice is one placement, at the Plough (`alice_plough`, present until
-`intro_departed`). The workshop and gate-clearing copies are gone; their
-places are marks (`alice_visit`, `alice_gate_wait`, and `alice_lodging` at
-the Plough).
+## Production adoption: the opening (2026-12-13)
 
-- `intro_wake`: Dennis says she is walking up from the village, and the
-  scene sends her: `actor.travel_to npc_alice intro_wake_room alice_visit
-  keeps_to_its_tasks alice_at_the_workshop`.
-- Her visit's last line sends her home (`alice_back_at_the_plough`). If
-  Scout rests before her visit ends, Dennis sends her home first. The night
-  (`intro_nightfall`) starts only when no Alice body is live
-  (`actor.count_is npc_alice 0`): it does not fall on her in the barn,
-  where the raid comes. (Before this rule, a played run had her felled in
-  the yard by the raid.)
-- `intro_bob_freed` sends her from the Plough to the gate clearing
-  (`alice_at_the_gate`).
-- Her dialogue node is `alice_plough` wherever she is; it goes to the
-  workshop talk before her visit ends and to the clearing talk once Bob is
-  free.
+The authority is the Story repo's handoff. Each character is one body.
 
-Witnesses (`game/ambition_app/tests/a_journey_over_rooms.rs`):
+| Beat | Content | Travel |
+| --- | --- | --- |
+| Alice's morning visit | `intro_wake` | Plough → workshop (`alice_at_the_workshop`), then home (`alice_back_at_the_plough`) |
+| Bob is freed | `intro_bob_freed` | tomb → Plough (`bob_back_at_the_plough`): he walks home by himself |
+| The reunion | `alice_plough`, `bob_crypt` go to the clearing talk only when Bob is back | the news passes only between people who meet |
+| Scout agrees ("I'll come.") at the Plough | `alice_clearing__home` | both to the gate clearing (`alice_at_the_gate`, `bob_at_the_gate`) |
+| The bear | `intro_bear_on_the_dial` starts only when both are at the gate | — |
+| Halfway Siding | `intro_siding_to_the_inn` | station → Lie-Down Inn (`intro_arrived_siding`, `intro_bob_at_the_inn`) |
 
-| Witness | Test |
-| --- | --- |
-| Scout stays behind; she comes in at the lane door, walks to the bench, then home | `alice_comes_up_to_the_workshop_and_walks_home` |
-| Scout goes ahead and meets her on the way | `scout_waits_in_the_lane_and_sees_alice_walk_through` |
-| Scout follows her out, then goes ahead to the Plough and sees her come in | `scout_follows_alice_out_of_the_workshop` |
-| A road the graph has and her body cannot take (the clearing's barrier, down): refused where she stands, no false arrival; with the barrier lifted the same request takes her through | `a_closed_barrier_refuses_her_journey_and_an_open_one_lets_her_through` |
-| A traveler felled on the way goes no further, live or unseen | `a_traveler_felled_on_the_way_goes_no_further` |
-| Bob walks from the tomb and Alice from the Plough; the news reaches them at the gate | `the_barrow_king_keeps_a_cartographer` |
+Bob on the road says he is going back to the Plough (`bob_on_the_road`),
+and Scout can tell him the news there. Alice, before Bob is back, can hear
+from Scout that he is on his way.
 
-The conversation hold is the gameplay gate: a talk stops every gated
-system, and the live and dormant halves of a journey are both gated.
+Still staged:
 
-## Production adoption: Bob (2026-12-13)
-
-Bob's tomb placement (`bob_crypt`) is present from the raid until
-`intro_departed`, and his clearing copy is gone (its place is the mark
-`bob_gate_wait`). When Scout opens the cage, `intro_bob_freed` sends him:
-`actor.travel_to @bob intro_gate_clearing bob_gate_wait
-keeps_to_its_tasks bob_at_the_gate`. He walks out of the tomb live and on
-by the barrows, the moor, the fell and the freight yard; Scout can follow
-him. His node `bob_crypt` goes to the clearing talk once he is free.
-
-Still staged, not travel:
-
-- The Halfway Siding copies of Alice and Bob: they go through the gate
-  with Scout, and a gate crossing by a traveler is out of scope here.
-- Bob's lane copy (`bob_lane`, the day before the raid). Between that
-  evening and the raid's morning he goes to the Barrows and is caged: a
-  night passes off screen, and the tomb copy takes over.
-- Bob says he will "get word to Alice"; Alice sets off from the Plough
-  when he is freed, not when word reaches her.
-
-## Defects the played opening found
-
-Each was found by playing the opening end to end (`dev_checks::the_opening_is_played_to_the_inn`), not by a unit fixture:
-
-1. Authored dialogue's `<<command>>` carried at most three arguments, and
-   `actor.travel_to` takes five: every journey sent from a Yarn line was
-   refused with only a log warning, and content validation did not see it.
-   The bridge now carries five (`MAX_AUTHORED_ARGS`).
-2. A journey admitted in a conversation had no record until the next
-   gameplay tick, and the same talk's flag rebuilt the body first: the
-   journey was lost. `actor.travel_to` writes the record at once
-   (`note_journey`).
-3. A rebuilt body whose record was not dormant was not resumed, and its
-   record was dropped as "taken away". Now every body built with a record
-   resumes, and a direction that takes the journey drops the record itself.
-4. A record kept the damage meter and not the health pool: a hurt
-   traveler came back whole. It keeps both.
-5. The night fell on Alice in the barn and the raid felled her. The night
-   now waits until no Alice body is live.
+- The gate crossing to Halfway Siding: the station copies appear with
+  `intro_departed`. A traveler crossing a ring is not built.
+- Bob's lane copy (the day before the raid): a night passes off screen,
+  and the tomb copy takes over.
 
 ## Human playtest recipe
 
-1. New Game. Wake in the workshop. Do not talk to Dennis yet: watch the
-   yard door. Alice walks in from the lane after about two minutes and
-   goes to her place by the bench.
-2. Instead, go out to the lane at once and wait by the survey station:
-   Alice comes up the bank path from the mill and walks past you to the
-   workshop door. Talk to her on the path: it is her workshop talk.
-3. Take her errand, then (a) thank her after Bob, or (b) ask Dennis to rest
-   at once. Either way she says she is going and walks out by the yard
-   door; the night falls only after she has gone.
-4. Follow her out at once: she is walking down the lane. Overtake her to
-   Hobford and the Plough, and wait: she comes in and sits at her place.
-5. After the raid, at the Plough she hears the news. Free Bob in the royal
-   tomb: he walks out of the tomb; follow him a room or two. Alice sets off
-   from the Plough at the same moment. At the gate Alice waits by the
-   office and Bob on the dialer side of the barrier.
-6. Things to judge (no test judges them): whether two minutes is too long
-   to wait for Alice in the morning; whether Bob waiting beyond the barrier
-   reads well; whether a traveler seen walking past at the edge of a room
-   feels like a person on her way or like a patrol.
+1. New Game. Wake in the workshop and watch the yard door: Alice walks in
+   from the lane after about two minutes.
+2. Take her errand and end her visit: she walks home. Follow her to the
+   Plough.
+3. After the raid, tell Alice at the Plough, or go to the Barrows first and
+   tell Bob in his cage.
+4. Free Bob. He thanks Scout and walks out. Follow him a room or two, or
+   talk to him on the way. Go back to the Plough and wait: he comes in.
+5. Talk to Alice or Bob at the Plough. Say "I'll come.": both walk to the
+   gate clearing. Go there. The bear falls when both stand there.
+6. Dial SIDING. At Halfway Siding they walk to the Lie-Down Inn.
+7. Judge: how long the wait for Bob at the Plough feels; whether the walk
+   to the gate after "I'll come." reads well; whether an enemy on Bob's way
+   home is a risk the player sees.
 
 ## Decisions and approximations
 
-- The morning visit starts at the Plough when Scout wakes, so Alice is
-  about two minutes away. Starting her nearer is a one-line content change
-  (send her when the night before ends, or place her row in the lane at
-  the start); the length is the maintainer's call.
-- Dormant walking is an estimate: 1.5 times the straight walk at the
-  body's top speed (120 px/s for a body never seen live), plus two seconds
-  a room. It never simulates fights, falls or jumps.
-- A body in a room no road for its walk crosses (a lowered barrier) is
-  refused (`no_route` or `execution_failed`): it stands where it is. It
-  does not wait for the barrier and try again by itself; the scene sends
-  it again (the barrier witness).
-- The canonical occurrence is the one placement present now, outside a
-  gallery, with a route to the destination. Copies that a condition shows
-  only beyond a gate (Halfway Siding) stay staging.
+- The dormant estimate is 1.5 times the straight walk at the body's top
+  speed, plus two seconds a room. It does not simulate fights, falls or
+  jumps, or the solids inside a room.
+- A setback waits three seconds; three setbacks block the journey for ten
+  seconds a try. A blocked journey goes on trying; a scene can send it
+  again or take the body over.
+- The reunion is Bob's arrival at the Plough. If Alice is not there then
+  (she is still on her way home), the talk still treats them as met.
+- Alice and Bob keep the `keeps_to_its_tasks` brain: they do not fight back
+  on the road.
 
 ## Not measured, not tested
 
-- Performance: not measured. The dormant step runs only while a journey
-  is under way and touches one record per traveler a tick.
-- Save and load in the middle of a journey: the section is written and
-  read, but no test saves mid-walk and loads.
-- Rewind and hosted play with a journey under way: the rows are
-  registered and the rollback guards pass; no sync test walks a traveler.
-- Combat on the road (an enemy on her route): not built; only the felled
-  witness exists.
-- A Rhai life that sends a journey, and the navigation overlay's view of
-  a journey: not built.
-- A fixture that writes a never-moved occurrence's row by hand into a room
-  before Scout enters it left every talk in that room unopened; the same
-  arrival made by a journey does not. Not explained; the fixture was
-  replaced by the journey road.
+- Performance: not measured. The dormant step runs only while a journey is
+  under way: one record per traveler a tick, one route search a leg.
+- Save and load in the middle of a journey: the sections are written and
+  read; no test saves mid-walk and loads.
+- Rewind and hosted play with a journey under way: the rows are registered
+  and the rollback guards pass; no sync test walks a traveler.
 
 ## Not in this slice
 
-Gate crossings by travelers, gate sickness, proper time, life-planned
-journeys, journey inspection in the navigation overlay, performance
-measurement, hosted transfer of a dormant record.
+Self-defense on the road, life-planned journeys (a life step whose place is
+in another room), gate crossings by travelers, gate sickness, the Garrett
+rename, journey inspection in the navigation overlay, hosted transfer of a
+dormant record.

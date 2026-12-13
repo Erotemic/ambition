@@ -7,8 +7,8 @@
 //! there with the body's own movement, and [`settle_visits`] ends the visit
 //! when the body stands at the place, or refuses it when no route gets there.
 //!
-//! In-room only: a place in another room is a later slice of the planner work
-//! (`docs/planning/engine/radiant-npc-planning.md`).
+//! In-room only: a place in another room is a journey (`body/journey.rs`),
+//! which gives the body one visit for each leg.
 //!
 //! Rollback state: where a body was sent, and how that ended, are facts that
 //! a rewind restores.
@@ -44,6 +44,9 @@ pub enum VisitOwner {
     /// A scene's or script's direction (`actor.walk_to` and its kin). It
     /// takes the body over from its life until `actor.release` ends it.
     Direction,
+    /// A leg of the body's journey (`body/journey.rs`): only the journey
+    /// reads its outcome, and a failed leg is the journey's setback.
+    Journey,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,7 +78,7 @@ impl Visit {
     /// The body stands where a scene sent it. A life's own walk arriving is
     /// that life's result and answers no scene.
     pub fn arrived_for_direction(&self) -> bool {
-        self.outcome == VisitOutcome::Arrived && !matches!(self.owner, VisitOwner::Life { .. })
+        self.outcome == VisitOutcome::Arrived && !matches!(self.owner, VisitOwner::Life { .. } | VisitOwner::Journey)
     }
 
     /// One number for the visit, for the rollback probe: a restore that
@@ -91,6 +94,7 @@ impl Visit {
             VisitOwner::Unowned => 0,
             VisitOwner::Life { revision } => 1 | (u64::from(revision) << 2),
             VisitOwner::Direction => 2,
+            VisitOwner::Journey => 3,
         };
         let place = (u64::from(self.place.x.to_bits()) << 32) | u64::from(self.place.y.to_bits());
         ae::navigation::mix(place ^ outcome ^ ae::navigation::mix(owner << 2))

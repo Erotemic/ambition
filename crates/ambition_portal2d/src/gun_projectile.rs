@@ -181,6 +181,114 @@ pub fn step_portal_shot<W: SolidWorldQuery + ?Sized>(
     }
 }
 
+/// A shot's decision to open a portal ([`PortalShotStep::Place`]), held until
+/// every shot of the tick has decided.
+#[derive(Clone, Debug)]
+pub struct GunPlacement {
+    pub channel: PortalChannel,
+    pub pos: Vec2,
+    pub normal: Vec2,
+    /// The raw contact point, where its sound plays.
+    pub hit: Vec2,
+    /// The shot's distance covered before this tick. Speed is constant, so a
+    /// smaller value is a more recently fired shot.
+    pub traveled: f32,
+    /// The live room of the shot, which the portal it opens is in.
+    pub room: crate::PortalRoom,
+}
+
+impl GunPlacement {
+    /// The total order that picks a channel's winner: newest first, then
+    /// geometry. Total across channels too, so the walk that applies the
+    /// placements is repeatable rather than query-ordered.
+    fn newest_first(a: &Self, b: &Self) -> std::cmp::Ordering {
+        a.traveled
+            .total_cmp(&b.traveled)
+            .then_with(|| a.pos.x.total_cmp(&b.pos.x))
+            .then_with(|| a.pos.y.total_cmp(&b.pos.y))
+            .then_with(|| a.normal.x.total_cmp(&b.normal.x))
+            .then_with(|| a.normal.y.total_cmp(&b.normal.y))
+    }
+}
+
+/// What one winning [`GunPlacement`] did. A placement another shot of the
+/// tick superseded on its channel has none: exactly one portal opens on a
+/// channel in a room, so exactly one outcome is heard.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum GunPortalOutcome {
+    /// The portal opened at `hit`, after closing `replaced` portals of its
+    /// channel in its room.
+    Opened { hit: Vec2, replaced: usize },
+    /// No portal opened: its opening is not a valid one, or it overlaps a
+    /// portal of another channel in its room.
+    Refused { hit: Vec2 },
+}
+
+/// Open the portals this tick's gun shots decided on, by the gun's rules:
+/// one portal of each channel in a room, the newest shot winning its channel
+/// (then geometry), a new portal replacing its channel's old one, and two
+/// portals never sharing a place ([`PlacedPortal::opening_overlaps`]): a
+/// placement that would overlap a portal of another channel in its room (one
+/// already open, or one this tick opened first) is refused, and the portal
+/// its channel had stays.
+///
+/// A gun portal is named `SimId::singleton("portal", channel)`, so the same
+/// wall re-placed is the same logical object and a rewind can name it, and it
+/// is room-scoped: a room transition takes it away.
+pub fn open_gun_portals(
+    commands: &mut Commands,
+    scope: ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope,
+    mut placements: Vec<GunPlacement>,
+    portals: &Query<(Entity, &crate::PlacedPortal)>,
+    rooms: &crate::PortalRooms,
+) -> Vec<GunPortalOutcome> {
+    placements.sort_by(GunPlacement::newest_first);
+    let mut outcomes = Vec::new();
+    let mut opened: Vec<(crate::PortalRoom, PortalChannel)> = Vec::new();
+    let mut opened_here: Vec<(crate::PortalRoom, crate::PlacedPortal)> = Vec::new();
+    for winner in placements {
+        if opened.contains(&(winner.room, winner.channel)) {
+            continue;
+        }
+        opened.push((winner.room, winner.channel));
+        let Ok(opening) = crate::PlacedPortal::fixed(winner.channel, winner.pos, winner.normal, crate::PORTAL_OPENING_HALF) else {
+            outcomes.push(GunPortalOutcome::Refused { hit: winner.hit });
+            continue;
+        };
+        let overlapped = portals
+            .iter()
+            .filter(|(entity, portal)| portal.channel != winner.channel && rooms.of(*entity) == winner.room)
+            .map(|(_, portal)| portal)
+            .chain(opened_here.iter().filter(|(room, _)| *room == winner.room).map(|(_, portal)| portal))
+            .any(|portal| opening.opening_overlaps(portal));
+        if overlapped {
+            outcomes.push(GunPortalOutcome::Refused { hit: winner.hit });
+            continue;
+        }
+        opened_here.push((winner.room, opening.clone()));
+        let mut replaced = 0;
+        for (entity, portal) in portals {
+            if portal.channel == winner.channel && rooms.of(entity) == winner.room {
+                commands.entity(entity).despawn();
+                replaced += 1;
+            }
+        }
+        commands.spawn_room_in_session(
+            scope.in_room(winner.room),
+            (
+                opening,
+                // A gun's pair keeps up most nearly up between its ends, by
+                // the gravity at each when the pair connects.
+                crate::PortalConventionPolicy::Automatic,
+                Name::new(format!("Portal: {}", winner.channel.name())),
+                ambition_platformer2d_shared_tangle::sim_id::SimId::singleton("portal", &winner.channel.name()),
+            ),
+        );
+        outcomes.push(GunPortalOutcome::Opened { hit: winner.hit, replaced });
+    }
+    outcomes
+}
+
 #[cfg(test)]
 mod fire_intent_tests {
     use super::*;

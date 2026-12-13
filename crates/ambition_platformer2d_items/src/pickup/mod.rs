@@ -213,18 +213,17 @@ pub fn restore_custody_to_checkpoint(
                 let Ok((_, _, mut repertoire)) = bodies.get_mut(holder) else {
                     continue;
                 };
-                equip_held_spec(&mut commands, holder, &mut repertoire, ambition_combat::held_items::HeldItem::occurrence(spec));
-                if let Ok((_, _, _, mut custody)) = items.get_mut(entity) {
-                    *custody = ItemCustody::Held { holder };
-                    commands.entity(entity).insert(ambition_held_items::HeldMaterialBasis(
-                        item_bodies.get(holder).map_or(ae::frame::BodyMaterial::IDENTITY, |body| body.material)));
-                    // A carried item is not in flight — the same zeroing the
-                    // pickup does, and for the same fuse-arming reason.
-                    if let Ok(body) = item_bodies.get(entity) {
-                        let body = ae::BodyKinematics { vel: Vec2::ZERO, ..*body };
-                        commands.entity(entity).insert((body, ae::SweepSample { time: [1.0, 1.0], ..ae::SweepSample::at_rest(body, Vec2::ZERO) }));
-                    }
-                }
+                // The item domain's one take-custody operation: the hand, the
+                // custody, the holder's basis, an end to any throw (a bomb
+                // thrown after the checkpoint is not lit in the hand), and a
+                // body at rest.
+                let (Ok((_, _, ground, mut custody)), Ok(item_body), Ok(holder_kin)) =
+                    (items.get_mut(entity), item_bodies.get(entity), item_bodies.get(holder))
+                else {
+                    equip_held_spec(&mut commands, holder, &mut repertoire, ambition_combat::held_items::HeldItem::occurrence(spec));
+                    continue;
+                };
+                ambition_held_items::take_ground_item(&mut commands, holder, &mut repertoire, entity, &ground, item_body, &mut custody, holder_kin);
             }
             // ── acquired after the checkpoint; take it back ───────────────────
             None => {

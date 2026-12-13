@@ -75,6 +75,37 @@ def paint_rect(layer: dict, px: int, py: int, w: int, h: int, value: int) -> tup
     return changed, overwrote
 
 
+
+def one_way_rows(project: dict, layer_id: str, layer: dict, py: int, h: int, value: int) -> list[int]:
+    """The top y of each grid row that painting `value` over `py..py+h`
+    covers, when `value` is a one-way value; `[]` otherwise.
+
+    A one-way rect off the grid covers two rows: a 16 px rect at y=456 on a
+    16 px grid paints the rows at 448 and 464 (the Backstage generator).
+    The import merges equal runs into one one-way block, so bodies land on
+    the top row, 8 px above the rect, and a per-cell tile pass draws a deck
+    on each row."""
+    if not value_names(project, layer_id).get(value, "").lower().startswith("oneway"):
+        return []
+    grid = int(layer["__gridSize"])
+    return [cy * grid for cy in range(max(0, py // grid), min(int(layer["__cHei"]), (py + h + grid - 1) // grid))]
+
+
+def describe_one_way_paint(level_id: str, rows: list[int], py: int, h: int) -> str | None:
+    """What an author is told of a one-way paint: where bodies land on it,
+    and a warning when the rect covers more than one row."""
+    if not rows:
+        return None
+    if len(rows) == 1:
+        return f"  {level_id}: one-way walk surface at y={rows[0]}"
+    covered = ", ".join(f"y={y}" for y in rows)
+    return (
+        f"  warning: {level_id}: a one-way rect at y={py}..{py + h} covers {len(rows)} grid rows ({covered}); "
+        f"bodies land at y={rows[0]}, and a tile pass draws a deck on each row. "
+        "Put the rect on one grid row"
+    )
+
+
 def parse_value(project: dict, layer_id: str, raw: str) -> int:
     if str(raw).lstrip("-").isdigit():
         return int(raw)
@@ -164,11 +195,14 @@ def _cmd_paint(args: argparse.Namespace) -> int:
     layer = find_intgrid_layer(level, args.layer)
     value = 0 if args.action == "erase" else parse_value(tx.project, args.layer, args.value)
     changed, overwrote = paint_rect(layer, px[0], px[1], size[0], size[1], value)
+    surface = describe_one_way_paint(args.level, one_way_rows(tx.project, args.layer, layer, px[1], size[1], value), px[1], size[1])
     name = "empty" if value == 0 else value_names(tx.project, args.layer).get(value, f"value{value}")
     print(
         f"intgrid {args.action}: {args.level} {args.layer} x={px[0]}..{px[0] + size[0]} y={px[1]}..{px[1] + size[1]} "
         f"-> {value} ({name}): {changed} cell(s) changed, {overwrote} overwrote another value"
     )
+    if surface:
+        print(surface)
     note = edit_note(args.ldtk, args.level)
     code = finish_prepared_edit(tx, validate=not args.no_repair, schema=None)
     if note and changed:

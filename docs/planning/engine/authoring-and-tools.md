@@ -489,6 +489,19 @@ The rectangle touched two grid rows. It made two visible decks at y=448
 and y=464. Show the resulting walk surfaces before the author applies a
 one-way rectangle. Warn when one rectangle makes two rows.
 
+**Done 2026-12-12.** Read against the import first: equal one-way runs in
+stacked rows merge into one one-way block (`merge_intgrid_rects`), so such
+a rect lands bodies on its top row (y=448, 8 px above the rect) and the
+second "deck" is the per-cell tile pass drawing each row. `intgrid paint`
+now prints the walk surface of every one-way paint, and it, a spec's
+`intgrid.paint` and `area create`'s lowering of a `OneWayPlatform` warn
+when one rect covers more than one row, naming the rows and where bodies
+land (`edit/intgrid.py::one_way_rows`). Control on `hall_of_bosses`, dry
+run: y=456 warns with rows 448 and 464; y=448 reports one surface at 448.
+Specs are generated, not committed, so the generator population was not
+measured; the shipped worlds have stacked one-way cells in 174 rooms,
+mostly deliberate thick decks, and this change does not judge them.
+
 The Resonant Reach lift recipe and the platform look have the same frame
 size and deck position. Use the sheet's published frame size and top
 anchor for the look. Add sheet anchors for the left and right deck ends

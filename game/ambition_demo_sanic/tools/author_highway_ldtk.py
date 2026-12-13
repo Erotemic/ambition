@@ -413,7 +413,8 @@ def main() -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():
         target.unlink()
-    run_tool("world", "init", str(target), "--identifier", "ambition-sanic-highway-world")
+    run_tool("world", "init", str(target), "--identifier", "ambition-sanic-highway-world",
+             "--uid-base", "2300000")
     ensure_pickup_sprite_field(target)
     with tempfile.TemporaryDirectory() as tmp:
         spec = Path(tmp) / "sanic_highway_area.json"

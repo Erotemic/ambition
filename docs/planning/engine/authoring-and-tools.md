@@ -681,7 +681,19 @@ Not the cause: an LDtk version change (all worlds are `jsonVersion` 1.5.3,
 `appBuildId` 473703). Suspects to measure, not yet confirmed:
 
 - `allocate_iid` (`area_authoring.py`) derives iids from `nextUid`, so one
-  extra allocation shifts every later iid and uid;
+  extra allocation shifts every later iid and uid. **Confirmed for the
+  whole-world generators 2026-12-13.** The Sanic darkness generator, run
+  twice into scratch, is byte-identical, but its output differs from the
+  committed `sanic_darkness.ldtk` in every one of its 340 iids and every
+  one of its 95,523 tile lines (each tile names its auto-rule's uid), with
+  the same entities and painted cells. `world init` started the rebuilt
+  world at the sandbox's `nextUid` + 100,000, and the sandbox had grown by
+  about 3,270 uids. The shift also renamed every placement with no
+  authored `id` (its iid is its placement id). `world init --uid-base`
+  now pins a counter, and the three Sanic generators pass fixed bases
+  (2.2M, 2.3M, 2.4M, beside the district worlds' ranges); the committed
+  worlds take their base once, at their next rebuild. District worlds
+  already had fixed bases and rebuild rooms in place;
 - ~~`ldtk/io.py` `write_project` always runs `normalize_project_for_editor`
   (re-syncs definition uids, `__worldX/Y`, `realEditorValues`)~~. Ruled out
   2026-12-12: each of the 24 shipped worlds was loaded and written back to a

@@ -342,7 +342,8 @@ def main() -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():
         target.unlink()
-    run_tool("world", "init", str(target), "--identifier", "ambition-sanic-speedway-world")
+    run_tool("world", "init", str(target), "--identifier", "ambition-sanic-speedway-world",
+             "--uid-base", "2200000")
     ensure_pickup_sprite_field(target)  # See `RING_SPRITE`.
     with tempfile.TemporaryDirectory() as tmp:
         spec = Path(tmp) / "sanic_speedway_area.json"

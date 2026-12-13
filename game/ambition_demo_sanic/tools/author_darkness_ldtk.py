@@ -303,7 +303,7 @@ def painted() -> dict:
 def main() -> None:
     MAP_TARGET.parent.mkdir(parents=True, exist_ok=True)
     run_tool("world", "init", str(MAP_TARGET), "--identifier",
-             "ambition-sanic-darkness-world", "--force")
+             "ambition-sanic-darkness-world", "--uid-base", "2400000", "--force")
     ensure_pickup_sprite_field(MAP_TARGET)
     with tempfile.TemporaryDirectory() as tmp:
         area = Path(tmp) / "darkness_area.json"

@@ -200,8 +200,7 @@ def main(argv=None) -> int:
         if args.uid_base is None:
             print("error: --init needs --uid-base (a range no other world file spends)", file=sys.stderr)
             return 2
-        offset = args.uid_base - int(source.get("nextUid", 1))
-        init_args = [str(args.target), "--source", str(args.source), "--uid-offset", str(offset)]
+        init_args = [str(args.target), "--source", str(args.source), "--uid-base", str(args.uid_base)]
         if args.identifier:
             init_args += ["--identifier", args.identifier]
         if args.dry_run:

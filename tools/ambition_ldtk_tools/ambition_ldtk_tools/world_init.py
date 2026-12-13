@@ -28,8 +28,15 @@ Usage:
 
 The optional `--source` flag points at a different defs donor (defaults
 to sandbox.ldtk). The optional `--uid-offset` controls the buffer applied
-to nextUid (default 100000 — sandbox.ldtk currently has nextUid ~4346
-and grows slowly, so 100000 gives several decades of headroom).
+to nextUid (default 100000 above the donor's own counter).
+
+A generator that rebuilds its whole world on every run passes `--uid-base`
+instead: the new file's counter starts at that fixed value, a range no other
+world file spends. With an offset the counter follows the donor's, which
+grows with every sandbox edit, so each rebuild renumbered every iid of the
+world (an unnamed placement's id with it) and every auto-rule uid its
+painted tiles name: `sanic_darkness.ldtk` rebuilt after the sandbox grew
+by 3,270 uids rewrote all 95,523 of its tile lines.
 """
 
 from __future__ import annotations
@@ -78,6 +85,16 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     ap.add_argument(
+        "--uid-base",
+        type=int,
+        default=None,
+        help=(
+            "Start the new file's nextUid at exactly this value, whatever the "
+            "source's counter is (a world rebuilt whole keeps its uids); it "
+            "must be above the source's nextUid. Overrides --uid-offset."
+        ),
+    )
+    ap.add_argument(
         "--force",
         action="store_true",
         help="Overwrite the target file if it already exists",
@@ -96,7 +113,12 @@ def main(argv: list[str] | None = None) -> int:
 
     iid = args.identifier or _default_world_iid(target)
     source_next_uid = int(source_project.get("nextUid", 1))
-    new_next_uid = source_next_uid + int(args.uid_offset)
+    if args.uid_base is not None:
+        if args.uid_base <= source_next_uid:
+            return _fail(f"--uid-base {args.uid_base} is not above the source's nextUid {source_next_uid}")
+        new_next_uid = int(args.uid_base)
+    else:
+        new_next_uid = source_next_uid + int(args.uid_offset)
 
     # Clone the project shell. Top-level fields are mostly editor metadata —
     # we copy verbatim and then override the few that must differ from the
@@ -174,7 +196,8 @@ def main(argv: list[str] | None = None) -> int:
 
     print(
         f"wrote {target} (iid={iid}, defs from {source}, "
-        f"nextUid={new_next_uid} = {source_next_uid} + {args.uid_offset})"
+        f"nextUid={new_next_uid}"
+        + (f" = {source_next_uid} + {args.uid_offset})" if args.uid_base is None else ", the fixed base)")
     )
     print(
         f"next: author levels via "

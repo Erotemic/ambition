@@ -98,6 +98,53 @@ pub fn present_live_room_visuals(
     }
 }
 
+/// Draw a body that lies in a room which did not author it: a character
+/// on a journey, or one put down in another room (its occurrence row says
+/// where it is). The room's own load pass draws only the placements of that
+/// room, so its view would wear the unclaimed-body placeholder. The record
+/// is found in the room that authored it and drawn as that room draws it,
+/// in the live room of the view.
+pub fn present_visiting_bodies(
+    mut commands: Commands,
+    rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
+    views: Res<ambition_sim_view::FeatureViewIndex>,
+    drawn: Query<(&FeatureVisual, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>)>,
+    assets: Option<Res<GameAssets>>,
+    active_session: Option<Res<ActiveSessionScope>>,
+) {
+    let Some(session_scope) = SessionSpawnScope::for_optional_active_session(active_session.as_deref()) else {
+        return;
+    };
+    let known: std::collections::HashSet<_> =
+        drawn.iter().map(|(visual, room)| (room.map(|room| room.0), visual.id.as_str())).collect();
+    for (id, view) in views.iter() {
+        if view.kind != FeatureVisualKind::Actor || known.contains(&(view.room, id)) {
+            continue;
+        }
+        let Some(room) = view.room else { continue };
+        let Some(definition) = rooms.definition_in(room) else { continue };
+        let here = rooms.rooms().spec(definition);
+        if here.placements.iter().any(|record| record.id.as_str() == id) {
+            continue;
+        }
+        let Some((record, interactable)) = rooms.rooms().rooms().iter().find_map(|home| {
+            home.placements.iter().find(|record| record.id.as_str() == id).and_then(|record| match &record.schema {
+                ambition_entity_catalog::placements::PlacementSchema::Interactable(interactable) => Some((record, interactable)),
+                _ => None,
+            })
+        }) else {
+            continue;
+        };
+        let authored = ambition_platformer2d_world::rooms::Authored {
+            id: record.id.as_str().to_string(),
+            name: record.name.clone(),
+            aabb: ae::Aabb::new(view.pos, record.aabb.half_size()),
+            payload: interactable.clone(),
+        };
+        spawn_authored_interactable(&mut commands, session_scope.in_room(Some(room)), &here.world, &authored, assets.as_deref());
+    }
+}
+
 pub fn spawn_room_visuals(
     commands: &mut Commands,
     session_scope: SessionSpawnScope,

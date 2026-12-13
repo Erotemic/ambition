@@ -273,10 +273,14 @@ health read as an outcome. Each hit was read in its context.
   tests (rewind, a second live room, a new session in the same room) moved
   to `rooms::entries`. Two consumers left unchanged after reading: the
   GNU-ton conductor and the boss pattern's `OnHitTaken` read a hit as a fall
-  in health since the last tick, a stated policy with no failing case; and
-  Twintrack's three opposite-gated presentation sweeps, because the mode
-  sweep skips a tick with no live room, so its panes would outlive the mode
-  at the title screen.
+  in health since the last tick, a stated policy with no failing case.
+  Twintrack's three opposite-gated presentation sweeps moved to the mode
+  owner: `ModePresentation(mode)` marks a mode's drawables, and
+  `retire_mode_presentation` despawns them on the first frame no current
+  room is in the mode, the question `in_mode` asks, so at the title screen
+  too (the simulation's `ModeScopedEntity` sweep keeps a mode through a tick
+  with no live room, which is why it did not fit). Twintrack's four marker
+  types require the tag, and its sweeps are gone.
 - **A restart's reaction clear is the owner's (fifth pass).** Each caller
   of `reset_body_clusters` that starts a body again had to know to clear its
   combat reactions too, and they disagreed: the sandbox reset, versus rounds

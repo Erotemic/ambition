@@ -507,9 +507,12 @@ jumps into `magical_void_heart` through the Void Heart arch zone.
 wall jump from it (either side, a short and a full hold), each replayed
 from the takeoff, so a route can climb by walls. With them, both the
 starting body and `robot` rise from the Falls' floor (y=1216) to a landing
-at y=1055, and neither finds the west exit at y=576 within about 40 stops.
-The room may be meant to be fallen down, not climbed. Open: drawing the
-arcs on the room render.
+at y=1055 within about 40 stops, breadth first. A point goal now searches
+best first (the landing nearest the goal first). With 160 stops, `robot`
+reaches the west exit at y=576 in 9 jumps, 4 of them wall jumps off the
+decks' edges (83 stops searched). So the shaft can be climbed, but only
+with wall jumps, and the earlier "no route" was the stop budget. `--svg`
+draws the room with the arcs, the ladder climbs, or the found route.
 
 ### Ladder landings
 

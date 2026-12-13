@@ -43,6 +43,14 @@ impl DriveFollower for NavFollower {
         let advice = &snapshot.navigation;
         let frame = snapshot.acceleration_frame();
         let side = frame.to_world(ae::Vec2::X);
+        // The approach is given the time of the pace it is walked at: the
+        // far pace while its start is far, and the follower re-prices the
+        // rest when the near pace takes over.
+        let ahead = self.leg.or(match advice.next {
+            ae::navigation::NavNext::Leg(leg) => Some(leg),
+            _ => None,
+        });
+        let far = ahead.is_some_and(|leg| (approach_point(&leg) - advice.feet).dot(side).abs() > FAR_BEYOND);
         let facts = FollowFacts {
             leg: LegFacts {
                 feet: advice.feet,
@@ -55,7 +63,7 @@ impl DriveFollower for NavFollower {
                 // A brain walks to the start of a leg at its own pace.
                 approach: None,
             },
-            walk_speed: pace(false),
+            walk_speed: pace(far),
             run_speed: snapshot.max_run_speed,
             // The advisor answers the goal it read at the start of the tick.
             answer: advice.goal.map(|goal| (goal, advice.next)),

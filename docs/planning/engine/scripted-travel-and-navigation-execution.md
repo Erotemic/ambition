@@ -248,9 +248,26 @@ The visit stayed Pending through the hold and, released, ended Arrived 865
 ticks later, with the feet 4 px across and 16 px down from the place. The
 sync test found no mismatch.
 
+The obstruction contrast was measured the same day (probe, not kept). The
+dog was sent to the same place and pinned in place each tick, standing in
+for a blocker. Unheld, its route spent its three retries and the visit
+ended `ExecutionFailed`. Held by a conversation and pinned the same way, it
+stayed Pending for 8000 ticks. The unheld run also showed that the
+follower's deadline disagreed with its execution. Each leg's approach was
+budgeted at the brain's near pace (`pace(false)`), but a far approach is
+walked at its far pace (`trot_speed` for Roam). So a blocked dog spent
+about 28 s per miss and failed after 84 s. The follower now gives
+`RouteFollower` the pace this tick's drive uses. `RouteFollower` already
+re-prices the rest of an approach when that pace changes, so the budget is
+the far part at the far pace plus the last 160 px at the near pace. The
+same blocked visit now fails after 53 s (17.6 s per miss). The free dog's
+whole route took 865 ticks, inside the new 1055-tick leg. The player
+autopilot had the opposite error: it budgeted the approach at its full run
+speed but walks it at half that when far, and at `NEAR_PACE` when near,
+so a long approach could outrun its 6 s margin and fail. It now prices the
+approach the same way.
+
 Still open:
-- A route that really pushes against an obstruction during the same
-  scenario. Only that should spend retries.
 - An owner's cancellation and a script walk replacing a route, as explicit
   policies. Today both are treated as withheld.
 - The player autopilot's own `RouteFollower`. It was not changed.

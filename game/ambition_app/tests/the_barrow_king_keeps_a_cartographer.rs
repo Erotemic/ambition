@@ -9,6 +9,7 @@
 
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::characters::control::PlayerSlot;
+use ambition_platformer2d::cutscene::{ActiveCutscene, CutsceneBeat};
 use ambition_platformer2d::engine_core::BodyKinematics;
 use ambition_platformer2d::persistence::save::AmbitionGameSave;
 use bevy::prelude::{App, KeyCode};
@@ -60,13 +61,24 @@ fn the_cartographer_walks_out_and_hears_the_news_at_the_gate() {
     let caged_at = stands(&mut app, "npc_bob").expect("Bob is in the royal tomb after the raid");
 
     let lines = converse(&mut app, "npc_bob", &["Why did he lock you up?"]);
-    assert!(lines.iter().any(|line| line.contains("cryptographer")), "Bob explains the cage: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains("He took exception to that.")), "Bob explains the cage: {lines:?}");
+    assert!(!lines.iter().any(|line| line.contains("cryptographer")), "The joke belongs to Bob after the rescue: {lines:?}");
     assert!(!flag(&app, "bob_cage_unlocked"), "control: without the key, the talk does not open the cage");
 
     give(&mut app, CRYPT_KEY);
     converse(&mut app, "npc_bob", &["‹unlock the cage›"]);
     let mut westmost = caged_at;
+    let mut rescue_lines = Vec::new();
     for frame in 0..1800 {
+        for scene in app.world().resource::<ActiveCutscene>().iter() {
+            if scene.script_id() == "intro_bob_freed" {
+                if let Some(CutsceneBeat::Dialogue { speaker_character_id, text, .. }) = scene.runtime.current_beat() {
+                    if speaker_character_id == "npc_bob" && rescue_lines.last() != Some(text) {
+                        rescue_lines.push(text.clone());
+                    }
+                }
+            }
+        }
         if let Some(x) = stands(&mut app, "npc_bob") {
             westmost = westmost.min(x);
         }
@@ -79,6 +91,11 @@ fn the_cartographer_walks_out_and_hears_the_news_at_the_gate() {
             app.update();
         }
     }
+    assert!(rescue_lines.windows(2).any(|lines| {
+        lines[0].starts_with("Some cartographer I am.")
+            && lines[1] == "I suppose that makes me a cryptographer."
+    }), "Bob makes the joke himself after the cage opens: {rescue_lines:?}");
+    assert!(!flag(&app, "bob_knows_dennis"), "The rescue does not tell Bob the news");
     assert!(flag(&app, "bob_freed"), "the rescue scene records that Bob is free");
     assert!(westmost < 64.0, "Bob walks to the tomb's west edge (from {caged_at}, got to {westmost})");
     assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is gone from the tomb");
@@ -114,4 +131,23 @@ fn the_cartographer_walks_out_and_hears_the_news_at_the_gate() {
         [true; 4],
         "(Alice knows, Bob knows, departure agreed, they set off) after the talk at the gate"
     );
+}
+
+/// Scout can give Bob the news even when Scout gets the key before the first talk.
+#[test]
+fn bob_can_hear_the_news_with_the_key_in_hand() {
+    let mut app = the_shipped_session();
+    let body = primary_body(&mut app);
+    set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
+    cross(&mut app, body, PlayerSlot(0), TOMB);
+    give(&mut app, CRYPT_KEY);
+    let lines = converse(&mut app, "npc_bob", &["Dennis is dead.", "Raiders. In the night."]);
+    assert!(lines.iter().any(|line| line.contains("I need to see Alice.")), "Bob hears the news: {lines:?}");
+    assert!(flag(&app, "bob_knows_dennis"));
+    assert!(flag(&app, "bob_met_in_crypt"));
+    assert!(!flag(&app, "bob_cage_unlocked"), "The news does not open the cage");
+    assert!(!flag(&app, "alice_knows_dennis"), "Alice has not heard the news yet");
+    assert!(!flag(&app, "intro_departure_agreed"));
+    converse(&mut app, "npc_bob", &["‹unlock the cage›"]);
+    assert!(flag(&app, "bob_cage_unlocked"));
 }

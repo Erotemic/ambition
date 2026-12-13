@@ -364,29 +364,33 @@ title: bob_crypt
 ---
 <<present_speaker "npc_bob">>
 <<if verdict("inventory.holds", "barrowcryptkey") == "satisfied">>
-    Bob: Is that his key ring? You took it off him?
+    <<if verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
+        <<command "world.set_flag" "bob_met_in_crypt" true>>
+    <<endif>>
+    Bob: Oh, thank goodness. Is that the key?
     -> ‹unlock the cage›
         <<jump bob_crypt__unlock>>
+    -> Dennis is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+        <<jump bob_crypt__dennis>>
     -> ‹not yet›
-        Bob: That's fine. I'll be here. I've got very good at being here.
+        Bob: All right.
 <<elseif verdict("world.flag_set", "bob_met_in_crypt") == "satisfied">>
-    Bob: The key's on his ring, with his grave goods. Past him, I'm afraid.
+    Bob: The King's got the key. It should be with his grave goods.
     -> Why did he lock you up?
         <<jump bob_crypt__why>>
-    -> Dennis is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
+    -> Dennis is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<jump bob_crypt__dennis>>
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
     <<command "world.set_flag" "bob_met_in_crypt" true>>
-    Bob: Oh, thank God. A person. Sort of a person. You're Dennis's robot.
-    Bob: Don't go in there. There's a king in there. He's not mostly a story.
-    Bob: He keeps the key on his ring, with his grave goods. Past him.
+    Bob: Oh, thank goodness. Can you get me out of here?
+    Bob: The King's got the key. It should be with his grave goods.
     -> Why did he lock you up?
         <<jump bob_crypt__why>>
-    -> Dennis is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
+    -> Dennis is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<jump bob_crypt__dennis>>
     -> I'll get the key.
-        Bob: Please be careful. He jumps. You wouldn't think it to look at him.
+        Bob: Be careful in there.
 <<else>>
     <<stop>>
 <<endif>>
@@ -395,10 +399,7 @@ title: bob_crypt
 title: bob_crypt__why
 ---
 <<present_speaker "npc_bob">>
-Bob: He asked what I was doing in his tomb. I said I was a cartographer.
-Bob: He heard "cryptographer".
-Bob: He has a lot of inscriptions he would like read. He says I can go when they're done.
-Bob: I've told him I'm not one. He says that's exactly what a cryptographer would say.
+Bob: I was taking measurements in his tomb. He took exception to that.
 -> ‹go›
 ===
 
@@ -407,12 +408,12 @@ title: bob_crypt__dennis
 <<present_speaker "npc_bob">>
 <<command "world.set_flag" "bob_knows_dennis" true>>
 Bob: What?
-Bob: No. Alice saw him yesterday. She said he talked for an hour about rivets. He was fine.
-Bob: How?
+Bob: Dennis? What happened?
 -> Raiders. In the night.
-    Bob: Does Alice know? She'll... somebody has to tell Alice. Not like this. Not from in here.
+    Bob: Oh, Dennis...
+    Bob: I need to see Alice.
 -> ‹say nothing›
-    Bob: Does Alice know? Somebody has to tell Alice.
+    Bob: I need to see Alice.
 ===
 
 title: bob_crypt__unlock

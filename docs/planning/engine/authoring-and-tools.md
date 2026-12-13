@@ -712,8 +712,11 @@ Not the cause: an LDtk version change (all worlds are `jsonVersion` 1.5.3,
   bundles. The renderer package has no LDtk writer. No tracked script passes
   `--prune-unused-tilesets`. A world changes only when someone runs those
   LDtk tool commands by hand;
-- the whole-world generators (`author_*_ldtk.py`,
-  `generate_hall_of_characters.py`).
+- the whole-world generators (`author_*_ldtk.py`): confirmed, through the
+  `world init` base above. `generate_hall_of_characters.py` builds rooms
+  into an existing world and reclaims a replaced room's uids
+  (`_reclaim_replaced_uids`), so it does not take the drifting base; what
+  `056079f`'s 1,268 hall lines were is not measured.
 
 Find the writer of each rewrite before you fix one: run each writer twice on
 an unchanged input and diff the second run.

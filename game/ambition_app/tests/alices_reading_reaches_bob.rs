@@ -128,14 +128,14 @@ pub(crate) fn a_scene_holds(app: &App) -> bool {
 /// A scene that already holds the player (a room's arrival scene) is
 /// pressed through first. A scene that the talk starts ends the talk.
 pub(crate) fn converse(app: &mut App, npc_id: &str, choices: &[&str]) -> Vec<String> {
-    converse_from(app, npc_id, choices, Approach::Placed)
+    converse_from(app, npc_id, choices, Approach::Placed, &[])
 }
 
 /// [`converse`], but the player walks to `npc_id` by keys first
 /// (`common::walk::walk_to`), to its feet or, where a wall stands between
 /// (a cage), to the nearest place beside it. Nothing puts the body there.
 pub(crate) fn converse_walked(app: &mut App, npc_id: &str, choices: &[&str]) -> Vec<String> {
-    converse_from(app, npc_id, choices, Approach::Walked)
+    converse_from(app, npc_id, choices, Approach::Walked, &[])
 }
 
 /// How the player gets beside the speaker before Interact.
@@ -147,7 +147,17 @@ enum Approach {
     Walked,
 }
 
-fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approach) -> Vec<String> {
+/// Drive a conversation and fail if a forbidden option appears in any menu.
+pub(crate) fn converse_without_options(
+    app: &mut App,
+    npc_id: &str,
+    choices: &[&str],
+    forbidden: &[&str],
+) -> Vec<String> {
+    converse_from(app, npc_id, choices, Approach::Placed, forbidden)
+}
+
+fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approach, forbidden: &[&str]) -> Vec<String> {
     // A room's arrival scene starts a few frames after the crossing.
     for _ in 0..30 {
         app.update();
@@ -231,6 +241,10 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
             _ => {}
         }
         let offered: Vec<String> = dialog.options().iter().map(|choice| choice.label.clone()).collect();
+        for label in forbidden {
+            assert!(!offered.iter().any(|choice| choice.as_str() == *label),
+                "`{npc_id}` offered forbidden choice {label:?}: {offered:?}");
+        }
         let stage_direction = matches!(offered.as_slice(), [only] if only.starts_with('‹'));
         if offered.is_empty() || stage_direction {
             tap(app, KeyCode::Space);

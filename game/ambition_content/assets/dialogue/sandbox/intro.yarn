@@ -455,7 +455,7 @@ title: alice_plough__told
 Alice: Dennis?
 Alice: Oh, God...
 Alice: I was only just there.
-Alice: We need to go home.
+Alice: We need to get back to HQ.
 <<jump alice_plough__bob_missing>>
 ===
 
@@ -467,12 +467,18 @@ title: alice_plough__bob_missing
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_freed") == "not_satisfied">>
     Alice: Bob's gone to the Barrows. We need to find him.
-    -> I found him. The Barrow King has him in a cage. <<if verdict("world.flag_set", "bob_met_in_crypt") == "satisfied">>
-        Alice: In a cage?
-        Alice: Can you get him out? I'll wait here.
-    -> I'll find him.
-        Alice: Thank you. I'll be here.
-    -> ‹go›
+    <<if verdict("world.flag_set", "bob_met_in_crypt") == "satisfied" and verdict("world.flag_set", "bob_cage_unlocked") == "not_satisfied">>
+        -> I found him. The Barrow King has him in a cage.
+            Alice: In a cage?
+            Alice: Can you get him out? I'll wait here.
+        -> I'll find him.
+            Alice: Thank you. I'll be here.
+        -> ‹go›
+    <<else>>
+        -> I'll find him.
+            Alice: Thank you. I'll be here.
+        -> ‹go›
+    <<endif>>
 <<else>>
     <<stop>>
 <<endif>>
@@ -526,14 +532,14 @@ title: alice_clearing__home
 ---
 <<present_speaker "npc_alice">>
 <<if verdict("world.flag_set", "intro_cartographers_informed") == "not_satisfied">>
-    Alice: We need to go home.
+    Alice: We need to get back to HQ.
 <<endif>>
 <<command "world.set_flag" "intro_cartographers_informed" true>>
 <<checkpoint>>
 Alice: Will you come with us, Scout?
 -> I'll come.
     <<command "world.set_flag" "intro_departure_agreed" true>>
-    Alice: Let's go straight to the concourse. LEGAL.
+    Alice: Let's go straight to HQ. LEGAL.
     <<checkpoint>>
     // The bear falls as the talk ends (`intro_bear_on_the_dial`).
     <<command "world.set_flag" "intro_departure_begun" true>>
@@ -1225,7 +1231,7 @@ title: moor_eli
 <<if verdict("world.flag_set", "moor_eli_met") == "not_satisfied">>
     <<command "world.set_flag" "moor_eli_met" true>>
     Eli: Candles! String! Chalk for marking the way back! Everything you forget to bring to the Barrows, sold at the Barrows.
-    Eli: I'm Eli. That's my barrow. I didn't plan it. It's where the wheel stopped.
+    Eli: I'm Eli. I died in there.
 <<else>>
     Eli: Back again? Still got candles. Always got candles.
 <<endif>>

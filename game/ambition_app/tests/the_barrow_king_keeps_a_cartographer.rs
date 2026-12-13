@@ -110,25 +110,25 @@ fn the_cartographer_walks_out_and_hears_the_news_at_the_gate() {
     cross(&mut app, body, PlayerSlot(0), CLEARING);
     assert!(stands(&mut app, "npc_bob").is_some(), "Bob waits at the gate");
     let lines = converse(&mut app, "npc_alice", &["‹say nothing›"]);
-    assert!(!lines.iter().any(|line| line.contains("We need to go home.")), "Alice has not heard the news: {lines:?}");
+    assert!(!lines.iter().any(|line| line.contains("We need to get back to HQ.")), "Alice has not heard the news: {lines:?}");
     assert_eq!(
         ["alice_knows_dennis", "bob_knows_dennis", "intro_cartographers_informed", "intro_departure_agreed", "intro_departure_begun"].map(|id| flag(&app, id)),
         [false; 5],
         "Withholding the news does not arrange departure"
     );
     let lines = converse(&mut app, "npc_bob", &["‹go›"]);
-    assert!(!lines.iter().any(|line| line.contains("go home")), "Bob has not heard the news: {lines:?}");
+    assert!(!lines.iter().any(|line| line.contains("get back to HQ")), "Bob has not heard the news: {lines:?}");
     assert!(!flag(&app, "bob_knows_dennis"), "Leaving Bob's conversation does not tell him the news");
     let lines = converse(&mut app, "npc_alice", &["Dennis is dead.", "Not yet."]);
     assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it: {lines:?}");
-    assert!(lines.iter().any(|line| line.contains("We need to go home.")), "Alice wants to go home: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains("We need to get back to HQ.")), "Alice wants to go home: {lines:?}");
     assert_eq!(
         ["alice_knows_dennis", "bob_knows_dennis", "intro_cartographers_informed", "intro_departure_agreed", "intro_departure_begun"].map(|id| flag(&app, id)),
         [true, true, true, false, false],
         "They know, but Scout has postponed departure"
     );
     let lines = converse(&mut app, "npc_alice", &["I'll come."]);
-    assert!(!lines.iter().any(|line| line.contains("I was only just there.") || line.contains("We need to go home.")), "Alice does not hear the news or announce the decision a second time: {lines:?}");
+    assert!(!lines.iter().any(|line| line.contains("I was only just there.") || line.contains("We need to get back to HQ.")), "Alice does not hear the news or announce the decision a second time: {lines:?}");
     assert_eq!(
         ["alice_knows_dennis", "bob_knows_dennis", "intro_departure_agreed", "intro_departure_begun"].map(|id| flag(&app, id)),
         [true; 4],
@@ -231,4 +231,25 @@ fn the_hen_quest_does_not_control_whether_tallow_can_hear_the_news() {
         assert_eq!(hen_flags.map(|id| flag(&app, id)), [stage >= 1, stage >= 2, stage >= 3]);
         assert!(!flag(&app, "alice_knows_dennis"));
     }
+}
+
+/// Reporting the raid does not give Scout knowledge of Bob's imprisonment.
+#[test]
+fn alice_only_offers_the_found_bob_report_after_meeting_him() {
+    use crate::alices_reading_reaches_bob::converse_without_options;
+    let mut app = the_shipped_session();
+    let body = primary_body(&mut app);
+    set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
+    cross(&mut app, body, PlayerSlot(0), PLOUGH);
+    let claim = "I found him. The Barrow King has him in a cage.";
+    converse_without_options(&mut app, "npc_alice", &["Dennis is dead.", "I'll find him."], &[claim]);
+    assert!(!flag(&app, "bob_met_in_crypt"));
+    assert!(flag(&app, "alice_knows_dennis"));
+    cross(&mut app, body, PlayerSlot(0), TOMB);
+    converse(&mut app, "npc_bob", &["I'll get the key."]);
+    assert!(flag(&app, "bob_met_in_crypt"));
+    assert!(!flag(&app, "bob_cage_unlocked"));
+    cross(&mut app, body, PlayerSlot(0), PLOUGH);
+    let lines = converse(&mut app, "npc_alice", &[claim]);
+    assert!(lines.iter().any(|line| line.contains("In a cage?")), "Alice learns Bob's whereabouts: {lines:?}");
 }

@@ -57,7 +57,7 @@ Sir Cumference: Good evening. Have you been out in the valley today?
 title: fantasy_woodland_faerie
 ---
 <<present_speaker "faerie">>
-Faerie: Bob ties red thread around the branches he's measured. The jays keep moving it. I haven't told him which jays.
+Faerie: There are frogs down by the brook.
 ===
 
 title: fantasy_shelter_faerie
@@ -72,7 +72,7 @@ Trail Faerie: When the cloud comes down, wait by a wall where the wind can't tak
 title: fantasy_stream_faerie
 ---
 <<present_speaker "faerie_neutral">>
-Neutral Faerie: The miller says the wheel keeps time. The river takes that as a suggestion.
+Neutral Faerie: I like sitting by the water.
 ===
 
 title: fantasy_hobford_gnome

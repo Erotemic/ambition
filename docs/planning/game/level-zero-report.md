@@ -1,0 +1,178 @@
+# Level Zero: build and playtest report (2026-12-13)
+
+The opening (Act 0, "Level Zero") from the workshop through Hobford to
+Halfway Siding, against the brief "build and playtest the complete
+opening". The story plan, the chronology of world facts and the decisions
+D22-D34 are in [level-1.md](level-1.md); this report says what was built,
+what was played, and what is still open.
+
+## Play it with the small kit
+
+The developer tools grant every verb by default ("Unlock all abilities",
+`DeveloperTools::unlock_all_abilities`, on for playtests), and that grant
+lifts each room's withheld verbs. With it on, Scout has double jump, wall
+jump, flight and ledge grab in the opening, which was made for one jump.
+To play the opening as made, turn it off: System menu, Developer,
+"Unlock all abilities". The sim harness has the same grant, so the walked
+checks were run again with it off (`common::walk::the_designed_kit`).
+
+## The route
+
+Scout wakes on the charging cart in Dennis's workshop. Alice asks Scout to
+take a message to Bob in the lane (supper at the Plough, and her pencil
+back). Dennis offers practice and questions; when Scout asks to rest, the
+night comes, the door is barred, and the raiders blow it in. They take the
+case of Dennis's notes and the brute's bomb kills Dennis. In the morning
+Alice, at the Plough, hears the news and that Bob went to the Barrows. Out
+past the gate (the barrier lever), the freight siding (the goblin camp:
+fight it, or cross the loading gantry over it), up the fell, over the moor
+and into the Barrows: the warden's key, the wheelworks, the reliquary's
+crown key, the Barrow King, his key ring, and Bob in a cage in the royal
+tomb. Bob walks home by himself. At the Plough, Alice asks Scout to come
+home with them; in the clearing, as they set off, a bear falls onto the
+dialer. The dial keeps only the freight route's address (SIDING), so they
+come out at Halfway Siding and lie down gate-sick at the Lie-Down Inn.
+
+Both orders work: the Barrows first (Bob hears the news from Scout and
+tells Alice himself) or the Plough first (Alice asks Scout to find him).
+
+## Rooms and changes
+
+| room | change |
+|---|---|
+| workshop (`intro_wake_room`) | Alice visits; Dennis's evening; the rest starts the night; the door is barred; the raid |
+| lane (`intro_hobford_lane`) | Bob surveys the landing on the first day (no change to the ground: see the overworld review) |
+| millstream | Rusk the miller, Goose fishing, two frogs on the stepping stones |
+| Hobford | residents about the street: Gherkin, Agnes Bramble, Mayor Widdershins, Purl, Kit; Tuppence the trader |
+| the Plough (`hobford_plough`) | Mrs. Tallow; Alice from the evening, Bob after his rescue; the adventurer party (Sir Cumference, Gordon, Duckworth, Cricket, Jean-Claude) |
+| woods | canopy route over a brook gully; the goblins' lookout |
+| high meadow | the oak's boughs (a crow's nest) and field terraces to the hilltop; a boar and a crow |
+| gate clearing | Alice and Bob from Scout's promise; the bear; the smashed dial keeps SIDING |
+| freight yard | the loading gantry over the camp (the camp is optional); the work order names the raid |
+| fell | a boar, a crow and a goblin scout placed for the climb |
+| moor | a tor with a scavenger lookout, the stone row up a knoll, the scavengers' crate stack with a raider (crossed both ways) |
+| cairnfield | a cairn on each mound; a crow and a shambler |
+| Barrows: wheelworks | a step east of the sluice: the way back from the reliquary |
+| Barrows: royal tomb | Bob's cage (narrow, a step on each side), the king's barks, the crypt key ring behind the grille |
+| Halfway Siding station, street, the Lie-Down Inn | Alice and Bob come out behind Scout and walk to the inn; Pearl and the inn's lines know them |
+
+## Overworld review (P3A)
+
+Before and after captures are in the published report. With the level's
+small kit (one jump, about 88 px; the generator's reach check uses 64):
+
+- **Woods.** Before: a flat floor. After: two ways east. Below, a brook
+  gully with a spider and a slug. Above, a canopy from a root and the
+  fallen trunk through the crowns (a magpie's hoard) to the oak's crown and
+  the goblins' lookout.
+- **High meadow.** Before: a slope and a terrace. After: the oak climbs
+  from the hut roof to a crow's nest; the path to the hilltop is four field
+  terraces, each faced with a wall, with a crow and a boar on them.
+- **Fell.** It stays a climb by the ground (Jon's note 8). Enemies are now
+  placed for its ground: the boar on the narrow scree ledge, the crow on
+  the high crag, the goblin scout on the upper road.
+- **Freight yard.** Before: one floor, so the camp could not be avoided.
+  After: a loading gantry over the platform; the foreman's words, the
+  fight and the work order start only on the platform.
+- **Moor.** Before: goblins on flat heather. After: the scavenger pair
+  split between a two-shelf tor and the peat cut; the stone row goes up a
+  knoll with an offering on the top stone; the raider keeps watch on a
+  stack of stolen freight crates.
+- **Cairnfield.** Before: two mounds and nothing on them. After: a cairn on
+  each mound top (a stone left on one, a crow on the other), and a
+  shambler at the empty survey shelter.
+- **Millstream.** Ground unchanged (the stepping stones, the hollow and the
+  mill climb were already there); two frogs on the stones.
+- **Lane, Hobford, clearing: unchanged ground, by decision (D34).** The
+  lane is the first view and already has its climb (the ridge steps to the
+  high road, an air jump). Hobford is already vertical (the upper street,
+  the guild hall's galleries, the watch tower). The clearing's play is the
+  barrier and the freight track.
+
+## Test results
+
+### Automated, and passing
+
+- `dev_checks::the_opening_is_played_to_the_inn`: **pass** (2026-12-13, run
+  14 of 14; 20.4 min; no deaths). The whole opening in the shipped App,
+  with the opening's kit, from the charging cart to the Lie-Down Inn. The
+  thirteen runs before it stopped at the things listed under "What the
+  play found", in order.
+- `the_barrow_king_keeps_a_cartographer` (the cage, Bob walks out, the news
+  at the Plough), `the_cartographers_go_home_by_halfway_siding` (the bear,
+  the dial, the arrival), the raid tests, `alices_reading_reaches_bob`.
+- Walked dev checks: the woods canopy, the gantry past the camp, the meadow
+  oak and terraces, the moor and cairnfield tops, the woods-to-siding
+  fight, the Fantasy country's barrow routes, doors and fights.
+- `content_it` (46).
+
+### Played, not by a person
+
+The full-route dev check is the play: it walks every room, answers every
+talk by its menu and fights every fight with the player's keys. What it
+found is under "What the play found". No person has played the opening
+through in a window.
+
+### Not tested
+
+- The Barrows-first order end to end (each half is tested: Bob told in the
+  crypt, `bob_crypt__dennis`, and Alice told by Bob at the Plough).
+- The gantry bypass inside the full route (it is tested alone).
+- Death and reload in the middle of the route.
+- Feel: how hard the fights are for a person, and how long the walk back
+  from the Barrows feels.
+
+## What the play found
+
+1. Dennis's waking line ("Can you hear me all right?") came again after a
+   trip to the lane. Fixed: the first talk sets `intro_creator_greeted`.
+2. To rest, Scout first declines the lesson ("I don't need a lesson."),
+   then rests. Kept: the rest is one menu deeper, and the lesson is offered
+   first on purpose.
+3. With the small kit (the developer's grant off) the Barrows had two
+   one-way places. The wheelworks' sluice roof is 128 over the floor east
+   of it, so a body that went on to the reliquary for the crown key could
+   not come back; and Bob's cage had a step on its west side only, so the
+   royal tomb could not be left west while Bob was in it. Fixed: a step
+   east of the sluice, over the blade's sweep, and a step on the cage's
+   east side. With the grant on, the walker had flown over both.
+4. Coming back from the king with the key, Scout is on the cage's east
+   side, and Bob in a 96-wide cage was out of a talk's reach (32 past each
+   body's box) through the back bars. Fixed: the cage is 64 wide, Bob in
+   its middle, so he can be talked to from either side.
+5. A death took the story back. A death puts the save's flags back to the
+   last checkpoint (Q164), and the opening had none after the session's
+   start: Scout died on the moor on the way home with Bob, and the barrier
+   (and with it Bob's rescue, Alice's news, every fact since) went back.
+   Fixed: `<<checkpoint>>` at each beat (Alice told, her ask, "I'll come.",
+   the cage unlocked, "Let's go home.", Alice at the inn). After a death
+   past the cage the rescue scene plays again and Bob walks out again.
+6. My moor redesign was one way. Going west, the stone row's knoll had
+   16 px of standing room east of its stone (whose top is 96 over the
+   heather), and the crate stack's top crate overhung the floor: a body
+   going east dropped off both, and one coming back could not climb
+   either. The generator's reach check measures heights, not footing.
+   Fixed: a wider knoll, a crate on each side of the top one, and the
+   moor's walked check now walks back west to the fell.
+7. The test walker's fight stood still in the reliquary: between the two
+   waves it set off back to its rally place, and it kept that goal when the
+   keeper wight came. Not a defect of the game (a player sees the wight);
+   fixed in `common::walk::fight`, which plans again when its target
+   changes. And under a shaft with no ladder it held Up and never jumped;
+   it jumps now.
+
+## Open
+
+- D26: a scene that a talk starts keeps the talker under the conversation
+  hold while the scene's dialogue shows. The rescue works around it (the
+  lines are in the talk). The engine fix is not made.
+- The walk back from the Barrows to the Plough is long (ten rooms). A
+  shortcut (the watch-mound loop to the cairnfield, then a road to the
+  fell) or Bob waiting at the cairnfield would shorten it.
+- The moor's scavengers did not attack a body standing on the tor's top
+  shelf beside them (two minutes, full health, in a probe). The tor may be
+  a safe perch, or the scavengers do not notice a body above them; how the
+  moor fights is for a person to judge.
+- A death on the way home from the Barrows comes back at the cage (the
+  last checkpoint), ten rooms from the Plough.
+- Eli near the Barrows, and camp barks, are not done.

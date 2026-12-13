@@ -261,7 +261,8 @@ fn the_meadow_oak_and_terraces_are_walked_to_the_clearing() {
 /// tor's top shelf, the top of the stone row and the scavengers' crate
 /// stack (`TOR`, `STONE_ROW`, `CACHE` in the intro generator), goes on along
 /// the burial road, and gets to the cairn on each of the cairnfield's
-/// mounds (`FIELD_CAIRNS`), each by the real movement.
+/// mounds (`FIELD_CAIRNS`), each by the real movement, and walks back west
+/// the whole way to the fell.
 #[test]
 #[ignore = "dev check: change the moor's tor, stone row or cache, or the cairnfield's cairns"]
 fn the_moor_and_the_cairnfield_are_walked_to_their_tops() {
@@ -284,5 +285,11 @@ fn the_moor_and_the_cairnfield_are_walked_to_their_tops() {
     eprintln!("WALKED the moor to `intro_barrow_cairnfield` in {steps} steps");
     for (name, x, top) in [("the votive cairn", 1142.0, 528.0), ("the watch cairn", 2232.0, 512.0)] {
         stand_on(&mut sim, name, x, top);
+    }
+    // And back west the whole way: over the crate stack and the stone row,
+    // which a body going east only drops off.
+    for target in ["intro_moor", "intro_fell"] {
+        let steps = walk_through(&mut Pad::new(&mut sim), target).unwrap_or_else(|why| panic!("back west to `{target}`: {why}"));
+        eprintln!("WALKED back west to `{target}` in {steps} steps");
     }
 }

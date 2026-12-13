@@ -60,7 +60,7 @@ pub fn portal_fire_system(
             origin: fire.origin,
         });
         let mut shot = commands.spawn_room_in_session(
-            scope,
+            scope.in_room(fire.room),
             (
                 PortalShot {
                     channel: fire.channel,
@@ -74,9 +74,6 @@ pub fn portal_fire_system(
         // Only the emitter can derive an identity; see `PortalFireIntent::id`.
         if let Some(id) = fire.id.clone() {
             shot.insert(id);
-        }
-        if let Some(room) = fire.room {
-            shot.insert(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(room));
         }
     }
 }

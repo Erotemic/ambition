@@ -632,7 +632,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
         let ends = [0usize, 1].map(|index| {
             let mut spawned = commands
                 .spawn_room_in_session(
-                    scope,
+                    scope.in_room(Some(room)),
                     (
                         prepared[index].clone(),
                         link,
@@ -642,7 +642,6 @@ fn lower_held_portal_pairs<L: LowersIn>(
                         Name::new(format!("held portal {index} of {module} slot {}", pair.slot)),
                     ),
                 );
-            spawned.insert(InRoomInstance(room));
             if let Some(region) = interest(&prepared[index]) {
                 spawned.insert(region);
             }

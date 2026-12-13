@@ -2051,7 +2051,7 @@ pub fn spawn_let_go(
 ) {
     let body = released.body;
     let mut thrown = commands.spawn_room_in_session(
-        scope,
+        scope.in_room(room.map(|room| room.0)),
         (
             GroundItem::released(spec, body.pos, body.vel, MINTED_ITEM_HALF_EXTENT),
             ReleasedAs(release),
@@ -2061,9 +2061,6 @@ pub fn spawn_let_go(
     thrown.insert((body, ae::SweepSample::at_tick_end(body, Vec2::ZERO)));
     if let Some((sim_id, origin)) = minted {
         thrown.insert((sim_id, origin));
-    }
-    if let Some(room) = room {
-        thrown.insert(room);
     }
 }
 

@@ -63,8 +63,8 @@ pub fn draw_into_hand(world: &mut World, body: Entity, item: ambition_items::Ite
     let sequence = world.get_mut::<SimIdCounter>(body).ok_or(DrawRefusal::NotABody)?.next();
     let object = {
         let mut commands = state.get_mut(world).map_err(|_| DrawRefusal::NoSession)?;
-        let mut object = commands.spawn_room_in_session(
-            scope,
+        let object = commands.spawn_room_in_session(
+            scope.in_room(room.map(|room| room.0)),
             (
                 GroundItem::at_rest(spec.clone(), kin.pos, MINTED_ITEM_HALF_EXTENT),
                 ItemCustody::Held { holder: body },
@@ -74,9 +74,6 @@ pub fn draw_into_hand(world: &mut World, body: Entity, item: ambition_items::Ite
                 Name::new("Ground item: drawn"),
             ),
         );
-        if let Some(room) = room {
-            object.insert(room);
-        }
         object.id()
     };
     state.apply(world);

@@ -142,8 +142,8 @@ pub fn portal_projectile_step(
                 });
             }
         }
-        let mut portal = commands.spawn_room_in_session(
-            scope,
+        commands.spawn_room_in_session(
+            scope.in_room(winner.room),
             (
                 opening,
                 // A gun's pair keeps up most nearly up between its ends, by
@@ -162,9 +162,6 @@ pub fn portal_projectile_step(
                 // (#41).
             ),
         );
-        if let Some(room) = winner.room {
-            portal.insert(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(room));
-        }
         sfx.write(ambition_sfx::SfxMessage::Play {
             id: ambition_sfx::ids::PORTAL_ATTACH,
             emitter: (winner.hit).into(),

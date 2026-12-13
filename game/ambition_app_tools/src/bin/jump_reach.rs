@@ -19,6 +19,8 @@
 //! `--max-stops` distinct landings. It prints the shortest route found, or
 //! the highest landing reached when none arrives. A jump that crosses out of
 //! the room ends its sample there, and the next starts in the room again.
+//! A jump that catches a wall is tried again with a wall jump from it (each
+//! side, a short and a full hold), so a route can climb a shaft by its walls.
 //!
 //! `ladders` in place of the point climbs each ladder of the room from its
 //! foot and from its top with the real controls, and says where the body
@@ -86,9 +88,32 @@ impl Setup {
     }
 }
 
+/// One jump: its direction and hold, and the wall jump taken from the
+/// wall it catches, if any (the wall jump's direction and hold).
+#[derive(Clone, Copy)]
+struct Move {
+    dir: f32,
+    hold: u32,
+    wall: Option<(f32, u32)>,
+}
+
+impl Move {
+    fn describe(self) -> String {
+        let first = format!("{:>5}, hold {:>2}", way(self.dir), self.hold);
+        match self.wall {
+            Some((dir, hold)) => format!("{first}, from the wall jump {}, hold {hold}", way(dir)),
+            None => first,
+        }
+    }
+}
+
+/// The wall jumps tried from a caught wall: each side, a short and a full hold.
+const WALL_JUMPS: [(f32, u32); 4] = [(-1.0, 8), (-1.0, 60), (1.0, 8), (1.0, 60)];
+
 struct Sample {
     dir: f32,
     hold: u32,
+    wall: Option<(f32, u32)>,
     rise: f32,
     end: End,
     air_ticks: u32,
@@ -111,17 +136,37 @@ fn settle(sim: &mut Platformer2dSimHarness, at: (f32, f32)) -> Result<(f32, f32)
 }
 
 fn jump(sim: &mut Platformer2dSimHarness, setup: &Setup, at: (f32, f32), dir: f32, hold: u32) -> Result<Sample, String> {
+    jump_move(sim, setup, at, Move { dir, hold, wall: None })
+}
+
+/// Run `step` from `at`: the jump, and when it catches a wall and the move
+/// has a wall jump, that jump from the wall; how it ended.
+fn jump_move(sim: &mut Platformer2dSimHarness, setup: &Setup, at: (f32, f32), step: Move) -> Result<Sample, String> {
+    let Move { dir, hold, wall } = step;
     let takeoff = settle(sim, at)?;
     let mut highest = takeoff.1;
     let mut left_ground = false;
+    // The tick the wall jump began, once it has.
+    let mut walled: Option<u32> = None;
     for tick in 0..MAX_AIR_TICKS {
-        let held = tick < hold;
-        let action = AgentAction {
-            move_x: dir,
-            jump: tick == 0,
-            jump_held: held,
-            jump_released: tick == hold,
-            ..AgentAction::default()
+        let action = match (walled, wall) {
+            (Some(start), Some((wall_dir, wall_hold))) => {
+                let t = tick - start;
+                AgentAction {
+                    move_x: wall_dir,
+                    jump: t == 0,
+                    jump_held: t < wall_hold,
+                    jump_released: t == wall_hold,
+                    ..AgentAction::default()
+                }
+            }
+            _ => AgentAction {
+                move_x: dir,
+                jump: tick == 0,
+                jump_held: tick < hold,
+                jump_released: tick == hold,
+                ..AgentAction::default()
+            },
         };
         let obs = sim.step(action);
         let (_, y) = feet(&obs);
@@ -131,18 +176,21 @@ fn jump(sim: &mut Platformer2dSimHarness, setup: &Setup, at: (f32, f32), dir: f3
             // A crossing: the next sample starts again in the room.
             let to = obs.active_room.clone();
             *sim = setup.build()?;
-            return Ok(Sample { dir, hold, rise: takeoff.1 - highest, end: End::Leaves(to), air_ticks: tick + 1 });
+            return Ok(Sample { dir, hold, wall, rise: takeoff.1 - highest, end: End::Leaves(to), air_ticks: tick + 1 });
         }
         let end = if left_ground && obs.on_ground {
             End::Lands(feet(&obs))
-        } else if obs.wall_clinging {
+        } else if obs.wall_clinging && wall.is_some() && walled.is_none() {
+            walled = Some(tick + 1);
+            continue;
+        } else if obs.wall_clinging && walled.is_none_or(|start| tick > start + 2) {
             End::Clings(feet(&obs))
         } else {
             continue;
         };
-        return Ok(Sample { dir, hold, rise: takeoff.1 - highest, end, air_ticks: tick + 1 });
+        return Ok(Sample { dir, hold, wall, rise: takeoff.1 - highest, end, air_ticks: tick + 1 });
     }
-    Ok(Sample { dir, hold, rise: takeoff.1 - highest, end: End::Flies, air_ticks: MAX_AIR_TICKS })
+    Ok(Sample { dir, hold, wall, rise: takeoff.1 - highest, end: End::Flies, air_ticks: MAX_AIR_TICKS })
 }
 
 /// Put the look `id` on the primary player through combat's wear, then let
@@ -211,7 +259,7 @@ fn route(sim: &mut Platformer2dSimHarness, setup: &Setup, start: (f32, f32), goa
     let key = |feet: (f32, f32)| ((feet.0 / STOP_GRID).round() as i32, (feet.1 / STOP_GRID).round() as i32);
     let first = settle(sim, start)?;
     // Each stop: its feet, and the stop and jump it was reached by.
-    let mut stops: Vec<((f32, f32), Option<(usize, f32, u32)>)> = vec![(first, None)];
+    let mut stops: Vec<((f32, f32), Option<(usize, Move)>)> = vec![(first, None)];
     let mut seen = std::collections::HashSet::from([key(first)]);
     let mut next = 0;
     let arrived = |feet: (f32, f32)| match goal {
@@ -224,11 +272,20 @@ fn route(sim: &mut Platformer2dSimHarness, setup: &Setup, start: (f32, f32), goa
     'search: while found.is_none() && next < stops.len() && stops.len() < max_stops {
         let (feet, _) = stops[next];
         let takeoff = (feet.0, feet.1 - half_height - 1.0);
-        for sample in fan(sim, setup, takeoff)? {
+        let mut samples = fan(sim, setup, takeoff)?;
+        // From each wall a jump catches, the wall jumps off it.
+        let caught: Vec<(f32, u32)> = samples.iter().filter(|s| matches!(s.end, End::Clings(_))).map(|s| (s.dir, s.hold)).collect();
+        for (dir, hold) in caught {
+            for wall in WALL_JUMPS {
+                samples.push(jump_move(sim, setup, takeoff, Move { dir, hold, wall: Some(wall) })?);
+            }
+        }
+        for sample in samples {
+            let step = Move { dir: sample.dir, hold: sample.hold, wall: sample.wall };
             let landing = match sample.end {
                 End::Lands(landing) => landing,
                 End::Leaves(room) if matches!(goal, Goal::Exit) => {
-                    stops.push((feet, Some((next, sample.dir, sample.hold))));
+                    stops.push((feet, Some((next, step))));
                     exit_to = Some(room);
                     found = Some(stops.len() - 1);
                     break 'search;
@@ -238,7 +295,7 @@ fn route(sim: &mut Platformer2dSimHarness, setup: &Setup, start: (f32, f32), goa
             if !seen.insert(key(landing)) {
                 continue;
             }
-            stops.push((landing, Some((next, sample.dir, sample.hold))));
+            stops.push((landing, Some((next, step))));
             if arrived(landing) {
                 found = Some(stops.len() - 1);
                 break 'search;
@@ -260,18 +317,18 @@ fn route(sim: &mut Platformer2dSimHarness, setup: &Setup, start: (f32, f32), goa
     };
     let mut path = Vec::new();
     let mut at = end;
-    while let (feet, Some((from, dir, hold))) = stops[at] {
-        path.push((feet, dir, hold));
+    while let (feet, Some((from, step))) = stops[at] {
+        path.push((feet, step));
         at = from;
     }
     path.reverse();
     println!("route to {goal_name} in {} jumps ({} stops searched):", path.len(), stops.len());
     println!("  from ({:.0}, {:.0})", first.0, first.1);
     let last = path.len();
-    for (index, (feet, dir, hold)) in path.into_iter().enumerate() {
+    for (index, (feet, step)) in path.into_iter().enumerate() {
         match (&exit_to, index + 1 == last) {
-            (Some(room), true) => println!("  {:>5}, hold {:>2} -> out of the room into {room}", way(dir), hold),
-            _ => println!("  {:>5}, hold {:>2} -> ({:.0}, {:.0})", way(dir), hold, feet.0, feet.1),
+            (Some(room), true) => println!("  {} -> out of the room into {room}", step.describe()),
+            _ => println!("  {} -> ({:.0}, {:.0})", step.describe(), feet.0, feet.1),
         }
     }
     Ok(())

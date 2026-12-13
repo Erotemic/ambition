@@ -501,9 +501,15 @@ the room. The Void Falls with `robot` (19×48): no route to the shaft's
 west exit at y=576 within 30 stops; the highest landing is the one-way
 ledge 48 px over the floor, which is the reported miss. The search follows
 landings only, so a wall-cling climb is not tried. `--to exit` finds two
-jumps into `magical_void_heart` through the Void Heart arch zone. Open:
-drawing the arcs on the room render, and cling and wall-jump steps in the
-route search.
+jumps into `magical_void_heart` through the Void Heart arch zone.
+
+*Wall jumps, 2026-12-12.* A jump that catches a wall is tried again with a
+wall jump from it (either side, a short and a full hold), each replayed
+from the takeoff, so a route can climb by walls. With them, both the
+starting body and `robot` rise from the Falls' floor (y=1216) to a landing
+at y=1055, and neither finds the west exit at y=576 within about 40 stops.
+The room may be meant to be fallen down, not climbed. Open: drawing the
+arcs on the room render.
 
 ### Ladder landings
 

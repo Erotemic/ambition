@@ -517,7 +517,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // points, estimate and wait; a persistent character's condition is its
 // occurrence's (`actor.conditions`), and a body an undertaking moved keeps
 // its whereabouts (`scope.keeps_its_whereabouts`).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 598;
+// 598 -> 599: A floor recovery is an episode of the axis maneuver state
+// (`floor_recovery`, `floor_recoveries`, ACT3), and the traversal tuning
+// carries its policy (`floor_recovery`).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 599;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

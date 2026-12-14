@@ -239,6 +239,23 @@
             stomper_invuln: 0.06666667,
             band: 14.0,
         ),
+        // The ways out of the floor game. `seconds` is the action: input and
+        // the roll's travel are the recovery's for that long. `invulnerable`
+        // is the defense, its own window. The art (getup about 0.50 s, roll
+        // 0.40 s) is drawn on the recovery's clock and does not set control.
+        // A starting point for play, not a measured reference.
+        floor_recovery: (
+            getup: (seconds: 0.3, invulnerable: 0.3),
+            getup_roll: (seconds: 0.4, invulnerable: 0.3, speed: 320.0),
+            // No action time: the swing is not the kernel's.
+            getup_attack: (invulnerable: 0.3),
+            tech: (seconds: 0.2, invulnerable: 0.3),
+            tech_roll: (seconds: 0.4, invulnerable: 0.3, speed: 360.0),
+            // Caught on a wall or a ceiling, a jump at once leaves as the jump
+            // it asks for (off a wall, the wall jump).
+            wall_tech: (seconds: 0.15, invulnerable: 0.3, speed: 300.0, jump_exit_after: Some(0.0)),
+            ceiling_tech: (seconds: 0.1, invulnerable: 0.3, speed: 120.0, jump_exit_after: Some(0.0)),
+        ),
     )),
     // The default fighter: the body every fighter plays on unless its own
     // `smash_fighter` facet states differences (layered over this) or its

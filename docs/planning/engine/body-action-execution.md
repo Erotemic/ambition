@@ -1250,6 +1250,47 @@ getup-invulnerability-as-an-animation-lifetime. Remove the shared constant
 as a proxy for all four meanings once the authored policy is in use.
 Keep existing hit, tech-contact and prone-orientation facts.
 
+### First slice landed (2026-12-14)
+
+A recovery is an episode of the private maneuver state
+(`AxisManeuverState::floor_recovery`: kind, occurrence, action time, its
+resolved length, the side speed it authored, its jump exit). The policy is
+authored per body as `FloorRecoveryTuning`, one `RecoveryTiming` per way
+out: `seconds` (the action), `invulnerable` (the defense) and `speed` (the
+travel), and `jump_exit_after`, the one permitted exit. A platform fighter's
+values are the engine default and Smash states them in its ruleset
+(`match_rules.ron`, `body.floor_recovery`). The four shared constants are
+gone.
+
+- **Action and control.** While the episode runs, the kernel holds the
+  body's input (`owns_control`) and combat starts no move
+  (`BodyMotionFacts::getup`). The tick its action time runs out returns
+  control: a press on that tick acts.
+- **Motion.** A roll's side speed is the recovery's own: steering and
+  settling stand down as for an evade, and the end takes back the push only
+  when the body still moves at exactly that speed (`shed_side_push`, shared
+  with the dodge roll). A roll that leaves its support is not measured.
+- **Defense.** `getup_invuln_timer` is armed from the policy, apart from the
+  action. Defense cues read it; the picture does not.
+- **Interruption.** A launch that is a hit ends the episode at the launch
+  gateway; a push does not. A new tumble or a collapse ends it too. A jump
+  ends a wall or ceiling tech at once (the wall jump), keeping its travel.
+- **Picture.** `body_state_clip` selects the recovery row from the episode,
+  not from invulnerability, and the clip runs on its action seconds with its
+  occurrence (`ClipRequest::from_body_state`, `recovery_clip`).
+
+Witnesses (kernel unit tests): the getup roll travels its whole
+`speed × seconds` and holds a pressed jump until its last tick; a getup
+outlasts a shorter invulnerability; a hit ends a roll and a push does not;
+the wall tech's jump still leaves higher. Not run: a real match capture and
+a controller review of the times, which are a starting point.
+
+**Remaining.** The getup attack has no action time, so the press that
+stands the body up is not refused if combat reads it as an ordinary move
+(not measured). A movement-selected request
+that combat admits as the getup attack, with the press spent once, is the
+next slice. Capture during a recovery has no stated policy yet.
+
 ### Acceptance and selection
 
 Choose one fighter's floor tech and getup roll. Through ordinary input, show

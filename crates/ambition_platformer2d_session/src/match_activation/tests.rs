@@ -1206,6 +1206,7 @@ fn a_match_states_its_own_body_numbers_on_every_seat_and_disturbs_nothing_else()
         teeter_margin: 0.25,
         shield: ambition_platformer2d_core::ShieldTuning::OFF,
         footstool: ambition_platformer2d_core::FootstoolTuning::OFF,
+        floor_recovery: Default::default(),
         crouch_speed_frac: 1.0,
     };
     assert_eq!(

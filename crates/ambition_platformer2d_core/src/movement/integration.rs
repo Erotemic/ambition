@@ -966,6 +966,8 @@ pub(super) fn integrate_normal_clusters(
                 && !(input.shield_held && ground.on_ground)
                 && state.dodge_roll_timer <= 0.0
                 && state.air_dodge_timer <= 0.0
+                // A floor recovery owns its travel the way an evade does.
+                && state.floor_recovery.is_none()
                 // An air dodge's landing lag plants the body: it skids out
                 // whatever it carried, and does not walk.
                 && !(ground.on_ground && state.air_dodge_endlag_timer > 0.0)
@@ -976,6 +978,7 @@ pub(super) fn integrate_normal_clusters(
             settling: ground.on_ground
                 && state.dodge_roll_timer <= 0.0
                 && state.air_dodge_timer <= 0.0
+                && state.floor_recovery.is_none()
                 && state.held_velocity_timer <= 0.0,
             can_variable_jump: abilities.abilities.variable_jump,
             gravity_modifier,

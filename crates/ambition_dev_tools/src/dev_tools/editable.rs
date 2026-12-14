@@ -297,6 +297,10 @@ pub struct EditableMovementTuning {
     pub dodge_stale_recovery: f32,
     #[reflect(ignore)]
     pub untechable_launch_speed: f32,
+    /// Carried, not edited: the ways out of the floor game are the match's
+    /// rules beside the tech rule.
+    #[reflect(ignore)]
+    pub floor_recovery: ae::movement::knockdown::FloorRecoveryTuning,
     #[reflect(ignore)]
     pub evade_cancel_tail: f32,
     /// The ground-movement phases and the crouch cost: rules, carried and hidden
@@ -485,6 +489,7 @@ impl EditableMovementTuning {
                 air_guard: self.shield_air_guard,
                 platform_drop: self.shield_platform_drop,
             },
+            floor_recovery: self.floor_recovery,
             footstool: ae::FootstoolTuning {
                 rise_speed: self.footstool_rise_speed,
                 press_speed: self.footstool_press_speed,
@@ -600,6 +605,7 @@ impl From<ae::MovementTuning> for EditableMovementTuning {
             shield_out_of_shield: value.shield.out_of_shield,
             shield_air_guard: value.shield.air_guard,
             shield_platform_drop: value.shield.platform_drop,
+            floor_recovery: value.floor_recovery,
             footstool_rise_speed: value.footstool.rise_speed,
             footstool_press_speed: value.footstool.press_speed,
             footstool_flinch_time: value.footstool.flinch_time,

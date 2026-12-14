@@ -1399,6 +1399,11 @@ pub struct MatchBody {
     /// [`crate::FootstoolTuning::OFF`] — the engine default — is a world where
     /// heads are not platforms.
     pub footstool: crate::FootstoolTuning,
+    /// The ways out of the floor game this mode's [`Self::tumble_speed`]
+    /// turns on: each one's action time, invulnerability and travel. A mode's,
+    /// as the floor game is. Absent, the platform fighter's.
+    #[serde(default)]
+    pub floor_recovery: crate::movement::knockdown::FloorRecoveryTuning,
 }
 
 impl MatchBody {
@@ -1439,6 +1444,7 @@ impl MatchBody {
             jab_lock_limit: self.jab_lock_limit,
             shield: self.shield,
             footstool: self.footstool,
+            floor_recovery: self.floor_recovery,
             crouch_speed_frac: self.crouch_speed_frac,
             initial_dash_time: self.initial_dash_time,
             dash_deflection: self.dash_deflection,
@@ -1508,6 +1514,7 @@ mod tests {
             jab_lock_limit: 3,
             shield: crate::ShieldTuning::PLATFORM_FIGHTER,
             footstool: crate::FootstoolTuning::PLATFORM_FIGHTER,
+            floor_recovery: crate::movement::knockdown::FloorRecoveryTuning::PLATFORM_FIGHTER,
             crouch_speed_frac: 1.0,
             initial_dash_time: 0.0,
             dash_deflection: 0.5,

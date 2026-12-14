@@ -10,6 +10,7 @@ use super::ops::MovementOp;
 use super::tuning::AxisSweptParams;
 use crate::body_clusters::{BodyGroundState, BodyKinematics};
 use crate::MotionFrame;
+use serde::{Deserialize, Serialize};
 
 /// Which way a launch threw a body, in the body's own frame. The launched pose
 /// is drawn from it: Melee picks its flying pose once, at the hit, and holds
@@ -63,8 +64,8 @@ impl LaunchDirection {
     }
 }
 
-/// Which way out of the floor game a body took. Every one of them gives the
-/// same invulnerability; the picture is what differs.
+/// Which way out of the floor game a body took. Each has its own timing in
+/// the body's [`FloorRecoveryTuning`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum GetupKind {
     /// Stood up in place (a jump press, or the timer ran out).
@@ -112,6 +113,147 @@ impl GetupKind {
     }
 }
 
+/// One way out of the floor game, as its policy states it (ACT3).
+///
+/// Three facts that used to be one timer. `seconds` is the ACTION: for that
+/// long the body is committed to the recovery, its input is the recovery's,
+/// and its side speed is the recovery's own. `invulnerable` is the DEFENSE, a
+/// separate window that can be shorter or longer than the action. `speed` is
+/// the travel, px/s, along the way the recovery goes (`0.0` in place).
+/// `jump_exit_after` is the one permitted exit: from that much action time on,
+/// a jump press ends the recovery and is the body's jump (`None`: no exit).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct RecoveryTiming {
+    pub seconds: f32,
+    pub invulnerable: f32,
+    pub speed: f32,
+    pub jump_exit_after: Option<f32>,
+}
+
+/// Every way out of the floor game, for one body. Only a body with a floor
+/// game (`tumble_speed > 0`) reads it.
+///
+/// A recovery with `seconds == 0.0` has no episode: control comes back on the
+/// tick it is taken, as every recovery did before this policy existed.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct FloorRecoveryTuning {
+    /// Stood up in place (a jump press, or the knockdown ran out).
+    pub getup: RecoveryTiming,
+    /// Rolled out of the knockdown.
+    pub getup_roll: RecoveryTiming,
+    /// Stood up swinging. The kernel does not swing; the platform fighter
+    /// gives this recovery no action time, so a move the same press reaches
+    /// is not refused.
+    pub getup_attack: RecoveryTiming,
+    /// Caught the floor in place.
+    pub tech: RecoveryTiming,
+    /// Caught the floor and rolled.
+    pub tech_roll: RecoveryTiming,
+    /// Caught a wall: the push off it is along its normal.
+    pub wall_tech: RecoveryTiming,
+    /// Caught a ceiling: the push off it is down, where gravity already
+    /// pulls, so the recovery holds no side speed.
+    pub ceiling_tech: RecoveryTiming,
+}
+
+impl RecoveryTiming {
+    /// A recovery with no exit before its end.
+    pub const fn committed(seconds: f32, invulnerable: f32, speed: f32) -> Self {
+        Self { seconds, invulnerable, speed, jump_exit_after: None }
+    }
+}
+
+impl FloorRecoveryTuning {
+    /// A platform fighter's floor game. The invulnerability is the 0.30 s
+    /// every recovery had before; the action times are a starting point for
+    /// play, shorter than the published getup and roll art (about 0.50 s and
+    /// 0.40 s), which runs on after control returns.
+    pub const PLATFORM_FIGHTER: Self = Self {
+        getup: RecoveryTiming::committed(0.30, 0.30, 0.0),
+        getup_roll: RecoveryTiming::committed(0.40, 0.30, 320.0),
+        getup_attack: RecoveryTiming::committed(0.0, 0.30, 0.0),
+        tech: RecoveryTiming::committed(0.20, 0.30, 0.0),
+        tech_roll: RecoveryTiming::committed(0.40, 0.30, 360.0),
+        // A tech against a wall or a ceiling may jump at once: the jump is the
+        // wall jump (or an air jump) the press asked for.
+        wall_tech: RecoveryTiming { jump_exit_after: Some(0.0), ..RecoveryTiming::committed(0.15, 0.30, 300.0) },
+        ceiling_tech: RecoveryTiming { jump_exit_after: Some(0.0), ..RecoveryTiming::committed(0.10, 0.30, 120.0) },
+    };
+
+    /// The timing of `kind`.
+    pub fn of(&self, kind: GetupKind) -> RecoveryTiming {
+        match kind {
+            GetupKind::Getup => self.getup,
+            GetupKind::GetupRoll => self.getup_roll,
+            GetupKind::GetupAttack => self.getup_attack,
+            GetupKind::Tech => self.tech,
+            GetupKind::TechRoll => self.tech_roll,
+            GetupKind::WallTech => self.wall_tech,
+            GetupKind::CeilingTech => self.ceiling_tech,
+        }
+    }
+
+    /// The same policy for a body `scale` times the standard size: travel
+    /// scales, time does not.
+    pub fn scaled(mut self, scale: f32) -> Result<Self, crate::frame::NumericFault> {
+        for timing in [
+            &mut self.getup,
+            &mut self.getup_roll,
+            &mut self.getup_attack,
+            &mut self.tech,
+            &mut self.tech_roll,
+            &mut self.wall_tech,
+            &mut self.ceiling_tech,
+        ] {
+            timing.speed = crate::frame::scale_quantity(timing.speed, scale)?;
+        }
+        Ok(self)
+    }
+}
+
+impl Default for FloorRecoveryTuning {
+    fn default() -> Self {
+        Self::PLATFORM_FIGHTER
+    }
+}
+
+/// A recovery in progress: the body's committed way out of the floor game.
+///
+/// Rollback state, with the rest of the maneuver state. The picture reads its
+/// kind, occurrence and elapsed time (`BodyMotionFacts::getup`); the defense
+/// reads `getup_invuln_timer`, which is a separate window.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct FloorRecovery {
+    pub kind: GetupKind,
+    /// Which recovery of this body this is (wrapping): a new one restarts its
+    /// picture even when it is the same kind.
+    pub occurrence: u8,
+    /// Action time since the recovery was accepted.
+    pub elapsed: f32,
+    /// How long it lasts, resolved from the policy when it was accepted.
+    pub seconds: f32,
+    /// The side speed it authored (signed, along the frame's side axis),
+    /// taken back when it ends. `0.0` for a recovery in place.
+    pub push: f32,
+    /// From this much action time on, a jump press ends it (see
+    /// [`RecoveryTiming::jump_exit_after`]).
+    pub jump_exit_after: Option<f32>,
+}
+
+impl FloorRecovery {
+    /// Does `input` end this recovery with a jump, now?
+    pub fn jump_ends_it(&self, input: InputState) -> bool {
+        input.jump_pressed() && self.jump_exit_after.is_some_and(|after| self.elapsed >= after)
+    }
+
+    /// The share of the recovery that has passed, `0..=1`.
+    pub fn phase(&self) -> f32 {
+        if self.seconds <= 0.0 { 1.0 } else { (self.elapsed / self.seconds).clamp(0.0, 1.0) }
+    }
+}
+
 /// How long a body stays in tumble after a launch, per unit of launch speed
 /// over its threshold — clamped to [`MAX_TUMBLE_TIME`]. A harder hit keeps you
 /// helpless longer, which is what makes a big hit *feel* big beyond the
@@ -127,30 +269,8 @@ pub const TECH_WINDOW: f32 = 20.0 / 60.0;
 /// A tech press that expires without touching anything locks the option out.
 /// ~40 frames — long enough that mashing is worse than reading.
 pub const TECH_LOCKOUT: f32 = 40.0 / 60.0;
-/// Invulnerability granted by a successful tech, and by standing up.
-pub const GETUP_INVULN: f32 = 0.30;
-/// A teched landing keeps you moving if you were holding a direction.
-pub const TECH_ROLL_SPEED: f32 = 360.0;
-/// A WALL TECH's push off the surface, px/s along the wall's own normal.
-///
-/// its own number rather than [`TECH_ROLL_SPEED`]'s, because the two are
-/// different motions: a tech roll RUNS ALONG the floor it kept its feet on, and
-/// a wall tech pushes PERPENDICULAR off a surface it must not stay against.
-pub const WALL_TECH_SPEED: f32 = 300.0;
-
-/// How hard a ceiling tech pushes a body back DOWN off the ceiling it caught
-/// itself on.
-///
-/// Smaller than [`WALL_TECH_SPEED`]: gravity is already doing this direction's
-/// work, and a ceiling tech is about keeping control of the fall rather than
-/// travelling. What it really buys is the [`GETUP_INVULN`] and the end of the
-/// tumble, which is what stops a ceiling being a free re-launch for whoever put
-/// you there.
-pub const CEILING_TECH_SPEED: f32 = 120.0;
 /// Prone time before the body stands up on its own.
 pub const KNOCKDOWN_TIME: f32 = 0.55;
-/// A getup roll's travel speed.
-pub const GETUP_ROLL_SPEED: f32 = 320.0;
 
 /// Launch this body into tumble — the ONE entry point, called by whoever
 /// resolved the knockback.
@@ -266,6 +386,7 @@ pub fn collapse_into_knockdown(state: &mut AxisManeuverState, tuning: AxisSweptP
     state.buffer_burst = 0.0;
     state.buffer_jump = 0.0;
     state.getup_invuln_timer = 0.0;
+    state.floor_recovery = None;
     state.knockdown_timer = KNOCKDOWN_TIME;
     state.jab_locks = 0;
     true
@@ -287,6 +408,7 @@ fn enter_tumble(state: &mut AxisManeuverState, seconds: f32) {
     state.tumble_until_landing = true;
     state.knockdown_timer = 0.0;
     state.getup_invuln_timer = 0.0;
+    state.floor_recovery = None;
     state.tumble_unannounced = true;
 }
 
@@ -294,7 +416,72 @@ fn enter_tumble(state: &mut AxisManeuverState, seconds: f32) {
 /// asks this so both phases neutralize the same input; the control half learns
 /// it from [`tick_knockdown`]'s return, which is the same answer computed once.
 pub(super) fn owns_control(state: &AxisManeuverState) -> bool {
-    state.knockdown_timer > 0.0 || (state.tumble_until_landing && state.tumble_timer > 0.0)
+    state.knockdown_timer > 0.0
+        || (state.tumble_until_landing && state.tumble_timer > 0.0)
+        || state.floor_recovery.is_some()
+}
+
+/// Accept the way out `kind`: its invulnerability, and, when its policy gives
+/// it action time, its episode. `push` is the side speed the caller gave the
+/// body for it (signed, `0.0` in place), which the episode takes back at its
+/// end.
+fn accept_recovery(
+    state: &mut AxisManeuverState,
+    policy: &FloorRecoveryTuning,
+    kind: GetupKind,
+    push: f32,
+    events: &mut super::events::FrameEvents,
+    op: MovementOp,
+) {
+    let timing = policy.of(kind);
+    state.getup_invuln_timer = timing.invulnerable;
+    state.floor_recoveries = state.floor_recoveries.wrapping_add(1);
+    state.floor_recovery = (timing.seconds > 0.0).then_some(FloorRecovery {
+        kind,
+        occurrence: state.floor_recoveries,
+        elapsed: 0.0,
+        seconds: timing.seconds,
+        push,
+        jump_exit_after: timing.jump_exit_after,
+    });
+    events.operations.push(op);
+}
+
+/// Advance a recovery in progress on the body's action interval. Answers the
+/// input the rest of the tick may act on while a recovery decides it: none
+/// while it holds the body, or the jump that its policy lets end it. `None`
+/// when no recovery holds the body, which includes the tick its action time
+/// runs out: that tick takes back the side speed it gave, if the body still
+/// moves at exactly that.
+///
+/// A jump exit keeps the speed: the jump leaves with the recovery's travel.
+fn advance_recovery(
+    kinematics: &mut BodyKinematics,
+    state: &mut AxisManeuverState,
+    input: InputState,
+    action_dt: f32,
+    frame: MotionFrame,
+) -> Option<InputState> {
+    let recovery = state.floor_recovery.as_mut()?;
+    recovery.elapsed += action_dt;
+    if recovery.jump_ends_it(input) {
+        state.floor_recovery = None;
+        return Some(without_evade(input));
+    }
+    if recovery.elapsed < recovery.seconds {
+        return Some(InputState::default());
+    }
+    let push = recovery.push;
+    state.floor_recovery = None;
+    super::shed_side_push(kinematics, push, frame);
+    None
+}
+
+/// End a recovery because a hit reached the body (a launch that is not a
+/// push). The launch has already set the body's velocity, so there is no push
+/// to take back. Answers whether a recovery ended.
+pub(crate) fn interrupt_recovery(state: &mut AxisManeuverState) -> bool {
+    state.floor_recovery.take().is_some()
 }
 
 /// Per-tick tumble/knockdown/tech/getup resolution.
@@ -328,6 +515,8 @@ pub(super) fn tick_knockdown(
     // freeze holds and a responsive input clock does not stretch.
     action_dt: f32,
     frame: MotionFrame,
+    // The body's ways out of the floor game.
+    policy: &FloorRecoveryTuning,
     events: &mut super::events::FrameEvents,
 ) -> InputState {
     let dec = |v: f32| (v - dt).max(0.0);
@@ -335,13 +524,23 @@ pub(super) fn tick_knockdown(
     state.getup_invuln_timer = progress(state.getup_invuln_timer);
     state.tech_lockout_timer = dec(state.tech_lockout_timer);
 
+    // A recovery in progress holds the controller until its action time is
+    // spent, however long its invulnerability is (ACT3).
+    if let Some(input) = advance_recovery(kinematics, state, input, action_dt, frame) {
+        if !input.jump_pressed() {
+            state.buffer_burst = 0.0;
+            state.buffer_jump = 0.0;
+        }
+        return input;
+    }
+
     if state.knockdown_timer > 0.0 {
         state.knockdown_timer = progress(state.knockdown_timer);
         // See the note at the landing below: a prone body owes nothing to a
         // press that happened while it was in the air.
         state.buffer_burst = 0.0;
         state.buffer_jump = 0.0;
-        resolve_getup(kinematics, state, input, frame, events);
+        resolve_getup(kinematics, state, input, frame, policy, events);
         return InputState::default();
     }
 
@@ -413,14 +612,14 @@ pub(super) fn tick_knockdown(
             state.tech_press_timer = 0.0;
             state.tumble_timer = 0.0;
             state.tumble_until_landing = false;
-            state.getup_invuln_timer = GETUP_INVULN;
             // OFF the wall along its own normal. Not a pushout: the body's
             // POSITION is untouched, and this is an impulse a timed press
-            // earned.
-            kinematics.vel = frame.side() * (wall.wall_normal_x * WALL_TECH_SPEED);
-            state.getup_kind = GetupKind::WallTech;
-            events.operations.push(MovementOp::Tech);
-            return without_evade(input);
+            // earned. It pushes PERPENDICULAR off a surface the body must not
+            // stay against; a tech roll runs along the floor it kept.
+            let push = wall.wall_normal_x * policy.wall_tech.speed;
+            kinematics.vel = frame.side() * push;
+            accept_recovery(state, policy, GetupKind::WallTech, push, events, MovementOp::Tech);
+            return after_tech(state, input);
         }
         // ⭐ THE CEILING TECH — the last surface a launch can end on, and until
         // now the only one that could not be caught. A body thrown into a
@@ -434,14 +633,14 @@ pub(super) fn tick_knockdown(
             state.tech_press_timer = 0.0;
             state.tumble_timer = 0.0;
             state.tumble_until_landing = false;
-            state.getup_invuln_timer = GETUP_INVULN;
             // DOWN, off the surface it caught: the body pushes away from the
             // ceiling the way the wall tech pushes away from the wall, into a
-            // fall it now controls.
-            kinematics.vel = frame.down() * CEILING_TECH_SPEED;
-            state.getup_kind = GetupKind::CeilingTech;
-            events.operations.push(MovementOp::Tech);
-            return without_evade(input);
+            // fall it now controls. What it buys is mostly the invulnerability
+            // and the end of the tumble, which stops a ceiling from being a
+            // free re-launch for whoever put the body there.
+            kinematics.vel = frame.down() * policy.ceiling_tech.speed;
+            accept_recovery(state, policy, GetupKind::CeilingTech, 0.0, events, MovementOp::Tech);
+            return after_tech(state, input);
         }
         // control comes back before the tumble does. Once the helpless
         // window has passed, a jump press ACTS OUT of the tumble — the escape
@@ -485,16 +684,12 @@ pub(super) fn tick_knockdown(
     let local_stick = input.local_axis();
     if state.tech_press_timer > 0.0 {
         state.tech_press_timer = 0.0;
-        state.getup_invuln_timer = GETUP_INVULN;
         let rolls = local_stick.x.abs() > 0.5;
-        kinematics.vel = if rolls {
-            frame.side() * (local_stick.x.signum() * TECH_ROLL_SPEED)
-        } else {
-            crate::Vec2::ZERO
-        };
-        state.getup_kind = if rolls { GetupKind::TechRoll } else { GetupKind::Tech };
-        events.operations.push(MovementOp::Tech);
-        return without_evade(input);
+        let push = if rolls { local_stick.x.signum() * policy.tech_roll.speed } else { 0.0 };
+        kinematics.vel = frame.side() * push;
+        let kind = if rolls { GetupKind::TechRoll } else { GetupKind::Tech };
+        accept_recovery(state, policy, kind, push, events, MovementOp::Tech);
+        return after_tech(state, input);
     }
     state.knockdown_timer = KNOCKDOWN_TIME;
     // A FRESH knockdown, so the lock budget is fresh too: the count bounds one
@@ -503,6 +698,20 @@ pub(super) fn tick_knockdown(
     kinematics.vel = crate::Vec2::ZERO;
     events.operations.push(MovementOp::Knockdown);
     InputState::default()
+}
+
+/// The input the rest of a tech's tick may act on: none while its recovery
+/// holds the body, else the input without the press the tech consumed. A jump
+/// its policy permits on the first tick ends the recovery and goes through.
+fn after_tech(state: &mut AxisManeuverState, input: InputState) -> InputState {
+    match state.floor_recovery {
+        Some(recovery) if recovery.jump_ends_it(input) => {
+            state.floor_recovery = None;
+            without_evade(input)
+        }
+        Some(_) => InputState::default(),
+        None => without_evade(input),
+    }
 }
 
 /// The input with the evade press removed — the tech consumed it.
@@ -520,31 +729,27 @@ fn resolve_getup(
     state: &mut AxisManeuverState,
     input: InputState,
     frame: MotionFrame,
+    policy: &FloorRecoveryTuning,
     events: &mut super::events::FrameEvents,
 ) {
     let local_stick = input.local_axis();
-    let stand = |state: &mut AxisManeuverState| {
-        state.knockdown_timer = 0.0;
-        state.getup_invuln_timer = GETUP_INVULN;
-    };
     if local_stick.x.abs() > 0.5 {
-        kinematics.vel = frame.side() * (local_stick.x.signum() * GETUP_ROLL_SPEED);
-        stand(state);
-        state.getup_kind = GetupKind::GetupRoll;
-        events.operations.push(MovementOp::GetupRoll);
+        let push = local_stick.x.signum() * policy.getup_roll.speed;
+        kinematics.vel = frame.side() * push;
+        state.knockdown_timer = 0.0;
+        accept_recovery(state, policy, GetupKind::GetupRoll, push, events, MovementOp::GetupRoll);
         return;
     }
     if input.attack_pressed {
-        stand(state);
-        state.getup_kind = GetupKind::GetupAttack;
-        // The kernel does not swing — it publishes the option, and the combat
-        // side answers it, exactly as it does for the ledge getup attack.
-        events.operations.push(MovementOp::GetupAttack);
+        state.knockdown_timer = 0.0;
+        // The kernel does not swing, and no consumer answers this op yet:
+        // combat may read the same press as an ordinary move (ACT3's next
+        // slice). This recovery is only the stand and its invulnerability.
+        accept_recovery(state, policy, GetupKind::GetupAttack, 0.0, events, MovementOp::GetupAttack);
         return;
     }
     if input.jump_pressed() || state.knockdown_timer <= 0.0 {
-        stand(state);
-        state.getup_kind = GetupKind::Getup;
-        events.operations.push(MovementOp::Getup);
+        state.knockdown_timer = 0.0;
+        accept_recovery(state, policy, GetupKind::Getup, 0.0, events, MovementOp::Getup);
     }
 }

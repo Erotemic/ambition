@@ -68,6 +68,15 @@ impl AxisField for crate::movement::knockdown::GetupKind {
     }
 }
 
+axis_fields!(crate::movement::knockdown::FloorRecovery {
+    kind,
+    occurrence,
+    elapsed,
+    seconds,
+    push,
+    jump_exit_after,
+});
+
 macro_rules! axis_use_enum_codec {
     ($ty:ty) => {
         impl AxisField for $ty {
@@ -142,7 +151,8 @@ axis_fields!(crate::AxisManeuverState {
     getup_invuln_timer,
     launch_direction,
     prone_face_down,
-    getup_kind,
+    floor_recovery,
+    floor_recoveries,
     ledge_grab,
     wire,
     gliding,

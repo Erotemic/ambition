@@ -312,7 +312,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
                 "reaction": entity.get::<engine::engine_core::BodyMotionFacts>().map(|facts| json!({
                     "tumbling": facts.tumbling,
                     "launched": facts.launched.map(|direction| format!("{direction:?}")),
-                    "getup": facts.getup.map(|kind| format!("{kind:?}")),
+                    "getup": facts.getup.map(|getup| format!("{:?}", getup.kind)),
                     "head_contact": entity.get::<engine::engine_core::BodyGroundState>().map(|ground| ground.head_contact),
                 })),
                 "material": entity.get::<engine::engine_core::BodyKinematics>().map(|body| json!({

@@ -343,7 +343,7 @@ animation graph.
 
 | Source | Current result |
 | --- | --- |
-| [`ClipRequest::from_body_state`](../../../crates/ambition_sim_view/src/anim_index.rs), [pose producer](../../../crates/ambition_sim_view/src/pose_view.rs) | Recoil, launch, and tumble carry the body reaction clock. The shield supplies the guard-break clock. Getup still needs its own beat clock. |
+| [`ClipRequest::from_body_state`](../../../crates/ambition_sim_view/src/anim_index.rs), [pose producer](../../../crates/ambition_sim_view/src/pose_view.rs) | Recoil, launch, and tumble carry the body reaction clock. The shield supplies the guard-break clock. A floor recovery's row runs on its own action time and occurrence (ACT3's episode, 2026-12-14). |
 | [`CharacterAnimator::request_clip`](../../../crates/ambition_sprite_sheet/src/character/animator.rs) | Selecting the same resolved row preserves its cursor, even for a launch (a new hit restarts it since 2026-11-29) |
 | [`ClipRequest::ahead_of`, `with_pin`](../../../crates/ambition_sim_view/src/anim_index.rs) | Charge fallback discards the base time/mask; pin handling repairs base time but can apply the pin's mask when its row is absent |
 | [Landing overlay](../../../crates/ambition_platformer2d_runtime/src/movement_fx.rs), [Scout motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/player_robot_v3_motion.py) | Soft/hard landing holds last 160/340 ms; the selected authored clips last 492/760 ms (the picture runs to the row's end since 2026-11-29) |

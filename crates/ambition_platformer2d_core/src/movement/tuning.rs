@@ -903,6 +903,9 @@ pub struct MovementTuning {
     /// See [`FootstoolTuning`].
     #[serde(default)]
     pub footstool: FootstoolTuning,
+    /// The ways out of the floor game: see [`super::knockdown::FloorRecoveryTuning`].
+    #[serde(default)]
+    pub floor_recovery: super::knockdown::FloorRecoveryTuning,
     pub parry_window_time: f32,
     /// Momentum-carry parameters for ledge getups. Set to
     /// `LedgeMomentumTuning::OFF` to disable the mechanic.
@@ -1329,6 +1332,9 @@ pub struct TraversalAbilityTuning {
     /// See [`FootstoolTuning`].
     #[serde(default)]
     pub footstool: FootstoolTuning,
+    /// The ways out of the floor game: see [`super::knockdown::FloorRecoveryTuning`].
+    #[serde(default)]
+    pub floor_recovery: super::knockdown::FloorRecoveryTuning,
     pub parry_window_time: f32,
     #[serde(default)]
     pub ledge_momentum: LedgeMomentumTuning,
@@ -1847,6 +1853,7 @@ impl MovementTuning {
                 parry_window_time: self.parry_window_time,
                 shield: self.shield,
                 footstool: self.footstool,
+                floor_recovery: self.floor_recovery,
                 ledge_momentum: self.ledge_momentum,
             },
             flight: FlightTuning {
@@ -1985,6 +1992,9 @@ pub const DEFAULT_TUNING: MovementTuning = MovementTuning {
     parry_window_time: PARRY_WINDOW_TIME,
     shield: ShieldTuning::OFF,
     footstool: FootstoolTuning::OFF,
+    // Read only by a body with a floor game (`tumble_speed > 0`), so the
+    // fighter's policy is the default.
+    floor_recovery: super::knockdown::FloorRecoveryTuning::PLATFORM_FIGHTER,
     ledge_momentum: LedgeMomentumTuning::DEFAULT,
 };
 
@@ -2282,6 +2292,7 @@ impl TraversalAbilityTuning {
         self.footstool.rise_speed = crate::frame::scale_quantity(self.footstool.rise_speed, scale)?;
         self.footstool.press_speed = crate::frame::scale_quantity(self.footstool.press_speed, scale)?;
         self.footstool.band = crate::frame::scale_quantity(self.footstool.band, scale)?;
+        self.floor_recovery = self.floor_recovery.scaled(scale)?;
         self.ledge_momentum.x_cap = crate::frame::scale_quantity(self.ledge_momentum.x_cap, scale)?;
         self.ledge_momentum.y_cap = crate::frame::scale_quantity(self.ledge_momentum.y_cap, scale)?;
 

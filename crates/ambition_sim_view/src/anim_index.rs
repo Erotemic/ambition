@@ -413,6 +413,13 @@ impl ClipRequest {
             return Self::guard_break(chain, beat, clock);
         }
         let mut request = Self::from_chain(chain)?;
+        // A floor recovery's row runs on the recovery's own action time and
+        // restarts for each new one (ACT3), not on the sheet clock.
+        if let Some(getup) = facts.getup.filter(|getup| chain == ambition_character_sprites::recovery_clip(getup.kind)) {
+            let owner = request.head_mut();
+            owner.occurrence = Some(u32::from(getup.occurrence));
+            owner.time = Some(ClipTime::ActionSeconds(getup.elapsed));
+        }
         if let Some(beat) = ambition_character_sprites::reaction_beat_for_clip(chain) {
             let owner = request.head_mut();
             if let Some(clock) = reaction_clock {

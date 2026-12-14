@@ -461,7 +461,8 @@ pub struct AxisManeuverState {
     pub tech_lockout_timer: f32,
     /// Knockdown: prone on the floor, with getup options.
     pub knockdown_timer: f32,
-    /// Invulnerability from a tech or a getup.
+    /// Invulnerability from a tech or a getup: the defense, a window of its
+    /// own beside [`Self::floor_recovery`]'s action time.
     pub getup_invuln_timer: f32,
     /// Which way the launch that began this tumble threw the body. Decided at
     /// the launch from its velocity; `None` for a tumble with no launch (a
@@ -472,9 +473,13 @@ pub struct AxisManeuverState {
     /// held through the knockdown and the getup that ends it. A picture fact: it changes no
     /// collision and no option.
     pub prone_face_down: bool,
-    /// Which way out of the floor game the body took — the tech or getup whose
-    /// invulnerability `getup_invuln_timer` is counting.
-    pub getup_kind: super::knockdown::GetupKind,
+    /// The way out of the floor game the body is committed to, while its
+    /// action time runs (ACT3). `None` between recoveries, and for a recovery
+    /// whose policy gives it no action time.
+    pub floor_recovery: Option<super::knockdown::FloorRecovery>,
+    /// How many recoveries this body has taken (wrapping): each episode's
+    /// [`super::knockdown::FloorRecovery::occurrence`].
+    pub floor_recoveries: u8,
     pub ledge_grab: Option<crate::LedgeGrabState>,
     /// THE WIRE SHE IS HANGING FROM, or `None` for a body that is not on one.
     ///
@@ -559,7 +564,8 @@ impl Default for AxisManeuverState {
             getup_invuln_timer: 0.0,
             launch_direction: None,
             prone_face_down: false,
-            getup_kind: super::knockdown::GetupKind::Getup,
+            floor_recovery: None,
+            floor_recoveries: 0,
             ledge_grab: None,
             wire: None,
             gliding: false,

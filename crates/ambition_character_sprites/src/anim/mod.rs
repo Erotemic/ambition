@@ -406,6 +406,23 @@ impl FighterClipFacts {
     }
 }
 
+/// The rows of a floor recovery of `kind`, preferred first.
+pub fn recovery_clip(kind: ambition_platformer2d_core::movement::knockdown::GetupKind) -> &'static [&'static str] {
+    use ambition_platformer2d_core::movement::knockdown::GetupKind;
+    match kind {
+        GetupKind::Tech => &["tech", "getup", "land_recovery", "idle"],
+        GetupKind::TechRoll => &["tech_roll", "roll", "tech", "getup", "idle"],
+        GetupKind::GetupRoll => &["getup_roll", "roll", "getup", "idle"],
+        // Caught on a wall or a ceiling, the body is in the air. The two are
+        // drawn apart where a sheet authors both (the Polygon libraries,
+        // George); a ceiling tech borrows the wall's row where only that is
+        // drawn, and falls where neither is.
+        GetupKind::WallTech => &["wall_tech", "fall", "idle"],
+        GetupKind::CeilingTech => &["ceiling_tech", "wall_tech", "fall", "idle"],
+        GetupKind::Getup | GetupKind::GetupAttack => &["getup", "land_recovery", "idle"],
+    }
+}
+
 /// The authored ROW a body's fighter state asks to be drawn as, when the new
 /// sheets have one, with the fallback chain for the sheets that do not.
 ///
@@ -446,27 +463,14 @@ pub fn body_state_clip(
             &["prone_face_up", "knockdown", "prone", "land_hard", "hit", "idle"]
         });
     }
-    if facts.getup_invulnerable {
-        use ambition_platformer2d_core::movement::knockdown::GetupKind;
-        return Some(match facts.getup {
-            Some(GetupKind::Tech) => &["tech", "getup", "land_recovery", "idle"],
-            Some(GetupKind::TechRoll) => &["tech_roll", "roll", "tech", "getup", "idle"],
-            Some(GetupKind::GetupRoll) => &["getup_roll", "roll", "getup", "idle"],
-            // Caught on a wall or a ceiling, the body is in the air and in
-            // control again. The two are drawn apart where a sheet authors
-            // both (the Polygon libraries, George); a ceiling tech borrows the
-            // wall's row where only that is drawn, and falls where neither is.
-            Some(GetupKind::WallTech) => &["wall_tech", "fall", "idle"],
-            Some(GetupKind::CeilingTech) => &["ceiling_tech", "wall_tech", "fall", "idle"],
-            Some(GetupKind::Getup | GetupKind::GetupAttack) | None => &["getup", "land_recovery", "idle"],
-        });
+    // The recovery's own episode, not its invulnerability: the two are
+    // separate windows (ACT3), and the picture is the action's.
+    if let Some(getup) = facts.getup {
+        return Some(recovery_clip(getup.kind));
     }
     // FOUR beats out of ONE timer, and no new simulation state: the sim still
     // publishes one `break_timer`, and `BodyShieldState::break_total` records how
     // long THIS break was, so the phase — and the beat — is derived.
-    //
-    // the tech-versus-getup row above is still in the honest position, because ONE
-    // `getup_invulnerable` flag really does carry no such distinction.
     if let Some(beat) = fighter.guard_break {
         return Some(beat.clip_chain());
     }
@@ -790,9 +794,9 @@ pub fn body_view_from_body(
         air_dodge: facts.air_dodging,
         tumbling: facts.tumbling && !facts.knocked_down,
         knocked_down: facts.knocked_down,
-        // The getup beat is the invulnerable window that follows standing up or
-        // teching, and only while the body is NOT already prone again.
-        getting_up: facts.getup_invulnerable && !facts.knocked_down,
+        // The getup beat is the recovery that follows standing up or teching,
+        // and only while the body is NOT already prone again.
+        getting_up: facts.getup.is_some() && !facts.knocked_down,
         blocking: shield.active && abilities.abilities.shield,
         guard_broken: shield.broken(),
         blink_out: facts.blink_telegraph,
@@ -1216,7 +1220,7 @@ mod state_clip_tests {
         );
         assert_eq!(
             head(&BodyMotionFacts {
-                getup_invulnerable: true,
+                getup: Some(Default::default()),
                 ..Default::default()
             }),
             Some("getup".to_string())
@@ -1324,8 +1328,7 @@ mod state_clip_tests {
         assert_eq!(face_down[1], "knockdown", "a sheet without the prone rows drew its knockdown");
 
         let getup = |kind| BodyMotionFacts {
-            getup_invulnerable: true,
-            getup: Some(kind),
+            getup: Some(ambition_platformer2d_core::movement::knockdown::FloorRecovery { kind, ..Default::default() }),
             ..Default::default()
         };
         assert_eq!(chain(getup(GetupKind::Tech), Default::default()).unwrap()[0], "tech");
@@ -1389,7 +1392,7 @@ mod state_clip_tests {
                 ..Default::default()
             },
             BodyMotionFacts {
-                getup_invulnerable: true,
+                getup: Some(Default::default()),
                 ..Default::default()
             },
             BodyMotionFacts {

@@ -1464,3 +1464,70 @@ fn a_guest_builds_and_retires_a_host_shot_it_did_not_predict() {
         }
     }
 }
+
+
+/// Each App's live shots at each frame's end, by `SimId`.
+type ShotIds = Vec<(i32, Vec<String>, Vec<String>)>;
+
+thread_local! {
+    static SPAWNER_SHOTS: std::cell::RefCell<ShotIds> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn watch_shot_ids(frame: i32, host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+    let ids = |sim: &mut Platformer2dSimHarness| shots(sim).into_iter().map(|shot| shot.0).collect();
+    let (on_host, on_guest) = (ids(host), ids(guest));
+    SPAWNER_SHOTS.with(|frames| frames.borrow_mut().push((frame, on_host, on_guest)));
+}
+
+/// A robot of the player's kit, hostile, on the host only: it fires at Bob
+/// on its own.
+fn a_robot_beside_bob(host: &mut Platformer2dSimHarness) {
+    let at = bob(host);
+    host.spawn_enemy_character_at(
+        "hp5_robot",
+        "Robot",
+        (at[0] - 160.0, at[1]),
+        (14.0, 23.0),
+        ambition_platformer2d::entity_catalog::placements::CharacterBrain::Custom("player_robot".to_string()),
+        "player_robot_v2",
+    );
+}
+
+/// HP5: a non-subject spawner's issue on a predicting guest. A robot the host
+/// stages beside Bob fires at him on its own. The guest builds the robot from
+/// its spawn row and, predicting, simulates it with the room; its rows are
+/// the host's. Measured before the change: the guest's own simulation of the
+/// robot fired too, and the guest held its own shot beside the host's copy
+/// (two bodies with one `SimId`), and shots the host never fired.
+///
+/// A body the guest mints for a spawner it does not predict is now taken out
+/// at its birth, and the host's shots are built from their recipes, as on a
+/// sleeping guest. At every frame's end the guest holds each shot once, and
+/// each was the host's.
+#[test]
+fn a_guest_takes_a_non_subject_spawners_shots_from_the_host() {
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    for predicts in [false, true] {
+        SPAWNER_SHOTS.with(|frames| frames.borrow_mut().clear());
+        let events = HostEvents { host_setup: Some(a_robot_beside_bob), watched: Some(watch_shot_ids), ..Default::default() };
+        let run = run_with(still, still, predicts, None, events);
+        report(if predicts { "a robot fires, predicting" } else { "a robot fires, asleep" }, &run);
+        let recipes = *run.guest.world().resource::<ambition_hosted_world::GuestRecipeStats>();
+        assert!(recipes.built > 0, "premise (predicting: {predicts}): the guest built no host shot: {recipes:?}");
+        assert_eq!(recipes.withheld > 0, predicts, "the guest's own mints for the robot (predicting: {predicts}): {recipes:?}");
+        SPAWNER_SHOTS.with(|frames| {
+            let frames = frames.borrow();
+            let fired: std::collections::BTreeSet<&String> = frames.iter().flat_map(|(_, on_host, _)| on_host).collect();
+            for (frame, _, on_guest) in frames.iter() {
+                let mut held = on_guest.clone();
+                held.sort();
+                held.dedup();
+                assert_eq!(held.len(), on_guest.len(), "at frame {frame} the guest held a shot twice (predicting: {predicts}): {on_guest:?}");
+                for id in on_guest {
+                    assert!(fired.contains(id), "at frame {frame} the guest held {id}, which the host never fired (predicting: {predicts})");
+                }
+            }
+        });
+        assert_eq!(run.stats.not_corrected, 0, "a correction could not replay: {:?}", run.stats);
+    }
+}

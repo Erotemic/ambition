@@ -1212,6 +1212,32 @@ for one. The witness is
 strike at frames 118 and 121: the correction comes after the guest dropped
 the shot, and the guest never holds it again.
 
+### A non-subject spawner's issue landed (2026-12-14)
+
+A predicting guest simulates its room's other bodies with the room, and
+their rows are the host's. Their brains run there too. Measured with a
+hostile robot that the host stages beside Bob and that fires at him on its
+own: the guest's simulation of the robot fired as well. The guest held its
+own shot beside the host's copy, two bodies with one `SimId` (from frame
+5), up to six shots where the host held three or four, and shots the host
+never fired.
+
+A body the guest's simulation mints for a spawner it does not predict is
+now taken out at its birth (`withhold_unpredicted_issue`, an observer on
+the `SimId` of a body that is not `Remote`). Its `SimId` is spawned by a
+body this App holds that is neither the predicted subject nor the
+subject's issue. It is disabled at once, so nothing in the tick meets it,
+and despawned after the frame's simulation. It is not recorded in
+`EndedHere`, so the host's copy is built from its recipe when it arrives,
+as on a sleeping guest (`GuestRecipeStats::withheld` counts them). A body
+the subject or its issue mints is predicted with the subject and kept.
+
+The witness is `a_guest_takes_a_non_subject_spawners_shots_from_the_host`,
+run with a sleeping and with a predicting guest: at every frame's end the
+guest holds each shot once, and each is one the host fired. With the
+change, the predicting guest's shots by frame match the sleeping guest's
+(10 built from recipes, 15 withheld).
+
 Still open in HP5:
 
 - **Own-seat possession on a predicting guest.** The guest's own seat's
@@ -1221,8 +1247,8 @@ Still open in HP5:
 - **A dated cut.** The row has no tick of its own. It is admitted live
   and at each correction's cut, from the latest row, which arrives in the
   same host update as the latest continuation.
-- **Population.** A proposal the host refuses, and a non-subject
-  spawner's issue on a predicting guest (see the adoption control above).
+- **Population.** A proposal the host refuses (see the adoption control
+  above).
 
 ## Delivery order and efficiency
 

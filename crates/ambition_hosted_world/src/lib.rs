@@ -378,7 +378,10 @@ impl Plugin for HostedWorldPlugin {
                 app.init_resource::<row_recipes::GuestRecipeStats>()
                     .init_resource::<row_recipes::EndedHere>()
                     .init_resource::<row_recipes::RetiredHostBodies>();
-                app.add_observer(row_recipes::record_ended_here).add_observer(row_recipes::record_retired_host_body);
+                app.add_observer(row_recipes::record_ended_here)
+                    .add_observer(row_recipes::record_retired_host_body)
+                    .add_observer(row_recipes::withhold_unpredicted_issue);
+                app.add_systems(PostUpdate, row_recipes::despawn_withheld_issue);
                 room_rollback::register_presentation_replay_channels(app);
                 let sim = app.sim_schedule();
                 app.add_systems(

@@ -73,7 +73,13 @@ In progress (2026-12-14), each still waiting for a person's play:
   the crown seal: a room before the king, not his arena. The key is still
   the king's (with his grave goods); with it, Bob's talk opens the cell, he
   thanks Scout, makes the joke and walks out by the door and home. The
-  checkpoint of the rescue is the gaol.
+  checkpoint of the rescue is the gaol. Bob waits by his cot and comes to
+  the bars when Scout comes near (`bob_comes_to_the_bars`). Told about
+  Garrett in the cell, he asks Scout to get him out, to go to Alice and HQ.
+  The rescue holds Scout only for its talk: it held the room until Bob was
+  out of the gaol (up to 15 s; all of it when he stopped to fight the
+  gaol's vermin), and Scout could not move. A body on its way does not
+  join a fight (rally).
 - ACT0-BARROW-ACCESS: the King's Barrow on the moor is the one way in. The
   cairnfield's two mound doors (votive, watch) are barred from both sides
   (`door_locks.ron`) until the king falls; then they are shortcuts.

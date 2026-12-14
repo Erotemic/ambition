@@ -440,15 +440,30 @@ Bob: I was taking measurements in his tomb. He took exception to that.
 
 title: bob_crypt__dennis
 ---
+// Two callers: the cell (`bob_crypt`), before Bob is free, and the road
+// (`bob_on_the_road`), after. In the cell he can do nothing about the news.
 <<present_speaker "npc_bob">>
 <<command "world.set_flag" "bob_knows_dennis" true>>
 Bob: What?
 Bob: Garrett? What happened?
 -> Raiders. In the night.
     Bob: Oh, Garrett...
-    Bob: I need to see Alice.
 -> ‹say nothing›
+<<if verdict("world.flag_set", "bob_freed") == "satisfied">>
     Bob: I need to see Alice.
+<<elseif verdict("world.flag_set", "bob_freed") == "not_satisfied">>
+    Bob: Alice doesn't know. She has to hear it from one of us.
+    Bob: We need to get back to HQ, the both of us. And here I am, stuck behind these bars.
+    <<if verdict("inventory.holds", "barrowcryptkey") == "satisfied">>
+        Bob: You've got the key. Please, Scout. Let me out.
+        -> ‹unlock the cell›
+            <<jump bob_crypt__unlock>>
+        -> ‹not yet›
+            Bob: Don't be long.
+    <<elseif verdict("inventory.holds", "barrowcryptkey") == "not_satisfied">>
+        Bob: Please, Scout. Get that key and get me out of here.
+    <<endif>>
+<<endif>>
 ===
 
 title: bob_crypt__unlock

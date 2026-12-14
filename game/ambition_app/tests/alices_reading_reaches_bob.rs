@@ -244,7 +244,9 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
         Approach::Placed => put_body_at(app, body, at),
         Approach::Walked => {
             let mut walked = Err(String::new());
-            for dx in [0.0, 56.0, -56.0, 88.0, -88.0] {
+            // The last two: the near side of a cell's bars, for a speaker
+            // who waits at the back of the cell.
+            for dx in [0.0, 56.0, -56.0, 88.0, -88.0, -192.0, 192.0] {
                 let beside = ambition_platformer2d::engine_core::Vec2::new(at.x + dx, at.y);
                 walked = crate::common::walk::walk_to(&mut crate::common::walk::Keys::new(app), beside).map(|_| ());
                 if walked.is_ok() {
@@ -267,6 +269,17 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
                 keys.step(crate::common::walk::Press { axis: dx.signum(), ..Default::default() });
             }
             drop(keys);
+            // A speaker who comes to meet the player (Bob to his cell's
+            // bars) is let arrive, as a player lets him: at most five seconds.
+            let mut still = 0;
+            for _ in 0..60 * 5 {
+                let moving = app.world().get::<BodyKinematics>(npc).is_some_and(|kin| kin.vel.x.abs() > 1.0);
+                still = if moving { 0 } else { still + 1 };
+                if still >= 20 {
+                    break;
+                }
+                app.update();
+            }
         }
     }
     for _ in 0..10 {

@@ -339,7 +339,7 @@ fn the_barrows(app: &mut App, tell_bob: bool) {
     if tell_bob {
         go_route(app, &[GAOL]);
         let lines = converse_walked(app, "npc_bob", &["Garrett is dead.", "Raiders. In the night."]);
-        assert!(lines.iter().any(|line| line.contains("I need to see Alice.")), "Bob hears it: {lines:?}");
+        assert!(lines.iter().any(|line| line.contains("She has to hear it from one of us.")), "Bob hears it: {lines:?}");
         assert!(flag(app, "bob_knows_dennis") && flag(app, "bob_met_in_crypt"), "Bob met and told");
         go_route(app, &[VAULT]);
     }

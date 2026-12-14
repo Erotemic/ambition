@@ -437,7 +437,8 @@ def fit_row(row: dict, doc: dict, level: dict, room) -> dict:
     reference actor: the actor's feet (its walk line) stand on the room's
     main floor at the room's centre, or at `fit.x` / `fit.walk` / `fit.floor`
     when given. Mirrored copies cover the room's width; with
-    `fit.follow_floor` each copy stands on the room's floor under it (a slope):
+    `fit.follow_floor` each card stands on the lowest floor under its own
+    width (a slope), so its foot is never above the ground in front of it;
     the slope lifts the near ground, so a card's lift fades to none at
     `follow_depth` behind the play plane and the distance stays put.
     The play-plane art recedes behind the play (`recede_play_plane`, 40) and
@@ -468,11 +469,8 @@ def fit_row(row: dict, doc: dict, level: dict, room) -> dict:
             for side in (-1, 1):
                 copies.append([side * k * width, 0, k % 2])
     if fit.get("follow_floor"):
-        def floor_at(px):
-            cx = int(min(max(px, 0), w - 1) // cell)
-            near = [span[1] for span in columns[max(0, cx - 4):cx + 5] if span is not None]
-            return min(near) if near else floor
-        copies = [[c[0], round(floor - floor_at(w / 2 + c[0])), *c[2:]] for c in copies]
+        # Each card follows the floor under it in `resolve`.
+        out["follow_floor_y"] = floor
         out.setdefault("follow_depth", FOLLOW_DEPTH)
     out.setdefault("copies", [[round(c[0]), *c[1:]] for c in copies])
     if "drop_play_plane" not in out:
@@ -650,8 +648,6 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
         singletons = set(row.get("singleton_bands", SINGLETON_BANDS))
         for n, copy in enumerate(copies[:1] if card.get("band") in singletons else copies):
             dx, dy = copy[0], copy[1]
-            if follow and z < 0:
-                dy *= max(0.0, 1.0 + z / float(follow))
             mirrored = len(copy) > 2 and bool(copy[2])
             copy_fields = dict(fields)
             if n:
@@ -667,9 +663,20 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
                     copy_fields["clip"] = ",".join(f"{v:.6g}" for v in (1 - x1, y0, 1 - x0, y1))
             if not copy_fields.get("flip_x"):
                 copy_fields.pop("flip_x", None)
+            px = [left + ox + dx, box[1] - dy]
+            if follow and floors is not None and row.get("follow_floor_y") is not None and z < 0:
+                # On a slope: the lowest floor under the card's width, so no
+                # part of its foot floats above the ground in front of it.
+                cell, columns = floors
+                first = max(0, int(px[0] // cell))
+                last = min(len(columns), int((px[0] + box[2]) // cell) + 1)
+                under = [span[1] for span in columns[first:last] if span is not None]
+                if under:
+                    lift = float(row["follow_floor_y"]) - max(under)
+                    px[1] -= lift * max(0.0, 1.0 + z / float(follow))
             placed.append({
                 "type": "SceneryCard",
-                "px": [round(left + ox + dx, 2), round(box[1] - dy, 2)],
+                "px": [round(px[0], 2), round(px[1], 2)],
                 "size": [round(box[2], 2), round(box[3], 2)],
                 "fields": copy_fields,
             })

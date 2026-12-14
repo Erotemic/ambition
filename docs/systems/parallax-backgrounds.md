@@ -162,7 +162,8 @@ A generic composition, one not made for the room, takes `fit` instead of an
 origin. Its reference actor stands on the room's main floor (the commonest
 walkable floor that is not the room's bottom) at the room's centre, or at
 `fit.x`, `fit.walk` and `fit.floor`. Mirrored copies cover the room's
-width. With `fit.follow_floor` each copy stands on the floor under it, and
+width. With `fit.follow_floor` each card stands on the lowest floor under its own
+width, so no part of its foot floats above the ground in front of it, and
 the lift fades with depth to none at `follow_depth` (500) behind the play
 plane, so a slope raises its near ground and leaves the distance in place.
 `fit` also recedes the play-plane art and keeps the foreground below the

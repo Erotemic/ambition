@@ -31,3 +31,12 @@ lighting. These files do not change collision, room layouts or progression.
 To view a study, run `python scripts/asset_inspector.py scene render NAME --out
 DIR` from the repository root. Use the Scene Composer to place, attach and
 preview additional cards. These studies do not require a Barrows overlay.
+
+## V2 rock profiles
+
+Rock faces now use beds of unequal thickness with interrupted seams and
+branching faults. Large openings have different asymmetric outlines. Alternate
+roof and shelf assets reduce repeated silhouettes. The tile reference uses
+unequal continuous beds. All original asset IDs and logical sizes remain valid.
+The four studies retain their collision references. The support positions were
+recalculated from the new visible profiles.

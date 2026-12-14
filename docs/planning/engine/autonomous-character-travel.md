@@ -143,8 +143,9 @@ The authority is the Story repo's handoff. Each character is one body.
 | Beat | Content | Travel |
 | --- | --- | --- |
 | Alice's morning visit | `intro_wake` | Plough → workshop (`alice_at_the_workshop`), then home (`alice_back_at_the_plough`) |
-| Bob is freed | `intro_bob_freed` | the king's gaol → Plough (`bob_back_at_the_plough`): he walks home by himself |
-| The reunion | `intro_reunion` (a world scene) when Bob is back and Alice's visit is over: what one knows, the other learns (`intro_alice_told_bob`, `intro_bob_told_alice`) | the news passes only between people who meet |
+| Alice hears of Garrett | `alice_plough__bob_missing`, before Bob is free | Plough → gate clearing (`alice_waits_at_the_gate`, `alice_at_the_gate`): she waits for Bob on his way home |
+| Bob is freed | `intro_bob_freed` | the king's gaol → gate clearing (`bob_at_the_gate`) when Alice waits there; otherwise → Plough (`bob_back_at_the_plough`): he walks by himself |
+| The reunion | `intro_reunion` at the Plough, or `intro_reunion_at_the_gate` (world scenes) when both are there: what one knows, the other learns (`intro_alice_told_bob`, `intro_bob_told_alice`); both set `intro_reunited` | the news passes only between people who meet |
 | The meeting point | `intro_cartographers_wait_at_the_gate` (a world scene) when they are together and both know, unless Scout told them together in a talk (`intro_told_together`: that talk's answer sends them) | both to the gate clearing (`alice_at_the_gate`, `bob_at_the_gate`), on Scout's way back from the Barrows |
 | Scout agrees ("I'll come.") | `alice_clearing__home`, at the gate (or at the Plough, if Scout tells them there) | both to the gate clearing, if not there |
 | The bear | `intro_bear_on_the_dial` starts only when both are at the gate; it sets the bear on Scout (`actor.fight`), and `intro_bear_runs` sends it off when it is at half health | the bear out down the freight track (`actor.exit_through`) |
@@ -162,8 +163,10 @@ Plough after the reunion, and Scout tells them there.
 
 This keeps D37's short walk (Scout goes five rooms back from the Barrows to
 the gate, not ten to the Plough and four out again) and the Story's
-physical reunion: Bob walks the ten rooms home and the two walk the four
-out, while Scout plays on.
+physical reunion. When Alice heard the news first, Bob meets her at the
+gate, on his way home: his walk is about as long as Scout's, and Scout does
+not wait minutes there. When she did not, Bob walks the rooms home and the
+two walk out again, while Scout plays on.
 
 Still staged:
 
@@ -182,12 +185,13 @@ Still staged:
    tell Bob in his cell in the king's gaol (its door is past the crown seal).
 4. Free Bob. He thanks Scout and walks out. Follow him a room or two, or
    talk to him on the way.
-5. Go back to the gate clearing. If either of them knew the news, they
-   come there together after some minutes (Bob walks home to the Plough
-   first). If not, go to the Plough and tell them; then they go to the gate.
+5. Go back to the gate clearing. If Alice heard the news first, she waits
+   there, and Bob comes to her on his way. If only Bob knew, they come
+   there together after some minutes (Bob walks home to the Plough first).
+   If neither, go to the Plough and tell them; then they go to the gate.
    Say "I'll come.": the bear falls.
 6. Dial SIDING. At Halfway Siding they walk to the Lie-Down Inn.
-7. Judge: how long the wait for Bob at the Plough feels; whether the walk
+7. Judge: how long the wait for Bob at the gate feels; whether the walk
    to the gate after "I'll come." reads well; whether an enemy on Bob's way
    home is a risk the player sees.
 
@@ -199,7 +203,8 @@ Still staged:
 - A setback waits three seconds; three setbacks block the journey for ten
   seconds a try. A blocked journey goes on trying; a scene can send it
   again or take the body over.
-- The reunion is Bob's arrival at the Plough after Alice's visit is over.
+- The reunion is Bob's arrival at the Plough after Alice's visit is over,
+  or both at the gate clearing.
   If Alice is not there yet (she is still on her way home), they are still
   treated as met.
 - Alice and Bob keep the `keeps_to_its_tasks` brain: they do not fight back

@@ -2,7 +2,9 @@
 //! raid. Scout takes the king's key ring, opens the cell, and Bob walks
 //! out by himself and walks home to the Plough, where Alice waits. Scout
 //! tells Alice that Garrett is dead, Bob hears it beside her, and Alice asks
-//! Scout to come home with them.
+//! Scout to come home with them. When Scout told Alice before Bob was free,
+//! she waits for him at the gate clearing, on his way home
+//! (`the_opening_is_played_from_the_cart_to_the_inn`).
 //!
 //! The test drives the shipped shell session with real key presses
 //! ([`converse`]).
@@ -270,7 +272,10 @@ fn alice_only_offers_the_found_bob_report_after_meeting_him() {
     converse(&mut app, "npc_bob", &["I'll get the key."]);
     assert!(flag(&app, "bob_met_in_crypt"));
     assert!(!flag(&app, "bob_cage_unlocked"));
-    cross(&mut app, body, PlayerSlot(0), PLOUGH);
+    // Told about Garrett, Alice went to wait for Bob at the gate.
+    assert!(flag(&app, "alice_waits_at_the_gate"));
+    crate::alices_reading_reaches_bob::hurry_unseen_travelers(&mut app);
+    cross(&mut app, body, PlayerSlot(0), CLEARING);
     let lines = converse(&mut app, "npc_alice", &[claim]);
     assert!(lines.iter().any(|line| line.contains("In a cell?")), "Alice learns Bob's whereabouts: {lines:?}");
 }

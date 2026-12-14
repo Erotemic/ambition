@@ -88,6 +88,14 @@ In progress (2026-12-14), each still waiting for a person's play:
   join in (their health is 4, and a death keeps): a provisional choice.
   The barrier still stands across the road, and its lever is on the road's
   side, so the way to the Barrows stays open.
+- The wait at the gate: after the rescue, Bob walked home to the Plough
+  (14 rooms) and then both cartographers walked back to the gate (4 more),
+  while Scout walked 6 rooms to the gate and waited minutes there. Now,
+  when Scout tells Alice about Garrett before Bob is free, she goes to
+  wait for Bob at the gate clearing ("He'll come back that way"). Freed,
+  Bob walks toward home and meets her there (`intro_reunion_at_the_gate`),
+  about as far as Scout walks. When Alice did not hear the news first,
+  Bob still goes home to the Plough, and the long wait stays on that route.
 - ACT0-WOODS (the canopy only): the canopy ledges were planks in the sky.
   They are now the rangers' high walk: decks on posts (Supports), like the
   goblins' lookout beside them. The posts in the gully stand in the brook.

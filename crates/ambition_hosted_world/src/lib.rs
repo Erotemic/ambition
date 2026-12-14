@@ -1284,7 +1284,7 @@ mod continuation;
 mod input_clock;
 mod input_history;
 mod prediction;
-pub use continuation::BodyContinuation;
+pub use continuation::{BodyContinuation, Environment, RoomPaceRow};
 pub use prediction::{GuestPredictionStats, PredictsOwnBody};
 pub use room_rollback::{RewindsGuestRooms, RoomRollbackStats, REWIND_HORIZON};
 

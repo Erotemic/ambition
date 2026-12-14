@@ -38,7 +38,9 @@ use bevy::prelude::*;
 
 use ambition_characters::control::{DrivingParticipant, PlayerSlot, SeatRawFrames, SlotControlLatches};
 use ambition_platformer2d_core::{BodyKinematics, ControlFrame};
-use ambition_platformer2d_runtime::rollback::room_snapshot::{Continuation, ContinuationUnit, RoomSnapshot, RoomSnapshotRows};
+use ambition_platformer2d_runtime::rollback::room_snapshot::{Continuation, RoomSnapshot, RoomSnapshotRows};
+
+use crate::continuation::Environment;
 use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
 use ambition_time::SimTick;
 
@@ -67,9 +69,8 @@ pub struct GuestPredictionStats {
     pub corrected: u32,
     /// Ticks re-simulated by those replays.
     pub replayed: u32,
-    /// Ones that differed and could not replay (no save of that tick, a
-    /// crossing under way, a refusal such as a match, or a continuation this
-    /// App cannot import).
+    /// Ones that differed and could not replay when compared: they waited
+    /// (`waited`) or started the prediction again (`reanchored`).
     pub not_corrected: u32,
     /// The sum and the largest of the differences in the body's place (world
     /// units). A difference in another row counts zero here.
@@ -87,6 +88,16 @@ pub struct GuestPredictionStats {
     /// tick), and the ticks it ran to catch up.
     pub jumps: u32,
     pub caught_up: u32,
+    /// Differing publications that waited (a crossing under way, a refusal
+    /// such as a match, or a continuation this App cannot import yet). A
+    /// waiting publication is not consumed: it is compared again each frame
+    /// until it applies or a newer one replaces it (`superseded`).
+    pub waited: u32,
+    pub superseded: u32,
+    /// Differing publications whose tick no save holds any more: the
+    /// prediction starts again from the host's latest continuation, as it
+    /// first started.
+    pub reanchored: u32,
 }
 
 /// A predicting guest's record: its own inputs and its room's saves, by tick.
@@ -102,7 +113,7 @@ pub(crate) struct GuestPrediction {
     saved: BTreeMap<u64, (RoomSnapshot, Clock)>,
     /// The own body at the end of each tick: its row, its continuation and
     /// its environment's.
-    after: BTreeMap<u64, (BodyRow, Continuation, Continuation)>,
+    after: BTreeMap<u64, (BodyRow, Continuation, Environment)>,
     /// While a correction replays: inputs come from the record.
     replaying: bool,
     /// Ticks this frame owes to catch up with the estimate, and the estimate
@@ -114,6 +125,10 @@ pub(crate) struct GuestPrediction {
     /// The newest publication compared (`BodyContinuation::revision`), and
     /// its tick.
     compared: Option<(u64, u64)>,
+    /// The revision of a differing publication that waits to apply.
+    waiting: Option<u64>,
+    /// The next tick starts again from the host's latest continuation.
+    reanchor: bool,
 }
 
 impl GuestPrediction {
@@ -198,12 +213,21 @@ pub(crate) fn predict_own_tick(world: &mut World) {
         // Until one has arrived the guest does not predict. After it the
         // guest only catches up: a stamp the host already holds would merge
         // into it, and a tick it did not run is run, not relabeled.
-        if !prediction.started() {
+        if !prediction.started() || prediction.reanchor {
             let Some(start) = adopt_the_hosts_start(world, seat) else {
                 world.insert_resource(prediction);
                 return;
             };
+            // A new start: the saves and the notes of the former run do not
+            // lead to it. The inputs sent stay, so a tick run again is run
+            // with the input the host has for it.
+            prediction.reanchor = false;
+            prediction.waiting = None;
+            prediction.saved.clear();
+            prediction.after.clear();
             prediction.compared = Some((start.revision, start.tick));
+            // From its start the room runs at the pace the host sends.
+            world.insert_resource(ambition_platformer2d_shared_tangle::lifecycle::AdmittedRoomPaces);
             world.resource_mut::<SimTick>().0 = start.tick;
             tick = start.tick + 1;
         }
@@ -215,9 +239,11 @@ pub(crate) fn predict_own_tick(world: &mut World) {
         // The devices' seat drives the seat the host gave this guest, and
         // nothing drives the devices' own seat (on the host it is someone
         // else's).
-        let given = match world.get_resource::<SlotControlLatches>() {
-            Some(latches) => latches.peek(from),
-            None => world.get_resource::<SeatRawFrames>().map(|raw| raw.get(from)).unwrap_or_default(),
+        // A tick sent before a new start is run again with what was sent.
+        let given = match (prediction.inputs.get(&tick), world.get_resource::<SlotControlLatches>()) {
+            (Some(sent), _) => *sent,
+            (None, Some(latches)) => latches.peek(from),
+            (None, None) => world.get_resource::<SeatRawFrames>().map(|raw| raw.get(from)).unwrap_or_default(),
         };
         if from != seat {
             if let Some(mut latches) = world.get_resource_mut::<SlotControlLatches>() {
@@ -274,8 +300,8 @@ fn adopt_the_hosts_start(world: &mut World, seat: PlayerSlot) -> Option<BodyCont
 }
 
 /// Whether this App can import a body's continuation and its environment.
-fn admits_both(world: &World, rows: &RoomSnapshotRows, own: &Continuation, environment: &Continuation) -> bool {
-    rows.admits(world, own).is_ok() && rows.admits_as(ContinuationUnit::Environment, world, environment).is_ok()
+fn admits_both(world: &World, rows: &RoomSnapshotRows, own: &Continuation, environment: &Environment) -> bool {
+    rows.admits(world, own).is_ok() && environment.admits(world, rows)
 }
 
 /// Put a body's continuation on `body` and its environment on the root of
@@ -286,15 +312,15 @@ fn import_body_and_environment(
     body: Entity,
     room: Option<LiveRoomInstance>,
     own: &Continuation,
-    environment: &Continuation,
+    environment: &Environment,
 ) -> bool {
     let root = room.and_then(|room| crate::continuation::room_root(world, room));
-    if !admits_both(world, rows, own, environment) || (root.is_none() && !environment.rows.is_empty()) {
+    if !admits_both(world, rows, own, environment) || (root.is_none() && *environment != Environment::default()) {
         return false;
     }
     let imported = rows.import_continuation(world, body, own).is_ok();
     match root {
-        Some(root) => imported && rows.import_as(ContinuationUnit::Environment, world, root, environment).is_ok(),
+        Some(root) => imported && environment.import(world, rows, root),
         None => imported,
     }
 }
@@ -341,11 +367,30 @@ fn agree(a: &BodyRow, b: &BodyRow) -> bool {
         && a.facing == b.facing
 }
 
+/// What becomes of a host publication the guest compares (HP3).
+enum Disposition {
+    /// It agrees with the prediction.
+    Agrees,
+    /// It differs and replays from its tick.
+    Applies,
+    /// It differs and cannot replay yet. It stays unconsumed.
+    Waits,
+    /// It differs and no save holds its tick: the prediction starts again.
+    NeedsBaseline,
+}
+
 /// After the host's rows are applied: compare the own body's continuation
 /// with the prediction for the tick it was taken at, and on a difference put
 /// the room back to the end of that tick, import the continuation onto the
 /// own body, write every other body as the host has it and replay the own
 /// inputs since.
+///
+/// Each newer publication has a disposition before it is consumed. One that
+/// cannot replay yet (a crossing under way, a refusal, a continuation this
+/// App cannot import) waits and is compared again next frame, until it
+/// applies or a newer publication replaces it. One whose tick no save holds
+/// starts the prediction again from the host's word. A publication of a
+/// tick the guest has not run yet waits for that tick.
 pub(crate) fn reconcile_own_body(world: &mut World) {
     if !world.contains_resource::<PredictsOwnBody>() {
         return;
@@ -357,43 +402,87 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
     // The correction is held here, outside the population a restore can
     // replace, and is put on the body that stands for the own body after it.
     let (continuation, environment) = (sent.continuation(), sent.environment());
-    let Some(mut prediction) = world.get_resource_mut::<GuestPrediction>() else { return };
+    let Some(prediction) = world.get_resource::<GuestPrediction>() else { return };
     // Publication order is the revision: a tick can be published again.
     if prediction.compared.is_some_and(|(revision, _)| sent.revision <= revision) || prediction.room != Some(room) {
         return;
     }
-    let Some((predicted_row, predicted, predicted_environment)) = prediction.after.get(&at).cloned() else { return };
+    let waiting = prediction.waiting;
+    let replaced = waiting.is_some_and(|revision| revision != sent.revision);
+    let Some((predicted_row, predicted, predicted_environment)) = prediction.after.get(&at).cloned() else {
+        // Older than every note: the run that predicted it is gone.
+        let expired = prediction.after.keys().next().is_some_and(|first| at < *first);
+        if expired {
+            let mut prediction = world.resource_mut::<GuestPrediction>();
+            prediction.compared = Some((sent.revision, at));
+            prediction.reanchor = true;
+            prediction.waiting = None;
+            let mut stats = world.resource_mut::<GuestPredictionStats>();
+            stats.reanchored += 1;
+            stats.not_corrected += 1;
+            stats.superseded += u32::from(replaced);
+        }
+        return;
+    };
     let republished = prediction.compared.is_some_and(|(_, tick)| tick == at);
-    prediction.compared = Some((sent.revision, at));
     let agrees = continuation == predicted && environment == predicted_environment;
-    let saved = if agrees {
-        None
+    let (difference, admitted) = match world.get_resource::<RoomSnapshotRows>() {
+        Some(rows) if !agrees => (
+            rows.differing_row(&continuation, &predicted).or_else(|| environment.differing_row(rows, &predicted_environment)),
+            admits_both(world, rows, &continuation, &environment),
+        ),
+        _ => (None, false),
+    };
+    let blocked = !admitted
+        || room_rollback::a_crossing_is_under_way(world)
+        || ambition_platformer2d_shared_tangle::lifecycle::room_replay_refusal(world).is_some();
+    let disposition = if agrees {
+        Disposition::Agrees
+    } else if blocked {
+        Disposition::Waits
+    } else if prediction.saved.contains_key(&(at + 1)) {
+        Disposition::Applies
     } else {
-        prediction.saved.remove(&(at + 1)).inspect(|_| {
+        Disposition::NeedsBaseline
+    };
+    let mut prediction = world.resource_mut::<GuestPrediction>();
+    if let Disposition::Waits = disposition {
+        let first = waiting != Some(sent.revision);
+        prediction.waiting = Some(sent.revision);
+        let mut stats = world.resource_mut::<GuestPredictionStats>();
+        if first {
+            stats.waited += 1;
+            stats.not_corrected += 1;
+            stats.superseded += u32::from(replaced);
+            stats.last_difference = difference;
+        }
+        return;
+    }
+    prediction.compared = Some((sent.revision, at));
+    prediction.waiting = None;
+    let saved = match disposition {
+        Disposition::Applies => prediction.saved.remove(&(at + 1)).inspect(|_| {
             // The replay saves and notes each tick again as it runs it.
             prediction.saved.retain(|tick, _| *tick <= at);
             prediction.after.retain(|tick, _| *tick <= at);
-        })
+        }),
+        Disposition::NeedsBaseline => {
+            prediction.reanchor = true;
+            None
+        }
+        _ => None,
     };
     let mut stats = world.resource_mut::<GuestPredictionStats>();
     stats.compared += 1;
     stats.republished += u32::from(republished);
+    stats.superseded += u32::from(replaced);
     if agrees {
         return;
     }
-    let (difference, admitted) = match world.get_resource::<RoomSnapshotRows>() {
-        Some(rows) => (
-            rows.differing_row(&continuation, &predicted).or_else(|| rows.differing_row(&environment, &predicted_environment)),
-            admits_both(world, rows, &continuation, &environment),
-        ),
-        None => (None, false),
-    };
-    world.resource_mut::<GuestPredictionStats>().last_difference = difference;
-    let refused = !admitted
-        || room_rollback::a_crossing_is_under_way(world)
-        || ambition_platformer2d_shared_tangle::lifecycle::room_replay_refusal(world).is_some();
-    let Some((mut snapshot, clock)) = saved.filter(|_| !refused) else {
-        world.resource_mut::<GuestPredictionStats>().not_corrected += 1;
+    stats.last_difference = difference;
+    let Some((mut snapshot, clock)) = saved else {
+        stats.reanchored += 1;
+        stats.not_corrected += 1;
         return;
     };
     let host_row = world.get::<BodyRow>(body).copied().unwrap_or(predicted_row);

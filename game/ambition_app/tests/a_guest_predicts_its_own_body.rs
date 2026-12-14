@@ -24,7 +24,7 @@ use bevy::prelude::{PluginGroup as _, PostUpdate};
 use crate::hosted_world::simulate_nothing_but_room_changes;
 use crate::common::fixed_60hz_room_options;
 use crate::hosted_world::{alice_fights, bobs, LATENCY};
-use crate::two_players_two_live_rooms::{bob_beside_alice, ROOM};
+use crate::two_players_two_live_rooms::{alice_leaves_bob_with, bob_beside_alice, HUB, ROOM};
 
 /// Frames Bob is driven, and frames after for the link to drain.
 const DRIVEN: i32 = 180;
@@ -35,8 +35,10 @@ const BOB: PlayerSlot = PlayerSlot(1);
 const FIRST_TURN: i32 = 13;
 
 /// With `fixed_tick`, the App hosts its simulation in `FixedUpdate`, as the
-/// visible app's fixed 60 Hz host does, so an update can run no tick.
-fn booted(role: HostedRole, module: Option<&std::path::Path>, fixed_tick: bool) -> Platformer2dSimHarness {
+/// visible app's fixed 60 Hz host does, so an update can run no tick. With
+/// `two_rooms`, Alice then goes through the door to the hub and Bob's room
+/// is one of two live rooms.
+fn booted(role: HostedRole, module: Option<&std::path::Path>, fixed_tick: bool, two_rooms: bool) -> Platformer2dSimHarness {
     let mut options = fixed_60hz_room_options(ROOM).with_fixed_tick(fixed_tick);
     if let Some(module) = module {
         options = options.with_extension_module_files(vec![module.to_path_buf()]);
@@ -49,6 +51,9 @@ fn booted(role: HostedRole, module: Option<&std::path::Path>, fixed_tick: bool) 
         Ok(())
     })
     .expect("the room boots");
+    if two_rooms {
+        return alice_leaves_bob_with(sim, ROOM, HUB, Some(BOB), crate::common::walk_through_the_door_to).0;
+    }
     bob_beside_alice(&mut sim, ROOM, Some(BOB));
     sim
 }
@@ -68,6 +73,8 @@ struct Run {
     /// After the run has settled (its second half of driving), and at the end.
     settled: GuestPredictionStats,
     stats: GuestPredictionStats,
+    /// At the end of `HostEvents::observed_at`.
+    observed: GuestPredictionStats,
     /// The frames from each turn of Bob's input to his turn on the guest.
     turn_delays: Vec<i32>,
     /// Bob on the host and on the guest after the link drained.
@@ -101,7 +108,25 @@ struct HostEvents {
     /// and the host runs this many ticks before the guest connects: its
     /// platform is further along than the guest's own.
     platform: Option<(fn() -> ambition_platformer2d::world::platforms::MovingPlatformState, u32)>,
+    /// The host holds two live rooms: Alice goes to the hub before the
+    /// guest connects. The guest holds Bob's room alone.
+    two_rooms: bool,
+    /// Before this frame's host update, the host gives Bob's room a pace
+    /// ([`pace_bobs_room`]): a hold of this many ticks and this clock scale.
+    paced: Option<(i32, u64, f32)>,
+    /// In guest frames `from..until`, no room of the guest may replay alone
+    /// (a room replay refusal, as a match registers).
+    refused: Option<(i32, i32)>,
+    /// Every message the host sends in frames `from..until` is held on the
+    /// link and arrives together, for the guest's frame `until`.
+    stalled_down: Option<(i32, i32)>,
+    /// The frame whose end the run's `observed` stats are taken at.
+    observed_at: Option<i32>,
 }
+
+/// While present, the guest's rooms may not replay alone.
+#[derive(bevy::prelude::Resource)]
+struct RefusedReplays;
 
 /// With `module`, both Apps load it and Bob carries its status.
 fn run_with(
@@ -111,8 +136,8 @@ fn run_with(
     module: Option<(&std::path::Path, &str)>,
     events: HostEvents,
 ) -> Run {
-    let mut host = booted(HostedRole::Host, module.map(|(path, _)| path), events.late_inputs.is_some());
-    let mut guest = booted(HostedRole::Guest, module.map(|(path, _)| path), false);
+    let mut host = booted(HostedRole::Host, module.map(|(path, _)| path), events.late_inputs.is_some(), events.two_rooms);
+    let mut guest = booted(HostedRole::Guest, module.map(|(path, _)| path), false, false);
     if let Some((_, status)) = module {
         for sim in [&mut host, &mut guest] {
             let body = bob_entity(sim);
@@ -137,6 +162,12 @@ fn run_with(
         simulate_nothing_but_room_changes(&mut guest);
     }
     guest.world_mut().insert_resource(LocalSeat(BOB));
+    if events.refused.is_some() {
+        ambition_platformer2d::platformer::lifecycle::register_room_replay_refusal(guest.app_mut(), "the test's refusal", |world| {
+            world.contains_resource::<RefusedReplays>()
+        });
+    }
+    let mut observed = GuestPredictionStats::default();
     host.app_mut().connect_client(guest.app_mut());
     let client = **guest.world().resource::<TestClientEntity>();
     host.world_mut().entity_mut(client).insert(ambition_hosted_world::GuestSeat(BOB));
@@ -154,10 +185,20 @@ fn run_with(
             turned_at = Some(frame);
         }
         guest.drive_seat(BOB.0, input);
+        match events.refused {
+            Some((from, _)) if from == frame => guest.world_mut().insert_resource(RefusedReplays),
+            Some((_, until)) if until == frame => {
+                guest.world_mut().remove_resource::<RefusedReplays>();
+            }
+            _ => {}
+        }
         guest.app_mut().update();
         host.drive_seat(0, alice(frame));
         if events.struck_at == Some(frame) {
             strike_bob(&mut host);
+        }
+        if let Some((_, hold, scale)) = events.paced.filter(|(at, ..)| *at == frame) {
+            pace_bobs_room(&mut host, hold, scale);
         }
         let no_step = events.late_inputs.is_some_and(|(_, until)| until == frame);
         let tick_before = host.world().resource::<ambition_platformer2d::time::SimTick>().0;
@@ -185,7 +226,11 @@ fn run_with(
         }
         host.world_mut().resource_mut::<ServerMessages>().retain_sent(|(to, channel, message)| {
             if *to == client {
-                down.push_back((frame + LATENCY, *channel, message.clone()));
+                let due = match events.stalled_down {
+                    Some((from, until)) if (from..until).contains(&frame) => until,
+                    _ => frame + LATENCY,
+                };
+                down.push_back((due, *channel, message.clone()));
                 false
             } else {
                 true
@@ -207,6 +252,9 @@ fn run_with(
         }
         facing = Some(right);
 
+        if events.observed_at == Some(frame) {
+            observed = guest.world().get_resource::<GuestPredictionStats>().copied().unwrap_or_default();
+        }
         if frame == DRIVEN / 2 {
             settled = guest.world().get_resource::<GuestPredictionStats>().copied().unwrap_or_default();
         }
@@ -225,9 +273,46 @@ fn run_with(
         caught_up: since(stats.caught_up, settled.caught_up),
         last_difference: stats.last_difference,
         jumps: since(stats.jumps, settled.jumps),
+        waited: since(stats.waited, settled.waited),
+        superseded: since(stats.superseded, settled.superseded),
+        reanchored: since(stats.reanchored, settled.reanchored),
     };
     let (on_host, on_guest) = (bob(&mut host), bob(&mut guest));
-    Run { settled, stats, turn_delays, on_host, on_guest, host, guest }
+    Run { settled, stats, observed, turn_delays, on_host, on_guest, host, guest }
+}
+
+/// The root of the live room Bob is in.
+fn bobs_root(sim: &mut Platformer2dSimHarness) -> bevy::prelude::Entity {
+    use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
+    let body = bob_entity(sim);
+    let world = sim.world_mut();
+    let room = world.get::<InRoomInstance>(body).expect("Bob is in a live room").0;
+    world
+        .query_filtered::<(bevy::prelude::Entity, &LiveRoomInstance), bevy::prelude::With<RoomInstanceRoot>>()
+        .iter(world)
+        .find(|(_, at)| **at == room)
+        .map(|(root, _)| root)
+        .expect("Bob's room has a root")
+}
+
+/// Give Bob's room on `sim` a pace: a hold of `hold` ticks from now and the
+/// clock scale `scale`, which nothing eases back (the rooms' ramp is 0). It
+/// stands for a connect's hold and for the host's first player slowing a
+/// room.
+fn pace_bobs_room(sim: &mut Platformer2dSimHarness, hold: u64, scale: f32) {
+    let root = bobs_root(sim);
+    let now = sim.world().resource::<ambition_platformer2d::time::SimTick>().0;
+    let world = sim.world_mut();
+    world.entity_mut(root).insert(ambition_platformer2d::platformer::lifecycle::RoomPace {
+        held_until: now + hold,
+        clock_scale: scale,
+    });
+    world.resource_mut::<ambition_platformer2d::combat::feel::FeelTuning>().time_ramp_up_rate = 0.0;
+}
+
+/// The number of live rooms on `sim`.
+fn live_rooms(sim: &mut Platformer2dSimHarness) -> usize {
+    crate::two_players_two_live_rooms::live_rooms(sim).len()
 }
 
 fn bob_entity(sim: &mut Platformer2dSimHarness) -> bevy::prelude::Entity {
@@ -599,4 +684,64 @@ fn a_guest_takes_the_lift_its_body_sends() {
     assert_eq!(s.not_corrected, 0, "a difference could not replay: {s:?}");
     assert_eq!(s.corrected, 1, "the guest corrected more than the hit: the lift's run differed: {s:?}");
     assert!(riding.settled.compared > 30, "the guest compared too few continuations: {:?}", riding.settled);
+}
+
+/// HP4's clock law: Alice holds the hub and Bob holds `switch_lab` on the
+/// host, while the guest holds Bob's room alone. The host's rooms each keep
+/// their own clock; the guest's one room would read its pace from the shared
+/// clock. The host holds Bob's room for 20 ticks while he walks. The guest
+/// takes the hold with his continuation and replays it: one correction, the
+/// one the hold makes.
+#[test]
+fn a_guest_takes_its_rooms_hold_from_a_host_of_two_rooms() {
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    let walks: fn(i32) -> ControlFrame = |_| ControlFrame { axis_x: 1.0, ..Default::default() };
+    let mut held = run_with(still, walks, true, None, HostEvents { two_rooms: true, paced: Some((100, 20, 1.0)), ..Default::default() });
+    report("Bob walks, his room held on a host of two rooms", &held);
+    assert_eq!(live_rooms(&mut held.host), 2, "premise: the host does not hold two live rooms");
+    assert_eq!(live_rooms(&mut held.guest), 1, "premise: the guest does not hold one live room");
+    assert_eq!(held.stats.not_corrected, 0, "a correction could not replay: {:?}", held.stats);
+    assert_eq!(held.stats.corrected, 1, "the guest did not take the hold as one correction: {:?}", held.stats);
+}
+
+/// HP4's clock law with a slow-down: from frame 100 the host runs Bob's room
+/// at half pace, on its own clock (the host holds two rooms). The guest, with
+/// one room, runs its room at the pace the host sends, not at its shared
+/// clock's: one correction, the one the slow-down makes.
+#[test]
+fn a_guest_runs_its_room_at_the_pace_a_host_of_two_rooms_gives_it() {
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    let walks: fn(i32) -> ControlFrame = |_| ControlFrame { axis_x: 1.0, ..Default::default() };
+    let mut slowed = run_with(still, walks, true, None, HostEvents { two_rooms: true, paced: Some((100, 0, 0.5)), ..Default::default() });
+    report("Bob walks, his room at half pace on a host of two rooms", &slowed);
+    assert_eq!(live_rooms(&mut slowed.host), 2, "premise: the host does not hold two live rooms");
+    assert_eq!(slowed.stats.not_corrected, 0, "a correction could not replay: {:?}", slowed.stats);
+    assert_eq!(slowed.stats.corrected, 1, "the guest did not take the slow-down as one correction: {:?}", slowed.stats);
+}
+
+/// HP3's dispositions: a correction that cannot replay waits, unconsumed.
+/// Alice strikes Bob on the host at frame 100; from frame 95 to 140 the
+/// guest's rooms may not replay, and from frame 125 to 170 nothing the host
+/// sends reaches the guest. The hit's publication arrives while the guest
+/// refuses. It waits, and it applies when the refusal ends, with no newer
+/// publication: by frame 160 the guest has corrected. Consumed on arrival,
+/// it would leave Bob uncorrected until the link opens at frame 170.
+#[test]
+fn a_correction_the_guest_cannot_replay_yet_waits_for_its_replay() {
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    let events = HostEvents {
+        struck_at: Some(100),
+        refused: Some((95, 140)),
+        stalled_down: Some((125, 170)),
+        observed_at: Some(160),
+        ..Default::default()
+    };
+    let waited = run_with(still, still, true, None, events);
+    report("Bob still, struck while the guest refuses replays", &waited);
+    let at = &waited.observed;
+    assert!(at.waited >= 1, "premise: no correction waited for the refusal to end: {at:?}");
+    assert_eq!(at.reanchored, 0, "a waiting correction started the prediction again: {at:?}");
+    assert_eq!(at.corrected, 1, "the waiting correction did not apply when the refusal ended: {at:?}");
+    assert_eq!(waited.stats.corrected, 1, "the run corrected more than the hit: {:?}", waited.stats);
+    assert!(agree(&waited.on_host, &waited.on_guest), "the guest ends elsewhere: {:?} against {:?}", waited.on_guest, waited.on_host);
 }

@@ -1008,7 +1008,6 @@ dependencies = [
 name = "ambition_platformer2d_publication"
 version = "0.1.0"
 dependencies = [
- "ambition_breakables",
  "ambition_characters",
  "ambition_combat",
  "ambition_entity_catalog",

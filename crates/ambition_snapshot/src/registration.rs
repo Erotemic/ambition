@@ -447,6 +447,18 @@ pub trait RollbackRegistrar {
         panic!("RollbackRegistrar does not support declare_rollback_derived_component_state for {name}")
     }
 
+    /// The component row `name` (registered already) binds its entity to its
+    /// occurrence and its App: an identity, a local room instance or a
+    /// host-local stamp, not how the entity continues. A rollback snapshot
+    /// keeps it as before. A hosted guest's continuation of the entity does
+    /// not carry or compare it, because the guest binds its own occurrence.
+    ///
+    /// A declaration about a row, not requested state, so a registrar that
+    /// keeps no continuation can ignore it.
+    fn declare_subject_binding(&mut self, _name: &'static str) -> &mut Self {
+        self
+    }
+
     fn declare_rollback_derived_resource<T>(
         &mut self,
         _owner: &'static str,

@@ -135,6 +135,27 @@ pub mod consumption;
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
 
+/// The breakables domain's own registrations: the interpreter that lowers an
+/// authored breakable placement, and the `breakable.broken` room condition.
+/// A composition without it refuses a room that places a breakable
+/// (`PlacementLoweringError`), as it refuses any unknown kind.
+pub struct BreakablesPlugin;
+
+impl bevy::prelude::Plugin for BreakablesPlugin {
+    fn build(&self, app: &mut bevy::prelude::App) {
+        use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition as _;
+        use ambition_platformer2d_world::placements::PlacementLoweringAppExt as _;
+        app.register_placement_interpreter(
+            ambition_entity_catalog::placements::PlacementKind::Breakable,
+            "ambition_breakables",
+            "BreakablesPlugin",
+            "placement.breakable.v1",
+            construction::lower_breakable_placement,
+        );
+        app.publish_room_condition(conditions::broken_descriptor(), conditions::broken, conditions::broken_in);
+    }
+}
+
 /// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
 pub struct BreakablesDomain;
 

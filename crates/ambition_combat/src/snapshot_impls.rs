@@ -461,3 +461,13 @@ impl SnapshotState for crate::strike::FixedStrikeFeaturePulse {
 snapshot_unit_enum!(crate::events::HitSource {
     Melee = 0, Projectile = 1, Pogo = 2, Hazard = 3, Contact = 4, LeftTheWorld = 10,
 });
+
+/// The driver's policy, through its profile's codec (HP2).
+impl SnapshotState for crate::actor_tuning::ActorPolicy {
+    fn encode(&self, out: &mut Vec<u8>) {
+        self.0.encode(out);
+    }
+    fn decode(reader: &mut ambition_platformer2d_core::snapshot::Reader<'_>) -> Option<Self> {
+        Some(Self(SnapshotState::decode(reader)?))
+    }
+}

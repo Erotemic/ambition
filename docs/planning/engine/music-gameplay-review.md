@@ -411,6 +411,26 @@ mastering/gains and the two-group, six-layer, twelve-voice limits.
 
 ## MUS8 — select prepared music states through authored gameplay
 
+*First half landed 2026-12-14:* the reinforced state follows the wave
+director's own fact. `EncounterWaves::reinforcements_arrived` answers when
+the current wave authors a delayed mob and every mob of the wave has
+spawned; `encounter_state` reads it, and the audio adapter's
+`LARGE_BRUTE_DELAY_SECONDS` is deleted. A change to the goblin wave's
+delays now moves the music with the brute's arrival, with no Rust edit.
+The owner's unit test is
+`reinforcements_arrive_when_the_delayed_mobs_have_spawned`; no native
+music capture was taken. The typed script selection below remains open.
+Two owner questions come first (found 2026-12-14). The per-room request
+store, `NarrativeMusicRequest`, belongs to `ambition_conversation`, which
+the runtime links only under its `dialogue` feature, so a script port's
+adapter there would exist only in dialogue builds. And the cue catalog
+that admission would validate a state against
+(`AdaptiveMusicCatalogRegistry`) is initialized only by presentation
+crates: a headless host could not refuse an unknown state as a windowed
+one does, and a script that branches on the reply would differ between
+them. Move the request store below both, and prepare the cue names
+headlessly from the pack, before adding the port.
+
 This is a bounded authoring direction after source ownership, with a
 current hidden dependency and a separate script capability.
 [`encounter_state`](../../../crates/ambition_platformer2d_audio/src/music/intent.rs)

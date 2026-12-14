@@ -318,6 +318,7 @@ axis_fields!(crate::TraversalAbilityTuning {
     parry_timing,
     shield,
     footstool,
+    floor_recovery,
     ledge_momentum,
 });
 
@@ -345,6 +346,23 @@ axis_fields!(crate::FootstoolTuning {
     air_tumble_time,
     stomper_invuln,
     band,
+});
+
+axis_fields!(crate::movement::knockdown::FloorRecoveryTuning {
+    getup,
+    getup_roll,
+    getup_attack,
+    tech,
+    tech_roll,
+    wall_tech,
+    ceiling_tech,
+});
+
+axis_fields!(crate::movement::knockdown::RecoveryTiming {
+    seconds,
+    invulnerable,
+    speed,
+    jump_exit_after,
 });
 
 axis_fields!(crate::LedgeMomentumTuning {

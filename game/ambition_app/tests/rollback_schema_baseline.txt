@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v598
+ggrs-rollback-schema-v600
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -76,7 +76,7 @@ actor.pending_challenge	component-clone	PendingChallenge	bevy_ggrs clone snapsho
 actor.perception_memory	component-canonical	PerceptionMemory	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.persona_baseline	component-clone	PersonaBaseline	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.pet_beat	component-clone	PetBeat	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
-actor.policy	component-clone	ActorPolicy	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.policy	component-canonical	ActorPolicy	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.pose_claims	component-clone	PoseClaims	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.posed	component-clone	Posed	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.presses_enter_at_strike	component-clone	PressesEnterAtStrike	bevy_ggrs clone snapshot; not in the session checksum

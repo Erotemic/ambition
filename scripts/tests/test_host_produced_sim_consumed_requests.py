@@ -636,10 +636,14 @@ def test_the_schedule_map_gap_is_measured_not_assumed():
     the provider's run condition that prepares Ambition's world only when a
     preparation for its experience is requested (startup P4). It reads
     `ShellEvent` inside a `run_if`, which no `add_systems` body names.
+
+    **87** on 2026-12-14, POPULATION: `travel_to` joined, the journey's
+    authored command in `body/direction.rs` (`02093220e`). It writes
+    `BrainCommand` as `launch`, `send` and `shove` do.
     """
     unlocated = guard.unlocated_message_systems()
-    assert 34 <= len(unlocated) <= 86, (
-        f"{len(unlocated)} unlocated message systems; 86 later on 2026-12-11 (population: `defeat`, CR3's `UnstruckDefeats::defeat`, writes a death record from a SystemParam method that no `add_systems` names; its callers, the cutscene `Fall` and Mary-O's lava, run in the sim); 85 on 2026-12-11 (population: five joined from the 2026-12-10 authorability commits 52e0f0124, 199801770 and ccf883ce9, `ask`, `run`, `cancel_directed_work`, `main` and `record`, each a writer the scan cannot place in a schedule; three left since 2026-12-08, by count); 83 on 2026-12-08 (population: `ambition_preparation_requested`, the run condition that prepares Ambition's world only when its route is chosen, reads `ShellEvent` in a `run_if`); 82 on 2026-12-07 (the authored command `release` was located by a MODULE path segment, `release::release_what_leaving_bodies_hold`, until the scan stopped reading path segments as systems); 81 on 2026-12-03 (two joined since "
+    assert 34 <= len(unlocated) <= 87, (
+        f"{len(unlocated)} unlocated message systems; 87 on 2026-12-14 (population: `travel_to`, the journey's authored command in `body/direction.rs` beside `launch` and `send`, writes `BrainCommand`; from 02093220e); 86 later on 2026-12-11 (population: `defeat`, CR3's `UnstruckDefeats::defeat`, writes a death record from a SystemParam method that no `add_systems` names; its callers, the cutscene `Fall` and Mary-O's lava, run in the sim); 85 on 2026-12-11 (population: five joined from the 2026-12-10 authorability commits 52e0f0124, 199801770 and ccf883ce9, `ask`, `run`, `cancel_directed_work`, `main` and `record`, each a writer the scan cannot place in a schedule; three left since 2026-12-08, by count); 83 on 2026-12-08 (population: `ambition_preparation_requested`, the run condition that prepares Ambition's world only when its route is chosen, reads `ShellEvent` in a `run_if`); 82 on 2026-12-07 (the authored command `release` was located by a MODULE path segment, `release::release_what_leaving_bodies_hold`, until the scan stopped reading path segments as systems); 81 on 2026-12-03 (two joined since "
         "2026-11-28, all population); 80 on 2026-11-28 (seven joined, "
         "one left since 2026-11-20, all population); 74 on 2026-11-20 (nine joined, "
         "three left since 2026-11-13, all population); 68 on 2026-11-13 (the banner "

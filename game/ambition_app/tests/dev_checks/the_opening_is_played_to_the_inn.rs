@@ -357,23 +357,26 @@ fn the_barrows(app: &mut App, tell_bob: bool) {
     assert!(has_key(keys.world(), "barrowcryptkey"), "the king's key ring");
 }
 
-/// The cell, and the way back: Bob walks out by himself and home to the
-/// Plough, where Alice is; told, they go to the gate clearing to wait for
-/// Scout. Scout walks back the way Scout came, to the gate, and waits there.
+/// The cell, and the way back: Bob walks out by himself. Alice heard about
+/// Garrett at the Plough and went to wait for Bob at the gate clearing, on
+/// his way home: they meet there. Scout walks back the way Scout came, to
+/// the gate.
 fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases) {
     go_route(app, &[VAULT, GAOL]);
     converse_walked(app, "npc_bob", &["‹unlock the cell›"]);
-    // His walk home and theirs to the gate are fourteen rooms, unseen (the
-    // play hurries them from its start, `the_first_day_and_the_raid`).
+    // His walk to the gate is seven rooms, unseen (the play hurries them
+    // from its start, `the_first_day_and_the_raid`).
     assert!(take_beats(app, |app| flag(app, "bob_freed") && !a_scene_holds(app), 60 * 60), "Bob walks out");
     phases.done(app, "the cage");
     go_route_again_after_a_death(app, &[VAULT, "intro_barrow", "intro_moor", "intro_fell", YARD, CLEARING]);
     phases.done(app, "back at the gate");
     assert!(
         take_beats(app, |app| flag(app, "alice_at_the_gate") && flag(app, "bob_at_the_gate"), 60 * 60 * 10),
-        "Bob walked home, met Alice, and both came to the gate"
+        "Bob walked to the gate, where Alice waits"
     );
-    assert!(flag(app, "intro_reunited"), "they met at the Plough first");
+    // The reunion is a world scene: it starts a few frames after both are there.
+    assert!(take_beats(app, |app| flag(app, "intro_reunited"), 60 * 10), "they met");
+    assert!(!flag(app, "bob_back_at_the_plough"), "they met at the gate, not at the Plough");
     phases.done(app, "they are at the gate");
 }
 

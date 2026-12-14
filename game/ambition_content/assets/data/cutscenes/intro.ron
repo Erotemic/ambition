@@ -98,9 +98,9 @@
     (
         id: "intro_bob_freed",
         // Scout opens Bob's cell in the king's gaol. Bob speaks before he
-        // leaves, and walks home to the Plough, where Alice waits. He is a body on the
-        // way (`actor.travel_to`): he meets Alice only when he gets there
-        // (`bob_back_at_the_plough`).
+        // leaves, and walks home to the Plough, or to the gate clearing when
+        // Alice waits there. He is a body on the way (`actor.travel_to`): he
+        // meets Alice only when he gets there.
         starts_in: ["intro_barrow_gaol"],
         starts_when: Some("world.flag_set bob_cage_unlocked"),
         roles: [("bob", Character("npc_bob"))],
@@ -118,7 +118,14 @@
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
                     text: "Alice will be wondering where I've got to. I'll be at the inn."),
             ]),
-            Command(line: "actor.travel_to @bob hobford_plough bob_lodging goes_on_its_way bob_back_at_the_plough"),
+            // Alice waits for him at the gate when Scout told her about
+            // Garrett (`alice_plough__bob_missing`): his way home goes
+            // through the gate clearing, and he meets her there.
+            Branch(condition: "world.flag_set alice_waits_at_the_gate", then: [
+                Command(line: "actor.travel_to @bob intro_gate_clearing bob_gate_wait goes_on_its_way bob_at_the_gate"),
+            ], otherwise: [
+                Command(line: "actor.travel_to @bob hobford_plough bob_lodging goes_on_its_way bob_back_at_the_plough"),
+            ]),
             WaitFor(condition: "actor.gone @bob or actor.walk_failed @bob or actor.departure_refused @bob",
                 seconds_at_most: 15.0),
             SetFlag(id: "bob_freed", on: true),
@@ -143,6 +150,25 @@
             ]),
         ],
         seen_flag: Some("intro_reunited"),
+    ),
+    (
+        id: "intro_reunion_at_the_gate",
+        // Alice waited at the gate clearing, on Bob's way home: they meet
+        // there, with or without Scout, as at the Plough (`intro_reunion`).
+        starts_when: Some("world.flag_set alice_at_the_gate and world.flag_set bob_at_the_gate and not world.flag_set intro_reunited"),
+        holds: Cast,
+        beats: [
+            Branch(condition: "world.flag_set alice_knows_dennis and not world.flag_set bob_knows_dennis", then: [
+                SetFlag(id: "bob_knows_dennis", on: true),
+                SetFlag(id: "intro_alice_told_bob", on: true),
+            ]),
+            Branch(condition: "world.flag_set bob_knows_dennis and not world.flag_set alice_knows_dennis", then: [
+                SetFlag(id: "alice_knows_dennis", on: true),
+                SetFlag(id: "intro_bob_told_alice", on: true),
+            ]),
+            SetFlag(id: "intro_reunited", on: true),
+        ],
+        seen_flag: Some("intro_reunited_at_the_gate"),
     ),
     (
         id: "intro_cartographers_wait_at_the_gate",

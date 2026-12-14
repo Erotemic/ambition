@@ -140,6 +140,9 @@ pub struct EncounterMusicBinding {
     pub cue_id: String,
     pub starting_state: String,
     pub wave_states: Vec<String>,
+    /// The state of the second wave once its reinforcements have arrived
+    /// (`EncounterWaves::reinforcements_arrived`: the wave authors a delayed
+    /// mob, and every mob of the wave has spawned).
     #[serde(default)]
     pub wave2_reinforced_state: Option<String>,
     pub cleared_state: String,

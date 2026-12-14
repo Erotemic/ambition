@@ -718,8 +718,12 @@ pub(crate) fn register(app: &mut App) {
     app.add_systems(
         sim,
         (
+            // One cabin for every room, so a room's replay does not run it: it
+            // moves once per live tick. A whole-world rewind restores it from
+            // its rollback rows and runs it again.
             (admit_panel_users, answer_lift_requests, answer_lift_calls, serve_lift_calls, run_hotel_lift)
                 .chain()
+                .run_if(not(resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>))
                 .in_set(GameplayGated)
                 .in_set(Platformer2dSimulationPhase::RoomTransition)
                 .after(RoomTransitionSet::Detect)

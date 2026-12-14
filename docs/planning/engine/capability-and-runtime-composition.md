@@ -577,13 +577,36 @@ them. So the order is by column, not by row:
    generation). The crate stays in every closure until those
    go, so the feature selects the installation, not the link.
 
+   Measured 2026-12-14 before cutting further
+   (`measure_core_domain_edges.py --domain ambition_boss_encounter`): the
+   runtime has 6 files and 11 uses, the provider 26 uses in its lifecycle,
+   the read models (`ambition_sim_view`) 19, and the publication 2. The
+   asset catalog (`ambition_platformer2d_assets`) also links the crate for
+   the boss sprites. The construction crate does not: it reads a role
+   planner through `RoleRowPlanner`. The frozen catalog is one value with
+   five steps: the reload stages a candidate
+   (`PendingGenerationInputs::bosses`), the provider freezes it, the
+   fingerprint dumps it (`boss.catalog`), adoption installs it
+   (`ActiveSessionBosses`), and the room builders read it. To remove the link,
+   those five steps need a contract that a domain registers, with no
+   named type in the provider. Bosses are the only optional domain with a
+   frozen catalog, so that contract would have one implementor. It waits
+   for a second domain whose catalog is frozen with the session. The
+   extension ports keep their place because their install order is the
+   lowering order. A port slot that a domain can fill from its own plugin
+   is a change to the extension host, not to the boss domain.
+
    Placement interpreters follow the same rule (2026-12-14): the item
    domain's plugin registers the pickup and chest interpreters, so the
    publication crate depends on the item crate only for its fixtures. A
    composition that leaves the item domain out refuses a room that places a
    pickup (`PlacementLoweringError`), as it refuses any unknown kind.
-   Breakables still have no plugin of their own; the runtime installs their
-   systems and the publication registers their interpreter.
+   Breakables followed the same day: `ambition_breakables::BreakablesPlugin`
+   registers their interpreter and the `breakable.broken` condition, and the
+   publication crate no longer depends on the breakables crate. The runtime
+   still schedules their systems, which share the `WorldObjects` chain with
+   the item domain's, so moving them out is a schedule-order change for
+   its own slice.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

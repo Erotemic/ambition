@@ -680,6 +680,9 @@ fn accept_external_launch(
             // it leaves the body in control.
             if !flinchless {
                 axis.state.ledge_grabs = 0;
+                // And it ends a floor recovery in progress (ACT3): the hit's
+                // reaction owns the body now. A push does not.
+                super::knockdown::interrupt_recovery(&mut axis.state);
             }
             // and the floor game starts HERE, for the same reason the drain
             // is here. "Was this launch big enough to send the body tumbling"

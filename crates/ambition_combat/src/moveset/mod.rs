@@ -3912,6 +3912,14 @@ pub fn trigger_moveset_moves(
         if motion_facts.is_some_and(|facts| facts.evade_committed) {
             continue;
         }
+        // ⭐ A FLOOR RECOVERY IS A COMMITMENT FOR ITS ACTION TIME (ACT3). The
+        // kernel holds the body's input for that long; a move started from the
+        // control frame would act out of a getup the kernel still owns. Its
+        // invulnerability is a separate window and decides nothing here. A
+        // getup attack has no action time, so its press reaches its move.
+        if motion_facts.is_some_and(|facts| facts.getup.is_some()) {
+            continue;
+        }
         let running = motion_facts.is_some_and(|facts| facts.running);
         // Capture replaces the ordinary action context. Resolve only pummel or
         // directional throw verbs while holding a captive; throws ignore strike

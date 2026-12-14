@@ -161,6 +161,7 @@ pub(crate) fn update_body_control_in_frame(
         control_dt,
         action_dt,
         frame,
+        &tuning.abilities.floor_recovery,
         &mut events,
     );
 
@@ -387,6 +388,17 @@ fn shed_dodge_roll_push(
     frame: MotionFrame,
 ) {
     let push = std::mem::replace(&mut state.dodge_roll_push, 0.0);
+    shed_side_push(kinematics, push, frame);
+}
+
+/// Take back `push`, the side speed a maneuver authored, when the body still
+/// moves at exactly that speed: see [`shed_dodge_roll_push`]. A floor
+/// recovery's roll ends by the same rule.
+pub(super) fn shed_side_push(
+    kinematics: &mut crate::body_clusters::BodyKinematics,
+    push: f32,
+    frame: MotionFrame,
+) {
     if push == 0.0 {
         return;
     }

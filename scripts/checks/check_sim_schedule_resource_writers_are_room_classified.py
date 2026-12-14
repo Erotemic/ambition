@@ -115,13 +115,8 @@ DERIVED: dict[str, str] = {
     **{
         ty: "a sim_view read model, rebuilt each run from this tick's entities (read 2026-11-17)"
         for ty in (
-            "ActorAnimIndex", "ActorRenderIndex", "BlinkPreviewFact", "BodyClocksView",
-            "BossFrameIndex", "BossRenderIndex", "ControlPrompt",
-            "ControlledBodiesView", "DynamicFeatureViews", "FeatureViewIndex",
-            "GroundItemsView", "GuardBreaksView", "HeldItemView", "HostileWieldedItemsView",
-            "LaunchedBodiesView", "MarkBeaconsView", "NameplateIndex", "NearestInteractable",
-            "PassageViews", "PlayerHudFacts", "ShieldRingsView", "ShrinesView",
-            "WorldItemsView", "WornGearView",
+            "ActorAnimIndex", "BlinkPreviewFact", "BodyClocksView", "ControlPrompt",
+            "NearestInteractable", "PassageViews", "PlayerHudFacts",
         )
     },
     **{
@@ -164,6 +159,10 @@ DERIVED: dict[str, str] = {
         "\"REPLACED each tick, never appended\": `drain_switch_activations` clears "
         "it first and fills it from the drained queue (`ambition_platformer2d_interaction/src/switches.rs`)"
     ),
+    "TickObstructions": "`publish_tick_obstructions` clears it and fills it from this tick's body outputs (read 2026-12-14)",
+    "CarriedObstructions": "`publish_carried_obstructions` clears it and fills it from this tick's carried bodies (read 2026-12-14)",
+    "InteractSelection": "`select_interactions` builds the whole selection from this tick's bodies and replaces it when it differs (read 2026-12-14)",
+    "MountPresses": "`project_mount_presses` replaces it whole from this tick's `InteractSelection` (read 2026-12-14)",
     "ControlFrame": (
         "the primary seat's mirror: both writers overwrite it whole from "
         "`SlotControls` (`mirror_primary_slot_to_control_frame`; `publish_ggrs_input`, "
@@ -264,6 +263,17 @@ WORLD_OWNED: dict[str, str] = {
 #: the source's own class does under a rewind. Keyed by SYSTEM: the store's
 #: other writers are not mirrors.
 MIRRORS: dict[str, str] = {
+    "keep_occurrence_conditions": (
+        "each row is overwritten from its own body's `BodyHealth` when it changes; "
+        "a room's restore writes its bodies' health, so its replay rewrites their "
+        "rows, and the replay sees only its own room's bodies "
+        "(`actor/src/body/condition.rs`, read 2026-12-14)"
+    ),
+    "state_lift_routes": (
+        "restates the lift owner's whole section of the routes (`ZoneRoutes::restate`) "
+        "from `HotelLift`, which runs only on live ticks "
+        "(`ambition_content/src/hotel/lift.rs`, read 2026-12-14)"
+    ),
     "carry_pending_projectile_emissions": (
         "A live tick records pending work from the native queue. A room replay "
         "replaces only its room's rows and preserves other rooms' saved history. "
@@ -312,6 +322,21 @@ MIRRORS: dict[str, str] = {
 
 #: Systems whose write follows a world fact a room replay does not change.
 WORLD_FACT_WRITERS: dict[str, str] = {
+    "push_room_entered_quest_events": (
+        "acts only on `RoomEntries`, which names no entry during a room replay "
+        "(`note_room_entries` clears it and returns), so a replay enters no room "
+        "again (`world/src/rooms/entries.rs`, read 2026-12-14)"
+    ),
+    "auto_trigger_room_cutscenes": (
+        "acts only on `RoomEntries`, which names no entry during a room replay "
+        "(`world/src/rooms/entries.rs`, read 2026-12-14)"
+    ),
+    "remember_learned_addresses": (
+        "sets a ring's known-address flag, which nothing clears but a load. A replay "
+        "that presses the terminal again sets the same flag; a press a replay takes "
+        "back leaves the address known. That limit is recorded "
+        "(`ambition_content/src/gate_network.rs`, read 2026-12-14)"
+    ),
     "apply_boss_life_switches": (
         "sets the life the press publishes (`ResolvedSwitchActivation::on`: alive or "
         "dead), not a toggle, so a replay that presses the switch again sets the same "
@@ -429,10 +454,10 @@ def host_rewound_types(repo: Path = REPO) -> frozenset[str]:
     match = re.search(r"struct\s+Clock\s*\(([^;]*)\)\s*;", text)
     if match:
         found |= {part.strip().rsplit("::", 1)[-1] for part in match.group(1).split(",") if part.strip()}
-    # The seat inputs `replay_room` copies out before the replay drives the
-    # seats with their records, and puts back after it.
-    body = re.search(r"fn\s+replay_room\b.*?\n}\n", text, re.S)
-    if body:
+    # The seat inputs the replay (`replay_room` and the helpers it calls,
+    # `replay_room_ticks`) copies out before it drives the seats with their
+    # records, and puts back after it.
+    for body in re.finditer(r"fn\s+replay_room\w*\b.*?\n}\n", text, re.S):
         found |= set(re.findall(r"get_resource::<(?:[\w:]+::)?(\w+)>\(\)\.copied\(\)", body.group(0)))
     return frozenset(found)
 
@@ -446,12 +471,25 @@ _REPLAY_GATED = re.compile(
 )
 
 
+#: The same gate on a chained tuple of systems: `(a, b.run_if(x), c).chain()`
+#: followed by the gate gates every member. Members may carry calls one
+#: parenthesis deep.
+_REPLAY_GATED_CHAIN = re.compile(
+    rf"\((?P<members>(?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)\s*\.chain\(\)(?:{_CHAINED_CALL})*"
+    rf"\s*\.run_if\(\s*(?:[\w:]+::)?not\(\s*(?:[\w:]+::)?resource_exists::<\s*(?:[\w:]+::)?RoomReplay\s*,?\s*>"
+)
+_CHAIN_MEMBER = re.compile(r"(?:^|,)\s*(?:[\w:]+::)?([a-z_]\w*)\b")
+
+
 @functools.cache
 def replay_gated_systems(repo: Path = REPO) -> frozenset[str]:
     """Systems registered to run only outside a room replay."""
-    return frozenset(
-        match.group(1) for _src, text in sim._production_sources(repo) for match in _REPLAY_GATED.finditer(text)
-    )
+    gated: set[str] = set()
+    for _src, text in sim._production_sources(repo):
+        gated.update(match.group(1) for match in _REPLAY_GATED.finditer(text))
+        for match in _REPLAY_GATED_CHAIN.finditer(text):
+            gated.update(_CHAIN_MEMBER.findall(match.group("members")))
+    return frozenset(gated)
 
 
 def _is_log(ty: str) -> bool:

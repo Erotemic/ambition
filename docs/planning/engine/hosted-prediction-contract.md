@@ -63,7 +63,7 @@ their receipts as general production prediction support.
 | Observation used as correction | [`BodyRow`](../../../crates/ambition_hosted_world/src/body_row.rs) has five motion floats. [Reconciliation](../../../crates/ambition_hosted_world/src/prediction.rs) compares those floats, restores the guest's post-tick save, then overlays received motion and current HP |
 | Whole gameplay stays awake | [Hosted plugin and guest gate](../../../crates/ambition_hosted_world/src/lib.rs) keep ordinary simulation running for `PredictsOwnBody`; other bodies advance locally between rows |
 | Native time can be relabeled | `predict_own_tick` writes `SimTick = wanted - 1` before saving the existing native state under that new label |
-| Tick used as publication identity | `reconcile_own_body` rejects `RowTick <= compared_through`, although a host rewind can revise state at the same `SimTick` |
+| Tick used as publication identity | Until 2026-12-14 `reconcile_own_body` rejected a row dated `<= compared_through`, although a host rewind can revise state at the same `SimTick`. Since then a publication is admitted by its revision (`BodyContinuation::revision`) |
 | Received data resides on restored entities | [Room restore](../../../crates/ambition_platformer2d_runtime/src/rollback/room_snapshot.rs) can recreate native entities. [`replay_room`](../../../crates/ambition_hosted_world/src/room_rollback.rs) ignores its remapping report, then correction queries live `BodyRow` components |
 | Construction uses current driver | `write_spawn_rows` captures `DrivingParticipant` once; `build_spawned_bodies` uses that seat to choose the home-body constructor |
 | Environment starts from local construction | [`MovingPlatformSet`](../../../crates/ambition_platformer2d_world/src/collision.rs) owns platform continuation on the room root. None of the seven production replicated row types imports it |
@@ -289,6 +289,82 @@ restore cut. That is a separate optimization with a concrete customer.
 repair detached from the correction cut for predicted state, and reads of
 correction payload from a population that restore can replace.
 
+### First slice landed (2026-12-14)
+
+The continuation is the body's registered rollback rows, in the form their
+owners already declared.
+
+- **What it holds.** `RoomSnapshotRows::continuation` takes the canonical
+  value of every codec row the body carries
+  ([`room_snapshot.rs`](../../../crates/ambition_platformer2d_runtime/src/rollback/room_snapshot.rs)).
+  Each value is keyed by a hash of its row's name.
+- **What it leaves out.** A cloned row is not in it, because its value can
+  hold `Entity` handles or authored definitions. Neither are the rows that
+  bind the body to its occurrence and its App. Their owners declare these
+  with `declare_subject_binding`: `entity.sim_id`, `objects.occurrence`,
+  `objects.scope_owner`, `entity.spawn_origin`,
+  `component.construction_transaction_id`, `scope.room`,
+  `scope.room_instance` and `scope.mode`. `RoomSnapshotRows::held_back`
+  names what a body carries beyond its continuation.
+- **What crosses the link.** The host puts `BodyContinuation` (the rows and
+  the host tick) on each body a guest's seat drives. It replaces `RowTick`.
+- **What the guest compares.** The guest compares the whole value with its
+  own continuation of that tick. Five-float agreement is no longer the
+  verdict.
+- **How a correction applies.** The guest holds the received value outside
+  the room population. It finds the own body by its seat after the restore,
+  checks every row (`admits`), and imports through the rows' codecs.
+- **Life and plan rows.** These no longer write the predicted body.
+
+Measured on the first admitted composition: a puppy slug that the guest's
+seat drives in `switch_lab` (`a_guest_predicts_its_own_body.rs`).
+
+- **Nothing touches Bob.** All 150 continuations compared after settling are
+  the guest's prediction, byte for byte.
+- **The no-launch witness.** The host delivers an accepted hit with no
+  knockback while Bob stands. Bob's row is unchanged, but the hit provokes
+  him. His disposition and his driver's policy change, and so does his crawl
+  pace (40 to 54.19 px/s). The guest corrects once, in place (first
+  differing row `actor.disposition`). Every later compare agrees, and the
+  guest's Bob ends with the host's policy and disposition.
+- **The control.** The old row compare would see no difference here. The
+  test asserts a correction while the row agreed (`corrected_in_place`).
+- **Alice striking Bob.** 39 corrections after settling, 36 of them in
+  place, mostly on `actor.body_combat` (timers the row never compared). The
+  run ends equal to the host.
+
+The witness found a continuation row that was a clone. `actor.policy`
+changes at runtime (a provocation installs a new policy), and the crawl pace
+reads it. It is now a canonical codec row: `BrainProfile` has an exhaustive
+codec, and the schema went from 599 to 600. Its peer checksum now compares
+the whole policy, not seven fields.
+
+Not covered by this slice:
+
+- **The dodge half of the witness.** The slug stands on the ground, where
+  each tick refreshes the air dodge. The `air_dodge_spent` reset is
+  therefore not witnessed. The hit dealt no damage, so health is not
+  witnessed either. Both are in `body.dodge` and `body.health`, which the
+  continuation carries.
+- **Cloned rows that change at runtime.** These stay outside the
+  continuation:
+  - `actor.brain`, the brain a provocation installs. It does not run while
+    a seat drives the body (HP5's assignment question).
+  - `actor.body_reaction_clock`, the presentation clock of a reaction.
+  - `actor.held_control_frame`, input-interpreter state.
+  - `body.death_beat`.
+  - The derived `actor.body_motion_facts` and `actor.animation_facts`,
+    rebuilt each tick.
+
+  A death on the guest's own body therefore does not import its beat. A
+  row that the next steps read must become a codec row before a profile
+  that exercises it is admitted.
+- **Link cost.** The continuation's size on the link is not measured. It is
+  sent whole each tick. A digest or delta waits for a measured cost.
+- **HP3's time defects.** These remain: a jump labels a continuation at a
+  tick that did not run, and a same-tick host revision is rejected by
+  `compared_through`.
+
 ## HP3 — distinguish executed time, publication and finality
 
 The current time jump has a precise failure of meaning. If tick 100 was
@@ -400,6 +476,72 @@ checks the conservative boundary without requiring prediction of that change.
 Keep stable-lead turn latency as the control. Remove direct tick relabeling
 of unadvanced state and the tick-only rejection of revised publications.
 No transport replacement or new timing benchmark campaign is required.
+
+### Publication identity landed (2026-12-14)
+
+The first HP3 slice separates the publication order from the tick.
+
+- **The host's side.** It numbers each body's continuation
+  (`BodyContinuation::revision`). The number rises with each publication
+  that differs from the one before, including one at a tick it already
+  published. `write_body_continuations` runs on every update, so a rewind
+  in an update with no fixed step publishes its revision.
+- **The guest's side.** It admits a publication whose revision is newer
+  than the last one it compared, whatever its tick, and compares it with
+  its own continuation of that tick. After a correction, the replay records
+  that tick again from the imported state, so a later revision of the same
+  tick is compared with what the guest now holds.
+  `GuestPredictionStats::republished` counts these compares.
+- **What it removes.** The tick-only rejection (`compared_through`).
+
+The witness is `a_guest_admits_a_host_revision_of_a_tick_it_compared`. The
+host's simulation runs in `FixedUpdate`, as the visible app's fixed 60 Hz
+host does. The guest's messages from frames 110 to 123 are held on the link
+across one of Bob's turns. They arrive for a host update with no time, and
+the test asserts that this update ran no tick. The host rewinds Bob's room
+and publishes again at its last tick. The guest compares that second
+publication (`republished` = 1), nothing goes uncorrected, and the run ends
+where the host ends. Under the tick-only rule the second publication was
+dropped. The guest then waited for the next tick's publication to repair the
+difference.
+
+### Native time catch-up landed (2026-12-14)
+
+A predicting guest that falls behind its estimate no longer relabels its
+state.
+
+- **What runs.** `predict_own_tick` records the ticks owed, at most
+  `CATCH_UP_BUDGET` (8) a frame. `catch_up_own_ticks` runs them after the
+  frame's own tick, through the ordinary step (`run_one_tick`).
+- **Their input.** Each owed tick drives the seat with the held levels of
+  the last input, with no new press. That input is sent to the host stamped
+  with the tick. The seats' controls are put back after, so the next
+  frame's devices find them as this frame left them.
+- **A larger gap.** It closes over several frames.
+
+The witness is `a_guest_runs_the_ticks_its_lead_skips`. Bob walks and holds
+it. From frame 100 the guest's messages take four frames more to reach the
+host, and the host's margin reports raise the guest's lead. After settling:
+one catch-up, 150 continuations compared, none corrected, and the run ends
+where the host ends. Relabeling would leave Bob where the skipped ticks
+would have walked him from.
+
+Measured cost: before the lead first settles, the catch-up ticks' inputs
+reach the host late, so the host rewinds and the guest corrects more often.
+Over a whole run with Alice still, the guest corrected 6 times (largest 10.7
+units), against 1 before; after settling, 0 in both. The no-touch,
+strike, hit, revision and HP1 witnesses still pass.
+
+Still open in HP3:
+
+- **The first predicted tick.** It still takes the wanted tick by
+  relabeling. A real start cut needs an adopted baseline.
+- **Admission status.** There is no admission status that outlives the
+  subject.
+- **Correction dispositions.** A received correction has no explicit
+  disposition (applied, waiting, superseded, needing a new baseline).
+- **Input hand-over.** Sending does not pass from prediction to the
+  ordinary adapter when prediction is suspended.
 
 ## HP4 — admit environmental trajectories and feedback state
 

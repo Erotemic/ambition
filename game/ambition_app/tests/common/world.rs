@@ -180,6 +180,45 @@ pub(crate) fn talk(app: &mut App, character: &str, choice: &str) -> String {
     offered.unwrap()
 }
 
+/// Press through the lines until the talk offers choices; answers them.
+pub(crate) fn the_choices(app: &mut App) -> Vec<String> {
+    for _ in 0..40 {
+        let offered: Vec<String> = app
+            .world()
+            .resource::<ambition_platformer2d::dialog::DialogState>()
+            .options()
+            .iter()
+            .map(|choice| choice.label.clone())
+            .collect();
+        if !offered.is_empty() {
+            return offered;
+        }
+        tap(app, KeyCode::Space);
+    }
+    panic!("the talk offered no choices");
+}
+
+/// Take the choice `label` with the arrow keys and Confirm (Space; Enter is Start).
+pub(crate) fn choose(app: &mut App, label: &str) {
+    let offered = the_choices(app);
+    let wanted = offered
+        .iter()
+        .position(|offered| offered == label)
+        .unwrap_or_else(|| panic!("the talk does not offer `{label}`; it offers {offered:?}"));
+    let selected = |app: &App| app.world().resource::<ambition_platformer2d::dialog::DialogState>().selected_option();
+    for _ in 0..offered.len() {
+        if selected(app) == wanted {
+            break;
+        }
+        tap(app, KeyCode::ArrowDown);
+    }
+    assert_eq!(selected(app), wanted, "the arrow keys did not reach `{label}`");
+    tap(app, KeyCode::Space);
+    for _ in 0..4 {
+        app.update();
+    }
+}
+
 pub(crate) fn quest_completed(app: &App, id: &str) -> bool {
     app.world()
         .resource::<ambition_content::quest::QuestRegistry>()

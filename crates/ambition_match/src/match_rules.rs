@@ -258,6 +258,23 @@ impl AuthoredMatchRules {
             ] {
                 amount(&format!("body.{field}"), value);
             }
+            let recovery = body.floor_recovery;
+            for (kind, timing) in [
+                ("getup", recovery.getup),
+                ("getup_roll", recovery.getup_roll),
+                ("getup_attack", recovery.getup_attack),
+                ("tech", recovery.tech),
+                ("tech_roll", recovery.tech_roll),
+                ("wall_tech", recovery.wall_tech),
+                ("ceiling_tech", recovery.ceiling_tech),
+            ] {
+                amount(&format!("body.floor_recovery.{kind}.seconds"), timing.seconds);
+                amount(&format!("body.floor_recovery.{kind}.invulnerable"), timing.invulnerable);
+                amount(&format!("body.floor_recovery.{kind}.speed"), timing.speed);
+                if let Some(after) = timing.jump_exit_after {
+                    amount(&format!("body.floor_recovery.{kind}.jump_exit_after"), after);
+                }
+            }
         }
         if let Some(contact) = &self.fighter_contact {
             amount("fighter_contact.resistance", contact.resistance);

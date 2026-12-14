@@ -202,6 +202,17 @@ each named body throws what its hand holds on an arc that lands at a named place
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<place>` (Name): a name in the body's room: a sign, a placement, a prop or a zone
 
+### `actor.travel_to <character> <room> <place> <brain> <fact>`
+
+send each body of a character in the asking room on a journey to a named place in a room, which can be another room: it walks and crosses rooms with its own movement, goes on while its room is not live, and its arrival writes the fact (`-` for none)
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<room>` (Name): the authored id of the room the journey goes to
+- `<place>` (Name): a name in the journey's room: a sign, a placement, a prop or a zone
+- `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
+- `<fact>` (Name): the world flag the arrival sets, or `-` for none
+
 ### `actor.walk_to <character> <place> <brain>`
 
 send each body of a character in the asking room to a named place, to stay there; asked for a result (one body), it answers when the walk ends

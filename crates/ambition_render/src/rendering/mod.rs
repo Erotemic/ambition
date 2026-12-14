@@ -143,6 +143,8 @@ pub mod door_lock_visuals;
 pub mod set_pieces;
 pub mod launched;
 pub mod passage_visuals;
+// Installed only with the portal build feature (see `build`).
+#[cfg(feature = "portal_render")]
 pub mod gravity_visuals;
 pub mod ground_shadows;
 mod health;

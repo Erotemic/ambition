@@ -369,10 +369,11 @@ Bob: Might be worth a look.
 title: bob_crypt
 ---
 // Bob is one body from the raid on. Once he is free he walks back to the
-// Plough; after he gets there and meets Alice, this is the clearing talk.
-<<if verdict("world.flag_set", "bob_back_at_the_plough") == "satisfied">>
+// Plough (or to Alice at the gate); after he meets her, this is the
+// clearing talk.
+<<if verdict("world.flag_set", "intro_reunited") == "satisfied">>
     <<jump bob_clearing>>
-<<elseif verdict("world.flag_set", "bob_back_at_the_plough") == "unanswerable">>
+<<elseif verdict("world.flag_set", "intro_reunited") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "bob_freed") == "satisfied">>
     <<jump bob_on_the_road>>
@@ -463,15 +464,15 @@ title: bob_crypt__unlock
 title: alice_plough
 ---
 // Alice is one body: this is her node wherever she is. Before her visit
-// ends she is on her way to the workshop or in it; after Bob is back at
-// the Plough with her, this is the clearing talk.
+// ends she is on her way to the workshop or in it; after she and Bob meet
+// (at the Plough or at the gate), this is the clearing talk.
 <<if verdict("world.flag_set", "alice_left_workshop") == "not_satisfied">>
     <<jump alice_workshop>>
 <<elseif verdict("world.flag_set", "alice_left_workshop") == "unanswerable">>
     <<stop>>
-<<elseif verdict("world.flag_set", "bob_back_at_the_plough") == "satisfied">>
+<<elseif verdict("world.flag_set", "intro_reunited") == "satisfied">>
     <<jump alice_clearing>>
-<<elseif verdict("world.flag_set", "bob_back_at_the_plough") == "unanswerable">>
+<<elseif verdict("world.flag_set", "intro_reunited") == "unanswerable">>
     <<stop>>
 <<endif>>
 <<present_speaker "npc_alice">>
@@ -516,16 +517,23 @@ title: alice_plough__bob_missing
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_freed") == "not_satisfied">>
     Alice: Bob's gone to the Barrows. We need to find him.
+    <<if verdict("world.flag_set", "alice_waits_at_the_gate") == "not_satisfied">>
+        // She waits at the gate clearing, on the way back from the
+        // Barrows: Bob meets her there on his way home (`intro_bob_freed`).
+        Alice: I'll wait for him at the gate. He'll come back that way.
+        <<command "world.set_flag" "alice_waits_at_the_gate" true>>
+        <<command "actor.travel_to" "npc_alice" "intro_gate_clearing" "alice_gate_wait" "goes_on_its_way" "alice_at_the_gate">>
+    <<endif>>
     <<if verdict("world.flag_set", "bob_met_in_crypt") == "satisfied" and verdict("world.flag_set", "bob_cage_unlocked") == "not_satisfied">>
         -> I found him. The Barrow King has him locked in a cell.
             Alice: In a cell?
-            Alice: Can you get him out? I'll wait here.
+            Alice: Can you get him out? I'll be at the gate.
         -> I'll find him.
-            Alice: Thank you. I'll be here.
+            Alice: Thank you. I'll be at the gate.
         -> ‹go›
     <<else>>
         -> I'll find him.
-            Alice: Thank you. I'll be here.
+            Alice: Thank you. I'll be at the gate.
         -> ‹go›
     <<endif>>
 <<else>>
@@ -1002,6 +1010,9 @@ Tuppence: Hello! Are you looking for anything in particular?
 -> What do you sell?
     Tuppence: Oil, boots, batteries, kitchen things. I've got some lamps coming in on the next delivery. You don't have to fill them with anything.
     Tuppence: I've put one in my own kitchen. It's wonderful.
+-> Can I buy something?
+    Tuppence: Of course. You'll want cells, by the look of you. They fit most things with a plug.
+    <<jump valley_trader_counter>>
 -> How long have you been in business?
     Tuppence: Years. I used to get my stock off carts from the other end of the valley. I never thought I'd need a second storeroom.
     Tuppence: Now Gherkin's growing carrots for a customer I haven't even met. Imagine that.
@@ -1010,6 +1021,21 @@ Tuppence: Hello! Are you looking for anything in particular?
     Tuppence: If you've bought something from me that doesn't work, bring it back here first. Kit can sometimes put it right.
 -> Did the goblins come in here?
     Tuppence: Some with a handcart? The big one asked if I had any Authority equipment. I told him I didn't stock what he was after. Didn't like the look of him.
+-> ‹go›
+===
+
+title: valley_trader_counter
+---
+<<present_speaker "npc_valley_trader">>
+Tuppence: What can I get you?
+-> A health cell, 10 coins. <<if can_buy("healthcell", 10)>>
+    <<buy_item "healthcell" 10>>
+    Tuppence: There you are. Fully charged.
+    <<jump valley_trader_counter>>
+-> A bomb, 6 coins. <<if can_buy("bomb", 6)>>
+    <<buy_item "bomb" 6>>
+    Tuppence: Quarry powder. Don't light it indoors.
+    <<jump valley_trader_counter>>
 -> ‹go›
 ===
 

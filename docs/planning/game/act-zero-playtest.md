@@ -82,17 +82,76 @@ In progress (2026-12-14), each still waiting for a person's play:
   wide. A wire fence with the Authority's notice, a floodlight and the
   ring's power cabinet mark it. The bear now fights: it lands in the
   precinct just past the barrier, goes for Scout (heavy swipes, 3 damage,
-  armored while it rears, 16 health) and runs off down the freight track
+  armored while it rears, poise 3 so a jab does not stagger it, 16 health) and runs off down the freight track
   at half health, over the dial (`intro_bear_runs`). Landed on the dial,
   530 from Scout at the talk, it did not come for Scout: it stood still. Alice and Bob do not
   join in (their health is 4, and a death keeps): a provisional choice.
   The barrier still stands across the road, and its lever is on the road's
   side, so the way to the Barrows stays open.
+- The wait at the gate: after the rescue, Bob walked home to the Plough
+  (14 rooms) and then both cartographers walked back to the gate (4 more),
+  while Scout walked 6 rooms to the gate and waited minutes there. Now,
+  when Scout tells Alice about Garrett before Bob is free, she goes to
+  wait for Bob at the gate clearing ("He'll come back that way"). Freed,
+  Bob walks toward home and meets her there (`intro_reunion_at_the_gate`),
+  about as far as Scout walks. When Alice did not hear the news first,
+  Bob still goes home to the Plough, and the long wait stays on that route.
+- ACT0-WOODS (the canopy only): the canopy ledges were planks in the sky.
+  They are now the rangers' high walk: decks on posts (Supports), like the
+  goblins' lookout beside them. The posts in the gully stand in the brook.
+  Collision did not change. The published art has no forest boughs yet
+  (`fantasy_forest_*` is not in the art publication); when it is, branches
+  can replace some decks. The ground plane, the landings and the camera
+  are not yet reviewed.
+- ACT0-CHESTS (first step): of the 18 chests the intro generator
+  (`generators/intro/make_specs.py`) places, 17 hold coins and 1 holds a
+  key (the crown key), and there was nothing in Hobford to buy with coins. Tuppence, the
+  Hobford trader, now sells health cells (10 coins) and quarry bombs (6
+  coins). Dev check: `tuppence_sells_a_health_cell_for_coins`. The chest
+  placements are not yet reviewed one by one.
+
+ACT0-CAST (2026-12-14): the residents wear the looks the
+renderer authored for them (renderer commit `e74265ee`), now published and
+named in the catalog: Gherkin `hobford_gherkin` (a friendly goblin, no
+blade), Eli `barrow_boy` (a small ghost boy), Duckworth
+`hobford_duckworth`, Widdershins `hobford_widdershins` (the badger in a top
+hat). Captured at play scale on the street and the moor; Gherkin and
+Widdershins still strike back (`hobfords_residents_defend_themselves_when_struck`).
+Cricket, who wore the reused Wizard of Odds, has her own chargen look
+(renderer `f87dc079`, `data/townsfolk/hobford_cricket.chargen.yaml`): the
+adventurers' young wizard in a short green robe, a pointed hat and boots.
+All five were captured at play scale (Cricket and Duckworth in the inn).
+
+Civilian defense (the handoff's "each resident can defend themselves",
+2026-12-14): the Hobford and valley residents have a provoked mind
+(`hobford_civilian_defender`: a short, reluctant fight near home). Struck
+past their patience, they turn on the attacker and swing back. Residents
+whose look's kit had no strike of its own (Gordon, Purl, Kit, Jean-Claude,
+Goose, Widdershins, Cricket) swing with `bare_hands` or `striker_swipe`,
+existing kits, until they get their own (the handoff's pan, crook, hoe, cane
+and so on). The dev check `hobfords_residents_defend_themselves_when_struck`
+strikes each resident on the street: all seven turn and land a swing.
+Alice and Bob are not in it: they do not fight back (a death keeps).
 
 Done (2026-12-14): ACT0-DIALOGUE (the dying direction, the faerie and Eli
 lines, the claim about Bob, HQ; Eli now speaks as a small ghost, not a
 seller) and ACT0-INN-NAME (the inn's sign reads The Drover's Rest; the
 cartographers say "the inn"; the room ID `hobford_plough` is kept).
+
+## Art publication in the shared checkout (2026-12-14)
+
+Captures in this checkout showed the Act Zero rooms without their composed
+scenery: of the 160 SceneryCard kinds in the `intro_*` and `hobford*`
+rooms, 151 were not in the local art publication
+(`game/ambition_content_library/generated/art_publication`, not tracked,
+last written 2026-12-11), so the woods had no trees. They are now
+published here (one `scripts/regen/sprites.sh --target ...` run of the 151
+targets, from the renderer's `origin/main`, `81511442`). The woods, the
+meadow and the cairnfield show their scenery in captures.
+
+The superproject pins the sprite renderer at `2975c676`, which is not on
+the renderer's origin. Another checkout must publish the same targets
+before a playtest, or its rooms will look bare.
 
 ## Independent engine defects (not new Act Zero prerequisites)
 

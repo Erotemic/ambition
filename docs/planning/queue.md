@@ -637,8 +637,10 @@ G1–G6 work.
     domain is a selected domain (2026-12-14): the facade's engine group adds
     `BossEncounterPlugins` and its rows under the `boss_encounters` feature.
     The conducted facing is the boss plugin's, and the fall rescue reads
-    `BossPhase`. **Next:** the runtime's remaining boss reads (the extension
-    ports, the session's frozen catalog). The encounter vocabulary's
+    `BossPhase`. The runtime's remaining boss reads (the extension ports
+    and the session's frozen catalog) were measured 2026-12-14. They wait
+    for a second customer: a domain-registered session-catalog contract
+    has bosses as its only implementor today (owner page). The encounter vocabulary's
     installation stays in the core group: Mary-O, the audio plugin and the
     item domain use it without an encounter domain (owner page). Read each
     domain's sites with
@@ -704,7 +706,11 @@ native continuation and supported partial simulation. Start with explicit
 guest world-commit permission (first slice landed 2026-12-04: a hosted
 guest's world values never settle locally, `WorldCommitAuthority`; since
 the same day the host's decision reaches the guest's writer, `WorldWriteDecided`) and one body profile corrected at a coherent
-cut; then admit moving-surface dependencies, dated control assignment and
+cut (HP2 first slice landed 2026-12-14: the guest compares and imports its
+own body's whole continuation, `BodyContinuation`; HP3's publication
+identity and a bounded catch-up instead of relabeling landed the same
+day, `BodyContinuation::revision`, `catch_up_own_ticks`; HP3's first-tick
+baseline, admission status and correction dispositions are next); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
 transport, and does not promote networking or Smash polish in product order.
@@ -1052,8 +1058,11 @@ supplies the launcher hull and retains the two moveset pins. The CPU
 forecast and live strikes agree at all three Hash windows under source
 and unequal-segment timings. The published sheet and part
 clips now carry the authored loop rule (2026-12-05). Continue CLIP1/CLIP2
-with the Admiral's reaction and the owner clock. ACT3 owns the later full
-tech/getup episode. Use the existing rigs and blends.
+with the Admiral's reaction and the owner clock. ACT3's first slice landed
+2026-12-14: a tech or getup is an episode with its own action time, travel
+and invulnerability, and its row runs on that time
+([ACT3](engine/body-action-execution.md#first-slice-landed-2026-12-14));
+the getup attack's handoff to combat is next. Use the existing rigs and blends.
 
 **Retained receipts:** the measurement is done (2026-11-14, Scout:
 [Phase 3 table](demos/smash-expressive-fighter-poses.md#phase-3---improve-continuity-and-body-weight-polish),

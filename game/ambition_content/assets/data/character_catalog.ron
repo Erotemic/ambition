@@ -331,6 +331,20 @@
             tactics: (notice_s: 0.48, waits_its_turn: true, backs_out_of_melee_gap: true),
         ),
         // Gnomes can use this profile when provoked or placed as foes.
+        // A Hobford or valley civilian who is attacked (handoff: each resident
+        // can defend themselves): a short, reluctant fight near home, one swing
+        // and a step back.
+        "hobford_civilian_defender": (
+            template: MeleeBrute,
+            aggro_radius: 200.0,
+            attack_range: 30.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.60,
+            attack_cooldown_s: 0.9,
+            retreat_after_swing_s: 0.3,
+            shares_sightings: false,
+            tactics: (notice_s: 0.4, waits_its_turn: true, backs_out_of_melee_gap: true),
+        ),
         "gnome_defender": (
             template: MeleeBrute,
             aggro_radius: 180.0,
@@ -5002,11 +5016,12 @@
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `goblin`.
             display_name: "Gherkin",
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
-            manifest: "sprites/full/goblin_spritesheet.ron",
+            manifest: "sprites/full/hobford_gherkin_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             composition: None,
             default_action_set: "striker_swipe",
+            provoked_profile: Some("hobford_civilian_defender"),
             locomotion: Some((run_speed: 170.0, move_style: Walk)),
             default_brain: "patrol_peaceful",
             tags: ["intro", "hobford"],
@@ -5020,12 +5035,13 @@
         "npc_hobford_widdershins": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `badger`.
             display_name: "Mayor Widdershins",
-            manifest: "sprites/full/badger_spritesheet.ron",
+            manifest: "sprites/full/hobford_widdershins_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(22.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "peaceful",
+            default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             locomotion_preset: Some("hall_walk"),
             tags: ["intro", "hobford"],
             barks: (
@@ -5044,7 +5060,8 @@
             body_kind: Standard,
             standing_height: Some(34.0),
             composition: None,
-            default_action_set: "loom_spider_stab",
+            default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             locomotion: Some((run_speed: 230.0, move_style: Walk)),
             default_brain: "patrol_peaceful",
             tags: ["intro", "hobford"],
@@ -5064,7 +5081,8 @@
             standing_height: Some(41.8),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "gnome_brawl",
+            default_action_set: "striker_swipe",
+            provoked_profile: Some("hobford_civilian_defender"),
             locomotion: Some((run_speed: 106.0, move_style: Walk)),
             tags: ["intro", "hobford"],
             barks: (
@@ -5080,6 +5098,7 @@
             manifest: "sprites/full/valley_shepherd_spritesheet.ron",
             tier: MainHall, body_kind: Standard, standing_height: Some(63.0),
             default_brain: "stand_still", default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             tags: ["intro", "hobford"],
             barks: (
                 idle: ["I ought to water those pots when I get home.", "I wonder if the blackberries are ready yet.", "I must remember to take Purl that jam."],
@@ -5096,7 +5115,8 @@
             body_kind: Standard,
             standing_height: Some(48.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "peaceful",
+            default_action_set: "striker_swipe",
+            provoked_profile: Some("hobford_civilian_defender"),
             locomotion_preset: Some("hall_walk"),
             tags: ["intro", "hobford"],
             barks: (
@@ -5113,7 +5133,8 @@
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(47.0),
-            default_action_set: "goblin_shaman",
+            default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             locomotion: Some((run_speed: 132.0, move_style: Walk)),
             default_brain: "patrol_peaceful",
             tags: ["intro", "hobford"],
@@ -5127,13 +5148,14 @@
         "npc_hobford_duckworth": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_richard_duckling`.
             display_name: "Duckworth",
-            manifest: "sprites/full/richard_duckling_spritesheet.ron",
+            manifest: "sprites/full/hobford_duckworth_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(58.8),
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             tags: ["intro", "hobford"],
             barks: (
                 idle: ["Two each. One for supplies.", "Did we use all the lamp oil?", "I'll get the next round."],
@@ -5143,14 +5165,17 @@
             ),
         ),
         "npc_hobford_cricket": (
-            // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_wizard_of_odds`.
+            // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`):
+            // the adventurers' young wizard, in her own look
+            // (`data/townsfolk/hobford_cricket.chargen.yaml`).
             display_name: "Cricket",
-            manifest: "sprites/full/wizard_of_odds_spritesheet.ron",
+            manifest: "sprites/full/hobford_cricket_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(67.0),
             default_brain: "patrol_peaceful",
-            default_action_set: "peaceful",
+            default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             locomotion_preset: Some("hall_walk"),
             tags: ["intro", "hobford"],
             barks: (
@@ -5206,7 +5231,7 @@
         "npc_moor_eli": (
             // In the look of `npc_merchant_prototype` until ACT0-CAST.
             display_name: "Eli",
-            manifest: "sprites/full/merchant_prototype_v2_spritesheet.ron",
+            manifest: "sprites/full/barrow_boy_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(65.0),
@@ -5230,7 +5255,8 @@
             standing_height: Some(65.8),
             composition: None,
             default_brain: "patrol_peaceful",
-            default_action_set: "ninja_blade",
+            default_action_set: "striker_swipe",
+            provoked_profile: Some("hobford_civilian_defender"),
             locomotion: Some((run_speed: 110.0, move_style: Walk)),
             tags: ["intro", "hobford"],
             barks: (
@@ -5708,6 +5734,9 @@
             // until then.
             default_brain: "stand_still",
             default_action_set: "bear_mauler_swipe",
+            // A jab does not stagger the bear; a heavier blow does. Without poise
+            // Scout's chain kept it in hitstun, and it never landed a swipe.
+            poise: Some(3),
             locomotion: Some((run_speed: 120.0, move_style: WalkHeavy)),
             abilities: Some([Walk, Attack]),
             provoked_profile: Some("bear_mauler_brute"),
@@ -15060,6 +15089,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             tags: ["townsfolk", "valley_village", "peaceful"],
             barks: (
                 idle: ["Mind the sacks.", "I'll grease the wheel before I shut up.", "Shouldn't be much left to grind today."],
@@ -15080,6 +15110,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             tags: ["townsfolk", "valley_village", "peaceful"],
             barks: (
                 idle: ["Come in, love.", "I've still got supper to put on.", "I'll leave the big table free for the regulars."],
@@ -15100,6 +15131,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             tags: ["townsfolk", "valley_village", "peaceful"],
             barks: (
                 idle: ["I wonder what's in the next delivery.", "Must remember to put in that order for batteries.", "I think I'll keep one of those lamps."],
@@ -15120,6 +15152,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             tags: ["townsfolk", "valley_village", "gatekeeper", "peaceful"],
             barks: (
                 idle: ["Name, origin, purpose.", "Keep your freight receipt."],
@@ -15138,6 +15171,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             tags: ["townsfolk", "valley_village", "peaceful"],
             barks: (
                 idle: ["Forty-one. Forty-two. There she is.", "Wind's turning. Might have rain tonight.", "Purl will be wanting another fleece soon."],
@@ -15204,6 +15238,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             tags: ["townsfolk", "valley_village", "adventurer", "peaceful"],
             barks: (
                 idle: ["It hums. I've stopped noticing.", "Third scabbard this month."],
@@ -15223,6 +15258,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             tags: ["townsfolk", "valley_village", "adventurer", "peaceful"],
             barks: (
                 idle: ["Seven times eight. Fifty-six. Again it knows.", "The sun charges it. I have not told the sun."],
@@ -15241,6 +15277,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
             tags: ["townsfolk", "valley_village", "adventurer", "peaceful"],
             barks: (
                 idle: ["Batteries in the mud again.", "Mind the trail."],

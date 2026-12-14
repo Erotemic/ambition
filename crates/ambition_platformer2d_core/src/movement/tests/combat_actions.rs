@@ -975,7 +975,7 @@ fn the_floor_game_publishes_how_the_body_was_thrown_how_it_lies_and_how_it_rose(
         }
         assert!(stood, "the knockdown ends on its own");
         let facts = crate::movement::BodyMotionFacts::from_model(&scratch.model, &scratch.effects);
-        assert_eq!(facts.getup, Some(GetupKind::Getup));
+        assert_eq!(facts.getup.map(|getup| getup.kind), Some(GetupKind::Getup));
         assert_eq!(facts.prone_face_down, face_down, "the getup kept the way the body lay");
     }
 }
@@ -1027,7 +1027,7 @@ fn a_tech_on_the_landing_skips_the_knockdown_entirely() {
         facts.evading(),
         "a tech is invulnerable through the one term the damage rule reads"
     );
-    assert_eq!(facts.getup, Some(knockdown::GetupKind::Tech), "the tech is drawn as a tech");
+    assert_eq!(facts.getup.map(|getup| getup.kind), Some(knockdown::GetupKind::Tech), "the tech is drawn as a tech");
 }
 
 /// DOWN ON THE STICK EVADES IN PLACE.
@@ -1314,6 +1314,107 @@ fn a_held_direction_rolls_out_of_the_knockdown() {
     );
     assert_eq!(scratch.axis().knockdown_timer, 0.0, "the roll ends it");
     assert!(scratch.axis().getup_invuln_timer > 0.0);
+}
+
+/// Put the body on the floor, prone, through a real launch and landing.
+fn knock_down(world: &crate::World, scratch: &mut BodyClusterScratch) {
+    launch(world, scratch, 900.0);
+    for _ in 0..200 {
+        if step_fighter(world, scratch, InputState::default()).operations.contains(&MovementOp::Knockdown) {
+            return;
+        }
+    }
+    panic!("the launch never landed as a knockdown");
+}
+
+/// A jump press, the input the recovery must hold back until its end.
+fn jump_press() -> InputState {
+    let mut input = InputState::default();
+    input.movement.set(
+        crate::MovementAction::Jump,
+        crate::Edge { pressed: true, held: true, released: false },
+    );
+    input
+}
+
+/// ⭐ ACT3: A GETUP ROLL IS AN ACTION, NOT AN IMPULSE. It held 320 px/s for
+/// one tick and the walk's friction took it back in about three, so the roll
+/// travelled a few pixels and control came back at once. The recovery now owns
+/// the body's side speed and its controller for its action time, travels the
+/// whole way, ends standing, and the first press after it acts.
+#[test]
+fn a_getup_roll_owns_its_travel_and_the_controller_for_its_action_time() {
+    let world = test_world();
+    let mut scratch = scratch_at(world.spawn);
+    knock_down(&world, &mut scratch);
+    let policy = floor_game_tuning().floor_recovery.getup_roll;
+    let start = scratch.kinematics.pos.x;
+    let events = step_fighter(&world, &mut scratch, InputState::with_axes(-1.0, 0.0));
+    assert!(events.operations.contains(&MovementOp::GetupRoll), "got {:?}", events.operations);
+    // A jump pressed on every tick: refused while the roll holds the body,
+    // and taken on the tick its action time runs out.
+    let mut ticks = 0;
+    loop {
+        let events = step_fighter(&world, &mut scratch, jump_press());
+        ticks += 1;
+        let jumped = events.operations.contains(&MovementOp::Jump);
+        if scratch.axis().floor_recovery.is_none() {
+            assert!(jumped, "the first tick after the roll acts: {:?}", events.operations);
+            break;
+        }
+        assert!(!jumped, "a jump acted out of the roll's action time");
+        assert!(ticks < 120, "the recovery never ended");
+    }
+    let expected_ticks = (policy.seconds * 60.0).round() as i32;
+    assert!((ticks + 1 - expected_ticks).abs() <= 1, "held {} ticks for {expected_ticks}", ticks + 1);
+    let travelled = start - scratch.kinematics.pos.x;
+    let expected = policy.speed * policy.seconds;
+    assert!(
+        (travelled - expected).abs() < expected * 0.1,
+        "the roll travelled {travelled} px of its {expected}"
+    );
+    assert!(scratch.kinematics.vel.x.abs() < 1.0, "the roll took back its speed, got {:?}", scratch.kinematics.vel);
+}
+
+/// The defense is its own window: a recovery whose invulnerability is shorter
+/// than its action is still committed after the invulnerability ends, and the
+/// picture (`BodyMotionFacts::getup`) follows the action.
+#[test]
+fn a_recovery_outlasts_a_shorter_invulnerability() {
+    let world = test_world();
+    let mut tuning = floor_game_tuning();
+    tuning.floor_recovery.getup.invulnerable = 0.1;
+    let step = |scratch: &mut BodyClusterScratch, input| {
+        update_player_with_tuning_scratch(&world, scratch, input, 1.0 / 60.0, tuning)
+    };
+    let mut scratch = scratch_at(world.spawn);
+    knock_down(&world, &mut scratch);
+    let events = step(&mut scratch, jump_press());
+    assert!(events.operations.contains(&MovementOp::Getup), "got {:?}", events.operations);
+    for _ in 0..9 {
+        step(&mut scratch, InputState::default());
+    }
+    assert_eq!(scratch.axis().getup_invuln_timer, 0.0, "the invulnerability ran out");
+    assert!(scratch.axis().floor_recovery.is_some(), "the getup is still the body's action");
+    let facts = crate::BodyMotionFacts::from_model(&scratch.model, &Default::default());
+    assert!(!facts.getup_invulnerable);
+    assert_eq!(facts.getup.map(|getup| getup.kind), Some(knockdown::GetupKind::Getup));
+}
+
+/// A hit ends the recovery: its reaction owns the body. A push does not.
+#[test]
+fn a_hit_ends_a_recovery_and_a_push_does_not() {
+    let world = test_world();
+    let mut scratch = scratch_at(world.spawn);
+    knock_down(&world, &mut scratch);
+    step_fighter(&world, &mut scratch, InputState::with_axes(1.0, 0.0));
+    assert!(scratch.axis().floor_recovery.is_some(), "rolling");
+    scratch.flight.stage_launch(Vec2::new(200.0, 0.0), true, Default::default());
+    step_fighter(&world, &mut scratch, InputState::default());
+    assert!(scratch.axis().floor_recovery.is_some(), "a push leaves the roll its own");
+    scratch.flight.stage_launch(Vec2::new(-200.0, -100.0), false, Default::default());
+    step_fighter(&world, &mut scratch, InputState::default());
+    assert!(scratch.axis().floor_recovery.is_none(), "the hit's reaction owns the body now");
 }
 
 /// A caught parry is a BEAT, not a latch: it decays on the body's own clock

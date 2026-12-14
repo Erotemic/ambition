@@ -144,7 +144,9 @@ pub fn unoffered_content_capabilities(omitted: &[Capability]) -> Vec<&'static st
 /// The wave encounter `room` will construct, where this build selects the
 /// domain: what room preparation asks so the wave cast's sheets and the
 /// fight's music are ready before the room is. A build without the domain
-/// runs no wave, so its rooms demand nothing for one.
+/// runs no wave, so its rooms demand nothing for one. Its readers are the
+/// drawing host's room preparation (`world_flow`).
+#[cfg(feature = "ambition_render")]
 #[allow(unused_variables)]
 pub(crate) fn room_wave_encounter(
     room: &ambition_platformer2d_world::rooms::RoomSpec,

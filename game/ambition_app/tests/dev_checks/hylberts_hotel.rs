@@ -19,7 +19,7 @@ use bevy::prelude::KeyCode;
 
 use crate::common::walk::{Keys, Press, Walker};
 use crate::alices_reading_reaches_bob::{dialog_active, flag, npc, tap};
-use crate::common::world::{a_session_in, clear_the_foes, go, go_to, live_room, talk};
+use crate::common::world::{a_session_in, choose, clear_the_foes, go, go_to, live_room, talk, the_choices};
 
 const HOTEL_SQUARE: &str = "math_hotel_square";
 const LOBBY: &str = "math_hotel_lobby";
@@ -317,45 +317,6 @@ fn the_door_flagged(app: &bevy::prelude::App, pattern: &str) -> u8 {
     let doors: Vec<u8> = (1..=3).filter(|n| flag(app, &pattern.replace("{}", &n.to_string()))).collect();
     assert_eq!(doors.len(), 1, "exactly one door has `{pattern}`; these do: {doors:?}");
     doors[0]
-}
-
-/// Press through the lines until the talk offers choices; answers them.
-fn the_choices(app: &mut bevy::prelude::App) -> Vec<String> {
-    for _ in 0..40 {
-        let offered: Vec<String> = app
-            .world()
-            .resource::<ambition_platformer2d::dialog::DialogState>()
-            .options()
-            .iter()
-            .map(|choice| choice.label.clone())
-            .collect();
-        if !offered.is_empty() {
-            return offered;
-        }
-        tap(app, KeyCode::Space);
-    }
-    panic!("the talk offered no choices");
-}
-
-/// Take the choice `label` with the arrow keys and Confirm (Space; Enter is Start).
-fn choose(app: &mut bevy::prelude::App, label: &str) {
-    let offered = the_choices(app);
-    let wanted = offered
-        .iter()
-        .position(|offered| offered == label)
-        .unwrap_or_else(|| panic!("the talk does not offer `{label}`; it offers {offered:?}"));
-    let selected = |app: &bevy::prelude::App| app.world().resource::<ambition_platformer2d::dialog::DialogState>().selected_option();
-    for _ in 0..offered.len() {
-        if selected(app) == wanted {
-            break;
-        }
-        tap(app, KeyCode::ArrowDown);
-    }
-    assert_eq!(selected(app), wanted, "the arrow keys did not reach `{label}`");
-    tap(app, KeyCode::Space);
-    for _ in 0..4 {
-        app.update();
-    }
 }
 
 /// One round of the show, as it came out.

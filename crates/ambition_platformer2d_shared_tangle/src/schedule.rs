@@ -84,6 +84,15 @@ pub struct SimulationSetupSet;
 #[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone, Copy)]
 pub struct BossSteerSlot;
 
+/// The point where a brain's own attack request is readable. A domain whose
+/// brain asks for an attack through its own intent (a boss pattern asks for a
+/// profile) publishes it in this set. The actor kernel places the set after
+/// [`ActorDecisionSet::Publish`] and before [`PlayerInputSet::ControlGate`],
+/// and the readers inside the gate ([`BossSteerSlot`], the limb router) order
+/// after it. The domain names the set and the kernel names no domain.
+#[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone, Copy)]
+pub struct AttackIntentsPublished;
+
 /// The phases inside [`Platformer2dSimulationPhase::Combat`], and the content slots between
 /// them.
 ///

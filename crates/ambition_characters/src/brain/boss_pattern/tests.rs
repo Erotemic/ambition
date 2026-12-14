@@ -1,7 +1,4 @@
 use super::*;
-// The pattern types live in `ambition_characters::brain::boss_pattern`; the
-// tick functions live in this crate, so `use super::*` does not reach them.
-use ambition_characters::brain::boss_pattern::*;
 // `ae` is this crate's local alias for the engine core, declared per file
 // (see `attack_geometry/mod.rs`).
 use ambition_platformer2d_core as ae;
@@ -68,7 +65,7 @@ fn boss_pattern_brain_emits_neutral_in_non_attacking_phase() {
         active_profile: Some(BossAttackProfile::Strike("stale".to_string())),
         ..Default::default()
     };
-    let mut out = ambition_characters::actor::control::ActorControlFrame::default();
+    let mut out = crate::actor::control::ActorControlFrame::default();
     out.melee_pressed = true; // pre-poison
     out.special_pressed = true;
 
@@ -94,7 +91,7 @@ fn boss_pattern_resets_cursor_on_phase_change() {
     cfg.spawn = ae::Vec2::ZERO;
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::default();
+    let mut out = crate::actor::control::ActorControlFrame::default();
 
     // Tick a while in Phase1 to advance the cursor past step 0.
     for _ in 0..30 {
@@ -165,7 +162,7 @@ fn a_new_phase_waits_for_a_committed_strike_before_its_first_telegraph() {
     });
     let mut state = BossPatternState::default();
     let mut intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::default();
+    let mut out = crate::actor::control::ActorControlFrame::default();
     let dt = 0.05;
     let mut tick = |phase, live: Option<LiveBossAttack>, state: &mut BossPatternState| {
         let mut context = ctx(phase, dt);
@@ -217,7 +214,7 @@ fn boss_pattern_telegraph_step_updates_telegraph_profile_state() {
     cfg.spawn = ae::Vec2::ZERO;
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::default();
+    let mut out = crate::actor::control::ActorControlFrame::default();
 
     // First tick — step 0 is Telegraph with 0.5s.
     tick_boss_pattern(
@@ -245,7 +242,7 @@ fn boss_pattern_strike_step_emits_profile_intent_only() {
     cfg.spawn = ae::Vec2::ZERO;
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::default();
+    let mut out = crate::actor::control::ActorControlFrame::default();
 
     // Walk past the telegraph (0.5s) to land in the strike step.
     for _ in 0..6 {
@@ -277,7 +274,7 @@ fn debris_rain_strike_emits_profile_intent_only() {
     cfg.spawn = ae::Vec2::ZERO;
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::default();
+    let mut out = crate::actor::control::ActorControlFrame::default();
 
     // Walk past the telegraph.
     for _ in 0..6 {
@@ -313,7 +310,7 @@ fn boss_pattern_cycle_requests_sustains_then_rests_off_the_observed_move() {
     cfg.cycle_attack_cooldown = 0.2;
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::default();
+    let mut out = crate::actor::control::ActorControlFrame::default();
 
     // Rested and idle (fresh state): request the rotation profile from its windup.
     tick_boss_pattern(
@@ -506,7 +503,7 @@ fn world_arena_lateral_boss_preserves_world_y_during_approach() {
     state.last_phase = Some(BossEncounterPhase::Phase1);
     state.macro_state = BossMacroState::Approach { remaining_s: 3.0 };
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
     tick_boss_pattern(
         &cfg,
         &mut state,
@@ -586,7 +583,7 @@ fn macro_state_transitions_to_approach_when_player_too_far() {
     let cfg = macro_cfg();
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
     let actor_pos = ae::Vec2::new(640.0, 400.0);
     let target_pos = ae::Vec2::new(1_100.0, 400.0); // ~460 px away > too_far(400)
     tick_boss_pattern(
@@ -616,7 +613,7 @@ fn macro_state_transitions_to_retreat_when_player_too_close() {
     let cfg = macro_cfg();
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
     let actor_pos = ae::Vec2::new(640.0, 400.0);
     let target_pos = ae::Vec2::new(700.0, 400.0); // 60 px away < too_close(100)
     tick_boss_pattern(
@@ -646,7 +643,7 @@ fn macro_state_periodically_retreats_after_engage_max_duration() {
     let cfg = macro_cfg();
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
     // Mid-range distance — no too_close / too_far triggers.
     let actor_pos = ae::Vec2::new(640.0, 400.0);
     let target_pos = ae::Vec2::new(820.0, 400.0); // 180 px — within engage range
@@ -675,7 +672,7 @@ fn macro_state_approach_returns_to_engage_at_engage_distance() {
     let mut state = BossPatternState::default();
     state.macro_state = BossMacroState::Approach { remaining_s: 3.0 };
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
     let actor_pos = ae::Vec2::new(640.0, 400.0);
     let target_pos = ae::Vec2::new(740.0, 400.0); // 100 px < engage(200)
     tick_boss_pattern(
@@ -701,7 +698,7 @@ fn macro_state_can_approach_even_when_player_is_close_if_retreat_disabled() {
     cfg.macro_tuning.hold_position_while_engaged = true;
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
     let actor_pos = ae::Vec2::new(640.0, 400.0);
     let target_pos = ae::Vec2::new(700.0, 400.0); // close, but not yet overlapping
     tick_boss_pattern(
@@ -733,7 +730,7 @@ fn contact_chase_mode_does_not_need_too_far_trigger() {
     cfg.macro_tuning.hold_position_while_engaged = true;
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
     tick_boss_pattern(
         &cfg,
         &mut state,
@@ -770,7 +767,7 @@ fn macro_state_holds_when_front_wall_is_inside_standoff() {
     cfg.macro_tuning.hold_position_while_engaged = true;
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
     let mut ctx = macro_ctx(
         ae::Vec2::new(640.0, 400.0),
         ae::Vec2::new(900.0, 400.0),
@@ -789,7 +786,7 @@ fn approach_clamps_to_front_wall_standoff_before_collision() {
     let mut state = BossPatternState::default();
     state.macro_state = BossMacroState::Approach { remaining_s: 3.0 };
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
     // Keep the player past `too_far_distance` (400) so the boss stays in
     // Approach and reaches the front-wall clamp. A nearer player switches to
     // Engage (the boss holds), which is a different path.
@@ -841,7 +838,7 @@ fn idle_attack_chance_can_gate_rest_into_eye_beam() {
     cfg.macro_tuning.idle_attack_chance_per_second = 100.0;
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
     tick_boss_pattern(
         &cfg,
         &mut state,
@@ -866,7 +863,7 @@ fn macro_state_stays_engage_when_tuning_disabled() {
     cfg.macro_tuning = BossMacroTuning::disabled();
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
     // Player very far — would normally trigger Approach.
     let actor_pos = ae::Vec2::new(0.0, 0.0);
     let target_pos = ae::Vec2::new(2_000.0, 0.0);
@@ -897,7 +894,7 @@ fn peaceful_brain_does_not_emit_attack_intent() {
     cfg.spawn = ae::Vec2::ZERO;
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::default();
+    let mut out = crate::actor::control::ActorControlFrame::default();
     for _ in 0..10 {
         tick_boss_pattern(
             &cfg,
@@ -920,7 +917,7 @@ fn peaceful_brain_does_not_emit_attack_intent() {
 /// choice won its arm and then stood still for the arm's length.
 #[test]
 fn a_move_authored_only_inside_a_select_arm_or_a_stance_is_baked() {
-    use ambition_characters::brain::boss_pattern::{SituationBucket, WeightedArm};
+    use crate::brain::boss_pattern::{SituationBucket, WeightedArm};
     let special = |key: &str| BossAttackProfile::Special(key.into());
     let beat = |key: &str, tel: f32, strike: f32| {
         vec![
@@ -1107,7 +1104,7 @@ fn bd1_tick(
     state: &mut BossPatternState,
     c: &BossPatternContext,
 ) -> BossAttackIntent {
-    let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut frame = crate::actor::control::ActorControlFrame::neutral();
     let mut attack_intent = core::mem::take(&mut state.attack_intent);
     tick_boss_pattern(cfg, state, c, &mut frame, &mut attack_intent);
     state.attack_intent = attack_intent.clone();
@@ -1475,7 +1472,7 @@ fn a_wide_contact_chase_boss_engages_when_the_bodies_touch() {
     let cfg = contact_chase_cfg();
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
 
     // An ordinary 32x64 body against the boss's left flank: 104 (boss
     // half-width) + 16 (target half-width) = 120px between the centers, which
@@ -1511,7 +1508,7 @@ fn a_distant_target_keeps_the_contact_chase_open_and_silent() {
     let cfg = contact_chase_cfg();
     let mut state = BossPatternState::default();
     let mut attack_intent = BossAttackIntent::default();
-    let mut out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut out = crate::actor::control::ActorControlFrame::neutral();
     let actor_pos = ae::Vec2::new(640.0, 400.0);
     let target_pos = ae::Vec2::new(200.0, 400.0); // ~320px of clear ground between the bodies
 
@@ -1546,18 +1543,18 @@ fn boss_pattern_via_state_machine_matches_the_direct_tick() {
     // common path must produce exactly what a direct `tick_boss_pattern` call
     // does: same frame, same profile intent.
     use super::tick_boss_pattern;
-    use ambition_characters::brain::boss_pattern::{BossAttackIntent, BossPatternContext};
+    use crate::brain::boss_pattern::{BossAttackIntent, BossPatternContext};
 
-    let cfg = ambition_characters::brain::BossPatternCfg::neutral_test();
-    let phase = ambition_characters::brain::boss_pattern::BossEncounterPhase::Phase1; // an attacking phase
+    let cfg = crate::brain::BossPatternCfg::neutral_test();
+    let phase = crate::brain::boss_pattern::BossEncounterPhase::Phase1; // an attacking phase
     let actor_pos = ambition_platformer2d_core::Vec2::new(100.0, 200.0);
     let target_pos = ambition_platformer2d_core::Vec2::new(260.0, 200.0);
     let world_size = ambition_platformer2d_core::Vec2::new(1000.0, 600.0);
     let dt = 1.0 / 60.0;
 
     // Direct path (the pre-fold call).
-    let mut direct_state = ambition_characters::brain::BossPatternState::default();
-    let mut direct_frame = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut direct_state = crate::brain::BossPatternState::default();
+    let mut direct_frame = crate::actor::control::ActorControlFrame::neutral();
     let mut direct_attack = BossAttackIntent::default();
     let ctx = BossPatternContext {
         encounter_phase: phase,
@@ -1577,34 +1574,34 @@ fn boss_pattern_via_state_machine_matches_the_direct_tick() {
     );
 
     // Universal path: the same cfg/state, boss fields on the shared snapshot.
-    let mut sm = ambition_characters::brain::StateMachineCfg::BossPattern {
+    let mut sm = crate::brain::StateMachineCfg::BossPattern {
         cfg: cfg.clone(),
-        state: ambition_characters::brain::BossPatternState::default(),
+        state: crate::brain::BossPatternState::default(),
     };
-    let mut snap = ambition_characters::brain::snapshot::BrainSnapshot::idle();
+    let mut snap = crate::brain::snapshot::BrainSnapshot::idle();
     snap.actor_pos = actor_pos;
     snap.target_pos = target_pos;
     snap.dt = dt;
-    snap.pattern = Some(ambition_characters::brain::boss_pattern::PatternSituation {
+    snap.pattern = Some(crate::brain::boss_pattern::PatternSituation {
         encounter_phase: phase,
         world_size,
         ..Default::default()
     });
-    let mut uni_frame = ambition_characters::actor::control::ActorControlFrame::neutral();
+    let mut uni_frame = crate::actor::control::ActorControlFrame::neutral();
     uni_frame.melee_pressed = true; // pre-poison — the tick starts from a neutral frame
     // `tick_simple_state_machine` declines the boss arm, so the parity here is
     // between the direct call and the state-machine-shaped entry,
     // `tick_boss_pattern_via_state_machine`.
     assert!(
-        !ambition_characters::brain::state_machine::tick_simple_state_machine(
+        !crate::brain::state_machine::tick_simple_state_machine(
             &mut sm,
             &snap,
-            &mut ambition_characters::actor::control::ActorControlFrame::neutral()
+            &mut crate::actor::control::ActorControlFrame::neutral()
         ),
         "the simple dispatcher answered a BossPattern brain, so the split it is \
          supposed to make is not being made"
     );
-    let ambition_characters::brain::StateMachineCfg::BossPattern {
+    let crate::brain::StateMachineCfg::BossPattern {
         cfg: uni_cfg,
         state: uni_state_mut,
     } = &mut sm
@@ -1622,7 +1619,7 @@ fn boss_pattern_via_state_machine_matches_the_direct_tick() {
 
     // Boss-specific intent parity — cached in the pattern state because the
     // universal `Brain::tick` output remains a boss-agnostic control frame.
-    let ambition_characters::brain::StateMachineCfg::BossPattern {
+    let crate::brain::StateMachineCfg::BossPattern {
         state: uni_state, ..
     } = &sm
     else {
@@ -1658,7 +1655,7 @@ fn a_self_dodging_giant_steps_aside_only_while_its_strike_is_live() {
             profile: BossAttackProfile::Special("apple_rain".to_string()),
             striking,
         });
-        let mut out = ambition_characters::actor::control::ActorControlFrame::default();
+        let mut out = crate::actor::control::ActorControlFrame::default();
         let mut intent = BossAttackIntent::default();
         tick_boss_pattern(&cfg, &mut state, &c, &mut out, &mut intent);
         out.velocity_target.0.x

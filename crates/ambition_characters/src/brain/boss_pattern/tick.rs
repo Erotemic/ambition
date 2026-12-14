@@ -2,7 +2,7 @@
 //! machines, front-wall standoff, retreat positioning, and desired-velocity emit.
 
 use super::control_flow;
-use ambition_characters::brain::boss_pattern::*;
+use super::*;
 use ambition_platformer2d_core as ae;
 
 /// Pure brain tick: advance the cursor/clocks and write movement plus
@@ -11,12 +11,12 @@ pub fn tick_boss_pattern(
     cfg: &BossPatternCfg,
     state: &mut BossPatternState,
     ctx: &BossPatternContext,
-    out: &mut ambition_characters::actor::control::ActorControlFrame,
+    out: &mut crate::actor::control::ActorControlFrame,
     attack_intent: &mut BossAttackIntent,
 ) {
     // Both outputs are per-tick facts. Clear them before every early return so
     // a paused or suppressed brain cannot leak yesterday's attack request.
-    *out = ambition_characters::actor::control::ActorControlFrame::neutral();
+    *out = crate::actor::control::ActorControlFrame::neutral();
     attack_intent.clear();
 
     if ctx.dt <= 0.0 {
@@ -31,7 +31,7 @@ pub fn tick_boss_pattern(
         return;
     }
 
-    out.facing = ambition_characters::brain::face_toward(
+    out.facing = crate::brain::face_toward(
         ctx.actor_facing,
         ctx.target_pos.x - ctx.actor_pos.x,
         ctx.actor_half_width,
@@ -125,7 +125,7 @@ fn enter_phase(state: &mut BossPatternState, phase: BossEncounterPhase) -> Optio
 }
 
 /// Advance the authored orders for a conductor whose actor has its own controls.
-pub(crate) fn advance_conducted_sequence(
+pub fn advance_conducted_sequence(
     cfg: &BossPatternCfg,
     state: &mut BossPatternState,
     ctx: &BossPatternContext,
@@ -589,7 +589,7 @@ fn emit_desired_vel(
     cfg: &BossPatternCfg,
     state: &BossPatternState,
     ctx: &BossPatternContext,
-    out: &mut ambition_characters::actor::control::ActorControlFrame,
+    out: &mut crate::actor::control::ActorControlFrame,
 ) {
     if ctx.dt <= 0.0 {
         return;
@@ -698,9 +698,6 @@ fn emit_desired_vel(
 }
 
 // ===== The state-machine-shaped entry =====
-//
-// This adapter calls `tick_boss_pattern`, so it lives beside it and not in
-// `ambition_characters` (which would be an upward dependency).
 
 // ===== BossPattern =====
 //
@@ -711,13 +708,13 @@ fn emit_desired_vel(
 // BossPattern brain and no encounter) ticks under a Dormant phase, which
 // emits only the idle sway, never a strike.
 pub fn tick_boss_pattern_via_state_machine(
-    cfg: &ambition_characters::brain::boss_pattern::BossPatternCfg,
-    state: &mut ambition_characters::brain::boss_pattern::BossPatternState,
-    snapshot: &ambition_characters::brain::BrainSnapshot,
-    out: &mut ambition_characters::actor::control::ActorControlFrame,
+    cfg: &super::BossPatternCfg,
+    state: &mut super::BossPatternState,
+    snapshot: &crate::brain::BrainSnapshot,
+    out: &mut crate::actor::control::ActorControlFrame,
 ) {
     let situation = snapshot.pattern.clone().unwrap_or_default();
-    let ctx = ambition_characters::brain::boss_pattern::BossPatternContext {
+    let ctx = super::BossPatternContext {
         encounter_phase: situation.encounter_phase,
         actor_pos: snapshot.actor_pos,
         target_pos: snapshot.target_pos,
@@ -735,6 +732,6 @@ pub fn tick_boss_pattern_via_state_machine(
     // boss-specific profile request as a transient cache on the pattern state so
     // the ECS adapter can publish it without making `ActorControlFrame` boss-aware.
     let mut attack_intent = core::mem::take(&mut state.attack_intent);
-    super::tick_boss_pattern(cfg, state, &ctx, out, &mut attack_intent);
+    tick_boss_pattern(cfg, state, &ctx, out, &mut attack_intent);
     state.attack_intent = attack_intent;
 }

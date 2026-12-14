@@ -591,7 +591,7 @@ fn boss_motion_respects_world_collision_against_a_wall() {
     let dt = 1.0 / 60.0;
     for _ in 0..600 {
         let mut frame = ambition_characters::actor::control::ActorControlFrame::neutral();
-        ambition_boss_encounter::pattern::tick_boss_pattern(
+        ambition_characters::brain::boss_pattern::tick_boss_pattern(
             &cfg,
             &mut state,
             &BossPatternContext {

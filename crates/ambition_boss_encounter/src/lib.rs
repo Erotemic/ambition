@@ -231,6 +231,24 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerInput)
                 .before(ambition_platformer2d_shared_tangle::schedule::PlayerInputSet::ControlGate),
         );
+        // A boss's brain is ticked by the common brain dispatch. The encounter
+        // states what the pattern reads before brains decide, and publishes
+        // the pattern's attack request after their frames are published. The
+        // actor kernel places both sets.
+        app.add_systems(
+            sim,
+            crate::ecs::state_boss_pattern_situations
+                .run_if(bevy::prelude::any_with_component::<BossConfig>)
+                .in_set(boss_capability)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::ActorDecisionSet::Prepare),
+        );
+        app.add_systems(
+            sim,
+            crate::ecs::publish_boss_attack_intents
+                .run_if(bevy::prelude::any_with_component::<BossConfig>)
+                .in_set(boss_capability)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::AttackIntentsPublished),
+        );
         app.add_systems(sim, publish_boss_music
             .in_set(ProgressionSet::BossHazards)
             .after(ambition_encounter::EncounterLifecycleSet));

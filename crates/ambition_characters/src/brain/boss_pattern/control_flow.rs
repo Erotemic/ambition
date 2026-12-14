@@ -5,7 +5,7 @@
 //! the boss's random state. The interrupt counters follow the order of the
 //! authored rules.
 
-use ambition_characters::brain::boss_pattern::{
+use super::{
     step_duration, BossEncounterPhase, BossPattern, BossPatternContext, BossPatternState,
     BossPatternStep, InterruptRule, InterruptTrigger, SituationBucket, StanceReturn, WeightedArm,
     PLAYER_NEAR_PX,

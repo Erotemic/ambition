@@ -105,7 +105,7 @@ fn a_contact_boss_standing_against_its_target_fires_its_authored_attack() {
             hp_max: 100,
             live_attack: None,
         };
-        crate::pattern::tick_boss_pattern(&cfg, &mut state, &ctx, &mut out, &mut intent);
+        ambition_characters::brain::boss_pattern::tick_boss_pattern(&cfg, &mut state, &ctx, &mut out, &mut intent);
         let fired = intent
             .active_profile
             .as_ref()

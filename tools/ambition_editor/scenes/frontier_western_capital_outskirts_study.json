@@ -1518,63 +1518,6 @@
       "tint": "#c0a9a1"
     },
     {
-      "id": "west-homes-1",
-      "target": "frontier_capital_metro_neighborhood_0",
-      "module": "frontier_capital_metro",
-      "category": "props",
-      "anchor": [
-        0,
-        0
-      ],
-      "pos": [
-        -4430,
-        1227.89,
-        -320
-      ],
-      "scale": 0.98,
-      "band": "district-west-spur",
-      "paint": 2,
-      "tint": "#ffffff"
-    },
-    {
-      "id": "west-homes-2",
-      "target": "frontier_capital_metro_neighborhood_1",
-      "module": "frontier_capital_metro",
-      "category": "props",
-      "anchor": [
-        0,
-        0
-      ],
-      "pos": [
-        -3950,
-        1231.77,
-        -320
-      ],
-      "scale": 0.99,
-      "band": "district-west-spur",
-      "paint": 2,
-      "tint": "#ffffff"
-    },
-    {
-      "id": "west-homes-3",
-      "target": "frontier_capital_metro_neighborhood_2",
-      "module": "frontier_capital_metro",
-      "category": "props",
-      "anchor": [
-        0,
-        0
-      ],
-      "pos": [
-        -3460,
-        1243.41,
-        -320
-      ],
-      "scale": 1.02,
-      "band": "district-west-spur",
-      "paint": 2,
-      "tint": "#ffffff"
-    },
-    {
       "id": "west-homes-4",
       "target": "frontier_capital_metro_neighborhood_3",
       "module": "frontier_capital_metro",
@@ -3849,8 +3792,8 @@
     },
     {
       "id": "iron-road-ring",
-      "target": "interdimensional_gate_ring",
-      "module": "interdimensional_gate",
+      "target": "triangle_gate_ring",
+      "module": "triangle_gate",
       "category": "props",
       "anchor": [
         0,
@@ -3858,16 +3801,16 @@
       ],
       "band": "authority-compound",
       "pos": [
-        7847,
-        -1554.3,
+        7834.44,
+        -1544.073,
         0
       ],
-      "scale": 1.03,
+      "scale": 0.94,
       "paint": 6
     },
     {
       "id": "iron-road-dialer",
-      "target": "gate_dialer",
+      "target": "gate_dialer_triangle",
       "module": "gate_network_props",
       "category": "props",
       "anchor": [
@@ -4102,6 +4045,225 @@
       "scale": 0.85,
       "paint": 3,
       "tint": "#a2a08b"
+    },
+    {
+      "id": "embassy-stone",
+      "target": "frontier_embassy_stone_mission",
+      "module": "frontier_capital_embassies",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -4330,
+        1154.65,
+        -320
+      ],
+      "scale": 0.9,
+      "band": "embassy-district",
+      "paint": 3
+    },
+    {
+      "id": "embassy-brick",
+      "target": "frontier_embassy_brick_mission",
+      "module": "frontier_capital_embassies",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3775,
+        1165.45,
+        -320
+      ],
+      "scale": 0.9,
+      "band": "embassy-district",
+      "paint": 3
+    },
+    {
+      "id": "embassy-consular",
+      "target": "frontier_embassy_consular_office",
+      "module": "frontier_capital_embassies",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3300,
+        1099.31,
+        -320
+      ],
+      "scale": 0.83,
+      "band": "embassy-district",
+      "paint": 3
+    },
+    {
+      "id": "embassy-marker",
+      "target": "frontier_embassy_district_marker",
+      "module": "frontier_capital_embassies",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -4490,
+        926.65,
+        -320
+      ],
+      "scale": 0.75,
+      "band": "embassy-district",
+      "paint": 5
+    },
+    {
+      "id": "embassy-flag-west",
+      "target": "frontier_embassy_flagstaff",
+      "module": "frontier_capital_embassies",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3930,
+        1009.37,
+        -320
+      ],
+      "scale": 0.82,
+      "band": "embassy-district",
+      "paint": 5
+    },
+    {
+      "id": "embassy-flag-east",
+      "target": "frontier_embassy_flagstaff",
+      "module": "frontier_capital_embassies",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3390,
+        1009.37,
+        -320
+      ],
+      "scale": 0.82,
+      "band": "embassy-district",
+      "paint": 5
+    },
+    {
+      "id": "embassy-court-bench",
+      "target": "frontier_capital_layer_bench",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3890,
+        890.25,
+        -320
+      ],
+      "scale": 0.65,
+      "band": "embassy-district",
+      "paint": 5
+    },
+    {
+      "id": "embassy-court-planter",
+      "target": "frontier_capital_layer_planter",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3807,
+        878.05,
+        -320
+      ],
+      "scale": 0.42,
+      "band": "embassy-district",
+      "paint": 5
+    },
+    {
+      "id": "embassy-court-lamp",
+      "target": "frontier_capital_layer_street_lamp",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3430,
+        941.6,
+        -320
+      ],
+      "scale": 0.65,
+      "band": "embassy-district",
+      "paint": 5
+    },
+    {
+      "id": "embassy-rear-bench",
+      "target": "frontier_capital_metro_neighborhood_bench_1",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -4510,
+        934,
+        -520
+      ],
+      "scale": 1.6,
+      "band": "embassy-rear-terrace",
+      "paint": 0,
+      "tint": "#e2d0ba"
+    },
+    {
+      "id": "embassy-rear-lodging-west",
+      "target": "frontier_capital_metro_neighborhood_0",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -4400,
+        1282.84,
+        -520
+      ],
+      "scale": 0.98,
+      "band": "embassy-rear-terrace",
+      "paint": 2,
+      "tint": "#d9cdbb"
+    },
+    {
+      "id": "embassy-rear-lodging-east",
+      "target": "frontier_capital_metro_neighborhood_1",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3440,
+        1278.96,
+        -520
+      ],
+      "scale": 0.97,
+      "band": "embassy-rear-terrace",
+      "paint": 2,
+      "tint": "#d9cdbb"
     }
   ],
   "supports": [
@@ -4224,24 +4386,6 @@
       "support": "capital-plateau",
       "overlap": 1,
       "root_band": 5
-    },
-    {
-      "child": "west-homes-1",
-      "support": "west-spur",
-      "overlap": 2,
-      "root_band": 6
-    },
-    {
-      "child": "west-homes-2",
-      "support": "west-spur",
-      "overlap": 2,
-      "root_band": 6
-    },
-    {
-      "child": "west-homes-3",
-      "support": "west-spur",
-      "overlap": 2,
-      "root_band": 6
     },
     {
       "child": "west-homes-4",
@@ -4664,18 +4808,6 @@
       "root_band": 8
     },
     {
-      "child": "iron-road-ring",
-      "support": "authority-compound-apron",
-      "overlap": 1,
-      "root_band": 5
-    },
-    {
-      "child": "iron-road-dialer",
-      "support": "authority-compound-apron",
-      "overlap": 1,
-      "root_band": 5
-    },
-    {
       "child": "iron-road-power",
       "support": "authority-compound-apron",
       "overlap": 1,
@@ -4734,6 +4866,84 @@
       "support": "gate-near-bank-1",
       "overlap": 3,
       "root_band": 8
+    },
+    {
+      "child": "iron-road-ring",
+      "support": "authority-compound-apron",
+      "root_band": 5,
+      "overlap": 1
+    },
+    {
+      "child": "iron-road-dialer",
+      "support": "authority-compound-apron",
+      "root_band": 5,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-stone",
+      "support": "west-spur",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-brick",
+      "support": "west-spur",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-consular",
+      "support": "west-spur",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-marker",
+      "support": "west-spur",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-flag-west",
+      "support": "west-spur",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-flag-east",
+      "support": "west-spur",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-court-bench",
+      "support": "west-spur",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-court-planter",
+      "support": "west-spur",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-court-lamp",
+      "support": "west-spur",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-rear-lodging-west",
+      "support": "embassy-rear-bench",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-rear-lodging-east",
+      "support": "embassy-rear-bench",
+      "root_band": 6,
+      "overlap": 1
     }
   ]
 }

@@ -17,7 +17,8 @@ mesas, paths and dressing) that many units behind the play plane, off the
 interaction plane; `drop_play_plane` leaves it out instead; and
 `foreground_below` (the composition's walk line, scene y) leaves out each card
 in front of the play plane that rises above it.
-`light_from_composition` lowers the room's `darkness` to the light its
+Cards of a `SINGLETON_BANDS` band (`sky`: a planet, clouds) are not repeated
+by `copies`. `light_from_composition` lowers the room's `darkness` to the light its
 composition declares (`card_ambient`). `only_bands` takes only the named bands (a composition whose other bands
 are not this room's, such as a city's door-bearing frontages). `replaces` names the decorative prop kinds of the room that the
 composition supersedes: `apply` removes those props (never a breakable one),
@@ -89,6 +90,19 @@ STAND_IN_BANDS = frozenset({
     "existing-mechanisms", "existing-pickups", "play-plane", "play-ground", "play-terrain",
     "room-architecture", "room-fixtures", "room-doors", "preview-room-labels", "route-overlays",
 })
+
+
+# How far a card's art may be magnified in play: its scale times the
+# perspective growth at its depth, from the play plane's eye. A study framed
+# from far away (a city overview) has near cards that a room's camera sees
+# blown up past their art; they read as blur. A row can set its own with
+# `max_magnification`.
+MAX_MAGNIFICATION = 4.0
+
+# Bands whose cards are one of a kind in the picture (a planet, the sky's
+# clouds): the composition's mirrored `copies` do not repeat them. A row can
+# name its own with `singleton_bands`.
+SINGLETON_BANDS = frozenset({"sky"})
 
 
 def _hex(rgb) -> str:
@@ -477,9 +491,24 @@ def load_table(path: Path = TABLE) -> list[dict]:
     return rows
 
 
-def _excluded(row: dict, doc: dict) -> dict[str, str]:
-    """Card id -> reason, for each card the row leaves out, with every card
-    supported (directly or not) by one that is left out."""
+def _magnified(row: dict, doc: dict) -> dict[str, str]:
+    """Card id -> reason, for each card whose art play would magnify past
+    `MAX_MAGNIFICATION` (or the row's `max_magnification`)."""
+    eye = COVER_VIEW[1] / (2 * math.tan(math.radians(LENS_DEGREES / 2)))
+    limit = float(row.get("max_magnification", MAX_MAGNIFICATION))
+    out = {}
+    for card in doc.get("cards", []):
+        z = float(card["pos"][2])
+        magnified = float(card.get("scale", 1.0)) * eye / max(1.0, eye - z)
+        if magnified > limit:
+            out[card.get("id", "?")] = f"magnified {magnified:.1f}x past its art in play"
+    return out
+
+
+def _excluded(row: dict, doc: dict, also: dict[str, str] | None = None) -> dict[str, str]:
+    """Card id -> reason, for each card the row leaves out (and each of
+    `also`), with every card supported (directly or not) by one that is left
+    out."""
     bands = (STAND_IN_BANDS | set(row.get("exclude_bands", ()))) - set(row.get("include_bands", ()))
     ids = set(row.get("exclude_ids", ()))
     included = set(row.get("include_ids", ()))
@@ -497,6 +526,8 @@ def _excluded(row: dict, doc: dict) -> dict[str, str]:
             reasons[cid] = f"band {card.get('band')!r} is not one the row takes"
         elif card.get("category", "props") != "props":
             reasons[cid] = f"category {card.get('category')!r}"
+        elif also and cid in also:
+            reasons[cid] = also[cid]
     children: dict[str, list[str]] = {}
     for link in doc.get("supports", []):
         children.setdefault(link["support"], []).append(link["child"])
@@ -525,7 +556,7 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
     fog_distance = float(doc.get("fog_distance") or 0)
     fog_max = float(doc.get("fog_max") or 0)
     haze_scale = float(row.get("haze_scale", 1.0))
-    excluded = _excluded(row, doc)
+    excluded = _excluded(row, doc, _magnified(row, doc))
     prefix = row.get("id_prefix", "")
     entities, left_out = [], []
     copies = row.get("copies") or [[0, 0]]
@@ -616,7 +647,8 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
             fields["animated"] = True
         placed = []
         follow = row.get("follow_depth")
-        for n, copy in enumerate(copies):
+        singletons = set(row.get("singleton_bands", SINGLETON_BANDS))
+        for n, copy in enumerate(copies[:1] if card.get("band") in singletons else copies):
             dx, dy = copy[0], copy[1]
             if follow and z < 0:
                 dy *= max(0.0, 1.0 + z / float(follow))

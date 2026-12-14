@@ -147,7 +147,14 @@ foreground above the walk line). `recede_play_plane` moves a generic
 composition's play-plane art (its paths, mesas and dressing) behind the
 play plane instead of leaving it out. `light_from_composition` lowers the
 room's `darkness` to the composition's declared light; it never raises it.
-A card that no view from inside the room can see is not carried.
+A card that no view from inside the room can see is not carried, nor one
+that play would magnify more than 4 times past its art (its scale times the
+perspective growth at its depth; a row can set `max_magnification`): a
+study framed from far away, such as a city overview, has near cards that a
+room's camera sees as blur. Cards of a singleton band (`sky`: a planet, the
+clouds) are not repeated by `copies`; a row can name its own with
+`singleton_bands`. A study that carries its own planet takes a sky without
+one (`frontier_open_sky`, not `frontier_planet_sky`).
 `include_bands`, `exclude_bands` and `only_bands` choose bands; `only_bands`
 takes a background alone (a district whose frontages must be real doors).
 

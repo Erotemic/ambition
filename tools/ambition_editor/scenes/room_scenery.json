@@ -375,7 +375,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    }
   },
@@ -387,7 +387,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    }
   },
@@ -399,7 +399,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    }
   },
@@ -411,7 +411,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    }
   },
@@ -425,7 +425,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    }
   },
@@ -501,7 +501,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    },
    "only_bands": [
@@ -539,7 +539,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    },
    "only_bands": [
@@ -577,7 +577,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    },
    "only_bands": [
@@ -615,7 +615,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    },
    "only_bands": [
@@ -653,7 +653,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    },
    "only_bands": [
@@ -691,7 +691,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    },
    "only_bands": [
@@ -729,7 +729,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    },
    "only_bands": [
@@ -950,7 +950,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    }
   },
@@ -962,7 +962,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    }
   },
@@ -974,7 +974,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    }
   },
@@ -1022,7 +1022,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    }
   },
@@ -1034,7 +1034,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    }
   },
@@ -1048,7 +1048,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    }
   },
@@ -1060,7 +1060,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    }
   },
@@ -1072,7 +1072,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    }
   },
@@ -1088,7 +1088,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    },
    "only_bands": [
@@ -1126,7 +1126,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    },
    "only_bands": [
@@ -1164,7 +1164,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    },
    "only_bands": [
@@ -1202,7 +1202,7 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_planet_sky"
+     "sky": "frontier_open_sky"
     }
    },
    "only_bands": [

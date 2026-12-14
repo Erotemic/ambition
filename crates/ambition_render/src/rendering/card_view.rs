@@ -138,6 +138,10 @@ pub const CARD_BODY_STEP: f32 = 2.5;
 const BODY_ORDER_RANGE: f32 = 12.0;
 /// The gap between two parts of one body, in paint order.
 pub const CARD_PART_STEP: f32 = 0.05;
+/// The tiny paint term a card's legacy 2D classification contributes at its
+/// physical depth: enough to keep coplanar art in the plane's order, far
+/// below the gap between two distinct physical depths.
+const CLASSIFICATION_TIE_SCALE: f32 = 0.001;
 /// A flash card's distance in front of the card it covers: inside the gap to
 /// the next part.
 const FLASH_STEP: f32 = CARD_PART_STEP * 0.5;
@@ -1690,6 +1694,15 @@ fn sprite_card_place(place: &Transform, z: f32) -> Transform {
     place.with_translation(place.translation.truncate().extend(z))
 }
 
+/// The paint key of a card placed at physical depth `depth`: its place in
+/// the shared physical order of every card, plus a tiny term from its legacy
+/// 2D classification so coplanar art keeps the plane's order. Physical depth
+/// dominates: no two cards swap because of their classification, so a card
+/// never paints over a card that stands nearer the camera.
+fn physical_paint(depth: f32, classification: f32) -> CardPaintDepth {
+    CardPaintDepth(depth + classification * CLASSIFICATION_TIE_SCALE)
+}
+
 fn sprite_card_seen(
     outputs: Option<&[OutputFootprint]>,
     place: &Transform,
@@ -1917,7 +1930,7 @@ pub(super) fn realize_card_scenery(
         };
         let (mut card_place, paint) = if let Some(depth) = art.4 {
             let place = global.compute_transform();
-            let paint = CardPaintDepth(depth.0 + place.translation.z * 0.001);
+            let paint = physical_paint(depth.0, place.translation.z);
             (sprite_card_place(&place, depth.0), paint)
         } else if let Some(platform) = platform {
             let depth = platform_card_depth(platform, platform_looks.as_deref(), local.translation.z);
@@ -2429,6 +2442,45 @@ mod tests {
             assert!(before.2 < after.2);
         }
         assert!(after[2].2 < after[0].2 && after[0].2 < after[1].2);
+    }
+
+    /// A card paints at its physical depth: the backdrop panels of a room and
+    /// the props placed at an authored depth keep one physical order. The
+    /// legacy classification only breaks ties between panels at one depth.
+    #[test]
+    fn a_backdrop_panel_and_an_authored_prop_keep_one_physical_order() {
+        use crate::rendering::parallax::scenery::SceneryLayout;
+        // The five runtime backdrop layers: factor, legacy classification, and
+        // the physical depth each is placed at.
+        let layer = |factor: f32, z: f32| {
+            let place = PLAY_PLANE_Z - SceneryLayout::depth_from(factor, z);
+            (physical_paint(place, z), place)
+        };
+        let (sky, sky_z) = layer(0.10, -18.0);
+        let (far, far_z) = layer(0.20, -17.0);
+        let (near, near_z) = layer(0.42, -16.0);
+        let (atmosphere, atmosphere_z) = layer(0.60, -15.0);
+        let (foreground, foreground_z) = layer(1.0, 45.0);
+        assert!(sky_z < far_z && far_z < near_z && near_z < atmosphere_z && atmosphere_z < PLAY_PLANE_Z);
+        assert!(PLAY_PLANE_Z < foreground_z, "the one layer in front of the play");
+
+        // A prop authored between two panels paints between them. Under the
+        // legacy band paint every panel clustered near -45, so this prop
+        // painted behind the nearer panel instead of in front of it.
+        let between = physical_paint(near_z + 50.0, 10.0);
+        assert!(near.0 < between.0 && between.0 < atmosphere.0);
+        // A foreground prop stays behind the foreground layer.
+        let front_prop = physical_paint(125.0, 20.0);
+        assert!(front_prop.0 < foreground.0);
+
+        // Panels at one depth keep their classification order, and the tie
+        // term stays below the gap between two distinct runtime depths.
+        let far_tie = physical_paint(near_z, -18.0);
+        let near_tie = physical_paint(near_z, -16.0);
+        assert!(far_tie.0 < near_tie.0);
+        let tie_spread = (45.0 - (-18.0)) * CLASSIFICATION_TIE_SCALE;
+        let smallest_gap = (atmosphere_z - near_z).min(foreground_z - atmosphere_z);
+        assert!(tie_spread < smallest_gap, "the tie {tie_spread} stays below the gap {smallest_gap}");
     }
 
     /// RV3: a room's props and its turf are cards at their 2D places, in the

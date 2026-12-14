@@ -156,6 +156,16 @@
       "radius": 300.0,
       "color": "#f8be78",
       "strength": 0.41540000000000005
+    },
+    {
+      "pos": [
+        775,
+        -110,
+        -40
+      ],
+      "radius": 185,
+      "color": "#d8b884",
+      "strength": 0.22
     }
   ],
   "cards": [
@@ -602,16 +612,16 @@
       "module": "fantasy_country_props",
       "pos": [
         679.0,
-        -400,
-        0
+        -404.0,
+        -32
       ],
       "scale": 1.0,
       "anchor": [
         0.5,
         1
       ],
-      "band": "existing-fixtures",
-      "paint": 8
+      "band": "recessed-fixtures",
+      "paint": 3
     },
     {
       "id": "original-1280-336-fantasy_grave_niche",
@@ -619,16 +629,16 @@
       "module": "fantasy_country_props",
       "pos": [
         1344.0,
-        -448,
-        0
+        -452.0,
+        -32
       ],
       "scale": 1.0,
       "anchor": [
         0.5,
         1
       ],
-      "band": "existing-fixtures",
-      "paint": 8
+      "band": "recessed-fixtures",
+      "paint": 3
     },
     {
       "id": "original-1590-336-fantasy_grave_niche",
@@ -636,16 +646,16 @@
       "module": "fantasy_country_props",
       "pos": [
         1654.0,
-        -448,
-        0
+        -452.0,
+        -32
       ],
       "scale": 1.0,
       "anchor": [
         0.5,
         1
       ],
-      "band": "existing-fixtures",
-      "paint": 8
+      "band": "recessed-fixtures",
+      "paint": 3
     },
     {
       "id": "scout",
@@ -1008,8 +1018,8 @@
     },
     {
       "id": "middle-arch-2",
-      "target": "fantasy_barrow_broad_arcade",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_broken_broad_arcade",
+      "module": "fantasy_barrow_decay",
       "category": "props",
       "anchor": [
         0.5,
@@ -1027,8 +1037,8 @@
     },
     {
       "id": "middle-arch-3",
-      "target": "fantasy_barrow_round_arcade",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_broken_round_arcade",
+      "module": "fantasy_barrow_decay",
       "category": "props",
       "anchor": [
         0.5,
@@ -1196,29 +1206,6 @@
       "tint": "#bcb6a7"
     },
     {
-      "id": "near-lintel",
-      "target": "fantasy_barrow_rubble_tile",
-      "module": "fantasy_barrow_layers",
-      "category": "props",
-      "anchor": [
-        0,
-        0
-      ],
-      "band": "rear-structure",
-      "pos": [
-        -128,
-        32,
-        -78
-      ],
-      "scale": 1,
-      "repeat": [
-        22,
-        2
-      ],
-      "paint": 0,
-      "tint": "#b9b1a3"
-    },
-    {
       "id": "near-arch-0",
       "target": "fantasy_barrow_round_arcade",
       "module": "fantasy_barrow_vaults",
@@ -1314,8 +1301,8 @@
     },
     {
       "id": "near-arch-2",
-      "target": "fantasy_barrow_round_arcade",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_broken_round_arcade",
+      "module": "fantasy_barrow_decay",
       "category": "props",
       "anchor": [
         0.5,
@@ -1331,38 +1318,9 @@
       "paint": 1
     },
     {
-      "id": "vault-crown-infill-2",
-      "target": "fantasy_barrow_rubble_tile",
-      "module": "fantasy_barrow_layers",
-      "category": "props",
-      "anchor": [
-        0,
-        0
-      ],
-      "band": "near-vault",
-      "pos": [
-        664.912,
-        -92,
-        -78
-      ],
-      "scale": 1,
-      "repeat": [
-        3,
-        1
-      ],
-      "clip_rect": [
-        0,
-        0,
-        0.8077499999999999,
-        0.208124999999999
-      ],
-      "paint": 0,
-      "tint": "#b9b1a3"
-    },
-    {
       "id": "near-arch-3",
-      "target": "fantasy_barrow_broad_arcade",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_broken_broad_arcade",
+      "module": "fantasy_barrow_decay",
       "category": "props",
       "anchor": [
         0.5,
@@ -1455,8 +1413,8 @@
     },
     {
       "id": "near-arch-5",
-      "target": "fantasy_barrow_broad_arcade",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_broken_broad_arcade",
+      "module": "fantasy_barrow_decay",
       "category": "props",
       "anchor": [
         0.5,
@@ -1741,8 +1699,8 @@
     },
     {
       "id": "near-frieze-1",
-      "target": "fantasy_barrow_family_frieze",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_frieze_fragment_right",
+      "module": "fantasy_barrow_decay",
       "category": "props",
       "anchor": [
         0.5,
@@ -1759,8 +1717,8 @@
     },
     {
       "id": "near-frieze-2",
-      "target": "fantasy_barrow_family_frieze",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_frieze_fragment_left",
+      "module": "fantasy_barrow_decay",
       "category": "props",
       "anchor": [
         0.5,
@@ -1823,25 +1781,6 @@
       "band": "near-vault",
       "pos": [
         260,
-        -136.66,
-        -78
-      ],
-      "scale": 0.59,
-      "tint": "#a2a19c",
-      "paint": -1
-    },
-    {
-      "id": "roots-1",
-      "target": "fantasy_barrow_roof_roots",
-      "module": "fantasy_barrow_layers",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "near-vault",
-      "pos": [
-        880,
         -136.66,
         -78
       ],
@@ -2320,6 +2259,368 @@
       "scale": 0.9,
       "tint": "#858a81",
       "flip": true
+    },
+    {
+      "id": "near-lintel-left",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "pos": [
+        -128,
+        32,
+        -78
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-structure",
+      "paint": 0,
+      "repeat": [
+        7,
+        2
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.8638392857142857,
+        1.0
+      ],
+      "tint": "#b9b1a3"
+    },
+    {
+      "id": "near-lintel-right",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "pos": [
+        994,
+        32,
+        -78
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-structure",
+      "paint": 0,
+      "repeat": [
+        14,
+        2
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.9453125,
+        1.0
+      ],
+      "tint": "#b9b1a3"
+    },
+    {
+      "id": "near-lintel-breach",
+      "target": "fantasy_barrow_breached_lintel",
+      "module": "fantasy_barrow_decay",
+      "category": "props",
+      "pos": [
+        820,
+        44,
+        -78
+      ],
+      "scale": 1,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "near-vault",
+      "paint": 1
+    },
+    {
+      "id": "breach-bedrock-cap",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "pos": [
+        520,
+        92,
+        -154
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-geology",
+      "paint": 0,
+      "repeat": [
+        5,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.9375,
+        1.0
+      ],
+      "tint": "#8d958a"
+    },
+    {
+      "id": "breach-exposed-rock",
+      "target": "fantasy_barrow_exposed_bedrock",
+      "module": "fantasy_barrow_decay",
+      "category": "props",
+      "pos": [
+        820,
+        60.15,
+        -154
+      ],
+      "scale": 1.05,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "rear-geology",
+      "paint": -1,
+      "tint": "#a3afa6"
+    },
+    {
+      "id": "breach-roots",
+      "target": "fantasy_barrow_intruding_roots",
+      "module": "fantasy_barrow_decay",
+      "category": "props",
+      "pos": [
+        820,
+        37.0,
+        -78
+      ],
+      "scale": 0.92,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "near-vault",
+      "paint": 2
+    },
+    {
+      "id": "rear-root-crown",
+      "target": "fantasy_barrow_intruding_roots",
+      "module": "fantasy_barrow_decay",
+      "category": "props",
+      "pos": [
+        1250,
+        -62.96,
+        -245
+      ],
+      "scale": 0.72,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "middle-vault",
+      "paint": -1,
+      "tint": "#a7aaa0"
+    },
+    {
+      "id": "rear-rockfall-0",
+      "target": "fantasy_barrow_settled_rockfall",
+      "module": "fantasy_barrow_decay",
+      "category": "props",
+      "pos": [
+        520,
+        -436.05,
+        -245
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-decay",
+      "paint": 1,
+      "tint": "#a7aaa0",
+      "flip": false
+    },
+    {
+      "id": "rear-rockfall-1",
+      "target": "fantasy_barrow_settled_rockfall",
+      "module": "fantasy_barrow_decay",
+      "category": "props",
+      "pos": [
+        1210,
+        -436.44,
+        -245
+      ],
+      "scale": 0.88,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-decay",
+      "paint": 1,
+      "tint": "#a7aaa0",
+      "flip": true
+    },
+    {
+      "id": "rear-rockfall-2",
+      "target": "fantasy_barrow_settled_rockfall",
+      "module": "fantasy_barrow_decay",
+      "category": "props",
+      "pos": [
+        1940,
+        -435.14,
+        -245
+      ],
+      "scale": 0.78,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-decay",
+      "paint": 1,
+      "tint": "#a7aaa0",
+      "flip": false
+    },
+    {
+      "id": "recessed-grave-foot-0",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "pos": [
+        595.0,
+        -400,
+        -32
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "recessed-fixtures",
+      "paint": 1,
+      "repeat": [
+        2,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.65625,
+        0.875
+      ],
+      "tint": "#b2b1a3"
+    },
+    {
+      "id": "recessed-grave-foot-1",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "pos": [
+        1260.0,
+        -448,
+        -32
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "recessed-fixtures",
+      "paint": 1,
+      "repeat": [
+        2,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.65625,
+        0.875
+      ],
+      "tint": "#b2b1a3"
+    },
+    {
+      "id": "recessed-grave-foot-2",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "pos": [
+        1570.0,
+        -448,
+        -32
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "recessed-fixtures",
+      "paint": 1,
+      "repeat": [
+        2,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.65625,
+        0.875
+      ],
+      "tint": "#b2b1a3"
+    },
+    {
+      "id": "reference-family-grave-bones",
+      "target": "barrow_bone_pile",
+      "module": "barrow_breakables",
+      "category": "props",
+      "pos": [
+        790.0,
+        -402.571,
+        0
+      ],
+      "scale": 0.8571428571428571,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "existing-breakables",
+      "paint": 12
+    },
+    {
+      "id": "reference-family-pit-ossuary",
+      "target": "barrow_ossuary_heap",
+      "module": "barrow_breakables",
+      "category": "props",
+      "pos": [
+        1082.5,
+        -498.462,
+        0
+      ],
+      "scale": 0.6153846153846154,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "existing-breakables",
+      "paint": 12
+    },
+    {
+      "id": "reference-family-pit-coffer",
+      "target": "barrow_stone_coffer",
+      "module": "barrow_breakables",
+      "category": "props",
+      "pos": [
+        1157.5,
+        -497.188,
+        0
+      ],
+      "scale": 0.59375,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "existing-breakables",
+      "paint": 12
     }
   ],
   "supports": [
@@ -2479,31 +2780,87 @@
     },
     {
       "child": "roots-0",
-      "support": "near-lintel",
-      "hanging": true,
-      "overlap": 3,
-      "root_band": 12
-    },
-    {
-      "child": "roots-1",
-      "support": "near-lintel",
+      "support": "near-lintel-left",
       "hanging": true,
       "overlap": 3,
       "root_band": 12
     },
     {
       "child": "roots-2",
-      "support": "near-lintel",
+      "support": "near-lintel-right",
       "hanging": true,
       "overlap": 3,
       "root_band": 12
     },
     {
       "child": "roots-3",
-      "support": "near-lintel",
+      "support": "near-lintel-right",
       "hanging": true,
       "overlap": 3,
       "root_band": 12
+    },
+    {
+      "child": "breach-exposed-rock",
+      "support": "breach-bedrock-cap",
+      "hanging": true,
+      "overlap": 8,
+      "root_band": 12
+    },
+    {
+      "child": "breach-roots",
+      "support": "near-lintel-breach",
+      "hanging": true,
+      "overlap": 9,
+      "root_band": 12
+    },
+    {
+      "child": "rear-root-crown",
+      "support": "middle-lintel",
+      "hanging": true,
+      "overlap": 8,
+      "root_band": 12
+    },
+    {
+      "child": "rear-rockfall-0",
+      "support": "middle-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 8
+    },
+    {
+      "child": "rear-rockfall-1",
+      "support": "middle-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 8
+    },
+    {
+      "child": "rear-rockfall-2",
+      "support": "middle-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 8
+    },
+    {
+      "child": "original-615-288-fantasy_grave_niche",
+      "support": "recessed-grave-foot-0",
+      "hanging": false,
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "original-1280-336-fantasy_grave_niche",
+      "support": "recessed-grave-foot-1",
+      "hanging": false,
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "original-1590-336-fantasy_grave_niche",
+      "support": "recessed-grave-foot-2",
+      "hanging": false,
+      "overlap": 2,
+      "root_band": 8
     }
   ]
 }

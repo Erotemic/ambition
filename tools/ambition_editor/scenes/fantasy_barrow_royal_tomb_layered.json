@@ -574,16 +574,16 @@
       "module": "barrow_masonry",
       "pos": [
         870.0,
-        -432,
-        0
+        -441.2,
+        -32
       ],
       "scale": 1.0285714285714285,
       "anchor": [
         0.5,
         1
       ],
-      "band": "existing-fixtures",
-      "paint": 8
+      "band": "recessed-fixtures",
+      "paint": 3
     },
     {
       "id": "original-791-338-barrow_sarcophagus",
@@ -591,16 +591,16 @@
       "module": "barrow_masonry",
       "pos": [
         867.0,
-        -432,
-        0
+        -439.241,
+        -32
       ],
       "scale": 0.8735632183908046,
       "anchor": [
         0.5,
         1
       ],
-      "band": "existing-fixtures",
-      "paint": 8
+      "band": "recessed-fixtures",
+      "paint": 3
     },
     {
       "id": "original-368-332-fantasy_junk_heap",
@@ -608,16 +608,16 @@
       "module": "fantasy_country_props",
       "pos": [
         448.0,
-        -432,
-        0
+        -463.0,
+        -78
       ],
       "scale": 1.0,
       "anchor": [
         0.5,
         1
       ],
-      "band": "existing-fixtures",
-      "paint": 8
+      "band": "recessed-fixtures",
+      "paint": 3
     },
     {
       "id": "original-1000-276-barrow_salvage_stack",
@@ -625,16 +625,16 @@
       "module": "barrow_masonry",
       "pos": [
         1092.0,
-        -432,
-        0
+        -458.0,
+        -78
       ],
       "scale": 1.0,
       "anchor": [
         0.5,
         1
       ],
-      "band": "existing-fixtures",
-      "paint": 8
+      "band": "recessed-fixtures",
+      "paint": 3
     },
     {
       "id": "original-1080-284-barrow_salvage_radio",
@@ -650,7 +650,7 @@
         0.5,
         1
       ],
-      "band": "existing-fixtures",
+      "band": "existing-breakables",
       "paint": 8
     },
     {
@@ -667,7 +667,7 @@
         0.5,
         1
       ],
-      "band": "existing-fixtures",
+      "band": "existing-breakables",
       "paint": 8
     },
     {
@@ -676,16 +676,16 @@
       "module": "barrow_masonry",
       "pos": [
         1156.0,
-        -420,
-        0
+        -467.0,
+        -78
       ],
       "scale": 1.0,
       "anchor": [
         0.5,
         1
       ],
-      "band": "existing-fixtures",
-      "paint": 8
+      "band": "recessed-fixtures",
+      "paint": 3
     },
     {
       "id": "original-1108-404-barrow_salvage_circuit",
@@ -693,16 +693,16 @@
       "module": "barrow_masonry",
       "pos": [
         1138.0,
-        -432,
-        0
+        -466.0,
+        -78
       ],
       "scale": 1.0,
       "anchor": [
         0.5,
         1
       ],
-      "band": "existing-fixtures",
-      "paint": 8
+      "band": "recessed-fixtures",
+      "paint": 3
     },
     {
       "id": "original-1126-372-fantasy_junk_heap",
@@ -710,16 +710,16 @@
       "module": "fantasy_country_props",
       "pos": [
         1174.0,
-        -432,
-        0
+        -460.2,
+        -78
       ],
       "scale": 0.6,
       "anchor": [
         0.5,
         1
       ],
-      "band": "existing-fixtures",
-      "paint": 8
+      "band": "recessed-fixtures",
+      "paint": 3
     },
     {
       "id": "scout",
@@ -1200,8 +1200,8 @@
     },
     {
       "id": "near-arch-0",
-      "target": "fantasy_barrow_round_arcade",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_broken_round_arcade",
+      "module": "fantasy_barrow_decay",
       "category": "props",
       "anchor": [
         0.5,
@@ -1294,8 +1294,8 @@
     },
     {
       "id": "near-arch-2",
-      "target": "fantasy_barrow_royal_arcade",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_worn_royal_arcade",
+      "module": "fantasy_barrow_decay",
       "category": "props",
       "anchor": [
         0.5,
@@ -1341,8 +1341,8 @@
     },
     {
       "id": "near-arch-3",
-      "target": "fantasy_barrow_round_arcade",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_broken_round_arcade",
+      "module": "fantasy_barrow_decay",
       "category": "props",
       "anchor": [
         0.5,
@@ -1995,6 +1995,130 @@
       "scale": 0.9,
       "tint": "#858a81",
       "flip": false
+    },
+    {
+      "id": "royal-west-roots",
+      "target": "fantasy_barrow_intruding_roots",
+      "module": "fantasy_barrow_decay",
+      "category": "props",
+      "pos": [
+        405,
+        -70.16,
+        -78
+      ],
+      "scale": 0.62,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "near-vault",
+      "paint": -1,
+      "tint": "#b5b3a5"
+    },
+    {
+      "id": "royal-side-rockfall-0",
+      "target": "fantasy_barrow_settled_rockfall",
+      "module": "fantasy_barrow_decay",
+      "category": "props",
+      "pos": [
+        325,
+        -469.19,
+        -245
+      ],
+      "scale": 0.63,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-decay",
+      "paint": 1,
+      "flip": false,
+      "tint": "#979f98"
+    },
+    {
+      "id": "royal-side-rockfall-1",
+      "target": "fantasy_barrow_settled_rockfall",
+      "module": "fantasy_barrow_decay",
+      "category": "props",
+      "pos": [
+        1460,
+        -469.19,
+        -245
+      ],
+      "scale": 0.63,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-decay",
+      "paint": 1,
+      "flip": true,
+      "tint": "#979f98"
+    },
+    {
+      "id": "royal-recessed-floor",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "pos": [
+        288,
+        -432,
+        -32
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "recessed-fixtures",
+      "paint": 0,
+      "repeat": [
+        10,
+        2
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.9140625,
+        0.78125
+      ],
+      "tint": "#b6b2a3"
+    },
+    {
+      "id": "reference-royal-west-urn",
+      "target": "barrow_ossuary_jar",
+      "module": "barrow_breakables",
+      "category": "props",
+      "pos": [
+        452.5,
+        -433.133,
+        0
+      ],
+      "scale": 0.5662650602409639,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "existing-breakables",
+      "paint": 12
+    },
+    {
+      "id": "reference-royal-east-urn",
+      "target": "barrow_funeral_urn",
+      "module": "barrow_breakables",
+      "category": "props",
+      "pos": [
+        1156.5,
+        -432.943,
+        0
+      ],
+      "scale": 0.4716981132075472,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "existing-breakables",
+      "paint": 12
     }
   ],
   "supports": [
@@ -2130,6 +2254,76 @@
       "hanging": true,
       "overlap": 3,
       "root_band": 12
+    },
+    {
+      "child": "royal-west-roots",
+      "support": "near-lintel",
+      "hanging": true,
+      "overlap": 6,
+      "root_band": 10
+    },
+    {
+      "child": "royal-side-rockfall-0",
+      "support": "middle-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 8
+    },
+    {
+      "child": "royal-side-rockfall-1",
+      "support": "middle-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 8
+    },
+    {
+      "child": "original-702-144-barrow_royal_canopy",
+      "support": "royal-recessed-floor",
+      "hanging": false,
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "original-791-338-barrow_sarcophagus",
+      "support": "royal-recessed-floor",
+      "hanging": false,
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "original-368-332-fantasy_junk_heap",
+      "support": "near-footing",
+      "hanging": false,
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "original-1000-276-barrow_salvage_stack",
+      "support": "near-footing",
+      "hanging": false,
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "original-1136-376-barrow_salvage_cog",
+      "support": "near-footing",
+      "hanging": false,
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "original-1108-404-barrow_salvage_circuit",
+      "support": "near-footing",
+      "hanging": false,
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "original-1126-372-fantasy_junk_heap",
+      "support": "near-footing",
+      "hanging": false,
+      "overlap": 2,
+      "root_band": 8
     }
   ]
 }

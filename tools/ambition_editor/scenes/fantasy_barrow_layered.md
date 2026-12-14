@@ -63,3 +63,34 @@ Candle light is a preview-only spatial light, not a baked projected glow.
 All architecture added here is scenery: it must not add collision or
 compete with the original room's interactive graves and routes. The
 reference geometry and fixtures are not additional export placements.
+
+## V4 decay and interaction-plane discipline
+
+`fantasy_barrow_decay.py` extends the V3 arcade art with actual alpha cutouts
+for broken spandrels, missing frieze sections and a breached lintel. Separate
+rock faces and root curtains occupy the rear elevations, with roots attached
+to their supporting masonry. Settled rockfall cards sit on the rear footing
+at Z=-245. The royal chamber retains its ceremonial central arch; damage is
+concentrated toward the side bays. No perspective projection is baked into
+these elevations, and no solid models are added.
+
+Keep loose scenery off Z=0. At that depth only reference collision geometry,
+Scout, actual passage framing, and references to authored breakables remain.
+`existing-breakables` cards represent real entities already in the room
+specs (family bone pile, pit ossuary and coffer, royal urns, radio and
+receiver); they are NOT additional scenery placements. Their preview frames
+reuse the intact breakable painters. The source adapter does not change
+publication, breakage, rewards or collision behavior. `recessed-fixtures`
+contains existing decorative graves, canopy, sarcophagus and inert salvage
+relocated for this study onto same-depth supported rear planes. Those are
+proposed replacements for their original visual-only runtime props, not new
+copies. The real breakables remain at their authored XY positions and on the
+play plane; preserve their identities when integrating the scene.
+
+For runtime migration, distinguish the `object_art` calls from the
+`breakable_prop` calls in the Barrows room generators in
+`game/ambition_map_assets/ambition_content/generators/intro/make_specs.py`.
+In particular, `salvage_parts` contains both categories: its stack, cog and
+circuit are inert scenery, whereas its radio and receiver are breakables.
+Do not move the latter into the background or export them as static cards.
+No LDtk, map generator, physics or encounter code is changed by this study.

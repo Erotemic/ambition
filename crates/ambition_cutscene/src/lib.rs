@@ -540,6 +540,16 @@ pub enum SceneHold {
     Cast,
 }
 
+impl CutsceneScript {
+    /// Whether the script holds no one: only its cast, and it has none. As
+    /// a scene of the whole world it only records and sends (two characters
+    /// meet off screen and set out): it plays beside every other scene, and
+    /// no scene waits for it.
+    pub fn holds_no_one(&self) -> bool {
+        self.holds == SceneHold::Cast && self.roles.is_empty()
+    }
+}
+
 impl SceneHold {
     pub fn is_room(&self) -> bool {
         *self == Self::Room
@@ -1099,6 +1109,12 @@ impl PlayingCutscene {
     /// Does this cutscene hold a body in the live room `room` (by its
     /// ordinal)? A cutscene of the whole world holds every body; a room's
     /// holds the bodies in its room, and a body whose room cannot be told.
+    /// A scene of the whole world that holds no one
+    /// ([`CutsceneScript::holds_no_one`]): it plays beside the others.
+    pub fn plays_beside(&self) -> bool {
+        self.room.is_none() && self.runtime.script.holds_no_one()
+    }
+
     pub fn holds(&self, room: Option<u32>) -> bool {
         self.runtime.script.holds.is_room()
             && !self.runtime.skipping
@@ -1249,10 +1265,13 @@ impl ActiveCutscene {
 
     /// May a cutscene for `room` start now? A room's waits while its room or
     /// the whole world has one; the world's waits while any plays.
+    /// A scene that plays beside the others ([`PlayingCutscene::plays_beside`])
+    /// keeps no room from starting one.
     pub fn can_start(&self, room: Option<u32>) -> bool {
+        let others = || self.playing.iter().filter(|cutscene| !cutscene.plays_beside());
         match room {
-            None => self.playing.is_empty(),
-            Some(_) => !self.playing.iter().any(|cutscene| cutscene.room.is_none() || cutscene.room == room),
+            None => others().next().is_none(),
+            Some(_) => !others().any(|cutscene| cutscene.room.is_none() || cutscene.room == room),
         }
     }
 

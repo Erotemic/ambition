@@ -126,6 +126,19 @@ lines, the claim about Bob, HQ; Eli now speaks as a small ghost, not a
 seller) and ACT0-INN-NAME (the inn's sign reads The Drover's Rest; the
 cartographers say "the inn"; the room ID `hobford_plough` is kept).
 
+## Art publication in the shared checkout (2026-12-14)
+
+Captures in this checkout show the woods without their composed trees:
+the 124 SceneryCards in `intro_woods` (`fantasy_forest_*`) draw nothing,
+and some characters' sheets are missing (`unknown sheet target`). The art
+publication (`game/ambition_content_library/generated/art_publication`)
+was last written 2026-12-11. The superproject pins the sprite renderer at
+`2975c676`, which is not on the renderer's origin (its `origin/main` is
+`81511442`, which has `targets/props/fantasy_forest_layers.py`). Push that
+renderer commit and publish the forest targets
+(`scripts/regen/sprites.sh --target ...`) before a human playtest of the
+woods, or the woods will look bare.
+
 ## Independent engine defects (not new Act Zero prerequisites)
 
 - [LEDGE-REACH](../engine/unified-movement-kernel.md#ledge-reach--reported-excessive-acquisition): too much ledge acquisition leeway. Review physical reach, not just animation.

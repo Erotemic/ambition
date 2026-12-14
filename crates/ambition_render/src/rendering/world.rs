@@ -22,7 +22,7 @@ use super::label_layout::WorldLabelFamily;
 use super::nameplates::DoorNameplateSource;
 use super::primitives::{
     block_color, feature_color, feature_z, spawn_world_label, EntityArt, BlockVisual, FeatureVisual,
-    LockWallVisual, PropVisual, RoomVisual, WorldSprite,
+    LockWallVisual, PropVisual, RoomVisual, SpatialSceneryDepth, WorldSprite,
 };
 use ambition_platformer2d_core::config::{world_to_bevy, GRID_STEP, WORLD_Z_BLOCK, WORLD_Z_DUMMY, WORLD_Z_PLAYER};
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
@@ -528,6 +528,11 @@ pub fn spawn_room_prop(
         };
         let translation = world_to_bevy(world, center, depth);
         let visual = spawn_prop_visual(commands, session_scope, prop, translation, width, tile, assets, prop_sheets);
+        // An authored depth places the card directly in the spatial renderers;
+        // the 2D path keeps its legacy draw-order transform.
+        if let Some(card_depth) = prop.scenery_depth {
+            commands.entity(visual).insert(SpatialSceneryDepth(card_depth));
+        }
         #[cfg(feature = "portal_render")]
         commands.entity(visual).insert(PortalFixedScenery);
         #[cfg(not(feature = "portal_render"))]
@@ -633,6 +638,7 @@ pub(super) fn spawn_feature_prop(
         flip_y: appearance.flip_y,
         draw: appearance.draw,
         draw_order: Some(appearance.order),
+        scenery_depth: None,
     };
     let translation = world_to_bevy(world, prop.pos, depth);
     let entity = spawn_prop_visual(commands, scope, &prop, translation, prop.size.x, None, assets, sheets);

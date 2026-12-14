@@ -853,6 +853,7 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
                 flip_y: false,
                 draw: Default::default(),
                 draw_order: None,
+                scenery_depth: None,
             }),
             _ => {}
         }

@@ -90,6 +90,30 @@ shows each card's position, extent, depth, order, and texture mapping.
 To preview a recipe without the game, use the renderer's backgrounds
 preview with `--room-size 1360,640 --room-themes PATH` and the recipe name.
 
+## Author prop depth in a room
+
+A prop can carry an authored physical depth. The LDtk Prop field
+`scenery_depth` is a Float in room units from the play plane. Positive depth is
+toward the camera; negative depth is behind the play plane. This sign is the
+opposite of the backdrop recipe `depth`, where positive is behind the play
+plane.
+
+Conversion stores the field in `PropSpec::scenery_depth`. The renderer gives
+the prop's card that depth directly in the spatial views, and it does not
+compensate the placement. The 2D view keeps the legacy draw-order transform.
+A prop without the field keeps its derived depth, so placements authored before
+this field behave as before.
+
+Authored depth changes presentation only. A prop has no collision. Gameplay
+depth stays with the prop sheet's draw band.
+
+The Sandbox room `perspective_layering_exhibit` is the inspection room. It
+places three towers of one published art at authored depths -760, -230 and
++125. The generator is
+`game/ambition_map_assets/ambition_content/generators/perspective_layering_exhibit/make_specs.py`.
+Change the `scenery_depth` values there, then run
+`level regenerate perspective_layering_exhibit`.
+
 ## Terrain and room fixtures
 
 `ambition_render/src/rendering/terrain_skin.rs` derives decoration from

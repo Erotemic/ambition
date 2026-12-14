@@ -43,6 +43,13 @@ pub struct PropSpec {
     /// Draw order when a feature occupies a position in the prop list.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub draw_order: Option<u32>,
+    /// Authored physical depth from the play plane for the spatial renderers:
+    /// room units, positive toward the camera, negative behind it. The card
+    /// renderer places the prop's card at this depth directly, without the
+    /// legacy band inference. `None` keeps that inference, so placements
+    /// without a depth behave exactly as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scenery_depth: Option<f32>,
 }
 
 impl PropSpec {

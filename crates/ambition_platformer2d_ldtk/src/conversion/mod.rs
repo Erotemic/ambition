@@ -1867,6 +1867,52 @@ mod tests {
         );
     }
 
+    /// A prop's authored `scenery_depth` becomes its `PropSpec.scenery_depth`,
+    /// and a prop without the field keeps `None` so its depth stays derived.
+    #[test]
+    fn a_prop_carries_its_authored_scenery_depth() {
+        use crate::project::{LdtkEntityInstance, LdtkFieldInstance};
+
+        let prop = |fields: Vec<LdtkFieldInstance>| LdtkEntityInstance {
+            iid: "Prop-760".into(),
+            identifier: "Prop".into(),
+            pivot: Vec::new(),
+            px: [160, 240],
+            width: 115,
+            height: 304,
+            field_instances: fields,
+        };
+        let field = |identifier: &str, value: serde_json::Value| LdtkFieldInstance {
+            identifier: identifier.into(),
+            value,
+            real_editor_values: Vec::new(),
+        };
+        let no_paths = BTreeMap::new();
+        let convert = |entity: &LdtkEntityInstance| {
+            let ctx = LdtkEntityCtx {
+                entity,
+                name: "tower".to_string(),
+                min: ae::Vec2::new(160.0, 240.0),
+                size: ae::Vec2::new(115.0, 304.0),
+                offset: ae::Vec2::ZERO,
+                kinematic_path_ids: &no_paths,
+            };
+            super::entity_converters::convert_prop(&ctx)
+                .expect("a Prop converts")
+                .props
+                .remove(0)
+        };
+
+        let deep = convert(&prop(vec![
+            field("kind", serde_json::json!("hill_village_watch_tower")),
+            field("scenery_depth", serde_json::json!(-760.0)),
+        ]));
+        assert_eq!(deep.scenery_depth, Some(-760.0));
+
+        let plain = convert(&prop(vec![field("kind", serde_json::json!("fence"))]));
+        assert_eq!(plain.scenery_depth, None, "no authored depth keeps the derived one");
+    }
+
     /// An enemy's behaviour and its art are authored separately. Test both cases.
     ///
     /// Worlds authored before the field existed name no `character_id`, so the

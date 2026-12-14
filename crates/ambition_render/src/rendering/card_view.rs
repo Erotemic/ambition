@@ -2477,6 +2477,10 @@ mod tests {
         )).id();
         app.world_mut().spawn((sprite(Vec3::new(70.0, 0.0, 18.94)), WorldSprite, PresentationOf(actor)));
         app.world_mut().spawn((sprite(Vec3::new(80.0, 0.0, 19.8)), WorldSprite, PresentationOf(actor)));
+        // An authored depth places its card directly, whatever the legacy z.
+        app.world_mut().spawn((
+            sprite(Vec3::new(90.0, 0.0, -300.0)), prop(), SpatialSceneryDepth(-120.0),
+        ));
         app.update();
         let shown = |app: &mut App| {
             let world = app.world_mut();
@@ -2491,12 +2495,13 @@ mod tests {
         };
         let found = shown(&mut app);
         let xs: Vec<f32> = found.iter().map(|at| at.x).collect();
-        assert_eq!(xs, vec![10.0, 20.0, 30.0, 40.0, 70.0, 80.0], "no hidden prop, and the actor prop is a body");
+        assert_eq!(xs, vec![10.0, 20.0, 30.0, 40.0, 70.0, 80.0, 90.0], "no hidden prop, and the actor prop is a body");
         let depth = |x: f32| found.iter().find(|at| at.x == x).unwrap().z;
         let near = |a: f32, b: f32| (a - b).abs() < 1e-4;
         assert!(near(depth(10.0), SCENERY_DEPTH), "scenery in its band: {}", depth(10.0));
         assert!(near(depth(20.0), CARD_BODY_STEP), "foreground plane: {}", depth(20.0));
         assert!(near(depth(30.0), BACKDROP_DEPTH), "backdrop: {}", depth(30.0));
+        assert!(near(depth(90.0), -120.0), "authored depth is the card's place: {}", depth(90.0));
         assert!(depth(40.0) >= TURF_DEPTH, "turf: {}", depth(40.0));
         assert!(depth(30.0) < -VESSEL_DEPTH, "a backdrop is behind the cart's back panel");
         assert!(TERRAIN_DEPTH + 0.04 < depth(40.0) && depth(40.0) < depth(10.0) && depth(10.0) < PLAY_PLANE_Z,

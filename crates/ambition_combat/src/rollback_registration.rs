@@ -272,9 +272,6 @@ where
     );
     registrar.rollback_component_cursor::<crate::components::ActorTarget>(OWNER, "actor.target");
     registrar.rollback_map_entities::<crate::components::ActorTarget>(OWNER, "map.actor_target");
-    // The acquired foe, by its stable identity, in a hosted guest's
-    // continuation (HP2): the body's standing is derived from it each tick.
-    registrar.declare_portable_references::<crate::components::ActorTarget>("actor.target");
     registrar
         .rollback_component_resolved::<crate::moveset::MovePlayback>(OWNER, "actor.move_playback");
     registrar.rollback_map_entities::<crate::moveset::MovePlayback>(OWNER, "map.move_playback");

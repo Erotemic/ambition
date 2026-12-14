@@ -621,12 +621,14 @@ pub(crate) fn replay_room(
     let entities = ambition_platformer2d_shared_tangle::lifecycle::room_scope_members(world, room);
     rows.restore(world, snapshot, &entities);
     world.insert_resource(rows);
-    correct(world);
     ambition_platformer2d_shared_tangle::lifecycle::with_room_replay(world, room, |world| {
-        replay_room_ticks(world, room, at, tick, now, replaying)
+        replay_room_ticks(world, room, at, tick, now, replaying, correct)
     })
 }
 
+/// `correct` runs once the room and its clock stand at the save, so it is
+/// the last word at the cut: the clock restore puts back the seats'
+/// possession of that tick, and a correction can admit a newer one.
 fn replay_room_ticks(
     world: &mut World,
     room: LiveRoomInstance,
@@ -634,11 +636,13 @@ fn replay_room_ticks(
     tick: u64,
     now: u64,
     replaying: fn(&mut World, bool),
+    correct: impl FnOnce(&mut World),
 ) -> u32 {
     let live_gestures = world.get_resource::<SlotInteractionState>().copied();
     let live_possession = world.get_resource::<ambition_platformer2d_actor::control::possession::PossessionState>().cloned();
     let saved_at = at.0 .0;
     set_clock(world, at);
+    correct(world);
     ambition_platformer2d_shared_tangle::lifecycle::retract_room_writes(world, room, saved_at);
     let others: Vec<LiveRoomInstance> = world
         .query::<&LiveRoomInstance>()

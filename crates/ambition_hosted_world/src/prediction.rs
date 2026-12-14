@@ -524,6 +524,11 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
                 assert!(imported, "the continuation and its environment were admitted before the restore");
             });
         }
+        // The seats' possession as the host has it, at the cut: the restore
+        // put back the guest's own record of that tick, which can predate an
+        // admitted change. Without it the replay ran the former assignment
+        // and saved it again, tick by tick, for the next replay to start from.
+        crate::possession_rows::adopt_seat_possessions(world);
     });
     let mut stats = world.resource_mut::<GuestPredictionStats>();
     stats.corrected += 1;

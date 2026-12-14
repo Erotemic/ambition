@@ -942,10 +942,13 @@ construction no longer follows its current driver.
   seat drives. Another body starts the record again from the host's
   continuation of that body. Meanwhile the ordinary adapter sends the
   seat's input.
-- **The acquired foe.** `ActorTarget` is now portable
-  (`declare_portable_references`), like `ActorAggression`. A snapshot still
-  stores it by its cursor, so the peer bytes and the rollback schema are
-  unchanged; the codec-shape baseline is re-recorded.
+- **At the correction's cut.** A correction admits the seats' possession
+  after the restore, as the last word at the cut. `replay_room` now runs its
+  correction after it puts the clock back; the clock holds the seats'
+  possession of the saved tick, which can predate an admitted change.
+- **Claims.** An admitted possession files the target's possession claim
+  and resets both bodies' control edges, and a release drops the claim, as
+  a possession committed on the App does.
 
 The witness is `a_guest_adopts_the_hosts_possession_and_its_release`, run
 with a sleeping and with a predicting guest.
@@ -958,16 +961,19 @@ with a sleeping and with a predicting guest.
   body, and he is in a live room.
 - **After the release (frame 150).** On both Apps seat 0 drives Alice again
   and nothing drives Carl.
-- **Cost, not met.** During the possession the predicting guest corrects
-  nothing. After the release it corrects on every frame (86 in place, first
-  differing row `actor.disposition`). After the release the host's Bob
-  acquires Carl and turns Hostile. The guest takes that with each correction,
-  but its first replayed tick stands Bob down again, so each next compare
-  differs. The value carrying the target was the first cause found and is
-  now in the continuation; the count did not change. The input that still
-  decides acquisition on the first replayed tick is not found. Carl's own
-  state on the guest is the guest's simulation, not the host's, and is a
-  candidate.
+- **The predicting guest corrects once**: the release, which is Alice's
+  input and only the host has. During the possession it corrects nothing.
+- **What it took.** Before the last two fixes the guest corrected on every
+  frame after the release (86 in place, on `actor.disposition`). Bob is
+  driven by a seat, so he is on the players' side; after the release Carl is
+  his foe. A replay's clock restore put back the possession of the saved
+  tick, so Carl was driven again in the replay and Bob found no foe. Each
+  replayed tick then saved that state for the next replay. The spawn-row
+  room binding is what made Carl a candidate on the guest at all.
+- **Tried and reverted.** Carrying `ActorTarget` in the continuation did
+  not help: targeting derives the row again at the start of each tick, and
+  its cached foe position made false differences (58 corrections on
+  `actor.target`).
 
 Still open in HP5:
 
@@ -975,7 +981,9 @@ Still open in HP5:
   row is not admitted; the guest predicts its own possession, and the
   transition is not admitted at a cut. The subject binding is not
   witnessed.
-- **Claims.** Possession claims beyond the record are not carried.
+- **A dated cut.** The row has no tick of its own. It is admitted live
+  and at each correction's cut, from the latest row, which arrives in the
+  same host update as the latest continuation.
 - **Population.** A projectile and an occupant recreated by correction are
   not started.
 

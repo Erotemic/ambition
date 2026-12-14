@@ -763,8 +763,8 @@ fn a_correction_the_guest_cannot_replay_yet_waits_for_its_replay() {
 /// the guest builds Carl from his spawn row, as the actor he is. While she
 /// possesses him, on both Apps seat 0 drives Carl and not Alice, and the
 /// guest's possession record names Carl. At frame 150 she releases him, and
-/// on both Apps seat 0 drives Alice again. Run with a sleeping and with a
-/// predicting guest.
+/// on both Apps seat 0 drives Alice again, and the predicting guest corrects
+/// once. Run with a sleeping and with a predicting guest.
 #[test]
 fn a_guest_adopts_the_hosts_possession_and_its_release() {
     use ambition_platformer2d::actors::control::possession::PossessionState;
@@ -849,6 +849,10 @@ fn a_guest_adopts_the_hosts_possession_and_its_release() {
         }
         if predicts {
             assert_eq!(run.stats.not_corrected, 0, "a correction could not replay: {:?}", run.stats);
+            // The release is Alice's input, which only the host has: one
+            // correction. A replay that ran the former possession again
+            // corrected on every frame after it.
+            assert_eq!(run.stats.corrected, 1, "the guest did not take the release as one correction: {:?}", run.stats);
         }
     }
 }

@@ -1369,13 +1369,28 @@ pub(super) fn spawn_solo_enemy_into(
         enemy,
     )
     .with_faction(faction);
-    // An explicitly peaceful placement with no authored retaliation policy
-    // is passive wildlife (or another noncombatant), regardless of its
-    // faction. Seed both targeting and standing, not only tuning.is_hostile.
-    // Do not change hostile placements or the policy of retaliating actors.
-    if authored.payload.disposition.is_some_and(|d| !d.is_hostile()) && !has_provoked_policy {
-        plan.disposition = ambition_combat::components::ActorDisposition::Peaceful;
-        plan.aggression = ambition_combat::components::ActorAggression::passive();
+    // An explicitly peaceful placement starts peaceful. Seed both targeting
+    // and standing, not only tuning.is_hostile. With no provoked policy it is
+    // passive wildlife (or another noncombatant). With one, it is an NPC that
+    // turns when struck past its patience. "Has a policy" includes the
+    // provider's default (`with_default_provoked_profile`), so it is true of
+    // every character such a provider ships. A body that retaliates tracks
+    // its faction's foes (`ActorAggression::target_policy`), so it takes the
+    // NPC faction, which has none. Only the generic Enemy faction changes: a
+    // body its host gave a faction (a boss's limbs, built peaceful so nothing
+    // targets them) keeps it and its build. Hostile placements do not change.
+    use ambition_characters::actor::ActorFaction;
+    if authored.payload.disposition.is_some_and(|d| !d.is_hostile()) {
+        if !has_provoked_policy {
+            plan.disposition = ambition_combat::components::ActorDisposition::Peaceful;
+            plan.aggression = ambition_combat::components::ActorAggression::passive();
+        } else if faction == ActorFaction::Enemy {
+            plan.disposition = ambition_combat::components::ActorDisposition::Peaceful;
+            plan.faction = ActorFaction::Npc;
+            plan.aggression = ambition_combat::components::ActorAggression::retaliates_when_hit(
+                self::npc_policy::NPC_HOSTILE_STRIKE_THRESHOLD as u8,
+            );
+        }
     }
     plan.ceiling_grip = authored.payload.grounding
         == ambition_platformer2d_world::rooms::SpawnGrounding::Ceiling;

@@ -9,7 +9,7 @@ its crossed-road acceptance has not been run.
 **Owners:** [A7 item custody](item-custody-and-accounting.md),
 [construction](construction-and-reconstitution.md), and
 [OW3 residency](open-world-runtime-and-residency.md). The
-[queue](../queue.md#a7--make-item-occurrence-authority-explicit-where-it-carries-a-real-invariant)
+[custody owner](item-custody-and-accounting.md#open-work)
 records IR1–IR4 and the remaining follow-up. This page owns recipe and
 continuity work; it does not replace those domains' identity, retention or
 publication contracts.

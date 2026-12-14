@@ -59,7 +59,8 @@ calling it done, and go on to the next.
    priorities.
    [ARCHITECTURE-COMPOSITION](#architecture-composition--link-owned-facts-and-preserve-causal-boundaries) (the
    2026-11-21 plan), [EXECUTION-COST](#execution-cost--specialize-gameplay-work-at-its-actual-inputs), [BUILD-BOUNDARIES](#build-boundaries--share-implementation-after-typed-selection),
-   [AP14](#ap14--actor-kernel-decomposition), [A7](#a7--make-item-occurrence-authority-explicit-where-it-carries-a-real-invariant) and [TEST-LANES](#test-lanes--keep-required-test-lanes-executable). The
+   [AP14](#ap14--actor-kernel-decomposition) and [TEST-LANES](#test-lanes--keep-required-test-lanes-executable)
+   (A7 closed 2026-12-14: every open item at its [owner](engine/item-custody-and-accounting.md#open-work) is done). The
    [reassessment](engine/architecture-reassessment-and-composable-multiplayer.md)
    does not by itself authorize networking, physics or rollback rewrites.
 5. **Network (direction set 2026-11-10).** A hybrid world: rollback inside a
@@ -2343,137 +2344,6 @@ For the new gameplay cases, use each owner's focused native positive/negative
 witness and existing replay path. Source-model probes from the review do not
 close those gates. Preserve prepared dispatch, bound suppliers and WASM
 starting-image reuse; measure a changed cost before claiming an improvement.
-
-### A7 — make item occurrence authority explicit where it carries a real invariant
-
-**Owner:** [`engine/item-custody-and-accounting.md`](engine/item-custody-and-accounting.md).
-
-**2026-12-08:** the inventory leg is closed by a stated hand. `HeldItem`
-carries a `HeldSource` (object, bag quantity, own equipment, prop), and the
-thrown-item mint spends exactly one bag quantity or is refused
-(`HandMaterials`). The catalog is content-defined (no 24-slot enumeration),
-a body can carry its own goods (`BodyInventory`), and scenes draw, stow, hand
-over and throw through native operations. Receipt and limits:
-[inventory overhaul](engine/item-custody-and-accounting.md#inventory-overhaul-2026-12-08).
-
-**Current state:** `GroundItem` construction is sealed, but that seal does not own
-occurrence creation. Death drops, match spawns and other roads still mint
-identity/provenance/custody facts at their occurrence sites. Two mint sites
-degrade on purpose and belong to the `ItemCustody` inventory leg:
-`ambition_held_items`'s thrown-item mint and `puppy_slug_gun`'s minion mint.
-
-**Concrete inventory customer:** [bomb pocketing](game/ability-loadout.md#open-for-bombs)
-needs one occurrence-to-quantity exchange that the checkpoint can restore.
-Record the received quantity and the object's retirement at the existing
-custody/accounting owner. Prove conservation through throw, pickup, pocket,
-death and save/load; do not add an unrelated grants mirror beside spends.
-
-**Bomb pocketing built (2026-11-21):** a stow of a carried stock pockets it.
-It is recorded as a `BagSpend` of exchange `Pocketed`, so the checkpoint keeps
-a pocket exactly when it keeps the object's end. The custody row ends as
-`Consumed` (`AuthoredOccurrences::end_carried`). See
-[ability loadout](game/ability-loadout.md#open-for-bombs).
-
-Conservation:
-- Witnessed for the pickup and the pocket.
-- For a death and restore, it follows from the shared keep test:
-  - with no participant spared, neither the throw's spend nor the pocket is
-    kept, and the bag is the checkpoint's;
-  - with the room spared, both are kept, and they cancel.
-- The death arm was probed in the running app (2026-11-21, probe deleted
-  after the run). The floor bomb is picked up and banked in hand at a shrine
-  checkpoint (bag 2, row `InCustody`), then pocketed (bag 3, `Consumed`).
-  After a death the bag is 2 again, the bomb is back in the hand that banked
-  it, and its row is `InCustody`: the pocket was not kept, and nothing was
-  minted twice. A floor bomb in a neighbouring live room cannot stand in for
-  this: its room unloads once the rest is over.
-- Save/load needs nothing new: the bag is saved, and a `Consumed` row is a
-  saved row.
-
-**Occurrence creators read (2026-11-21):** the owner page now lists every
-runtime creator with its identity, provenance and the reason it owns its mint
-([inventory](engine/item-custody-and-accounting.md#occurrence-creators-and-why-each-owns-its-mint-read-2026-11-21)).
-Death drops already share one road (`spawn_death_drop`); reward policy only
-reads outcomes (pickup grant source, chest rewards). One asymmetry is recorded:
-match items have identity and no provenance.
-
-**Completed scope and remaining follow-through, source `c903d99e8c2e`, 2026-11-29:**
-
-1. [IR1–IR4](engine/item-recipes-and-live-continuity.md) are complete. Keep
-   canonical geometry, the native retained recipe owner, shared allocations
-   and checksums, capture at accepted cuts, and selected output frequency.
-   The [creator-sequence handoff](engine/item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
-   landed 2026-11-30: a new counter starts past the mints the session
-   retains of its creator, and a live or restored counter is never raised
-   from them. Its crossed-road acceptance passed 2026-12-04
-   (`a_rebuilt_creator_mints_past_the_child_its_room_kept`): the rebuilt
-   hub dog's next throw mints `/1` past its retained `/0`.
-2. [REL4](engine/relationship-endpoints-and-transitions.md#rel4--retain-exit-context-and-authorize-endpoint-succession)
-   remains a separate exit-context and endpoint-succession follow-up. Its
-   placement landed 2026-12-01: an accepted arrival and a checkpoint rebuild
-   set a carried item's fallback to its holder's place, never zero. The
-   handoff drain resolves the exact holder or a successor in the published
-   room, and an orphan is admitted against current geometry before it is
-   put down (2026-12-01). The checkpoint's custodian lookup is scoped since
-   2026-12-04: a baseline row names its custodian's live room, and a
-   restore resolves it within the rooms it rebuilds and spares. Keep same-room
-   return-where-taken behavior, bind-time material and actual release admission.
-   Scope resolution to the selected population and preserve A10's receipt
-   ownership and refusal behavior. No per-tick hand-pose mirror is needed.
-   The [autonomous carried-item slice](engine/item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence)
-   adds native ItemCustody to transfer preparation, because residency's
-   InCustodyOf omits a room-resident holder's item. Settle source suppression
-   and the admitted destination disposition with membership. Refuse
-   unsupported dormant groups before retiring them; keep the ordinary
-   nontraveling fixture/item retirement rule.
-3. [A7 exchange](engine/item-custody-and-accounting.md#a7-exchange--one-rule-for-an-offer-and-its-accepted-exchange)
-   is complete: shop preview and acceptance share `InventoryExchange`, using
-   the conversation's actual payer. The loaded native consumption road also
-   commits the checked object transition and exchange together. Keep refusal,
-   competing-claim, retry, collision-withdrawal and replay receipts within
-   their tested scope. Narrative and procedural history retention remain
-   distinct. CW2's pressure correction is complete; its named causal limits
-   remain with that owner.
-
-Centralize only a real invariant. The recipe does not require moving all
-minting sites behind a generic request bus.
-
-**Acceptance:** reward policy consumes accepted occurrence outcomes and cannot
-become an alternative minting authority; every remaining occurrence creator has
-an explicit ownership reason.
-
-**Acceptance read 2026-11-21:** both halves hold by read.
-- Every creator in the inventory has its reason. The match-item asymmetry is
-  now stated at `spawn_match_items` as session-only.
-- Reward policy spawns nothing: `collect_ecs_pickups` reads origins, and
-  chests grant what an outcome names.
-- "Cannot become" is policy, not type. `GroundItem::at_rest`/`released` are
-  public, and the census rules out a request bus that would close them.
-
-**Atomic durable horizon done (2026-11-21):** minted items, occurrence rows
-and custody are one write (`set_durable_horizon`), made by the session's
-horizon writer with rows the item domain builds (`MintedItemRows`). A minted
-row is kept only beside its occurrence row. See the
-[owner page](engine/item-custody-and-accounting.md#open-work).
-
-**`durably_held` width decided (2026-11-21):** it stays the `ItemCustody`
-component; narrowing to `Held` would drop save rows.
-
-**Menu equip re-read (2026-11-21):** already one road. The menu's Equip is
-a stamped request applied in the sim by `change_hand`, as a script's `equip`
-is, and a bag-backed hand is stated session-only. The owner page said
-otherwise and is corrected.
-
-**Agent surface built (2026-11-21), over a save file:** `item_report`
-(`ambition_app_tools`) answers `where`, `list --room/--body`, `audit` and
-`explain` from what a load would rebuild. Checked on a crafted save: `audit`
-named a custody row held over a spent chest and a mint with no minted row,
-and exited 1. A live-world view is not built.
-
-The earlier A7 acceptance held by read above. It did not establish recipe
-sufficiency, moving-world cost or agreement between shop and native exchange
-laws. Those follow-ups are open; the earlier horizon and custody receipts
-remain in force.
 
 ### BRAIN — finish truthful fighter attack selection
 

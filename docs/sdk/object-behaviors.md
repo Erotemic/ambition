@@ -67,7 +67,8 @@ the entire creation batch. The creation result returns the physical roots.
 Actor root `state` seeds still require the factory entry's write permission.
 Private binding seeds require the declared methods' write permissions. The
 private instances are separate state owners, even when they use the same schema.
-Creation ports are `create_actors` version 5 and `create_breakables` version 4.
+Creation ports are `create_actors` version 5, `create_breakables` version 5
+and `create_objects` version 1.
 `attach_behaviors` is version 3. The `behavior` observation is version 2.
 Rebuild portable module files that use these ports.
 

@@ -1036,6 +1036,45 @@ with a sleeping and with a predicting guest.
   its cached foe position made false differences (58 corrections on
   `actor.target`).
 
+### Population first proof (2026-12-14): a host shot the guest did not predict
+
+The host replicates every body that carries `SimId` and `BodyKinematics`,
+but a spawn row needs a `CharacterForm`, so a guest got a bare entity for a
+shot and built nothing.
+
+- **The recipe.** A body with no character form is built from its rows.
+  Every row a shot carries has a canonical codec (the live marker,
+  gameplay, kinematics, credit, allegiance, kind, visual), the codecs a room
+  restore recreates it through. The host puts, once, the body's
+  continuation at its first publication on it (`RowRecipe`, in
+  [`row_recipes.rs`](../../../crates/ambition_hosted_world/src/row_recipes.rs)).
+  The module names no projectile type.
+- **The guest's construction.** It imports the recipe onto the replicated
+  entity through the rows' codecs, then gives the bindings a continuation
+  leaves out: the recipe's `SimId`, `RoomScopedEntity`, and its session and
+  its own seat's room. A recipe with a row this App does not know is
+  refused (`GuestRecipeStats::refused`); one whose value does not decode
+  yet, such as a reference to a body not here yet, is tried again.
+- **The owner.** `ProjectileOwner` is now portable
+  (`declare_portable_references`): it crosses by the owner's `SimId`. A
+  snapshot still clones the row; the codec-shape baseline is re-recorded and
+  the peer bytes are unchanged.
+- **Adoption and retirement.** A guest that predicted the body holds it
+  already (replication joins it by `SimId`), so the recipe is not imported.
+  The host's despawn retires the occupant with its entity.
+
+The witness is `a_guest_builds_and_retires_a_host_shot_it_did_not_predict`,
+with a sleeping and with a predicting guest. At frame 100 Alice fires on the
+host only, through the native projectile writer. At frame 120 the guest
+holds one live shot with the host's `SimId`, owned by Alice by identity, in
+a live room, on the host shot's line within the link's delay, built once
+from its recipe. At frame 200, after the host's shot ended, the guest holds
+none. The predicting guest corrects nothing.
+
+Not proved: a locally predicted shot adopted by the host's (the control in
+the plan), and an occupant recreated by a correction and then updated or
+removed.
+
 Still open in HP5:
 
 - **Own-seat possession on a predicting guest.** The guest's own seat's
@@ -1045,8 +1084,8 @@ Still open in HP5:
 - **A dated cut.** The row has no tick of its own. It is admitted live
   and at each correction's cut, from the latest row, which arrives in the
   same host update as the latest continuation.
-- **Population.** A projectile and an occupant recreated by correction are
-  not started.
+- **Population.** The predicted-shot adoption control and an occupant
+  recreated by correction (see the first proof above).
 
 ## Delivery order and efficiency
 

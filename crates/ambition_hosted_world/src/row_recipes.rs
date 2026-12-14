@@ -1,0 +1,124 @@
+//! A host body whose construction is its rows, built on a guest that did
+//! not predict it (HP5, `docs/planning/engine/hosted-prediction-contract.md`).
+//!
+//! The host replicates every body that carries `SimId` and `BodyKinematics`.
+//! A character also gets a spawn row, built through the character
+//! constructors. A body with no character form, such as a projectile, got
+//! nothing a guest could build: a bare entity with a body row. Such a body's
+//! construction is its rollback rows. Every row a shot carries has a
+//! canonical codec (its live marker, gameplay, kinematics, credit,
+//! allegiance, kind and visual), the codecs a room restore recreates it
+//! through. So the host sends, once, the body's continuation at its first
+//! publication ([`RowRecipe`]), and the guest imports it onto the replicated
+//! entity: the native rows make the native occupant.
+//!
+//! References are portable: the shot's owner crosses by its `SimId`
+//! (`declare_portable_references`), and a recipe whose reference this App
+//! cannot resolve waits for it. The bindings a continuation leaves out are
+//! the guest's: the recipe's `SimId`, and the guest's own seat's room (the
+//! visibility filter sends a guest only that room's bodies).
+//!
+//! A guest that predicted the body holds it already: replication joins the
+//! host's entity to it by `SimId`, and the recipe is not imported. The
+//! host's despawn retires the occupant with its entity.
+
+use bevy::prelude::*;
+use bevy_replicon::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use ambition_characters::actor::CharacterForm;
+use ambition_platformer2d_core::BodyKinematics;
+use ambition_platformer2d_runtime::rollback::room_snapshot::{Continuation, ContinuationFault, RoomSnapshotRows};
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
+
+/// A host body's construction: its `SimId` and the canonical rows it carried
+/// when first published.
+#[derive(Component, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RowRecipe {
+    pub sim_id: String,
+    pub rows: Vec<(u64, Vec<u8>)>,
+}
+
+/// On the host, before the send: put its recipe on each replicated body
+/// with no character form that has none.
+pub(crate) fn write_row_recipes(world: &mut World) {
+    let bodies: Vec<(Entity, String)> = world
+        .query_filtered::<(Entity, &SimId), (With<BodyKinematics>, With<Replicated>, Without<CharacterForm>, Without<RowRecipe>)>()
+        .iter(world)
+        .map(|(body, id)| (body, id.as_str().to_owned()))
+        .collect();
+    if bodies.is_empty() {
+        return;
+    }
+    let Some(rows) = world.remove_resource::<RoomSnapshotRows>() else { return };
+    let recipes: Vec<(Entity, RowRecipe)> = bodies
+        .into_iter()
+        .map(|(body, sim_id)| (body, RowRecipe { sim_id, rows: rows.continuation(world, body).rows }))
+        .collect();
+    world.insert_resource(rows);
+    for (body, recipe) in recipes {
+        world.entity_mut(body).insert(recipe);
+    }
+}
+
+/// What a guest's recipe construction did, for a caller to read.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct GuestRecipeStats {
+    /// Host bodies built from their recipe.
+    pub built: u32,
+    /// Recipes this App cannot import (a row it does not know). A recipe
+    /// whose value does not decode here, such as one that names a body this
+    /// App does not hold yet, is not refused: it is tried again each frame.
+    pub refused: u32,
+}
+
+/// Marks a recipe this App refused, so it is not tried again.
+#[derive(Component)]
+pub(crate) struct RecipeRefused;
+
+/// On a guest, after the receive: build each host body it holds no occupant
+/// for, by importing its recipe onto the replicated entity.
+pub(crate) fn build_from_row_recipes(world: &mut World) {
+    let pending: Vec<(Entity, RowRecipe)> = world
+        .query_filtered::<(Entity, &RowRecipe), (With<Remote>, Without<BodyKinematics>, Without<RecipeRefused>)>()
+        .iter(world)
+        .map(|(body, recipe)| (body, recipe.clone()))
+        .collect();
+    if pending.is_empty() {
+        return;
+    }
+    let Some(rows) = world.remove_resource::<RoomSnapshotRows>() else { return };
+    let own_room = crate::own_seat_room(world);
+    let session = ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::for_optional_active_session(
+        world.get_resource::<ambition_platformer2d_shared_tangle::lifecycle::ActiveSessionScope>(),
+    );
+    for (body, recipe) in pending {
+        let continuation = Continuation { rows: recipe.rows };
+        match rows.admits(world, &continuation) {
+            Ok(()) => {}
+            // A row another composition wrote: this App never imports it.
+            Err(ContinuationFault::UnknownRow(_)) => {
+                world.entity_mut(body).insert(RecipeRefused);
+                world.resource_mut::<GuestRecipeStats>().refused += 1;
+                continue;
+            }
+            // A value that does not decode here, which includes a reference
+            // to a body this App does not hold yet: try again next frame.
+            Err(_) => continue,
+        }
+        let imported = rows.import_continuation(world, body, &continuation);
+        assert!(imported.is_ok(), "an admitted recipe did not import: {imported:?}");
+        let mut queue = bevy::ecs::world::CommandQueue::default();
+        {
+            let mut commands = Commands::new(&mut queue, world);
+            let mut entity = commands.entity(body);
+            entity.insert((SimId::from_snapshot(recipe.sim_id), ambition_platformer2d_shared_tangle::lifecycle::RoomScopedEntity));
+            if let Some(session) = session {
+                session.in_room(own_room).apply_to(&mut entity);
+            }
+        }
+        queue.apply(world);
+        world.resource_mut::<GuestRecipeStats>().built += 1;
+    }
+    world.insert_resource(rows);
+}

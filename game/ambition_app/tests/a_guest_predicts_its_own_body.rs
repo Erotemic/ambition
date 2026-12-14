@@ -131,6 +131,8 @@ struct HostEvents {
     host_event: Option<(i32, fn(&mut Platformer2dSimHarness))>,
     /// At the end of this frame, check the host and the guest.
     checked_at: Option<(i32, fn(&mut Platformer2dSimHarness, &mut Platformer2dSimHarness))>,
+    /// A second check, at the end of a later frame.
+    checked_again_at: Option<(i32, fn(&mut Platformer2dSimHarness, &mut Platformer2dSimHarness))>,
 }
 
 /// While present, the guest's rooms may not replay alone.
@@ -268,8 +270,10 @@ fn run_with(
         }
         facing = Some(right);
 
-        if let Some((_, check)) = events.checked_at.filter(|(at, _)| *at == frame) {
-            check(&mut host, &mut guest);
+        for (at, check) in [events.checked_at, events.checked_again_at].into_iter().flatten() {
+            if at == frame {
+                check(&mut host, &mut guest);
+            }
         }
         if events.observed_at == Some(frame) {
             observed = guest.world().get_resource::<GuestPredictionStats>().copied().unwrap_or_default();
@@ -955,4 +959,103 @@ fn a_guest_follows_the_body_the_host_gives_its_seat() {
     let (on_host, on_guest) = (dora(&mut given.host).expect("Dora"), dora(&mut given.guest).expect("Dora"));
     let (host_x, guest_x) = (x_of(&given.host, on_host), x_of(&given.guest, on_guest));
     assert!((host_x - guest_x).abs() < 1e-3, "the guest's Dora ends elsewhere: {guest_x} against {host_x}");
+}
+
+/// HP5's population proof: a real host shot the guest did not predict. At
+/// frame 100 Alice fires on the host only, through the native projectile
+/// writer (one second of flight). The guest builds the shot from the host's
+/// recipe of its rows: one live shot with the host's `SimId`, its owner
+/// Alice by identity, in the guest's room, on the host's shot's line within
+/// the link's delay. When
+/// the host's shot ends, the guest's is gone too. Run with a sleeping and
+/// with a predicting guest.
+#[test]
+fn a_guest_builds_and_retires_a_host_shot_it_did_not_predict() {
+    use ambition_platformer2d::platformer::sim_id::SimId;
+    use ambition_platformer2d::projectiles::{LiveProjectile, ProjectileOwner};
+    use bevy::prelude::{Entity, With};
+
+    fn alice_fires(host: &mut Platformer2dSimHarness) {
+        use ambition_platformer2d::projectiles::{ProjectileSpawnRequest, ProjectileStart};
+        let world = host.world_mut();
+        let (alice, at) = world
+            .query_filtered::<(Entity, &ambition_platformer2d::engine_core::BodyKinematics), With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+            .single(world)
+            .map(|(entity, body)| (entity, body.pos))
+            .expect("Alice has a body");
+        use bevy::ecs::system::RunSystemOnce as _;
+        world
+            .run_system_once_with(
+                |bevy::prelude::In(request), mut writer: ambition_platformer2d::projectiles::ProjectileWriter| writer.write(request),
+                ProjectileSpawnRequest::open(
+                    alice,
+                    ambition_platformer2d::projectiles::ProjectileSpawn {
+                        reply: None,
+                        properties: Default::default(),
+                        guard: Default::default(),
+                        origin: at + bevy::math::Vec2::new(-24.0, -40.0),
+                        dir: bevy::math::Vec2::new(-1.0, 0.0),
+                        speed: 120.0,
+                        damage: 1,
+                        max_lifetime: 1.0,
+                        half_extent: bevy::math::Vec2::new(6.0, 6.0),
+                        gravity: 0.0,
+                        visual_id: String::new(),
+                        bounces: 0,
+                        bounce_on_world_contact: false,
+                        boomerang_return_s: None,
+                        splash_half_extent: 0.0,
+                    },
+                    ProjectileStart::StepThisTick,
+                ),
+            )
+            .expect("the writer runs");
+    }
+    fn shots(sim: &mut Platformer2dSimHarness) -> Vec<(String, Option<String>, Option<bevy::math::Vec2>, bool)> {
+        let world = sim.world_mut();
+        let found: Vec<_> = world
+            .query_filtered::<(&SimId, Option<&ProjectileOwner>, Option<&ambition_platformer2d::engine_core::BodyKinematics>, Option<&ambition_platformer2d::platformer::lifecycle::InRoomInstance>), With<LiveProjectile>>()
+            .iter(world)
+            .map(|(id, owner, body, room)| (id.as_str().to_owned(), owner.map(|owner| owner.0), body.map(|body| body.pos), room.is_some()))
+            .collect();
+        found
+            .into_iter()
+            .map(|(id, owner, at, roomed)| (id, owner.and_then(|owner| world.get::<SimId>(owner)).map(|id| id.as_str().to_owned()), at, roomed))
+            .collect()
+    }
+    fn in_flight(host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+        let (on_host, on_guest) = (shots(host), shots(guest));
+        assert_eq!(on_host.len(), 1, "premise: the host does not hold one shot in flight: {on_host:?}");
+        assert_eq!(on_guest.len(), 1, "the guest does not hold the host's shot: {on_guest:?} against {on_host:?}");
+        let (host_shot, guest_shot) = (&on_host[0], &on_guest[0]);
+        assert_eq!(guest_shot.0, host_shot.0, "the guest's shot is not the host's occurrence");
+        assert!(host_shot.1.is_some(), "premise: the host's shot has no owner");
+        assert_eq!(guest_shot.1, host_shot.1, "the guest's shot does not name the host's owner");
+        assert!(guest_shot.3, "the guest's shot is in no live room");
+        let (h, g) = (host_shot.2.expect("a host shot body"), guest_shot.2.expect("a guest shot body"));
+        // The guest's rows are a link's delay old, and a predicting guest
+        // steps the shot on from them: same line, within the delay's travel
+        // (2 units a tick) of the host's.
+        let delay_travel = 2.0 * (LATENCY as f32 + 12.0);
+        assert!((h.y - g.y).abs() < 1e-3 && (h.x - g.x).abs() <= delay_travel, "the guest's shot is not on the host's: {g:?} against {h:?}");
+        assert_eq!(guest.world().resource::<ambition_hosted_world::GuestRecipeStats>().built, 1, "the guest did not build the shot from its recipe once");
+    }
+    fn spent(host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+        assert!(shots(host).is_empty(), "premise: the host's shot is still in flight");
+        assert!(shots(guest).is_empty(), "the guest's shot outlived the host's: {:?}", shots(guest));
+    }
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    for predicts in [false, true] {
+        let events = HostEvents {
+            host_event: Some((100, alice_fires)),
+            checked_at: Some((120, in_flight)),
+            checked_again_at: Some((200, spent)),
+            ..Default::default()
+        };
+        let run = run_with(still, still, predicts, None, events);
+        report(if predicts { "Alice fires, predicting" } else { "Alice fires, asleep" }, &run);
+        if predicts {
+            assert_eq!(run.stats.not_corrected, 0, "a correction could not replay: {:?}", run.stats);
+        }
+    }
 }

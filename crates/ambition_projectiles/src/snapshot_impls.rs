@@ -20,6 +20,19 @@ snapshot_unit_enum!(crate::ProjectileKind {
     HadoukenSuper = 2,
 });
 
+/// Whole, so a hosted guest's continuation of a shot names its owner (HP5):
+/// written as the entity's bits, which a portable continuation replaces by
+/// the owner's `SimId` (`declare_portable_references`). A snapshot stores
+/// this row by clone, never through this codec.
+impl SnapshotState for crate::ProjectileOwner {
+    fn encode(&self, out: &mut Vec<u8>) {
+        put_u64(out, self.0.to_bits());
+    }
+    fn decode(r: &mut Reader<'_>) -> Option<Self> {
+        Some(Self(bevy::prelude::Entity::try_from_bits(r.u64()?)?))
+    }
+}
+
 impl SnapshotState for crate::ProjectileSeq {
     fn encode(&self, out: &mut Vec<u8>) {
         put_u64(out, self.0);

@@ -69,4 +69,7 @@ where
         |owner| owner.0,
     )
     .rollback_map_entities::<crate::ProjectileOwner>(OWNER, "map.projectile_owner");
+    // A hosted guest that did not predict a shot constructs it from its
+    // continuation; the owner travels by its stable identity (HP5).
+    registrar.declare_portable_references::<crate::ProjectileOwner>("component.projectile_owner");
 }

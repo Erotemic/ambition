@@ -301,6 +301,7 @@ impl Plugin for HostedWorldPlugin {
             .replicate::<BodyContinuation>()
             .replicate::<possession_rows::SeatPossessionRow>()
             .replicate::<admission::SeatAdmission>()
+            .replicate::<row_recipes::RowRecipe>()
             .add_client_message::<GuestInput>(Channel::Ordered)
             .add_client_message::<GuestRoom>(Channel::Ordered)
             .add_server_message::<SeatAssigned>(Channel::Ordered)
@@ -357,6 +358,7 @@ impl Plugin for HostedWorldPlugin {
                         continuation::write_body_continuations,
                         possession_rows::write_seat_possessions,
                         admission::write_seat_admissions,
+                        row_recipes::write_row_recipes,
                     )
                         .before(ServerSystems::Send),
                 );
@@ -367,6 +369,7 @@ impl Plugin for HostedWorldPlugin {
                 // A guest that predicts its own body (`PredictsOwnBody`)
                 // replays its room on the host's word, presenting nothing.
                 app.init_resource::<prediction::GuestPrediction>().init_resource::<GuestPredictionStats>();
+                app.init_resource::<row_recipes::GuestRecipeStats>();
                 room_rollback::register_presentation_replay_channels(app);
                 let sim = app.sim_schedule();
                 app.add_systems(
@@ -400,7 +403,7 @@ impl Plugin for HostedWorldPlugin {
                 app.add_systems(PreUpdate, take_world_write_decisions.after(ClientSystems::Receive));
                 app.add_systems(
                     PreUpdate,
-                    (build_spawned_bodies, (apply_body_rows, apply_life_rows, apply_plan_rows))
+                    (build_spawned_bodies, row_recipes::build_from_row_recipes, (apply_body_rows, apply_life_rows, apply_plan_rows))
                         .chain()
                         .after(ClientSystems::Receive),
                 );
@@ -1075,6 +1078,17 @@ fn watched<T>(bodies: impl Iterator<Item = (T, PlayerSlot)>, seat: PlayerSlot) -
     primary
 }
 
+/// On a guest: the live room its own seat's body stands in.
+pub(crate) fn own_seat_room(world: &mut World) -> Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance> {
+    let seat = world.get_resource::<LocalSeat>()?.0;
+    let bodies: Vec<_> = world
+        .query::<(Entity, &DrivingParticipant, Option<&InRoomInstance>)>()
+        .iter(world)
+        .map(|(body, driver, room)| ((body, room.map(|room| room.0)), driver.0))
+        .collect();
+    watched(bodies.into_iter(), seat).and_then(|(_, room)| room)
+}
+
 /// Drive each guest's seat with the input it sent, in the order sent.
 fn apply_guest_inputs(world: &mut World) {
     let received: Vec<FromClient<GuestInput>> = world.resource_mut::<Messages<FromClient<GuestInput>>>().drain().collect();
@@ -1329,12 +1343,14 @@ pub mod room_rollback;
 mod admission;
 mod continuation;
 mod possession_rows;
+mod row_recipes;
 mod input_clock;
 mod input_history;
 mod prediction;
 pub use continuation::{BodyContinuation, Environment, RoomPaceRow};
 pub use admission::SeatAdmission;
 pub use possession_rows::SeatPossessionRow;
+pub use row_recipes::{GuestRecipeStats, RowRecipe};
 pub use prediction::{GuestPredictionStats, PredictsOwnBody};
 pub use room_rollback::{RewindsGuestRooms, RoomRollbackStats, REWIND_HORIZON};
 

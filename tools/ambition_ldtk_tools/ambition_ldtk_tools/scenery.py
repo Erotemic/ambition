@@ -7,7 +7,9 @@
 The transfer table is `tools/ambition_editor/scenes/room_scenery.json`. Each
 row names a room, its world file, a composition (a Scene Composer recipe in
 `tools/ambition_editor/scenes/`) and the room point of the composition's
-origin. `copies` (`[[dx, dy, mirrored], ...]`) repeats the composition
+origin; or `fit` places a generic composition by its reference actor (see
+`fit_row`), which is all a room it was not made for needs. `copies`
+(`[[dx, dy, mirrored], ...]`) repeats the composition
 across a wider room; a mirrored copy is the composition reflected about its
 origin. `recede_play_plane` moves a generic composition's play-plane art (its
 mesas, paths and dressing) that many units behind the play plane, off the
@@ -15,7 +17,8 @@ interaction plane; `drop_play_plane` leaves it out instead; and
 `foreground_below` (the composition's walk line, scene y) leaves out each card
 in front of the play plane that rises above it.
 `light_from_composition` lowers the room's `darkness` to the light its
-composition declares (`card_ambient`). `replaces` names the decorative prop kinds of the room that the
+composition declares (`card_ambient`). `only_bands` takes only the named bands (a composition whose other bands
+are not this room's, such as a city's door-bearing frontages). `replaces` names the decorative prop kinds of the room that the
 composition supersedes: `apply` removes those props (never a breakable one),
 and the room's generator leaves them out. Edit the recipe in Scene Composer, then run `scenery apply`. The
 room's gameplay entities, collision and doors are not touched: `apply`
@@ -231,6 +234,83 @@ def foreground_hides_play(entity: dict, card: dict, spans_of_card, room) -> str 
     return None
 
 
+# How far behind the play plane a slope's lift reaches (`fit.follow_floor`).
+FOLLOW_DEPTH = 500.0
+
+
+def main_floor(columns) -> float | None:
+    """The room y of the floor most of the room walks on: the commonest
+    deepest walkable surface of its columns (a column open to the bottom,
+    a pit, does not count)."""
+    from collections import Counter
+
+    floors = Counter(span[1] for span in columns if span is not None)
+    if not floors:
+        return None
+    bottom = max(floors)
+    usable = [(n, y) for y, n in floors.items() if y != bottom] or [(n, y) for y, n in floors.items()]
+    return max(usable)[1]
+
+
+def _scout(doc: dict):
+    """The composition's reference actor on the play plane: `(x, feet y)`."""
+    for card in doc.get("cards", []):
+        if (card.get("target") == "player_robot_v3" or card.get("id", "").startswith("scout")) and abs(card["pos"][2]) < 1:
+            return float(card["pos"][0]), float(card["pos"][1])
+    return None
+
+
+def fit_row(row: dict, doc: dict, level: dict, room) -> dict:
+    """Expand a row's `fit` into its placement.
+
+    `fit` places a generic composition (one not made for the room) by its
+    reference actor: the actor's feet (its walk line) stand on the room's
+    main floor at the room's centre, or at `fit.x` / `fit.walk` / `fit.floor`
+    when given. Mirrored copies cover the room's width; with
+    `fit.follow_floor` each copy stands on the room's floor under it (a slope):
+    the slope lifts the near ground, so a card's lift fades to none at
+    `follow_depth` behind the play plane and the distance stays put.
+    The play-plane art recedes behind the play (`recede_play_plane`, 40) and
+    no foreground rises above the walk line (`foreground_below`), unless the
+    row says otherwise."""
+    fit = row.get("fit")
+    if not fit:
+        return row
+    fit = {} if fit is True else dict(fit)
+    scout = _scout(doc) or (0.0, 0.0)
+    x = float(fit.get("x", scout[0]))
+    walk = float(fit.get("walk", scout[1]))
+    cell, columns = room
+    floor = fit.get("floor")
+    floor = float(floor) if isinstance(floor, (int, float)) else main_floor(columns)
+    if floor is None:
+        floor = float(level["pxHei"])
+    w = float(level["pxWid"])
+    xs = [float(c["pos"][0]) for c in doc.get("cards", []) if c.get("band") not in STAND_IN_BANDS]
+    width = max(1.0, (max(xs) - min(xs)) if xs else w)
+    out = dict(row)
+    out["origin"] = [round(w / 2 - x), round(floor + walk)]
+    copies = [[0, 0]]
+    if fit.get("repeat", True):
+        reach = w / 2 + COVER_VIEW[0] - width / 2
+        n = max(0, math.ceil(reach / width))
+        for k in range(1, n + 1):
+            for side in (-1, 1):
+                copies.append([side * k * width, 0, k % 2])
+    if fit.get("follow_floor"):
+        def floor_at(px):
+            cx = int(min(max(px, 0), w - 1) // cell)
+            near = [span[1] for span in columns[max(0, cx - 4):cx + 5] if span is not None]
+            return min(near) if near else floor
+        copies = [[c[0], round(floor - floor_at(w / 2 + c[0])), *c[2:]] for c in copies]
+        out.setdefault("follow_depth", FOLLOW_DEPTH)
+    out.setdefault("copies", [[round(c[0]), *c[1:]] for c in copies])
+    if "drop_play_plane" not in out:
+        out.setdefault("recede_play_plane", 40)
+    out.setdefault("foreground_below", walk)
+    return out
+
+
 def load_table(path: Path = TABLE) -> list[dict]:
     rows = json.loads(path.read_text())["rooms"]
     seen = set()
@@ -247,6 +327,7 @@ def _excluded(row: dict, doc: dict) -> dict[str, str]:
     bands = (STAND_IN_BANDS | set(row.get("exclude_bands", ()))) - set(row.get("include_bands", ()))
     ids = set(row.get("exclude_ids", ()))
     included = set(row.get("include_ids", ()))
+    only = set(row["only_bands"]) if row.get("only_bands") else None
     reasons = {}
     for card in doc.get("cards", []):
         cid = card.get("id", "?")
@@ -256,6 +337,8 @@ def _excluded(row: dict, doc: dict) -> dict[str, str]:
             reasons[cid] = "excluded by id"
         elif card.get("band") in bands:
             reasons[cid] = f"band {card.get('band')!r} stands in for the room"
+        elif only is not None and card.get("band") not in only:
+            reasons[cid] = f"band {card.get('band')!r} is not one the row takes"
         elif card.get("category", "props") != "props":
             reasons[cid] = f"category {card.get('category')!r}"
     children: dict[str, list[str]] = {}
@@ -368,8 +451,11 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
         if card.get("loop_frames"):
             fields["animated"] = True
         placed = []
+        follow = row.get("follow_depth")
         for n, copy in enumerate(copies):
             dx, dy = copy[0], copy[1]
+            if follow and z < 0:
+                dy *= max(0.0, 1.0 + z / float(follow))
             mirrored = len(copy) > 2 and bool(copy[2])
             copy_fields = dict(fields)
             if n:
@@ -589,10 +675,12 @@ def main(argv=None) -> int:
             projects[row["world"]] = load_project(WORLDS / row["world"])
         level = _level(projects[row["world"]], row["room"])
         floors = open_columns(level)
+        row = fit_row(row, json.loads((SCENES / f"{row['recipe']}.json").read_text()), level, floors)
         lit = any(f.get("__identifier") == "darkness" and f.get("__value") for f in level.get("fieldInstances") or [])
         entities, left_out = resolve(row, sizes, floors=floors, crowns=crowns, lit=lit,
                                      room_size=(level["pxWid"], level["pxHei"]))
         report.append({"room": row["room"], "recipe": row["recipe"], "cards": len(entities),
+                       "origin": row["origin"], "copies": row.get("copies"),
                        "left_out": [{"id": cid, "reason": why} for cid, why in left_out]})
         if args.action == "apply":
             print(apply(row, entities, dry_run=args.dry_run))
@@ -613,7 +701,8 @@ def main(argv=None) -> int:
             print(json.dumps(report, indent=1))
         else:
             for entry in report:
-                print(f"{entry['room']}: {entry['cards']} cards from {entry['recipe']}, {len(entry['left_out'])} left out")
+                print(f"{entry['room']}: {entry['cards']} cards from {entry['recipe']}, {len(entry['left_out'])} left out"
+                      f" (origin {entry['origin']}, {len(entry['copies'] or [0])} copies)")
                 for item in entry["left_out"]:
                     print(f"    - {item['id']}: {item['reason']}")
     return 0

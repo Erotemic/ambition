@@ -186,8 +186,8 @@ agent VM's software renderer (not a GPU):
 
 | Room | cards | draws before / after | scenery systems before / after | frame, scenery off / before / after |
 |---|---|---|---|---|
-| `noodly_cistern` | 184 | 714 / 125 | 413 / 25 µs | 13.7 / 24.5 / 21.3 ms |
-| `fantasy_reedwater` | 153 | 153 / 51 | 212 / 16 µs | 12.5 / 22.2 / 20.8 ms |
+| `noodly_cistern` | 184 | 714 / 125 | 417 / 25 µs | 13.7 / 24.5 / 21.3 ms |
+| `fantasy_reedwater` | 153 | 153 / 51 | 215 / 16 µs | 12.5 / 22.2 / 20.8 ms |
 | `intro_gate_clearing` | 132 | 132 / 34 | 180 / 14 µs | 11.7 / 17.6 / 18.0 ms |
 
 What remains scales with pixels, as rasterized in software (Cistern adds

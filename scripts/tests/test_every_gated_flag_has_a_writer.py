@@ -82,6 +82,11 @@ CUTSCENE_WRITE = re.compile(r'SetFlag\(\s*id:\s*"([A-Za-z0-9_]+)"\s*,\s*on:\s*tr
 # the scripting road's writer (`cloud_sheep.rhai` sets `hobford_sheep_clouded`).
 SCRIPTS = REPO / "game/ambition_content/rhai"
 SCRIPT_WRITE = re.compile(r'world\.set_flag\s+([A-Za-z0-9_]+)\s+true')
+# A journey's `actor.travel_to <who> <room> <place> <brain> <fact>` sets
+# `<fact>` when the traveller arrives (`drive_journeys` for a live one, the
+# dormant `Step::Arrive` for one that is not); `-` names no fact. Any road can
+# submit the command.
+JOURNEY_WRITE = re.compile(r'actor\.travel_to\s+\S+\s+\S+\s+\S+\s+\S+\s+([A-Za-z0-9_]+)')
 
 
 def _authored_reads() -> dict[str, list[str]]:
@@ -119,6 +124,8 @@ def _writable() -> set[str]:
         names.update(CUTSCENE_WRITE.findall(path.read_text(encoding="utf-8", errors="replace")))
     for path in sorted(files_under(SCRIPTS, ".rhai")):
         names.update(SCRIPT_WRITE.findall(path.read_text(encoding="utf-8", errors="replace")))
+    for path in [*files_under(DIALOGUE, ".yarn"), *CUTSCENES.rglob("*.ron"), *files_under(SCRIPTS, ".rhai")]:
+        names.update(JOURNEY_WRITE.findall(path.read_text(encoding="utf-8", errors="replace")))
     # A `PickupSpawn` whose `kind` is `flag:<name>` sets that flag when it is
     # collected (`PickupKind::StoryFlag`).
     for path in sorted(WORLDS.glob("*.ldtk")):

@@ -637,6 +637,42 @@
       "summary": "each named body throws what its hand holds on an arc that lands at a named place in its room"
     },
     {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.travel_to",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the authored id of the room the journey goes to"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        },
+        {
+          "kind": "Name",
+          "name": "fact",
+          "summary": "the world flag the arrival sets, or `-` for none"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "send each body of a character in the asking room on a journey to a named place in a room, which can be another room: it walks and crosses rooms with its own movement, goes on while its room is not live, and its arrival writes the fact (`-` for none)"
+    },
+    {
       "answers": "later",
       "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
       "id": "actor.walk_to",
@@ -1398,7 +1434,7 @@
           "summary": "the authored breakable (`placement:intro_barn_door`)"
         }
       ],
-      "published_at": "crates/ambition_platformer2d_runtime/src/world_schedule.rs",
+      "published_at": "crates/ambition_breakables/src/lib.rs",
       "summary": "true once the named breakable is broken: its live body is broken, or it is gone for good"
     },
     {
@@ -1553,18 +1589,18 @@
   "sources": {
     "crates/ambition_abilities/src/body_conditions.rs": "99f845263e1f0c1c",
     "crates/ambition_boss_encounter/src/conditions.rs": "4abb709a208eca77",
+    "crates/ambition_breakables/src/lib.rs": "43994d7d0d3f483e",
     "crates/ambition_conversation/src/plugin.rs": "358d52371b2cd88b",
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
-    "crates/ambition_held_items/src/lib.rs": "1286d1402919e3cd",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "e4a27758c0d62f2f",
-    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "acd4d81b5f7b83cd",
+    "crates/ambition_held_items/src/lib.rs": "71eb394f4497dc2c",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "2506c1f2a51d9721",
+    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "c0f6a9d97548185d",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
     "crates/ambition_platformer2d_runtime/src/world_facts.rs": "4ed517a25548bda0",
-    "crates/ambition_platformer2d_runtime/src/world_schedule.rs": "2f1b828366ac2440",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "30115996ec213bc1",
-    "game/ambition_content/src/intro/workshop.rs": "a535817e115abe34",
+    "game/ambition_content/src/intro/workshop.rs": "4c999207cd3f1025",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d"
   }

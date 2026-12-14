@@ -154,9 +154,6 @@ WAIVERS: dict[str, str] = {
         "must become `Option` first (`Res<ActiveCutscene>` panics rather than "
         "skips), and the app's chain loses a member."
     ),
-    "report_image_census": (
-        "a startup diagnostic the app prints; it draws nothing."
-    ),
     "spawn_player_hud": (
         "the built-in HUD is opt-in per game — `toggle_builtin_hud_for_declared_games` "
         "is the seam a game uses to say it wants one. Installing it for every "

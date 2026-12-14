@@ -74,10 +74,11 @@ struct HeldPairCrossings;
 impl Plugin for HeldPairCrossings {
     fn build(&self, app: &mut App) {
         app.add_message::<crate::PortalBodyTransited>();
-        let schedule = ambition_extension_host::extension_schedule(app.world())
+        // The extension host runs in the simulation schedule.
+        let sim = ambition_extension_host::extension_schedule(app.world())
             .expect("add ExtensionHostPlugin before installing the held portal pair");
         // After link resolution: a transit names its exit by channel.
-        app.add_systems(schedule, count_held_pair_crossings
+        app.add_systems(sim, count_held_pair_crossings
             .run_if(any_with_component::<HeldPortalPairs>)
             .after(crate::PortalLinkResolution)
             .in_set(crate::PortalSet::Transited));

@@ -13,7 +13,7 @@ use bevy::prelude::*;
 use ambition_platformer2d_shared_tangle::camera_layers::CARD_VIEW_LAYER;
 use ambition_sprite_sheet::game_assets::GameAssets;
 
-use super::scenery_material::{SceneryCardMaterial, SceneryCardMaterials};
+use super::scenery_material::{SceneryCardMaterial, SceneryCardMaterials, SceneryCoreMaterial};
 use super::{mesh_for_quads, CardMeshes, CardPaintDepth, CardScope, TextureQuad};
 use crate::rendering::spatial_scenery::{drawn_pieces, CardShown, DrawnPiece, RealizedCard, SceneryBatch, SceneryBatched, SpatialSceneryCard};
 
@@ -21,9 +21,19 @@ use crate::rendering::spatial_scenery::{drawn_pieces, CardShown, DrawnPiece, Rea
 /// scenery props, in room units.
 const PLAY_PLANE_CARD: f32 = 0.5;
 
+/// How far behind the play plane a card must stand for its opaque interior
+/// to write depth: behind every band the card view paints out of physical
+/// order (the bodies, the terrain, a vessel's far layer, the backdrop props),
+/// so it hides only what physically stands behind it.
+const CORE_BEHIND: f32 = super::BACKDROP_DEPTH - 5.0;
+
 /// One drawn piece of a [`SpatialSceneryCard`].
 #[derive(Component)]
 pub(super) struct SceneryCardQuad;
+
+/// The opaque interior of a card or batch, drawn in the opaque pass.
+#[derive(Component)]
+pub(super) struct SceneryCoreQuad;
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn realize_spatial_scenery(
@@ -35,15 +45,21 @@ pub(super) fn realize_spatial_scenery(
     time: Option<Res<Time>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<SceneryCardMaterial>>,
+    mut core_materials: ResMut<Assets<SceneryCoreMaterial>>,
     mut looks: ResMut<SceneryCardMaterials>,
     mut cache: ResMut<CardMeshes>,
     mut quads: Query<
         (&mut Mesh3d, &mut MeshMaterial3d<SceneryCardMaterial>, &mut Transform, &mut GlobalTransform,
             &mut CardPaintDepth, &mut Visibility),
-        With<SceneryCardQuad>,
+        (With<SceneryCardQuad>, Without<SceneryCoreQuad>),
+    >,
+    mut core_quads: Query<
+        (&mut Mesh3d, &mut MeshMaterial3d<SceneryCoreMaterial>, &mut Transform, &mut GlobalTransform, &mut Visibility),
+        (With<SceneryCoreQuad>, Without<SceneryCardQuad>),
     >,
     mut by_card: Local<HashMap<Entity, RealizedCard>>,
     mut merged: Local<HashMap<Entity, Handle<Mesh>>>,
+    mut cores: Local<HashMap<Entity, (Entity, Option<Handle<Mesh>>)>>,
 ) {
     by_card.retain(|card, realized| {
         let kept = cards.contains(*card);
@@ -55,6 +71,13 @@ pub(super) fn realize_spatial_scenery(
         kept
     });
     merged.retain(|card, _| by_card.contains_key(card));
+    cores.retain(|card, (quad, _)| {
+        let kept = by_card.contains_key(card);
+        if !kept {
+            commands.entity(*quad).try_despawn();
+        }
+        kept
+    });
     let elapsed = time.map_or(0.0, |time| time.elapsed_secs());
     looks.next_frame();
     // A reloaded sheet can move every frame of its pages.
@@ -85,7 +108,7 @@ pub(super) fn realize_spatial_scenery(
             let mut drawn = Vec::new();
             for member in &members {
                 let asset = assets.characters.prop_asset_for_kind(&member.spec.kind)?;
-                drawn.extend(drawn_pieces(&member.spec, asset, &layouts, &images, elapsed)?.into_iter().map(|piece| (*member, piece)));
+                drawn.extend(drawn_pieces(&member.spec, asset, &layouts, &images, elapsed, None)?.into_iter().map(|piece| (*member, piece)));
             }
             Some(drawn)
         }).flatten();
@@ -143,6 +166,63 @@ pub(super) fn realize_spatial_scenery(
                     } else {
                         pieces.push(quad);
                     }
+                }
+            }
+        }
+        // The opaque interior: drawn first, it hides the parts of deeper
+        // cards behind it before they are shaded.
+        let core_drawn: Vec<(&SpatialSceneryCard, DrawnPiece)> = if shown.visible && card.spec.opacity >= 1.0 && card.spec.depth < CORE_BEHIND {
+            let (layouts, images) = (&*layouts, &*images);
+            assets.as_deref().map(|assets| {
+                members.iter().flat_map(|member| {
+                    let asset = assets.characters.prop_asset_for_kind(&member.spec.kind);
+                    member.spec.core.iter().filter_map(move |rect| {
+                        Some(drawn_pieces(&member.spec, asset?, layouts, images, elapsed, Some(*rect))?.into_iter().map(move |piece| (*member, piece)))
+                    }).flatten()
+                }).collect()
+            }).unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        let (core_quad, core_mesh) = cores.get(&entity).cloned().map_or((None, None), |(quad, mesh)| (Some(quad), mesh));
+        match card_draws(&core_drawn, rotation, core_mesh.as_ref(), &mut cache, &mut meshes).into_iter().next() {
+            Some((place, mesh, image)) => {
+                let material = looks.core(&image, tint, haze, &mut core_materials);
+                let merged_mesh = (core_drawn.len() > 1).then(|| mesh.clone());
+                match core_quad.and_then(|quad| core_quads.get_mut(quad).ok()) {
+                    Some((mut old_mesh, mut old_material, mut transform, mut global, mut shown)) => {
+                        if old_mesh.0 != mesh {
+                            old_mesh.0 = mesh;
+                        }
+                        if old_material.0 != material {
+                            old_material.0 = material;
+                        }
+                        transform.set_if_neq(place);
+                        global.set_if_neq(GlobalTransform::from(place));
+                        shown.set_if_neq(Visibility::Inherited);
+                        cores.insert(entity, (core_quad.unwrap_or(Entity::PLACEHOLDER), merged_mesh));
+                    }
+                    None => {
+                        let quad = commands.spawn((
+                            SceneryCoreQuad,
+                            CardScope::Source(entity),
+                            Mesh3d(mesh),
+                            MeshMaterial3d(material),
+                            place,
+                            GlobalTransform::from(place),
+                            CardPaintDepth(place.translation.z),
+                            Visibility::Inherited,
+                            InheritedVisibility::VISIBLE,
+                            RenderLayers::layer(CARD_VIEW_LAYER),
+                            Name::new("Scenery card core"),
+                        )).id();
+                        cores.insert(entity, (quad, merged_mesh));
+                    }
+                }
+            }
+            None => {
+                if let Some((.., mut shown)) = core_quad.and_then(|quad| core_quads.get_mut(quad).ok()) {
+                    shown.set_if_neq(Visibility::Hidden);
                 }
             }
         }
@@ -219,7 +299,7 @@ mod tests {
                 id: "c".into(), kind: "k".into(), plane,
                 min: ambition_platformer2d_core::Vec2::new(x, y),
                 size: ambition_platformer2d_core::Vec2::new(300.0, 100.0), depth: -250.0, flip_x: false, paint: 0,
-                tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip: None, frame: 0, animated: false,
+                tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip: None, core: Vec::new(), frame: 0, animated: false,
             },
             room_size: Vec2::new(1200.0, 600.0),
         }

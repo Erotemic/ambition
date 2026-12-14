@@ -142,6 +142,13 @@ pub struct SceneryCardSpec {
     /// `[x0, y0, x1, y1]`, y down. `None` shows all of it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clip: Option<[f32; 4]>,
+    /// The fully opaque interior of the art's frame: disjoint rectangles,
+    /// each normalized `[x0, y0, x1, y1]` of the logical frame, y down, before
+    /// the mirror. An occlusion hint only: a renderer may draw it first to
+    /// hide what is behind it, and never shows a texel of it that is not
+    /// opaque.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub core: Vec<[f32; 4]>,
     /// First frame of the idle row.
     #[serde(default)]
     pub frame: u32,
@@ -234,7 +241,7 @@ mod scenery_card_tests {
         SceneryCardSpec {
             id: "c".into(), kind: "k".into(), plane: SceneryPlane::Xy,
             min: ae::Vec2::ZERO, size: ae::Vec2::new(300.0, 100.0), depth: 0.0, flip_x, paint: 0,
-            tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip, frame: 0, animated: false,
+            tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip, core: Vec::new(), frame: 0, animated: false,
         }
     }
 

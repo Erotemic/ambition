@@ -149,6 +149,81 @@ class Crowns:
         return self._cache[key]
 
 
+class Cores:
+    """The fully opaque interior of a card's published frame: up to four
+    disjoint rectangles of `CELLS`-grid cells whose every pixel is opaque, as
+    normalized `(x0, y0, x1, y1)` of the logical frame, y down.
+
+    The card view draws a deep card's interior first, so its depth hides what
+    stands behind it (`SceneryCardSpec::core`). The renderer never shows a
+    texel of it that is not opaque: a stale interior only hides less."""
+
+    CELLS = 96
+    # A rectangle with less of the frame than this hides too little to pay
+    # for its pieces.
+    MIN_AREA = 0.04
+
+    def __init__(self, crowns: "Crowns"):
+        self._assets = crowns._assets
+        self._cache: dict[tuple, tuple | None] = {}
+
+    def __call__(self, card: dict):
+        key = (card["target"], card.get("row", "idle"), int(card.get("frame", 0)))
+        if key not in self._cache:
+            try:
+                frame = self._assets.read_target(card["target"], card.get("module"), card.get("category", "props"),
+                                                 card.get("row", "idle"), int(card.get("frame", 0)))
+                self._cache[key] = opaque_core(frame.image, self.CELLS, self.MIN_AREA)
+            except Exception:
+                self._cache[key] = None
+        return self._cache[key]
+
+
+def opaque_core(image, cells: int, min_area: float, most: int = 4):
+    """Up to `most` disjoint all-opaque rectangles of `image` on a grid of at
+    most `cells` cells a side, largest first, normalized; each at least
+    `min_area` of the image. Empty when the art has no such interior."""
+    import numpy as np
+
+    alpha = np.asarray(image.getchannel("A"))
+    h, w = alpha.shape
+    size = max(1, -(-max(w, h) // cells))
+    rows, cols = -(-h // size), -(-w // size)
+    padded = np.zeros((rows * size, cols * size), dtype=alpha.dtype)
+    padded[:h, :w] = alpha
+    solid = padded.reshape(rows, size, cols, size).min(axis=(1, 3)) == 255
+    found = []
+    while len(found) < most:
+        area, box = _largest_rectangle(solid)
+        if box is None or area * size * size < min_area * w * h:
+            break
+        x0, y0, x1, y1 = box
+        solid[y0:y1, x0:x1] = False
+        found.append((x0 * size / w, y0 * size / h, min(w, x1 * size) / w, min(h, y1 * size) / h))
+    return found
+
+
+def _largest_rectangle(solid):
+    """`(cells, (x0, y0, x1, y1))` of the largest rectangle of true cells:
+    a histogram per row, a stack per histogram."""
+    import numpy as np
+
+    rows, cols = solid.shape
+    best, heights = (0, None), np.zeros(cols, dtype=int)
+    for r in range(rows):
+        heights = np.where(solid[r], heights + 1, 0)
+        stack: list[int] = []
+        for c in range(cols + 1):
+            height = heights[c] if c < cols else 0
+            while stack and heights[stack[-1]] >= height:
+                top = int(heights[stack.pop()])
+                left = stack[-1] + 1 if stack else 0
+                if top * (c - left) > best[0]:
+                    best = (top * (c - left), (left, r - top + 1, c, r + 1))
+            stack.append(c)
+    return best
+
+
 def open_columns(level: dict) -> tuple[int, list[tuple[float, float] | None]]:
     """`(cell, spans)`: for each collision column of `level`, the room y
     (down) span where its play can be: from the underside of its ceiling
@@ -233,6 +308,10 @@ def foreground_hides_play(entity: dict, card: dict, spans_of_card, room) -> str 
             return f"in front of the play plane over the play at x {x:.0f} (art {opaque[0]:.0f}..{opaque[1]:.0f}, play {ceiling:.0f}..{floor:.0f})"
     return None
 
+
+# A card deeper than this carries its opaque interior (`Cores`); the card
+# view draws one only behind its out-of-order bands (`CORE_BEHIND`, -50).
+CORE_DEPTH = -60.0
 
 # How far behind the play plane a slope's lift reaches (`fit.follow_floor`).
 FOLLOW_DEPTH = 500.0
@@ -354,7 +433,7 @@ def _excluded(row: dict, doc: dict) -> dict[str, str]:
     return reasons
 
 
-def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None, lit=False, room_size=None) -> tuple[list[dict], list[tuple[str, str]]]:
+def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None, cores=None, lit=False, room_size=None) -> tuple[list[dict], list[tuple[str, str]]]:
     """`(entities, left_out)` for one transfer row.
 
     Each entity is `{type, px, size, fields}`, as `entity add` takes it.
@@ -446,6 +525,10 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
             fields["repeat_x"], fields["repeat_y"] = int(nx), int(ny)
         if card.get("clip_rect"):
             fields["clip"] = ",".join(f"{v:.6g}" for v in card["clip_rect"])
+        if cores is not None and depth < CORE_DEPTH and "opacity" not in fields and plane == "xy":
+            core = cores(card)
+            if core:
+                fields["core"] = ";".join(",".join(f"{v:.4g}" for v in rect) for rect in core)
         if card.get("frame"):
             fields["frame"] = int(card["frame"])
         if card.get("loop_frames"):
@@ -658,6 +741,7 @@ def main(argv=None) -> int:
         return 0
     sizes = Sizes()
     crowns = Crowns()
+    cores = Cores(crowns)
     from ambition_ldtk_tools.ldtk.io import load_project
     projects: dict[str, dict] = {}
     touched: set[str] = set()
@@ -674,7 +758,7 @@ def main(argv=None) -> int:
         floors = open_columns(level)
         row = fit_row(row, json.loads((SCENES / f"{row['recipe']}.json").read_text()), level, floors)
         lit = any(f.get("__identifier") == "darkness" and f.get("__value") for f in level.get("fieldInstances") or [])
-        entities, left_out = resolve(row, sizes, floors=floors, crowns=crowns, lit=lit,
+        entities, left_out = resolve(row, sizes, floors=floors, crowns=crowns, cores=cores, lit=lit,
                                      room_size=(level["pxWid"], level["pxHei"]))
         report.append({"room": row["room"], "recipe": row["recipe"], "cards": len(entities),
                        "origin": row["origin"], "copies": row.get("copies"),

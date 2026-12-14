@@ -1,4 +1,5 @@
-// A spatial scenery card: its art times its tint, faded toward the room's
+// A spatial scenery card (or, with SCENERY_CORE, its opaque interior): its
+// art times its tint, faded toward the room's
 // atmosphere by its haze, at its opacity. See `scenery_material.rs`.
 //
 // The fade is a blend of sRGB values, as the Scene Composer draws it: a blend
@@ -25,6 +26,13 @@ fn to_linear(c: vec3<f32>) -> vec3<f32> {
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let texel = textureSample(card_texture, card_sampler, in.uv);
+#ifdef SCENERY_CORE
+    // The opaque interior draws only what is opaque: it writes depth, and a
+    // texel it drew that the card shows translucent would hide too much.
+    if texel.a < 1.0 {
+        discard;
+    }
+#endif
     // A card's quad covers the bounding box of its art: its clear texels
     // blend nothing, and most of a large card can be clear.
     if texel.a <= 0.0 {

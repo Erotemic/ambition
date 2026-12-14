@@ -243,12 +243,16 @@ fn shown_frame(card: &SceneryCardSpec, spec: &ambition_sprite_sheet::character::
 /// trimmed to its opaque pixels: a piece covers only the trimmed part of
 /// the logical frame, at the trim's offset, so the art keeps the place the
 /// composition gave its whole frame. `None` until the page has loaded.
+///
+/// `within` (normalized, of the logical frame) limits the pieces to one part
+/// of the art, such as its opaque interior (`SceneryCardSpec::core`).
 pub(super) fn drawn_pieces(
     card: &SceneryCardSpec,
     asset: &ambition_sprite_sheet::character::CharacterSpriteAsset,
     layouts: &Assets<TextureAtlasLayout>,
     images: &Assets<Image>,
     elapsed: f32,
+    within: Option<[f32; 4]>,
 ) -> Option<Vec<DrawnPiece>> {
     use ambition_sprite_sheet::character::CharacterAnim;
     let spec = &asset.spec;
@@ -267,10 +271,15 @@ pub(super) fn drawn_pieces(
     let mut drawn = Vec::new();
     for piece in card.pieces() {
         let [fx0, fy0, fx1, fy1] = piece.on_frame;
-        let shown = Rect::new(fx0.max(trimmed.min.x), fy0.max(trimmed.min.y), fx1.min(trimmed.max.x), fy1.min(trimmed.max.y));
-        if shown.width() <= 0.0 || shown.height() <= 0.0 {
+        let [wx0, wy0, wx1, wy1] = within.unwrap_or([0.0, 0.0, 1.0, 1.0]);
+        let (x0, y0) = (fx0.max(trimmed.min.x).max(wx0), fy0.max(trimmed.min.y).max(wy0));
+        let (x1, y1) = (fx1.min(trimmed.max.x).min(wx1), fy1.min(trimmed.max.y).min(wy1));
+        // Tested before `Rect::new`, which orders its corners: an empty
+        // intersection would come out as a swapped, nonempty rectangle.
+        if x1 <= x0 || y1 <= y0 {
             continue;
         }
+        let shown = Rect::new(x0, y0, x1, y1);
         // The card region of the shown part: linear in the frame region, and
         // mirrored with the card.
         let [cx0, cy0, cx1, cy1] = piece.on_card;
@@ -343,7 +352,7 @@ pub(super) fn realize_plane_scenery(
         }
         let drawn = shown.visible.then(|| {
             let asset = assets.as_deref()?.characters.prop_asset_for_kind(&card.spec.kind)?;
-            drawn_pieces(&card.spec, asset, &layouts, &images, elapsed)
+            drawn_pieces(&card.spec, asset, &layouts, &images, elapsed, None)
         }).flatten();
         // Until its page loads, a card is drawn again each frame.
         realized.shown = (drawn.is_some() || !shown.visible).then_some(shown);

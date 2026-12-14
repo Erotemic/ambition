@@ -70,7 +70,19 @@ python scripts/asset_inspector.py serve --kill --open
 python scripts/asset_inspector.py scene render noodle_temple_cistern --out .agent/scene_previews/cistern
 ```
 
-Open **Scene Composer** in the inspector. Choose a saved scene, then Open.
+Open **Scene Composer** in the inspector, or link a scene directly:
+`scene.html?scene=NAME`. Choose a saved scene, then Open. The browser draws
+the scene itself (WebGL) from the server's `geometry`: each card's world
+corners and frame, sent once per frame. Orbit (drag empty space or
+Alt-drag), pan (Shift- or right-drag) and zoom (wheel) cost no round trip;
+**Reset view** returns to the scene's camera. **Depth colours** tint each card
+by its depth, blue far to amber near. **Flag unsupported feet** marks a card
+whose foot rests on nothing at its depth: red when nothing behind it holds
+the foot, orange (outline) when only ground more than 60 units behind it
+does; it stands only for the authored camera. The list under the view
+selects them. **Reference render** asks the server for the exact preview.
+The server loads each frame once per process: restart it after source art
+changes.
 Search assets, place cards, select actual visible cards by clicking opaque
 pixels (or select from the list), edit coordinates/depth, snap to support, hide
 bands, rotate the camera, scrub animation time, and save explicitly. Undo edits

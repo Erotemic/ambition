@@ -24,7 +24,7 @@ from .scene_preview import Assets, CARD_AXES, Card, parse_scene, render, write
 from .scenery_contact import settle, measure
 
 NAME = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}')
-MAX_CARDS = 256
+MAX_CARDS = 1024
 MAX_PIXELS = 1920 * 1080
 FIELDS = set(Card.__dataclass_fields__) - {'id', 'target', 'module', 'category', 'image'}
 SETTINGS = {'resolution', 'camera', 'background', 'fog_color', 'fog_distance', 'fog_max', 'card_ambient', 'card_lights'}
@@ -39,6 +39,7 @@ CONTRACT = {
         'asset': {'target': 'noodle_water_wave_cap'}, 'open': {'name': 'noodle_temple_sanctuary'},
         'new': {'name': 'my_scene', 'settings': {'camera': {'target': [0, 0], 'view_height': 600}}},
         'edit': {'document': '<document returned by open/new/edit, or use name to read disk>', 'operations': [{'op': 'place', 'id': 'floor', 'target': 'noodle_sanctuary_pasta_foundation', 'pos': [0, -250, 0]}, {'op': 'place', 'id': 'column', 'target': 'noodle_sanctuary_rigatoni_column', 'pos': [0, 0, 0]}, {'op': 'snap', 'id': 'column', 'support': 'floor'}]},
+        'geometry': {'name': 'noodle_temple_sanctuary', 'known': ['texture keys the caller holds']},
         'render': {'name': 'noodle_temple_sanctuary', 'resolution': [960, 540], 'yaw': 0, 'pitch': 0, 'time_ms': 0, 'hide': [], 'bands': [], 'density': 1},
         'save': {'name': 'my_scene', 'revision': None, 'document': '<edited document>'},
     },
@@ -53,6 +54,14 @@ CONTRACT = {
     },
     'notes': ['Source-ready planar cards only (XY, XZ or ZY). Existing scene files remain renderer-compatible. A saved support follows parent X movement and is re-settled after edits, including Y/Z and paint. Detach before setting a supported child to an independent depth.', 'Preview-only; no collision, runtime level or publication changes. Legacy solid/model and arbitrary image recipes are outside this editor. CLI render outputs scene.png, depth.png, pick.png, report.json. Browser preview selects the actual opaque topmost card.'],
 }
+
+
+@lru_cache(maxsize=8)
+def shared_assets(repo, mode='source', density=1):
+    """One frame loader per server process (and density), so a frame is
+    produced once, not once per request. Restart the server after editing
+    source art, as for any source change."""
+    return Assets(Path(repo), scenes_dir(Path(repo)), mode, density)
 
 
 def scenes_dir(repo):
@@ -138,7 +147,7 @@ def asset(repo, name, *, exact=False):
     if target.category == 'props' and count > 1 and metadata.get('auto_loop',True):
         defaults.update(loop_frames=count, frame_ms=ms)
     if exact and size is None:
-        frame = Assets(repo, scenes_dir(repo), 'source')(Card(id='inspect', target=name, pos=(0,0,0), **defaults))
+        frame = shared_assets(repo)(Card(id='inspect', target=name, pos=(0,0,0), **defaults))
         size = frame.logical_size or frame.image.size
     return dict(target=name, size=list(size) if size is not None else None, role=role,
                 idle_frames=count, frame_ms=ms, defaults=defaults,
@@ -257,7 +266,7 @@ def validate(repo, doc):
 
 def reflow(repo, doc, affected):
     ordered=constraints(doc)
-    load=Assets(repo,scenes_dir(repo),'source')
+    load=shared_assets(repo)
     by_id=card_ids(doc)
     reports=[]
     for r in ordered:
@@ -408,7 +417,7 @@ def preview(repo, doc, options, out=None):
     size=tuple(options.get('resolution',scene.resolution))
     scene=replace(scene,camera=replace(scene.camera,**camera),resolution=size)
     if math.prod(size)>MAX_PIXELS: raise ValueError('Preview resolution exceeds editor limit')
-    load=Assets(repo,scenes_dir(repo),'source',options.get('density',1))
+    load=shared_assets(repo,'source',options.get('density',1))
     result=render(scene,load,hide=options.get('hide',[]),bands=options.get('bands',[]),time_ms=options.get('time_ms',0))
     contacts=[]
     by_id={c.id:c for c in scene.cards}
@@ -422,6 +431,159 @@ def preview(repo, doc, options, out=None):
         write(result,out)
         return {'output':str(out.resolve()),'image':str((out/'scene.png').resolve()),'report':str((out/'report.json').resolve()),'card_count':len(scene.cards),'contacts':contacts}
     return {'image':png_data(result.image),'pick':png_data(result.pick),'depth':png_data(result.depth),'report':result.report}
+
+
+def _alpha(frame):
+    """The frame's alpha as rows of bytes, cached on the frame."""
+    cached = getattr(frame, '_alpha_rows', None)
+    if cached is None:
+        im = frame.image.getchannel('A')
+        cached = (im.size, im.tobytes())
+        object.__setattr__(frame, '_alpha_rows', cached)
+    return cached
+
+
+def _card_box(card, frame):
+    """World size of the card's drawn image (repeat included) and its frame size."""
+    lw, lh = frame.logical_size or frame.image.size
+    nx, ny = card.repeat
+    return (lw * nx, lh * ny), (lw, lh)
+
+
+def _opaque_at(card, frame, wx, wy):
+    """Whether the XY card's art is opaque at world (wx, wy)."""
+    (w, h), (lw, lh) = _card_box(card, frame)
+    corners = card.corners((w, h))
+    left, top = corners[0][0], corners[0][1]
+    sw, sh = w * card.scale, h * card.scale
+    u, v = (wx - left) / sw, (top - wy) / sh
+    if not (0 <= u < 1 and 0 <= v < 1):
+        return False
+    if card.flip:
+        u = 1 - u
+    if card.clip_rect is not None:
+        x0, y0, x1, y1 = card.clip_rect
+        if not (x0 <= u < x1 and y0 <= v < y1):
+            return False
+    nx, ny = card.repeat
+    u, v = (u * nx) % 1, (v * ny) % 1
+    (iw, ih), data = _alpha(frame)
+    return data[min(ih - 1, int(v * ih)) * iw + min(iw - 1, int(u * iw))] >= 128
+
+
+def unsupported(scene, load, frames=None, *, sky=('sky',), reach=60.0, below=6.0):
+    """`[{id, foot, kind, gap}]` for each XY card whose foot rests on nothing
+    at its own depth. `kind` is `floating` when no card behind it holds the
+    foot at all, or `loose` when only ground more than `reach` behind it
+    does (`gap`): it stands only for the authored camera, and slides off its
+    ground when the camera moves or the card is carried into a room.
+
+    Ground (art whose foot is a wide solid cut, a landform: the game
+    continues it down) and sky cards are not tested, nor hanging art (art
+    from the top of its frame that does not stand on its foot)."""
+    cards = [c for c in scene.cards if c.plane == 'xy']
+    if frames is None:
+        frames = {}
+        for c in cards:
+            try:
+                frames[c.id] = load(c)
+            except ValueError:
+                pass
+    out = []
+    for c in cards:
+        if c.band in sky or c.id not in frames:
+            continue
+        frame = frames[c.id]
+        (iw, ih), data = _alpha(frame)
+        sample = range(0, iw, max(1, iw // 64))
+        rows = [r for r in range(ih) if any(data[r * iw + x] >= 128 for x in sample)]
+        if not rows:
+            continue
+        top_row, low_row = rows[0], rows[-1]
+        if top_row <= 0.02 * ih and low_row < 0.9 * ih:
+            continue  # hanging
+        # Ground: a row near the art's foot opaque across 40% of the frame.
+        if any(sum(data[r * iw + x] >= 250 for x in range(iw)) >= 0.4 * iw
+               for r in range(low_row, max(-1, low_row - int(0.06 * ih) - 1), -1)):
+            continue
+        (w, h), _ = _card_box(c, frame)
+        corners = c.corners((w, h))
+        left, top = corners[0][0], corners[0][1]
+        sw, sh = w * c.scale, h * c.scale
+        # Foot points: the lowest opaque texels of the columns that reach
+        # within 3% of the art's lowest row.
+        feet = []
+        for x in range(0, iw, max(1, iw // 24)):
+            low = next((r for r in range(ih - 1, -1, -1) if data[r * iw + x] >= 128), None)
+            if low is not None and low >= low_row - 0.03 * ih:
+                u = (x + 0.5) / iw
+                if c.flip:
+                    u = 1 - u
+                feet.append((left + u * sw, top - (low + 1) / ih * sh))
+        if not feet:
+            continue
+        z = c.pos[2]
+        behind = sorted((g for g in cards if g.id != c.id and g.id in frames and g.pos[2] <= z + 1),
+                        key=lambda g: -g.pos[2])
+
+        def holder(fx, fy):
+            for g in behind:
+                if any(_opaque_at(g, frames[g.id], fx, fy - dy) for dy in (0.0, below / 2, below)):
+                    return g
+            return None
+
+        holders = [holder(*f) for f in feet]
+        if sum(g is not None and z - g.pos[2] <= reach for g in holders) * 2 >= len(feet):
+            continue
+        loose = [f for f, g in zip(feet, holders) if g is None or z - g.pos[2] > reach]
+        nearest = [z - g.pos[2] for g in holders if g is not None]
+        entry = {'id': c.id, 'foot': [round(sum(f[0] for f in loose) / len(loose), 1), round(min(f[1] for f in loose), 1), z]}
+        if sum(g is not None for g in holders) * 2 >= len(feet):
+            entry.update(kind='loose', gap=round(min(nearest), 1))
+        else:
+            entry.update(kind='floating')
+        out.append(entry)
+    return out
+
+
+def geometry(repo, doc, known=()):
+    """What a browser needs to draw the scene itself: each XY/XZ/ZY card's
+    world corners, texture key, repeat, flip, clip, tint and opacity, the
+    scene's camera, light and fog, the frames whose keys `known` lacks (PNG
+    data URLs), and the cards whose foot rests on nothing (`unsupported`)."""
+    # Viewing is lenient: a card the registry cannot draw is listed, and the
+    # rest of the scene is still shown.
+    if doc.get('solids'):
+        raise ValueError('Scene editor supports planar cards only; use the existing scene_preview CLI for solid studies.')
+    scene = parse_scene(doc)
+    load = shared_assets(repo)
+    cards, textures, skipped, frames = [], {}, [], {}
+    for card in scene.cards:
+        try:
+            frame = load(card)
+        except (ValueError, KeyError, ImportError, AttributeError) as error:
+            skipped.append({'id': card.id, 'error': str(error)})
+            continue
+        frames[card.id] = frame
+        (w, h), _ = _card_box(card, frame)
+        key = f'{card.target or card.image}|{card.row}|{card.frame}'
+        if key not in known and key not in textures:
+            textures[key] = png_data(frame.image)
+        cards.append({
+            'id': card.id, 'band': card.band, 'paint': card.paint, 'plane': card.plane,
+            'corners': [list(map(float, p)) for p in card.corners((w, h))],
+            'texture': key, 'repeat': list(card.repeat), 'flip': card.flip,
+            'clip': list(card.clip_rect) if card.clip_rect else None,
+            'tint': card.tint, 'opacity': card.opacity,
+        })
+    return {
+        'camera': scene.camera.__dict__, 'resolution': list(scene.resolution),
+        'background': list(scene.background) if getattr(scene, 'background', None) else None,
+        'fog': {'color': scene.fog_color, 'distance': scene.fog_distance, 'max': scene.fog_max},
+        'ambient': list(scene.card_ambient), 'cards': cards, 'textures': textures,
+        'skipped': skipped, 'solids': len(scene.solids),
+        'unsupported': unsupported(scene, load, frames),
+    }
 
 
 class Conflict(ValueError): pass
@@ -445,9 +607,12 @@ def request(repo, data, *, out=None):
     if action=='asset':
         result=asset(repo,data['target'],exact=True)
         if data.get('thumbnail',False):
-            frame=Assets(repo,scenes_dir(repo),'source')(Card(id='inspect',target=data['target'],pos=(0,0,0),**result['defaults']))
+            frame=shared_assets(repo)(Card(id='inspect',target=data['target'],pos=(0,0,0),**result['defaults']))
             im=frame.image.copy(); im.thumbnail((320,320)); result['thumbnail']=png_data(im)
         return result
+    if action=='geometry':
+        base=read(repo,data['name']) if 'document' not in data else {'document':data['document']}
+        return geometry(repo,base['document'],set(data.get('known',())))
     if action=='open': return read(repo,data['name'])
     if action=='new': return new(repo,data['name'],data.get('settings',{}))
     if action in ('edit','render'):
@@ -477,7 +642,7 @@ def request(repo, data, *, out=None):
         if expected!=old: raise Conflict(f'{name}: file changed or already exists. Reopen it before saving; no files changed.')
         # Save exactly the previewed positions, never silently re-settle on save.
         scene=validate(repo,doc)
-        by_id={c.id:c for c in scene.cards};load=Assets(repo,scenes_dir(repo),'source')
+        by_id={c.id:c for c in scene.cards};load=shared_assets(repo)
         for r in constraints(doc):
             report=measure(by_id[r['child']],by_id[r['support']],load,hanging=r.get('hanging',False),root_band=r.get('root_band',12),span=r.get('span'))
             if report['coverage']<.98 or report['max_gap']>.75:

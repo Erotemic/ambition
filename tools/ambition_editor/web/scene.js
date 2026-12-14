@@ -7,6 +7,8 @@
   const put = (id, value) => { $(id).value = value; };
   let doc = null, revision = null, loadedName = '', selected = '', dirty = false, busy = false;
   let report = null, images = null, assets = [], assetInfo = null, hidden = new Set(), history = [], drag = null;
+  let view = null;
+  try { view = new SceneView($('view')); } catch(e) { /* status shows it at first draw */ }
   function status(text, error=false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
   function modified(value) { dirty = value; $('dirty').textContent = value ? 'Unsaved draft' : ''; }
   function option(select, value, label=value) { select.add(new Option(label, value)); }
@@ -43,7 +45,7 @@
       if(r) {put('support',r.support); $('hanging').checked=!!r.hanging; put('overlap',r.overlap??4); put('root-band',r.root_band??12);}
       else {$('hanging').checked=false;put('overlap',4);put('root-band',12);}
     }
-    outline();
+    outline(); view?.select(id);
   }
   function outline(){
     const polygon=$('selection').querySelector('polygon'); const row=report?.cards.find(c=>c.id===selected);
@@ -56,7 +58,7 @@
     for(const c of doc.cards) option($('cards'),c.id,`${c.id} · Z ${Math.round(c.pos[2])}`);
     for(const band of [...new Set(doc.cards.map(c=>c.band??'scenery'))].sort()) {
       const label=document.createElement('label'), cb=document.createElement('input');cb.type='checkbox';cb.checked=!hidden.has(band);
-      cb.addEventListener('change',()=>{if(cb.checked) hidden.delete(band);else hidden.add(band);run(render);});
+      cb.addEventListener('change',()=>{if(cb.checked) hidden.delete(band);else hidden.add(band);run(draw);});
       label.append(cb,document.createTextNode(band));$('bands').append(label);
     }
     select(doc.cards.some(c=>c.id===selected)?selected:'');
@@ -71,15 +73,35 @@
     const gaps=report.contacts.filter(c=>c.error||c.max_gap>0.75||c.coverage<0.98).length;
     status(`${doc.cards.length} cards · ${report.contacts.length} support checks · ${gaps} issues · preview only`);
   }
+  /** Draw the draft in the browser: the server sends geometry and only the
+   * frames the view does not hold yet. */
+  async function draw(){
+    if(!doc) return;
+    if(!view) throw Error('This browser has no WebGL2; use Reference render.');
+    status('Loading the scene…');
+    const shown={...doc,cards:doc.cards.filter(c=>!hidden.has(c.band??'scenery'))};
+    const geo=await api('geometry',{document:shown,known:view.known()});
+    await view.setGeometry(geo);
+    const list=$('unsupported'); list.replaceChildren();
+    for(const u of geo.unsupported){
+      const b=document.createElement('button'); b.className=u.kind;
+      b.textContent=u.kind==='floating'?`${u.id} · floating`:`${u.id} · ground ${u.gap} behind`;
+      b.onclick=()=>select(u.id); list.append(b);
+    }
+    const floating=geo.unsupported.filter(u=>u.kind==='floating').length;
+    $('unsupported-title').textContent=`Unsupported feet (${floating} floating, ${geo.unsupported.length-floating} loose)`;
+    const skipped=geo.skipped.length?` · ${geo.skipped.length} cards cannot be drawn: ${geo.skipped.map(s=>s.id).join(', ')}`:'';
+    status(`${geo.cards.length} cards · ${floating} floating · ${geo.unsupported.length-floating} loose${skipped}`);
+  }
   async function edit(ops){
     if(!doc)throw Error('Open or create a scene first.');
     status('Applying operations…');const result=await api('edit',{document:doc,operations:ops});
-    history.push(doc); if(history.length>25)history.shift();doc=result.document;modified(true);refreshCards();await render();
+    history.push(doc); if(history.length>25)history.shift();doc=result.document;modified(true);refreshCards();await draw();
   }
   async function open(name,isNew=false){
     if(dirty&&!confirm('Discard unsaved changes?'))return;
     const r=await api(isNew?'new':'open',{name});doc=r.document;revision=r.revision;loadedName=r.name;put('name',r.name);
-    selected='';hidden.clear();history=[];put('yaw',doc.camera.yaw??0);put('pitch',doc.camera.pitch??0);put('projection',doc.camera.projection??'perspective');put('time',0);modified(isNew);refreshCards();await render();
+    selected='';hidden.clear();history=[];put('yaw',doc.camera.yaw??0);put('pitch',doc.camera.pitch??0);put('projection',doc.camera.projection??'perspective');put('time',0);modified(isNew);refreshCards();$('preview').hidden=true;await draw();
   }
   async function inspect(target){
     status(`Inspecting ${target}…`);assetInfo=await api('asset',{target,thumbnail:true});
@@ -98,9 +120,16 @@
   $('remove').onclick=()=>run(()=>edit([{op:'remove',id:selected}]));
   $('inspect').onclick=()=>run(()=>inspect(current().target));
   $('open').onclick=()=>run(()=>open(val('scenes')));$('new').onclick=()=>run(()=>open(val('name'),true));
-  $('render').onclick=()=>run(render);$('depth').onchange=()=>{if(images)$('preview').src=$('depth').checked?images.depth:images.image;};
+  $('render').onclick=()=>run(async()=>{await render();$('preview').hidden=false;});
+  $('depth').onchange=()=>{view?.setMode($('depth').checked);if(images)$('preview').src=$('depth').checked?images.depth:images.image;};
+  $('flags').onchange=()=>view?.setShowUnsupported($('flags').checked);
+  $('reset-view').onclick=()=>view?.resetCamera();
+  if(view){
+    view.onSelect=id=>select(id);
+    view.onMove=(id,dx,dy)=>run(async()=>{const c=doc.cards.find(x=>x.id===id);if(!c)return;await edit([{op:'set',id,changes:{pos:[c.pos[0]+dx,c.pos[1]+dy,c.pos[2]]}}]);});
+  }
   $('save').onclick=()=>run(async()=>{if(!doc)throw Error('No scene.');const name=val('name');const r=await api('save',{name,revision:name===loadedName?revision:null,document:doc});revision=r.revision;loadedName=name;modified(false);await list();status(`Saved ${r.path}`);});
-  $('undo').onclick=()=>run(async()=>{if(!history.length)return;doc=history.pop();modified(true);refreshCards();await render();});
+  $('undo').onclick=()=>run(async()=>{if(!history.length)return;doc=history.pop();modified(true);refreshCards();await draw();});
   $('batch').onclick=()=>run(()=>edit(JSON.parse(val('operations'))));
   $('copy-draft').onclick=()=>run(async()=>{if(!doc)throw Error('No draft.');await navigator.clipboard.writeText(JSON.stringify(doc,null,2));status('Draft JSON copied.');});
   $('contract').onclick=()=>run(async()=>{$('contract-text').textContent=JSON.stringify(await api('help'),null,2);});
@@ -117,5 +146,8 @@
   });
   $('preview').addEventListener('pointercancel',()=>drag=null);
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
-  run(async()=>{await list();status('Open a scene or create a new draft.');$('selected-fields').hidden=true;});
+  // `scene.html?scene=NAME` opens a scene directly (a link to share).
+  run(async()=>{await list();$('selected-fields').hidden=true;
+    const named=new URLSearchParams(location.search).get('scene');
+    if(named){put('scenes',named);await open(named);} else status('Open a scene or create a new draft.');});
 })();

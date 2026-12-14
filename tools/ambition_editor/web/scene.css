@@ -17,3 +17,8 @@
 .compose button:disabled {opacity:.5;cursor:default}.compose hr {border:0;border-top:1px solid var(--rule);margin:12px 0}
 @media(max-width:1050px){.compose-grid{grid-template-columns:220px minmax(0,1fr)}.compose-grid>.compose-pane:last-child{grid-column:1/-1}}
 @media(max-width:700px){.compose-grid{display:flex;flex-direction:column}.compose-pane,.compose-center{width:100%}.compose-center{order:-1}}
+.compose #view {width:100%;aspect-ratio:16/9;display:block;cursor:crosshair;background:#1b2228}
+.compose #preview {margin-top:8px}
+.compose .unsupported-list button {display:block;width:100%;text-align:left;font-family:var(--mono);font-size:11px;margin:1px 0;background:none;border:0;color:var(--fg);cursor:pointer}
+.compose .unsupported-list button.floating {color:#ff6b6b}.compose .unsupported-list button.loose {color:#ffab40}
+.compose #preview[hidden] {display:none}

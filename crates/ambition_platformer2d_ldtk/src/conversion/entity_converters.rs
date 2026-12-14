@@ -551,6 +551,8 @@ pub(super) fn convert_scenery_card(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissi
             clip,
             core,
             cover,
+            skirt: field_f32(entity, "skirt").unwrap_or(0.0).max(0.0),
+            foot: field_f32(entity, "foot").unwrap_or(1.0).clamp(0.0, 1.0),
             frame: field_i32(entity, "frame").unwrap_or(0).max(0) as u32,
             animated: field_bool(entity, "animated").unwrap_or(false),
         }],

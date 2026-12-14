@@ -76,6 +76,22 @@
           "note": "Room units from the play plane. Positive is toward the camera."
         },
         {
+          "name": "skirt",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "1800",
+          "default": "0",
+          "note": "Room units the art's last texel row continues below the box: a landform's ground, never a cut edge in the air."
+        },
+        {
+          "name": "foot",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "0.985",
+          "default": "1",
+          "note": "The frame row (normalized, y down) the skirt continues from: the art's last solid row."
+        },
+        {
           "name": "flip_x",
           "presence": "optional",
           "on_invalid": "open",

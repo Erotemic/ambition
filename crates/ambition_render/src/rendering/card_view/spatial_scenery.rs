@@ -27,6 +27,12 @@ const PLAY_PLANE_CARD: f32 = 0.5;
 /// so it hides only what physically stands behind it.
 const CORE_BEHIND: f32 = super::BACKDROP_DEPTH - 5.0;
 
+/// How far behind its card an opaque interior stands. At the card's own depth
+/// its depth would fight, pixel by pixel, the card and every coplanar card
+/// painted after it (the paint order of one depth is the authored order, not
+/// depth): set back, it hides only what stands behind its card.
+const CORE_SET_BACK: f32 = 0.5;
+
 /// One drawn piece of a [`SpatialSceneryCard`].
 #[derive(Component)]
 pub(super) struct SceneryCardQuad;
@@ -201,7 +207,8 @@ pub(super) fn realize_spatial_scenery(
         };
         let (core_quad, core_mesh) = cores.get(&entity).cloned().map_or((None, None), |(quad, mesh)| (Some(quad), mesh));
         match card_draws(&core_drawn, rotation, core_mesh.as_ref(), &mut cache, &mut meshes).into_iter().next() {
-            Some((place, mesh, image)) => {
+            Some((mut place, mesh, image)) => {
+                place.translation.z -= CORE_SET_BACK;
                 let material = looks.core(&image, tint, haze, &mut core_materials);
                 let merged_mesh = (core_drawn.len() > 1).then(|| mesh.clone());
                 match core_quad.and_then(|quad| core_quads.get_mut(quad).ok()) {
@@ -314,7 +321,7 @@ mod tests {
                 id: "c".into(), kind: "k".into(), plane,
                 min: ambition_platformer2d_core::Vec2::new(x, y),
                 size: ambition_platformer2d_core::Vec2::new(300.0, 100.0), depth: -250.0, flip_x: false, paint: 0,
-                tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip: None, core: Vec::new(), cover: Vec::new(), frame: 0, animated: false,
+                tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip: None, core: Vec::new(), cover: Vec::new(), skirt: 0.0, foot: 1.0, frame: 0, animated: false,
             },
             room_size: Vec2::new(1200.0, 600.0),
         }

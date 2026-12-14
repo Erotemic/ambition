@@ -124,6 +124,7 @@ composition's origin. Run:
 scripts/regen/scenery.sh plan --room ROOM    # what the room receives, why a card is left out, and its cost
 scripts/regen/scenery.sh apply --room ROOM   # replace the room's SceneryCards
 scripts/regen/scenery.sh check               # rooms whose cards are not what apply writes now (exit 1)
+scripts/regen/scenery.sh audit               # cards whose foot shows in the air from a view of the room (exit 1)
 ```
 
 `apply` changes only the room's `SceneryCard` entities and, when the row
@@ -168,6 +169,22 @@ the lift fades with depth to none at `follow_depth` (500) behind the play
 plane, so a slope raises its near ground and leaves the distance in place.
 `fit` also recedes the play-plane art and keeps the foreground below the
 walk line unless the row says otherwise.
+
+Nothing may stand in the air. A landform whose art stands on a flat cut
+foot carries a `skirt` (from its last solid row, `foot`): the renderer
+continues that row down past the room's foot, so the cut never shows as an
+edge. A card stands on its ground: the composition's support, or else the
+landform nearest in depth behind it whose opaque ground holds its foot, and
+moves with it on a slope. After the transfer, `ground_the_floating` checks
+every card from camera centres across the room (`floating_feet`): a card
+whose foot shows in the air gets a copy of the nearest landform behind it,
+crest at its foot; what still floats is left out, with what stood on it.
+The sky's cards and hanging art (art from the top of its frame) are exempt.
+A row can turn the grounding off with `"ground_floating": false`.
+
+`scenery audit` runs the same check on what `apply` would write and names
+each card whose foot shows in the air (exit 1): a periodic check after a
+study changes, not one for every build.
 
 `apply` reads each world file once and writes it once. `plan` gives each
 room's cost: cards, the draws the card view makes of them, the cards with an

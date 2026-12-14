@@ -293,13 +293,27 @@ pub(super) fn drawn_pieces(
         };
         let on_card = Rect::new(left, cy0 + v0 * (cy1 - cy0), right, cy0 + v1 * (cy1 - cy0));
         let texel = |point: Vec2| cell.min + (point - trimmed.min) / trimmed.size().max(Vec2::splat(f32::EPSILON)) * cell.size();
-        drawn.push(DrawnPiece {
-            on_card,
-            texels: Rect::from_corners(texel(shown.min), texel(shown.max)),
-            flip_x: card.flip_x,
-            image: image.clone(),
-            page_size,
-        });
+        let texels = Rect::from_corners(texel(shown.min), texel(shown.max));
+        drawn.push(DrawnPiece { on_card, texels, flip_x: card.flip_x, image: image.clone(), page_size });
+        // The skirt: from the art's last solid row (`foot`), under a piece
+        // at the card's foot, that row stretched down past the card's box.
+        let foot = card.foot;
+        // A tile at the card's foot (the frame's foot at the card's), whose
+        // shown art holds the foot row.
+        let at_foot = cy1 >= 1.0 - 1e-4 && fy1 >= 1.0 - 1e-4 && shown.min.y <= foot && foot <= shown.max.y;
+        if card.skirt > 0.0 && card.plane == SceneryPlane::Xy && at_foot {
+            let from = cy0 + along(foot, fy0, fy1) * (cy1 - cy0);
+            let row = texel(Vec2::new(shown.min.x, foot)).y;
+            drawn.push(DrawnPiece {
+                on_card: Rect::new(on_card.min.x, from, on_card.max.x, 1.0 + card.skirt / card.size.y.max(1.0)),
+                // The foot row's centre (`foot` names it): a full texel would
+                // let linear filtering fade the skirt into what is below it.
+                texels: Rect::new(texels.min.x, row - 0.01, texels.max.x, row + 0.01),
+                flip_x: card.flip_x,
+                image: image.clone(),
+                page_size,
+            });
+        }
     }
     Some(drawn)
 }

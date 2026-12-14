@@ -1,6 +1,8 @@
 # Execution specialization and selection of active work
 
-**State:** PLANNED, 2026-11-21. The maintainer requires full expressive
+**State:** DONE 2026-12-14 for the selected packets: E2–E6 landed at their
+owners (the queue row's receipts are in Git history), and E1 stays with the
+portal delivery row. Planned 2026-11-21. The maintainer requires full expressive
 semantics and fast gameplay implementations. The previous portal review
 named fast cases but did not specify their cost boundary sufficiently.
 **Reviewed source:** production code at `b91b29d35935`; planning continuation

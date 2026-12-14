@@ -367,6 +367,11 @@ source before promotion.
   after a target profile or maintainer decision supplies a real budget. Keep
   residency/materialization ownership with the asset architecture rather than a
   generic cache layer.
+- ▢ **Curved-search callback boundary (from BUILD-BOUNDARIES, closed
+  2026-12-14).** CB1–CB4 landed. The curved-contact callback experiment is
+  conditional on an observed portal P4 cost, which P4's instrumented
+  receipt did not show; CB2/CB3 emitted-code savings are unmeasured. Owner:
+  [`engine/compiler-boundaries-and-build-products.md`](engine/compiler-boundaries-and-build-products.md#conditional-experiment-the-curved-search-callback-boundary).
 - ▢ **Generic CPU optimization.** No standing campaign. Reopen only with a
   reproduced hotspot and target profile. Dated collision-world, read-model,
   identity, navigation and exact-idle-body proposals are catalogued in
@@ -598,8 +603,8 @@ before promotion.
   immutable clip and dispatch relationships; retain correct occurrence views;
   process active journal work; retain arrival state for navigation cost.
   [The owner](engine/execution-specialization-and-work-selection.md) links
-  bounded domain packets and the [queue](queue.md#execution-cost--specialize-gameplay-work-at-its-actual-inputs)
-  selects them. No always-on reference solver or generic cache framework.
+  bounded domain packets; E2–E6 landed and the queue row closed 2026-12-14.
+  No always-on reference solver or generic cache framework.
 - **Data-structure kernels (within EXECUTION-COST).** Shared bounds queries
   and strict unique lookup become independently measured operations in the
   geometry and binding foundations. [The owner](engine/data-structure-kernels.md)

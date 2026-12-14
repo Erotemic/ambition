@@ -58,9 +58,15 @@ calling it done, and go on to the next.
    crossing roads are at their owners. Do not defer the earlier product
    priorities.
    [ARCHITECTURE-COMPOSITION](#architecture-composition--link-owned-facts-and-preserve-causal-boundaries) (the
-   2026-11-21 plan), [EXECUTION-COST](#execution-cost--specialize-gameplay-work-at-its-actual-inputs), [BUILD-BOUNDARIES](#build-boundaries--share-implementation-after-typed-selection),
+   2026-11-21 plan),
    [AP14](#ap14--actor-kernel-decomposition) and [TEST-LANES](#test-lanes--keep-required-test-lanes-executable)
-   (A7 closed 2026-12-14: every open item at its [owner](engine/item-custody-and-accounting.md#open-work) is done). The
+   (A7 closed 2026-12-14: every open item at its [owner](engine/item-custody-and-accounting.md#open-work) is done;
+   BUILD-BOUNDARIES closed 2026-12-14: CB1–CB4 landed at its
+   [owner](engine/compiler-boundaries-and-build-products.md), and its
+   conditional curved-search experiment is in [`tracks.md`](tracks.md#build-platform-and-performance-reservoir);
+   EXECUTION-COST closed 2026-12-14: packets E2–E6 landed at their
+   [owner](engine/execution-specialization-and-work-selection.md#selected-domain-packets),
+   and E1 is the portal row's). The
    [reassessment](engine/architecture-reassessment-and-composable-multiplayer.md)
    does not by itself authorize networking, physics or rollback rewrites.
 5. **Network (direction set 2026-11-10).** A hybrid world: rollback inside a
@@ -146,9 +152,9 @@ gained close-if-clear 2026-12-02 (W4): a switch's toggle, a script's
 native boundaries. The [architecture owner](engine/architecture.md#structural-direction-from-the-2026-11-21-review)
 and focused owners below retain the broader contracts. Script-facing action
 links and outcomes route through [I2/I3](#i2i3--finish-independent-content-authoring-and-safe-reload);
-actual query demand and diagnostic product selection route through
-[EXECUTION-COST](#execution-cost--specialize-gameplay-work-at-its-actual-inputs)
-and [BUILD-BOUNDARIES](#build-boundaries--share-implementation-after-typed-selection).
+actual query demand and diagnostic product selection route through the
+[execution specialization owner](engine/execution-specialization-and-work-selection.md)
+and the [compiler boundaries owner](engine/compiler-boundaries-and-build-products.md).
 
 **Decision:** link typed domain contributions against exact selected inputs,
 keep their interpreters optional, preserve independently revocable application
@@ -681,157 +687,6 @@ accepted form rebinds intrinsic configuration under the same role terms
 as construction while preserving the live body's state.
 State which axis each packet proves. Code, runtime behavior
 and compile-time performance remain separate evidence.
-
-### EXECUTION-COST — specialize gameplay work at its actual inputs
-
-**State:** PLANNED, 2026-11-21 efficiency follow-through. Preserve the product
-order above. This selects bounded work; it reports no new runtime measurement.
-
-**Failure / customer:** one projectile leg prepares equivalent source cells
-twice; ordinary animation evaluates immutable clip facts during presentation;
-addressed behavior repeats static joins and population scans; navigation
-discards an arrival position that its own cost law still reads. The follow-up
-at `f41218979625` also finds that graph probes turn a physical world size
-into canonical geometry and lose material scale, while the two consumers
-disagree about stance.
-The further review of that source finds another invalidation error: one live
-item's position change copies the global occurrence map and rebuilds dormant
-recipe/save data that did not change.
-
-**Owner:** [execution specialization and work selection](engine/execution-specialization-and-work-selection.md)
-links E1–E6 to their existing domain owners. Portal implementation remains
-under [PORTAL-SIMILARITY](#portal-similarity--canonical-parts-and-scaled-mirror-portals).
-
-**Next action:** the duplicate projectile source preparation is removed
-(2026-11-21: walls and recipients read one prepared leg). Clip whole-body
-eligibility and per-track semantic roles are prepared with the flipbook
-(PVS-1 first slice, 2026-11-22), and frame track correspondence is an
-index (2026-11-24). The prepared rig and its part binding are retained
-from admission (2026-11-24: `AdmittedBodyRig` per rig text, shared across
-generations; the renderer rebinds only for a different rig or program). The
-static source review adds a [named source-binding customer](engine/runtime-rigged-sprite-animation.md#bind-semantic-roles-to-named-source-rows):
-boss roles resolve source rows, timing policy and mechanical geometry
-association once. (First slice 2026-11-28: a boss sheet row names its
-published row, and the drawn record row is bound once by name; six bosses
-name every row, and a record that breaks a named relation is refused. The
-same day the other thirteen name theirs, read from their published
-records (Barrow King's republished first). The alias law landed the same
-day: a pose's body box is read in the sheet's row order, as the sheet draws
-it. The session binding landed 2026-11-29: the frozen boss catalog is
-`ActiveSessionBosses`, which every simulation reader reads through
-`SessionBosses`. Explicit retiming landed 2026-11-29: a row that keeps its own timing is `retimed`, the six T-rex rows are marked, and a census refuses any other copy that drifts from its published row.) Preserve the native cursor, hurt-part sample, death
-timing and visual projection under equal-capacity row reordering; keep
-explicit retiming, independent rig/move sources and dense runtime handles.
-The duplicate fact collectors are removed (one EventMailbox scan for all native
-fact ports, 2026-11-22), and `run_phase` buckets its queue by trigger once.
-Dispatch spans and entry lookup are prepared at admission (2026-11-24:
-`Admitted::dispatch`, read by `run_phase` and the inbox). Call completion,
-retirement and publication batches share one occurrence view each
-(2026-11-24). Active journal work is derived (2026-11-24: orphans retire
-only on an owner cut, and the collectors visit only active lanes). Navigation's cost-state
-reduction is fixed (2026-11-22: route searches arrivals and charges the final
-walk), and the advisor measures a body's motion once across rooms
-(`NavMotion`, 2026-11-22). The graph cache pins the graphs demanded each
-tick, and a surface's reach is searched once and kept (2026-11-22).
-Seeded waypoint answers are kept by surface and seed (2026-11-24); the
-navigation list here is done. The seat autopilot reuses its kept motion across
-room graphs, and `next` reads a kept per-goal table over link landings
-(anchor-lifted route state, fixed edge costs) instead of a forward search
-per body per tick (both 2026-11-24). The newly selected
-[scale law](engine/scale-relative-gameplay.md) also changes canonical
-gravity response. E4 retains material and the complete resolved frame;
-navigation must not create its own gravity multiplier or preserve the old
-controls-only product policy.
-
-The `00bf92c22142` [static geometry follow-up](engine/platformer-navigation-and-reachability.md#static-geometry-coverage--native-support-before-finite-preparation)
-keeps native support/occupancy separate from finite navigation preparation.
-Remove presentation-fill authority and shape-bound approximations at the
-demonstrated consumers. (Standing and flight read native shape since 2026-11-29;
-chain flats stopped reading presentation fill 2026-12-01.) Preserve ordinary box paths, bounded edge preparation
-and the distinction between unsupported coverage and an exhausted admitted
-route. Existing E4 receipts remain closed.
-
-[E6 / IR1–IR4](engine/item-recipes-and-live-continuity.md) are complete
-(2026-11-24), source rechecked 2026-11-29. IR1 retains the mint's canonical
-geometry through both reconstruction roads. IR2 gives ordinary native readers
-the retained recipe owner instead of the save codec. IR3 keeps current pose
-in the live body and captures it at accepted lifecycle cuts. Its recorded
-ledger-path moving tick beside 10,000 dormant rows fell from 2.43 ms to
-3.5 µs; this review did not rerun or generalize that measurement. IR4 selects
-pose-only output at most once a second while preserving prompt semantic and
-outgoing switch/quit capture.
-
-Preserve shared recipe/baseline allocations, cached checksums and the native
-geometry witnesses. The [creator-sequence case](engine/item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
-landed 2026-11-30: a rebuilt creator's new counter starts past the mints its
-room's retained recipes keep. Its crossed-road acceptance ran 2026-12-04
-(`a_rebuilt_creator_mints_past_the_child_its_room_kept`). The listed
-controls are not driven natively. It does not reopen moving-item storage or
-authorize an idle scan of every dormant recipe.
-
-The [data-structure kernels](engine/data-structure-kernels.md#delivery-and-deletion-criteria)
-retain the completed K1 `RangeGrid` and K2 strict unique lookup.
-**[K3 setup from actual readers](engine/data-structure-kernels.md#k3-follow-up--select-setup-from-actual-readers) landed 2026-11-30:** contact partitions choose the grid by pieces and queries, and behavior calls index only at 512+ calls on 64+ rows (the scan won every smaller batch measured). The text below is the selection's record.
-Contact candidate pieces `n` and subscribed receiver-piece queries `q` are
-independent; the current material-count threshold assumes they grow together.
-Select setup from the actual captured demand and lifetime, keeping every
-eligible candidate even when it has no subscriber. Measure setup, queries
-and consumption with sparse/dense receivers and portal pieces. Reconcile the
-behavior lookup's 16-call threshold with the owner's reported crossover
-around 64 on its measured population. The existing probe receipts do not
-establish a current frame regression or a universal threshold.
-
-**Acceptance:** ordinary operations select the cheapest supported local case;
-adding unrelated portals, installed entries or dormant receivers does not add
-exact work to that operation. Preparation preserves order, samples, scope and
-refusals; cache availability cannot alter publication. Every claimed saving
-names removed work and measures its relevant cost. Retain an offline/reference
-comparison without running a shadow general evaluator on every gameplay query.
-
-For K1–K3, interchangeable implementations agree on numeric policy, ordering,
-duplicates, unknown/invalid input and snapshot lifetime. Measure setup and
-consumption as well as queries; delete the private grid, unused contact
-overlay wrapper and repeated ambiguity reducers as their callers migrate.
-
-### BUILD-BOUNDARIES — share implementation after typed selection
-
-**State:** CB1–CB3 and CB4's base command/harness/provider/app cuts are landed.
-The base `sim` product excludes rendering. CB4's diagnostic feature edge
-(2026-12-01) and the Android CLI adapter (2026-12-04) are landed; the
-conditional curved-search experiment remains. The owner's reported `sim`/`game` build comparison has one sample
-per selection; CB2/CB3 emitted-code savings remain unmeasured.
-
-**Failure / customer:** `ambition_app_tools` features `causal`, `profile` and
-`perf_probe` each select `game`. A diagnostic simulation command therefore
-reactivates visible/capture dependencies despite remaining headless at runtime.
-
-**Owner:** [compiler boundaries and build products](engine/compiler-boundaries-and-build-products.md).
-Keep the schema/checker inversion, typed-to-value installation boundary,
-phase-local systems over shared reducers, and independent command products.
-The owner's CB4 receipt retains the real harness consumer and graph evidence.
-
-**Next action:** [CB4 diagnostics retain the selected command family](engine/compiler-boundaries-and-build-products.md#cb4-follow-up--diagnostics-retain-the-selected-command-family)
-landed 2026-12-01: `causal`, `profile` and `perf_probe` select `sim`, a
-`sim` instrument resolves no renderer, and the causal walker records. The
-visible `game,profile` control was resolved and type-checked, not drawn. The
-[Android CLI adapter audit](engine/compiler-boundaries-and-build-products.md#preserve-the-native-validator-scope-android-separately)
-landed 2026-12-04: the content command is desktop-only, and an Android
-dependency tree no longer reaches `ambition_content_cli`. No Android build ran
-on this VM. Do not move tool binaries back into app integration-test builds.
-
-**Acceptance:** the selected offline/simulation command, including its
-requested instrument, excludes unrelated visible/capture features. Shared
-implementations retain codecs, phase identities, local state, publication
-order and domain results. Measure the same selected products before claiming
-new build savings; use existing compile and monomorphization tools to separate
-source fanout, emitted code, link cost and delivered bytes. One shared-VM
-sample is not a stable speed ratio; debug bytes are not release/APK bytes.
-
-The curved-contact callback experiment remains conditional under portal P4.
-Do not erase the ordinary collision path, replace domain codecs with a
-generic value tree, or redesign rollback from old mono counts. Keep each
-experiment only for an observed cost or a simpler boundary with no material
-runtime regression; report which reason supports it.
 
 ### NET-AUTHORITY-EXPERIMENT — compare hosted-world replication with GGRS
 

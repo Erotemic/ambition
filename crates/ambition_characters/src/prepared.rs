@@ -1791,6 +1791,7 @@ fn runtime_verb_vocabulary() -> Vec<String> {
     // `{base}_air` in the air (the polygon fighters' tether lash).
     vocabulary.push(format!("{}_air", ambition_entity_catalog::GRAB_VERB));
     vocabulary.push(ambition_entity_catalog::ATTACK_SWIM_VERB.to_owned());
+    vocabulary.push(ambition_entity_catalog::ATTACK_GETUP_VERB.to_owned());
     vocabulary.sort();
     vocabulary.dedup();
     vocabulary

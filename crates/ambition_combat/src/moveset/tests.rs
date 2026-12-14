@@ -604,12 +604,80 @@ fn a_swimmer_can_use_the_swim_attack_while_grounded() {
         grounded: true,
         running: false,
         swimming: true,
+        getup: false,
         held: HeldMelee::Unarmed,
     };
     assert_eq!(request.select(&moveset.0).spec.unwrap().id, "sweep");
     assert_eq!(moveset.forward_strike_reach(true, false, true, HeldMelee::Unarmed).unwrap().far_side, 22.0);
     assert_eq!(MoveRequest { swimming: false, ..request }.select(&moveset.0).spec.unwrap().id, "swat");
     assert_eq!(moveset.forward_strike_reach(true, false, false, HeldMelee::Unarmed).unwrap().far_side, 44.0);
+}
+
+/// ACT3: a press the movement step took as the getup attack selects the
+/// body's getup move, whatever its direction or strength, and nothing else
+/// does. A moveset that binds no getup attack answers the press with its
+/// ordinary attack. A smash press taken as the getup attack is not a smash.
+#[test]
+fn a_getup_press_selects_the_getup_attack() {
+    let standing = swat();
+    let mut rising = standing.clone();
+    rising.id = "rise".into();
+    let moveset = ActorMoveset(MovesetContract {
+        verbs: [
+            ("attack".into(), standing.id.clone()),
+            (ambition_entity_catalog::ATTACK_GETUP_VERB.into(), rising.id.clone()),
+        ]
+        .into(),
+        moves: vec![standing.clone(), rising],
+    });
+    let request = MoveRequest {
+        verb: RequestedVerb::Attack(AttackStrength::Normal),
+        direction: AttackDir::Forward,
+        grounded: true,
+        running: true,
+        swimming: false,
+        getup: true,
+        held: HeldMelee::Unarmed,
+    };
+    let selected = request.select(&moveset.0);
+    assert_eq!(selected.spec.unwrap().id, "rise");
+    assert!(selected.getup_attack && !selected.running_attack);
+    let smash = MoveRequest { verb: RequestedVerb::Attack(AttackStrength::Smash), direction: AttackDir::Up, ..request }.select(&moveset.0);
+    assert_eq!(smash.spec.unwrap().id, "rise");
+    assert!(smash.getup_attack, "a smash press taken as the getup attack reports it");
+    assert_eq!(MoveRequest { getup: false, running: false, ..request }.select(&moveset.0).spec.unwrap().id, "swat");
+    let without = ActorMoveset(MovesetContract { verbs: [("attack".into(), standing.id.clone())].into(), moves: vec![standing] });
+    let fallback = MoveRequest { running: false, ..request }.select(&without.0);
+    assert_eq!(fallback.spec.unwrap().id, "swat", "a moveset with no getup attack answers with its attack");
+    assert!(!fallback.getup_attack);
+}
+
+/// ACT3, at the trigger: the attack press starts the getup move only when
+/// this tick's movement step stood the body up on it (`GetupAttack`), and the
+/// press starts one move.
+#[test]
+fn the_trigger_starts_the_getup_attack_the_step_selected() {
+    for stood_up in [true, false] {
+        let mut app = trigger_app();
+        let body = spawn_pressing_body(&mut app);
+        let mut rising = swat();
+        rising.id = "rise".into();
+        let mut contract = swat_moveset();
+        contract.verbs.insert(ambition_entity_catalog::ATTACK_GETUP_VERB.into(), rising.id.clone());
+        contract.moves.push(rising);
+        let mut step = ae::BodyFrameOutput::default();
+        if stood_up {
+            step.events.operations.push(ae::MovementOp::GetupAttack);
+        }
+        app.world_mut().entity_mut(body).insert((ActorMoveset(contract), step));
+        app.update();
+        let expected = if stood_up { "rise" } else { "swat" };
+        assert_eq!(playing_id(&app, body).as_deref(), Some(expected), "stood up {stood_up}");
+        let world = app.world_mut();
+        let occurrence = world.get::<MoveOccurrence>(body).map(|occurrence| occurrence.0);
+        // The first move a body starts is its occurrence 0.
+        assert_eq!(occurrence, Some(0), "stood up {stood_up}: the press did not start exactly one move");
+    }
 }
 
 /// The same seed move as a full repertoire, reachable by the `"special"` AND

@@ -2141,6 +2141,9 @@ pub(super) fn attack_kit_of(
     // running would be picking a move its body cannot perform.
     running: bool,
     swimming: bool,
+    // The body lies in a knockdown: its attack press stands it up into its
+    // getup attack (ACT3), so the kit offers the move that press starts.
+    getup: bool,
     // A fighter reads the kit on decision ticks AND while reconsidering when
     // to release a currently charging attack. `tick_fighter` decrements both
     // countdowns before checking: 0/1 for decisions, >1 for a charge that
@@ -2234,6 +2237,7 @@ pub(super) fn attack_kit_of(
                 grounded,
                 running,
                 swimming,
+                getup,
                 held,
             };
             let selected = request.select(&moveset.0);
@@ -2473,6 +2477,7 @@ fn capture_candidate(
         grounded,
         running,
         swimming: false,
+        getup: false,
         held: ambition_combat::moveset::HeldMelee::Unarmed,
     };
     let request = press.select(&moveset.0);
@@ -2692,6 +2697,7 @@ fn build_enemy_brain_snapshot(
             body.ground.on_ground,
             motion_facts.running,
             motion_facts.swimming,
+            motion_facts.knocked_down,
             brain,
             playback,
             ranged,

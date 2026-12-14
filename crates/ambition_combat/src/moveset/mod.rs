@@ -3398,6 +3398,7 @@ impl ActorMoveset {
             grounded,
             running,
             swimming,
+            getup: false,
             held,
         }
         .select(&self.0)
@@ -3464,6 +3465,10 @@ pub struct MoveRequest {
     pub running: bool,
     /// The body's published swim stance. It can overlap ground contact.
     pub swimming: bool,
+    /// This tick's movement step stood the body up on the press: the floor
+    /// game's getup attack (`MovementOp::GetupAttack`, ACT3). The kernel
+    /// selected it, and combat admits the body's getup move for it.
+    pub getup: bool,
     pub held: HeldMelee,
 }
 
@@ -3477,6 +3482,8 @@ pub struct RequestedMove<'m> {
     pub spec: Option<&'m MoveSpec>,
     pub cancel_names: &'static [&'static str],
     pub running_attack: bool,
+    /// The selected move is the body's getup attack ([`MoveRequest::getup`]).
+    pub getup_attack: bool,
     /// The body turns to aim the selected strike when it starts.
     pub turn_before_start: bool,
 }
@@ -3491,16 +3498,25 @@ impl MoveRequest {
                 spec: moveset.move_for_flat_verb(GRAB_VERB, grounded, self.running),
                 cancel_names: &[GRAB_VERB],
                 running_attack: false,
+                getup_attack: false,
                 turn_before_start: false,
             },
             RequestedVerb::Special => RequestedMove {
                 spec: moveset.move_for_directional_verb(SPECIAL_VERB, self.direction, grounded),
                 cancel_names: ambition_entity_catalog::cancel_names_for(SPECIAL_VERB, false),
                 running_attack: false,
+                getup_attack: false,
                 turn_before_start: false,
             },
             RequestedVerb::Attack(strength) => {
                 let base = if strength == AttackStrength::Smash { SMASH_VERB } else { ATTACK_VERB };
+                // The getup attack has no direction or strength of its own: the
+                // kernel took the press as the way out of the knockdown.
+                let getup_attack = if self.getup && self.held == HeldMelee::Unarmed {
+                    moveset.move_for_verb_in_stance(ambition_entity_catalog::ATTACK_GETUP_VERB, true)
+                } else {
+                    None
+                };
                 let swim_attack = if self.swimming
                     && base == ATTACK_VERB
                     && !matches!(self.direction, AttackDir::Up | AttackDir::Down)
@@ -3511,7 +3527,7 @@ impl MoveRequest {
                     None
                 };
                 // Only the ordinary attack uses the running stance.
-                let running_attack = swim_attack.is_none() && self.running
+                let running_attack = getup_attack.is_none() && swim_attack.is_none() && self.running
                     && grounded
                     && strength == AttackStrength::Normal
                     && !matches!(self.direction, AttackDir::Up | AttackDir::Down)
@@ -3532,7 +3548,7 @@ impl MoveRequest {
                 let spec = match self.held {
                     HeldMelee::NoMelee => None,
                     HeldMelee::Weapon => moveset.move_for_directional_verb(ATTACK_VERB, self.direction, grounded),
-                    HeldMelee::Unarmed => swim_attack.or(turned_smash)
+                    HeldMelee::Unarmed => getup_attack.or(swim_attack).or(turned_smash)
                         .or_else(|| moveset.move_for_attack(base, self.direction, grounded, running_attack))
                         .or_else(|| {
                             (strength == AttackStrength::Smash && grounded && self.direction == AttackDir::Neutral)
@@ -3549,7 +3565,8 @@ impl MoveRequest {
                     spec,
                     cancel_names: ambition_entity_catalog::cancel_names_for(base, running_attack),
                     running_attack,
-                    turn_before_start: turned_smash.is_some(),
+                    getup_attack: getup_attack.is_some(),
+                    turn_before_start: getup_attack.is_none() && turned_smash.is_some(),
                 }
             }
         }
@@ -3916,7 +3933,8 @@ pub fn trigger_moveset_moves(
         // kernel holds the body's input for that long; a move started from the
         // control frame would act out of a getup the kernel still owns. Its
         // invulnerability is a separate window and decides nothing here. A
-        // getup attack has no action time, so its press reaches its move.
+        // getup attack has no action time, so its press reaches its move: the
+        // body's getup move, selected below from the step that stood it up.
         if motion_facts.is_some_and(|facts| facts.getup.is_some()) {
             continue;
         }
@@ -4049,6 +4067,7 @@ pub fn trigger_moveset_moves(
                 grounded,
                 running,
                 swimming: false,
+                getup: false,
                 held: HeldMelee::Unarmed,
             }
             .select(&moveset.0);
@@ -4075,6 +4094,7 @@ pub fn trigger_moveset_moves(
                 ),
                 running,
                 swimming: false,
+                getup: false,
                 held: HeldMelee::Unarmed,
             }
             .select(&moveset.0);
@@ -4171,9 +4191,11 @@ pub fn trigger_moveset_moves(
                 |intent| (intent.strength, intent.direction, intent.posture == AttackPosture::Grounded),
             );
             // Slash recoil can stop a run before the move starts.
-            let attack_from_run = frame.melee_pressed
-                && steps.get(entity).ok().and_then(|step| step.events_at(step_tick.as_deref().map(|tick| tick.0)))
-                    .is_some_and(|events| events.attack_from_run);
+            let step_events = steps.get(entity).ok().and_then(|step| step.events_at(step_tick.as_deref().map(|tick| tick.0)));
+            let attack_from_run = frame.melee_pressed && step_events.is_some_and(|events| events.attack_from_run);
+            // ACT3: the kernel stood the body up on this press. The getup
+            // attack is the move the press starts, admitted here as any move.
+            let getup = step_events.is_some_and(|events| events.operations.contains(&ae::MovementOp::GetupAttack));
             // A held weapon answers with its own swing (no smash or running
             // variant: those are the wearer's); an item with no melee answers
             // on its own road, so nothing runs here.
@@ -4184,6 +4206,7 @@ pub fn trigger_moveset_moves(
                 grounded: gesture_grounded,
                 running: running || attack_from_run,
                 swimming: motion_facts.is_some_and(|facts| facts.swimming),
+                getup,
                 held: held_melee,
             };
             // A pogo press alone is no press a string continues from.
@@ -4213,7 +4236,8 @@ pub fn trigger_moveset_moves(
                     .map(|facts| facts.air_jump_rise_owned)
                     .unwrap_or(0.0);
             }
-            started_by = (strength == AttackStrength::Smash)
+            // A smash press the kernel took as the getup attack is not a smash.
+            started_by = (strength == AttackStrength::Smash && !selected.getup_attack)
                 .then_some(ambition_entity_catalog::ChargeGesture::Smash);
             // ⛔ PROPOSED, like everything else on this road. A press the
             // playing move refuses must not turn the fighter around.

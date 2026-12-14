@@ -1082,8 +1082,10 @@ clips now carry the authored loop rule (2026-12-05). Continue CLIP1/CLIP2
 with the Admiral's reaction and the owner clock. ACT3's first slice landed
 2026-12-14: a tech or getup is an episode with its own action time, travel
 and invulnerability, and its row runs on that time
-([ACT3](engine/body-action-execution.md#first-slice-landed-2026-12-14));
-the getup attack's handoff to combat is next. Use the existing rigs and blends.
+([ACT3](engine/body-action-execution.md#first-slice-landed-2026-12-14)),
+and the getup attack's handoff the same day: the step's `GetupAttack`
+selects the body's `attack_getup` move
+([ACT3](engine/body-action-execution.md#the-getup-attacks-handoff-landed-2026-12-14)). Use the existing rigs and blends.
 
 **Retained receipts:** the measurement is done (2026-11-14, Scout:
 [Phase 3 table](demos/smash-expressive-fighter-poses.md#phase-3---improve-continuity-and-body-weight-polish),

@@ -210,6 +210,7 @@
                         "attack_air_forward": "air_forward",
                         "attack_air_up": "air_up",
                         "attack_down": "tilt_down",
+                        "attack_getup": "getup_attack",
                         "attack_up": "tilt_up",
                         "capture_pummel": "pummel",
                         "capture_throw_back": "throw_back",
@@ -681,6 +682,104 @@
                                 (
                                     start_s: 0.12,
                                     end_s: 0.28,
+                                    tag: Recovery,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                            ],
+                            events: [],
+                            gates: (
+                                grounded: Some(true),
+                                recovery: r#None,
+                                forbidden_while_held: false,
+                                roots_steering: true,
+                                stops_at_ledge: true,
+                                recovery_route: None,
+                                costs: [],
+                                when_refused: None,
+                            ),
+                            start_impulse: None,
+                            charge_mult: 1.0,
+                            move_charge: None,
+                            charge_gesture: Smash,
+                            repeat: None,
+                            landing_lag_s: None,
+                            autocancel_after_s: None,
+                            sprite_spin_hz: None,
+                            equips: None,
+                            flow: None,
+                        ),
+                        // The getup attack: the swing a fighter stands up with when it
+                        // presses attack out of a knockdown (ACT3). The movement step
+                        // takes the press as the way off the floor, and combat starts
+                        // this move for it. It strikes low on both sides, because the
+                        // fighter cannot know where its attacker stands, and it launches
+                        // away from the fighter on each side. Its startup is longer than
+                        // a jab's: an attacker who waits for it can shield it.
+                        (
+                            id: "getup_attack",
+                            display_name: None,
+                            clip: (
+                                clip: "getup",
+                                fallbacks: [
+                                    "land_recovery",
+                                    "attack",
+                                    "idle",
+                                ],
+                            ),
+                            duration_s: 0.42,
+                            windows: [
+                                (
+                                    start_s: 0.0,
+                                    end_s: 0.12,
+                                    tag: Startup,
+                                    volumes: [],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.12,
+                                    end_s: 0.20,
+                                    tag: Active,
+                                    volumes: [
+                                        (
+                                            shape: Rect(
+                                                offset: (24.0, 14.0),
+                                                half_extents: (20.0, 10.0),
+                                            ),
+                                            damage: 6,
+                                            knockback: 140.0,
+                                            knockback_growth: Some(2.8),
+                                            launch_dir: Some((0.8, -0.6)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                        (
+                                            shape: Rect(
+                                                offset: (-24.0, 14.0),
+                                                half_extents: (20.0, 10.0),
+                                            ),
+                                            damage: 6,
+                                            knockback: 140.0,
+                                            knockback_growth: Some(2.8),
+                                            launch_dir: Some((-0.8, -0.6)),
+                                            reaction: None,
+                                            on_hit: None,
+                                            vfx: Some("slash_arc"),
+                                            geometry: Sprite,
+                                            hit_sfx: None,
+                                        ),
+                                    ],
+                                    motion_scale: 1.0,
+                                    sustain_effect: None,
+                                ),
+                                (
+                                    start_s: 0.20,
+                                    end_s: 0.42,
                                     tag: Recovery,
                                     volumes: [],
                                     motion_scale: 1.0,

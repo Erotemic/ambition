@@ -1285,11 +1285,44 @@ outlasts a shorter invulnerability; a hit ends a roll and a push does not;
 the wall tech's jump still leaves higher. Not run: a real match capture and
 a controller review of the times, which are a starting point.
 
-**Remaining.** The getup attack has no action time, so the press that
-stands the body up is not refused if combat reads it as an ordinary move
-(not measured). A movement-selected request
-that combat admits as the getup attack, with the press spent once, is the
-next slice. Capture during a recovery has no stated policy yet.
+### The getup attack's handoff landed (2026-12-14)
+
+The kernel took an attack press out of a knockdown as the getup attack
+(`MovementOp::GetupAttack`), and combat read the same press as an ordinary
+move chosen by its direction. Nothing chose the getup attack, and the
+`MovementOp::GetupAttack` comment said no consumer answered it.
+
+- **The request.** Combat's trigger reads this tick's step, as it reads a
+  run that ended in an attack. When the step holds `GetupAttack`, the
+  attack request carries the getup stance (`MoveRequest::getup`), and
+  `select` answers with the body's `attack_getup` move
+  (`ATTACK_GETUP_VERB`), whatever the press's direction or strength. A smash
+  press taken this way is not a smash (`RequestedMove::getup_attack`), so
+  the move does not charge. A moveset that binds no getup attack answers the
+  press with its ordinary attack. Either way the press starts one move.
+- **Admission.** Combat admits the move as any other: the recovery has no
+  action time, so its gate refuses nothing, and the move's own windows and
+  locks hold the body.
+- **The forecast.** The fighter brain's attack kit asks the same request
+  with the getup stance while the body lies in a knockdown
+  (`BodyMotionFacts::knocked_down`), so a CPU scores the move its press
+  starts.
+- **Content.** The Smash duelists (A, and B through its borrow) author a
+  getup attack: low, on both sides, launching away on each, with a longer
+  startup than the jab.
+
+Witnesses: `a_getup_press_selects_the_getup_attack` (the selection, the
+smash press, the fallback) and
+`the_trigger_starts_the_getup_attack_the_step_selected` (the trigger starts
+the getup move only when the step holds `GetupAttack`, and one move either
+way). Not run: a match capture through ordinary input, where a real
+knockdown's step reaches the trigger. That path is the one the running
+attack and the locomotion escapes read.
+
+**Remaining.** Capture during a recovery has no stated policy yet. The
+ledge's getup attack still relies on combat reading the press on its own;
+its `MovementOp::Slash` has no consumer, though its comment says the swing
+goes through it.
 
 ### Acceptance and selection
 

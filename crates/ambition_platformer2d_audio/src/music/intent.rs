@@ -18,7 +18,6 @@ use ambition_platformer2d_shared_tangle::{
 use bevy::{ecs::system::SystemParam, prelude::*};
 use std::collections::{BTreeSet, HashMap};
 
-pub(super) const LARGE_BRUTE_DELAY_SECONDS: f32 = 3.5;
 const DAY_PHASE_CROSSFADE_SECONDS: f32 = 6.0;
 
 pub(super) fn the_room_the_music_plays_for(
@@ -670,7 +669,9 @@ fn encounter_state(
         EncounterPhase::Starting { .. } => Some(binding.starting_state.clone()),
         EncounterPhase::Active => {
             let wave = waves.run.wave_index.unwrap_or(0);
-            if wave == 1 && waves.run.wave_elapsed >= LARGE_BRUTE_DELAY_SECONDS {
+            // The second wave's state once its reinforcements have spawned,
+            // as the wave director reports them from the authored delays.
+            if wave == 1 && waves.reinforcements_arrived() {
                 if let Some(state) = &binding.wave2_reinforced_state {
                     return Some(state.clone());
                 }

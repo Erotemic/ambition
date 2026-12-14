@@ -103,6 +103,18 @@ impl EncounterWaves {
         self.run.pending.len() + Self::alive_minions(participants)
     }
 
+    /// Whether the current wave's reinforcements have arrived: the wave
+    /// authors at least one mob with a positive `delay`, and every mob of
+    /// the wave has spawned. The answer follows the authored delays, so a
+    /// reader (the adaptive music's reinforced state) needs no timing of its
+    /// own.
+    pub fn reinforcements_arrived(&self) -> bool {
+        let Some(wave) = self.run.wave_index.and_then(|index| self.spec.waves.get(index)) else {
+            return false;
+        };
+        wave.mobs.iter().any(|mob| mob.delay > 0.0) && self.run.pending.is_empty()
+    }
+
     /// Fresh attempt — called by the adapter when the lifecycle returns to
     /// `Inactive`. (`spawn_counter` survives so mob ids never collide.)
     pub fn reset_run(&mut self) {
@@ -449,6 +461,30 @@ mod tests {
             "the delayed mob spawns once its delay elapses"
         );
         assert!(waves.run.exhausted_signaled);
+    }
+
+    /// The reinforced state follows the authored delay, not a reader's own
+    /// timing: it holds once the delayed mob has spawned, and never for a
+    /// wave that authors no delay.
+    #[test]
+    fn reinforcements_arrive_when_the_delayed_mobs_have_spawned() {
+        let mut delayed = wave("delayed", 2);
+        delayed.mobs[1].delay = 1.0;
+        let mut waves = EncounterWaves::new(spec(vec![delayed]));
+        let mut lc = EncounterLifecycle::default();
+        let mut parts = EncounterParticipants::default();
+        lc.reduce(0.0, [&EncounterCommandKind::Start], &parts, None);
+        drive(&mut waves, &mut lc, &mut parts, 0.1);
+        assert!(!waves.reinforcements_arrived(), "the delayed mob is still pending");
+        drive(&mut waves, &mut lc, &mut parts, 1.5);
+        assert!(waves.reinforcements_arrived());
+
+        let mut plain = EncounterWaves::new(spec(vec![wave("plain", 2)]));
+        let mut lc = EncounterLifecycle::default();
+        let mut parts = EncounterParticipants::default();
+        lc.reduce(0.0, [&EncounterCommandKind::Start], &parts, None);
+        drive(&mut plain, &mut lc, &mut parts, 0.1);
+        assert!(!plain.reinforcements_arrived(), "a wave with no delayed mob has no reinforcements");
     }
 
     #[test]

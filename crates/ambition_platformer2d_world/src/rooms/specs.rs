@@ -149,6 +149,12 @@ pub struct SceneryCardSpec {
     /// opaque.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub core: Vec<[f32; 4]>,
+    /// Where the art's frame has any art: rectangles, each normalized
+    /// `[x0, y0, x1, y1]` of the logical frame, y down, before the mirror,
+    /// whose union holds every texel that is not clear. A renderer may draw
+    /// only these; empty draws the whole frame.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cover: Vec<[f32; 4]>,
     /// First frame of the idle row.
     #[serde(default)]
     pub frame: u32,
@@ -241,7 +247,7 @@ mod scenery_card_tests {
         SceneryCardSpec {
             id: "c".into(), kind: "k".into(), plane: SceneryPlane::Xy,
             min: ae::Vec2::ZERO, size: ae::Vec2::new(300.0, 100.0), depth: 0.0, flip_x, paint: 0,
-            tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip, core: Vec::new(), frame: 0, animated: false,
+            tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip, core: Vec::new(), cover: Vec::new(), frame: 0, animated: false,
         }
     }
 

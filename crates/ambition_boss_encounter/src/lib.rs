@@ -248,6 +248,77 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
                 .in_set(boss_capability)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::AttackIntentsPublished),
         );
+        // The boss body's tick, after the bodies integrate.
+        app.add_systems(
+            sim,
+            crate::ecs::update_ecs_bosses
+                .run_if(bevy::prelude::any_with_component::<ambition_combat::components::BossPhase>)
+                .in_set(boss_capability)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::AfterIntegrate),
+        );
+        // A boss's strikes start through the same move runtime as every
+        // body's: when the pattern's request is set, start the move for that
+        // profile, right after the common trigger.
+        app.add_systems(
+            sim,
+            crate::ecs::trigger_boss_attack_moves
+                .run_if(bevy::prelude::any_with_component::<ambition_characters::brain::BossAttackIntent>)
+                .after(ambition_combat::moveset::trigger_moveset_moves)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .in_set(boss_capability)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::CombatSet::Trigger),
+        );
+        // The strike read-model is derived from the live move while it is in
+        // its Active window: after the move clock advanced and its events
+        // were dispatched.
+        app.add_systems(
+            sim,
+            crate::ecs::project_boss_attack_state_from_move
+                .run_if(bevy::prelude::any_with_component::<ambition_characters::brain::BossAttackState>)
+                .after(ambition_combat::moveset::dispatch_move_events)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .in_set(boss_capability)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::CombatSet::Playback),
+        );
+        // The simulation owns the boss animation frame and its geometry
+        // sample, from this frame's projected attack state.
+        // ⛔ The frame sample decides which hurt row a boss exposes, so the
+        // animator runs before the damage-facing publication.
+        // ⛔ It takes `Res<BossCatalog>`, so a host whose catalog is absent
+        // skips it rather than failing parameter validation.
+        // ⛔ Its set is the gate, never `WorldPrep`: it runs after the
+        // projection in `CombatSet::Playback`, later than `WorldPrep`, so
+        // naming that phase would be a dependency cycle.
+        app.add_systems(
+            sim,
+            crate::ecs::drive_boss_animators
+                .run_if(bevy::prelude::any_with_component::<ambition_sprite_sheet::boss::BossAnimFrame>)
+                .run_if(bevy::ecs::schedule::common_conditions::resource_exists::<BossCatalog>)
+                .after(crate::ecs::project_boss_attack_state_from_move)
+                .before(ambition_combat::components::DamageFacingVolumesPublished)
+                .in_set(boss_capability)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplaySimulationRoot),
+        );
+        // A boss states where its body is hurt (and its other reception facts)
+        // before each publication of damageable volumes reads them.
+        app.add_systems(
+            sim,
+            crate::ecs::state_boss_reception_facts
+                .run_if(bevy::prelude::any_with_component::<ambition_characters::brain::BossAttackState>)
+                .before(ambition_combat::components::WorldPrepVolumesPublished)
+                .in_set(boss_capability)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep),
+        );
+        app.add_systems(
+            sim,
+            crate::ecs::state_boss_reception_facts
+                .run_if(bevy::prelude::any_with_component::<ambition_characters::brain::BossAttackState>)
+                .after(ambition_platformer2d_shared_tangle::schedule::CombatSet::Playback)
+                .after(crate::ecs::drive_boss_animators)
+                .before(ambition_combat::components::DamageFacingVolumesPublished)
+                .in_set(boss_capability)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::Combat),
+        );
         app.add_systems(sim, publish_boss_music
             .in_set(ProgressionSet::BossHazards)
             .after(ambition_encounter::EncounterLifecycleSet));
@@ -266,30 +337,6 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
         );
     }
 }
-
-// ── Progression-phase content slots ──────────────────────────────────────────
-//
-// The `Platformer2dSimulationPhase::Progression` chain is
-// engine-generic (boss-encounter tick, save mirrors, room metadata/music,
-// portal phase, map visits). Named-game content that must interleave with it
-// uses these labeled slots: the host anchors each slot into the engine chain
-// via `configure_sets`, and content plugins register systems
-// `.in_set(the slot)`, so the engine chain never names a content system. This
-// is the same shape as the combat-schedule (`CombatSet::ContentSpecials` /
-// `ContentFlavor`) and reset (`ContentRoomResetSet`) slots. They live here
-// because Progression is mostly the boss-encounter phase.
-
-/// Progression slot for content that reacts to an encounter's resolution:
-/// after the boss chain finishes (payloads released, phase feedback), before
-/// the save mirrors run (e.g. spawning a victory NPC once the payload is free).
-#[derive(bevy::ecs::schedule::SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ContentEncounterVictorySet;
-
-/// Progression slot for content quest-completion effects: after the engine's
-/// quest advance pump, before room metadata/music sync (e.g. granting authored
-/// completion rewards).
-#[derive(bevy::ecs::schedule::SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
-pub struct ContentQuestRewardSet;
 
 // Domain-owned rollback declaration; the host supplies the backend registrar.
 mod rollback_registration;

@@ -50,7 +50,9 @@ impl Plugin for ProgressionSchedulePlugin {
                 ProgressionSet::BossAdvance,
                 ProgressionSet::Encounters,
                 ProgressionSet::BossHazards,
+                ProgressionSet::EncounterVictory,
                 ProgressionSet::Quest,
+                ProgressionSet::QuestReward,
                 ProgressionSet::WorldSync,
                 ProgressionSet::Map,
             )
@@ -152,22 +154,8 @@ impl Plugin for ProgressionSchedulePlugin {
         // reducer there; the wave/boss effect adapters order themselves
         // `.after(EncounterLifecycleSet)`.
 
-        // Anchor the content slots into the engine chain at their exact former
-        // positions. Content plugins register `.in_set(the slot)`; ordering is
-        // preserved byte-for-byte because each slot pins the SAME `.after`/
-        // `.before` engine neighbors the wedged system had.
-        use ambition_boss_encounter::{ContentEncounterVictorySet, ContentQuestRewardSet};
-        app.configure_sets(
-            sim,
-            ContentEncounterVictorySet
-                .after(ProgressionSet::BossHazards)
-                .before(ProgressionSet::Quest),
-        );
-        app.configure_sets(
-            sim,
-            ContentQuestRewardSet
-                .after(ProgressionSet::Quest)
-                .before(ProgressionSet::WorldSync),
-        );
+        // A game's progression systems join the chain's content slots
+        // (`ProgressionSet::EncounterVictory`, `ProgressionSet::QuestReward`),
+        // so the chain never names a content system.
     }
 }

@@ -230,8 +230,16 @@ pub enum ProgressionSet {
     /// scripts, death payloads, and the phase-transition feedback that closes
     /// the boss group.
     BossHazards,
+    /// A game's slot for what reacts to an encounter's resolution, after the
+    /// payloads are released and before the quest pump (the cut-rope victory
+    /// NPC). The engine puts nothing here.
+    EncounterVictory,
     /// Push and apply quest events.
     Quest,
+    /// A game's slot for quest-completion effects, after the quest pump and
+    /// before the room's metadata and music sync (authored completion
+    /// rewards). The engine puts nothing here.
+    QuestReward,
     /// Room metadata, music request and portal phase timers — the world catching
     /// up with the progression that just happened.
     WorldSync,

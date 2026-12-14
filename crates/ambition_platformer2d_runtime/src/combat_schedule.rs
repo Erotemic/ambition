@@ -308,19 +308,9 @@ impl Plugin for CombatSchedulePlugin {
                 )
                     .chain()
                     .in_set(GameplayGated),
-                // Boss STRIKES trigger the SAME way: when a boss's `active_profile`
-                // (mirrored from its pattern this frame) is set, start the boss's
-                // move for that profile — a geometry strike's Active-window hit volume
-                // OR a content-technique special's per-frame `Effect{key}` sustain.
-                // ONE trigger for every boss strike, retiring both `sync_boss_strike_hitboxes`
-                // and `dispatch_boss_special` (§A1 — the moveset is the boss's melee system).
-                ambition_boss_encounter::ecs::trigger_boss_attack_moves
-                    .run_if(bevy::prelude::any_with_component::<ambition_characters::brain::BossAttackIntent>)
-                    .in_set(GameplayGated)
-                    // Boss bodies exist only where named bosses do.
-                    .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(
-                        ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters,
-                    )),
+                // A boss's strikes start through its own trigger, after this
+                // one (`ambition_boss_encounter::ecs::trigger_boss_attack_moves`,
+                // installed by the boss plugin).
             )
                 .chain()
                 .in_set(CombatSet::Trigger),
@@ -367,18 +357,9 @@ impl Plugin for CombatSchedulePlugin {
                 ambition_combat::held_items::brandish_the_playing_move_s_weapon
                     .in_set(GameplayGated),
                 ambition_combat::moveset::dispatch_move_events.in_set(GameplayGated),
-                // Boss strike read-model PROJECTION (E53 Slice B+C): while a boss move
-                // is inside its Active window, `BossAttackState`'s active_* fields are
-                // DERIVED from the live `MovePlayback` (the move is the authority).
-                // After `advance_move_playback`
-                // so `t` is current; provably equal to the brain's mirror today, it
-                // flips WHO owns the strike timing to the shared move runtime.
-                ambition_boss_encounter::ecs::project_boss_attack_state_from_move
-                    .run_if(bevy::prelude::any_with_component::<ambition_characters::brain::BossAttackState>)
-                    .in_set(GameplayGated)
-                    .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(
-                        ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters,
-                    )),
+                // A boss's strike read-model is projected from its move after
+                // `dispatch_move_events` by the boss plugin
+                // (`project_boss_attack_state_from_move`).
             )
                 .chain()
                 .in_set(CombatSet::Playback),

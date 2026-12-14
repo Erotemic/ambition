@@ -506,6 +506,14 @@ impl DamageableVolumes {
 #[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct DamageFacingVolumesPublished;
 
+/// The FIRST publication of every body's damageable volumes, in `WorldPrep`
+/// (see [`DamageFacingVolumesPublished`] for why there are two). A domain that
+/// states an input of the publication (the boss domain states a boss's hurt
+/// parts) orders before this set, and before [`DamageFacingVolumesPublished`]
+/// for the second sample.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct WorldPrepVolumesPublished;
+
 /// Per-feature pogo derivation policy.
 ///
 /// The default game rule is that things a body can damage are also valid

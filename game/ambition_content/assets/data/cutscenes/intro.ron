@@ -163,7 +163,7 @@
         id: "intro_bear_on_the_dial",
         // Alice and Bob wait at the gate clearing; Scout says "I'll come."
         // (`alice_clearing__home`). When both are there, a bear falls
-        // out of the sky onto the dialer, gets up and goes for Scout. The
+        // out of the sky into the precinct, gets up and goes for Scout. The
         // fight is play, not a scene: this scene ends when the bear is set
         // on Scout, and `intro_bear_runs` takes over when it is hurt.
         starts_in: ["intro_gate_clearing"],
@@ -180,8 +180,9 @@
     ),
     (
         id: "intro_bear_runs",
-        // Hurt to half its health, the bear runs off down the freight track.
-        // It survives. The dial keeps only the freight route's address
+        // Hurt to half its health, the bear runs off down the freight track,
+        // over the dial, and smashes it. It survives. The dial keeps only the
+        // freight route's address
         // (`gate_network.ron`: DialsOnlyWhile), so they go by Halfway Siding.
         starts_in: ["intro_gate_clearing"],
         starts_when: Some("world.flag_set intro_bear_fight_begun and actor.health_at_most npc_bear_mauler 0.5"),

@@ -218,12 +218,14 @@ pub(super) fn realize_plane_scenery(
     mut commands: Commands,
     cards: Query<(Entity, &SpatialSceneryCard, &DrawTie)>,
     assets: Option<Res<ambition_sprite_sheet::game_assets::GameAssets>>,
-    images: Res<Assets<Image>>,
-    layouts: Res<Assets<TextureAtlasLayout>>,
+    images: Option<Res<Assets<Image>>>,
+    layouts: Option<Res<Assets<TextureAtlasLayout>>>,
     time: Option<Res<Time>>,
     mut sprites: Query<(&mut Sprite, &mut Transform, &mut Visibility), (With<SceneryPlanePiece>, Without<SpatialSceneryCard>)>,
     mut by_card: Local<std::collections::HashMap<Entity, Vec<Entity>>>,
 ) {
+    // A host without a renderer (a headless test app) draws no card.
+    let (Some(images), Some(layouts)) = (images, layouts) else { return };
     by_card.retain(|card, _| cards.contains(*card));
     let elapsed = time.map_or(0.0, |time| time.elapsed_secs());
     for (entity, card, tie) in &cards {

@@ -130,7 +130,19 @@ has a `backdrop`, the room's `backdrop` field. A room generator keeps a
 room's cards when it makes the room again. The bands of a composition that
 stand in for the room's own geometry, fixtures, doors, breakables and
 mechanisms are left out (`STAND_IN_BANDS`), and so is every card that a
-left-out card supports.
+left-out card supports. A card in front of the play plane is left out when
+its opaque art reaches into the room's play: in a column it covers, the
+span from the ceiling's underside to the deepest walkable surface (cells,
+`Solid` and `OneWayPlatform` entities, filled `SurfaceChain`s). A
+perspective camera only pushes such a card away from the centre of view,
+so a card clear of the play in room space stays clear in play.
+
+A row can also name `replaces` (decorative prop kinds the composition
+supersedes; `apply` removes them and the room generator leaves them out,
+never a breakable), `include_ids`, `copies` (mirrored repeats for a room
+wider than its composition), `drop_play_plane` and `foreground_below` (for
+a generic composition: no object-like art on the interaction plane, and no
+foreground above the walk line).
 
 A row's `backdrop` names the base theme of the room's sky. The tool writes
 the room's recipe to `data/scenery_backdrops.json` in the content library:

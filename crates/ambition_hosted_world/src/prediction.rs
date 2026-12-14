@@ -38,7 +38,7 @@ use bevy::prelude::*;
 
 use ambition_characters::control::{DrivingParticipant, PlayerSlot, SeatRawFrames, SlotControlLatches};
 use ambition_platformer2d_core::{BodyKinematics, ControlFrame};
-use ambition_platformer2d_runtime::rollback::room_snapshot::{Continuation, RoomSnapshot, RoomSnapshotRows};
+use ambition_platformer2d_runtime::rollback::room_snapshot::{Continuation, ContinuationUnit, RoomSnapshot, RoomSnapshotRows};
 use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
 use ambition_time::SimTick;
 
@@ -100,8 +100,9 @@ pub(crate) struct GuestPrediction {
     inputs: BTreeMap<u64, ControlFrame>,
     /// The own room at the start of each tick.
     saved: BTreeMap<u64, (RoomSnapshot, Clock)>,
-    /// The own body at the end of each tick: its row, and its continuation.
-    after: BTreeMap<u64, (BodyRow, Continuation)>,
+    /// The own body at the end of each tick: its row, its continuation and
+    /// its environment's.
+    after: BTreeMap<u64, (BodyRow, Continuation, Continuation)>,
     /// While a correction replays: inputs come from the record.
     replaying: bool,
     /// Ticks this frame owes to catch up with the estimate, and the estimate
@@ -232,8 +233,13 @@ pub(crate) fn predict_own_tick(world: &mut World) {
         world.write_message(GuestInput { sequence, tick, frame: given });
     }
     if let Some((body, room)) = own_body(world, seat) {
-        if let (Some(kinematics), Some(rows)) = (world.get::<BodyKinematics>(body), world.get_resource::<RoomSnapshotRows>()) {
-            prediction.after.insert(tick - 1, (BodyRow::of(kinematics), rows.continuation(world, body)));
+        if let (Some(row), Some(rows)) =
+            (world.get::<BodyKinematics>(body).map(BodyRow::of), world.remove_resource::<RoomSnapshotRows>())
+        {
+            let continuation = rows.continuation(world, body);
+            let environment = crate::continuation::environment_of(world, &rows, body);
+            world.insert_resource(rows);
+            prediction.after.insert(tick - 1, (row, continuation, environment));
         }
         if prediction.room != room {
             prediction.saved.clear();
@@ -259,12 +265,38 @@ pub(crate) fn predict_own_tick(world: &mut World) {
 /// start of a guest's prediction. `None` while none has arrived, or when
 /// this App cannot import it.
 fn adopt_the_hosts_start(world: &mut World, seat: PlayerSlot) -> Option<BodyContinuation> {
-    let (body, _) = own_body(world, seat)?;
+    let (body, room) = own_body(world, seat)?;
     let start = world.get::<BodyContinuation>(body)?.clone();
     let rows = world.remove_resource::<RoomSnapshotRows>()?;
-    let adopted = rows.import_continuation(world, body, &start.continuation());
+    let adopted = import_body_and_environment(world, &rows, body, room, &start.continuation(), &start.environment());
     world.insert_resource(rows);
-    adopted.ok().map(|_| start)
+    adopted.then_some(start)
+}
+
+/// Whether this App can import a body's continuation and its environment.
+fn admits_both(rows: &RoomSnapshotRows, own: &Continuation, environment: &Continuation) -> bool {
+    rows.admits(own).is_ok() && rows.admits_as(ContinuationUnit::Environment, environment).is_ok()
+}
+
+/// Put a body's continuation on `body` and its environment on the root of
+/// its room. Nothing is written unless both are admitted.
+fn import_body_and_environment(
+    world: &mut World,
+    rows: &RoomSnapshotRows,
+    body: Entity,
+    room: Option<LiveRoomInstance>,
+    own: &Continuation,
+    environment: &Continuation,
+) -> bool {
+    let root = room.and_then(|room| crate::continuation::room_root(world, room));
+    if !admits_both(rows, own, environment) || (root.is_none() && !environment.rows.is_empty()) {
+        return false;
+    }
+    let imported = rows.import_continuation(world, body, own).is_ok();
+    match root {
+        Some(root) => imported && rows.import_as(ContinuationUnit::Environment, world, root, environment).is_ok(),
+        None => imported,
+    }
 }
 
 /// After a predicting guest's tick: run the ticks it owes to catch up with
@@ -324,16 +356,16 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
     let at = sent.tick;
     // The correction is held here, outside the population a restore can
     // replace, and is put on the body that stands for the own body after it.
-    let continuation = sent.continuation();
+    let (continuation, environment) = (sent.continuation(), sent.environment());
     let Some(mut prediction) = world.get_resource_mut::<GuestPrediction>() else { return };
     // Publication order is the revision: a tick can be published again.
     if prediction.compared.is_some_and(|(revision, _)| sent.revision <= revision) || prediction.room != Some(room) {
         return;
     }
-    let Some((predicted_row, predicted)) = prediction.after.get(&at).cloned() else { return };
+    let Some((predicted_row, predicted, predicted_environment)) = prediction.after.get(&at).cloned() else { return };
     let republished = prediction.compared.is_some_and(|(_, tick)| tick == at);
     prediction.compared = Some((sent.revision, at));
-    let agrees = continuation == predicted;
+    let agrees = continuation == predicted && environment == predicted_environment;
     let saved = if agrees {
         None
     } else {
@@ -350,7 +382,10 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
         return;
     }
     let (difference, admitted) = match world.get_resource::<RoomSnapshotRows>() {
-        Some(rows) => (rows.differing_row(&continuation, &predicted), rows.admits(&continuation).is_ok()),
+        Some(rows) => (
+            rows.differing_row(&continuation, &predicted).or_else(|| rows.differing_row(&environment, &predicted_environment)),
+            admits_both(rows, &continuation, &environment),
+        ),
         None => (None, false),
     };
     world.resource_mut::<GuestPredictionStats>().last_difference = difference;
@@ -381,8 +416,8 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
         }
         if let Some(own) = own {
             world.resource_scope::<RoomSnapshotRows, _>(|world, rows| {
-                rows.import_continuation(world, own, &continuation)
-                    .expect("the continuation was admitted before the restore");
+                let imported = import_body_and_environment(world, &rows, own, Some(room), &continuation, &environment);
+                assert!(imported, "the continuation and its environment were admitted before the restore");
             });
         }
     });

@@ -459,6 +459,18 @@ pub trait RollbackRegistrar {
         self
     }
 
+    /// The component row `name` (registered already) on a room's root is
+    /// environment that a body's motion in the room reads: a trajectory it
+    /// stands on or is carried by. A hosted guest that predicts a body takes
+    /// the row with the body's continuation, at the same cut. Declared by the
+    /// owner of the environment; the room's other rows are not taken.
+    ///
+    /// A declaration about a row, not requested state, so a registrar that
+    /// keeps no continuation can ignore it.
+    fn declare_body_environment(&mut self, _name: &'static str) -> &mut Self {
+        self
+    }
+
     fn declare_rollback_derived_resource<T>(
         &mut self,
         _owner: &'static str,

@@ -23,7 +23,8 @@ use bevy_replicon::prelude::Replicated;
 use serde::{Deserialize, Serialize};
 
 use ambition_characters::control::DrivingParticipant;
-use ambition_platformer2d_runtime::rollback::room_snapshot::{Continuation, RoomSnapshotRows};
+use ambition_platformer2d_runtime::rollback::room_snapshot::{Continuation, ContinuationUnit, RoomSnapshotRows};
+use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
 
 use crate::GuestSeat;
 
@@ -40,12 +41,35 @@ pub struct BodyContinuation {
     pub revision: u64,
     /// Each row's key (`room_snapshot::row_key`) and canonical value.
     pub rows: Vec<(u64, Vec<u8>)>,
+    /// The environment its motion reads, at the same cut: the rows of its
+    /// room's root that their owners declare a body's environment
+    /// (`declare_body_environment`), such as the moving platforms (HP4).
+    pub environment: Vec<(u64, Vec<u8>)>,
 }
 
 impl BodyContinuation {
     pub fn continuation(&self) -> Continuation {
         Continuation { rows: self.rows.clone() }
     }
+
+    pub fn environment(&self) -> Continuation {
+        Continuation { rows: self.environment.clone() }
+    }
+}
+
+/// The root of the live room `room`.
+pub(crate) fn room_root(world: &mut World, room: LiveRoomInstance) -> Option<Entity> {
+    world
+        .query_filtered::<(Entity, &LiveRoomInstance), With<RoomInstanceRoot>>()
+        .iter(world)
+        .find(|(_, at)| **at == room)
+        .map(|(root, _)| root)
+}
+
+/// The environment of the room `body` is in (empty when it is in none).
+pub(crate) fn environment_of(world: &mut World, rows: &RoomSnapshotRows, body: Entity) -> Continuation {
+    let root = world.get::<InRoomInstance>(body).map(|room| room.0).and_then(|room| room_root(world, room));
+    root.map(|root| rows.continuation_of(ContinuationUnit::Environment, world, root)).unwrap_or_default()
 }
 
 /// On a host, after its ticks: put on each body a guest's seat drives its
@@ -64,20 +88,24 @@ pub(crate) fn write_body_continuations(world: &mut World) {
         .filter(|(_, driver)| seats.contains(&driver.0))
         .map(|(body, _)| body)
         .collect();
-    let Some(rows) = world.get_resource::<RoomSnapshotRows>() else { return };
-    let written: Vec<(Entity, Vec<(u64, Vec<u8>)>)> =
-        bodies.into_iter().map(|body| (body, rows.continuation(world, body).rows)).collect();
-    for (body, rows) in written {
+    let Some(rows) = world.remove_resource::<RoomSnapshotRows>() else { return };
+    let written: Vec<(Entity, Continuation, Continuation)> = bodies
+        .into_iter()
+        .map(|body| (body, rows.continuation(world, body), environment_of(world, &rows, body)))
+        .collect();
+    world.insert_resource(rows);
+    for (body, own, environment) in written {
+        let (rows, environment) = (own.rows, environment.rows);
         let mut body = world.entity_mut(body);
         match body.get_mut::<BodyContinuation>() {
             Some(mut kept) => {
-                if kept.tick != tick || kept.rows != rows {
+                if kept.tick != tick || kept.rows != rows || kept.environment != environment {
                     let revision = kept.revision + 1;
-                    *kept = BodyContinuation { tick, revision, rows };
+                    *kept = BodyContinuation { tick, revision, rows, environment };
                 }
             }
             None => {
-                body.insert(BodyContinuation { tick, revision: 1, rows });
+                body.insert(BodyContinuation { tick, revision: 1, rows, environment });
             }
         }
     }

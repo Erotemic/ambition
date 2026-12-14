@@ -61,6 +61,18 @@ pub struct RoomSnapshotRows {
     /// Rows that bind an entity to its occurrence and its App (see
     /// [`record_subject_binding`]).
     bindings: Vec<&'static str>,
+    /// Room-root rows a body's motion reads (see [`record_body_environment`]).
+    environment: Vec<&'static str>,
+}
+
+/// Which rows a [`Continuation`] holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContinuationUnit {
+    /// A body's: every codec row but its bindings.
+    Body,
+    /// A room root's environment for the bodies in it: the codec rows
+    /// declared with [`record_body_environment`].
+    Environment,
 }
 
 /// One entity's continuation: the canonical value of every codec row it
@@ -161,18 +173,26 @@ impl RoomSnapshotRows {
             .collect()
     }
 
-    /// The rows a continuation holds: codec rows that are not bindings.
-    fn continuation_rows(&self) -> impl Iterator<Item = (&RoomRow, CanonicalRow)> {
+    /// The rows a continuation of `unit` holds.
+    fn continuation_rows(&self, unit: ContinuationUnit) -> impl Iterator<Item = (&RoomRow, CanonicalRow)> {
         self.rows
             .iter()
-            .filter(|row| !self.bindings.contains(&row.name))
+            .filter(move |row| match unit {
+                ContinuationUnit::Body => !self.bindings.contains(&row.name),
+                ContinuationUnit::Environment => self.environment.contains(&row.name),
+            })
             .filter_map(|row| row.canonical.map(|canonical| (row, canonical)))
     }
 
-    /// `entity`'s continuation.
+    /// `entity`'s continuation as a body.
     pub fn continuation(&self, world: &World, entity: Entity) -> Continuation {
+        self.continuation_of(ContinuationUnit::Body, world, entity)
+    }
+
+    /// `entity`'s continuation as `unit`.
+    pub fn continuation_of(&self, unit: ContinuationUnit, world: &World, entity: Entity) -> Continuation {
         let rows = self
-            .continuation_rows()
+            .continuation_rows(unit)
             .filter_map(|(row, canonical)| (canonical.encode)(world, entity).map(|bytes| (row_key(row.name), bytes)))
             .collect();
         Continuation { rows }
@@ -182,7 +202,7 @@ impl RoomSnapshotRows {
     /// rows, and the rows that bind it to its occurrence and its App.
     pub fn held_back(&self, world: &World, entity: Entity) -> Vec<&'static str> {
         let carried = self.carried(world, &[entity]);
-        let held: BTreeSet<&'static str> = self.continuation_rows().map(|(row, _)| row.name).collect();
+        let held: BTreeSet<&'static str> = self.continuation_rows(ContinuationUnit::Body).map(|(row, _)| row.name).collect();
         carried.into_iter().filter(|name| !held.contains(name)).collect()
     }
 
@@ -193,7 +213,9 @@ impl RoomSnapshotRows {
         let value = |continuation: &Continuation, key: u64| {
             continuation.rows.iter().find(|(at, _)| *at == key).map(|(_, bytes)| bytes.clone())
         };
-        self.continuation_rows()
+        self.rows
+            .iter()
+            .filter_map(|row| row.canonical.map(|canonical| (row, canonical)))
             .map(|(row, _)| row.name)
             .find(|name| value(a, row_key(name)) != value(b, row_key(name)))
     }
@@ -201,8 +223,13 @@ impl RoomSnapshotRows {
     /// Whether this App can import `continuation`: every row it names is a
     /// continuation row here, and every value decodes.
     pub fn admits(&self, continuation: &Continuation) -> Result<(), ContinuationFault> {
+        self.admits_as(ContinuationUnit::Body, continuation)
+    }
+
+    /// Whether this App can import `continuation` as `unit`.
+    pub fn admits_as(&self, unit: ContinuationUnit, continuation: &Continuation) -> Result<(), ContinuationFault> {
         for (key, bytes) in &continuation.rows {
-            let Some((row, canonical)) = self.continuation_rows().find(|(row, _)| row_key(row.name) == *key) else {
+            let Some((row, canonical)) = self.continuation_rows(unit).find(|(row, _)| row_key(row.name) == *key) else {
                 return Err(ContinuationFault::UnknownRow(*key));
             };
             if !(canonical.decodes)(bytes) {
@@ -218,11 +245,17 @@ impl RoomSnapshotRows {
     /// written, so a refused continuation writes nothing. Rows outside the
     /// continuation (cloned rows and bindings) stay as they are.
     pub fn import_continuation(&self, world: &mut World, entity: Entity, continuation: &Continuation) -> Result<(), ContinuationFault> {
+        self.import_as(ContinuationUnit::Body, world, entity, continuation)
+    }
+
+    /// Put `continuation` on `entity` as `unit` (see
+    /// [`Self::import_continuation`]).
+    pub fn import_as(&self, unit: ContinuationUnit, world: &mut World, entity: Entity, continuation: &Continuation) -> Result<(), ContinuationFault> {
         if world.get_entity(entity).is_err() {
             return Err(ContinuationFault::NoEntity);
         }
-        self.admits(continuation)?;
-        for (row, canonical) in self.continuation_rows() {
+        self.admits_as(unit, continuation)?;
+        for (row, canonical) in self.continuation_rows(unit) {
             let key = row_key(row.name);
             let value = continuation.rows.iter().find(|(at, _)| *at == key).map(|(_, bytes)| bytes.as_slice());
             (canonical.import)(world, entity, value);
@@ -408,6 +441,16 @@ pub fn record_clone_row<T: Component<Mutability = Mutable> + Clone>(app: &mut Ap
 pub fn record_codec_row<T: Component + SnapshotState>(app: &mut App, name: &'static str) {
     let canonical = CanonicalRow { encode: encode_canonical::<T>, decodes: decodes_canonical::<T>, import: import_canonical::<T> };
     record(app, RoomRow { name, component: row_component::<T>, save: save_codec::<T>, restore: restore_codec::<T>, canonical: Some(canonical) });
+}
+
+/// Record that the room-root row `name` is environment a body's motion in
+/// the room reads: a guest predicting the body takes it with the body's
+/// continuation ([`ContinuationUnit::Environment`]).
+pub fn record_body_environment(app: &mut App, name: &'static str) {
+    let mut rows = app.world_mut().get_resource_or_insert_with(RoomSnapshotRows::default);
+    if !rows.environment.contains(&name) {
+        rows.environment.push(name);
+    }
 }
 
 /// Record that the row `name` binds its entity to its occurrence and its App

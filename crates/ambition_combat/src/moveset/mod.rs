@@ -3398,6 +3398,7 @@ impl ActorMoveset {
             grounded,
             running,
             swimming,
+            getup: None,
             held,
         }
         .select(&self.0)
@@ -3464,7 +3465,54 @@ pub struct MoveRequest {
     pub running: bool,
     /// The body's published swim stance. It can overlap ground contact.
     pub swimming: bool,
+    /// This tick's movement step took the press as the way out of a lie: the
+    /// floor game's getup attack (`MovementOp::GetupAttack`) or the ledge
+    /// attack (`MovementOp::LedgeGetupAttack`), ACT3. The kernel selected
+    /// it, and combat admits the body's move for it.
+    pub getup: Option<GetupFrom>,
     pub held: HeldMelee,
+}
+
+/// The lie a getup attack leaves (ACT3). The kernel owns the way out; each
+/// binds its own verb.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GetupFrom {
+    /// A knockdown on the floor (`attack_getup`).
+    Floor,
+    /// A hang on a ledge (`attack_ledge`).
+    Ledge,
+}
+
+impl GetupFrom {
+    pub fn verb(self) -> &'static str {
+        match self {
+            Self::Floor => ambition_entity_catalog::ATTACK_GETUP_VERB,
+            Self::Ledge => ambition_entity_catalog::ATTACK_LEDGE_VERB,
+        }
+    }
+
+    /// The way out this tick's movement step took the attack press as.
+    pub fn of_step(events: &ae::FrameEvents) -> Option<Self> {
+        if events.operations.contains(&ae::MovementOp::GetupAttack) {
+            Some(Self::Floor)
+        } else if events.operations.contains(&ae::MovementOp::LedgeGetupAttack) {
+            Some(Self::Ledge)
+        } else {
+            None
+        }
+    }
+
+    /// The way out an attack press would take from the lie a body is in: what
+    /// a forecast asks for.
+    pub fn of_lie(facts: &ae::BodyMotionFacts) -> Option<Self> {
+        if facts.knocked_down {
+            Some(Self::Floor)
+        } else if facts.ledge.is_some_and(|ledge| !ledge.climbing) {
+            Some(Self::Ledge)
+        } else {
+            None
+        }
+    }
 }
 
 /// A request's selected move and the names its cancel check asks for. The
@@ -3477,6 +3525,9 @@ pub struct RequestedMove<'m> {
     pub spec: Option<&'m MoveSpec>,
     pub cancel_names: &'static [&'static str],
     pub running_attack: bool,
+    /// The selected move is the body's getup or ledge attack
+    /// ([`MoveRequest::getup`]).
+    pub getup_attack: bool,
     /// The body turns to aim the selected strike when it starts.
     pub turn_before_start: bool,
 }
@@ -3491,16 +3542,25 @@ impl MoveRequest {
                 spec: moveset.move_for_flat_verb(GRAB_VERB, grounded, self.running),
                 cancel_names: &[GRAB_VERB],
                 running_attack: false,
+                getup_attack: false,
                 turn_before_start: false,
             },
             RequestedVerb::Special => RequestedMove {
                 spec: moveset.move_for_directional_verb(SPECIAL_VERB, self.direction, grounded),
                 cancel_names: ambition_entity_catalog::cancel_names_for(SPECIAL_VERB, false),
                 running_attack: false,
+                getup_attack: false,
                 turn_before_start: false,
             },
             RequestedVerb::Attack(strength) => {
                 let base = if strength == AttackStrength::Smash { SMASH_VERB } else { ATTACK_VERB };
+                // The getup attack has no direction or strength of its own: the
+                // kernel took the press as the way out of the lie. Both ways end
+                // on the floor, so the move is chosen in the ground stance.
+                let getup_attack = match (self.getup, self.held) {
+                    (Some(from), HeldMelee::Unarmed) => moveset.move_for_verb_in_stance(from.verb(), true),
+                    _ => None,
+                };
                 let swim_attack = if self.swimming
                     && base == ATTACK_VERB
                     && !matches!(self.direction, AttackDir::Up | AttackDir::Down)
@@ -3511,7 +3571,7 @@ impl MoveRequest {
                     None
                 };
                 // Only the ordinary attack uses the running stance.
-                let running_attack = swim_attack.is_none() && self.running
+                let running_attack = getup_attack.is_none() && swim_attack.is_none() && self.running
                     && grounded
                     && strength == AttackStrength::Normal
                     && !matches!(self.direction, AttackDir::Up | AttackDir::Down)
@@ -3532,7 +3592,7 @@ impl MoveRequest {
                 let spec = match self.held {
                     HeldMelee::NoMelee => None,
                     HeldMelee::Weapon => moveset.move_for_directional_verb(ATTACK_VERB, self.direction, grounded),
-                    HeldMelee::Unarmed => swim_attack.or(turned_smash)
+                    HeldMelee::Unarmed => getup_attack.or(swim_attack).or(turned_smash)
                         .or_else(|| moveset.move_for_attack(base, self.direction, grounded, running_attack))
                         .or_else(|| {
                             (strength == AttackStrength::Smash && grounded && self.direction == AttackDir::Neutral)
@@ -3549,7 +3609,8 @@ impl MoveRequest {
                     spec,
                     cancel_names: ambition_entity_catalog::cancel_names_for(base, running_attack),
                     running_attack,
-                    turn_before_start: turned_smash.is_some(),
+                    getup_attack: getup_attack.is_some(),
+                    turn_before_start: getup_attack.is_none() && turned_smash.is_some(),
                 }
             }
         }
@@ -3916,8 +3977,23 @@ pub fn trigger_moveset_moves(
         // kernel holds the body's input for that long; a move started from the
         // control frame would act out of a getup the kernel still owns. Its
         // invulnerability is a separate window and decides nothing here. A
-        // getup attack has no action time, so its press reaches its move.
+        // getup attack has no action time, so its press reaches its move: the
+        // body's getup move, selected below from the step that stood it up.
         if motion_facts.is_some_and(|facts| facts.getup.is_some()) {
+            continue;
+        }
+        // ⭐ A LEDGE HANG AND ITS GETUP ARE THE KERNEL'S. It pins the body to
+        // the lip and lifts it on its own curve; a move started from the
+        // control frame would swing from a body the kernel holds. The one press
+        // that reaches combat is the one the kernel took as the ledge attack
+        // this tick (`LedgeGetupAttack`), which starts the body's ledge move.
+        if motion_facts.is_some_and(|facts| facts.ledge.is_some())
+            && !steps
+                .get(entity)
+                .ok()
+                .and_then(|step| step.events_at(step_tick.as_deref().map(|tick| tick.0)))
+                .is_some_and(|events| events.operations.contains(&ae::MovementOp::LedgeGetupAttack))
+        {
             continue;
         }
         let running = motion_facts.is_some_and(|facts| facts.running);
@@ -4049,6 +4125,7 @@ pub fn trigger_moveset_moves(
                 grounded,
                 running,
                 swimming: false,
+                getup: None,
                 held: HeldMelee::Unarmed,
             }
             .select(&moveset.0);
@@ -4075,6 +4152,7 @@ pub fn trigger_moveset_moves(
                 ),
                 running,
                 swimming: false,
+                getup: None,
                 held: HeldMelee::Unarmed,
             }
             .select(&moveset.0);
@@ -4171,9 +4249,12 @@ pub fn trigger_moveset_moves(
                 |intent| (intent.strength, intent.direction, intent.posture == AttackPosture::Grounded),
             );
             // Slash recoil can stop a run before the move starts.
-            let attack_from_run = frame.melee_pressed
-                && steps.get(entity).ok().and_then(|step| step.events_at(step_tick.as_deref().map(|tick| tick.0)))
-                    .is_some_and(|events| events.attack_from_run);
+            let step_events = steps.get(entity).ok().and_then(|step| step.events_at(step_tick.as_deref().map(|tick| tick.0)));
+            let attack_from_run = frame.melee_pressed && step_events.is_some_and(|events| events.attack_from_run);
+            // ACT3: the kernel took this press as the way out of a knockdown or
+            // a ledge hang. That move is the one the press starts, admitted
+            // here as any move.
+            let getup = step_events.and_then(GetupFrom::of_step);
             // A held weapon answers with its own swing (no smash or running
             // variant: those are the wearer's); an item with no melee answers
             // on its own road, so nothing runs here.
@@ -4184,6 +4265,7 @@ pub fn trigger_moveset_moves(
                 grounded: gesture_grounded,
                 running: running || attack_from_run,
                 swimming: motion_facts.is_some_and(|facts| facts.swimming),
+                getup,
                 held: held_melee,
             };
             // A pogo press alone is no press a string continues from.
@@ -4213,7 +4295,8 @@ pub fn trigger_moveset_moves(
                     .map(|facts| facts.air_jump_rise_owned)
                     .unwrap_or(0.0);
             }
-            started_by = (strength == AttackStrength::Smash)
+            // A smash press the kernel took as the getup attack is not a smash.
+            started_by = (strength == AttackStrength::Smash && !selected.getup_attack)
                 .then_some(ambition_entity_catalog::ChargeGesture::Smash);
             // ⛔ PROPOSED, like everything else on this road. A press the
             // playing move refuses must not turn the fighter around.

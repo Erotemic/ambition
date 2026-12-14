@@ -9,7 +9,9 @@
 
 pub mod obstruction;
 mod simulation;
-pub use simulation::{MovingPlatformStep, install_moving_platform_simulation};
+pub use simulation::{
+    ExternalLiftRiders, ExternalOccupant, MovingPlatformStep, install_moving_platform_simulation, sense_external_lift_riders,
+};
 
 use crate::rooms::KinematicPathSpec;
 use ambition_platformer2d_core as ae;

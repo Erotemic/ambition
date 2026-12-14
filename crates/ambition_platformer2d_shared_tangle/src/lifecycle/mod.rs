@@ -36,7 +36,10 @@ mod scene_hold;
 pub use scene_hold::{scene_hold_probe, SceneHold};
 mod room_retirement;
 pub use room_retirement::{RetiringResidents, RoomRetirement};
-pub use room_pace::{AdmittedRoomPaces, RoomFreeze, RoomHolds, RoomPace, admit_room_pace, effective_room_pace, rooms_keep_their_own_clocks};
+pub use room_pace::{
+    AdmittedRoomPaces, RoomFreeze, RoomHolds, RoomPace, RoomPaceTarget, admit_room_pace, effective_room_pace, effective_room_pace_target,
+    rooms_keep_their_own_clocks,
+};
 mod held_save_writes;
 pub use held_save_writes::{HeldSaveView, HeldSaveWrites, SaveBit, SaveWriteHold};
 mod room_writes;

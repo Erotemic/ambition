@@ -1417,6 +1417,33 @@ fn a_hit_ends_a_recovery_and_a_push_does_not() {
     assert!(scratch.axis().floor_recovery.is_none(), "the hit's reaction owns the body now");
 }
 
+/// A captor's hold ends the recovery: the hold moves the body now, and the
+/// roll's travel and lock do not resume at the release.
+#[test]
+fn a_held_pose_ends_a_recovery() {
+    let world = test_world();
+    let mut scratch = scratch_at(world.spawn);
+    knock_down(&world, &mut scratch);
+    step_fighter(&world, &mut scratch, InputState::with_axes(1.0, 0.0));
+    assert!(scratch.axis().floor_recovery.is_some(), "rolling");
+    let tuning = floor_game_tuning();
+    let (model, mut clusters) = scratch.parts();
+    let crate::MotionModel::AxisSwept(axis) = model else { panic!("an axis body") };
+    crate::movement::update_body_control_in_frame(
+        &world,
+        &mut clusters,
+        &mut axis.state,
+        InputState::default(),
+        0.0,
+        1.0 / 60.0,
+        1.0 / 60.0,
+        tuning.frame(),
+        tuning.params(),
+        true,
+    );
+    assert!(scratch.axis().floor_recovery.is_none(), "the hold owns the body now");
+}
+
 /// A caught parry is a BEAT, not a latch: it decays on the body's own clock
 /// like every other timer beside it.
 ///

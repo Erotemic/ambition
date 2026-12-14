@@ -66,10 +66,21 @@ pub fn emit_primary_observer_time_intent(
         Option<ResMut<ClockState>>,
     ),
     admitted: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::AdmittedRoomPaces>>,
+    targets: Query<&ambition_platformer2d_shared_tangle::lifecycle::RoomPaceTarget>,
 ) {
-    // Room paces another App admits are each room's clock: nothing here
-    // eases them, and the shared clock runs at 1 (HP4's clock law).
+    let wall_dt = world_time.as_deref().map_or(0.0, ambition_time::WorldTime::wall_dt);
+    // Room paces another App admits are each room's clock: each eases
+    // toward the target it was admitted with, at the ramp rates the host
+    // eases by, and the shared clock runs at 1 (HP4's clock law).
     if admitted.is_some() {
+        for (root, _, pace) in roots.iter_mut() {
+            let Some(mut pace) = pace else { continue };
+            let target = targets.get(root).map_or(1.0, |target| target.0);
+            if pace.clock_scale != target {
+                let rate = if target < pace.clock_scale { feel.time_ramp_down_rate } else { feel.time_ramp_up_rate };
+                pace.clock_scale = crate::sim_clock::move_toward(pace.clock_scale, target, rate * wall_dt);
+            }
+        }
         writer.write(ClockScaleRequest {
             domain: ClockDomain::SimClock,
             scale: 1.0,
@@ -78,7 +89,6 @@ pub fn emit_primary_observer_time_intent(
         });
         return;
     }
-    let wall_dt = world_time.as_deref().map_or(0.0, ambition_time::WorldTime::wall_dt);
     let now = tick.as_deref().map(|tick| tick.0);
     let one_room = !ambition_platformer2d_shared_tangle::lifecycle::rooms_keep_their_own_clocks(live_rooms.iter().count());
     // A root with no pace yet takes the handed scale as its start.
@@ -106,7 +116,7 @@ pub fn emit_primary_observer_time_intent(
     // No unique observed body means no retained body may hold the world clock.
     let Some((facts, abilities, slow_asked)) = observed else {
         // Nor any room's: every room eases home.
-        ease_room_clocks(&mut roots, &mut commands, None, seed, &feel, wall_dt);
+        ease_room_clocks(&mut roots, &mut commands, &targets, None, seed, &feel, wall_dt);
         writer.write(ClockScaleRequest {
             domain: ClockDomain::SimClock,
             scale: 1.0,
@@ -155,7 +165,7 @@ pub fn emit_primary_observer_time_intent(
     // Several live rooms: the scale is Player 1's room's, and the shared
     // clock runs at 1.
     let room = (!one_room).then(|| observed_body.and_then(|body| rooms_of.of(body))).flatten();
-    ease_room_clocks(&mut roots, &mut commands, room.map(|room| (room, scale)), seed, &feel, wall_dt);
+    ease_room_clocks(&mut roots, &mut commands, &targets, room.map(|room| (room, scale)), seed, &feel, wall_dt);
     let (scale, reason) = if one_room { (scale, reason) } else { (1.0, "room_clock") };
     writer.write(ClockScaleRequest {
         domain: ClockDomain::SimClock,
@@ -232,6 +242,7 @@ fn ease_room_clocks(
         With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>,
     >,
     commands: &mut Commands,
+    targets: &Query<&ambition_platformer2d_shared_tangle::lifecycle::RoomPaceTarget>,
     wanted: Option<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, f32)>,
     seed: Option<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, f32)>,
     feel: &FeelTuning,
@@ -241,6 +252,10 @@ fn ease_room_clocks(
         let unpaced = seed.filter(|(at, _)| at == room).map_or(1.0, |(_, scale)| scale);
         let now = pace.as_deref().map_or(unpaced, |pace| pace.clock_scale);
         let target = wanted.filter(|(at, _)| at == room).map_or(1.0, |(_, scale)| scale);
+        // Where it eases to, for a guest that admits this room's pace.
+        if targets.get(root).ok().map(|kept| kept.0) != Some(target) {
+            commands.entity(root).insert(ambition_platformer2d_shared_tangle::lifecycle::RoomPaceTarget(target));
+        }
         // A root with no pace is at 1, unless it was handed a scale.
         if now == target && (pace.is_some() || now == 1.0) {
             continue;

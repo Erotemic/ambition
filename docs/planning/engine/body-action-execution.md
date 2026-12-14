@@ -1285,11 +1285,90 @@ outlasts a shorter invulnerability; a hit ends a roll and a push does not;
 the wall tech's jump still leaves higher. Not run: a real match capture and
 a controller review of the times, which are a starting point.
 
-**Remaining.** The getup attack has no action time, so the press that
-stands the body up is not refused if combat reads it as an ordinary move
-(not measured). A movement-selected request
-that combat admits as the getup attack, with the press spent once, is the
-next slice. Capture during a recovery has no stated policy yet.
+### The getup attack's handoff landed (2026-12-14)
+
+The kernel took an attack press out of a knockdown as the getup attack
+(`MovementOp::GetupAttack`), and combat read the same press as an ordinary
+move chosen by its direction. Nothing chose the getup attack, and the
+`MovementOp::GetupAttack` comment said no consumer answered it.
+
+- **The request.** Combat's trigger reads this tick's step, as it reads a
+  run that ended in an attack. When the step holds `GetupAttack`, the
+  attack request carries the getup stance (`MoveRequest::getup`), and
+  `select` answers with the body's `attack_getup` move
+  (`ATTACK_GETUP_VERB`), whatever the press's direction or strength. A smash
+  press taken this way is not a smash (`RequestedMove::getup_attack`), so
+  the move does not charge. A moveset that binds no getup attack answers the
+  press with its ordinary attack. Either way the press starts one move.
+- **Admission.** Combat admits the move as any other: the recovery has no
+  action time, so its gate refuses nothing, and the move's own windows and
+  locks hold the body.
+- **The forecast.** The fighter brain's attack kit asks the same request
+  with the getup stance while the body lies in a knockdown
+  (`BodyMotionFacts::knocked_down`), so a CPU scores the move its press
+  starts.
+- **Content.** The Smash duelists (A, and B through its borrow) author a
+  getup attack: low, on both sides, launching away on each, with a longer
+  startup than the jab.
+
+Witnesses: `a_getup_press_selects_the_getup_attack` (the selection, the
+smash press, the fallback) and
+`the_trigger_starts_the_getup_attack_the_step_selected` (the trigger starts
+the getup move only when the step holds `GetupAttack`, and one move either
+way). Not run: a match capture through ordinary input, where a real
+knockdown's step reaches the trigger. That path is the one the running
+attack and the locomotion escapes read.
+
+### The ledge attack's handoff landed (2026-12-14)
+
+The kernel took an attack press on a hang as the ledge attack
+(`MovementOp::LedgeGetupAttack`) and also pushed `MovementOp::Slash`, which
+nothing consumed. Combat read the press on its own and started a move
+chosen by its direction from the hang. It also started moves from any press
+during the hang or the lift, while the kernel pinned or carried the body.
+
+- **The request.** `MoveRequest::getup` is the way out the step took
+  (`GetupFrom::Floor` or `GetupFrom::Ledge`). A ledge attack selects the
+  body's `attack_ledge` move (`ATTACK_LEDGE_VERB`). A moveset that binds
+  none answers with its ordinary attack. The forecast asks the same request
+  while the body hangs (`GetupFrom::of_lie`).
+- **The gate.** While the body has a ledge engagement
+  (`BodyMotionFacts::ledge`), combat starts no move, except on the tick the
+  step took the press as the ledge attack.
+- **The kernel.** The ledge attack no longer pushes `MovementOp::Slash`;
+  the swing is combat's move. Its intangible half stays the kernel's.
+- **Content.** Smash duelist A (and B through its borrow) authors a ledge
+  attack: one forward volume onto the stage, startup inside the lift's
+  intangible half, recovery open.
+
+Witnesses: `a_getup_press_selects_the_getup_attack` (the ledge selection),
+`the_trigger_starts_the_getup_attack_the_step_selected` (the ledge attack
+starts the ledge move; a press on a hang or during a lift starts nothing),
+and the app test `a_ledge_attack_starts_one_move` (Alice on a real ledge in
+the sandbox, through the real step and trigger). No control was run on the
+code before the change.
+
+### Capture during a recovery (2026-12-14)
+
+A grab caught a body whatever its evade or floor state: inside a dodge's
+i-frames, a getup's invulnerability, or lying prone. A body caught in its
+recovery kept the episode under the hold, so its travel and lock could
+resume at the release.
+
+- **Acquisition.** A grab does not catch a body that is `evading()` (the
+  term the damage rule takes: a dodge's i-frames, a getup's invulnerability,
+  a ledge's intangibility) or lying in a knockdown. A shield is still no
+  defense against a grab. A getup whose invulnerability has run out is
+  caught.
+- **The episode.** An owner of the body's pose (`PoseOwnedExternally`: a
+  captor's hold, a saddle) ends a floor recovery in progress, as a hit's
+  reaction does (`knockdown::interrupt_recovery`). The hold sets the
+  velocity, so there is no push to take back.
+
+Witnesses: `an_evading_or_lying_body_is_not_captured` (capture) and
+`a_held_pose_ends_a_recovery` (kernel).
+
+ACT3 has no open item. The times are a first pass for a controller review.
 
 ### Acceptance and selection
 

@@ -730,7 +730,13 @@ copy, or concludes it when the guest's prediction already ended it; a host
 shot built after a correction's cut survives the correction, and a restore
 does not make again a host body the host retired; the admission profile: a
 guest whose row registry or session content is not the host's does not
-predict, and predicts again once they agree; next: a capability outside the
+predict, and predicts again once they agree; HP4: a pace ramp eases alike on
+both Apps (the row carries its target), and a one-room host's slow-down
+keeps the platforms agreeing; a non-subject spawner's issue: a predicting
+guest takes out at birth a body it mints for a spawner it does not predict,
+and builds the host's copy from its recipe; a foreign rider: a lift's
+occupancy by a body the guest does not predict is a forecast taken at each
+import of the host's word; next: a capability outside the
 rows, own-seat possession witness, a proposal the host refuses); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
@@ -1082,8 +1088,17 @@ clips now carry the authored loop rule (2026-12-05). Continue CLIP1/CLIP2
 with the Admiral's reaction and the owner clock. ACT3's first slice landed
 2026-12-14: a tech or getup is an episode with its own action time, travel
 and invulnerability, and its row runs on that time
-([ACT3](engine/body-action-execution.md#first-slice-landed-2026-12-14));
-the getup attack's handoff to combat is next. Use the existing rigs and blends.
+([ACT3](engine/body-action-execution.md#first-slice-landed-2026-12-14)),
+and the getup attack's handoff the same day: the step's `GetupAttack`
+selects the body's `attack_getup` move
+([ACT3](engine/body-action-execution.md#the-getup-attacks-handoff-landed-2026-12-14)),
+and the ledge attack's: the step's `LedgeGetupAttack` selects `attack_ledge`,
+and no other press starts a move from a hang or its lift
+([ACT3](engine/body-action-execution.md#the-ledge-attacks-handoff-landed-2026-12-14)).
+A grab no longer catches an evading or lying body, and a hold ends a
+recovery in progress
+([ACT3](engine/body-action-execution.md#capture-during-a-recovery-2026-12-14)).
+ACT3 has no open item. Use the existing rigs and blends.
 
 **Retained receipts:** the measurement is done (2026-11-14, Scout:
 [Phase 3 table](demos/smash-expressive-fighter-poses.md#phase-3---improve-continuity-and-body-weight-polish),

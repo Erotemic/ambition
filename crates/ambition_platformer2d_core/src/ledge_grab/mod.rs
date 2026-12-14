@@ -21,11 +21,10 @@ pub const LEDGE_CLIMB_TIME: f32 = 0.24;
 pub const LEDGE_ROLL_TIME: f32 = 0.30;
 
 /// Duration of a getup-attack (Smash-style "ledge attack"). The
-/// player lifts to the platform on the same curve as the climb but
-/// swings during the lift; the active hitbox fires at the start and
-/// the player has invuln frames via `AxisManeuverState::ledge_invuln_timer` for
-/// the duration. Tuned slightly longer than a plain climb to give the
-/// swing time to read.
+/// player lifts to the platform on the same curve as the climb while
+/// combat plays the body's ledge attack move; the first part of the lift
+/// is intangible ([`LEDGE_GETUP_ATTACK_INVULN`]). Tuned slightly longer
+/// than a plain climb to give the swing time to read.
 pub const LEDGE_GETUP_ATTACK_TIME: f32 = 0.30;
 
 /// How much of a ledge getup ATTACK is intangible: the swing, not the tail.
@@ -42,12 +41,12 @@ pub const LEDGE_GETUP_ATTACK_TIME: f32 = 0.30;
 /// option with no punish. That is a rule the engine fell into by which field
 /// somebody reached for.
 ///
-/// HALF, because this maneuver's hitbox fires at the START of the lift (see
-/// [`LEDGE_GETUP_ATTACK_TIME`]): the covered half is the swing and the exposed
-/// half is the body still rising with nothing left to hit you with. That is the
-/// same claim the moveset road spells as "cover through the last Active window"
-/// — this maneuver is a kernel getup with no authored windows to name, so the
-/// fraction is how it says it.
+/// HALF, because a ledge attack swings early in the lift: the covered half is
+/// the swing and the exposed half is the body still rising with nothing left
+/// to hit you with. That is the same claim the moveset road spells as "cover
+/// through the last Active window". The kernel arms this window when it takes
+/// the press, before combat selects the move, so it cannot read the move's
+/// windows; the fraction is how it says it.
 pub const LEDGE_GETUP_ATTACK_INVULN: f32 = LEDGE_GETUP_ATTACK_TIME * 0.5;
 
 /// How much further inboard the roll lands than the climb. The roll
@@ -300,11 +299,10 @@ pub enum LedgeGetupKind {
     Roll,
     /// Smash-Bros style ledge getup attack: the player swings onto the
     /// platform, attacking on the way up. Movement follows the same
-    /// curve as `Climb`; the slash hitbox is fired at the start and
-    /// the player is invulnerable for the duration. Reuses the
-    /// regular player attack animation for now — TODO: author a
-    /// dedicated getup-attack sprite/animation so the swing reads
-    /// distinctly from a normal slash.
+    /// curve as `Climb`, and the first part of the lift is intangible
+    /// (`LEDGE_GETUP_ATTACK_INVULN`). The swing is combat's: the body's
+    /// ledge attack move (`attack_ledge`), or its ordinary attack when it
+    /// binds none.
     Attack,
 }
 

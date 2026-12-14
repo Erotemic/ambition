@@ -111,11 +111,43 @@ pub fn effective_room_pace(world: &mut World, root: Entity) -> RoomPace {
     RoomPace { held_until: own.held_until, clock_scale: shared }
 }
 
-/// Put `pace`, in [`effective_room_pace`]'s meaning, on the room whose root
-/// is `root`. It is that room's clock under [`AdmittedRoomPaces`].
-pub fn admit_room_pace(world: &mut World, root: Entity, pace: RoomPace) {
+/// The scale a room's clock eases toward, on its root. The writer of the
+/// room's pace keeps it as it eases, and a guest that admits the pace eases
+/// toward the target it admits, so a ramp runs alike on both Apps.
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub struct RoomPaceTarget(pub f32);
+
+/// Where the pace of the room whose root is `root` eases to, in
+/// [`effective_room_pace`]'s meaning. A room that keeps its own clock eases
+/// toward its root's target. With one live room the shared clock carries the
+/// slow-down, so the target is the shared clock's request. A requested stop
+/// is the room's hold, not a slow-down: the target is then 1.
+pub fn effective_room_pace_target(world: &mut World, root: Entity) -> f32 {
+    let live_roots = world
+        .query_filtered::<(), (
+            With<crate::lifecycle::RoomInstanceRoot>,
+            bevy::ecs::query::Allow<bevy::ecs::entity_disabling::Disabled>,
+        )>()
+        .iter(world)
+        .count();
+    if own_clocks(world.contains_resource::<AdmittedRoomPaces>(), live_roots) {
+        return world.get::<RoomPaceTarget>(root).map_or(1.0, |target| target.0);
+    }
+    let requested = world
+        .get_resource::<ambition_time::time_control::RequestedClockScale>()
+        .map_or(1.0, |requested| requested.sim_clock);
+    if requested == 0.0 { 1.0 } else { requested }
+}
+
+/// Put `pace` and the `target` it eases to, in [`effective_room_pace`]'s
+/// meaning, on the room whose root is `root`. It is that room's clock under
+/// [`AdmittedRoomPaces`].
+pub fn admit_room_pace(world: &mut World, root: Entity, pace: RoomPace, target: f32) {
     if world.get::<RoomPace>(root) != Some(&pace) {
         world.entity_mut(root).insert(pace);
+    }
+    if world.get::<RoomPaceTarget>(root) != Some(&RoomPaceTarget(target)) {
+        world.entity_mut(root).insert(RoomPaceTarget(target));
     }
 }
 

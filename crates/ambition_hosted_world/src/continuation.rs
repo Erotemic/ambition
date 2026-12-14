@@ -62,20 +62,27 @@ impl BodyContinuation {
 
 /// A room's pace on the wire
 /// (`ambition_platformer2d_shared_tangle::lifecycle::effective_room_pace`):
-/// the tick its hold ends on and the bits of its clock scale.
+/// the tick its hold ends on, and the bits of its clock scale and of the
+/// scale it eases to (`effective_room_pace_target`), so a guest eases a ramp
+/// as the host does.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RoomPaceRow {
     pub held_until: u64,
     pub clock_scale: u32,
+    pub target: u32,
 }
 
 impl RoomPaceRow {
-    fn of(pace: RoomPace) -> Self {
-        Self { held_until: pace.held_until, clock_scale: pace.clock_scale.to_bits() }
+    fn of(pace: RoomPace, target: f32) -> Self {
+        Self { held_until: pace.held_until, clock_scale: pace.clock_scale.to_bits(), target: target.to_bits() }
     }
 
     fn pace(self) -> RoomPace {
         RoomPace { held_until: self.held_until, clock_scale: f32::from_bits(self.clock_scale) }
+    }
+
+    fn target(self) -> f32 {
+        f32::from_bits(self.target)
     }
 }
 
@@ -103,7 +110,7 @@ impl Environment {
     pub(crate) fn import(&self, world: &mut World, rows: &RoomSnapshotRows, root: Entity) -> bool {
         let imported = rows.import_as(ContinuationUnit::Environment, world, root, &self.rows).is_ok();
         if let Some(pace) = self.pace {
-            ambition_platformer2d_shared_tangle::lifecycle::admit_room_pace(world, root, pace.pace());
+            ambition_platformer2d_shared_tangle::lifecycle::admit_room_pace(world, root, pace.pace(), pace.target());
         }
         imported
     }
@@ -124,7 +131,10 @@ pub(crate) fn environment_of(world: &mut World, rows: &RoomSnapshotRows, body: E
     let Some(root) = root else { return Environment::default() };
     Environment {
         rows: rows.continuation_of(ContinuationUnit::Environment, world, root),
-        pace: Some(RoomPaceRow::of(ambition_platformer2d_shared_tangle::lifecycle::effective_room_pace(world, root))),
+        pace: Some(RoomPaceRow::of(
+            ambition_platformer2d_shared_tangle::lifecycle::effective_room_pace(world, root),
+            ambition_platformer2d_shared_tangle::lifecycle::effective_room_pace_target(world, root),
+        )),
     }
 }
 

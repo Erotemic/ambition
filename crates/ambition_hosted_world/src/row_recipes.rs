@@ -26,6 +26,14 @@
 //! not built again: the guest records each occurrence its simulation ended
 //! ([`EndedHere`]), and the host's transport of it waits, unbuilt, for the
 //! host's despawn. The host's despawn retires the occupant with its entity.
+//!
+//! A predicting guest simulates its room's other bodies too, and their rows
+//! are the host's: an enemy there is where the host's word puts it. Its
+//! issue is the host's word as well. A body the guest's simulation mints for
+//! a spawner it does not predict is removed at its birth
+//! ([`withhold_unpredicted_issue`]), and the host's copy is built from its
+//! recipe when it arrives. Without this the guest held its own copy beside
+//! the host's, and shots the host never fired.
 
 use bevy::prelude::*;
 use bevy_replicon::prelude::*;
@@ -80,6 +88,9 @@ pub struct GuestRecipeStats {
     /// Host bodies not built because this App's simulation already ended the
     /// same occurrence ([`EndedHere`]).
     pub concluded: u32,
+    /// Bodies this App's simulation minted for a spawner it does not predict,
+    /// removed at their birth ([`withhold_unpredicted_issue`]).
+    pub withheld: u32,
 }
 
 /// On a guest: the occurrences with no character form that this App's own
@@ -120,10 +131,67 @@ pub(crate) fn record_retired_host_body(
     }
 }
 
+/// On a predicting guest: a body its simulation minted that is not its to
+/// make. It is not an occurrence that ended here.
+#[derive(Component)]
+pub(crate) struct WithheldIssue;
+
+/// On a predicting guest: take out at its birth a body the simulation mints
+/// for a spawner it does not predict (its `SimId` is spawned by a body here
+/// that is not the predicted subject nor the subject's issue). The spawner
+/// takes the host's rows, so its issue is the host's word: the host's copy
+/// is built from its recipe. A body the subject or its issue mints is
+/// predicted with the subject and kept.
+///
+/// It is disabled at once, so nothing in this tick meets it, and despawned
+/// after the frame's simulation ([`despawn_withheld_issue`]): the spawner's
+/// own commands for it are still queued.
+pub(crate) fn withhold_unpredicted_issue(
+    added: On<Add, SimId>,
+    bodies: Query<&SimId, (With<BodyKinematics>, Without<Remote>)>,
+    ids: Query<&SimId>,
+    drivers: Query<(&ambition_characters::control::DrivingParticipant, &SimId)>,
+    predicts: Option<Res<crate::PredictsOwnBody>>,
+    seat: Option<Res<crate::LocalSeat>>,
+    mut stats: ResMut<GuestRecipeStats>,
+    mut commands: Commands,
+) {
+    let (Some(_), Some(seat)) = (predicts, seat) else { return };
+    let Ok(id) = bodies.get(added.entity) else { return };
+    let Some((spawner, sequence)) = id.as_str().rsplit_once('/') else { return };
+    if sequence.is_empty() || !sequence.bytes().all(|byte| byte.is_ascii_digit()) {
+        return;
+    }
+    // Only an issue of a body this App holds: other ids end in a number too.
+    if !ids.iter().any(|known| known.as_str() == spawner) {
+        return;
+    }
+    let predicted = drivers
+        .iter()
+        .filter(|(driver, _)| driver.0 == seat.0)
+        .any(|(_, subject)| id.as_str().strip_prefix(subject.as_str()).is_some_and(|rest| rest.starts_with('/')));
+    if predicted {
+        return;
+    }
+    commands.entity(added.entity).insert((WithheldIssue, bevy::ecs::entity_disabling::Disabled));
+    stats.withheld += 1;
+}
+
+/// On a predicting guest, after the frame's simulation: despawn the bodies
+/// [`withhold_unpredicted_issue`] took out.
+pub(crate) fn despawn_withheld_issue(
+    mut commands: Commands,
+    withheld: Query<Entity, (With<WithheldIssue>, With<bevy::ecs::entity_disabling::Disabled>)>,
+) {
+    for body in &withheld {
+        commands.entity(body).despawn();
+    }
+}
+
 /// On a guest: record an occurrence this App's simulation ended.
 pub(crate) fn record_ended_here(
     removed: On<Remove, SimId>,
-    bodies: Query<&SimId, (With<BodyKinematics>, Without<CharacterForm>, Without<Remote>)>,
+    bodies: Query<&SimId, (With<BodyKinematics>, Without<CharacterForm>, Without<Remote>, Without<WithheldIssue>)>,
     tick: Option<Res<ambition_time::SimTick>>,
     mut ended: ResMut<EndedHere>,
 ) {

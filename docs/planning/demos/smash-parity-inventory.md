@@ -116,7 +116,7 @@ Preserve these and build new features on their seams.
 | Body contact | Jostle and pushback | movement sweep |
 | Footstool | Grounded/airborne reactions, phantom footstool | `combat/src/footstool.rs` |
 | Ledge | Grab, two-frame vulnerability, diminishing intangibility, regrab limit, getups, one holder per edge, trump pop and lockout, drop. See §5 "Ledge occupancy" | `ledge_grab`, `ledge_trump` |
-| Capture | Grab relation, shield bypass, pummel, four throws, mash escape, hit interrupts hold | `ambition_combat::capture`, `entity_catalog/src/smash_capture.rs` |
+| Capture | Grab relation, shield bypass, evade and prone refusal, pummel, four throws, mash escape, hit interrupts hold | `ambition_combat::capture`, `entity_catalog/src/smash_capture.rs` |
 | Dash grab | Derived from each fighter's standing grab | `SmashCaptureRepertoire`, `grab_dash` |
 | Match | Stocks, blast zones, elimination, timer, tiebreak, sudden death, finish zoom on the verdict | `ambition_combat::stocks`, `ambition_combat::finish_zoom` |
 | Teams | Friendly-fire policy | `CombatRules::friendly_fire` |

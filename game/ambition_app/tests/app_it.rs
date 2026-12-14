@@ -90,6 +90,7 @@ mod latched_input_reaches_the_tick;
 mod a_game_governs_only_its_own_rooms;
 mod a_hit_on_the_player_freezes_the_match;
 mod a_move_keeps_its_occurrence_across_a_rewind;
+mod a_ledge_attack_starts_one_move;
 mod a_ledge_trump_survives_a_rewind;
 mod a_crushed_body_dies_the_ordinary_death;
 mod the_grapple_swings;

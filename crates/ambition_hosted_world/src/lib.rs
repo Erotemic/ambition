@@ -378,7 +378,10 @@ impl Plugin for HostedWorldPlugin {
                 app.init_resource::<row_recipes::GuestRecipeStats>()
                     .init_resource::<row_recipes::EndedHere>()
                     .init_resource::<row_recipes::RetiredHostBodies>();
-                app.add_observer(row_recipes::record_ended_here).add_observer(row_recipes::record_retired_host_body);
+                app.add_observer(row_recipes::record_ended_here)
+                    .add_observer(row_recipes::record_retired_host_body)
+                    .add_observer(row_recipes::withhold_unpredicted_issue);
+                app.add_systems(PostUpdate, row_recipes::despawn_withheld_issue);
                 room_rollback::register_presentation_replay_channels(app);
                 let sim = app.sim_schedule();
                 app.add_systems(
@@ -386,6 +389,11 @@ impl Plugin for HostedWorldPlugin {
                     prediction::predict_own_tick
                         .in_set(ambition_platformer2d_shared_tangle::schedule::GameplaySimulationRoot)
                         .before(ambition_platformer2d_shared_tangle::schedule::SimClockHead),
+                );
+                // The bodies it does not predict ride its lifts by forecast (HP4).
+                app.add_systems(
+                    PreUpdate,
+                    prediction::mark_external_occupants.after(apply_body_rows).before(prediction::reconcile_own_body),
                 );
                 app.add_systems(PreUpdate, prediction::reconcile_own_body.after(apply_body_rows).after(apply_life_rows));
                 // A seat's possession, after a correction's replay restored

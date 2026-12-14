@@ -113,8 +113,8 @@ fn attack_press_from_hang_starts_getup_attack_and_fires_slash() {
         "attack from hang should emit LedgeGetupAttack"
     );
     assert!(
-        events.operations.contains(&MovementOp::Slash),
-        "getup attack should also emit a Slash op so the hitbox fires"
+        !events.operations.contains(&MovementOp::Slash),
+        "the ledge attack is combat's move, not a plain melee press"
     );
     let new_state = scratch
         .axis()

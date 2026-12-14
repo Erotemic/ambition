@@ -882,10 +882,41 @@ Still open in HP4:
   and height, and every compare agrees through its run. A no-knockback hit
   while he rides is the run's one correction; the replay carries the lift
   and Bob on together. The loop is closed on each App by its own body (the
-  guest's predicted Bob drives the guest's lift). The foreign-rider case,
-  where another body rides the guest's lift, is not witnessed.
+  guest's predicted Bob drives the guest's lift). The foreign rider landed
+  the same day; see below.
 - **The clock law.** Landed the same day; see below.
 - **Platforms outside the predicted room** run locally.
+
+### A foreign rider landed (2026-12-14)
+
+Alice, not Bob, rides the lift in Bob's room, and Bob stands beside it.
+On the guest Alice is the host's body: the guest holds a proxy of her from
+the host's last row, a few ticks older than its own tick. Measured before
+the change: the guest's lift sensed that proxy as its rider, and the proxy
+fell off as the lift rose ahead of it. The lift's `ridden` differed from the
+host's at nearly every compare once the lift turned back: 85 corrections,
+all on `root.moving_platform_set`, though Bob never touched the lift.
+
+The law above applies: foreign occupancy is an external input, held as a
+forecast, and a replay does not read the latest proxy.
+
+- **The lift's owner.** A body marked `ExternalOccupant` is not sensed as a
+  lift's rider. A room root's `ExternalLiftRiders` names the lifts such
+  bodies ride, and a lift is ridden when a sensed body or that forecast
+  says so (`platforms::simulation`).
+- **The forecast.** `sense_external_lift_riders` sets it from where the
+  external occupants stand against the room's lifts. A predicting guest
+  calls it at each import of the host's word (its start and each
+  correction), where the other bodies' rows and the imported lifts are of
+  one host tick. The proxy carries no ground contact, so feet at a lift's
+  head count as standing on it.
+- **The occupants.** A predicting guest marks each body it does not
+  predict (`mark_external_occupants`): neither the body its seat drives
+  nor that body's issue.
+
+The witness is `a_guest_takes_a_foreign_riders_lift_as_a_forecast`. The
+prediction starts before Alice lands, so the forecast is replaced once,
+when she does: one correction, and none after it through the lift's run.
 
 ### The clock law landed (2026-12-14)
 
@@ -930,14 +961,29 @@ host, two live rooms, and the guest holding Bob's room alone. Bob walks.
 
 Still open in the clock law:
 
-- **A host of one room.** Its shared clock also slows owners that read the
-  shared `dt` alone, such as the platforms. On the guest those owners run
-  at the shared clock's 1, as they do in a room of a host with several
-  rooms. With one room on the host, a slow-down can then differ in the
-  platform rows. This case is not witnessed.
-- **A ramp.** The scale eases over wall time. The guest holds the last pace
-  it was sent until the next correction, so each step of a ramp can
-  correct.
+- **A host of one room: measured, no defect (2026-12-14).** The premise
+  that the platforms read the shared `dt` alone was wrong: the platform step
+  reads the room's own scale (`dt * RoomFreeze::scale_in(room)`, in
+  `platforms/simulation.rs`), which each App resolves from its own clock
+  law. Witness `a_guest_keeps_its_platform_when_a_host_of_one_room_slows_it`:
+  Bob rides a sweeping platform, and at frame 100 the host slows its one
+  room to half pace. The guest corrects once, on `room.pace`, and nothing
+  after; the host's platform ends elsewhere than in a control run with no
+  slow-down, so the slow-down reached it.
+- **A ramp: landed (2026-12-14).** The scale eases once per tick, by the
+  step's unscaled duration (`WorldTime::wall_dt`), toward a target. Measured
+  before the change: a half-pace room easing back to 1 over three ticks
+  corrected the guest three times, with one room and with two, because the
+  guest held the last pace it was sent. The host now keeps each room's
+  target on its root (`RoomPaceTarget`, written by `ease_room_clocks`), and
+  `effective_room_pace_target` states it in the clock law's meaning (with
+  one room, the shared clock's requested scale; a requested stop is the
+  hold, so its target is 1). `RoomPaceRow` carries it, and the guest's
+  admitted rooms ease toward it at the feel's ramp rates. Witness
+  `a_guest_eases_its_room_as_the_host_does`: the host's pace passes through
+  values between 0.5 and 1, and the guest corrects once, for the
+  slow-down, with one room and with two. The fixture's zero ease-back
+  (`paced`) is now stated on both Apps, as one content states one feel.
 
 ## HP5 — separate native provenance from control assignment
 
@@ -1197,6 +1243,32 @@ for one. The witness is
 strike at frames 118 and 121: the correction comes after the guest dropped
 the shot, and the guest never holds it again.
 
+### A non-subject spawner's issue landed (2026-12-14)
+
+A predicting guest simulates its room's other bodies with the room, and
+their rows are the host's. Their brains run there too. Measured with a
+hostile robot that the host stages beside Bob and that fires at him on its
+own: the guest's simulation of the robot fired as well. The guest held its
+own shot beside the host's copy, two bodies with one `SimId` (from frame
+5), up to six shots where the host held three or four, and shots the host
+never fired.
+
+A body the guest's simulation mints for a spawner it does not predict is
+now taken out at its birth (`withhold_unpredicted_issue`, an observer on
+the `SimId` of a body that is not `Remote`). Its `SimId` is spawned by a
+body this App holds that is neither the predicted subject nor the
+subject's issue. It is disabled at once, so nothing in the tick meets it,
+and despawned after the frame's simulation. It is not recorded in
+`EndedHere`, so the host's copy is built from its recipe when it arrives,
+as on a sleeping guest (`GuestRecipeStats::withheld` counts them). A body
+the subject or its issue mints is predicted with the subject and kept.
+
+The witness is `a_guest_takes_a_non_subject_spawners_shots_from_the_host`,
+run with a sleeping and with a predicting guest: at every frame's end the
+guest holds each shot once, and each is one the host fired. With the
+change, the predicting guest's shots by frame match the sleeping guest's
+(10 built from recipes, 15 withheld).
+
 Still open in HP5:
 
 - **Own-seat possession on a predicting guest.** The guest's own seat's
@@ -1206,8 +1278,8 @@ Still open in HP5:
 - **A dated cut.** The row has no tick of its own. It is admitted live
   and at each correction's cut, from the latest row, which arrives in the
   same host update as the latest continuation.
-- **Population.** A proposal the host refuses, and a non-subject
-  spawner's issue on a predicting guest (see the adoption control above).
+- **Population.** A proposal the host refuses (see the adoption control
+  above).
 
 ## Delivery order and efficiency
 

@@ -150,6 +150,13 @@ pub(crate) fn update_body_control_in_frame(
         return events;
     }
 
+    // A floor recovery ends when another owner takes the body's pose (ACT3):
+    // the captor's hold moves it now, and the recovery's travel and lock must
+    // not resume at the release.
+    if pose_owned_externally {
+        knockdown::interrupt_recovery(state);
+    }
+
     // Resolve tumble/knockdown/tech/getup in the control phase before any
     // maneuver reads input. These states suppress control, not integration.
     let input = knockdown::tick_knockdown(

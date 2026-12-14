@@ -143,9 +143,9 @@ pub struct FloorRecoveryTuning {
     pub getup: RecoveryTiming,
     /// Rolled out of the knockdown.
     pub getup_roll: RecoveryTiming,
-    /// Stood up swinging. The kernel does not swing; the platform fighter
-    /// gives this recovery no action time, so a move the same press reaches
-    /// is not refused.
+    /// Stood up swinging. The kernel does not swing: combat starts the body's
+    /// getup move (`attack_getup`) for the press. The platform fighter gives
+    /// this recovery no action time, so that move is not refused.
     pub getup_attack: RecoveryTiming,
     /// Caught the floor in place.
     pub tech: RecoveryTiming,
@@ -477,9 +477,10 @@ fn advance_recovery(
     None
 }
 
-/// End a recovery because a hit reached the body (a launch that is not a
-/// push). The launch has already set the body's velocity, so there is no push
-/// to take back. Answers whether a recovery ended.
+/// End a recovery because something else took the body: a hit's reaction (a
+/// launch that is not a push), or an owner of its pose (a captor's hold, a
+/// saddle). That owner sets the body's velocity, so there is no push to take
+/// back. Answers whether a recovery ended.
 pub(crate) fn interrupt_recovery(state: &mut AxisManeuverState) -> bool {
     state.floor_recovery.take().is_some()
 }
@@ -742,9 +743,9 @@ fn resolve_getup(
     }
     if input.attack_pressed {
         state.knockdown_timer = 0.0;
-        // The kernel does not swing, and no consumer answers this op yet:
-        // combat may read the same press as an ordinary move (ACT3's next
-        // slice). This recovery is only the stand and its invulnerability.
+        // The kernel does not swing: combat reads this op from the step and
+        // starts the body's getup move (`attack_getup`) for the same press.
+        // This recovery is only the stand and its invulnerability.
         accept_recovery(state, policy, GetupKind::GetupAttack, 0.0, events, MovementOp::GetupAttack);
         return;
     }

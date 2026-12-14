@@ -180,6 +180,16 @@ pub fn acquire_captures(
             if victim.is_corpse() || victim.is_intangible() {
                 continue;
             }
+            // ⭐ AN EVADE BEATS A GRAB, AS IT BEATS A STRIKE: a dodge's
+            // i-frames, a getup's invulnerability and a ledge's intangibility
+            // are the one term the damage rule takes (`evading`). A shield is
+            // not part of it (grab beats shield, below). A body lying in a
+            // knockdown is not caught either: it is below the reach of a
+            // standing grab. Its getup's open tail is caught, and the hold
+            // ends the recovery (ACT3).
+            if victim.posture.is_some_and(|facts| facts.evading() || facts.knocked_down) {
+                continue;
+            }
             //  the same role the captor had to satisfy. A body with no health,
             // no combat state or no surface can be reached by a grab volume and
             // still cannot be pummelled, thrown or released — so it is not a
@@ -1180,6 +1190,35 @@ mod tests {
             "a raised shield stopped a grab — the rock-paper-scissors triangle \
              has no third leg if a guard beats a capture too"
         );
+    }
+
+    /// ACT3's capture policy: an evade beats a grab as it beats a strike (a
+    /// dodge's i-frames, a getup's invulnerability), and a body lying in a
+    /// knockdown is out of a standing grab's reach. A getup whose
+    /// invulnerability has run out is caught.
+    #[test]
+    fn an_evading_or_lying_body_is_not_captured() {
+        let open_getup = ae::BodyMotionFacts {
+            getup: Some(ae::movement::knockdown::FloorRecovery::default()),
+            ..Default::default()
+        };
+        let cases = [
+            ("dodging", ae::BodyMotionFacts { evade_invulnerable: true, ..Default::default() }, false),
+            ("getup invulnerable", ae::BodyMotionFacts { getup_invulnerable: true, ..open_getup }, false),
+            ("lying", ae::BodyMotionFacts { knocked_down: true, ..Default::default() }, false),
+            ("getup tail", open_getup, true),
+        ];
+        for (case, facts, caught) in cases {
+            let mut app = capture_app();
+            let captor = grounded_body(&mut app, "captor", ae::Vec2::ZERO);
+            let victim = grounded_body(&mut app, "victim", ae::Vec2::new(16.0, 0.0));
+            app.world_mut()
+                .entity_mut(victim)
+                .insert((facts, ambition_characters::actor::ActorFaction::Player));
+            app.world_mut().write_message(attempt(captor));
+            app.update();
+            assert_eq!(app.world().get::<CapturedBy>(victim).is_some(), caught, "{case}");
+        }
     }
 
     ///  A FREED BODY STOPS ACCUMULATING ESCAPE PROGRESS.

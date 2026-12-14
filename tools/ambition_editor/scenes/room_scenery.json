@@ -1,0 +1,17 @@
+{
+ "doc": "Which Scene Composer composition dresses which room. Each row: room (level id), world (file under game/ambition_map_assets/ambition_content/worlds), recipe (a scene in this folder), origin (the room point, y down, of the scene's (0, 0)). Optional: exclude_bands, include_bands, exclude_ids, copies ([[dx, dy], ...] more copies of the composition, room units), id_prefix, haze_scale. Apply with `scripts/regen/scenery.sh apply [--room ROOM]`.",
+ "rooms": [
+  {
+   "room": "intro_hobford",
+   "world": "fantasy.ldtk",
+   "recipe": "hobford_center_layered",
+   "origin": [
+    0,
+    1280
+   ],
+   "backdrop": {
+    "base": "hobford"
+   }
+  }
+ ]
+}

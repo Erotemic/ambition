@@ -93,8 +93,10 @@ batch is the recommended starting point for smaller models.
 `noodle_temple_cistern` follows the authored cistern bounds, four water pits,
 three wheel positions, plumbing, upper gallery and Pesto Key recess. The study
 shows the default open-gate configuration. Wheels operate dry gates, not water.
-This is a source-rendered **visual** editor: no runtime level export, collision
-editing, simulation, or asset publication. Solid meshes and arbitrary image
+This is a source-rendered **visual** editor: no collision editing,
+simulation, or asset publication. A saved composition reaches a room as its
+`SceneryCard`s through `room_scenery.json` and `scripts/regen/scenery.sh`
+([room scenery](../../docs/systems/parallax-backgrounds.md#spatial-scenery-cards)). Solid meshes and arbitrary image
 paths belong to the existing offline preview tool, not this interface.
 The inspector reports missing adapters instead of guessing. To expose a custom
 prop generator, declare `SCENE_ASSETS = {target_id: {'size': (w,h)}}` and

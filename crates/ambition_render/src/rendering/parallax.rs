@@ -219,6 +219,11 @@ pub struct PresentedRoomParallax {
 }
 
 impl PresentedRoomParallax {
+    /// The depth of the room's farthest authored backdrop card, if it places one.
+    pub fn deepest_placement(&self) -> Option<f32> {
+        self.placements.iter().flatten().map(|place| place.depth).reduce(f32::max)
+    }
+
     pub fn image(&self, theme: ParallaxTheme, layer: ParallaxLayerAsset) -> Option<&Handle<Image>> {
         if theme == self.theme {
             self.layers.get(layer)

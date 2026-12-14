@@ -203,6 +203,7 @@ impl LdtkProject {
         let mut camera_zones: Vec<CameraZoneSpec> = Vec::new();
         let mut kinematic_paths: Vec<KinematicPathSpec> = Vec::new();
         let mut props: Vec<PropSpec> = Vec::new();
+        let mut scenery: Vec<ambition_platformer2d_world::rooms::SceneryCardSpec> = Vec::new();
         let mut grounded_props = Vec::new();
         let mut prop_order = 0_u32;
         let mut structures = Vec::new();
@@ -327,6 +328,7 @@ impl LdtkProject {
                         moving_platforms.extend(emission.moving_platforms);
                         camera_zones.extend(emission.camera_zones);
                         kinematic_paths.extend(emission.kinematic_paths);
+                        scenery.extend(emission.scenery);
                         for mut prop in emission.props {
                             if let Some(grounding) = emission.prop_grounding.take() {
                                 grounded_props.push((props.len(), grounding));
@@ -570,6 +572,7 @@ impl LdtkProject {
             kinematic_paths,
             moving_platforms: resolved_moving_platforms,
             props,
+            scenery,
             structures,
             ground_items,
             shrines,
@@ -639,6 +642,9 @@ pub struct RoomEmission {
     /// Decorative props. `Prop` emits one; most emit zero. Render-only; see
     /// [`PropSpec`].
     pub props: Vec<PropSpec>,
+    /// Spatial scenery cards. `SceneryCard` emits one. Render-only; see
+    /// [`ambition_platformer2d_world::rooms::SceneryCardSpec`].
+    pub scenery: Vec<ambition_platformer2d_world::rooms::SceneryCardSpec>,
     /// A base placement for the first prop emitted by this entity.
     pub prop_grounding: Option<PropGrounding>,
     /// LDtk-authored ground held-items emitted by this entity. Most emit
@@ -1064,6 +1070,10 @@ impl std::fmt::Debug for LdtkVocabulary {
 ///
 /// `contract/prover.rs` checks `ldtk_entity_contract.json` against these
 /// converters in both directions.
+/// Entities that only present the room and own no place in it: their box
+/// may lie outside the level (a mountain range behind the valley).
+pub const PRESENTATION_ENTITIES: &[&str] = &["SceneryCard"];
+
 fn standard_converters() -> &'static BTreeMap<&'static str, LdtkEntityConverter> {
     static STANDARD: OnceLock<BTreeMap<&'static str, LdtkEntityConverter>> = OnceLock::new();
     STANDARD.get_or_init(|| {
@@ -1080,6 +1090,7 @@ fn standard_converters() -> &'static BTreeMap<&'static str, LdtkEntityConverter>
         map.insert("SurfaceLoop", convert_surface_loop);
         map.insert("SurfaceRamp", convert_surface_ramp);
         map.insert("Prop", convert_prop);
+        map.insert("SceneryCard", convert_scenery_card);
         map.insert("NpcSpawn", convert_npc_spawn);
         map.insert("PickupSpawn", convert_pickup_spawn);
         map.insert("GroundItem", convert_ground_item);

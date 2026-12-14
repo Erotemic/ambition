@@ -391,6 +391,7 @@ fn realize_color_meshes(
     views: Query<(), With<ambition_sim_view::LocalView>>,
     rooms: LiveRooms,
     depths: Res<CardRootDepths>,
+    backdrops: Query<(&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance, &crate::rendering::parallax::PresentedRoomParallax)>,
 ) {
     if !super::wants_card_outputs(settings.as_deref(), !views.is_empty()) {
         by_material.clear();
@@ -434,8 +435,12 @@ fn realize_color_meshes(
             }
         }
         let depth = if room_grid {
-            // The grid fills a room when it has no backdrop.
-            CardDepth::on_plane(-2000.0)
+            // The grid fills a room when it has no backdrop: behind every
+            // card of the room's backdrop.
+            let room = rooms.of(source);
+            let backdrop = backdrops.iter().find(|(stamp, _)| Some(stamp.0) == room)
+                .and_then(|(_, presented)| presented.deepest_placement());
+            CardDepth::on_plane(-backdrop.map_or(2000.0, |depth| (depth + 50.0).max(2000.0)))
         } else if terrain {
             CardDepth::on_plane(TERRAIN_DEPTH + local.translation.z)
         } else if earth && local.translation.z < WORLD_Z_BLOCK {

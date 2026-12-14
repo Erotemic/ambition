@@ -23,12 +23,14 @@ impl crate::game_assets::RoomThemes {
         let mut result = Self::default();
         let mut variants = BTreeMap::new();
         for (key, file) in snapshot.files.iter() {
-            if !matches!(file.logical.as_str(), "data/room_themes.json" | "data/backdrop_variants.json")
+            if !matches!(file.logical.as_str(), "data/room_themes.json" | "data/scenery_backdrops.json" | "data/backdrop_variants.json")
                 || *key != format!("content://{}/{}", file.library, file.logical) {
                 continue;
             }
             let bytes = file.read()?;
-            if file.logical == "data/room_themes.json" {
+            // `scenery_backdrops.json` is written by `ambition_ldtk_tools
+            // scenery apply`: the backdrops of rooms dressed by a composition.
+            if file.logical != "data/backdrop_variants.json" {
                 let themes = serde_json::from_slice(&bytes).map_err(|error| format!("{key}: {error}"))?;
                 result.merge(themes)?;
             } else {

@@ -483,6 +483,67 @@ pub(super) fn convert_kinematic_path(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmis
     )))
 }
 
+/// A `SceneryCard`: one card of the room's spatial scenery. Presentation
+/// only, so its box may lie outside the room (see
+/// [`ambition_platformer2d_world::rooms::SceneryCardSpec`]).
+pub(super) fn convert_scenery_card(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
+    use ambition_platformer2d_world::rooms::{SceneryCardSpec, SceneryPlane};
+    let (entity, _name, min, size) = ctx.parts();
+    let kind = field_text(entity, "kind").ok_or_else(|| "SceneryCard requires a non-empty kind.".to_string())?;
+    let plane_text = field_string(entity, "plane").unwrap_or_default();
+    let plane = SceneryPlane::parse(&plane_text)
+        .ok_or_else(|| format!("SceneryCard `plane` must be xy, xz or zy, not '{plane_text}'."))?;
+    let colour = |name: &str| -> Result<Option<[f32; 3]>, String> {
+        let Some(text) = field_text(entity, name) else { return Ok(None) };
+        super::parse_block_color(&text)
+            .map(|[r, g, b, _]| Some([r, g, b]))
+            .ok_or_else(|| format!("SceneryCard `{name}` must be #rrggbb, not '{text}'."))
+    };
+    let numbers = |name: &str, count: usize| -> Result<Option<Vec<f32>>, String> {
+        let Some(text) = field_text(entity, name) else { return Ok(None) };
+        let values: Result<Vec<f32>, _> = text.split(',').map(|part| part.trim().parse::<f32>()).collect();
+        match values {
+            Ok(values) if values.len() == count && values.iter().all(|value| value.is_finite()) => Ok(Some(values)),
+            _ => Err(format!("SceneryCard `{name}` must be {count} numbers separated by commas, not '{text}'.")),
+        }
+    };
+    let haze = colour("haze_color")?.map_or([0.0; 4], |[r, g, b]| {
+        [r, g, b, field_f32(entity, "haze").unwrap_or(0.0).clamp(0.0, 1.0)]
+    });
+    let clip = numbers("clip", 4)?.map(|v| [v[0], v[1], v[2], v[3]]);
+    if clip.is_some_and(|[x0, y0, x1, y1]| !(0.0 <= x0 && x0 < x1 && x1 <= 1.0 && 0.0 <= y0 && y0 < y1 && y1 <= 1.0)) {
+        return Err("SceneryCard `clip` must be a nonempty normalized rectangle.".into());
+    }
+    let count = |name: &str| field_i32(entity, name).unwrap_or(1).clamp(1, 64) as u32;
+    // The exact box, when the composition's is not whole units; the LDtk box
+    // is its rounding, for the editor.
+    let (min, size) = match numbers("box", 4)? {
+        Some(v) if v[2] > 0.0 && v[3] > 0.0 => (ctx.offset + ae::Vec2::new(v[0], v[1]), ae::Vec2::new(v[2], v[3])),
+        Some(_) => return Err("SceneryCard `box` must have a positive size.".into()),
+        None => (min, size),
+    };
+    Ok(RoomEmission {
+        scenery: vec![SceneryCardSpec {
+            id: field_text(entity, "id").unwrap_or_else(|| entity.iid.clone()),
+            kind,
+            plane,
+            min,
+            size,
+            depth: field_f32(entity, "depth").unwrap_or(0.0),
+            flip_x: field_bool(entity, "flip_x").unwrap_or(false),
+            paint: field_i32(entity, "paint").unwrap_or(0),
+            tint: colour("tint")?.unwrap_or([1.0; 3]),
+            opacity: field_f32(entity, "opacity").unwrap_or(1.0).clamp(0.0, 1.0),
+            haze,
+            repeat: [count("repeat_x"), count("repeat_y")],
+            clip,
+            frame: field_i32(entity, "frame").unwrap_or(0).max(0) as u32,
+            animated: field_bool(entity, "animated").unwrap_or(false),
+        }],
+        ..RoomEmission::default()
+    })
+}
+
 pub(super) fn convert_prop(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, name, min, size) = ctx.parts();
     use ambition_entity_catalog::placements::{BreakableSpec, FractureProgress};

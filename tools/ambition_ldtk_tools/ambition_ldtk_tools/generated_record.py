@@ -100,7 +100,8 @@ LATER_LAYERS = {"Structure"}
 
 
 def fingerprint(level: dict) -> str:
-    """A hash of what an edit inside `level` can change."""
+    """A hash of what an edit inside `level` can change, and a regeneration
+    of it can lose."""
     layers = []
     for layer in level.get("layerInstances") or []:
         if (layer.get("__identifier") in LATER_LAYERS and not any(layer.get("intGridCsv") or [])
@@ -115,6 +116,9 @@ def fingerprint(level: dict) -> str:
                 _fields(e.get("fieldInstances")),
             ]
             for e in layer.get("entityInstances") or []
+            # A regeneration carries the room's scenery cards over
+            # (`area_authoring.carry_scenery_cards`): no edit of them is lost.
+            if e.get("__identifier") != "SceneryCard"
         )
         tiles = sorted([_plain(t.get("px")), _plain(t.get("src")), t.get("f"), t.get("t")] for t in layer.get("gridTiles") or [])
         layers.append([layer.get("__identifier"), layer.get("intGridCsv") or [], tiles, entities])

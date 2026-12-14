@@ -1,0 +1,288 @@
+//! A room's spatial scenery: the flat cards of `RoomSpec::scenery`.
+//!
+//! Each card is one presentation entity at its fixed room-space place. The
+//! card view realizes it from that place directly
+//! (`card_view::spatial_scenery`), so perspective, parallax and magnification
+//! come from the camera alone. The 2D view projects the same place with the
+//! head-on law of the perspective camera ([`HeadOnEye`]): an approximation of
+//! the perspective composition, not a second layout.
+//!
+//! A card has no collision and no interaction; the room's swap removes it
+//! with the other room visuals.
+
+use ambition_platformer2d_core as ae;
+use ambition_platformer2d_shared_tangle::lifecycle::{SessionSpawnScope, SpawnSessionScopedExt};
+use ambition_platformer2d_world::rooms::{RoomSpec, SceneryCardSpec, SceneryPlane};
+use bevy::prelude::*;
+
+use super::parallax::scenery::HeadOnEye;
+use super::primitives::RoomVisual;
+use super::vessel_order::DrawTie;
+
+/// One card of a room's spatial scenery. The room-space placement is the
+/// authority; `Transform` is only the 2D view's projection of it.
+#[derive(Component, Clone, Debug)]
+#[require(Transform, Visibility)]
+pub struct SpatialSceneryCard {
+    pub spec: SceneryCardSpec,
+    /// The size of the card's room: render space is centred on the room.
+    pub room_size: Vec2,
+}
+
+impl SpatialSceneryCard {
+    /// A point of the card in render space (y up, z toward the camera) at
+    /// normalized card point `(u, v)`, v down.
+    pub fn render_point(&self, u: f32, v: f32) -> Vec3 {
+        let [x, y, z] = self.spec.point(u, v);
+        ae::config::world_size_to_bevy(self.room_size, ae::Vec2::new(x, y), z)
+    }
+
+    /// The rotation that turns a quad in the XY plane into the card's plane.
+    pub fn plane_rotation(&self) -> Quat {
+        match self.spec.plane {
+            SceneryPlane::Xy => Quat::IDENTITY,
+            // Texture up (local +Y) points away from the camera (-Z).
+            SceneryPlane::Xz => Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2),
+            // Texture right (local +X) points toward the camera (+Z).
+            SceneryPlane::Zy => Quat::from_rotation_y(-std::f32::consts::FRAC_PI_2),
+        }
+    }
+}
+
+/// Spawn the cards of `spec.scenery`. Cards at one depth keep the authored
+/// paint order, then the authored order, through their [`DrawTie`].
+pub fn spawn_room_scenery(commands: &mut Commands, session_scope: SessionSpawnScope, spec: &RoomSpec) {
+    let mut ranked: Vec<usize> = (0..spec.scenery.len()).collect();
+    ranked.sort_by_key(|&index| (spec.scenery[index].paint, index));
+    let room_size = Vec2::new(spec.world.size.x, spec.world.size.y);
+    for (rank, index) in ranked.into_iter().enumerate() {
+        let card = SpatialSceneryCard { spec: spec.scenery[index].clone(), room_size };
+        let center = card.render_point(0.5, 0.5);
+        let _entity = commands.spawn_session_scoped(
+            session_scope,
+            (
+                Transform::from_translation(center),
+                RoomVisual,
+                DrawTie { occurrence: 0, ordinal: u32::try_from(rank).unwrap_or(u32::MAX) },
+                Name::new(format!("Scenery card: {}", card.spec.id)),
+                card,
+            ),
+        ).id();
+        #[cfg(feature = "portal_render")]
+        commands.entity(_entity).insert(ambition_portal2d_presentation::PortalFixedScenery);
+    }
+}
+
+/// The z band of the 2D view for a card at `depth`: behind the room's blocks
+/// for a card behind the play plane, in front of the cast for a card in front
+/// of it. A nearer card has a larger z.
+pub(super) fn plane_z(depth: f32) -> f32 {
+    use ambition_platformer2d_core::config::WORLD_Z_PLAYER;
+    // -14..-10 keeps a card in front of the parallax panels (-18..-15) and
+    // behind the room's backdrop props, water backdrop and blocks.
+    const BEHIND: (f32, f32) = (-14.0, -10.5);
+    // In front of the cast's band and behind the parallax foreground (45).
+    const FRONT: (f32, f32) = (WORLD_Z_PLAYER + 8.0, WORLD_Z_PLAYER + 20.0);
+    if depth < 0.0 {
+        let t = (-depth / 4000.0).clamp(0.0, 1.0);
+        BEHIND.1 + (BEHIND.0 - BEHIND.1) * t
+    } else {
+        let t = (depth / 400.0).clamp(0.0, 1.0);
+        FRONT.0 + (FRONT.1 - FRONT.0) * t
+    }
+}
+
+/// The 2D view's projection of each card: its room-space place seen head on
+/// from the eye of the view that frames its room.
+pub(super) fn place_scenery_in_plane_view(
+    sights: Res<super::per_view::ViewSights>,
+    mut cards: Query<(
+        &SpatialSceneryCard,
+        &mut Transform,
+        Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+    )>,
+) {
+    for (card, mut transform, stamp) in &mut cards {
+        let Some(sight) = sights.sight_for(None, stamp) else { continue };
+        let eye = HeadOnEye::new(sight.center, sight.size.y);
+        let center = card.render_point(0.5, 0.5);
+        // Only an upright card has a head-on picture; the plane of a floor
+        // or a wall is a line seen head on.
+        let place = match card.spec.plane {
+            SceneryPlane::Xy => eye.scale(-center.z).map(|scale| {
+                Transform::from_translation((eye.center + (center.truncate() - eye.center) * scale).extend(plane_z(center.z)))
+                    .with_scale(Vec3::new(scale, scale, 1.0))
+            }),
+            SceneryPlane::Xz | SceneryPlane::Zy => None,
+        };
+        let place = place.unwrap_or_else(|| Transform::from_translation(center.with_z(plane_z(center.z))).with_scale(Vec3::ZERO));
+        transform.set_if_neq(place);
+    }
+}
+
+/// One visible rectangle of a card as drawn now: its place on the card and
+/// the texels of its page that fill it.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct DrawnPiece {
+    /// Normalized region of the card, y down: `min` is the top left.
+    pub on_card: Rect,
+    /// The page texels, y down.
+    pub texels: Rect,
+    /// Sample the texels mirrored left to right.
+    pub flip_x: bool,
+    pub image: Handle<Image>,
+    pub page_size: Vec2,
+}
+
+/// The frame of the idle row a card shows at presentation time `elapsed`.
+fn shown_frame(card: &SceneryCardSpec, spec: &ambition_sprite_sheet::character::CharacterSheetSpec, slot: usize, elapsed: f32) -> usize {
+    let count = spec.frame_count_at(slot).max(1);
+    let start = card.frame as usize;
+    if !card.animated || count == 1 {
+        return start.min(count - 1);
+    }
+    let each = (spec.duration_secs_at(slot) / count as f32).max(1.0 / 60.0);
+    (start + (elapsed / each).floor() as usize) % count
+}
+
+/// The pieces of `card` drawn from `asset` now. The published frame can be
+/// trimmed to its opaque pixels: a piece covers only the trimmed part of
+/// the logical frame, at the trim's offset, so the art keeps the place the
+/// composition gave its whole frame. `None` until the page has loaded.
+pub(super) fn drawn_pieces(
+    card: &SceneryCardSpec,
+    asset: &ambition_sprite_sheet::character::CharacterSpriteAsset,
+    layouts: &Assets<TextureAtlasLayout>,
+    images: &Assets<Image>,
+    elapsed: f32,
+) -> Option<Vec<DrawnPiece>> {
+    use ambition_sprite_sheet::character::CharacterAnim;
+    let spec = &asset.spec;
+    let slot = spec.slot_for_anim(CharacterAnim::Idle);
+    let frame = shown_frame(card, spec, slot, elapsed);
+    let page = spec.page_of_at(slot, frame);
+    let (image, layout) = match asset.pages.get(page as usize) {
+        Some(page) => (&page.texture, &page.layout),
+        None => (&asset.texture, &asset.layout),
+    };
+    let page_size = images.get(image)?.size().as_vec2();
+    let cell = layouts.get(layout)?.textures.get(spec.flat_index_at(slot, frame))?.as_rect();
+    let trim = spec.frame_trim_at(slot, frame);
+    let logical = trim.logical.as_vec2().max(Vec2::ONE);
+    let trimmed = Rect::from_corners(trim.offset.as_vec2() / logical, (trim.offset.as_vec2() + trim.trimmed.as_vec2()) / logical);
+    let mut drawn = Vec::new();
+    for piece in card.pieces() {
+        let [fx0, fy0, fx1, fy1] = piece.on_frame;
+        let shown = Rect::new(fx0.max(trimmed.min.x), fy0.max(trimmed.min.y), fx1.min(trimmed.max.x), fy1.min(trimmed.max.y));
+        if shown.width() <= 0.0 || shown.height() <= 0.0 {
+            continue;
+        }
+        // The card region of the shown part: linear in the frame region, and
+        // mirrored with the card.
+        let [cx0, cy0, cx1, cy1] = piece.on_card;
+        let along = |value: f32, start: f32, end: f32| (value - start) / (end - start).max(f32::EPSILON);
+        let (u0, u1) = (along(shown.min.x, fx0, fx1), along(shown.max.x, fx0, fx1));
+        let (v0, v1) = (along(shown.min.y, fy0, fy1), along(shown.max.y, fy0, fy1));
+        let (left, right) = if card.flip_x {
+            (cx1 - u1 * (cx1 - cx0), cx1 - u0 * (cx1 - cx0))
+        } else {
+            (cx0 + u0 * (cx1 - cx0), cx0 + u1 * (cx1 - cx0))
+        };
+        let on_card = Rect::new(left, cy0 + v0 * (cy1 - cy0), right, cy0 + v1 * (cy1 - cy0));
+        let texel = |point: Vec2| cell.min + (point - trimmed.min) / trimmed.size().max(Vec2::splat(f32::EPSILON)) * cell.size();
+        drawn.push(DrawnPiece {
+            on_card,
+            texels: Rect::from_corners(texel(shown.min), texel(shown.max)),
+            flip_x: card.flip_x,
+            image: image.clone(),
+            page_size,
+        });
+    }
+    Some(drawn)
+}
+
+/// The colour a card multiplies its art by: its tint and opacity.
+pub(super) fn card_color(card: &SceneryCardSpec) -> Color {
+    let [r, g, b] = card.tint;
+    Color::srgba(r, g, b, card.opacity)
+}
+
+/// One piece of a card in the 2D view: a child sprite of the card.
+#[derive(Component)]
+pub struct SceneryPlanePiece;
+
+/// Draw each upright card's pieces as child sprites of the card, placed in
+/// the card's own units, so the card's 2D projection scales them.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn realize_plane_scenery(
+    mut commands: Commands,
+    cards: Query<(Entity, &SpatialSceneryCard, &DrawTie)>,
+    assets: Option<Res<ambition_sprite_sheet::game_assets::GameAssets>>,
+    images: Res<Assets<Image>>,
+    layouts: Res<Assets<TextureAtlasLayout>>,
+    time: Option<Res<Time>>,
+    mut sprites: Query<(&mut Sprite, &mut Transform, &mut Visibility), (With<SceneryPlanePiece>, Without<SpatialSceneryCard>)>,
+    mut by_card: Local<std::collections::HashMap<Entity, Vec<Entity>>>,
+) {
+    by_card.retain(|card, _| cards.contains(*card));
+    let elapsed = time.map_or(0.0, |time| time.elapsed_secs());
+    for (entity, card, tie) in &cards {
+        let drawn = (card.spec.plane == SceneryPlane::Xy).then(|| {
+            let asset = assets.as_deref()?.characters.prop_asset_for_kind(&card.spec.kind)?;
+            drawn_pieces(&card.spec, asset, &layouts, &images, elapsed)
+        }).flatten().unwrap_or_default();
+        let color = card_color(&card.spec);
+        let size = card.spec.size;
+        let pieces = by_card.entry(entity).or_default();
+        for (index, piece) in drawn.iter().enumerate() {
+            let center = piece.on_card.center();
+            let local = Transform::from_xyz((center.x - 0.5) * size.x, (0.5 - center.y) * size.y, 0.0);
+            let sprite = Sprite {
+                image: piece.image.clone(),
+                rect: Some(piece.texels),
+                custom_size: Some(piece.on_card.size() * Vec2::new(size.x, size.y)),
+                flip_x: piece.flip_x,
+                color,
+                ..default()
+            };
+            match pieces.get(index).and_then(|child| sprites.get_mut(*child).ok()) {
+                Some((mut old, mut transform, mut shown)) => {
+                    if old.image != sprite.image || old.rect != sprite.rect || old.custom_size != sprite.custom_size
+                        || old.flip_x != sprite.flip_x || old.color != sprite.color
+                    {
+                        *old = sprite;
+                    }
+                    transform.set_if_neq(local);
+                    shown.set_if_neq(Visibility::Inherited);
+                }
+                None => {
+                    let child = commands.spawn((
+                        SceneryPlanePiece, sprite, local, Visibility::Inherited, *tie, ChildOf(entity),
+                        Name::new("Scenery card piece (2D)"),
+                    )).id();
+                    if index < pieces.len() {
+                        pieces[index] = child;
+                    } else {
+                        pieces.push(child);
+                    }
+                }
+            }
+        }
+        for child in pieces.iter().skip(drawn.len()) {
+            if let Ok((.., mut shown)) = sprites.get_mut(*child) {
+                shown.set_if_neq(Visibility::Hidden);
+            }
+        }
+    }
+}
+
+/// Place and draw the cards in the 2D view, with the parallax panels.
+pub fn install_plane_view(app: &mut App) {
+    app.add_systems(
+        Update,
+        (place_scenery_in_plane_view, realize_plane_scenery)
+            .chain()
+            .in_set(super::parallax::ParallaxLayerPlacementSet)
+            .after(super::per_view::ViewCopySet),
+    );
+}

@@ -408,6 +408,7 @@ pub fn spawn_room_visuals(
     for (index, prop) in spec.props.iter().enumerate() {
         spawn_room_prop(commands, session_scope, world, prop, index, assets, prop_sheets);
     }
+    super::spatial_scenery::spawn_room_scenery(commands, session_scope, spec);
 }
 
 /// Render size and anchor for a prop's sprite, by the kind of thing it is.

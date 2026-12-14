@@ -267,6 +267,9 @@ impl Plugin for SessionRoomVisualsPlugin {
                 .after(crate::rendering::ViewCopySet)
                 .after(crate::rendering::present_live_room_parallax),
         );
+        // A room's spatial scenery: the 2D view's head-on projection of each
+        // card, placed with the parallax panels against the same sights.
+        crate::rendering::spatial_scenery::install_plane_view(app);
         app.add_systems(
             PostUpdate,
             crate::rendering::bind_parallax_sprites

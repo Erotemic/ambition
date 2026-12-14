@@ -67,6 +67,195 @@ impl PropSpec {
 
 pub use ambition_entity_catalog::prop_appearance::PropDraw;
 
+/// The world plane of a [`SceneryCardSpec`]: the two world axes its texture
+/// right and texture up follow. Z points toward the camera.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub enum SceneryPlane {
+    /// Upright and facing the camera: right is +X, up is +Y.
+    #[default]
+    Xy,
+    /// A floor or a ceiling: right is +X, up is away from the camera (-Z).
+    Xz,
+    /// A side wall: right is toward the camera (+Z), up is +Y.
+    Zy,
+}
+
+impl SceneryPlane {
+    pub fn parse(text: &str) -> Option<Self> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "" | "xy" => Some(Self::Xy),
+            "xz" => Some(Self::Xz),
+            "zy" => Some(Self::Zy),
+            _ => None,
+        }
+    }
+}
+
+/// One flat illustrated card of a room's spatial scenery, authored as the
+/// `SceneryCard` LDtk entity.
+///
+/// A card is presentation only: it has no collision, no interaction and no
+/// gameplay depth, and it can extend outside the room's bounds (a mountain
+/// range behind a valley). The spatial renderers place it at its physical
+/// room-space position; the camera alone makes its perspective and parallax.
+///
+/// The card is the whole logical frame of its art, untrimmed, repeated
+/// `repeat` times. `min` and `size` are its box in room units (y down):
+/// - [`SceneryPlane::Xy`]: the card's rectangle at depth `depth`.
+/// - [`SceneryPlane::Xz`]: x is the texture width; `min.y` is the room
+///   height of the plane; the texture height runs from depth `depth` (the
+///   texture bottom) to `depth - size.y`.
+/// - [`SceneryPlane::Zy`]: y is the texture height; `min.x` is the room x
+///   of the plane; the texture width runs from depth `depth` (the texture
+///   left) to `depth + size.x`.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct SceneryCardSpec {
+    /// Stable placement identity, from the authoring composition.
+    pub id: String,
+    /// The prop sheet whose idle row draws the card.
+    pub kind: String,
+    #[serde(default)]
+    pub plane: SceneryPlane,
+    pub min: ae::Vec2,
+    pub size: ae::Vec2,
+    /// Room units from the play plane. Positive is toward the camera.
+    pub depth: f32,
+    /// Mirror the whole repeated image left to right.
+    #[serde(default)]
+    pub flip_x: bool,
+    /// Paint order among cards at one depth: a larger value paints later.
+    #[serde(default)]
+    pub paint: i32,
+    /// sRGB multiply colour.
+    #[serde(default = "white")]
+    pub tint: [f32; 3],
+    #[serde(default = "one")]
+    pub opacity: f32,
+    /// sRGB colour that the card fades toward, and the amount (0 to 1): the
+    /// atmosphere between the card and the play plane.
+    #[serde(default)]
+    pub haze: [f32; 4],
+    /// Copies of the frame across and down the card.
+    #[serde(default = "single")]
+    pub repeat: [u32; 2],
+    /// The visible part of the (flipped, repeated) image: normalized
+    /// `[x0, y0, x1, y1]`, y down. `None` shows all of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip: Option<[f32; 4]>,
+    /// First frame of the idle row.
+    #[serde(default)]
+    pub frame: u32,
+    /// Play the idle row as a loop.
+    #[serde(default)]
+    pub animated: bool,
+}
+
+fn white() -> [f32; 3] {
+    [1.0; 3]
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+fn single() -> [u32; 2] {
+    [1, 1]
+}
+
+/// One visible rectangle of a [`SceneryCardSpec`]: the part of one repeat
+/// of the frame that its clip shows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SceneryCardPiece {
+    /// The piece on the card, normalized, y down, as the card is drawn
+    /// (after its mirror).
+    pub on_card: [f32; 4],
+    /// The same piece in the logical frame of the art, normalized, y down,
+    /// before the mirror.
+    pub on_frame: [f32; 4],
+}
+
+impl SceneryCardSpec {
+    /// The visible pieces of the card: one for each repeat its clip shows.
+    pub fn pieces(&self) -> Vec<SceneryCardPiece> {
+        let [nx, ny] = self.repeat.map(|count| count.max(1));
+        let clip = self.clip.unwrap_or([0.0, 0.0, 1.0, 1.0]);
+        // The clip is on the drawn image; tiles are counted on the source.
+        let source_clip = if self.flip_x { [1.0 - clip[2], clip[1], 1.0 - clip[0], clip[3]] } else { clip };
+        let mut pieces = Vec::new();
+        for row in 0..ny {
+            for column in 0..nx {
+                let tile = [
+                    column as f32 / nx as f32,
+                    row as f32 / ny as f32,
+                    (column + 1) as f32 / nx as f32,
+                    (row + 1) as f32 / ny as f32,
+                ];
+                let shown = [
+                    tile[0].max(source_clip[0]),
+                    tile[1].max(source_clip[1]),
+                    tile[2].min(source_clip[2]),
+                    tile[3].min(source_clip[3]),
+                ];
+                if shown[0] >= shown[2] || shown[1] >= shown[3] {
+                    continue;
+                }
+                let local = |value: f32, start: f32, count: u32| (value - start) * count as f32;
+                let on_frame = [
+                    local(shown[0], tile[0], nx),
+                    local(shown[1], tile[1], ny),
+                    local(shown[2], tile[0], nx),
+                    local(shown[3], tile[1], ny),
+                ];
+                let on_card = if self.flip_x { [1.0 - shown[2], shown[1], 1.0 - shown[0], shown[3]] } else { shown };
+                pieces.push(SceneryCardPiece { on_card, on_frame });
+            }
+        }
+        pieces
+    }
+
+    /// The card's corners in room space (x right, y down, z toward the
+    /// camera) at normalized card point `(u, v)`, v down.
+    pub fn point(&self, u: f32, v: f32) -> [f32; 3] {
+        let [x, y] = [self.min.x, self.min.y];
+        let [w, h] = [self.size.x, self.size.y];
+        match self.plane {
+            SceneryPlane::Xy => [x + u * w, y + v * h, self.depth],
+            SceneryPlane::Xz => [x + u * w, y, self.depth - (1.0 - v) * h],
+            SceneryPlane::Zy => [x, y + v * h, self.depth + u * w],
+        }
+    }
+}
+
+#[cfg(test)]
+mod scenery_card_tests {
+    use super::*;
+
+    fn card(repeat: [u32; 2], clip: Option<[f32; 4]>, flip_x: bool) -> SceneryCardSpec {
+        SceneryCardSpec {
+            id: "c".into(), kind: "k".into(), plane: SceneryPlane::Xy,
+            min: ae::Vec2::ZERO, size: ae::Vec2::new(300.0, 100.0), depth: 0.0, flip_x, paint: 0,
+            tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip, frame: 0, animated: false,
+        }
+    }
+
+    /// A clipped, mirrored repeat: each piece samples the frame region that
+    /// the drawn image shows at that place.
+    #[test]
+    fn a_clipped_mirrored_repeat_samples_what_the_drawn_image_shows() {
+        let pieces = card([3, 1], Some([0.0, 0.0, 0.5, 1.0]), true).pieces();
+        // The drawn left half is the source right half: tile 2 and half of tile 1.
+        assert_eq!(pieces.len(), 2);
+        for piece in &pieces {
+            for (drawn, frame) in [(piece.on_card[0], piece.on_frame[2]), (piece.on_card[2], piece.on_frame[0])] {
+                // The source point under the drawn point, in its tile.
+                let source = (1.0 - drawn) * 3.0;
+                assert!((source - source.floor().min(2.0) - frame).abs() < 1e-5 || (frame - 1.0).abs() < 1e-5);
+            }
+            assert!(piece.on_card[2] <= 0.5 + 1e-6);
+        }
+    }
+}
+
 /// What a piece of a built structure is: its theme draws each kind its own
 /// way (a timber post, a steel column, an iron railing).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]

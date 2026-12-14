@@ -175,10 +175,13 @@ impl LdtkProject {
                         entity.height
                     ));
                 }
-                if entity.px[0] < 0
+                // A presentation-only entity (a scenery card) is not a place in
+                // the room: a mountain range behind it is wider than the room.
+                let presentation = conversion::PRESENTATION_ENTITIES.contains(&entity.identifier.as_str());
+                if !presentation && (entity.px[0] < 0
                     || entity.px[1] < 0
                     || entity.px[0] + entity.width > level.px_wid
-                    || entity.px[1] + entity.height > level.px_hei
+                    || entity.px[1] + entity.height > level.px_hei)
                 {
                     report.errors.push(format!(
                         "level '{}' entity '{}' ({}) is outside level bounds",

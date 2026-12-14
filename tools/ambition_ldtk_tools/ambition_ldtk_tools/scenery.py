@@ -1,0 +1,379 @@
+"""Carry Scene Composer compositions into rooms as `SceneryCard` entities.
+
+    scenery list                    the rooms the transfer table dresses
+    scenery plan  [--room ROOM]     what each room would receive, and why a card is left out
+    scenery apply [--room ROOM]     replace the room's SceneryCards with the composition's
+
+The transfer table is `tools/ambition_editor/scenes/room_scenery.json`. Each
+row names a room, its world file, a composition (a Scene Composer recipe in
+`tools/ambition_editor/scenes/`) and the room point of the composition's
+origin. Edit the recipe in Scene Composer, then run `scenery apply`. The
+room's gameplay entities, collision and doors are not touched: `apply`
+replaces only the room's `SceneryCard` entities.
+
+A composition card becomes one `SceneryCard`. Its placement is resolved here,
+once, from the composer's own vocabulary:
+
+* the size is the target's logical frame size (the composer registry) times
+  the card's scale and repeat, and the box is the whole untrimmed frame, so
+  the anchor and transparent margins land where the composer put them;
+* scene x is room x plus the origin x; scene y (up) is the origin y minus room
+  y (down); scene z (toward the camera) is the card's depth, unchanged;
+* tint is the card's tint times the scene's `card_ambient`; haze is the
+  scene's fog at the card's depth.
+
+A card is left out, and reported, when its band or id is excluded by the
+row (the composition's stand-ins for the room's own geometry, fixtures,
+doors and breakables), when its category is not `props`, or when its target
+has no logical size. Leaving out a support also leaves out its children: a
+child is never carried without the card it stands on.
+
+Run with an interpreter that has the sprite renderer's dependencies (the
+composer registry imports its painters): `tools/ambition_sprite2d_renderer`'s
+environment, or `scripts/regen/scenery.sh`.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[3]
+SCENES = REPO / "tools" / "ambition_editor" / "scenes"
+TABLE = SCENES / "room_scenery.json"
+WORLDS = REPO / "game" / "ambition_map_assets" / "ambition_content" / "worlds"
+#: The backdrop recipes of the dressed rooms, merged with `room_themes.json`.
+BACKDROPS = REPO / "game" / "ambition_content_library" / "authored" / "runtime" / "data" / "scenery_backdrops.json"
+#: The tallest view a room's sky must cover (room units at the play plane),
+#: and the lens: a zoomed-out camera of this height sees the sky's edge last.
+COVER_VIEW = (1800.0, 1000.0)
+LENS_DEGREES = 22.0
+
+#: Bands of a composition that stand in for what the room already has: its
+#: collision, built fixtures, doors, breakables, pickups, mechanisms, water
+#: and the reference actor. A row adds to this list with `exclude_bands`.
+STAND_IN_BANDS = frozenset({
+    "reference-geometry", "reference-water", "existing-fixtures", "existing-breakables",
+    "existing-mechanisms", "existing-pickups", "play-plane", "play-ground", "play-terrain",
+    "room-architecture", "room-fixtures", "room-doors", "preview-room-labels", "route-overlays",
+})
+
+
+def _hex(rgb) -> str:
+    return "#" + "".join(f"{max(0, min(255, round(c * 255))):02x}" for c in rgb)
+
+
+def _rgb(text: str | None) -> tuple[float, float, float]:
+    text = (text or "#ffffff").lstrip("#")
+    return tuple(int(text[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+class Sizes:
+    """Logical frame sizes from the composer registry, one lookup per target."""
+
+    def __init__(self, repo: Path = REPO):
+        editor = repo / "tools" / "ambition_editor"
+        if str(editor) not in sys.path:
+            sys.path.insert(0, str(editor))
+        from asset_index import scene_authoring
+
+        self._registry = scene_authoring
+        self._repo = repo
+        self._cache: dict[str, tuple[float, float] | None] = {}
+
+    def __call__(self, target: str):
+        if target not in self._cache:
+            try:
+                size = self._registry.asset(self._repo, target).get("size")
+                self._cache[target] = (float(size[0]), float(size[1])) if size else None
+            except Exception:
+                self._cache[target] = None
+        return self._cache[target]
+
+
+def load_table(path: Path = TABLE) -> list[dict]:
+    rows = json.loads(path.read_text())["rooms"]
+    seen = set()
+    for row in rows:
+        if row["room"] in seen:
+            raise SystemExit(f"{path}: room {row['room']!r} has two rows")
+        seen.add(row["room"])
+    return rows
+
+
+def _excluded(row: dict, doc: dict) -> dict[str, str]:
+    """Card id -> reason, for each card the row leaves out, with every card
+    supported (directly or not) by one that is left out."""
+    bands = STAND_IN_BANDS | set(row.get("exclude_bands", ())) - set(row.get("include_bands", ()))
+    ids = set(row.get("exclude_ids", ()))
+    reasons = {}
+    for card in doc.get("cards", []):
+        cid = card.get("id", "?")
+        if cid in ids:
+            reasons[cid] = "excluded by id"
+        elif card.get("band") in bands:
+            reasons[cid] = f"band {card.get('band')!r} stands in for the room"
+        elif card.get("category", "props") != "props":
+            reasons[cid] = f"category {card.get('category')!r}"
+    children: dict[str, list[str]] = {}
+    for link in doc.get("supports", []):
+        children.setdefault(link["support"], []).append(link["child"])
+    stack = list(reasons)
+    while stack:
+        parent = stack.pop()
+        for child in children.get(parent, ()):
+            if child not in reasons:
+                reasons[child] = f"its support {parent!r} is left out"
+                stack.append(child)
+    return reasons
+
+
+def resolve(row: dict, sizes, scenes: Path = SCENES) -> tuple[list[dict], list[tuple[str, str]]]:
+    """`(entities, left_out)` for one transfer row.
+
+    Each entity is `{type, px, size, fields}`, as `entity add` takes it."""
+    doc = json.loads((scenes / f"{row['recipe']}.json").read_text())
+    ox, oy = row["origin"]
+    ambient = doc.get("card_ambient") or [1.0, 1.0, 1.0]
+    fog_color = doc.get("fog_color")
+    fog_distance = float(doc.get("fog_distance") or 0)
+    fog_max = float(doc.get("fog_max") or 0)
+    haze_scale = float(row.get("haze_scale", 1.0))
+    excluded = _excluded(row, doc)
+    prefix = row.get("id_prefix", "")
+    entities, left_out = [], []
+    copies = row.get("copies") or [[0, 0]]
+    for card in doc.get("cards", []):
+        cid = card.get("id", "?")
+        if cid in excluded:
+            left_out.append((cid, excluded[cid]))
+            continue
+        logical = sizes(card["target"])
+        if not logical:
+            left_out.append((cid, f"{card['target']}: no logical size in the composer registry"))
+            continue
+        scale = float(card.get("scale", 1.0))
+        nx, ny = card.get("repeat", [1, 1])
+        w, h = logical[0] * scale * nx, logical[1] * scale * ny
+        ax, ay = card.get("anchor", [0.5, 1.0])
+        if card.get("flip"):
+            ax = 1 - ax
+        x, y, z = (float(v) for v in card["pos"])
+        plane = card.get("plane", "xy")
+        # The card's box: see `SceneryCardSpec` (min/size, y down).
+        if plane == "xy":
+            left, top, depth = x - ax * w, y + ay * h, z
+            box = (left, oy - top, w, h)
+        elif plane == "xz":
+            # Texture up is -Z: the texture bottom is the near edge.
+            left, depth = x - ax * w, z - (ay - 1) * h
+            box = (left, oy - y, w, h)
+        else:  # zy: texture right is +Z
+            top, depth = y + ay * h, z - ax * w
+            box = (x, oy - top, w, h)
+        tint = tuple(a * b for a, b in zip(_rgb(card.get("tint")), ambient))
+        fields = {
+            "id": f"{prefix}{cid}",
+            "kind": card["target"],
+            "plane": plane,
+            "depth": round(depth, 3),
+            "paint": int(card.get("paint", 0)),
+        }
+        if card.get("flip"):
+            fields["flip_x"] = True
+        if any(abs(c - 1) > 1e-3 for c in tint):
+            fields["tint"] = _hex(tint)
+        if float(card.get("opacity", 1)) < 1:
+            fields["opacity"] = round(float(card["opacity"]), 4)
+        if fog_color and fog_distance > 0:
+            # The composer's fog at a plane: a card's mean depth.
+            mean = z if plane == "xy" else depth + (-h / 2 if plane == "xz" else w / 2)
+            haze = min(fog_max, max(0.0, -mean / fog_distance)) * haze_scale
+            if haze > 1e-3:
+                fields["haze_color"] = fog_color
+                fields["haze"] = round(haze, 4)
+        if [nx, ny] != [1, 1]:
+            fields["repeat_x"], fields["repeat_y"] = int(nx), int(ny)
+        if card.get("clip_rect"):
+            fields["clip"] = ",".join(f"{v:.6g}" for v in card["clip_rect"])
+        if card.get("frame"):
+            fields["frame"] = int(card["frame"])
+        if card.get("loop_frames"):
+            fields["animated"] = True
+        for n, (dx, dy) in enumerate(copies):
+            copy_fields = dict(fields)
+            if n:
+                copy_fields["id"] = f"{fields['id']}@{n}"
+            entities.append({
+                "type": "SceneryCard",
+                "px": [round(box[0] + ox + dx, 2), round(box[1] - dy, 2)],
+                "size": [round(box[2], 2), round(box[3], 2)],
+                "fields": copy_fields,
+            })
+    return entities, left_out
+
+
+def backdrop_name(row: dict) -> str:
+    return f"scenery_{row['room']}"
+
+
+def backdrop_recipe(row: dict, entities: list[dict], room_size: tuple[float, float]) -> dict | None:
+    """The room's backdrop recipe: the row's `backdrop.base` sky behind every
+    card, and none of the base's painted layers, which the composition
+    replaces (a row can keep one with `backdrop.layers`).
+
+    The sky is a finite room-space card. It stands behind the deepest card and
+    is large enough that a view of `COVER_VIEW` from anywhere in the room
+    does not see its edge."""
+    import math
+
+    backdrop = row.get("backdrop")
+    if not backdrop:
+        return None
+    deepest = max([0.0] + [-float(e["fields"]["depth"]) for e in entities])
+    depth = float(backdrop.get("sky_depth") or max(1600.0, math.ceil((deepest + 1000.0) / 100.0) * 100.0))
+    eye = COVER_VIEW[1] / (2 * math.tan(math.radians(LENS_DEGREES / 2)))
+    grow = (eye + depth) / eye
+    extent = [round(room_size[0] + COVER_VIEW[0] * grow), round(room_size[1] + COVER_VIEW[1] * grow)]
+    layers = {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}
+    layers.update(backdrop.get("layers") or {})
+    return {
+        "base": backdrop["base"],
+        "layers": layers,
+        "spatial": {"sky": {"center": [0.0, float(backdrop.get("sky_center_y", 0.0))], "extent": extent, "depth": depth}},
+    }
+
+
+def write_backdrops(recipes: dict[str, dict]) -> None:
+    """Write every dressed room's recipe, in table order."""
+    # JSON carries no comment: the file is the table's product (see the
+    # module docs), and `RoomThemes` refuses an unknown key.
+    lines = ['{', '  "backdrops": {']
+    items = list(recipes.items())
+    for n, (name, recipe) in enumerate(items):
+        lines.append(f'    "{name}": ' + json.dumps(recipe) + ("," if n + 1 < len(items) else ""))
+    lines += ['  }', '}']
+    BACKDROPS.write_text("\n".join(lines) + "\n")
+
+
+def _set_level_field(project: dict, level: dict, name: str, value: str) -> None:
+    for field in level.setdefault("fieldInstances", []):
+        if field.get("__identifier") == name:
+            field["__value"] = value
+            return
+    from ambition_ldtk_tools.area_authoring import make_field_instance
+
+    field_def = next((f for f in project["defs"]["levelFields"] if f["identifier"] == name), None)
+    if field_def is None:
+        raise SystemExit(f"{name!r} is not a level field of this world")
+    level["fieldInstances"].append(make_field_instance(field_def, value))
+
+
+def _level(project: dict, room: str) -> dict:
+    for level in project["levels"]:
+        if level["identifier"] == room:
+            return level
+    raise SystemExit(f"no level {room!r}")
+
+
+def apply(row: dict, entities: list[dict], *, dry_run: bool = False) -> str:
+    """Replace the room's SceneryCards, and name its backdrop recipe."""
+    from ambition_ldtk_tools.edit.entity_edit import add_entity, entity_layers
+    from ambition_ldtk_tools.ldtk.io import load_project, write_project
+
+    world = WORLDS / row["world"]
+    project = load_project(world)
+    level = _level(project, row["room"])
+    removed = 0
+    for layer in entity_layers(level):
+        kept = [e for e in layer.get("entityInstances") or [] if e.get("__identifier") != "SceneryCard"]
+        removed += len(layer.get("entityInstances") or []) - len(kept)
+        layer["entityInstances"] = kept
+    next_uid = project.get("nextUid")
+    for item in entities:
+        # `add_entity` takes integer pixels; a card keeps its exact box
+        # through the LDtk integer box (a fraction of a unit at most).
+        spec = dict(item, px=[round(v) for v in item["px"]], size=[max(1, round(v)) for v in item["size"]])
+        exact = [round(v, 3) for v in (*item["px"], *item["size"])]
+        if exact != [float(v) for v in (*spec["px"], *spec["size"])]:
+            spec["fields"] = dict(spec["fields"], box=",".join(f"{v:g}" for v in exact))
+        add_entity(project, level, spec)
+        placed = next(e for li in entity_layers(level) for e in li["entityInstances"][-1:]
+                      if e.get("__identifier") == "SceneryCard" and any(
+                          fi["__identifier"] == "id" and fi["__value"] == item["fields"]["id"] for fi in e["fieldInstances"]))
+        # A stable iid: the room and the card's id. A new apply of the same
+        # composition writes the same file.
+        placed["iid"] = f"SceneryCard-{row['room']}-{item['fields']['id']}"
+    project["nextUid"] = next_uid
+    if row.get("backdrop"):
+        _set_level_field(project, level, "backdrop", backdrop_name(row))
+    if not dry_run:
+        write_project(world, project)
+    return f"{row['room']}: {removed} SceneryCards replaced by {len(entities)}"
+
+
+def _rows(args) -> list[dict]:
+    rows = load_table()
+    if args.room:
+        rows = [row for row in rows if row["room"] in args.room]
+        missing = set(args.room) - {row["room"] for row in rows}
+        if missing:
+            raise SystemExit(f"no transfer row for {sorted(missing)}")
+    return rows
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="scenery", description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(dest="action", required=True)
+    for name in ("list", "plan", "apply"):
+        sp = sub.add_parser(name)
+        sp.add_argument("--room", action="append", help="limit to this room (repeat for more)")
+        if name == "apply":
+            sp.add_argument("--dry-run", action="store_true")
+        if name == "plan":
+            sp.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    rows = _rows(args)
+    if args.action == "list":
+        for row in rows:
+            print(f"{row['room']:32s} {row['world']:16s} {row['recipe']}")
+        return 0
+    sizes = Sizes()
+    report = []
+    if args.action == "apply" and args.room:
+        # The backdrop file is whole: keep the recipes of the other rows.
+        recipes = json.loads(BACKDROPS.read_text())["backdrops"] if BACKDROPS.exists() else {}
+    else:
+        recipes = {}
+    for row in rows:
+        entities, left_out = resolve(row, sizes)
+        report.append({"room": row["room"], "recipe": row["recipe"], "cards": len(entities),
+                       "left_out": [{"id": cid, "reason": why} for cid, why in left_out]})
+        if args.action == "apply":
+            print(apply(row, entities, dry_run=args.dry_run))
+            from ambition_ldtk_tools.ldtk.io import load_project
+            level = _level(load_project(WORLDS / row["world"]), row["room"])
+            recipe = backdrop_recipe(row, entities, (level["pxWid"], level["pxHei"]))
+            recipes.pop(backdrop_name(row), None)
+            if recipe:
+                recipes[backdrop_name(row)] = recipe
+        unsized = [cid for cid, why in left_out if "no logical size" in why]
+        if unsized:
+            print(f"  ⚠ {row['room']}: {len(unsized)} cards have no logical size: {unsized[:6]}")
+    if args.action == "apply" and not args.dry_run:
+        order = [backdrop_name(row) for row in load_table()]
+        write_backdrops({name: recipes[name] for name in order if name in recipes})
+    if args.action == "plan":
+        if args.json:
+            print(json.dumps(report, indent=1))
+        else:
+            for entry in report:
+                print(f"{entry['room']}: {entry['cards']} cards from {entry['recipe']}, {len(entry['left_out'])} left out")
+                for item in entry["left_out"]:
+                    print(f"    - {item['id']}: {item['reason']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

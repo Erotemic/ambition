@@ -1738,6 +1738,22 @@ def carry_identities(
         project["nextUid"] = next_uid_before
 
 
+def carry_scenery_cards(old: dict, new: dict) -> None:
+    """Keep the old level's `SceneryCard`s in its regenerated level.
+
+    A room's spatial scenery is written by `ambition_ldtk_tools scenery apply`
+    from its composition, not by the room's generator, so a generator run
+    must not drop it. A spec that places SceneryCards itself owns them."""
+    if any(e.get("__identifier") == "SceneryCard"
+           for li in new.get("layerInstances") or [] for e in li.get("entityInstances") or []):
+        return
+    layers = {li.get("__identifier"): li for li in new.get("layerInstances") or [] if li.get("__type") == "Entities"}
+    for li in old.get("layerInstances") or []:
+        cards = [e for e in li.get("entityInstances") or [] if e.get("__identifier") == "SceneryCard"]
+        if cards and li.get("__identifier") in layers:
+            layers[li["__identifier"]].setdefault("entityInstances", []).extend(cards)
+
+
 def compile_area_create_plan(
     project: dict,
     spec: dict,
@@ -1785,6 +1801,7 @@ def compile_area_create_plan(
             project, project["levels"][existing_index], level, next_uid_before,
             spec.get("entity_identity_fields"),
         )
+        carry_scenery_cards(project["levels"][existing_index], level)
         plan.add_op(ReplaceExistingLevelOp(existing_index))
     plan.add_op(AppendGeneratedLevelOp(level=level, area_id=str(spec["id"]), index=existing_index))
     if spec.get("connect_to"):

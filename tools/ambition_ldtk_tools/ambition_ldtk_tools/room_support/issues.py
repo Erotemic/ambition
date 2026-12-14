@@ -46,7 +46,9 @@ def room_issues(
         entity_iid = e.get("iid")
         x, y = e.get("px") or [0, 0]
         w, h = e.get("size") or [0, 0]
-        if x < 0 or y < 0 or x + w > width or y + h > height:
+        # A scenery card is presentation, not a placement: a mountain range
+        # behind the room is wider than the room.
+        if ident != "SceneryCard" and (x < 0 or y < 0 or x + w > width or y + h > height):
             issues.append(
                 Issue(
                     severity="warning",

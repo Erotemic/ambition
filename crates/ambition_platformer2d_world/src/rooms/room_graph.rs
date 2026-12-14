@@ -19,6 +19,9 @@ pub struct RoomSpec {
     pub moving_platforms: Vec<crate::platforms::MovingPlatformState>,
     /// LDtk-authored decorative props. Render-only — see [`PropSpec`].
     pub props: Vec<PropSpec>,
+    /// LDtk-authored spatial scenery cards. Render-only — see [`SceneryCardSpec`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scenery: Vec<SceneryCardSpec>,
     /// The posts, beams and railings of the room's built structures.
     /// Render-only, as props are: see [`StructurePiece`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -103,6 +106,7 @@ impl RoomSpec {
             kinematic_paths: Vec::new(),
             moving_platforms: Vec::new(),
             props: Vec::new(),
+            scenery: Vec::new(),
             structures: Vec::new(),
             ground_items: Vec::new(),
             shrines: Vec::new(),

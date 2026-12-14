@@ -170,6 +170,7 @@ pub mod moving_platforms;
 mod vessel_order;
 mod nameplates;
 mod parallax;
+pub mod spatial_scenery;
 pub mod posed_hand;
 pub mod presentation_settling;
 pub mod presentation_coverage;

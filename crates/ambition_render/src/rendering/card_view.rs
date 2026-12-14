@@ -82,6 +82,7 @@ mod gameplay;
 mod labels;
 pub mod orbit;
 mod paint_order;
+mod spatial_scenery;
 #[cfg(feature = "portal_render")]
 mod spatial_portals;
 #[cfg(feature = "portal_render")]
@@ -549,7 +550,7 @@ impl Plugin for CardViewPlugin {
         );
         app.add_systems(
             PostUpdate,
-            (realize_card_scenery, drawings::realize_card_drawings, backdrop::realize)
+            (realize_card_scenery, drawings::realize_card_drawings, backdrop::realize, spatial_scenery::realize_spatial_scenery)
                 .in_set(world_mesh::CardWorldMeshSet)
                 .run_if(card_outputs_enabled),
         );

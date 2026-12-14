@@ -12,6 +12,9 @@ This script has two layers:
 
 from __future__ import annotations
 
+#: Entities that only present a room: their box may lie outside it.
+PRESENTATION_ENTITIES = frozenset({"SceneryCard"})
+
 import argparse
 import json
 import sys
@@ -1158,7 +1161,10 @@ def validate_project(
                 errors.append(
                     f"level {identifier!r} entity {entity_name(entity)} has non-positive dimensions"
                 )
-            if (
+            # A presentation-only entity owns no place in the room: a scenery
+            # card's mountain range is wider than the room
+            # (`PRESENTATION_ENTITIES` in the Rust converter).
+            if entity.get("__identifier") not in PRESENTATION_ENTITIES and (
                 len(px) != 2
                 or px[0] < 0
                 or px[1] < 0

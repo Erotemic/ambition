@@ -90,29 +90,56 @@ shows each card's position, extent, depth, order, and texture mapping.
 To preview a recipe without the game, use the renderer's backgrounds
 preview with `--room-size 1360,640 --room-themes PATH` and the recipe name.
 
-## Author prop depth in a room
+## Spatial scenery cards
 
-A prop can carry an authored physical depth. The LDtk Prop field
-`scenery_depth` is a Float in room units from the play plane. Positive depth is
-toward the camera; negative depth is behind the play plane. This sign is the
-opposite of the backdrop recipe `depth`, where positive is behind the play
-plane.
+A room's spatial scenery is a list of flat illustrated cards at fixed
+room-space places (`RoomSpec::scenery`, the LDtk entity `SceneryCard`). A
+card has a prop-sheet `kind`, a box, a physical `depth`, a `plane` (`xy`,
+`xz` or `zy`), a paint order for cards at one depth, a tint, an opacity, a
+haze, a repeat, a clip and an optional idle loop. It is presentation only:
+it has no collision and no interaction, and its box can lie outside the
+room (a mountain range behind a valley). Positive depth is toward the
+camera.
 
-Conversion stores the field in `PropSpec::scenery_depth`. The renderer gives
-the prop's card that depth directly in the spatial views, and it does not
-compensate the placement. The 2D view keeps the legacy draw-order transform.
-A prop without the field keeps its derived depth, so placements authored before
-this field behave as before.
+The box is the whole logical frame of the art, untrimmed and repeated. The
+published sheet can trim a frame to its opaque pixels; the renderer draws
+the trimmed part at its offset in the logical frame, so the art keeps the
+place its composition gave the whole frame.
 
-Authored depth changes presentation only. A prop has no collision. Gameplay
-depth stays with the prop sheet's draw band.
+The perspective renderer places each card from its room-space place
+directly. The camera alone makes its size and parallax. A pan, a zoom or an
+orbit cannot move a card. Cards at different depths paint in physical
+order; cards at one depth paint in their authored order. The 2D view
+projects each upright card head on from the eye of its view, an
+approximation of the perspective picture.
 
-The Sandbox room `perspective_layering_exhibit` is the inspection room. It
-places three towers of one published art at authored depths -760, -230 and
-+125. The generator is
-`game/ambition_map_assets/ambition_content/generators/perspective_layering_exhibit/make_specs.py`.
-Change the `scenery_depth` values there, then run
-`level regenerate perspective_layering_exhibit`.
+### Author a room's scenery
+
+Compose the scenery in Scene Composer (`tools/ambition_editor/SCENE_AUTHORING.md`).
+Then add a row to `tools/ambition_editor/scenes/room_scenery.json`: the
+room, its world file, the composition and the room point of the
+composition's origin. Run:
+
+```sh
+scripts/regen/scenery.sh plan --room ROOM    # what the room receives, and why a card is left out
+scripts/regen/scenery.sh apply --room ROOM   # replace the room's SceneryCards
+```
+
+`apply` changes only the room's `SceneryCard` entities and, when the row
+has a `backdrop`, the room's `backdrop` field. A room generator keeps a
+room's cards when it makes the room again. The bands of a composition that
+stand in for the room's own geometry, fixtures, doors, breakables and
+mechanisms are left out (`STAND_IN_BANDS`), and so is every card that a
+left-out card supports.
+
+A row's `backdrop` names the base theme of the room's sky. The tool writes
+the room's recipe to `data/scenery_backdrops.json` in the content library:
+the base's sky as one card behind the deepest card, and none of the base's
+painted layers, which the composition replaces.
+
+The Sandbox room `perspective_layering_exhibit` remains the small layering
+exhibit. Its towers are `Prop`s with the older `scenery_depth` field, which
+places a prop's card at a depth without the scenery-card vocabulary.
 
 ## Terrain and room fixtures
 

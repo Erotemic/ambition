@@ -762,6 +762,34 @@ must use the same operation with its own rules.
 Keep one rollback witness over interruption and subsequent acceptance where
 the existing harness supports it. Do not create a roster-wide test campaign.
 
+**Run 2026-12-14** (`a_hit_interrupts_a_move_and_a_press_waits_for_the_lock`,
+three tests, all under the sync test, in `switch_lab` through the sandbox
+player's real input):
+- **Interruption.** Alice plays her attack, and a goblin's `tilt_forward`
+  strikes her from behind. On the hit tick her move is gone, and she serves
+  a 0.12 s recoil lock (four ticks of it are hitlag).
+- **Expired press.** The fixture sets her action buffer to 0.05 s, because
+  the authored 0.167 s is longer than this lock. A press on the tick after
+  the hit starts nothing in the 120 ticks that follow.
+- **Live press.** A press made with less than the buffer left on the lock
+  starts no move while the lock runs. It starts one move on the first tick
+  the lock reads zero, while her softer hitstun still runs: Ambition's
+  permitted attack out of hitstun. It is not the interrupted move's
+  instance, and no second move follows.
+- **Landing lag.** Her `air_down` (0.28 s authored landing lag, autocancel
+  after 0.4 s) dropped from 120 units lands at move time 0.30. That landing
+  charges 0.07 s of lag (Ambition's landing-lag share of the authored lag).
+  A press in that lag starts one move on the first tick the lag reads zero,
+  and not before.
+- **Autocancel control.** Dropped from 240 units, she lands at move time
+  0.43 and is charged no lag.
+
+The armor control is the actor library's
+`a_launching_hit_ends_its_victims_move_and_armor_keeps_it`. NOT RUN: Smash's
+stricter hitstun policy through this operation, and authored hold/repeat
+behaviour across an interruption. ACT1's acceptance has no other open
+clause.
+
 ## ACT2 — Resolve body action time once per step
 
 ### Failure

@@ -531,9 +531,14 @@ G1–G6 work.
    ACT2's shared action interval, recorded CPU/human-seat hitlag witness and
    dilated reaction producer (2026-12-01) are landed, with its native
    acceptance (2026-12-04). Preserve live sustain separately from cadence/flow, room
-   freeze policy and distinct expiry/input clocks. ACT3 floor choreography
-   remains a later Smash customer.
-   **Next: [ACT1 contextual resolution](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending).**
+   freeze policy and distinct expiry/input clocks. ACT3 has no open item
+   (2026-12-14).
+   [ACT1 contextual resolution](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending)
+   is done, and its [acceptance](engine/body-action-execution.md#acceptance)
+   ran 2026-12-14 (`a_hit_interrupts_a_move_and_a_press_waits_for_the_lock`):
+   a real hit ends the move, an expired press starts nothing, a live one
+   starts one move when the lock or landing lag ends, and an autocancelled
+   landing pays no lag. Not run: Smash's stricter hitstun policy.
    `MoveRequest::select` and `continuation` (2026-12-02) are the one
    request selector the trigger and the attack/grab forecast share,
    including running stance, smash fallback and string continuation; the

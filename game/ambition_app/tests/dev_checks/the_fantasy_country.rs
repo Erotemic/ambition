@@ -602,3 +602,75 @@ pub(crate) fn defeat_barrow_king(pad: &mut impl crate::common::walk::Walker) {
     use_at(pad, 1388.0, 432.0);
     assert_eq!(balance(pad.world()) - before, 30);
 }
+
+/// ⭐ HOBFORD'S PEOPLE DEFEND THEMSELVES (the opening handoff: each resident
+/// can defend themselves if attacked, civilians too). Scout strikes each
+/// resident on the street until they turn on it; then Scout stands still,
+/// and the resident's own swing must land. A resident who only says "Ow!"
+/// fails, and the message names them.
+#[test]
+#[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
+fn hobfords_residents_defend_themselves_when_struck() {
+    use ambition_platformer2d::combat::components::{ActorAggression, AggressionMode};
+    use ambition_platformer2d::combat::hitbox::ResolvedBodyHit;
+    use bevy::ecs::message::Messages;
+    use bevy::prelude::Entity;
+
+    let residents: Vec<String> = {
+        let mut sim = fixed_60hz_room_sim("intro_hobford");
+        sim.step_n(base(), 30);
+        let world = sim.world_mut();
+        let mut found: Vec<String> = world
+            .query::<&CharacterForm>()
+            .iter(world)
+            .map(|form| form.id().to_string())
+            .filter(|id| id.starts_with("npc_hobford_") || id.starts_with("npc_valley_"))
+            .collect();
+        found.sort();
+        found.dedup();
+        found
+    };
+    assert!(!residents.is_empty(), "control: Hobford's street has residents");
+    let mut failed = Vec::new();
+    for id in &residents {
+        let mut sim = fixed_60hz_room_sim("intro_hobford");
+        sim.step_n(base(), 30);
+        let find = |sim: &mut ambition_app::Platformer2dSimHarness| {
+            let world = sim.world_mut();
+            world
+                .query::<(Entity, &CharacterForm, &BodyKinematics)>()
+                .iter(world)
+                .find(|(_, form, _)| form.id() == id)
+                .map(|(body, _, kin)| (body, kin.pos))
+        };
+        let Some((body, pos)) = find(&mut sim) else { continue };
+        // Beside them on their west side, facing them.
+        sim.teleport_player((pos.x - 30.0, pos.y));
+        let scout = the_player(sim.world_mut());
+        let mut hits = sim.world().resource::<Messages<ResolvedBodyHit>>().get_cursor();
+        let mut hostile = false;
+        for frame in 0..600 {
+            hostile = sim.world().get::<ActorAggression>(body).is_some_and(|a| a.mode == AggressionMode::Hostile);
+            if hostile {
+                break;
+            }
+            let attack = frame % 24 == 0;
+            sim.step(AgentAction { move_x: if frame % 24 == 1 { 0.2 } else { 0.0 }, attack, ..base() });
+        }
+        let mut struck_back = false;
+        for _ in 0..600 {
+            sim.step(base());
+            if hits.read(sim.world().resource::<Messages<ResolvedBodyHit>>())
+                .any(|hit| hit.attacker == Some(body) && hit.victim == scout && hit.damage > 0)
+            {
+                struck_back = true;
+                break;
+            }
+        }
+        eprintln!("[residents] {id}: hostile {hostile}, struck back {struck_back}");
+        if !(hostile && struck_back) {
+            failed.push(format!("{id} (hostile {hostile}, struck back {struck_back})"));
+        }
+    }
+    assert!(failed.is_empty(), "residents who do not defend themselves: {failed:?} of {residents:?}");
+}

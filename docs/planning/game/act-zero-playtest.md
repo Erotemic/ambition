@@ -89,6 +89,17 @@ In progress (2026-12-14), each still waiting for a person's play:
   The barrier still stands across the road, and its lever is on the road's
   side, so the way to the Barrows stays open.
 
+Civilian defense (the handoff's "each resident can defend themselves",
+2026-12-14): the Hobford and valley residents have a provoked mind
+(`hobford_civilian_defender`: a short, reluctant fight near home). Struck
+past their patience, they turn on the attacker and swing back. Residents
+whose look's kit had no strike of its own (Gordon, Purl, Kit, Jean-Claude,
+Goose, Widdershins, Cricket) swing with `bare_hands` or `striker_swipe`,
+existing kits, until they get their own (the handoff's pan, crook, hoe, cane
+and so on). The dev check `hobfords_residents_defend_themselves_when_struck`
+strikes each resident on the street: all seven turn and land a swing.
+Alice and Bob are not in it: they do not fight back (a death keeps).
+
 Done (2026-12-14): ACT0-DIALOGUE (the dying direction, the faerie and Eli
 lines, the claim about Bob, HQ; Eli now speaks as a small ghost, not a
 seller) and ACT0-INN-NAME (the inn's sign reads The Drover's Rest; the

@@ -1348,7 +1348,27 @@ and the app test `a_ledge_attack_starts_one_move` (Alice on a real ledge in
 the sandbox, through the real step and trigger). No control was run on the
 code before the change.
 
-**Remaining.** Capture during a recovery has no stated policy yet.
+### Capture during a recovery (2026-12-14)
+
+A grab caught a body whatever its evade or floor state: inside a dodge's
+i-frames, a getup's invulnerability, or lying prone. A body caught in its
+recovery kept the episode under the hold, so its travel and lock could
+resume at the release.
+
+- **Acquisition.** A grab does not catch a body that is `evading()` (the
+  term the damage rule takes: a dodge's i-frames, a getup's invulnerability,
+  a ledge's intangibility) or lying in a knockdown. A shield is still no
+  defense against a grab. A getup whose invulnerability has run out is
+  caught.
+- **The episode.** An owner of the body's pose (`PoseOwnedExternally`: a
+  captor's hold, a saddle) ends a floor recovery in progress, as a hit's
+  reaction does (`knockdown::interrupt_recovery`). The hold sets the
+  velocity, so there is no push to take back.
+
+Witnesses: `an_evading_or_lying_body_is_not_captured` (capture) and
+`a_held_pose_ends_a_recovery` (kernel).
+
+ACT3 has no open item. The times are a first pass for a controller review.
 
 ### Acceptance and selection
 

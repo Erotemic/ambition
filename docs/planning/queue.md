@@ -1091,7 +1091,10 @@ selects the body's `attack_getup` move
 and the ledge attack's: the step's `LedgeGetupAttack` selects `attack_ledge`,
 and no other press starts a move from a hang or its lift
 ([ACT3](engine/body-action-execution.md#the-ledge-attacks-handoff-landed-2026-12-14)).
-ACT3 keeps one open item: capture during a recovery. Use the existing rigs and blends.
+A grab no longer catches an evading or lying body, and a hold ends a
+recovery in progress
+([ACT3](engine/body-action-execution.md#capture-during-a-recovery-2026-12-14)).
+ACT3 has no open item. Use the existing rigs and blends.
 
 **Retained receipts:** the measurement is done (2026-11-14, Scout:
 [Phase 3 table](demos/smash-expressive-fighter-poses.md#phase-3---improve-continuity-and-body-weight-polish),

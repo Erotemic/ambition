@@ -477,9 +477,10 @@ fn advance_recovery(
     None
 }
 
-/// End a recovery because a hit reached the body (a launch that is not a
-/// push). The launch has already set the body's velocity, so there is no push
-/// to take back. Answers whether a recovery ended.
+/// End a recovery because something else took the body: a hit's reaction (a
+/// launch that is not a push), or an owner of its pose (a captor's hold, a
+/// saddle). That owner sets the body's velocity, so there is no push to take
+/// back. Answers whether a recovery ended.
 pub(crate) fn interrupt_recovery(state: &mut AxisManeuverState) -> bool {
     state.floor_recovery.take().is_some()
 }

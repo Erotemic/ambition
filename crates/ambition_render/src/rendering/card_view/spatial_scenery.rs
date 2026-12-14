@@ -42,7 +42,7 @@ pub(super) fn realize_spatial_scenery(
     assets: Option<Res<GameAssets>>,
     images: Res<Assets<Image>>,
     layouts: Res<Assets<TextureAtlasLayout>>,
-    time: Option<Res<Time>>,
+    (time, quality): (Option<Res<Time>>, Option<Res<crate::quality::ResolvedVisualQuality>>),
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<SceneryCardMaterial>>,
     mut core_materials: ResMut<Assets<SceneryCoreMaterial>>,
@@ -80,15 +80,21 @@ pub(super) fn realize_spatial_scenery(
     });
     let elapsed = time.map_or(0.0, |time| time.elapsed_secs());
     looks.next_frame();
-    // A reloaded sheet can move every frame of its pages.
-    let reloaded = assets.as_ref().is_some_and(|assets| assets.is_changed());
+    // A reloaded sheet can move every frame of its pages; a new quality
+    // budget can draw more or fewer of the cards.
+    let reloaded = assets.as_ref().is_some_and(|assets| assets.is_changed())
+        || quality.as_ref().is_some_and(|quality| quality.is_changed());
+    let deepest = quality.as_ref().and_then(|quality| quality.budget.parallax.scenery_depth);
     for (entity, card, visibility, batch, batched) in &cards {
         if batched {
             // Its batch's lead draws it.
             continue;
         }
         let realized = by_card.entry(entity).or_default();
-        let shown = CardShown::now(&card.spec, visibility.get(), assets.as_deref(), elapsed);
+        // The quality budget's depth: a weak device leaves the deepest cards
+        // to the sky.
+        let within_budget = deepest.is_none_or(|deepest| card.spec.depth >= -deepest);
+        let shown = CardShown::now(&card.spec, visibility.get() && within_budget, assets.as_deref(), elapsed);
         // A still card keeps its quads: nothing below changes until the
         // card (or a card of its batch), its visibility, its frame or its
         // sheet does.

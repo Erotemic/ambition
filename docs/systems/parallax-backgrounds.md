@@ -225,6 +225,12 @@ approximate sRGB transfer functions took Cistern to 18.3 ms, Reedwater to
 18.9 ms, Gate Clearing to 16.4 ms and High Meadow to 13.3 ms: the exact
 `pow` forms had cost 1.4 to 2.6 ms.
 
+The quality budget's `parallax.scenery_depth` leaves the deepest cards to
+the sky on a weak device: `low` draws cards to 2500 units behind the play
+plane, `potato` to 1200, the other profiles every card. Measured as above:
+Reedwater 18.9 ms (medium) against 16.1 ms (potato), Gate Clearing 16.4 ms
+against 15.2 ms; `low` looks the same as `medium`.
+
 What remains scales with pixels, as rasterized in software (Cistern adds
 3.0 ms at a quarter of the pixels, 8 ms at full size): the cards' boxes
 cover the view 4 to 10 times over at the room's centre, most of it deeper

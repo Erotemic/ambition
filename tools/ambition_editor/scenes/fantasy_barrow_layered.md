@@ -133,3 +133,43 @@ Some fixtures lack source-frame adapters (including the Watch Mound stake
 trap and housing); chests, enemies, signs, and interactive switches are
 not all represented. Actual room data, collision and encounter behavior
 remain authoritative and unchanged. Do not export reference bands.
+
+## V6 cistern, choir and archive chambers
+
+Four room-local visual studies based on the same 8bdbb0af LDtk snapshot:
+
+- `fantasy_barrow_bell_cistern_layered` (`intro_barrow_cistern`):
+  damp rear piers, wet archways, mineral-stained bedrock and blind drain
+  recesses. The existing 640 x 72 water volume is represented by the
+  shared synchronized water cap/body flipbooks on XY cards. The pool
+  and stepping blocks are reference geometry; the decorative spout is a
+  proposed wall-mounted relocation on the rear pier, not a new source
+  of simulation water. The foreground foot is low enough to show the
+  basin and the west shaft remains open.
+- `fantasy_barrow_bone_choir_layered` (`intro_barrow_bone_choir`):
+  carved singers and sealed ossuary panels behind the bell assembly.
+  The three actual breakable bells, frame and supporting joinery are
+  preserved as fixture references. Joinery is fitted by height in the
+  preview to avoid a false gap between the posts and frame.
+- `fantasy_barrow_tally_vault_layered` (`intro_barrow_tally_vault`):
+  recessed archive walls and carved tally tablets, behind the two ward
+  gates and the authored salvage/breakable placements. The incised marks
+  are ornamental; they do not encode an additional puzzle or story fact.
+- `fantasy_barrow_reliquary_layered` (`intro_barrow_reliquary`):
+  ceremonial heraldic reliefs, decorated piers and preserved royal canopy.
+  Tomb fixtures proposed for the rear plane are supported there; actual
+  breakable candles and bones retain their gameplay positions.
+
+The nine new targets in `fantasy_barrow_inner_vaults.py` are flat frontal
+XY elevations. The existing ceramic vessel fracture painters are exposed
+through a source-only preview adapter. The water reference uses the shared
+liquid art rather than a baked horizontal surface. New decorative cards
+are all off the gameplay plane. Reference geometry, water, Scout, and
+existing fixture/mechanism/breakable bands are not additional exports.
+
+These are offline crops of the actual room layout, not runtime captures.
+The cistern/reliquary iron grilles and the decorative refrigerator are
+omitted (no source adapter); chests, NPCs, encounters and signs are also
+not simulated. Existing fixture frames use uniform scale and may differ
+from their runtime rectangular bounds. Only the declared visual supports
+are checked. The runtime water and room generators are not changed.

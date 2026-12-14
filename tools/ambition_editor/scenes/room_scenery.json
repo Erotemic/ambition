@@ -680,119 +680,231 @@
    "world": "frontier.ldtk",
    "recipe": "frontier_western_capital_overview_study",
    "origin": [
-    4176,
-    648
+    4836,
+    650
    ],
-   "recede_play_plane": 40,
-   "foreground_below": 8,
+   "foreground_below": 10,
    "backdrop": {
     "base": "frontier",
     "layers": {
      "sky": "frontier_planet_sky"
     }
-   }
+   },
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "walkable-frontage",
+    "embassy-building-sites",
+    "residential-building-sites",
+    "saloon-block",
+    "saloon-connection",
+    "saloon-rear",
+    "urban-ladders",
+    "urban-stairs",
+    "terrace-access",
+    "cliff-neighborhood-access",
+    "embassy-district",
+    "city-lift",
+    "authority-compound",
+    "festival"
+   ]
   },
   {
    "room": "frontier_capital_terminus",
    "world": "frontier.ldtk",
    "recipe": "frontier_western_capital_overview_study",
    "origin": [
-    5248,
-    -40
+    6828,
+    0
    ],
-   "recede_play_plane": 40,
-   "foreground_below": -680,
+   "foreground_below": -640,
    "backdrop": {
     "base": "frontier",
     "layers": {
      "sky": "frontier_planet_sky"
     }
-   }
+   },
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "walkable-frontage",
+    "embassy-building-sites",
+    "residential-building-sites",
+    "saloon-block",
+    "saloon-connection",
+    "saloon-rear",
+    "urban-ladders",
+    "urban-stairs",
+    "terrace-access",
+    "cliff-neighborhood-access",
+    "embassy-district",
+    "city-lift",
+    "authority-compound",
+    "festival"
+   ]
   },
   {
    "room": "frontier_capital_civic",
    "world": "frontier.ldtk",
    "recipe": "frontier_western_capital_overview_study",
    "origin": [
-    -3808,
-    648
+    -2668,
+    650
    ],
-   "recede_play_plane": 40,
-   "foreground_below": 8,
+   "foreground_below": 10,
    "backdrop": {
     "base": "frontier",
     "layers": {
      "sky": "frontier_planet_sky"
     }
-   }
+   },
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "walkable-frontage",
+    "embassy-building-sites",
+    "residential-building-sites",
+    "saloon-block",
+    "saloon-connection",
+    "saloon-rear",
+    "urban-ladders",
+    "urban-stairs",
+    "terrace-access",
+    "cliff-neighborhood-access",
+    "embassy-district",
+    "city-lift",
+    "authority-compound",
+    "festival"
+   ]
   },
   {
    "room": "frontier_capital_copper_ward",
    "world": "frontier.ldtk",
    "recipe": "frontier_western_capital_overview_study",
    "origin": [
-    198,
-    -1687
+    1548,
+    650
    ],
-   "recede_play_plane": 40,
-   "foreground_below": -2327,
+   "foreground_below": 10,
    "backdrop": {
     "base": "frontier",
     "layers": {
      "sky": "frontier_planet_sky"
     }
-   }
+   },
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "walkable-frontage",
+    "embassy-building-sites",
+    "residential-building-sites",
+    "saloon-block",
+    "saloon-connection",
+    "saloon-rear",
+    "urban-ladders",
+    "urban-stairs",
+    "terrace-access",
+    "cliff-neighborhood-access",
+    "embassy-district",
+    "city-lift",
+    "authority-compound",
+    "festival"
+   ]
   },
   {
    "room": "frontier_capital_salvage",
    "world": "frontier.ldtk",
    "recipe": "frontier_western_capital_overview_study",
    "origin": [
-    -9048,
-    -3255
+    -9228,
+    650
    ],
-   "recede_play_plane": 40,
-   "foreground_below": -3895,
+   "foreground_below": 10,
    "backdrop": {
     "base": "frontier",
     "layers": {
      "sky": "frontier_planet_sky"
     }
-   }
+   },
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "walkable-frontage",
+    "embassy-building-sites",
+    "residential-building-sites",
+    "saloon-block",
+    "saloon-connection",
+    "saloon-rear",
+    "urban-ladders",
+    "urban-stairs",
+    "terrace-access",
+    "cliff-neighborhood-access",
+    "embassy-district",
+    "city-lift",
+    "authority-compound",
+    "festival"
+   ]
   },
   {
    "room": "frontier_capital_waterworks",
    "world": "frontier.ldtk",
    "recipe": "frontier_western_capital_overview_study",
    "origin": [
-    -5824,
-    -2176
+    -5044,
+    650
    ],
-   "recede_play_plane": 40,
-   "foreground_below": -2816,
+   "foreground_below": 10,
    "backdrop": {
     "base": "frontier",
     "layers": {
      "sky": "frontier_planet_sky"
     }
-   }
+   },
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "walkable-frontage",
+    "embassy-building-sites",
+    "residential-building-sites",
+    "saloon-block",
+    "saloon-connection",
+    "saloon-rear",
+    "urban-ladders",
+    "urban-stairs",
+    "terrace-access",
+    "cliff-neighborhood-access",
+    "embassy-district",
+    "city-lift",
+    "authority-compound",
+    "festival"
+   ]
   },
   {
    "room": "frontier_capital_heights",
    "world": "frontier.ldtk",
    "recipe": "frontier_western_capital_overview_study",
    "origin": [
-    -4748,
-    -2333
+    -248,
+    554
    ],
-   "recede_play_plane": 40,
-   "foreground_below": -2877,
+   "foreground_below": 10,
    "backdrop": {
     "base": "frontier",
     "layers": {
      "sky": "frontier_planet_sky"
     }
-   }
+   },
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "walkable-frontage",
+    "embassy-building-sites",
+    "residential-building-sites",
+    "saloon-block",
+    "saloon-connection",
+    "saloon-rear",
+    "urban-ladders",
+    "urban-stairs",
+    "terrace-access",
+    "cliff-neighborhood-access",
+    "embassy-district",
+    "city-lift",
+    "authority-compound",
+    "festival"
+   ]
   },
   {
    "room": "fantasy_mountain_ascent",

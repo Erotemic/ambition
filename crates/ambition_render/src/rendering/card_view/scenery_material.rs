@@ -13,7 +13,8 @@ pub(super) struct SceneryCardMaterial {
     /// Linear multiply colour; alpha is the card's opacity.
     #[uniform(0)]
     pub tint: Vec4,
-    /// Linear atmosphere colour and the amount (0 to 1) of it.
+    /// sRGB atmosphere colour and the amount (0 to 1) of it: the fade is a
+    /// blend of sRGB values, as the composer's.
     #[uniform(1)]
     pub haze: Vec4,
     #[texture(2)]

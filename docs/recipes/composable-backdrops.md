@@ -96,8 +96,8 @@ landmarks, not traversable ladders.
 
 Normal rooms draw one panel per slot; rooms with `sky_scroll` wrap and mirror
 all their cards. Do not select either Ladder source for scrolling rooms if
-only one instance should be visible. A separately anchored landmark with an
-arbitrary depth requires a different runtime placement mechanism.
+only one instance should be visible. A separately anchored landmark at an
+arbitrary depth is a room's `SceneryCard` ([spatial scenery cards](../systems/parallax-backgrounds.md#spatial-scenery-cards)).
 
 Publish the fourteen source cards rather than the recipe IDs.
 

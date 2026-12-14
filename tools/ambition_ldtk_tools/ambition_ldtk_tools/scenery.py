@@ -9,10 +9,13 @@ row names a room, its world file, a composition (a Scene Composer recipe in
 `tools/ambition_editor/scenes/`) and the room point of the composition's
 origin. `copies` (`[[dx, dy, mirrored], ...]`) repeats the composition
 across a wider room; a mirrored copy is the composition reflected about its
-origin. `drop_play_plane` leaves out a generic composition's cards at Z=0, and
+origin. `recede_play_plane` moves a generic composition's play-plane art (its
+mesas, paths and dressing) that many units behind the play plane, off the
+interaction plane; `drop_play_plane` leaves it out instead; and
 `foreground_below` (the composition's walk line, scene y) leaves out each card
 in front of the play plane that rises above it.
-`replaces` names the decorative prop kinds of the room that the
+`light_from_composition` lowers the room's `darkness` to the light its
+composition declares (`card_ambient`). `replaces` names the decorative prop kinds of the room that the
 composition supersedes: `apply` removes those props (never a breakable one),
 and the room's generator leaves them out. Edit the recipe in Scene Composer, then run `scenery apply`. The
 room's gameplay entities, collision and doors are not touched: `apply`
@@ -32,8 +35,10 @@ once, from the composer's own vocabulary:
 A card is left out, and reported, when its band or id is excluded by the
 row (the composition's stand-ins for the room's own geometry, fixtures,
 doors and breakables), when its category is not `props`, or when its target
-has no logical size. Leaving out a support also leaves out its children: a
-child is never carried without the card it stands on.
+has no logical size, or when it stands in front of the play plane and its
+opaque art reaches into the play span (ceiling underside to deepest walkable
+surface) of a column of the room it covers: it would hide the play. Leaving out a support also leaves
+out its children: a child is never carried without the card it stands on.
 
 Run with an interpreter that has the sprite renderer's dependencies (the
 composer registry imports its painters): `tools/ambition_sprite2d_renderer`'s
@@ -43,6 +48,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -58,7 +64,12 @@ COVER_VIEW = (1800.0, 1000.0)
 LENS_DEGREES = 22.0
 #: How far (room units) a foreground card's top may rise over the walk line:
 #: a bank's grass tips, not a wall.
-WALK_TOLERANCE = 8.0
+WALK_TOLERANCE = 24.0
+#: A generic composition's cards this near the play plane are its play-plane
+#: art (`recede_play_plane`).
+PLAY_PLANE_BAND = 10.0
+#: How far a foreground vault may hang under a ceiling's underside.
+CEILING_TOLERANCE = 32.0
 
 #: Bands of a composition that stand in for what the room already has: its
 #: collision, built fixtures, doors, breakables, pickups, mechanisms, water
@@ -102,6 +113,124 @@ class Sizes:
         return self._cache[target]
 
 
+class Crowns:
+    """The opaque span of a composition card, from its published frame: for
+    each of `SAMPLES` columns across the frame, the first and last opaque
+    rows (fractions of the height from the top), or None for a clear column."""
+
+    SAMPLES = 48
+
+    def __init__(self, repo: Path = REPO):
+        from asset_index.scene_preview import Assets
+
+        self._assets = Assets(repo, SCENES, "published")
+        self._cache: dict[tuple, list] = {}
+
+    def __call__(self, card: dict):
+        key = (card["target"], card.get("row", "idle"), int(card.get("frame", 0)))
+        if key not in self._cache:
+            try:
+                frame = self._assets.read_target(card["target"], card.get("module"), card.get("category", "props"),
+                                                 card.get("row", "idle"), int(card.get("frame", 0)))
+                alpha = frame.image.getchannel("A")
+                w, h = alpha.size
+                data = alpha.load()
+                spans = []
+                for n in range(self.SAMPLES):
+                    x = min(w - 1, int((n + 0.5) * w / self.SAMPLES))
+                    rows = [y for y in range(h) if data[x, y] >= 128]
+                    spans.append((rows[0] / h, (rows[-1] + 1) / h) if rows else None)
+                self._cache[key] = spans
+            except Exception:
+                self._cache[key] = None
+        return self._cache[key]
+
+
+def open_columns(level: dict) -> tuple[int, list[tuple[float, float] | None]]:
+    """`(cell, spans)`: for each collision column of `level`, the room y
+    (down) span where its play can be: from the underside of its ceiling
+    (the first open cell) to its deepest walkable surface, or to the room's
+    bottom for a column open to it (a shaft, a pit)."""
+    layer = next(li for li in level["layerInstances"] if li["__identifier"] == "Collision")
+    g, cw, ch = layer["__gridSize"], layer["__cWid"], layer["__cHei"]
+    csv = list(layer["intGridCsv"])
+    # A room can build its floors from collision entities as well as cells.
+    for li in level["layerInstances"]:
+        for e in li.get("entityInstances") or []:
+            fields = {fi["__identifier"]: fi.get("__value") for fi in e.get("fieldInstances") or []}
+            if e.get("__identifier") == "SurfaceChain" and fields.get("fill") and fields.get("points"):
+                # A filled chain is ground under its line.
+                points = [tuple(float(v) for v in pair.split(",")) for pair in str(fields["points"]).split(";") if pair.strip()]
+                for (ax, ay), (bx, by) in zip(points, points[1:]):
+                    for cx in range(max(0, int(min(ax, bx) // g)), min(cw, int(max(ax, bx) // g) + 1)):
+                        x = (cx + 0.5) * g
+                        if bx != ax and not min(ax, bx) <= x <= max(ax, bx):
+                            continue
+                        y = ay if bx == ax else ay + (by - ay) * (x - ax) / (bx - ax)
+                        for cy in range(max(0, int(y // g)), ch):
+                            if csv[cy * cw + cx] == 0:
+                                csv[cy * cw + cx] = 1
+                continue
+            kind = {"Solid": 1, "OneWayPlatform": 2}.get(e.get("__identifier"))
+            if kind is None:
+                continue
+            (x, y), w, h = e["px"], e["width"], e["height"]
+            rows = range(max(0, y // g), min(ch, -(-(y + h) // g))) if kind == 1 else range(max(0, y // g), min(ch, y // g + 1))
+            for cy in rows:
+                for cx in range(max(0, x // g), min(cw, -(-(x + w) // g))):
+                    if csv[cy * cw + cx] == 0:
+                        csv[cy * cw + cx] = kind
+    spans = []
+    for cx in range(cw):
+        column = [csv[cy * cw + cx] for cy in range(ch)]
+        first_open = next((cy for cy, cell in enumerate(column) if cell == 0), None)
+        if first_open is None:
+            spans.append(None)  # solid from top to bottom: no play here
+            continue
+        surfaces = [cy * g for cy in range(1, ch) if column[cy] in (1, 2) and column[cy - 1] == 0]
+        deepest = float(level["pxHei"]) if column[-1] == 0 or not surfaces else float(max(surfaces))
+        spans.append((float(first_open * g), deepest))
+    return g, spans
+
+
+def foreground_hides_play(entity: dict, card: dict, spans_of_card, room) -> str | None:
+    """Why the foreground `entity` would hide the room's play, or None.
+
+    In each column it covers, the card's opaque span must stay outside the
+    column's play span (`open_columns`): a bank below the deepest walk, a
+    vault above the ceiling's underside. A perspective camera only pushes a
+    foreground card away from the centre of view, so a card clear of the
+    play in room space stays clear in every head-on view."""
+    if spans_of_card is None:
+        return None
+    g, columns = room
+    (left, top), (w, h) = entity["px"], entity["size"]
+    nx, ny = card.get("repeat", [1, 1])
+    x0, y0, x1, y1 = card.get("clip_rect") or [0, 0, 1, 1]
+    flip = entity["fields"].get("flip_x", False)
+    for n in range(Crowns.SAMPLES * nx):
+        u = (n + 0.5) / (Crowns.SAMPLES * nx)
+        span = spans_of_card[n % Crowns.SAMPLES]
+        if span is None or not x0 <= u <= x1:
+            continue
+        # The card's opaque rows in room y, across its vertical repeats.
+        rows = [((r + span[0]) / ny, (r + span[1]) / ny) for r in range(ny)]
+        rows = [(max(a, y0), min(b, y1)) for a, b in rows if min(b, y1) > max(a, y0)]
+        if not rows:
+            continue
+        opaque = (top + rows[0][0] * h, top + rows[-1][1] * h)
+        x = left + (1 - u if flip else u) * w
+        cx = int(x // g)
+        if not 0 <= cx < len(columns):
+            continue
+        if columns[cx] is None:
+            continue
+        ceiling, floor = columns[cx]
+        if opaque[0] < floor - WALK_TOLERANCE and opaque[1] > ceiling + CEILING_TOLERANCE:
+            return f"in front of the play plane over the play at x {x:.0f} (art {opaque[0]:.0f}..{opaque[1]:.0f}, play {ceiling:.0f}..{floor:.0f})"
+    return None
+
+
 def load_table(path: Path = TABLE) -> list[dict]:
     rows = json.loads(path.read_text())["rooms"]
     seen = set()
@@ -115,7 +244,7 @@ def load_table(path: Path = TABLE) -> list[dict]:
 def _excluded(row: dict, doc: dict) -> dict[str, str]:
     """Card id -> reason, for each card the row leaves out, with every card
     supported (directly or not) by one that is left out."""
-    bands = STAND_IN_BANDS | set(row.get("exclude_bands", ())) - set(row.get("include_bands", ()))
+    bands = (STAND_IN_BANDS | set(row.get("exclude_bands", ()))) - set(row.get("include_bands", ()))
     ids = set(row.get("exclude_ids", ()))
     included = set(row.get("include_ids", ()))
     reasons = {}
@@ -142,13 +271,17 @@ def _excluded(row: dict, doc: dict) -> dict[str, str]:
     return reasons
 
 
-def resolve(row: dict, sizes, scenes: Path = SCENES) -> tuple[list[dict], list[tuple[str, str]]]:
+def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None, lit=False, room_size=None) -> tuple[list[dict], list[tuple[str, str]]]:
     """`(entities, left_out)` for one transfer row.
 
-    Each entity is `{type, px, size, fields}`, as `entity add` takes it."""
+    Each entity is `{type, px, size, fields}`, as `entity add` takes it.
+    With the room's `floors` (`open_columns`) and `crowns`, a foreground card
+    whose art would cover the room's play is left out. In a room that lights
+    itself (`lit`: its `darkness`), the composition's `card_ambient`, which
+    stands in for that light, is not applied a second time."""
     doc = json.loads((scenes / f"{row['recipe']}.json").read_text())
     ox, oy = row["origin"]
-    ambient = doc.get("card_ambient") or [1.0, 1.0, 1.0]
+    ambient = [1.0, 1.0, 1.0] if lit else (doc.get("card_ambient") or [1.0, 1.0, 1.0])
     fog_color = doc.get("fog_color")
     fog_distance = float(doc.get("fog_distance") or 0)
     fog_max = float(doc.get("fog_max") or 0)
@@ -173,7 +306,13 @@ def resolve(row: dict, sizes, scenes: Path = SCENES) -> tuple[list[dict], list[t
         if card.get("flip"):
             ax = 1 - ax
         x, y, z = (float(v) for v in card["pos"])
-        if row.get("drop_play_plane") and abs(z) < 1 and cid not in set(row.get("include_ids", ())):
+        recede = row.get("recede_play_plane")
+        if recede and abs(z) < PLAY_PLANE_BAND and cid not in set(row.get("include_ids", ())):
+            # A generic composition's play-plane art stands for terrain and
+            # dressing of a room it was not made for: it keeps its place in
+            # the picture just behind the room's play, off the interaction plane.
+            z -= float(recede)
+        elif row.get("drop_play_plane") and abs(z) < 1 and cid not in set(row.get("include_ids", ())):
             # A generic composition's play-plane cards stand for a room it
             # was not made for: object-like art stays off the interaction plane.
             left_out.append((cid, "on the play plane of a generic composition"))
@@ -228,6 +367,7 @@ def resolve(row: dict, sizes, scenes: Path = SCENES) -> tuple[list[dict], list[t
             fields["frame"] = int(card["frame"])
         if card.get("loop_frames"):
             fields["animated"] = True
+        placed = []
         for n, copy in enumerate(copies):
             dx, dy = copy[0], copy[1]
             mirrored = len(copy) > 2 and bool(copy[2])
@@ -245,12 +385,31 @@ def resolve(row: dict, sizes, scenes: Path = SCENES) -> tuple[list[dict], list[t
                     copy_fields["clip"] = ",".join(f"{v:.6g}" for v in (1 - x1, y0, 1 - x0, y1))
             if not copy_fields.get("flip_x"):
                 copy_fields.pop("flip_x", None)
-            entities.append({
+            placed.append({
                 "type": "SceneryCard",
                 "px": [round(left + ox + dx, 2), round(box[1] - dy, 2)],
                 "size": [round(box[2], 2), round(box[3], 2)],
                 "fields": copy_fields,
             })
+        if room_size is not None:
+            # A card no view from inside the room can see is not carried: a
+            # view sees `COVER_VIEW` at the play plane, and more of a plane
+            # the deeper it stands.
+            eye = COVER_VIEW[1] / (2 * math.tan(math.radians(LENS_DEGREES / 2)))
+            grow = max(1.0, (eye - z) / eye)
+            mx, my = COVER_VIEW[0] / 2 * grow, COVER_VIEW[1] / 2 * grow
+            seen = [e for e in placed if e["px"][0] < room_size[0] + mx and e["px"][0] + e["size"][0] > -mx
+                    and e["px"][1] < room_size[1] + my and e["px"][1] + e["size"][1] > -my]
+            if not seen:
+                left_out.append((cid, "out of sight of every view of the room"))
+                continue
+            placed = seen
+        if floors is not None and crowns is not None and z > 1 and cid not in set(row.get("include_ids", ())):
+            hidden = next((why for e in placed if (why := foreground_hides_play(e, card, crowns(card), floors))), None)
+            if hidden:
+                left_out.append((cid, hidden))
+                continue
+        entities.extend(placed)
     return entities, left_out
 
 
@@ -315,7 +474,7 @@ def superseded_kinds(room: str) -> set[str]:
     return set()
 
 
-def _set_level_field(project: dict, level: dict, name: str, value: str) -> None:
+def _set_level_field(project: dict, level: dict, name: str, value) -> None:
     for field in level.setdefault("fieldInstances", []):
         if field.get("__identifier") == name:
             field["__value"] = value
@@ -371,10 +530,22 @@ def apply(row: dict, entities: list[dict], *, dry_run: bool = False) -> str:
     project["nextUid"] = next_uid
     if row.get("backdrop"):
         _set_level_field(project, level, "backdrop", backdrop_name(row))
+    light = ""
+    if row.get("light_from_composition"):
+        # The composition authors the room's light as a multiply
+        # (`card_ambient`); the room draws it as its darkness. Only lowered:
+        # a room darker than its composition was made dark for its play.
+        doc = json.loads((SCENES / f"{row['recipe']}.json").read_text())
+        r, g, b = doc.get("card_ambient") or [1.0, 1.0, 1.0]
+        wanted = max(0, round((1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100))
+        current = next((f.get("__value") for f in level.get("fieldInstances") or [] if f.get("__identifier") == "darkness"), None)
+        if isinstance(current, int) and current > wanted:
+            _set_level_field(project, level, "darkness", wanted)
+            light = f", darkness {current} -> {wanted}"
     if not dry_run:
         write_project(world, project)
     note = f", {superseded} superseded props removed" if superseded else ""
-    return f"{row['room']}: {removed} SceneryCards replaced by {len(entities)}{note}"
+    return f"{row['room']}: {removed} SceneryCards replaced by {len(entities)}{note}{light}"
 
 
 def _rows(args) -> list[dict]:
@@ -404,6 +575,9 @@ def main(argv=None) -> int:
             print(f"{row['room']:32s} {row['world']:16s} {row['recipe']}")
         return 0
     sizes = Sizes()
+    crowns = Crowns()
+    from ambition_ldtk_tools.ldtk.io import load_project
+    projects: dict[str, dict] = {}
     report = []
     if args.action == "apply" and args.room:
         # The backdrop file is whole: keep the recipes of the other rows.
@@ -411,7 +585,13 @@ def main(argv=None) -> int:
     else:
         recipes = {}
     for row in rows:
-        entities, left_out = resolve(row, sizes)
+        if row["world"] not in projects:
+            projects[row["world"]] = load_project(WORLDS / row["world"])
+        level = _level(projects[row["world"]], row["room"])
+        floors = open_columns(level)
+        lit = any(f.get("__identifier") == "darkness" and f.get("__value") for f in level.get("fieldInstances") or [])
+        entities, left_out = resolve(row, sizes, floors=floors, crowns=crowns, lit=lit,
+                                     room_size=(level["pxWid"], level["pxHei"]))
         report.append({"room": row["room"], "recipe": row["recipe"], "cards": len(entities),
                        "left_out": [{"id": cid, "reason": why} for cid, why in left_out]})
         if args.action == "apply":

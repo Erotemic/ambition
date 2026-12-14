@@ -284,6 +284,28 @@ capture kept the positions, sizes, depths, and UVs of all three cards.
 Fractal Woods and the hotel use explicit backdrop placements in the room
 theme data.
 
+### DP4b — room spatial scenery from Scene Composer (2026-12-14)
+
+**Done.** A room's spatial scenery is `RoomSpec::scenery`, from the
+presentation-only LDtk entity `SceneryCard`: the composer's card vocabulary
+resolved once (box of the whole untrimmed frame, depth, plane, coplanar
+paint, mirror, tint, opacity, haze, repeat, clip, idle loop). The card view
+places each card from its room-space place, samples trimmed atlas cells at
+their logical offset, and orders coplanar cards by `DrawTie`; the 2D view
+projects upright cards head on. `scripts/regen/scenery.sh` carries a
+composition into a room from `tools/ambition_editor/scenes/room_scenery.json`
+and writes the room's sky-only backdrop. Haze blends sRGB values, as the
+composer does; a self-lit room (`darkness`) does not apply the composition's
+`card_ambient` again. 46 rooms are dressed: Hobford, the
+Barrows (approach, Cairnfield, nine chambers), ten Fantasy country rooms, four
+Fantasy caves, five Noodle Temple rooms, eight Western rooms and seven Western
+capital districts.
+Prohibitions: do not carry scenery as `Prop`s (a decoration prop sizes art
+from its body box, which misplaces art with transparent margins); do not
+weaken the bounds rule for gameplay entities (only `PRESENTATION_ENTITIES`
+may lie outside a room). System doc:
+[spatial scenery cards](../../systems/parallax-backgrounds.md#spatial-scenery-cards).
+
 ### DP5 — switch the desktop default and complete rollout
 
 **Done (2026-12-11).** A normal supported desktop launch selects side-on

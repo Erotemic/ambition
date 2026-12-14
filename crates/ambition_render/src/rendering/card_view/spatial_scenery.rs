@@ -63,7 +63,7 @@ pub(super) fn realize_spatial_scenery(
         let [r, g, b] = card.spec.tint;
         let tint = LinearRgba::from(Color::srgb(r, g, b)).to_vec4().with_w(card.spec.opacity);
         let [hr, hg, hb, amount] = card.spec.haze;
-        let haze = LinearRgba::from(Color::srgb(hr, hg, hb)).to_vec4().with_w(amount);
+        let haze = Vec4::new(hr, hg, hb, amount);
         let rotation = card.plane_rotation();
         let pieces = by_card.entry(entity).or_default();
         for (index, piece) in drawn.iter().enumerate() {

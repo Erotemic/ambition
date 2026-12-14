@@ -63,7 +63,8 @@
    },
    "replaces": [
     "fantasy_grave_niche"
-   ]
+   ],
+   "light_from_composition": true
   },
   {
    "room": "intro_barrow_royal_tomb",
@@ -83,7 +84,8 @@
     "barrow_salvage_stack",
     "barrow_salvage_cog",
     "barrow_salvage_circuit"
-   ]
+   ],
+   "light_from_composition": true
   },
   {
    "room": "intro_barrow_watch_crypt",
@@ -98,7 +100,8 @@
    },
    "replaces": [
     "fantasy_grave_niche"
-   ]
+   ],
+   "light_from_composition": true
   },
   {
    "room": "intro_barrow_votive",
@@ -114,7 +117,8 @@
    "replaces": [
     "fantasy_grave_niche",
     "fantasy_strata"
-   ]
+   ],
+   "light_from_composition": true
   },
   {
    "room": "intro_barrow_wheelworks",
@@ -126,7 +130,8 @@
    ],
    "backdrop": {
     "base": "barrow_vault"
-   }
+   },
+   "light_from_composition": true
   },
   {
    "room": "intro_barrow_tally_vault",
@@ -144,7 +149,8 @@
     "barrow_salvage_stack",
     "barrow_salvage_cog",
     "barrow_salvage_circuit"
-   ]
+   ],
+   "light_from_composition": true
   },
   {
    "room": "intro_barrow_reliquary",
@@ -161,7 +167,8 @@
     "fantasy_grave_niche",
     "barrow_sarcophagus",
     "barrow_royal_canopy"
-   ]
+   ],
+   "light_from_composition": true
   },
   {
    "room": "intro_barrow_bone_choir",
@@ -176,7 +183,8 @@
    },
    "replaces": [
     "fantasy_grave_niche"
-   ]
+   ],
+   "light_from_composition": true
   },
   {
    "room": "intro_barrow_cistern",
@@ -192,7 +200,8 @@
    "replaces": [
     "fantasy_cistern_spout",
     "fantasy_grave_niche"
-   ]
+   ],
+   "light_from_composition": true
   },
   {
    "room": "intro_millstream",
@@ -200,9 +209,8 @@
    "recipe": "fantasy_meadow_layered",
    "origin": [
     1200,
-    465
+    369
    ],
-   "drop_play_plane": true,
    "copies": [
     [
      0,
@@ -222,7 +230,8 @@
    "backdrop": {
     "base": "hobford"
    },
-   "foreground_below": -143
+   "foreground_below": -143,
+   "recede_play_plane": 40
   },
   {
    "room": "intro_woods",
@@ -230,9 +239,8 @@
    "recipe": "fantasy_light_woods_layered",
    "origin": [
     1200,
-    433
+    369
    ],
-   "drop_play_plane": true,
    "copies": [
     [
      0,
@@ -252,7 +260,8 @@
    "backdrop": {
     "base": "hobford_woods"
    },
-   "foreground_below": -143
+   "foreground_below": -143,
+   "recede_play_plane": 40
   },
   {
    "room": "fantasy_reedwater",
@@ -260,9 +269,8 @@
    "recipe": "fantasy_deep_forest_layered",
    "origin": [
     1056,
-    337
+    305
    ],
-   "drop_play_plane": true,
    "copies": [
     [
      0,
@@ -282,7 +290,8 @@
    "backdrop": {
     "base": "hobford_woods"
    },
-   "foreground_below": -143
+   "foreground_below": -143,
+   "recede_play_plane": 40
   },
   {
    "room": "fantasy_mountain_pass",
@@ -292,7 +301,6 @@
     1024,
     417
    ],
-   "drop_play_plane": true,
    "copies": [
     [
      0,
@@ -312,7 +320,8 @@
    "backdrop": {
     "base": "mountain_pass"
    },
-   "foreground_below": -143
+   "foreground_below": -143,
+   "recede_play_plane": 40
   },
   {
    "room": "fantasy_slatepine",
@@ -320,9 +329,8 @@
    "recipe": "fantasy_foothills_layered",
    "origin": [
     1088,
-    305
+    209
    ],
-   "drop_play_plane": true,
    "copies": [
     [
      0,
@@ -342,7 +350,8 @@
    "backdrop": {
     "base": "mountain_pass"
    },
-   "foreground_below": -143
+   "foreground_below": -143,
+   "recede_play_plane": 40
   },
   {
    "room": "fantasy_brackenford",
@@ -352,7 +361,6 @@
     1344,
     273
    ],
-   "drop_play_plane": true,
    "copies": [
     [
      0,
@@ -372,7 +380,8 @@
    "backdrop": {
     "base": "hobford"
    },
-   "foreground_below": -143
+   "foreground_below": -143,
+   "recede_play_plane": 40
   },
   {
    "room": "fantasy_old_watch",
@@ -382,7 +391,6 @@
     800,
     273
    ],
-   "drop_play_plane": true,
    "copies": [
     [
      0,
@@ -392,7 +400,8 @@
    "backdrop": {
     "base": "hobford"
    },
-   "foreground_below": -143
+   "foreground_below": -143,
+   "recede_play_plane": 40
   },
   {
    "room": "fantasy_slatewater",
@@ -402,7 +411,6 @@
     1024,
     209
    ],
-   "drop_play_plane": true,
    "copies": [
     [
      0,
@@ -422,7 +430,8 @@
    "backdrop": {
     "base": "hobford"
    },
-   "foreground_below": -143
+   "foreground_below": -143,
+   "recede_play_plane": 40
   },
   {
    "room": "noodly_cistern",
@@ -447,8 +456,8 @@
    "backdrop": {
     "base": "noodly"
    },
-   "drop_play_plane": true,
-   "foreground_below": -214
+   "foreground_below": -214,
+   "recede_play_plane": 40
   },
   {
    "room": "noodly_scullery",
@@ -461,12 +470,12 @@
    "backdrop": {
     "base": "noodly"
    },
-   "drop_play_plane": true,
    "foreground_below": -76,
    "exclude_bands": [
     "bridge",
     "landing-detail"
-   ]
+   ],
+   "recede_play_plane": 40
   },
   {
    "room": "noodly_reliquary",
@@ -479,8 +488,8 @@
    "backdrop": {
     "base": "noodly"
    },
-   "drop_play_plane": true,
-   "foreground_below": -104
+   "foreground_below": -104,
+   "recede_play_plane": 40
   },
   {
    "room": "frontier_siding_rail_station",
@@ -490,11 +499,15 @@
     1440,
     640
    ],
-   "drop_play_plane": true,
    "backdrop": {
     "base": "frontier_siding"
    },
-   "foreground_below": 0
+   "foreground_below": 0,
+   "recede_play_plane": 40,
+   "exclude_bands": [
+    "street",
+    "town"
+   ]
   },
   {
    "room": "frontier_siding_street",
@@ -504,11 +517,18 @@
     2000,
     640
    ],
-   "drop_play_plane": true,
    "backdrop": {
     "base": "frontier_siding"
    },
-   "foreground_below": 0
+   "foreground_below": 0,
+   "recede_play_plane": 40,
+   "exclude_bands": [
+    "back-street",
+    "rail",
+    "rail-support",
+    "street",
+    "town"
+   ]
   },
   {
    "room": "frontier_belt_red_mesa",
@@ -518,14 +538,14 @@
     2048,
     1385
    ],
-   "drop_play_plane": true,
    "backdrop": {
     "base": "frontier",
     "layers": {
      "sky": "frontier_planet_sky"
     }
    },
-   "foreground_below": -23
+   "foreground_below": -23,
+   "recede_play_plane": 40
   },
   {
    "room": "frontier_belt_cinder_reach",
@@ -535,14 +555,14 @@
     2048,
     1385
    ],
-   "drop_play_plane": true,
    "backdrop": {
     "base": "frontier",
     "layers": {
      "sky": "frontier_planet_sky"
     }
    },
-   "foreground_below": -23
+   "foreground_below": -23,
+   "recede_play_plane": 40
   },
   {
    "room": "frontier_belt_glass_flats",
@@ -552,14 +572,14 @@
     2048,
     1348
    ],
-   "drop_play_plane": true,
    "backdrop": {
     "base": "frontier",
     "layers": {
      "sky": "frontier_planet_sky"
     }
    },
-   "foreground_below": -60
+   "foreground_below": -60,
+   "recede_play_plane": 40
   },
   {
    "room": "frontier_belt_sage_basin",
@@ -569,14 +589,14 @@
     2048,
     1391
    ],
-   "drop_play_plane": true,
    "backdrop": {
     "base": "frontier",
     "layers": {
      "sky": "frontier_planet_sky"
     }
    },
-   "foreground_below": -17
+   "foreground_below": -17,
+   "recede_play_plane": 40
   },
   {
    "room": "frontier_belt_siding_platform",
@@ -586,14 +606,289 @@
     2048,
     1408
    ],
-   "drop_play_plane": true,
    "backdrop": {
     "base": "frontier",
     "layers": {
      "sky": "frontier_planet_sky"
     }
    },
-   "foreground_below": 0
+   "foreground_below": 0,
+   "recede_play_plane": 40
+  },
+  {
+   "room": "fantasy_mountain_shelter",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_cave_storm_shelter_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "cave"
+   },
+   "include_bands": [
+    "reference-geometry"
+   ]
+  },
+  {
+   "room": "fantasy_dragon_cave",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_cave_dragon_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "cave"
+   },
+   "include_bands": [
+    "reference-geometry"
+   ]
+  },
+  {
+   "room": "fantasy_slatewater_adit",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_cave_slatewater_adit_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "cave"
+   },
+   "include_bands": [
+    "reference-geometry"
+   ]
+  },
+  {
+   "room": "fantasy_slatewater_reservoir",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_cave_slatewater_reservoir_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "cave"
+   },
+   "include_bands": [
+    "reference-geometry"
+   ]
+  },
+  {
+   "room": "frontier_capital_market",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_western_capital_overview_study",
+   "origin": [
+    4176,
+    648
+   ],
+   "recede_play_plane": 40,
+   "foreground_below": 8,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    }
+   }
+  },
+  {
+   "room": "frontier_capital_terminus",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_western_capital_overview_study",
+   "origin": [
+    5248,
+    -40
+   ],
+   "recede_play_plane": 40,
+   "foreground_below": -680,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    }
+   }
+  },
+  {
+   "room": "frontier_capital_civic",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_western_capital_overview_study",
+   "origin": [
+    -3808,
+    648
+   ],
+   "recede_play_plane": 40,
+   "foreground_below": 8,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    }
+   }
+  },
+  {
+   "room": "frontier_capital_copper_ward",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_western_capital_overview_study",
+   "origin": [
+    198,
+    -1687
+   ],
+   "recede_play_plane": 40,
+   "foreground_below": -2327,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    }
+   }
+  },
+  {
+   "room": "frontier_capital_salvage",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_western_capital_overview_study",
+   "origin": [
+    -9048,
+    -3255
+   ],
+   "recede_play_plane": 40,
+   "foreground_below": -3895,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    }
+   }
+  },
+  {
+   "room": "frontier_capital_waterworks",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_western_capital_overview_study",
+   "origin": [
+    -5824,
+    -2176
+   ],
+   "recede_play_plane": 40,
+   "foreground_below": -2816,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    }
+   }
+  },
+  {
+   "room": "frontier_capital_heights",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_western_capital_overview_study",
+   "origin": [
+    -4748,
+    -2333
+   ],
+   "recede_play_plane": 40,
+   "foreground_below": -2877,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    }
+   }
+  },
+  {
+   "room": "fantasy_mountain_ascent",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_mountain_layered",
+   "origin": [
+    900,
+    257
+   ],
+   "copies": [
+    [
+     0,
+     0
+    ],
+    [
+     1810,
+     -380,
+     1
+    ],
+    [
+     3620,
+     -500
+    ],
+    [
+     -1810,
+     0,
+     1
+    ]
+   ],
+   "recede_play_plane": 40,
+   "foreground_below": -143,
+   "backdrop": {
+    "base": "mountain_pass"
+   }
+  },
+  {
+   "room": "intro_high_meadow",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_valley_meadow_layered",
+   "origin": [
+    2300,
+    607
+   ],
+   "copies": [
+    [
+     0,
+     0
+    ],
+    [
+     -1810,
+     -500,
+     1
+    ],
+    [
+     1810,
+     0,
+     1
+    ]
+   ],
+   "recede_play_plane": 40,
+   "foreground_below": -143,
+   "backdrop": {
+    "base": "hobford"
+   }
+  },
+  {
+   "room": "frontier_siding_station",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_halfway_siding_layered",
+   "origin": [
+    800,
+    640
+   ],
+   "recede_play_plane": 40,
+   "foreground_below": 0,
+   "exclude_bands": [
+    "street",
+    "town"
+   ],
+   "backdrop": {
+    "base": "frontier_siding"
+   }
+  },
+  {
+   "room": "noodly_sanctum",
+   "world": "noodle.ldtk",
+   "recipe": "noodle_temple_sanctuary",
+   "origin": [
+    480,
+    950
+   ],
+   "recede_play_plane": 40,
+   "foreground_below": -214,
+   "backdrop": {
+    "base": "noodly"
+   }
   }
  ]
 }

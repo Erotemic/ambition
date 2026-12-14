@@ -142,7 +142,15 @@ supersedes; `apply` removes them and the room generator leaves them out,
 never a breakable), `include_ids`, `copies` (mirrored repeats for a room
 wider than its composition), `drop_play_plane` and `foreground_below` (for
 a generic composition: no object-like art on the interaction plane, and no
-foreground above the walk line).
+foreground above the walk line). `recede_play_plane` moves a generic
+composition's play-plane art (its paths, mesas and dressing) behind the
+play plane instead of leaving it out. `light_from_composition` lowers the
+room's `darkness` to the composition's declared light; it never raises it.
+A card that no view from inside the room can see is not carried.
+
+The haze is a blend of sRGB values, as the composer draws it. A room that
+lights itself (`darkness`) does not apply the composition's `card_ambient`
+a second time.
 
 A row's `backdrop` names the base theme of the room's sky. The tool writes
 the room's recipe to `data/scenery_backdrops.json` in the content library:

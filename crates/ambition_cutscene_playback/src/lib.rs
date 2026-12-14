@@ -144,7 +144,10 @@ pub fn drain_cutscene_triggers(
         if active.failed_in(&trigger.id, trigger.room) {
             continue;
         }
-        if !active.can_start(trigger.room) || active.plays_in(&trigger.id, trigger.room) {
+        // A scene of the whole world that holds no one plays beside the
+        // others (`CutsceneScript::holds_no_one`).
+        let beside = trigger.room.is_none() && script.holds_no_one();
+        if !(beside || active.can_start(trigger.room)) || active.plays_in(&trigger.id, trigger.room) {
             let of_the_world = trigger.room.is_none();
             queue.0.push(trigger);
             if of_the_world {

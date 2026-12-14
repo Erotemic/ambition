@@ -103,7 +103,9 @@ pub(crate) fn live_room(app: &mut App) -> String {
 
 /// Leave the live room through its exit to `target`: the player walks there
 /// by keys, the way a player at the keyboard does (`common::walk`), and a
-/// door takes Interact. The crossing is the shipped room transition.
+/// door takes Interact; unless the play is short-cut (`common::walk::pass_through`):
+/// then the player is put beside the exit. The crossing is the shipped room
+/// transition either way.
 pub(crate) fn go_through(app: &mut App, target: &str) {
     let from = live_room(app);
     // The workshop's opening scene holds the player on the first entry:
@@ -117,7 +119,7 @@ pub(crate) fn go_through(app: &mut App, target: &str) {
             app.update();
         }
     }
-    if let Err(why) = crate::common::walk::walk_through(&mut crate::common::walk::Keys::new(app), target) {
+    if let Err(why) = crate::common::walk::pass_through(&mut crate::common::walk::Keys::new(app), target) {
         panic!("the player did not walk from `{from}` to `{target}`: {why}");
     }
     for _ in 0..30 {

@@ -80,14 +80,22 @@ pub(crate) fn npc(app: &mut App, id: &str) -> Entity {
         .unwrap_or_else(|| panic!("the room stages `{id}`"))
 }
 
+/// Unseen travelers walk their legs eight times as fast
+/// (`DormantJourneyPace`): a test that waits for a walk across many rooms
+/// spends fewer frames on it. The rooms, rows and arrivals are the same.
+pub(crate) fn hurry_unseen_travelers(app: &mut App) {
+    app.world_mut().insert_resource(ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace(8));
+}
+
 /// Wait, as a player does, for `id` to be in the live rooms and stood
 /// still: a traveler on its way here (`actor.travel_to`) comes in and walks
-/// to its place first. At most six minutes.
+/// to its place first. At most ten minutes.
 pub(crate) fn wait_for_speaker(app: &mut App, id: &str) {
     use ambition_platformer2d::actors::body::journey::Journeys;
     use ambition_platformer2d::platformer::sim_id::SimId;
-    // Six minutes: Bob's walk home from the royal tomb crosses ten rooms.
-    for _ in 0..60 * 360 {
+    // Ten minutes: Bob's walk home from the royal tomb crosses ten rooms,
+    // and on to the gate four more.
+    for _ in 0..60 * 600 {
         let world = app.world_mut();
         // A journey under way keeps its record, live or not (a body just
         // built has its record before its `Journey` is put back).
@@ -104,7 +112,7 @@ pub(crate) fn wait_for_speaker(app: &mut App, id: &str) {
     let records = format!("{:?}", app.world().resource::<Journeys>().records);
     let occurrences = app.world().resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>();
     let rows: Vec<String> = occurrences.rows().map(|(sim, row)| format!("{} {row:?}", sim.as_str())).collect();
-    panic!("`{id}` did not come to stand in the live rooms in six minutes; journeys {records}; rows {rows:?}");
+    panic!("`{id}` did not come to stand in the live rooms in ten minutes; journeys {records}; rows {rows:?}");
 }
 
 /// Run one authored command line as a scene's `Command` beat does

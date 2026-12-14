@@ -233,7 +233,7 @@ title: creator_intro__rest
 <<if verdict("world.flag_set", "alice_left_workshop") == "not_satisfied">>
     Garrett: Alice will want to be back in {$village} before dark. I'll tell her we're done for the day.
     <<command "world.set_flag" "alice_left_workshop" true>>
-    <<command "actor.travel_to" "npc_alice" "hobford_plough" "alice_lodging" "keeps_to_its_tasks" "alice_back_at_the_plough">>
+    <<command "actor.travel_to" "npc_alice" "hobford_plough" "alice_lodging" "goes_on_its_way" "alice_back_at_the_plough">>
 <<endif>>
 Garrett: Goodnight, Scout.
 <<command "world.set_flag" "intro_rest_requested" true>>
@@ -316,7 +316,7 @@ Alice: I'd better get back. We'll be at the inn in {$village} until the end of t
 Alice: Thanks again, Garrett.
 <<command "world.set_flag" "alice_left_workshop" true>>
 <<command "actor.walk_to" "npc_creator" "intro_bench_station" "keeps_to_its_tasks">>
-<<command "actor.travel_to" "@talker" "hobford_plough" "alice_lodging" "keeps_to_its_tasks" "alice_back_at_the_plough">>
+<<command "actor.travel_to" "@talker" "hobford_plough" "alice_lodging" "goes_on_its_way" "alice_back_at_the_plough">>
 ===
 
 title: bob_lane
@@ -418,6 +418,7 @@ title: bob_on_the_road
 <<present_speaker "npc_bob">>
 <<if verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
     Bob: I need to see Alice. She'll be at the Plough.
+    Bob: We'll wait for you at the gate.
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
     Bob: Thank you again, Scout. I'm going back to the Plough.
@@ -552,8 +553,12 @@ title: alice_clearing
 <<elseif verdict("world.flag_set", "intro_cartographers_informed") == "satisfied">>
     Alice: Ready, Scout?
     <<jump alice_clearing__home>>
+<<elseif verdict("world.flag_set", "intro_bob_told_alice") == "satisfied">>
+    Alice: Bob told me. About Garrett.
+    Alice: I still can't quite believe it.
+    <<jump alice_clearing__home>>
 <<elseif verdict("world.flag_set", "alice_knows_dennis") == "satisfied">>
-    // She told Bob when he got back to the Plough.
+    // She told Bob when they met at the Plough (`intro_reunion`).
     <<command "world.set_flag" "bob_knows_dennis" true>>
     Alice: You got him out. Thank you, Scout.
     <<jump alice_clearing__home>>
@@ -565,6 +570,9 @@ title: alice_clearing
 <<elseif verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
     Alice: You got him out. Thank you, Scout.
     -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+        // Told together: this talk asks them about going home, so they do
+        // not set out on their own (`intro_cartographers_wait_at_the_gate`).
+        <<command "world.set_flag" "intro_told_together" true>>
         <<command "world.set_flag" "alice_knows_dennis" true>>
         <<command "world.set_flag" "bob_knows_dennis" true>>
         <<checkpoint>>
@@ -597,10 +605,12 @@ Alice: Will you come with us, Scout?
     // Both walk to the gate clearing. The bear falls when both are there
     // (`intro_bear_on_the_dial`).
     <<command "world.set_flag" "intro_departure_begun" true>>
-    <<command "actor.travel_to" "npc_alice" "intro_gate_clearing" "alice_gate_wait" "keeps_to_its_tasks" "alice_at_the_gate">>
-    <<command "actor.travel_to" "npc_bob" "intro_gate_clearing" "bob_gate_wait" "keeps_to_its_tasks" "bob_at_the_gate">>
+    <<command "actor.travel_to" "npc_alice" "intro_gate_clearing" "alice_gate_wait" "goes_on_its_way" "alice_at_the_gate">>
+    <<command "actor.travel_to" "npc_bob" "intro_gate_clearing" "bob_gate_wait" "goes_on_its_way" "bob_at_the_gate">>
 -> Not yet.
-    Alice: All right. We'll be here.
+    Alice: All right. We'll wait for you at the gate.
+    <<command "actor.travel_to" "npc_alice" "intro_gate_clearing" "alice_gate_wait" "goes_on_its_way" "alice_at_the_gate">>
+    <<command "actor.travel_to" "npc_bob" "intro_gate_clearing" "bob_gate_wait" "goes_on_its_way" "bob_at_the_gate">>
 ===
 
 title: bob_clearing
@@ -615,7 +625,9 @@ title: bob_clearing
     Bob: I've got the instruments. I think that's everything.
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
-    <<if verdict("world.flag_set", "alice_knows_dennis") == "not_satisfied">>
+    <<if verdict("world.flag_set", "intro_alice_told_bob") == "satisfied">>
+        Bob: Alice told me about Garrett.
+    <<elseif verdict("world.flag_set", "alice_knows_dennis") == "not_satisfied" or verdict("world.flag_set", "intro_bob_told_alice") == "satisfied">>
         Bob: I told Alice about Garrett when I got back.
         <<command "world.set_flag" "alice_knows_dennis" true>>
         <<checkpoint>>
@@ -631,6 +643,7 @@ title: bob_clearing
     <<elseif verdict("world.flag_set", "alice_knows_dennis") == "not_satisfied">>
         Bob: Hello, Scout. Good to see you again.
         -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+            <<command "world.set_flag" "intro_told_together" true>>
             <<command "world.set_flag" "bob_knows_dennis" true>>
             Bob: What? Garrett?
             Bob: Oh, Garrett...

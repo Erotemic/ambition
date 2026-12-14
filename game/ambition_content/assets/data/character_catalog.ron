@@ -657,6 +657,19 @@
             playful: 0.0,
             notice_radius: 0.0,
         ),
+        // Walks to a place in another room (`actor.travel_to`): a brisk trot
+        // between rooms, a walk at the place. Its trot is also the pace of the
+        // journey's unseen legs, so the traveler is as quick seen as unseen.
+        "goes_on_its_way": Roam(
+            speed: 64.0,
+            trot_speed: 150.0,
+            rest_min_s: 1000000.0,
+            rest_max_s: 1000000.0,
+            company: 0.0,
+            stay_within: 0.0,
+            playful: 0.0,
+            notice_radius: 0.0,
+        ),
         // Runs where a scene sends it (`actor.leave_through`, `actor.walk_to`)
         // at its top speed: a raider making off with the loot. At play, so
         // it runs and does not rest on the way.

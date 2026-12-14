@@ -339,16 +339,51 @@ struct Exit<'a> {
 /// Walk from the live room through its exit to `target`, with the player's
 /// own inputs. Returns the frames it took.
 pub fn walk_through(walker: &mut impl Walker, target: &str) -> Result<usize, String> {
-    walk_through_the_first_exit(walker, target, None)
+    walk_through_the_first_exit(walker, target, None, false)
+}
+
+/// Whether a long play walks every room it passes through
+/// (`AMBITION_WALK_EVERY_ROOM=1`), or is put beside each plain exit
+/// ([`pass_through`]). Each room's own walked check is where its ground is
+/// tested; a story play tests the story.
+pub fn walks_every_room() -> bool {
+    std::env::var_os("AMBITION_WALK_EVERY_ROOM").is_some_and(|value| value != "0")
+}
+
+/// Leave the live room for `target`: walked ([`walk_through`]) when
+/// [`walks_every_room`], else the player is put on the ground beside the
+/// exit and takes the last steps (and a door's Interact) by keys, so the
+/// crossing is still the shipped one. A test-only short cut: nothing in the
+/// room between is seen.
+pub fn pass_through(walker: &mut impl Walker, target: &str) -> Result<usize, String> {
+    if walks_every_room() {
+        return walk_through(walker, target);
+    }
+    // A short cut that does not take the exit (a door it stands wrong for)
+    // is no finding: the player walks there from where it is put.
+    let player = the_player(walker.world_mut());
+    let from = the_players_room_id(walker.world(), player);
+    match walk_through_the_first_exit(walker, target, None, true) {
+        Ok(frames) => Ok(frames),
+        Err(why) => {
+            // The body a death puts back can be another entity.
+            let player = the_player(walker.world_mut());
+            if the_players_room_id(walker.world(), player) != from {
+                return Err(why);
+            }
+            eprintln!("[walk] the short cut out of `{from}` to `{target}` did not cross ({why}); walking");
+            walk_through(walker, target)
+        }
+    }
 }
 
 /// [`walk_through`] by the exit whose zone id is `zone`: two exits of one
 /// room can lead to the same room (a low road and a high road).
 pub fn walk_through_zone(walker: &mut impl Walker, target: &str, zone: &str) -> Result<usize, String> {
-    walk_through_the_first_exit(walker, target, Some(zone))
+    walk_through_the_first_exit(walker, target, Some(zone), false)
 }
 
-fn walk_through_the_first_exit(walker: &mut impl Walker, target: &str, zone_id: Option<&str>) -> Result<usize, String> {
+fn walk_through_the_first_exit(walker: &mut impl Walker, target: &str, zone_id: Option<&str>, warp: bool) -> Result<usize, String> {
     let player = the_player(walker.world_mut());
     let from = the_players_room_id(walker.world(), player);
     let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
@@ -385,7 +420,26 @@ fn walk_through_the_first_exit(walker: &mut impl Walker, target: &str, zone_id: 
         kinematics.pos + graph.ground.frame.down * graph.ground.half.y
     };
     let goal = nearest_the_zone(&graph, zone, feet).ok_or("no surface near the exit")?;
+    if warp {
+        put_feet_at(walker.world_mut(), player, goal - graph.ground.frame.down * graph.ground.half.y);
+        for _ in 0..4 {
+            walker.step(Press::default());
+        }
+    }
     walk(walker, player, &graph, goal, Some(Exit { zone, door, target }))
+}
+
+/// Put the player's body with its centre at `at`, at rest (a test-only
+/// warp: the body's own transit, as a teleport moves it).
+fn put_feet_at(world: &mut World, player: Entity, at: ae::Vec2) {
+    let mut state = bevy::ecs::system::SystemState::<
+        bevy::prelude::Query<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel)>,
+    >::new(world);
+    let mut bodies = state.get_mut(world).expect("the body query is valid");
+    let (mut clusters, mut model) = bodies.get_mut(player).expect("the player has a body");
+    let mut clusters = clusters.as_clusters_mut();
+    ae::movement::transit_body(&mut model, &mut clusters, at, ae::movement::TransitVelocity::Zero);
+    state.apply(world);
 }
 
 /// Walk in the live room to stand on the surface under `at`, with the
@@ -429,9 +483,10 @@ fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, mut goal: ae
         // A cutscene holds the seat's input, and a dialogue beat waits for a
         // dismiss: press confirm, as a player does, and start the leg again
         // after it.
+        // Only a scene that holds this player: one in another room does not.
         if world
-            .get_resource::<ambition_platformer2d::cutscene::ActiveCutscene>()
-            .is_some_and(|cutscene| cutscene.is_playing())
+            .get::<ambition_platformer2d::characters::control::ControlHolds>(player)
+            .is_some_and(|holds| holds.holds(ambition_platformer2d::characters::control::ControlHold::Cutscene))
         {
             leg = None;
             walker.step(Press { confirm: step % 10 == 0, ..Press::default() });
@@ -496,6 +551,12 @@ fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, mut goal: ae
                 // place to stand, so the body walks on into the zone, as a
                 // player does (the zone can begin past the end of the floor).
                 NavNext::Arrived => match &exit {
+                    // A door that does not open for a while (the player was
+                    // put back inside its zone, and a door takes a body that
+                    // comes to it): step out of it, and come back.
+                    Some(exit) if exit.door && step % 300 >= 240 => {
+                        press.axis = -(exit.zone.center() - feet).dot(graph.ground.frame.side).signum();
+                    }
                     Some(exit) => {
                         press.interact = exit.door && step % 10 < 2;
                         if !exit.door {
@@ -551,10 +612,19 @@ fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, mut goal: ae
     let wall = world.get::<ae::BodyWallState>(player);
     let flight = world.get::<ae::BodyFlightState>(player);
     let next = body.map(|body| graph.next(body.pos + graph.ground.frame.down * graph.ground.half.y, goal));
+    let holds = world.get::<ambition_platformer2d::characters::control::ControlHolds>(player);
+    let passage = world.get::<ambition_platformer2d::session::rooms::passage::ZonePassage>(player);
+    let scenes: Vec<String> = world
+        .get_resource::<ambition_platformer2d::cutscene::ActiveCutscene>()
+        .map(|active| active.iter().map(|scene| scene.script_id().to_owned()).collect())
+        .unwrap_or_default();
+    let talking = world.get_resource::<ambition_platformer2d::conversation::ActiveConversation>().map(|talks| talks.conversations().count());
+    let mode = world.get_resource::<bevy::prelude::State<ambition_platformer2d::platformer::schedule::GameMode>>().map(|mode| format!("{:?}", mode.get()));
     Err(format!(
         "still in `{from}` after {FRAMES_FOR_A_ROOM} frames, aiming at {goal:?}; \
          body={body:?}, ground={ground:?}, wall={wall:?}, flight={flight:?}, \
-         graph_half={:?}, leg={leg:?}, next={next:?}, into_exit={into_the_exit}",
+         graph_half={:?}, leg={leg:?}, next={next:?}, into_exit={into_the_exit}, \
+         holds={holds:?}, passage={passage:?}, scenes={scenes:?}, talks={talking:?}, mode={mode:?}",
         graph.ground.half,
     ))
 }

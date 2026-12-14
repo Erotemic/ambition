@@ -18,26 +18,29 @@ checks were run again with it off (`common::walk::the_designed_kit`).
 
 ## The route
 
-Scout wakes on the charging cart in Dennis's workshop. Alice asks Scout to
-take a message to Bob in the lane (supper at the Plough, and her pencil
-back). Dennis offers practice and questions; when Scout asks to rest, the
-night comes, the door is barred, and the raiders blow it in. They take the
-case of Dennis's notes and the brute's bomb kills Dennis. In the morning
-Alice, at the Plough, hears the news and that Bob went to the Barrows. Out
-past the gate (the barrier lever), the freight siding (the goblin camp:
-fight it, or cross the loading gantry over it), up the fell, over the moor
-and into the Barrows: the warden's key, the wheelworks, the reliquary's
-crown key, the Barrow King, his key ring, and Bob in a cage in the royal
-tomb. Bob walks out by himself to fetch Alice from the Plough, and they
-wait for Scout at the gate clearing, on Scout's way back. There Alice asks
-Scout to come home with them; as they set off, a bear falls onto the
+Scout wakes on the charging cart in Garrett's workshop (Dennis in older
+notes: the Story repo renamed him, D13). Alice walks up from the Plough,
+asks Scout to take a message to Bob in the lane (supper at the Plough, and
+her pencil back), and walks home. Garrett offers practice and questions;
+when Scout asks to rest, the night comes, the door is barred, and the
+raiders blow it in. They take the case of Garrett's notes and the brute's
+bomb kills Garrett. In the morning Alice, at the Plough, hears the news and
+that Bob went to the Barrows. Out past the gate (the barrier lever), the
+freight siding (the goblin camp: fight it, or cross the loading gantry
+over it), up the fell, over the moor and into the Barrows: the warden's
+key, the wheelworks, the reliquary's crown key, the Barrow King, his key
+ring, and Bob in a cage in the royal tomb. Freed, Bob walks home to the
+Plough by himself, ten rooms, while Scout plays on. He meets Alice there;
+what one of them knows, the other learns. Together and informed, they walk
+to the gate clearing to wait for Scout, on Scout's way back. There Alice
+asks Scout to come home with them; as they set off, a bear falls onto the
 dialer. The dial keeps only the freight route's address (SIDING), so they
-come out at Halfway Siding and lie down gate-sick at the Lie-Down Inn.
+come out at Halfway Siding and walk, gate-sick, to the Lie-Down Inn.
 
-Both orders work, and each is played end to end: the Barrows first (Bob
-hears the news from Scout and tells Alice himself) or the Plough first
-(Alice asks Scout to find him). If Scout tells nobody, Alice asks at the
-gate.
+Both orders work: the Barrows first (Bob hears the news from Scout and
+tells Alice when he gets home) or the Plough first (Alice asks Scout to
+find him, and tells Bob when he gets home). If Scout tells nobody, they
+stay at the Plough after the reunion, and Scout tells them there.
 
 ## Rooms and changes
 
@@ -212,10 +215,37 @@ through in a window.
     and then walks out. His thanks moved from the talk into the rescue
     scene, after the cage opens, as D26 planned.
 
+13. Halfway Siding: Alice and Bob never left the station. Its exit edge
+    starts where the east ramp touches down, so there was no level floor
+    in front of the exit, and a walker cannot plan from a slope's foot:
+    every leg was refused `NoRoute`. Before, a 40 s timeout set their
+    arrival at the inn while they stood still. The platform now ends
+    before the edge, and they walk to the inn.
+14. The yard crew's first raider spawned inside a crate (x 688..784).
+    Only the content check of a live edit saw it. Moved beside the crate.
+15. A world scene (one with no room) could not run a command, and it
+    waited for, and blocked, every room's scene. A scene of the whole
+    world that holds no one now plays beside the others, and asks its
+    commands from no room (a command about a named character finds it
+    where it is). The off-screen reunion and the walk to the gate are two
+    such scenes.
+16. A traveler's walking brain was lost when a rally or provocation ended
+    (the authored brain came back, and it does not walk journey legs).
+    The journey now gives it back.
+17. D37 kept: Scout's walk after the king stays five rooms. Bob walks home
+    to the Plough by himself, meets Alice there, and together and informed
+    they walk to the gate to wait for Scout (the Story repo's physical
+    reunion and meeting point).
+
 ## Open
 
 - A death on the way back from the Barrows comes back at the cage (the
   last checkpoint), five rooms from the gate.
+- After the king, Scout waits at the gate while Bob walks home and both
+  walk out: about four minutes at a player's pace. Scout can explore (the
+  camp, the Barrows) meanwhile; whether the wait is too long is a
+  person's judgement. The dormant walk is 1.5 times the straight walk at
+  the traveler's top speed.
 - No person has played the opening through. Whether the fights are
   enjoyable, and how hard they are, is not measured: the play shows that
   each fight can be won by the walker's plain attack, with no deaths.

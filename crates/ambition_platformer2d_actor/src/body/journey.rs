@@ -391,14 +391,20 @@ pub fn drive_journeys(
     }
 }
 
-/// The record of the journey on a live body: the intention, and its speed.
-fn record_of(journey: &Journey, config: &ambition_combat::actor_tuning::ActorConfig) -> JourneyRecord {
+/// The record of the journey on a live body: the intention, and its speed:
+/// the pace its brain walks to a far place, at most the body's top speed.
+fn record_of(
+    journey: &Journey,
+    config: &ambition_combat::actor_tuning::ActorConfig,
+    brain: Option<&ambition_characters::brain::Brain>,
+) -> JourneyRecord {
+    let top = config.tuning.max_run_speed;
     JourneyRecord {
         room: journey.room.clone(),
         place: journey.place.clone(),
         brain: journey.brain.clone(),
         arrival_fact: journey.arrival_fact.clone(),
-        speed: config.tuning.max_run_speed,
+        speed: brain.and_then(ambition_characters::brain::Brain::travel_pace).map_or(top, |pace| pace.min(top)),
         dormant: None,
     }
 }
@@ -410,16 +416,16 @@ fn record_of(journey: &Journey, config: &ambition_combat::actor_tuning::ActorCon
 #[allow(clippy::type_complexity)]
 pub fn keep_journey_records(
     mut journeys: ResMut<Journeys>,
-    travelers: Query<(&SimId, &Journey, &ambition_combat::actor_tuning::ActorConfig)>,
+    travelers: Query<(&SimId, &Journey, &ambition_combat::actor_tuning::ActorConfig, Option<&ambition_characters::brain::Brain>)>,
 ) {
-    for (id, journey, config) in &travelers {
+    for (id, journey, config, brain) in &travelers {
         if journey.outcome != JourneyOutcome::Pending {
             if journeys.records.contains_key(id) {
                 journeys.records.remove(id);
             }
             continue;
         }
-        let record = record_of(journey, config);
+        let record = record_of(journey, config, brain);
         if journeys.records.get(id) != Some(&record) {
             journeys.records.insert(id.clone(), record);
         }
@@ -438,7 +444,7 @@ pub fn note_journey(world: &mut bevy::prelude::World, body: Entity) {
     ) else {
         return;
     };
-    let (id, record) = (id.clone(), record_of(journey, config));
+    let (id, record) = (id.clone(), record_of(journey, config, entity.get::<ambition_characters::brain::Brain>()));
     world.resource_mut::<Journeys>().records.insert(id, record);
 }
 

@@ -69,9 +69,9 @@ fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
     assert_eq!(room_id(&mut sim), STATION, "Scout stays where the ring put it");
 }
 
-/// ⭐ THE BEAR FALLS AS THEY SET OFF. Scout says at the Plough that it will
-/// go with them; both walk to the gate, and when both are there a bear comes
-/// down onto the dialer, runs off, and the dial is smashed. The
+/// ⭐ THE BEAR FALLS AS THEY SET OFF. They wait for Scout at the gate;
+/// Scout says it will go with them, and with both there a bear comes down
+/// onto the dialer, runs off, and the dial is smashed. The
 /// address it keeps is known after (`gate.known.SIDING`), and the bear is
 /// not in the clearing.
 #[test]
@@ -90,20 +90,21 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
             game.data_mut().set_flag(id, true);
         }
     }
-    // Bob is home: Scout agrees at the Plough, and both walk to the gate.
-    // (His body walks from the tomb, as the save never walked it home; the
-    // barrier is up, so his road in from the freight side is open.)
-    cross(&mut app, body, ambition_platformer2d::characters::control::PlayerSlot(0), "hobford_plough");
-    converse(&mut app, "npc_alice", &["I'll come."]);
-    assert!(flag(&app, "intro_departure_begun"), "they set off");
+    // Bob is home and both know: they wait for Scout at the gate
+    // (`intro_cartographers_wait_at_the_gate`). (His body walks from the
+    // tomb, as the save never walked it home; the barrier is up, so his
+    // road in from the freight side is open.)
+    crate::alices_reading_reaches_bob::hurry_unseen_travelers(&mut app);
     cross(&mut app, body, ambition_platformer2d::characters::control::PlayerSlot(0), CLEARING);
     let bears = |app: &mut bevy::prelude::App| {
         let world = app.world_mut();
         world.query::<&CharacterForm>().iter(world).filter(|worn| worn.id() == "npc_bear_mauler").count()
     };
-    assert_eq!(bears(&mut app), 0, "control: no bear before they are both at the gate");
     crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_alice");
     crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_bob");
+    assert_eq!(bears(&mut app), 0, "control: no bear before they set off");
+    converse(&mut app, "npc_alice", &["I'll come."]);
+    assert!(flag(&app, "intro_departure_begun"), "they set off");
     let mut saw_the_bear = false;
     for frame in 0..1800 {
         saw_the_bear |= bears(&mut app) > 0;
@@ -121,3 +122,4 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     assert!(flag(&app, "gate.known.SIDING"), "Scout knows the address the dial keeps");
     assert_eq!(bears(&mut app), 0, "the bear is gone from the clearing");
 }
+

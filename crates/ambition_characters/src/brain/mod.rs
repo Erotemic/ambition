@@ -313,6 +313,19 @@ impl Brain {
         }
     }
 
+    /// The pace (px/s) the brain walks to a place far away: a roamer's trot,
+    /// or `None` when it runs at the body's top speed (a roamer at play) or
+    /// is not a roamer. A journey's unseen legs are estimated at it, so a
+    /// traveler is not faster unseen than seen.
+    pub fn travel_pace(&self) -> Option<f32> {
+        match self {
+            Brain::StateMachine(StateMachineCfg::Roam { cfg, .. }) if cfg.playful < 1.0 && cfg.trot_speed > 0.0 => {
+                Some(cfg.trot_speed)
+            }
+            Brain::StateMachine(_) => None,
+        }
+    }
+
     /// The current goal, including while the follower has a leg.
     pub fn navigation_goal(&self) -> Option<ae::Vec2> {
         match self {

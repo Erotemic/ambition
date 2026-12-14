@@ -53,6 +53,21 @@ const SLOWEST_WALK: f32 = 60.0;
 /// Ticks between tries at the end of a leg that waits (1 s at 60 Hz).
 const RETRY_TICKS: u64 = 60;
 
+/// How many ticks of its leg a dormant traveler walks in one gameplay tick:
+/// 1 in play. A test that waits for an unseen traveler sets more, so the
+/// wait costs fewer frames; the order of rooms, the rows and the
+/// admissions are the same, only the legs are shorter. Read when a leg
+/// starts, so a leg under way keeps its length. Not a rule of the game,
+/// not saved and not rolled back: leave it at 1 outside tests.
+#[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DormantJourneyPace(pub u32);
+
+impl Default for DormantJourneyPace {
+    fn default() -> Self {
+        Self(1)
+    }
+}
+
 /// What one dormant traveler does this tick.
 enum Step {
     /// A new leg starts from where the traveler is.
@@ -86,7 +101,8 @@ pub fn advance_dormant_journeys(world: &mut World) {
             return;
         };
         let Some(occurrences) = occurrences else { return };
-        let seconds_per_tick = period.map_or(1.0 / 60.0, |period| period.0);
+        let pace = world.get_resource::<DormantJourneyPace>().map_or(1, |pace| pace.0.max(1));
+        let seconds_per_tick = period.map_or(1.0 / 60.0, |period| period.0) * pace as f32;
         let live: std::collections::BTreeSet<&SimId> = live_bodies.iter().collect();
         let mut steps = Vec::new();
         for (id, record) in &journeys.records {

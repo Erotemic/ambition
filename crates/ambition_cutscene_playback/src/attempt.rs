@@ -34,10 +34,13 @@ fn entry_of(script: &str) -> String {
 /// asked yet, and settle each one whose answer came. An attempt: `then` for
 /// an applied or completed command, `otherwise` for a refused, failed or
 /// canceled one. A command: on to the next beat once admitted or applied,
-/// failed for anything else. One that cannot be asked (a cutscene of the
-/// whole world, which has no room to answer in, or a line that does not
-/// prepare) is settled as refused at once. And forget the failed runs of
-/// rooms that are no longer live.
+/// failed for anything else. One that cannot be asked (no room is live, or
+/// a line that does not prepare) is settled as refused at once. A cutscene
+/// of the whole world is answered through the mailbox of the first live
+/// room, and its commands are asked from no room: a command about a
+/// character (`actor.travel_to npc_alice ...`) finds it wherever it is, and
+/// one about a role of a room finds no cast and is refused. And forget the
+/// failed runs of rooms that are no longer live.
 /// (sim, before the cutscenes tick)
 pub fn try_cutscene_attempts(world: &mut World) {
     let mut playing = world.resource_mut::<ActiveCutscene>().take_all();
@@ -51,6 +54,19 @@ pub fn try_cutscene_attempts(world: &mut World) {
     {
         let live: Vec<u32> = roots.iter().map(|(_, room)| *room).collect();
         world.resource_mut::<ActiveCutscene>().forget_failures_outside(&live);
+        // A room's scene whose room is no longer live, at a line that waits
+        // for a dismiss: no seat is in its room to give it, so it would wait
+        // for ever. It ends unseen, and plays again when its room is built
+        // again. A scene at any other beat goes on (a cast walks out of a
+        // room the player left).
+        playing.retain(|cutscene| {
+            let gone = cutscene.room.is_some_and(|room| !live.contains(&room));
+            let waits_for_a_dismiss = matches!(cutscene.runtime.current_beat(), Some(ambition_cutscene::CutsceneBeat::Dialogue { .. }));
+            if gone && waits_for_a_dismiss {
+                warn!("cutscene `{}` ends unseen: its room is gone while a line waits for a dismiss", cutscene.script_id());
+            }
+            !(gone && waits_for_a_dismiss)
+        });
     }
     for cutscene in &mut playing {
         if replay.as_ref().is_some_and(|replay| !replay.allows(cutscene.room.map(LiveRoomInstance::from_ordinal))) {
@@ -58,7 +74,10 @@ pub fn try_cutscene_attempts(world: &mut World) {
         }
         let script = cutscene.script_id().to_owned();
         let entry = entry_of(&script);
-        let scope = cutscene.room.and_then(|room| roots.iter().find(|(_, at)| *at == room).map(|(root, _)| *root));
+        let scope = match cutscene.room {
+            Some(room) => roots.iter().find(|(_, at)| *at == room).map(|(root, _)| *root),
+            None => roots.iter().min_by_key(|(_, at)| *at).map(|(root, _)| *root),
+        };
         // Settled first, so the beat after it, when it asks too, is asked on
         // the same tick: a run of commands takes a tick each, as it did when
         // a command was not asked for its answer.
@@ -68,7 +87,7 @@ pub fn try_cutscene_attempts(world: &mut World) {
         if let Some(line) = cutscene.runtime.attempt_to_ask().map(str::to_owned) {
             let asked = match scope {
                 Some(scope) => ask(world, scope, &entry, &script, &line, &cutscene.roles, cutscene.room, tick),
-                None => Err("a cutscene of the whole world has no room to answer it".to_owned()),
+                None => Err("no room is live to answer it".to_owned()),
             };
             match asked {
                 Ok(request) => cutscene.runtime.asked(request),

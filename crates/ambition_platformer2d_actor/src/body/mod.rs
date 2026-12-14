@@ -55,6 +55,7 @@ mod dismounted_rider;
 pub mod dormancy;
 pub mod errand;
 pub mod journey;
+pub mod condition;
 pub mod crossing;
 pub mod life;
 pub mod visit;
@@ -350,6 +351,29 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                 .after(crate::body::visit::settle_visits),
         );
+        // A persistent character's condition is its occurrence's: a body a
+        // room builds gets it first, and a change to a body's health is kept
+        // (`body/condition.rs`).
+        app.init_resource::<crate::body::condition::OccurrenceConditions>();
+        app.add_systems(
+            sim,
+            (
+                crate::body::condition::apply_occurrence_conditions,
+                crate::body::condition::keep_occurrence_conditions,
+            )
+                .chain()
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .before(crate::body::journey::resume_journeys),
+        );
+        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
+            crate::body::condition::ConditionsSection,
+            _,
+            _,
+        >(app, crate::body::condition::mirror_conditions, crate::body::condition::restore_conditions);
+        app.add_systems(
+            ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
+            crate::body::condition::start_conditions_fresh,
+        );
         // A journey gives its traveler its next leg after the visit is
         // settled and before the leaving road reads it; its record is kept
         // after the crossing; a body a room built again gets its journey back
@@ -361,6 +385,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 crate::body::journey::resume_journeys
                     .run_if(|journeys: Res<crate::body::journey::Journeys>| !journeys.records.is_empty()),
                 crate::body::journey::drive_journeys.run_if(any_with_component::<crate::body::journey::Journey>),
+                crate::body::journey::keep_journey_brains.run_if(any_with_component::<crate::body::journey::Journey>),
             )
                 .chain()
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)

@@ -175,6 +175,24 @@ fn build(
     records: Vec<ambition_platformer2d_world::placements::PlacementRecord>,
     bosses: &[String],
 ) -> Result<(), String> {
+    materialize(world, root, spec, records, bosses, None)
+}
+
+/// Build authored placements and bosses of `spec` (the room that authors
+/// them, which names their identity and provenance) in the live room of
+/// `root`, which can be another room, through one runtime commit. With
+/// `relocate`, each body's feet are put there: an occurrence that lies away
+/// from its record (a traveler walking into a live room). The one road for
+/// a placement that arrives while its room stands, here and in
+/// `journey_dormancy`. `Err` builds nothing.
+pub fn materialize(
+    world: &mut World,
+    root: Entity,
+    spec: &ambition_platformer2d_world::rooms::RoomSpec,
+    records: Vec<ambition_platformer2d_world::placements::PlacementRecord>,
+    bosses: &[String],
+    relocate: Option<ambition_platformer2d_core::Vec2>,
+) -> Result<(), String> {
     let paths = ambition_platformer2d_world::rooms::kinematic_path_lookup(&spec.kinematic_paths);
     let cast = world
         .get_resource::<ambition_characters::session_cast::ActiveSessionCast>()
@@ -200,13 +218,42 @@ fn build(
                 .map_err(|error| error.to_string())?,
         );
     }
+    if let Some(at) = relocate {
+        for row in &mut rows {
+            ambition_platformer2d_construction::relocate_request(row, at);
+        }
+    }
     if rows.is_empty() {
-        return Ok(());
+        return if relocate.is_some() { Err("the placement lowered to nothing".into()) } else { Ok(()) };
     }
     let context = ambition_platformer2d_construction::runtime::RuntimeConstruction::prepare(world, root, 1)?;
     let states: BTreeMap<SimId, &()> = BTreeMap::new();
     context.commit(world, rows, &BTreeMap::new(), &states, |_, _| {})?;
     Ok(())
+}
+
+/// Give each room that went live this tick the answers its plan was built
+/// with, before any scene of it plays. A room's plan is promoted only while
+/// the save answers its flags as the plan did, so at the commit the save's
+/// answers are the plan's. A scene can set a flag in the first tick of its
+/// room (Halfway Siding's arrival sets `intro_departed`); without this the
+/// first answer would be taken after it, and the placement that reads that
+/// flag would never arrive.
+pub fn seed_room_presence(
+    mut commands: Commands,
+    specs: ambition_platformer2d_world::rooms::LiveRoomSpecs,
+    roots: Query<(Entity, &LiveRoomInstance), (With<RoomInstanceRoot>, Without<RoomPresence>)>,
+    save: Option<Res<ambition_persistence::save::AmbitionGameSave>>,
+) {
+    let flag = |flag: &str| save.as_ref().is_some_and(|save| save.data().flag(flag));
+    for (root, room) in &roots {
+        let Some(definition) = specs.definition_in(*room) else { continue };
+        let answers: BTreeMap<String, bool> =
+            conditions(specs.rooms().spec(definition)).flat_map(PresenceCondition::flags).map(|name| (name.to_owned(), flag(name))).collect();
+        if !answers.is_empty() {
+            commands.entity(root).insert(RoomPresence(answers));
+        }
+    }
 }
 
 /// Live presence: placements arrive and leave as their flags change.
@@ -221,6 +268,13 @@ impl Plugin for LivePresencePlugin {
 fn install(app: &mut App) {
     use ambition_platformer2d_shared_tangle::schedule::{GameplaySimulationRoot, Platformer2dSimulationPhase, SimScheduleExt as _};
     let sim = app.sim_schedule();
+    app.add_systems(
+        sim,
+        seed_room_presence
+            .in_set(GameplaySimulationRoot)
+            .in_set(Platformer2dSimulationPhase::RoomTransition)
+            .after(ambition_platformer2d_shared_tangle::schedule::RoomTransitionSet::Apply),
+    );
     app.add_systems(
         sim,
         answer_live_presence

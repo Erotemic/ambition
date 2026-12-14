@@ -57,7 +57,7 @@
     ),
     (
         id: "intro_nightfall",
-        // Scout rests on the charging cart. Dennis bars the door and the
+        // Scout rests on the charging cart. Garrett bars the door and the
         // night comes; the raid (`intro_raid_ready`) starts once the screen
         // is light again. Alice has walked out on her way home first.
         starts_in: ["intro_wake_room"],
@@ -98,9 +98,9 @@
     (
         id: "intro_bob_freed",
         // Scout opens the cage. Bob speaks before he leaves the tomb, and
-        // walks out on his way to the gate clearing, by the barrows; Alice
-        // walks there from the Plough. Both are bodies on the way
-        // (`actor.travel_to`).
+        // walks home to the Plough, where Alice waits. He is a body on the
+        // way (`actor.travel_to`): he meets Alice only when he gets there
+        // (`bob_back_at_the_plough`).
         starts_in: ["intro_barrow_royal_tomb"],
         starts_when: Some("world.flag_set bob_cage_unlocked"),
         roles: [("bob", Character("npc_bob"))],
@@ -111,27 +111,27 @@
             Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "I suppose that makes me a cryptographer."),
             Branch(condition: "world.flag_set bob_knows_dennis", then: [
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
-                    text: "I'd better get back to Alice. We'll wait for you at the gate."),
+                    text: "I'd better get back to Alice. She'll be at the Plough."),
             ], otherwise: [
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
-                    text: "I'd better find Alice. I still have some measurements to take up by the gate. See you there."),
+                    text: "Alice will be wondering where I've got to. I'll be at the Plough."),
             ]),
-            Command(line: "actor.travel_to @bob intro_gate_clearing bob_gate_wait keeps_to_its_tasks bob_at_the_gate"),
+            Command(line: "actor.travel_to @bob hobford_plough bob_lodging keeps_to_its_tasks bob_back_at_the_plough"),
             WaitFor(condition: "actor.gone @bob or actor.walk_failed @bob or actor.departure_refused @bob",
                 seconds_at_most: 15.0),
             SetFlag(id: "bob_freed", on: true),
-            Command(line: "actor.travel_to npc_alice intro_gate_clearing alice_gate_wait keeps_to_its_tasks alice_at_the_gate"),
         ],
         seen_flag: Some("intro_bob_freed_seen"),
     ),
     (
         id: "intro_bear_on_the_dial",
-        // Alice and Bob set off for home from the gate clearing. A bear falls
+        // Alice and Bob walk from the Plough to the gate clearing to go home
+        // (`alice_clearing__home`). When both are there, a bear falls
         // out of the sky onto the dialer, gets up, and runs off down the
         // freight track. The dial keeps only the freight route's address
         // (`gate_network.ron`: DialsOnlyWhile), so they go by Halfway Siding.
         starts_in: ["intro_gate_clearing"],
-        starts_when: Some("world.flag_set intro_departure_begun"),
+        starts_when: Some("world.flag_set intro_departure_begun and world.flag_set alice_at_the_gate and world.flag_set bob_at_the_gate"),
         roles: [("bear", FirstOf("npc_bear_mauler"))],
         beats: [
             Wait(seconds: 1.4),
@@ -176,20 +176,17 @@
     ),
     (
         id: "intro_siding_to_the_inn",
-        // After their arrival lines, Alice and Bob walk into town while Scout
-        // plays on. They lie down at the inn when both are gone; a room built
-        // again before then starts the walk again.
+        // After their arrival lines, Alice and Bob walk to the Lie-Down Inn
+        // while Scout plays on. Each is a body on the way (`actor.travel_to`);
+        // Alice's arrival at the inn is `intro_arrived_siding`.
         starts_in: ["frontier_siding_station"],
         starts_when: Some("world.flag_set intro_siding_arrival_seen"),
         roles: [("alice", FirstOf("npc_alice")), ("bob", FirstOf("npc_bob"))],
-        holds: Cast,
         beats: [
-            Command(line: "actor.exit_through @alice station_to_street runs_where_sent"),
-            Command(line: "actor.exit_through @bob station_to_street runs_where_sent"),
-            WaitFor(condition: "actor.gone @alice and actor.gone @bob", seconds_at_most: 40.0),
-            SetFlag(id: "intro_arrived_siding", on: true),
+            Command(line: "actor.travel_to @alice frontier_lie_down_inn alice_inn_rest keeps_to_its_tasks intro_arrived_siding"),
+            Command(line: "actor.travel_to @bob frontier_lie_down_inn bob_inn_rest keeps_to_its_tasks intro_bob_at_the_inn"),
         ],
-        seen_flag: Some("intro_arrived_siding"),
+        seen_flag: Some("intro_siding_walk_begun"),
     ),
     (
         id: "intro_brute_takes_the_case",
@@ -299,7 +296,7 @@
             CameraPan(target: (1240.0, 284.0), seconds: 0.55),
             SetFlag(id: "intro_raiders_coming", on: true),
             WaitUntil(condition: "actor.group_count npc_lab_raider 3 @dennis"),
-            // Dennis barred the door at nightfall (`intro_door_barred`). One
+            // Garrett barred the door at nightfall (`intro_door_barred`). One
             // raider steps up to it, draws the breach charge from its pouch
             // and throws it; the charge breaks the bar (the flag is cleared
             // after the blast), so the door is open from then on. A door that
@@ -477,8 +474,8 @@
         starts_in: ["intro_freight_yard"],
         starts_when: Some("custody.held_by_a_player placement:intro_bench_case"),
         beats: [
-            Dialogue(speaker: "Dennis's manuscript",
-                text: "The ship surged forward. \"A hundred knots!\" cried the captain. \"A hundred and twelve,\" Dennis said modestly."),
+            Dialogue(speaker: "Garrett's manuscript",
+                text: "The ship surged forward. \"A hundred knots!\" cried the captain. \"A hundred and twelve,\" Garrett said modestly."),
             SetFlag(id: "intro_creator_notes_recovered", on: true),
         ],
         seen_flag: Some("intro_creator_notes_recovered"),

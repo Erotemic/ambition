@@ -108,7 +108,7 @@
         (
             label: "wave 1 — the crew",
             mobs: [
-                (kind: "medium_striker", character: Some("npc_lab_raider"), spawn: (780.0, 484.0), size: (22.0, 38.0), delay: 0.0),
+                (kind: "medium_striker", character: Some("npc_lab_raider"), spawn: (832.0, 484.0), size: (22.0, 38.0), delay: 0.0),
                 (kind: "medium_striker", character: Some("npc_lab_raider"), spawn: (900.0, 484.0), size: (22.0, 38.0), delay: 0.3),
                 (kind: "medium_striker", character: Some("npc_goblin_scavenger"), spawn: (1020.0, 488.0), size: (32.0, 48.0), delay: 0.6),
             ],

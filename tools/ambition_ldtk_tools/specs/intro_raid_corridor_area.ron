@@ -128,7 +128,7 @@
             ],
             fields: (
                 name: "Creator Final",
-                prompt: "Hear Dennis's last words",
+                prompt: "Hear Garrett's last words",
                 dialogue_id: "creator_final_normal",
             ),
         ),

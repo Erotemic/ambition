@@ -40,11 +40,37 @@ pub struct Journey {
     /// body is there.
     pub arrival_fact: Option<String>,
     pub outcome: JourneyOutcome,
+    /// Legs that failed since the last one the body completed. A failed leg
+    /// is a setback, not the end: the body tries it again after a wait, and
+    /// after [`SETBACKS_BEFORE_BLOCKED`] the journey is blocked (it waits
+    /// longer between tries, and stays an intention).
+    pub setbacks: u8,
+    /// Gameplay ticks to wait before the next try of a failed leg.
+    pub wait: u32,
 }
+
+/// Consecutive failed legs after which a journey counts as blocked.
+pub const SETBACKS_BEFORE_BLOCKED: u8 = 3;
+/// Ticks a body waits before it tries a failed leg again (3 s at 60 Hz).
+const SETBACK_WAIT_TICKS: u32 = 180;
+/// Ticks a blocked journey waits between tries (10 s at 60 Hz).
+const BLOCKED_WAIT_TICKS: u32 = 600;
 
 impl Journey {
     pub fn to(room: impl Into<String>, place: impl Into<String>, brain: impl Into<String>) -> Self {
-        Self { room: room.into(), place: place.into(), brain: brain.into(), arrival_fact: None, outcome: JourneyOutcome::Pending }
+        Self { room: room.into(), place: place.into(), brain: brain.into(), arrival_fact: None, outcome: JourneyOutcome::Pending, setbacks: 0, wait: 0 }
+    }
+
+    /// Pending, and its last legs failed: something stands in the way now (a
+    /// closed gate, a body in the door). It goes on when that changes.
+    pub fn is_blocked(&self) -> bool {
+        self.outcome == JourneyOutcome::Pending && self.setbacks >= SETBACKS_BEFORE_BLOCKED
+    }
+
+    /// A leg failed: wait, then try it again.
+    fn setback(&mut self) {
+        self.setbacks = self.setbacks.saturating_add(1);
+        self.wait = if self.is_blocked() { BLOCKED_WAIT_TICKS } else { SETBACK_WAIT_TICKS };
     }
 
     /// One number for the rollback probe.
@@ -57,7 +83,7 @@ impl Journey {
         let named = ae::snapshot::checksum_bytes(
             format!("{}/{}/{}/{:?}", self.room, self.place, self.brain, self.arrival_fact).as_bytes(),
         );
-        ae::navigation::mix(named ^ outcome.rotate_left(48))
+        ae::navigation::mix(named ^ outcome.rotate_left(48) ^ (u64::from(self.setbacks) << 40) ^ u64::from(self.wait))
     }
 }
 
@@ -69,63 +95,110 @@ pub enum JourneyOutcome {
     Refused(JourneyRefusal),
 }
 
-/// Why a journey ended short of its place. The body stays where it is.
+/// Why a journey ended short of its place. The body stays where it is. A leg
+/// that fails is not a refusal: see [`Journey::setbacks`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum JourneyRefusal {
-    /// No route of rooms leads to the room, or the room has no such place,
-    /// or no surface the body can use leads to the zone or the place.
+    /// No route of rooms leads to the room, or the room has no such place.
     NoRoute = 0,
-    /// The body could not complete a leg after its retries.
-    ExecutionFailed = 1,
-    /// The body does not fit where a zone puts it.
-    NoRoomToArrive = 2,
     /// Something goes with the body that a room nobody holds cannot keep.
     CannotLeaveWhole = 3,
     /// The body is down: a journey does not carry a body that cannot walk.
     Incapacitated = 4,
+    /// The occurrence is gone for good (consumed or dead): nothing walks.
+    Gone = 5,
 }
 
 impl JourneyRefusal {
     pub fn code(self) -> &'static str {
         match self {
             Self::NoRoute => "no_route",
-            Self::ExecutionFailed => "execution_failed",
-            Self::NoRoomToArrive => "no_room_to_arrive",
             Self::CannotLeaveWhole => "cannot_leave_whole",
             Self::Incapacitated => "incapacitated",
+            Self::Gone => "gone",
         }
     }
 }
 
 /// A journey that is under way, kept for its traveler while the body lives
-/// and when it is not live. The dormant truth of a journey.
+/// and when it is not live: the intention, not the traveler's condition
+/// (`body/condition.rs` keeps that, by occurrence).
 #[derive(Clone, Debug, PartialEq)]
 pub struct JourneyRecord {
     pub room: String,
     pub place: String,
     pub brain: String,
     pub arrival_fact: Option<String>,
-    /// The traveler's damage meter and health pool, put back when a room
-    /// builds it again. `health` is `i32::MAX` for a traveler never seen
-    /// live (it comes back whole).
-    pub damage_taken: i32,
-    pub health: i32,
     /// The traveler's top walking speed (px/s), for the dormant estimate.
     pub speed: f32,
     /// The leg the traveler walks while it is not live, if it is not.
     pub dormant: Option<DormantLeg>,
 }
 
-/// A leg walked while no room of it is live: the room the traveler's row
-/// names, the ticks walked on it so far, and whether the row was moved to the room's far
-/// anchor (beside the exit) at half the leg.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// One leg walked while no room of the traveler is live: in `room`, from
+/// `from` to `to` (the point where `hop` starts, or the place on the last
+/// leg). The estimate `ticks` is fixed when the leg starts; `walked` counts
+/// the gameplay ticks walked on it. Where the traveler is follows from them
+/// ([`Self::at`]); moving it does not change the estimate.
+#[derive(Clone, Debug, PartialEq)]
 pub struct DormantLeg {
     pub room: String,
-    /// Ticks walked on this leg. Only a tick the gameplay runs counts: a
-    /// conversation stops a dormant walk as it stops a live one.
+    /// The zone the leg crosses at its end; `None` on the last leg.
+    pub hop: Option<String>,
+    pub from: ae::Vec2,
+    pub to: ae::Vec2,
+    pub ticks: u64,
     pub walked: u64,
-    pub far: bool,
+    /// Why the end of the leg waits, if it waits.
+    pub waiting: Option<DormantWait>,
+}
+
+/// Why a dormant traveler at the end of its leg does not go on now. Each is
+/// temporary: the traveler tries again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DormantWait {
+    /// The zone is locked, or a gate portal is off (`CrossingAdmission`).
+    Shut,
+    /// The next room is live, and the body could not be built there.
+    NotBuilt,
+    /// The next room is live more than once: no one of them is the room.
+    Ambiguous,
+}
+
+impl DormantLeg {
+    /// Where the traveler is on this leg.
+    pub fn at(&self) -> ae::Vec2 {
+        self.at_tick(self.walked)
+    }
+
+    /// Where the traveler is after `tick` ticks of this leg.
+    pub fn at_tick(&self, tick: u64) -> ae::Vec2 {
+        if self.ticks == 0 {
+            return self.to;
+        }
+        let t = tick.min(self.ticks) as f32 / self.ticks as f32;
+        self.from + (self.to - self.from) * t
+    }
+
+    pub fn done(&self) -> bool {
+        self.walked >= self.ticks
+    }
+
+    fn probe_into(&self, bytes: &mut Vec<u8>) {
+        ae::snapshot::put_str(bytes, &self.room);
+        ae::snapshot::put_str(bytes, self.hop.as_deref().unwrap_or(""));
+        for value in [self.from.x, self.from.y, self.to.x, self.to.y] {
+            bytes.extend(value.to_bits().to_le_bytes());
+        }
+        bytes.extend(self.ticks.to_le_bytes());
+        bytes.extend(self.walked.to_le_bytes());
+        bytes.push(match self.waiting {
+            None => 0,
+            Some(DormantWait::Shut) => 1,
+            Some(DormantWait::NotBuilt) => 2,
+            Some(DormantWait::Ambiguous) => 3,
+        });
+    }
 }
 
 /// Every journey under way, by its traveler's occurrence id. Rollback state.
@@ -144,16 +217,48 @@ impl Journeys {
             ae::snapshot::put_str(&mut bytes, &record.place);
             ae::snapshot::put_str(&mut bytes, &record.brain);
             ae::snapshot::put_str(&mut bytes, record.arrival_fact.as_deref().unwrap_or(""));
-            bytes.extend(record.damage_taken.to_le_bytes());
-            bytes.extend(record.health.to_le_bytes());
             bytes.extend(record.speed.to_bits().to_le_bytes());
             if let Some(leg) = &record.dormant {
-                ae::snapshot::put_str(&mut bytes, &leg.room);
-                bytes.extend(leg.walked.to_le_bytes());
-                bytes.push(u8::from(leg.far));
+                leg.probe_into(&mut bytes);
             }
         }
         ae::snapshot::checksum_bytes(&bytes)
+    }
+}
+
+/// Where an occurrence is, as the ledger and its authored record say.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Whereabouts {
+    /// In room `room`, its feet at `at`: its `Placed` row, or its authored
+    /// record when it has no row (it never moved).
+    At { room: String, at: ae::Vec2 },
+    /// A hand or a seat holds it: it goes where it is carried.
+    Held,
+    /// Consumed, spent, or authored nowhere.
+    Gone,
+}
+
+/// Where the authored occurrence `id` is (`AuthoredOccurrences` is sparse:
+/// no row means where its record puts it).
+pub fn whereabouts_of(
+    occurrences: &ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences,
+    rooms: &ambition_platformer2d_world::rooms::RoomSet,
+    id: &SimId,
+) -> Whereabouts {
+    use ambition_platformer2d_shared_tangle::lifecycle::OccurrenceWhereabouts;
+    match occurrences.whereabouts(id) {
+        Some(OccurrenceWhereabouts::Placed { room, at }) => Whereabouts::At { room: room.clone(), at: *at },
+        Some(OccurrenceWhereabouts::InCustody) => Whereabouts::Held,
+        Some(OccurrenceWhereabouts::Consumed | OccurrenceWhereabouts::Spent) => Whereabouts::Gone,
+        None => rooms
+            .rooms()
+            .iter()
+            .find_map(|room| {
+                let record = room.placements.iter().find(|record| SimId::placement(record.id.as_str()) == *id)?;
+                let at = ae::Vec2::new((record.aabb.min.x + record.aabb.max.x) * 0.5, record.aabb.max.y);
+                Some(Whereabouts::At { room: room.id.clone(), at })
+            })
+            .unwrap_or(Whereabouts::Gone),
     }
 }
 
@@ -166,8 +271,11 @@ pub fn zone_point(room: &ambition_platformer2d_world::rooms::RoomSpec, zone: &st
 }
 
 /// Give each live traveler its next leg, and end the journeys that ended:
-/// arrived when the body stands at the place in its room, refused when a leg
-/// cannot be walked or crossed, or when the body is down.
+/// arrived when the body stands at the place in its room; refused when no
+/// route of rooms leads there, when the body is down, or when it cannot leave
+/// whole. A leg that fails is a setback: the body waits and tries it again
+/// ([`Journey::setbacks`]). A body that holds a visit another owner gave it
+/// (a life's walk, a scene's) is busy with that: its journey waits.
 #[allow(clippy::type_complexity)]
 pub fn drive_journeys(
     mut commands: Commands,
@@ -180,39 +288,51 @@ pub fn drive_journeys(
         &ambition_characters::actor::BodyHealth,
         Option<&Visit>,
         Option<&Leaving>,
+        bevy::prelude::Has<super::direction::Posed>,
     )>,
 ) {
     let Some(specs) = specs else { return };
     let rooms = specs.rooms();
-    for (body, mut journey, kinematics, health, visit, leaving) in &mut bodies {
-        if journey.outcome != JourneyOutcome::Pending {
+    for (body, mut journey, kinematics, health, visit, leaving, posed) in &mut bodies {
+        // A scene holds the body in a pose: the journey waits.
+        if journey.outcome != JourneyOutcome::Pending || posed {
             continue;
         }
-        let refuse = |journey: &mut Journey, commands: &mut Commands, why: JourneyRefusal| {
-            journey.outcome = JourneyOutcome::Refused(why);
-            commands.entity(body).remove::<(Visit, Leaving)>();
-        };
         if !health.alive() {
-            refuse(&mut journey, &mut commands, JourneyRefusal::Incapacitated);
+            journey.outcome = JourneyOutcome::Refused(JourneyRefusal::Incapacitated);
+            commands.entity(body).remove::<(Visit, Leaving)>();
             continue;
         }
-        if let Some(why) = leaving.and_then(|leaving| leaving.refused) {
-            let why = match why {
-                LeaveRefusal::NoRoomToArrive => JourneyRefusal::NoRoomToArrive,
-                LeaveRefusal::CannotLeaveWhole => JourneyRefusal::CannotLeaveWhole,
-            };
-            refuse(&mut journey, &mut commands, why);
+        // Another owner's walk holds the body; the journey waits for it.
+        let visit = match visit {
+            Some(visit) if visit.owner != VisitOwner::Journey => continue,
+            visit => visit,
+        };
+        if journey.wait > 0 {
+            journey.wait -= 1;
             continue;
+        }
+        match leaving.and_then(|leaving| leaving.refused) {
+            Some(LeaveRefusal::CannotLeaveWhole) => {
+                journey.outcome = JourneyOutcome::Refused(JourneyRefusal::CannotLeaveWhole);
+                commands.entity(body).remove::<(Visit, Leaving)>();
+                continue;
+            }
+            // The arrival point is taken now: try again later.
+            Some(LeaveRefusal::NoRoomToArrive) => {
+                journey.setback();
+                commands.entity(body).remove::<(Visit, Leaving)>();
+                continue;
+            }
+            None => {}
         }
         match visit.map(|visit| visit.outcome) {
-            Some(VisitOutcome::NoRoute) => {
-                refuse(&mut journey, &mut commands, JourneyRefusal::NoRoute);
+            Some(VisitOutcome::NoRoute | VisitOutcome::ExecutionFailed) => {
+                journey.setback();
+                commands.entity(body).remove::<(Visit, Leaving)>();
                 continue;
             }
-            Some(VisitOutcome::ExecutionFailed) => {
-                refuse(&mut journey, &mut commands, JourneyRefusal::ExecutionFailed);
-                continue;
-            }
+            Some(VisitOutcome::Arrived) => journey.setbacks = 0,
             _ => {}
         }
         let Some(room) = specs.live().of(body) else { continue };
@@ -221,7 +341,8 @@ pub fn drive_journeys(
         if here.id() == journey.room {
             // The last leg: to the place, in this room.
             let Some(place) = super::life::place_named(here_spec, &journey.place, kinematics.pos) else {
-                refuse(&mut journey, &mut commands, JourneyRefusal::NoRoute);
+                journey.outcome = JourneyOutcome::Refused(JourneyRefusal::NoRoute);
+                commands.entity(body).remove::<(Visit, Leaving)>();
                 continue;
             };
             match visit {
@@ -235,29 +356,50 @@ pub fn drive_journeys(
                     }
                 }
                 _ => {
-                    commands.entity(body).remove::<Leaving>().insert(Visit::owned(place, VisitOwner::Direction));
+                    commands.entity(body).remove::<Leaving>().insert(Visit::owned(place, VisitOwner::Journey));
                 }
             }
             continue;
         }
-        // A leg to the zone where the route to the room starts.
-        let Some(to) = rooms.definition_by_id(&journey.room) else {
-            refuse(&mut journey, &mut commands, JourneyRefusal::NoRoute);
+        // On a leg in this room already: no new route search until it
+        // settles (one search a leg, not one a tick). A request that changes
+        // the destination takes the leg away (`direction::take_over`).
+        if visit.is_some_and(|visit| visit.outcome == VisitOutcome::Pending)
+            && leaving.is_some_and(|leaving| here_spec.loading_zones.iter().any(|zone| zone.id == leaving.zone))
+        {
             continue;
-        };
-        let route = here.catalog_index().zip(to.catalog_index()).and_then(|(from, to)| rooms.route(from, to));
+        }
+        // A leg to the zone where the route to the room starts.
+        let route = rooms
+            .definition_by_id(&journey.room)
+            .and_then(|to| here.catalog_index().zip(to.catalog_index()))
+            .and_then(|(from, to)| rooms.route(from, to));
         let Some(hop) = route.as_ref().and_then(|route| route.first()) else {
-            refuse(&mut journey, &mut commands, JourneyRefusal::NoRoute);
+            journey.outcome = JourneyOutcome::Refused(JourneyRefusal::NoRoute);
+            commands.entity(body).remove::<(Visit, Leaving)>();
             continue;
         };
         if leaving.is_some_and(|leaving| leaving.zone == hop.zone) {
             continue;
         }
         let Some(point) = zone_point(here_spec, &hop.zone, kinematics.pos) else {
-            refuse(&mut journey, &mut commands, JourneyRefusal::NoRoute);
+            journey.outcome = JourneyOutcome::Refused(JourneyRefusal::NoRoute);
+            commands.entity(body).remove::<(Visit, Leaving)>();
             continue;
         };
-        commands.entity(body).insert((Visit::owned(point, VisitOwner::Direction), Leaving::through(hop.zone.clone())));
+        commands.entity(body).insert((Visit::owned(point, VisitOwner::Journey), Leaving::through(hop.zone.clone())));
+    }
+}
+
+/// The record of the journey on a live body: the intention, and its speed.
+fn record_of(journey: &Journey, config: &ambition_combat::actor_tuning::ActorConfig) -> JourneyRecord {
+    JourneyRecord {
+        room: journey.room.clone(),
+        place: journey.place.clone(),
+        brain: journey.brain.clone(),
+        arrival_fact: journey.arrival_fact.clone(),
+        speed: config.tuning.max_run_speed,
+        dormant: None,
     }
 }
 
@@ -268,31 +410,16 @@ pub fn drive_journeys(
 #[allow(clippy::type_complexity)]
 pub fn keep_journey_records(
     mut journeys: ResMut<Journeys>,
-    travelers: Query<(
-        &SimId,
-        &Journey,
-        &ambition_characters::actor::BodyHealth,
-        &ambition_combat::actor_tuning::ActorConfig,
-    )>,
+    travelers: Query<(&SimId, &Journey, &ambition_combat::actor_tuning::ActorConfig)>,
 ) {
-    for (sim_id, journey, health, config) in &travelers {
-        let id = sim_id;
+    for (id, journey, config) in &travelers {
         if journey.outcome != JourneyOutcome::Pending {
             if journeys.records.contains_key(id) {
                 journeys.records.remove(id);
             }
             continue;
         }
-        let record = JourneyRecord {
-            room: journey.room.clone(),
-            place: journey.place.clone(),
-            brain: journey.brain.clone(),
-            arrival_fact: journey.arrival_fact.clone(),
-            damage_taken: health.damage_taken(),
-            health: health.current(),
-            speed: config.tuning.max_run_speed,
-            dormant: None,
-        };
+        let record = record_of(journey, config);
         if journeys.records.get(id) != Some(&record) {
             journeys.records.insert(id.clone(), record);
         }
@@ -304,25 +431,14 @@ pub fn keep_journey_records(
 /// can see its body rebuilt before then, by a fact the same talk sets.
 pub fn note_journey(world: &mut bevy::prelude::World, body: Entity) {
     let Ok(entity) = world.get_entity(body) else { return };
-    let (Some(id), Some(journey), Some(health), Some(config)) = (
+    let (Some(id), Some(journey), Some(config)) = (
         entity.get::<SimId>(),
         entity.get::<Journey>(),
-        entity.get::<ambition_characters::actor::BodyHealth>(),
         entity.get::<ambition_combat::actor_tuning::ActorConfig>(),
     ) else {
         return;
     };
-    let record = JourneyRecord {
-        room: journey.room.clone(),
-        place: journey.place.clone(),
-        brain: journey.brain.clone(),
-        arrival_fact: journey.arrival_fact.clone(),
-        damage_taken: health.damage_taken(),
-        health: health.current(),
-        speed: config.tuning.max_run_speed,
-        dormant: None,
-    };
-    let id = id.clone();
+    let (id, record) = (id.clone(), record_of(journey, config));
     world.resource_mut::<Journeys>().records.insert(id, record);
 }
 
@@ -336,44 +452,69 @@ pub fn end_journey_of(world: &mut bevy::prelude::World, id: &SimId) {
     }
 }
 
-/// A body built with a journey under way: give it its journey, its
-/// condition and its walking brain back. A room builds it so when the body
-/// walks in, when its room comes back, and when a room rebuilds its bodies
-/// (a presence condition that changed): a body that loses its components
-/// does not lose its journey.
+/// A body built with a journey under way: give it its journey and its
+/// walking brain back. A room builds it so when the body walks in, when its
+/// room comes back, and when a room rebuilds its bodies (a presence
+/// condition that changed): a body that loses its components does not lose
+/// its journey. Its life yields to the journey, as to a scene's direction,
+/// so the life's catch-up does not place the body somewhere else. Its
+/// condition is its occurrence's (`body/condition.rs`), not the journey's.
 #[allow(clippy::type_complexity)]
 pub fn resume_journeys(
     mut commands: Commands,
     mut journeys: ResMut<Journeys>,
     mut bodies: Query<
-        (Entity, &SimId, &mut ambition_characters::actor::BodyHealth, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>),
+        (Entity, &SimId, Option<&mut super::life::Life>, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>),
         (Without<Journey>, With<ae::BodyKinematics>),
     >,
     mut brains: bevy::prelude::MessageWriter<super::brain_command::BrainCommand>,
 ) {
-    for (body, sim_id, mut health, room) in &mut bodies {
+    for (body, sim_id, life, room) in &mut bodies {
         let Some(record) = journeys.records.get_mut(sim_id) else { continue };
         record.dormant = None;
-        // The pool as it was (a cost, not a new injury: no invulnerability is
-        // read and no death is reported), then the meter.
-        let lost = health.current() - record.health;
-        if lost > 0 {
-            health.spend(lost, 1);
+        if let Some(mut life) = life {
+            super::life::yield_to_direction(&mut life);
         }
-        health.set_damage_taken(record.damage_taken);
-        let journey = Journey {
-            room: record.room.clone(),
-            place: record.place.clone(),
-            brain: record.brain.clone(),
-            arrival_fact: record.arrival_fact.clone(),
-            outcome: JourneyOutcome::Pending,
-        };
-        commands.entity(body).insert(journey);
+        let mut journey = Journey::to(record.room.clone(), record.place.clone(), record.brain.clone());
+        journey.arrival_fact = record.arrival_fact.clone();
+        commands.entity(body).insert((journey, ambition_platformer2d_shared_tangle::lifecycle::KeepsItsWhereabouts));
         commands.queue(super::direction::bind_direction_of(body));
         brains.write(super::brain_command::BrainCommand::use_preset(
             ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId::new(sim_id.clone(), room.map(|room| room.0)),
             record.brain.clone(),
         ));
+    }
+}
+
+/// A traveler whose mind went back to its authored default (a rally or a
+/// provocation that ended restores it) takes its walking brain again: the
+/// authored default of a peaceful body does not walk the legs, and the
+/// journey would wait for ever. A provoked mind is left alone: the body
+/// fights first, and the journey waits for its visit.
+#[allow(clippy::type_complexity)]
+pub fn keep_journey_brains(
+    bodies: Query<
+        (
+            &SimId,
+            &Journey,
+            &ambition_characters::control::brain_binding::BrainBinding,
+            Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+        ),
+        bevy::prelude::Changed<ambition_characters::control::brain_binding::BrainBinding>,
+    >,
+    mut brains: bevy::prelude::MessageWriter<super::brain_command::BrainCommand>,
+) {
+    use ambition_characters::control::brain_binding::AutonomousSource;
+    for (sim_id, journey, binding, room) in &bodies {
+        if journey.outcome != JourneyOutcome::Pending {
+            continue;
+        }
+        if matches!(binding.source, AutonomousSource::CatalogDefault | AutonomousSource::CharacterProfile) {
+            brains.write(super::brain_command::BrainCommand::use_preset(
+                ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId::new(sim_id.clone(), room.map(|room| room.0)),
+                journey.brain.clone(),
+            ));
+        }
     }
 }
 
@@ -383,7 +524,9 @@ pub fn resume_journeys(
 /// where it is.
 pub struct JourneysSection;
 
-/// One journey as the save keeps it.
+/// One journey as the save keeps it: the intention. Where the traveler is,
+/// the authored occurrences say (their own durable section), and its
+/// condition, `body/condition.rs`.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct SavedJourney {
     /// The traveler's occurrence id.
@@ -392,14 +535,8 @@ pub struct SavedJourney {
     pub place: String,
     pub brain: String,
     pub arrival_fact: Option<String>,
-    pub damage_taken: i32,
-    pub health: i32,
     /// The top walking speed, in whole px/s.
     pub speed: u32,
-    /// The room of the dormant leg, if the traveler was not live, and whether
-    /// its row was at the room's far anchor.
-    pub dormant_room: Option<String>,
-    pub far: bool,
 }
 ambition_persistence::canonical_encoding!(SavedJourney {
     traveler,
@@ -407,11 +544,7 @@ ambition_persistence::canonical_encoding!(SavedJourney {
     place,
     brain,
     arrival_fact,
-    damage_taken,
-    health,
-    speed,
-    dormant_room,
-    far
+    speed
 });
 
 impl ambition_persistence::save_data::DurableSection for JourneysSection {
@@ -430,17 +563,13 @@ fn saved_journeys(journeys: &Journeys) -> Vec<SavedJourney> {
             place: record.place.clone(),
             brain: record.brain.clone(),
             arrival_fact: record.arrival_fact.clone(),
-            damage_taken: record.damage_taken,
-            health: record.health,
             speed: record.speed.max(0.0).round() as u32,
-            dormant_room: record.dormant.as_ref().map(|leg| leg.room.clone()),
-            far: record.dormant.as_ref().is_some_and(|leg| leg.far),
         })
         .collect()
 }
 
 /// The journeys to keep in the save, when they differ from what it keeps.
-/// A dormant leg's clock is not kept, so the ticks of a walk write nothing.
+/// A dormant leg is not kept, so the ticks of a walk write nothing.
 /// (sim, the durable mirror of [`JourneysSection`])
 pub fn mirror_journeys(
     bevy::prelude::In(saved): bevy::prelude::In<Option<Vec<SavedJourney>>>,
@@ -453,11 +582,11 @@ pub fn mirror_journeys(
     (saved.as_ref() != Some(&now)).then_some(now)
 }
 
-/// Put the saved journeys back on the tick the loaded save is applied. Each
-/// one is dormant, with its leg walked again from its start: a room that builds the
-/// traveler gives it its journey back ([`resume_journeys`]), and a traveler
-/// that is not live walks its leg again from its row, never sooner than the
-/// estimate. (sim, the durable restore of [`JourneysSection`])
+/// Put the saved journeys back on the tick the loaded save is applied. A
+/// room that builds the traveler gives it its journey back
+/// ([`resume_journeys`]); a traveler that is not live starts a new leg from
+/// where its occurrence is, never sooner than the estimate. (sim, the
+/// durable restore of [`JourneysSection`])
 pub fn restore_journeys(
     bevy::prelude::In(saved): bevy::prelude::In<ambition_persistence::save_data::SectionRead<Vec<SavedJourney>>>,
     mut journeys: ResMut<Journeys>,
@@ -471,10 +600,8 @@ pub fn restore_journeys(
                 place: row.place,
                 brain: row.brain,
                 arrival_fact: row.arrival_fact,
-                damage_taken: row.damage_taken,
-                health: row.health,
                 speed: row.speed as f32,
-                dormant: Some(DormantLeg { room: row.dormant_room.unwrap_or_default(), walked: 0, far: row.far }),
+                dormant: None,
             };
             (SimId::from_snapshot(row.traveler), record)
         })
@@ -507,94 +634,96 @@ pub fn place_feet(room: &ambition_platformer2d_world::rooms::RoomSpec, place: &s
     super::life::place_named(room, place, here)
 }
 
-/// The canonical occurrence of `character`: its one placement, in every
-/// room of the session, that is present now (no `present_when`, or one that
-/// holds). A traveling character is authored once; a condition only says
-/// when it is in the world at all (an Alice who has gone through the gate is
-/// not). A gallery's exhibit (`RoomMetadata::gallery`, the Hall of
-/// Characters) is not an occurrence of the story, and only a placement with a
-/// route of rooms to `destination` is one.
-/// Returns the occurrence id, the id of the room that authors it, and the
-/// feet point of its record.
-pub fn canonical_occurrence(
-    world: &mut bevy::prelude::World,
-    character: &str,
-    destination: &str,
-) -> Result<(SimId, String, ae::Vec2), String> {
+/// The occurrence of `character` a direction names when no body of it is in
+/// the asking room. Its identity does not depend on where it is sent.
+///
+/// The candidates are its placements in the rooms of the session that are
+/// present now (no `present_when`, or one that holds), are not a gallery's
+/// exhibit (`RoomMetadata::gallery`), and are not dead. One candidate is the
+/// occurrence. Of several (two placements of one character are legitimate),
+/// the one in play is: a body of it is live, a journey of it is under way,
+/// or it has moved (a row). Several in play, or none of several, is
+/// ambiguous, and the direction must name the body.
+pub fn canonical_occurrence(world: &mut bevy::prelude::World, character: &str) -> Result<SimId, String> {
     use ambition_entity_catalog::placements::{InteractionKindSpec, PlacementSchema};
     let save = world.get_resource::<ambition_persistence::save::AmbitionGameSave>().map(|save| save.data().clone());
     let flag_set = |name: &str| save.as_ref().is_some_and(|save| save.flag(name));
+    let fates = ambition_platformer2d_construction::PersistedFates::saved_in(world);
     let rooms = ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<
         ambition_platformer2d_world::rooms::RoomSet,
     >(world)
     .ok_or("no room set")?;
-    let to = rooms.room_index_by_id(destination).ok_or_else(|| format!("no room `{destination}`"))?;
-    let found: Vec<(SimId, String, ae::Vec2)> = rooms
+    let candidates: Vec<SimId> = rooms
         .rooms()
         .iter()
-        .enumerate()
-        .filter(|(_, room)| !room.metadata.gallery)
-        .filter(|(from, _)| *from == to || rooms.route(*from, to).is_some())
-        .flat_map(|(_, room)| {
-            room.placements
-                .iter()
-                .filter(|record| record.is_present(&flag_set))
-                .filter(|record| matches!(&record.schema, PlacementSchema::Interactable(spec)
-                    if matches!(&spec.kind, InteractionKindSpec::Npc { character_id: Some(id), .. } if id == character)))
-                .filter_map(|record| {
-                    let at = place_feet(room, record.id.as_str(), ae::Vec2::ZERO)?;
-                    Some((SimId::placement(record.id.as_str()), room.id.clone(), at))
-                })
+        .filter(|room| !room.metadata.gallery)
+        .flat_map(|room| room.placements.iter())
+        .filter(|record| record.is_present(&flag_set))
+        .filter(|record| matches!(&record.schema, PlacementSchema::Interactable(spec)
+            if matches!(&spec.kind, InteractionKindSpec::Npc { character_id: Some(id), .. } if id == character)))
+        .filter(|record| fates.npc_fate(record.id.as_str()) != ambition_platformer2d_actor_spawn::RecordedFate::Dead)
+        .map(|record| SimId::placement(record.id.as_str()))
+        .collect();
+    if let [one] = candidates.as_slice() {
+        return Ok(one.clone());
+    }
+    if candidates.is_empty() {
+        return Err(format!("`{character}` has no living placement that is present now"));
+    }
+    let live: Vec<SimId> = world.query::<&SimId>().iter(world).cloned().collect();
+    let journeys = world.resource::<Journeys>();
+    let occurrences = world.get_resource::<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>();
+    let in_play: Vec<&SimId> = candidates
+        .iter()
+        .filter(|id| {
+            live.contains(id)
+                || journeys.records.contains_key(*id)
+                || occurrences.is_some_and(|occurrences| occurrences.whereabouts(id).is_some())
         })
         .collect();
-    match found.len() {
-        1 => Ok(found.into_iter().next().expect("one")),
-        0 => Err(format!("`{character}` has no placement that is present now")),
-        many => Err(format!(
-            "`{character}` has {many} placements that are present now, in {:?}: no one of them travels",
-            found.iter().map(|(_, room, _)| room.as_str()).collect::<Vec<_>>()
+    match in_play.as_slice() {
+        [one] => Ok((*one).clone()),
+        _ => Err(format!(
+            "`{character}` has {} placements present now ({} in play): name the body",
+            candidates.len(),
+            in_play.len()
         )),
     }
 }
 
-/// Send the authored occurrence `id` (a placement authored in `home` at
-/// `at`) to `place` in `room`
-/// while no room of it is live: its journey starts dormant from its row,
-/// which is its home record's point if it never moved. A request for a
-/// traveler already under way replaces its destination and keeps its leg.
+/// Send the authored occurrence `id` to `place` in `room` while no room of
+/// it is live: its journey starts dormant from where the occurrence is (its
+/// row, or its record if it never moved: no row is written for that). A
+/// request for a traveler already under way replaces its destination. An
+/// occurrence that is carried, consumed or spent does not walk.
 pub fn send_unseen(
     world: &mut bevy::prelude::World,
-    (id, home, at): (SimId, String, ae::Vec2),
+    id: SimId,
     room: &str,
     place: &str,
     brain: &str,
     arrival_fact: Option<String>,
 ) -> Result<(), String> {
+    use ambition_platformer2d_shared_tangle::lifecycle::OccurrenceWhereabouts;
     let key = id.as_str().to_owned();
-    let mut occurrences = world
-        .get_resource_mut::<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>()
-        .ok_or("no authored occurrences are kept")?;
-    match occurrences.whereabouts(&id) {
-        None => {
-            if !occurrences.admit_crossing(id.clone(), &home, at) {
-                return Err(format!("`{key}` has no row its walk can start from"));
-            }
+    if let Some(row) = world
+        .get_resource::<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>()
+        .and_then(|occurrences| occurrences.whereabouts(&id))
+    {
+        if !matches!(row, OccurrenceWhereabouts::Placed { .. }) {
+            return Err(format!("`{key}` cannot walk from where it is: {row:?}"));
         }
-        Some(ambition_platformer2d_shared_tangle::lifecycle::OccurrenceWhereabouts::Placed { .. }) => {}
-        Some(row) => return Err(format!("`{key}` cannot walk from where it is: {row:?}")),
     }
     let mut journeys = world.resource_mut::<Journeys>();
-    let kept = journeys.records.get(&id).cloned();
+    let speed = journeys.records.get(&id).map_or(UNSEEN_WALK_SPEED, |kept| kept.speed);
     let record = JourneyRecord {
         room: room.to_owned(),
         place: place.to_owned(),
         brain: brain.to_owned(),
         arrival_fact,
-        damage_taken: kept.as_ref().map_or(0, |kept| kept.damage_taken),
-        health: kept.as_ref().map_or(i32::MAX, |kept| kept.health),
-        speed: kept.as_ref().map_or(UNSEEN_WALK_SPEED, |kept| kept.speed),
-        // A new leg starts from the row on the next dormant step.
-        dormant: Some(kept.and_then(|kept| kept.dormant).unwrap_or(DormantLeg { room: String::new(), walked: 0, far: false })),
+        speed,
+        // A new destination starts a new leg from where the traveler is.
+        dormant: None,
     };
     journeys.records.insert(id, record);
     Ok(())

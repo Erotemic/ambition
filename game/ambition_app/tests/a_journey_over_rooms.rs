@@ -1,6 +1,6 @@
 //! A JOURNEY OVER ROOMS (`body/journey.rs`,
 //! `docs/planning/engine/autonomous-character-travel.md`): Alice lodges at
-//! the Plough in Hobford. In the morning she walks up to Dennis's workshop
+//! the Plough in Hobford. In the morning she walks up to Garrett's workshop
 //! by Hobford, the millstream and the lane; when her visit ends she walks
 //! home the same way. She is live where a room is live and walks in
 //! simulation time where none is. She is one occurrence: the Alice that
@@ -232,13 +232,13 @@ fn scout_follows_alice_out_of_the_workshop() {
 /// ⭐ A ROAD THE GRAPH HAS AND HER BODY CANNOT TAKE, UNTIL IT OPENS. The
 /// gate clearing joins the freight yard by the freight track, past the
 /// barrier, which stays down until its lever is pulled. Alice, by the gate
-/// office on the near side, is sent to the yard: her walk cannot pass the
-/// barrier, so she is refused where she stands (`no_route`), with no arrival
-/// fact and no record left to walk on unseen. With the barrier lifted, the
-/// same request takes her through it and out of the clearing.
+/// office on the near side, is sent to the yard: her legs cannot pass the
+/// barrier, so her leg fails (a setback) where she stands, with no arrival fact.
+/// It stays her intention: when the barrier is lifted, the same journey takes
+/// her through it and on to the yard.
 #[test]
-fn a_closed_barrier_refuses_her_journey_and_an_open_one_lets_her_through() {
-    use ambition_platformer2d::actors::body::journey::{Journey, JourneyOutcome, JourneyRefusal};
+fn a_closed_barrier_holds_her_journey_until_it_opens() {
+    use ambition_platformer2d::actors::body::journey::{Journey, JourneyOutcome};
     const CLEARING: &str = "intro_gate_clearing";
     const YARD: &str = "intro_freight_yard";
     const TO_THE_YARD: &str = "actor.travel_to npc_alice intro_freight_yard intro_freight_yard keeps_to_its_tasks alice_in_the_yard";
@@ -253,34 +253,29 @@ fn a_closed_barrier_refuses_her_journey_and_an_open_one_lets_her_through() {
     assert!(flag(&scenario.sim, "alice_at_the_gate"), "premise: she reached the gate office: {}", alice_state(&mut scenario.sim));
     assert!(!flag(&scenario.sim, "hobford_barrier_lifted"), "premise: the barrier is down");
 
-    let outcome = |scenario: &mut Scenario| {
+    let journey = |scenario: &mut Scenario| {
         let world = scenario.sim.world_mut();
-        world.query::<(&CharacterForm, &Journey)>().iter(world).find(|(form, _)| form.id() == "npc_alice").map(|(_, journey)| journey.outcome)
+        world.query::<(&CharacterForm, &Journey)>().iter(world).find(|(form, _)| form.id() == "npc_alice").map(|(_, journey)| journey.clone())
     };
     scenario.run(TO_THE_YARD).expect("the journey is admitted: the graph has a road");
-    let mut refused = None;
-    for _ in 0..60 * 60 {
+    let mut set_back = false;
+    for _ in 0..60 * 120 {
         scenario.sim.step(base());
-        if let Some(JourneyOutcome::Refused(why)) = outcome(&mut scenario) {
-            refused = Some(why);
+        if journey(&mut scenario).is_some_and(|journey| journey.setbacks > 0) {
+            set_back = true;
             break;
         }
     }
-    eprintln!("[journey] to the yard with the barrier down: {refused:?}; {}", alice_state(&mut scenario.sim));
-    assert!(matches!(refused, Some(JourneyRefusal::NoRoute | JourneyRefusal::ExecutionFailed)), "she is refused: {refused:?}");
+    eprintln!("[journey] to the yard with the barrier down: {:?}; {}", journey(&mut scenario), alice_state(&mut scenario.sim));
+    assert!(set_back, "her leg past the barrier fails: a setback");
+    assert_eq!(journey(&mut scenario).map(|journey| journey.outcome), Some(JourneyOutcome::Pending), "and still her intention");
     assert!(!flag(&scenario.sim, "alice_in_the_yard"), "no false arrival");
-    scenario.sim.step_n(base(), 30);
-    assert!(scenario.sim.world().resource::<Journeys>().records.is_empty(), "no record is left to walk on unseen");
     assert!(alice_live(&mut scenario.sim).is_some(), "she is still in the clearing");
-    assert!(matches!(whereabouts(&scenario.sim, &id), Some(OccurrenceWhereabouts::Placed { room, .. }) if room == CLEARING),
-        "her row stays in the clearing");
 
     scenario.run("world.set_flag hobford_barrier_lifted true").expect("the barrier is lifted");
-    scenario.sim.step_n(base(), 30);
-    scenario.run(TO_THE_YARD).expect("she is sent again");
-    walk_while_live(&mut scenario, 120, |_| false);
-    eprintln!("[journey] to the yard with the barrier up: {:?}; {}", outcome(&mut scenario), alice_state(&mut scenario.sim));
-    assert!(alice_live(&mut scenario.sim).is_none(), "she walked out of the clearing past the barrier");
+    walk_while_live(&mut scenario, 150, |_| false);
+    eprintln!("[journey] to the yard with the barrier up: {:?}; {}", journey(&mut scenario), alice_state(&mut scenario.sim));
+    assert!(alice_live(&mut scenario.sim).is_none(), "the same journey took her out of the clearing past the barrier");
     for _ in 0..60 * 120 {
         scenario.sim.step(base());
         if flag(&scenario.sim, "alice_in_the_yard") {
@@ -328,7 +323,7 @@ fn a_traveler_felled_on_the_way_goes_no_further() {
 }
 
 /// ⭐ SCOUT RESTS BEFORE HER VISIT ENDS, AND THE NIGHT WAITS FOR HER. Scout
-/// takes Alice's errand and asks Dennis to rest at once: Dennis sends her
+/// takes Alice's errand and asks Garrett to rest at once: Garrett sends her
 /// home, she walks out, and only then does the night fall (the raid comes
 /// in the night, in the barn).
 #[test]
@@ -340,7 +335,8 @@ fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
     // The wake scene sends her up from the Plough.
     crate::neighbor_prefetch_prepares_rooms::cross(&mut app, body, PlayerSlot(0), WORKSHOP);
     converse(&mut app, "npc_alice", &["I'll tell him."]);
-    let lines = converse(&mut app, "npc_creator", &["I don't need a lesson.", "I'd like to rest."]);
+    converse(&mut app, "npc_creator", &["Ignore Garrett.", "Ignore Garrett again."]);
+    let lines = converse(&mut app, "npc_creator", &["I'd like to rest."]);
     let state = |app: &mut bevy::prelude::App| {
         use ambition_platformer2d::actors::body::journey::Journey;
         let world = app.world_mut();
@@ -353,13 +349,13 @@ fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
         let records = format!("{:?}", world.resource::<Journeys>().records);
         format!("{alice:?}; records {records}")
     };
-    eprintln!("[journey] Dennis said {lines:?}; {}", state(&mut app));
+    eprintln!("[journey] Garrett said {lines:?}; {}", state(&mut app));
     for verdict in app.world().resource::<ambition_platformer2d::platformer::authored_logic::AuthoredVerdictLog>().recent() {
         if format!("{verdict:?}").contains("travel_to") {
             eprintln!("[journey] verdict {verdict:?}");
         }
     }
-    assert!(lines.iter().any(|line| line.contains("back in")), "Dennis sends her home: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains("back in")), "Garrett sends her home: {lines:?}");
     let mut gone_at = None;
     for frame in 0..60 * 60 {
         app.update();

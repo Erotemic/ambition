@@ -296,7 +296,7 @@ pub use wielded_item_visuals::{
 pub(crate) use world::{build_room_grids, has_open_room_grid};
 pub use world::{
     apply_entity_art, fit_tiled_block_tiles, flinch_struck_blocks, refresh_entity_sprite_handles_on_game_assets_change, TiledBlockTile,
-    present_live_room_visuals, spawn_room_visuals, spawn_surface_chain_visuals,
+    present_live_room_visuals, present_visiting_bodies, spawn_room_visuals, spawn_surface_chain_visuals,
     DOOR_SPRITE_ASPECT,
     a_room_has_removed_blocks, crumble_lock_wall_visuals, slide_lock_wall_visuals, sync_lock_wall_visuals, sync_removed_block_visuals,
     LockWallCrumble, LockWallSlide,
@@ -793,6 +793,9 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 wielded_item_visuals::sync_wielded_item_visuals
                     .after(actors::rigged::RiggedDriveSet)
                     .in_set(posed_hand::HeldItemPresentationSet),
+                // A body in a room that did not author it is drawn as its
+                // home room draws it, before the fallback below looks.
+                world::present_visiting_bodies,
                 // The fallback runs last, after every family: a body the sim
                 // published that no family claimed gets a marked rectangle. It must
                 // be registered only once, here, under the session gate.

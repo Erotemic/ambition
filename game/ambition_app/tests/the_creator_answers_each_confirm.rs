@@ -168,7 +168,7 @@ fn the_creators_conversation_reveals_and_advances_the_shown_text() {
     assert_creator_portrait(&mut app);
     assert_eq!(
         app.world().resource::<DialogView>().option_labels,
-        vec!["Okay.", "Alice?", "Ignore Dennis."]
+        vec!["Okay.", "Alice?", "Ignore Garrett."]
     );
     choose(&mut app, "Okay.");
     assert_ne!(app.world().resource::<DialogView>().body, invitation);
@@ -204,10 +204,10 @@ fn the_creator_offers_optional_practice_before_the_raid() {
     for (answers, accept, asked_about_alice) in [
         (&["Okay."][..], true, false),
         (&["Alice?", "Okay."][..], true, true),
-        (&["Ignore Dennis.", "Okay."][..], true, false),
-        (&["Ignore Dennis.", "Ignore Dennis again."][..], false, false),
-        (&["Alice?", "Ignore Dennis.", "Ignore Dennis again."][..], false, true),
-        (&["Ignore Dennis.", "Alice?", "Ignore Dennis again."][..], false, true),
+        (&["Ignore Garrett.", "Okay."][..], true, false),
+        (&["Ignore Garrett.", "Ignore Garrett again."][..], false, false),
+        (&["Alice?", "Ignore Garrett.", "Ignore Garrett again."][..], false, true),
+        (&["Ignore Garrett.", "Alice?", "Ignore Garrett again."][..], false, true),
     ] {
         let mut app = opening(60.0);
         finish_the_opening(&mut app);

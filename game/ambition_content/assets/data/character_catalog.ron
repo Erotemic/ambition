@@ -418,7 +418,7 @@
             patrol_effort: 0.6774,
             chase_effort: 1.0,
         ),
-        // Dennis defends the workshop only when rallied/provoked. Use the
+        // Garrett defends the workshop only when rallied/provoked. Use the
         // existing geometry-aware fighter policy, not a character-specific AI.
         "dennis_workshop_defender": (
             template: Fighter,
@@ -5265,7 +5265,7 @@
         hall_dialogue_id: Some("hall_npc_bob"),
         ),
         "npc_creator": (
-            display_name: "Dennis",
+            display_name: "Garrett",
             cast: (importance: Secondary, roles: {"story": ["mentor"], "service": ["robot-builder"]}),
             manifest: "sprites/full/dennis_finch_spritesheet.ron",
             tier: MainHall,

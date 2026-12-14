@@ -12,9 +12,9 @@
 //! Two orders are played. The Plough first: Alice hears the news from Scout
 //! and asks Scout to find Bob; Scout takes the camp fight at the freight
 //! siding (the revenge branch), goes through the Barrows to the king and the
-//! cage, and comes back to the gate clearing, where Bob has brought Alice.
+//! cage, and comes back to the Plough, where Bob has walked home to Alice.
 //! The Barrows first: Scout crosses the siding on the gantry over the camp,
-//! tells Bob in his cage, and at the gate Bob has told Alice.
+//! tells Bob in his cage, and at the Plough Bob has told Alice.
 
 use std::time::Instant;
 
@@ -221,7 +221,7 @@ impl Phases {
 }
 
 /// The first day and the night: Alice's errand, the message to Bob, the
-/// rest, the raid and Dennis's death. Scout is in the workshop at its end.
+/// rest, the raid and Garrett's death. Scout is in the workshop at its end.
 fn the_first_day_and_the_raid(app: &mut App, phases: &Phases) {
     go_route(app, ROUTE_TO_ALICE);
     converse_walked(app, "npc_alice", &[ACCEPT_CHOICE]);
@@ -229,12 +229,12 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases) {
     converse_walked(app, "npc_bob", &[MESSAGE_CHOICE]);
     assert!(flag(app, "bob_message_delivered"), "the message reached Bob");
     go_through(app, ALICE);
-    converse_walked(app, "npc_creator", &["Ignore Dennis.", "Ignore Dennis again."]);
+    converse_walked(app, "npc_creator", &["Ignore Garrett.", "Ignore Garrett again."]);
     converse_walked(app, "npc_creator", &["I'd like to rest."]);
     phases.done(app, "the first day");
 
     through_the_raid(&mut Keys::new(app)).unwrap_or_else(|why| panic!("the raid: {why}"));
-    assert!(take_beats(app, |app| flag(app, "intro_creator_dead") && !a_scene_holds(app), 60 * 120), "Dennis dies");
+    assert!(take_beats(app, |app| flag(app, "intro_creator_dead") && !a_scene_holds(app), 60 * 120), "Garrett dies");
     phases.done(app, "the raid");
 }
 
@@ -267,7 +267,7 @@ const TOMB: &str = "intro_barrow_royal_tomb";
 
 /// The Barrows, from the mound to the king's key ring: the warden's key, the
 /// wheels, the reliquary's crown key, the royal tomb and the king. With
-/// `tell_bob`, Scout first talks to Bob in his cage and tells him of Dennis.
+/// `tell_bob`, Scout first talks to Bob in his cage and tells him of Garrett.
 fn the_barrows(app: &mut App, tell_bob: bool) {
     {
         let mut keys = Keys::new(app);
@@ -306,7 +306,7 @@ fn the_barrows(app: &mut App, tell_bob: bool) {
         }
     }
     if tell_bob {
-        let lines = converse_walked(app, "npc_bob", &["Dennis is dead.", "Raiders. In the night."]);
+        let lines = converse_walked(app, "npc_bob", &["Garrett is dead.", "Raiders. In the night."]);
         assert!(lines.iter().any(|line| line.contains("I need to see Alice.")), "Bob hears it: {lines:?}");
         assert!(flag(app, "bob_knows_dennis") && flag(app, "bob_met_in_crypt"), "Bob met and told");
     }
@@ -319,25 +319,31 @@ fn the_barrows(app: &mut App, tell_bob: bool) {
     assert!(has_key(keys.world(), "barrowcryptkey"), "the king's key ring");
 }
 
-/// The cage, and the way back: Bob walks out by himself to fetch Alice, and
-/// Scout walks back the way Scout came, to the gate clearing, where they wait.
-fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases) {
+/// The cage, and the way back: Bob walks out by himself and home to the
+/// Plough, where Alice is, and Scout walks back the way Scout came, to the
+/// Plough, and waits there for him.
+fn the_cage_and_back_to_the_plough(app: &mut App, phases: &Phases) {
     converse_walked(app, "npc_bob", &["‹unlock the cage›"]);
     assert!(take_beats(app, |app| flag(app, "bob_freed") && !a_scene_holds(app), 60 * 60), "Bob walks out");
     phases.done(app, "the cage");
     go_route_again_after_a_death(app, &[VAULT, "intro_barrow", "intro_moor", "intro_fell", YARD, CLEARING]);
-    phases.done(app, "back at the gate");
+    go_route_again_after_a_death(app, &["intro_high_meadow", "intro_woods", "intro_hobford", PLOUGH]);
+    crate::alices_reading_reaches_bob::wait_for_speaker(app, "npc_bob");
+    assert!(flag(app, "bob_back_at_the_plough"), "Bob walked home");
+    phases.done(app, "back at the Plough");
 }
 
-/// From the talk at the gate to a stable state at the inn: Alice asks
-/// Scout to come, "I'll come." sets them off, the bear falls on the dial,
+/// From the talk at the Plough to a stable state at the inn: Alice asks
+/// Scout to come, "I'll come." sets them off to the gate, Scout follows,
+/// and when both are there the bear falls on the dial,
 /// Halfway Siding, the inn, and out to the street and back. `told` is a
 /// line Alice says in the talk.
 fn the_departure(app: &mut App, phases: &Phases, told: &str) {
     let lines = converse_walked(app, "npc_alice", &["I'll come."]);
-    assert!(lines.iter().any(|line| line.contains(told)), "Alice at the gate: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains(told)), "Alice at the Plough: {lines:?}");
     assert!(flag(app, "intro_departure_agreed"), "Scout goes with them");
-    assert!(take_beats(app, |app| flag(app, "hobford_dial_smashed") && !a_scene_holds(app), 60 * 60), "the bear smashes the dial");
+    go_route_again_after_a_death(app, PLOUGH_TO_CLEARING);
+    assert!(take_beats(app, |app| flag(app, "hobford_dial_smashed") && !a_scene_holds(app), 60 * 60 * 3), "the bear smashes the dial");
     phases.done(app, "the bear");
 
     // The smashed dial keeps only SIDING; at Halfway Siding they walk to the
@@ -377,7 +383,7 @@ fn the_opening_is_played_from_the_cart_to_the_inn() {
 
     // The morning: the Plough, where Alice hears it from Scout.
     go_route(&mut app, &[BOB, "intro_millstream", "intro_hobford", PLOUGH]);
-    let lines = converse_walked(&mut app, "npc_alice", &["Dennis is dead.", "I'll find him."]);
+    let lines = converse_walked(&mut app, "npc_alice", &["Garrett is dead.", "I'll find him."]);
     assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it: {lines:?}");
     phases.done(&mut app, "the Plough");
 
@@ -398,14 +404,14 @@ fn the_opening_is_played_from_the_cart_to_the_inn() {
 
     the_barrows(&mut app, false);
     phases.done(&mut app, "the king");
-    the_cage_and_back_to_the_gate(&mut app, &phases);
+    the_cage_and_back_to_the_plough(&mut app, &phases);
     the_departure(&mut app, &phases, "You got him out.");
 }
 
 /// ⭐ THE OPENING, THE BARROWS FIRST. After the raid Scout does not go to the
 /// Plough: Scout crosses the freight yard on the gantry over the goblin camp
-/// (the camp is not fought), finds Bob in his cage and tells him of Dennis,
-/// takes the king's key ring and lets him out. At the gate Bob has told
+/// (the camp is not fought), finds Bob in his cage and tells him of Garrett,
+/// takes the king's key ring and lets him out. At the Plough Bob has told
 /// Alice, and she asks Scout to come home with them.
 #[test]
 #[ignore = "dev check: change any room, talk, scene or fight of the opening (Level Zero)"]
@@ -429,7 +435,7 @@ fn the_opening_is_played_the_barrows_first_over_the_camp() {
 
     the_barrows(&mut app, true);
     phases.done(&mut app, "the king");
-    the_cage_and_back_to_the_gate(&mut app, &phases);
+    the_cage_and_back_to_the_plough(&mut app, &phases);
     assert!(!flag(&app, "alice_knows_dennis"), "Scout has not told Alice");
     assert!(!cleared(app.world(), "intro_freight_yard_fight"), "the camp is still there");
     the_departure(&mut app, &phases, "Bob told me.");

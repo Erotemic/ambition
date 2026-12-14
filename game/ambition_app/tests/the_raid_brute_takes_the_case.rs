@@ -1,5 +1,5 @@
 #![cfg(feature = "rl_sim")]
-//! Scout fights the workshop raiders. The beaten brute wounds Dennis with a
+//! Scout fights the workshop raiders. The beaten brute wounds Garrett with a
 //! bomb and leaves with the case from the bench.
 
 use ambition_app::rl_sim::AmbitionSim as _;
@@ -84,7 +84,7 @@ fn brute_scene(world: &World) -> Option<bool> {
 }
 
 fn put_dennis_behind_the_brute(world: &mut World) {
-    // Dennis can fight the brute before the scene. Start his walk in contact
+    // Garrett can fight the brute before the scene. Start his walk in contact
     // range, with the brute still able to target him.
     let mut dennis = None;
     let mut brute = None;
@@ -99,7 +99,7 @@ fn put_dennis_behind_the_brute(world: &mut World) {
         transit_body(&mut model, &mut body.as_clusters_mut(), at, TransitVelocity::Zero);
     }
     world.get_mut::<ActorAggression>(brute.expect("the scene has a brute"))
-        .expect("the brute can target a foe").grudge = Some(Grudge::Body(dennis.expect("the scene has Dennis")));
+        .expect("the brute can target a foe").grudge = Some(Grudge::Body(dennis.expect("the scene has Garrett")));
 }
 
 impl crate::common::walk::Walker for Watching<'_, '_> {
@@ -207,7 +207,7 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
         let cast: Vec<_> = world.query::<(&CharacterForm, &BodyKinematics, Option<&Visit>, Option<&Errand>, Option<&BrainBinding>)>()
             .iter(world).filter(|(form, ..)| matches!(form.id(), "npc_creator" | "npc_raid_brute"))
             .map(|(form, kin, visit, errand, brain)| (form.id(), kin.pos, kin.vel, visit, errand, brain)).collect();
-        panic!("the raid: {why}; raiders {live:?}; brute {brute:?}; Dennis {health:?}; beat {beat:?}; cast {cast:?}; wounded {}, case taken {}, case in transit {}",
+        panic!("the raid: {why}; raiders {live:?}; brute {brute:?}; Garrett {health:?}; beat {beat:?}; cast {cast:?}; wounded {}, case taken {}, case in transit {}",
             flag(world, "intro_dennis_wounded"), flag(world, "intro_case_taken"), flag(world, "intro_case_in_transit"));
     }
     // The raid is won the tick he goes; the scene sees him gone on its next
@@ -220,14 +220,14 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
     }
     let (skipped, thrown_at, after, carried, warning) = (watching.skipped, watching.thrown_at, watching.after, watching.carried, watching.warning_ticks);
     if dennis_starts_behind_brute {
-        assert_eq!(watching.staging_health, thrown_at, "Dennis keeps his health until the bomb leaves the hand");
-        assert!(watching.staging_health.is_some(), "Dennis started his walk on the far side of the brute");
+        assert_eq!(watching.staging_health, thrown_at, "Garrett keeps his health until the bomb leaves the hand");
+        assert!(watching.staging_health.is_some(), "Garrett started his walk on the far side of the brute");
     }
     assert_eq!(skipped, skip, "the premise: the scene was skipped exactly when the walker held cancel");
     assert!(flag(sim.world(), "intro_brute_scene_seen"), "the brute's scene played; brutes live and fallen: {:?}", bodies_of(sim.world_mut(), "npc_raid_brute"));
     assert!(carried && flag(sim.world(), "intro_case_taken"), "the brute took the bench case");
     assert_eq!(warning, if skip { 0 } else { 180 }, "normal play waits on the warning");
-    assert!(flag(sim.world(), "intro_dennis_wounded"), "the exact bomb damaged Dennis");
+    assert!(flag(sim.world(), "intro_dennis_wounded"), "the exact bomb damaged Garrett");
     assert!(cases(sim.world_mut()).is_empty(), "the case left the workshop");
     assert_eq!(bodies_of(sim.world_mut(), "npc_lab_raider"), (0, 3), "the three raiders fell");
     assert_eq!(bodies_of(sim.world_mut(), "npc_raid_brute"), (0, 0), "the brute went out with the case rather than fell");
@@ -247,7 +247,7 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
             pad.step(Press { confirm: frame % 10 == 0, ..Press::default() });
         }
         assert!(flag(pad.world(), "intro_creator_fragment_seen"), "the final words play after the raid");
-        assert_eq!(creator_health(pad.world_mut()), Some(0), "Dennis dies after his final words");
+        assert_eq!(creator_health(pad.world_mut()), Some(0), "Garrett dies after his final words");
         return;
     }
     if !skip {

@@ -257,6 +257,12 @@ where
     );
     registrar
         .rollback_component_canonical::<crate::lifecycle::RoomScopedEntity>(OWNER, "scope.room");
+    // A body an undertaking moved: its whereabouts are kept when it is away.
+    registrar.rollback_component_clone_probed::<crate::lifecycle::KeepsItsWhereabouts>(
+        OWNER,
+        "scope.keeps_its_whereabouts",
+        |_| 1,
+    );
     // A live room's root carries its identity and geometry, so it is a carrier
     // like the session root, and a rewind that re-creates it re-creates the
     // marker the collision world finds it by.

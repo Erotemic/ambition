@@ -1184,6 +1184,17 @@ pub fn reduce_occurrences_to_baseline(
 #[derive(bevy::prelude::Resource, Clone, Debug, Default, PartialEq)]
 pub struct AwayFromAuthoredRoom(pub BTreeSet<SimId>);
 
+/// A body an undertaking moved on purpose (a scene's direction, a journey):
+/// where it goes is a fact the world keeps. The occurrence producer writes
+/// such a persistent body's first `Placed` row once it is away from where its
+/// record put it, so that its room retiring leaves it where it went. A body
+/// that only wanders in its own room (a life, a roam) has no row: its record
+/// or its life places it again, and the ledger stays sparse.
+///
+/// Rollback state: a marker on the body.
+#[derive(bevy::prelude::Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct KeepsItsWhereabouts;
+
 /// Custody is the first thing that gives an occurrence a whereabouts.
 ///
 /// An occurrence a body is carrying is alive and is not in any room, so the room

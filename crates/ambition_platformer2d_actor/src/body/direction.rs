@@ -1012,17 +1012,10 @@ fn send(
             continue;
         };
         point.x += spacing * index as f32;
-        super::errand::cancel_replaced(world, body);
-        super::journey::end_journey_of(world, &sim_id);
-        let mut entity = world.entity_mut(body);
-        bind_direction(&mut entity);
-        entity.remove::<(Errand, Departed, Fighting, super::journey::Journey)>();
         // A takeover: the body's life stops its plan and leaves this walk
-        // alone (`life::yield_to_direction`), even where the life was going
-        // to the same place.
-        if let Some(mut life) = entity.get_mut::<super::life::Life>() {
-            super::life::yield_to_direction(&mut life);
-        }
+        // alone, even where the life was going to the same place.
+        take_over(world, body, &sim_id);
+        let mut entity = world.entity_mut(body);
         // A departure answers at its crossing, not where its walk ends.
         let walk_reply = if leaving { None } else { reply.clone() };
         entity.insert(Visit::owned(point, VisitOwner::Direction).answering(walk_reply));
@@ -1030,8 +1023,6 @@ fn send(
             let mut leave = Leaving::through(place).answering(reply.clone());
             leave.for_good = departure == Some(true);
             entity.insert(leave);
-        } else {
-            entity.remove::<Leaving>();
         }
         world.write_message(BrainCommand::use_preset(LiveBodyId::new(sim_id, at), brain.to_owned()));
         sent += 1;
@@ -1061,6 +1052,26 @@ fn bind_direction(entity: &mut bevy::ecs::world::EntityWorldMut<'_>) {
     remember_autonomous_source(entity);
 }
 
+/// A direction takes `body` over for new work: the one place a scene's or a
+/// script's command replaces what the body was doing. The work it held ends
+/// (a reply it owed is answered `*_replaced`, `errand::cancel_replaced`), its
+/// journey ends with its record (no rebuilt body takes it up again), its
+/// life yields (`life::yield_to_direction`), it is bound to direction, and
+/// where it goes is kept (`KeepsItsWhereabouts`). The caller then gives it
+/// the new work.
+fn take_over(world: &mut World, body: Entity, sim_id: &SimId) {
+    super::errand::cancel_replaced(world, body);
+    super::journey::end_journey_of(world, sim_id);
+    let mut entity = world.entity_mut(body);
+    bind_direction(&mut entity);
+    entity.remove::<(Errand, Departed, Fighting, super::journey::Journey, Visit, Leaving)>();
+    // Where direction takes the body, the world keeps.
+    entity.insert(ambition_platformer2d_shared_tangle::lifecycle::KeepsItsWhereabouts);
+    if let Some(mut life) = entity.get_mut::<super::life::Life>() {
+        super::life::yield_to_direction(&mut life);
+    }
+}
+
 fn fetch(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let (Some(who), Some(item), Some(preset)) = (Who::of(&args[0]), args[1].as_name(), args[2].as_name()) else {
         return CommandOutcome::refused("actor.fetch needs a body, an item placement and a brain");
@@ -1077,16 +1088,12 @@ fn fetch(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     if world.get::<ambition_combat::held_items::HeldItem>(*body).is_some() || world.get::<items::ItemGesture>(*body).is_some() {
         return CommandOutcome::refused(format!("`{id}` cannot fetch: its hand is not empty (`actor.stow` it first)"));
     }
-    let body = *body;
-    super::errand::cancel_replaced(world, body);
+    let (body, id) = (*body, id.clone());
+    take_over(world, body, &id);
     let mut entity = world.entity_mut(body);
-    bind_direction(&mut entity);
-    if let Some(mut life) = entity.get_mut::<super::life::Life>() {
-        super::life::yield_to_direction(&mut life);
-    }
-    entity.remove::<(Visit, Leaving, Posed)>();
+    entity.remove::<Posed>();
     entity.insert(Errand::fetch(SimId::placement(item)).answering(context.reply.clone()));
-    world.write_message(BrainCommand::use_preset(LiveBodyId::new(id.clone(), *room), preset.to_owned()));
+    world.write_message(BrainCommand::use_preset(LiveBodyId::new(id, *room), preset.to_owned()));
     if context.reply.is_some() { CommandOutcome::Queued } else { CommandOutcome::Done }
 }
 
@@ -1138,18 +1145,17 @@ fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platfor
         // occurrence, live in another room, or, when no room of it is live,
         // its row (the journey then starts dormant).
         (here, Who::Character(name)) => {
-            let occurrence = match super::journey::canonical_occurrence(world, name, room_id) {
-                Ok(occurrence) => occurrence,
+            let id = match super::journey::canonical_occurrence(world, name) {
+                Ok(id) => id,
                 Err(why) => {
                     let here = here.err().unwrap_or_else(|| format!("no body of `{name}` is here"));
                     return CommandOutcome::refused(format!("{here}; and {why}"));
                 }
             };
-            let id = occurrence.0.clone();
             match carrying(world, &id).as_slice() {
                 [(body, at, true)] => vec![(*body, id, *at)],
                 [] => {
-                    return match super::journey::send_unseen(world, occurrence, room_id, place, brain, arrival_fact) {
+                    return match super::journey::send_unseen(world, id, room_id, place, brain, arrival_fact) {
                         Ok(()) => CommandOutcome::Done,
                         Err(why) => CommandOutcome::refused(why),
                     };
@@ -1162,16 +1168,10 @@ fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platfor
         (Err(why), _) => return CommandOutcome::refused(why),
     };
     for (body, sim_id, at) in cast {
-        super::errand::cancel_replaced(world, body);
-        let mut entity = world.entity_mut(body);
-        bind_direction(&mut entity);
-        entity.remove::<(Errand, Departed, Fighting, Visit, Leaving)>();
-        if let Some(mut life) = entity.get_mut::<super::life::Life>() {
-            super::life::yield_to_direction(&mut life);
-        }
+        take_over(world, body, &sim_id);
         let mut journey = super::journey::Journey::to(room_id, place, brain);
         journey.arrival_fact = arrival_fact.clone();
-        entity.insert(journey);
+        world.entity_mut(body).insert(journey);
         super::journey::note_journey(world, body);
         world.write_message(BrainCommand::use_preset(LiveBodyId::new(sim_id, at), brain.to_owned()));
     }
@@ -1429,8 +1429,10 @@ fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
         if let Some(mut life) = entity.get_mut::<super::life::Life>() {
             super::life::yield_to_direction(&mut life);
         }
-        if entity.get::<Visit>().is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
-            entity.remove::<Visit>();
+        // A journey's leg stops too; the journey waits for the pose to end
+        // and gives the body its leg again (`journey::drive_journeys`).
+        if entity.get::<Visit>().is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. } | VisitOwner::Journey)) {
+            entity.remove::<(Visit, Leaving)>();
         }
         entity.insert(Posed { row: row.to_owned(), since, looping });
     }
@@ -1798,9 +1800,10 @@ fn arrived_in(world: &World, character: &str, room: Option<LiveRoomInstance>) ->
 }
 
 /// What became of the walk a scene sent `visit`'s body on. `None` for a body
-/// no scene sent: a life's own walk answers no scene.
+/// no scene sent: a life's own walk answers no scene, and a journey's leg is
+/// the journey's (a failed leg is its setback, not the scene's failure).
 fn directed_outcome(visit: Option<&Visit>) -> Option<VisitOutcome> {
-    visit.filter(|visit| !matches!(visit.owner, VisitOwner::Life { .. })).map(|visit| visit.outcome)
+    visit.filter(|visit| !matches!(visit.owner, VisitOwner::Life { .. } | VisitOwner::Journey)).map(|visit| visit.outcome)
 }
 
 fn failed(outcome: VisitOutcome) -> bool {

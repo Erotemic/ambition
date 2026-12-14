@@ -3,20 +3,20 @@ title: creator_intro
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
 <<if verdict("encounter.cleared", "intro_workshop_raid") == "satisfied">>
-    Dennis: Scout. Over here. Give me a minute, I have to sit down.
+    Garrett: Scout. Over here. Give me a minute, I have to sit down.
     -> ‹go›
 <<elseif verdict("encounter.cleared", "intro_workshop_raid") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "intro_training_active") == "satisfied">>
-    Dennis: Take your time. Try the low block first, then the sandbag.
+    Garrett: Take your time. Try the low block first, then the sandbag.
     -> Remind me how to move.
-        Dennis: See the block marked LOAD TEST? Jump onto that. Hold Jump a little longer if you need the height.
+        Garrett: See the block marked LOAD TEST? Jump onto that. Hold Jump a little longer if you need the height.
     -> Remind me how to strike.
-        Dennis: Step down toward the sandbag. Face it, get within reach, and press Attack.
-        Dennis: You'll know you've hit it when the bag moves.
+        Garrett: Step down toward the sandbag. Face it, get within reach, and press Attack.
+        Garrett: You'll know you've hit it when the bag moves.
     -> Let's stop the lesson.
         <<command "world.set_flag" "intro_training_active" false>>
-        Dennis: All right. You can ask to try again.
+        Garrett: All right. You can ask to try again.
     -> ‹keep practising›
 <<elseif verdict("world.flag_set", "intro_training_active") == "unanswerable">>
     <<stop>>
@@ -33,12 +33,12 @@ title: creator_intro
         <<if verdict("actor.arrived", "@talker") == "satisfied">>
             <<jump creator_intro__ready>>
         <<elseif verdict("actor.arrived", "@talker") == "not_satisfied">>
-            Dennis: I'll meet you at the bench. I need to put this down first.
+            Garrett: I'll meet you at the bench. I need to put this down first.
         <<else>>
             <<stop>>
         <<endif>>
     <<elseif verdict("world.flag_set", "intro_returning_to_bench") == "not_satisfied">>
-        Dennis: I'll be at the bench. Come and find me if you want anything.
+        Garrett: I'll be at the bench. Come and find me if you want anything.
         <<command "actor.walk_to" "@talker" "intro_bench_station" "keeps_to_its_tasks">>
         <<command "world.set_flag" "intro_returning_to_bench" true>>
     <<else>>
@@ -53,12 +53,12 @@ title: creator_intro
     <<if verdict("world.flag_set", "intro_creator_greeted") == "satisfied">>
         <<jump creator_intro__offer>>
     <<elseif verdict("world.flag_set", "intro_creator_greeted") == "not_satisfied">>
-        Dennis: Shall we get a little practice in before Alice arrives?
+        Garrett: Shall we get a little practice in before Alice arrives?
         -> Okay.
             <<jump creator_intro__training>>
         -> Alice? <<if verdict("world.flag_set", "dennis_explained_commission") == "not_satisfied">>
             <<jump creator_intro__alice>>
-        -> Ignore Dennis.
+        -> Ignore Garrett.
             <<jump creator_intro__ignored>>
     <<else>>
         <<stop>>
@@ -70,31 +70,31 @@ title: creator_intro
 
 title: creator_intro__ignored
 ---
-Dennis: Wait, what? Are you ignoring me?
+Garrett: Wait, what? Are you ignoring me?
 -> Okay.
     <<jump creator_intro__training>>
 -> Alice? <<if verdict("world.flag_set", "dennis_explained_commission") == "not_satisfied">>
-    Dennis: She's a cartographer. She and Bob have been mapping the valley. They could use an extra pair of eyes.
-    Dennis: She should be here shortly.
+    Garrett: She's a cartographer. She and Bob have been mapping the valley. They could use an extra pair of eyes.
+    Garrett: She should be here shortly.
     <<command "world.set_flag" "dennis_explained_commission" true>>
     -> Okay.
         <<jump creator_intro__training>>
-    -> Ignore Dennis again.
+    -> Ignore Garrett again.
         <<jump creator_intro__decline>>
--> Ignore Dennis again.
+-> Ignore Garrett again.
     <<jump creator_intro__decline>>
 ===
 
 title: creator_intro__decline
 ---
-Dennis: Well, I suppose I should have expected as much.
+Garrett: Well, I suppose I should have expected as much.
 <<command "world.set_flag" "intro_creator_greeted" true>>
 <<command "world.set_flag" "intro_training_declined" true>>
 ===
 
 title: creator_intro__offer
 ---
-Dennis: Did you need something?
+Garrett: Did you need something?
 -> Show me the basics.
     <<jump creator_intro__training>>
 -> Alice? <<if verdict("world.flag_set", "dennis_explained_commission") == "not_satisfied">>
@@ -102,7 +102,7 @@ Dennis: Did you need something?
 -> Can I ask you something?
     <<jump creator_intro__questions>>
 -> What's that up in the loft?
-    Dennis: My torque gauge. You can fetch it if you want to try a higher jump. The crate gets you up to the boards.
+    Garrett: My torque gauge. You can fetch it if you want to try a higher jump. The crate gets you up to the boards.
 -> I'd like to rest.
     <<jump creator_intro__rest>>
 -> ‹look around›
@@ -112,15 +112,15 @@ title: creator_intro__alice
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
-Dennis: She's a cartographer. She and Bob have been mapping the valley. They could use an extra pair of eyes.
-Dennis: She should be here shortly.
+Garrett: She's a cartographer. She and Bob have been mapping the valley. They could use an extra pair of eyes.
+Garrett: She should be here shortly.
 <<command "world.set_flag" "dennis_explained_commission" true>>
 <<if verdict("world.flag_set", "intro_creator_greeted") == "satisfied">>
     <<jump creator_intro__offer>>
 <<elseif verdict("world.flag_set", "intro_creator_greeted") == "not_satisfied">>
     -> Okay.
         <<jump creator_intro__training>>
-    -> Ignore Dennis.
+    -> Ignore Garrett.
         <<jump creator_intro__ignored>>
 <<else>>
     <<stop>>
@@ -131,7 +131,7 @@ title: creator_intro__gauge
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
-Dennis: Ah, my gauge. Thank you. I was wondering where I'd left that.
+Garrett: Ah, my gauge. Thank you. I was wondering where I'd left that.
 <<command "world.set_flag" "intro_joints_checked" true>>
 <<jump creator_intro>>
 ===
@@ -143,9 +143,9 @@ title: creator_intro__training
 <<command "world.set_flag" "intro_creator_greeted" true>>
 <<command "world.set_flag" "intro_returning_to_bench" false>>
 <<command "actor.walk_to" "@talker" "intro_practice_station" "keeps_to_its_tasks">>
-Dennis: Come on down. Let's start with the basics.
-Dennis: Walk left to the low block marked LOAD TEST. See if you can jump onto it.
-Dennis: Hold Jump a little longer if you need the height.
+Garrett: Come on down. Let's start with the basics.
+Garrett: Walk left to the low block marked LOAD TEST. See if you can jump onto it.
+Garrett: Hold Jump a little longer if you need the height.
 <<command "world.set_flag" "intro_training_active" true>>
 ===
 
@@ -153,11 +153,11 @@ title: creator_intro__questions
 ---
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
-Dennis: Of course.
+Garrett: Of course.
 -> Why did you build me?
-    Dennis: Alice needed a scout for her survey. I thought I'd try my hand at it.
+    Garrett: Alice needed a scout for her survey. I thought I'd try my hand at it.
 -> What's outside?
-    Dennis: Fields, mostly. There's a mill down the road, and {$village} beyond it.
+    Garrett: Fields, mostly. There's a mill down the road, and {$village} beyond it.
 -> ‹never mind›
 <<command "world.set_flag" "intro_questions_done" true>>
 <<command "world.set_flag" "intro_returning_to_bench" true>>
@@ -167,7 +167,7 @@ Dennis: Of course.
 title: creator_intro__ready
 ---
 <<present_speaker "npc_creator">>
-Dennis: Anything else?
+Garrett: Anything else?
 -> Could we do the training run again?
     <<jump creator_intro__training>>
 -> Alice? <<if verdict("world.flag_set", "dennis_explained_commission") == "not_satisfied">>
@@ -182,19 +182,19 @@ title: creator_intro__evening
 <<present_speaker "npc_creator">>
 <<portrait_clip "talking">>
 <<if verdict("world.flag_set", "dennis_page_read") == "satisfied">>
-    Dennis: Still up? I'll just finish this chapter.
+    Garrett: Still up? I'll just finish this chapter.
 <<elseif verdict("world.flag_set", "dennis_page_read") == "not_satisfied">>
-    Dennis is writing in his notebook.
-    Dennis: Oh, hello, Scout. Just a moment.
-    Dennis: There.
+    Garrett is writing in his notebook.
+    Garrett: Oh, hello, Scout. Just a moment.
+    Garrett: There.
 <<else>>
     <<stop>>
 <<endif>>
 -> What are you writing? <<if verdict("world.flag_set", "dennis_page_read") == "not_satisfied">>
-    Dennis: A story. I've been working on this chapter for a fortnight.
+    Garrett: A story. I've been working on this chapter for a fortnight.
     -> May I read it?
-        Dennis: Well, it's not finished yet.
-        Dennis: Here. Don't mind the crossings-out.
+        Garrett: Well, it's not finished yet.
+        Garrett: Here. Don't mind the crossings-out.
         <<command "world.set_flag" "dennis_page_read" true>>
         <<jump creator_intro__page>>
     -> ‹let him write›
@@ -209,20 +209,20 @@ title: creator_intro__page
 ---
 CAPTAIN FERRO AND THE IRON SEA, CHAPTER NINETEEN
 "The engine is ruined!" cried Captain Ferro. "We'll never reach the island in time."
-"On the contrary," said Dennis, who had already repaired the engine. "I made a few improvements while I was in there."
+"On the contrary," said Garrett, who had already repaired the engine. "I made a few improvements while I was in there."
 The ship surged forward.
 "A hundred knots!" cried the captain.
-"A hundred and twelve," Dennis said modestly.
+"A hundred and twelve," Garrett said modestly.
 <<present_speaker "npc_creator">>
-Dennis: What do you think?
+Garrett: What do you think?
 -> It's good.
-    Dennis: Really? Thank you. I've rewritten that page three times.
+    Garrett: Really? Thank you. I've rewritten that page three times.
 -> Who is Captain Ferro?
-    Dennis: She's from a serial I read. I wasn't terribly happy with the last installment.
+    Garrett: She's from a serial I read. I wasn't terribly happy with the last installment.
 -> Why are you in it?
-    Dennis: She needed an engineer.
+    Garrett: She needed an engineer.
 -> ‹give the page back›
-    Dennis: Thank you.
+    Garrett: Thank you.
 ===
 
 title: creator_intro__rest
@@ -231,11 +231,11 @@ title: creator_intro__rest
 <<portrait_clip "talking">>
 // Alice walks home before the night: the raid comes to the barn.
 <<if verdict("world.flag_set", "alice_left_workshop") == "not_satisfied">>
-    Dennis: Alice will want to be back in {$village} before dark. I'll tell her we're done for the day.
+    Garrett: Alice will want to be back in {$village} before dark. I'll tell her we're done for the day.
     <<command "world.set_flag" "alice_left_workshop" true>>
     <<command "actor.travel_to" "npc_alice" "hobford_plough" "alice_lodging" "keeps_to_its_tasks" "alice_back_at_the_plough">>
 <<endif>>
-Dennis: Goodnight, Scout.
+Garrett: Goodnight, Scout.
 <<command "world.set_flag" "intro_rest_requested" true>>
 ===
 
@@ -264,13 +264,13 @@ title: alice_workshop
     Alice: So this is Scout?
     <<present_speaker "npc_creator">>
     <<portrait_clip "talking">>
-    Dennis: Yes. Scout, this is Alice.
+    Garrett: Yes. Scout, this is Alice.
     <<present_speaker "npc_alice">>
     <<portrait_clip "speaking">>
     Alice: Hello, Scout.
     <<present_speaker "npc_creator">>
     <<portrait_clip "talking">>
-    Dennis: Would you like to help Alice for a bit?
+    Garrett: Would you like to help Alice for a bit?
     <<jump alice_workshop__ask>>
 <<else>>
     <<stop>>
@@ -313,7 +313,7 @@ title: alice_workshop__leaving
 <<present_speaker "npc_alice">>
 <<portrait_clip "speaking">>
 Alice: I'd better get back. We'll be at the inn in {$village} until the end of the month, if you need us.
-Alice: Thanks again, Dennis.
+Alice: Thanks again, Garrett.
 <<command "world.set_flag" "alice_left_workshop" true>>
 <<command "actor.walk_to" "npc_creator" "intro_bench_station" "keeps_to_its_tasks">>
 <<command "actor.travel_to" "@talker" "hobford_plough" "alice_lodging" "keeps_to_its_tasks" "alice_back_at_the_plough">>
@@ -330,12 +330,12 @@ title: bob_lane
 <<elseif verdict("world.flag_set", "bob_message_delivered") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "alice_errand_accepted") == "satisfied">>
-    Bob: Mind the chain! Oh, hello. You're Dennis's robot, aren't you?
+    Bob: Mind the chain! Oh, hello. You're Garrett's robot, aren't you?
     -> Alice says she'll be at the inn at six.
         <<jump bob_lane__message>>
     -> ‹leave him to it›
 <<elseif verdict("world.flag_set", "alice_errand_accepted") == "not_satisfied">>
-    Bob: Mind the chain! Oh, hello. You're Dennis's robot, aren't you?
+    Bob: Mind the chain! Oh, hello. You're Garrett's robot, aren't you?
     -> What are you doing?
         Bob: Trying to get a decent reading on this bank. I've measured it twice already and got two different answers.
     -> Where will you survey next?
@@ -368,10 +368,14 @@ Bob: Might be worth a look.
 
 title: bob_crypt
 ---
-// Bob is one body from the raid on: once he is free, on his way to the gate
-// or at it, this is the clearing talk.
-<<if verdict("world.flag_set", "bob_freed") == "satisfied">>
+// Bob is one body from the raid on. Once he is free he walks back to the
+// Plough; after he gets there and meets Alice, this is the clearing talk.
+<<if verdict("world.flag_set", "bob_back_at_the_plough") == "satisfied">>
     <<jump bob_clearing>>
+<<elseif verdict("world.flag_set", "bob_back_at_the_plough") == "unanswerable">>
+    <<stop>>
+<<elseif verdict("world.flag_set", "bob_freed") == "satisfied">>
+    <<jump bob_on_the_road>>
 <<elseif verdict("world.flag_set", "bob_freed") == "unanswerable">>
     <<stop>>
 <<endif>>
@@ -383,7 +387,7 @@ title: bob_crypt
     Bob: Oh, thank goodness. Is that the key?
     -> ‹unlock the cage›
         <<jump bob_crypt__unlock>>
-    -> Dennis is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+    -> Garrett is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<jump bob_crypt__dennis>>
     -> ‹not yet›
         Bob: All right.
@@ -391,7 +395,7 @@ title: bob_crypt
     Bob: The King's got the key. It should be with his grave goods.
     -> Why did he lock you up?
         <<jump bob_crypt__why>>
-    -> Dennis is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+    -> Garrett is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<jump bob_crypt__dennis>>
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
@@ -400,10 +404,26 @@ title: bob_crypt
     Bob: The King's got the key. It should be with his grave goods.
     -> Why did he lock you up?
         <<jump bob_crypt__why>>
-    -> Dennis is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+    -> Garrett is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<jump bob_crypt__dennis>>
     -> I'll get the key.
         Bob: Be careful in there.
+<<else>>
+    <<stop>>
+<<endif>>
+===
+
+title: bob_on_the_road
+---
+<<present_speaker "npc_bob">>
+<<if verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
+    Bob: I need to see Alice. She'll be at the Plough.
+    -> ‹go›
+<<elseif verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
+    Bob: Thank you again, Scout. I'm going back to the Plough.
+    -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+        <<jump bob_crypt__dennis>>
+    -> ‹go›
 <<else>>
     <<stop>>
 <<endif>>
@@ -421,9 +441,9 @@ title: bob_crypt__dennis
 <<present_speaker "npc_bob">>
 <<command "world.set_flag" "bob_knows_dennis" true>>
 Bob: What?
-Bob: Dennis? What happened?
+Bob: Garrett? What happened?
 -> Raiders. In the night.
-    Bob: Oh, Dennis...
+    Bob: Oh, Garrett...
     Bob: I need to see Alice.
 -> ‹say nothing›
     Bob: I need to see Alice.
@@ -442,15 +462,15 @@ title: bob_crypt__unlock
 title: alice_plough
 ---
 // Alice is one body: this is her node wherever she is. Before her visit
-// ends she is on her way to the workshop or in it; after Bob is free she
-// is on her way to the gate or at it.
+// ends she is on her way to the workshop or in it; after Bob is back at
+// the Plough with her, this is the clearing talk.
 <<if verdict("world.flag_set", "alice_left_workshop") == "not_satisfied">>
     <<jump alice_workshop>>
 <<elseif verdict("world.flag_set", "alice_left_workshop") == "unanswerable">>
     <<stop>>
-<<elseif verdict("world.flag_set", "bob_freed") == "satisfied">>
+<<elseif verdict("world.flag_set", "bob_back_at_the_plough") == "satisfied">>
     <<jump alice_clearing>>
-<<elseif verdict("world.flag_set", "bob_freed") == "unanswerable">>
+<<elseif verdict("world.flag_set", "bob_back_at_the_plough") == "unanswerable">>
     <<stop>>
 <<endif>>
 <<present_speaker "npc_alice">>
@@ -463,7 +483,7 @@ title: alice_plough
     <<jump alice_plough__bob_missing>>
 <<elseif verdict("world.flag_set", "alice_knows_dennis") == "not_satisfied">>
     Alice: Scout? What brings you here?
-    -> Dennis is dead.
+    -> Garrett is dead.
         <<jump alice_plough__told>>
     -> ‹say nothing›
 <<else>>
@@ -477,7 +497,7 @@ title: alice_plough__told
 <<command "world.set_flag" "alice_knows_dennis" true>>
 // A death after this does not take the news back.
 <<checkpoint>>
-Alice: Dennis?
+Alice: Garrett?
 Alice: Oh, God...
 Alice: I was only just there.
 Alice: We need to get back to HQ.
@@ -488,7 +508,10 @@ title: alice_plough__bob_missing
 ---
 <<present_speaker "npc_alice">>
 <<if verdict("world.flag_set", "bob_freed") == "satisfied">>
-    Alice: I need to talk to Bob.
+    // He is free but not here yet: Scout can tell her so.
+    Alice: Any sign of Bob?
+    -> I got him out. He's on his way.
+        Alice: Thank you, Scout. I'll wait for him here.
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_freed") == "not_satisfied">>
     Alice: Bob's gone to the Barrows. We need to find him.
@@ -518,7 +541,11 @@ title: alice_clearing
 <<elseif verdict("world.flag_set", "hobford_dial_smashed") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "intro_departure_begun") == "satisfied">>
-    Alice: Just a moment, Scout.
+    <<if verdict("world.flag_set", "alice_at_the_gate") == "satisfied">>
+        Alice: Just a moment, Scout. Bob's on his way.
+    <<else>>
+        Alice: We'll meet you at the gate, Scout.
+    <<endif>>
     -> ‹go›
 <<elseif verdict("world.flag_set", "intro_departure_begun") == "unanswerable">>
     <<stop>>
@@ -526,26 +553,26 @@ title: alice_clearing
     Alice: Ready, Scout?
     <<jump alice_clearing__home>>
 <<elseif verdict("world.flag_set", "alice_knows_dennis") == "satisfied">>
-    // She told Bob on the way.
+    // She told Bob when he got back to the Plough.
     <<command "world.set_flag" "bob_knows_dennis" true>>
     Alice: You got him out. Thank you, Scout.
     <<jump alice_clearing__home>>
 <<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
     <<command "world.set_flag" "alice_knows_dennis" true>>
-    Alice: Bob told me. About Dennis.
+    Alice: Bob told me. About Garrett.
     Alice: I still can't quite believe it.
     <<jump alice_clearing__home>>
 <<elseif verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
     Alice: You got him out. Thank you, Scout.
-    -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+    -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<command "world.set_flag" "alice_knows_dennis" true>>
         <<command "world.set_flag" "bob_knows_dennis" true>>
         <<checkpoint>>
-        Alice: Dennis?
+        Alice: Garrett?
         Alice: Oh, God...
         Alice: I was only just there.
         <<present_speaker "npc_bob">>
-        Bob: Oh, Dennis...
+        Bob: Oh, Garrett...
         <<jump alice_clearing__home>>
     -> ‹say nothing›
 <<else>>
@@ -565,9 +592,13 @@ Alice: Will you come with us, Scout?
 -> I'll come.
     <<command "world.set_flag" "intro_departure_agreed" true>>
     Alice: Let's go straight to HQ. LEGAL.
+    Alice: We'll meet you at the gate.
     <<checkpoint>>
-    // The bear falls as the talk ends (`intro_bear_on_the_dial`).
+    // Both walk to the gate clearing. The bear falls when both are there
+    // (`intro_bear_on_the_dial`).
     <<command "world.set_flag" "intro_departure_begun" true>>
+    <<command "actor.travel_to" "npc_alice" "intro_gate_clearing" "alice_gate_wait" "keeps_to_its_tasks" "alice_at_the_gate">>
+    <<command "actor.travel_to" "npc_bob" "intro_gate_clearing" "bob_gate_wait" "keeps_to_its_tasks" "bob_at_the_gate">>
 -> Not yet.
     Alice: All right. We'll be here.
 ===
@@ -585,7 +616,7 @@ title: bob_clearing
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
     <<if verdict("world.flag_set", "alice_knows_dennis") == "not_satisfied">>
-        Bob: I told Alice about Dennis when I found her.
+        Bob: I told Alice about Garrett when I got back.
         <<command "world.set_flag" "alice_knows_dennis" true>>
         <<checkpoint>>
     <<endif>>
@@ -593,16 +624,16 @@ title: bob_clearing
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
     <<if verdict("world.flag_set", "alice_knows_dennis") == "satisfied">>
-        Bob: Alice told me about Dennis. I'm so sorry, Scout.
+        Bob: Alice told me about Garrett. I'm so sorry, Scout.
         <<command "world.set_flag" "bob_knows_dennis" true>>
         <<checkpoint>>
         -> ‹go›
     <<elseif verdict("world.flag_set", "alice_knows_dennis") == "not_satisfied">>
         Bob: Hello, Scout. Good to see you again.
-        -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
+        -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
             <<command "world.set_flag" "bob_knows_dennis" true>>
-            Bob: What? Dennis?
-            Bob: Oh, Dennis...
+            Bob: What? Garrett?
+            Bob: Oh, Garrett...
             <<present_speaker "npc_alice">>
             Alice: Oh, God...
             Alice: I was only just there.
@@ -649,9 +680,9 @@ Widdershins: Good day. Mayor Widdershins. What can I do for you?
     Widdershins: There are a few cottages I'd like to see built, if we can get hold of the land.
 -> How's your garden coming along?
     Widdershins: Quite well. Have you seen Gherkin's cabbage? Did he happen to mention how much it weighed?
--> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "hobford_mayor_knows_dennis") == "not_satisfied">>
+-> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "hobford_mayor_knows_dennis") == "not_satisfied">>
     <<command "world.set_flag" "hobford_mayor_knows_dennis" true>>
-    Widdershins: Dennis? That's dreadful. Have you told anyone at the gate?
+    Widdershins: Garrett? That's dreadful. Have you told anyone at the gate?
     Widdershins: I'd better get a letter off to the Authority.
 -> ‹go›
 ===
@@ -824,7 +855,7 @@ title: valley_miller
 <<present_speaker "npc_valley_miller">>
 <<if verdict("world.flag_set", "valley_miller_met") == "satisfied">>
     Rusk: Afternoon. Mind the sacks.
-    -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_miller_knows_dennis") == "not_satisfied">>
+    -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_miller_knows_dennis") == "not_satisfied">>
         <<jump valley_miller__dennis>>
     -> What do you grind?
         Rusk: Oats, barley, wheat. Wheat used to keep me going through the winter. Not so much of that coming in now.
@@ -833,16 +864,16 @@ title: valley_miller
     -> ‹go›
 <<elseif verdict("world.flag_set", "valley_miller_met") == "not_satisfied">>
     <<command "world.set_flag" "valley_miller_met" true>>
-    Rusk: Have you come down from the workshop? Dennis usually comes that way when he needs flour.
+    Rusk: Have you come down from the workshop? Garrett usually comes that way when he needs flour.
     <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
-        -> Dennis is dead. <<if verdict("world.flag_set", "valley_miller_knows_dennis") == "not_satisfied">>
+        -> Garrett is dead. <<if verdict("world.flag_set", "valley_miller_knows_dennis") == "not_satisfied">>
             <<jump valley_miller__dennis>>
         -> How's business?
             <<jump valley_miller__business>>
         -> ‹say nothing›
     <<elseif verdict("world.flag_set", "intro_creator_dead") == "not_satisfied">>
         -> I came from the workshop.
-            Rusk: If you see Dennis again, ask him to have a look at the flour lift, would you? It won't stop at the top.
+            Rusk: If you see Garrett again, ask him to have a look at the flour lift, would you? It won't stop at the top.
         -> How's business?
             <<jump valley_miller__business>>
         -> ‹say nothing›
@@ -882,7 +913,7 @@ title: valley_innkeeper
     Mrs. Tallow: Thank you again for finding my hen.
     -> Do you get your supplies from the mill?
         Mrs. Tallow: Some. Rusk's flour makes a lovely loaf, but I buy the big sacks from Tuppence now. I'd have to put the price of a meal up otherwise.
-    -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_innkeeper_knows_dennis") == "not_satisfied">>
+    -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_innkeeper_knows_dennis") == "not_satisfied">>
         <<jump valley_innkeeper__dennis>>
     -> How's business?
         <<jump valley_innkeeper__business>>
@@ -896,7 +927,7 @@ title: valley_innkeeper
         Mrs. Tallow: The woods? Oh, that daft bird. I'll go and get her.
         Mrs. Tallow: Here. Something for your trouble. Thank you.
         <<give_item "HealthPotion" 1>>
-    -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_innkeeper_knows_dennis") == "not_satisfied">>
+    -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_innkeeper_knows_dennis") == "not_satisfied">>
         <<jump valley_innkeeper__dennis>>
     -> How's business?
         <<jump valley_innkeeper__business>>
@@ -905,7 +936,7 @@ title: valley_innkeeper
     <<stop>>
 <<elseif verdict("world.flag_set", "valley_hen_asked") == "satisfied">>
     Mrs. Tallow: Hello, love. Any sign of the hen? Speckled, one grey feather in her tail.
-    -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_innkeeper_knows_dennis") == "not_satisfied">>
+    -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_innkeeper_knows_dennis") == "not_satisfied">>
         <<jump valley_innkeeper__dennis>>
     -> How's business?
         <<jump valley_innkeeper__business>>
@@ -918,7 +949,7 @@ title: valley_innkeeper
         Mrs. Tallow: Rusk says they were headed for the woods. She might have followed them. She'll follow anybody if she thinks they've got something to eat.
     -> What's the news?
         Mrs. Tallow: Not much today. Gherkin's got a cabbage he wants me to weigh. He's afraid the mayor's got one bigger.
-    -> Dennis is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_innkeeper_knows_dennis") == "not_satisfied">>
+    -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "valley_innkeeper_knows_dennis") == "not_satisfied">>
         <<jump valley_innkeeper__dennis>>
     -> How's business?
         <<jump valley_innkeeper__business>>
@@ -932,7 +963,7 @@ title: valley_innkeeper__dennis
 ---
 <<present_speaker "npc_valley_innkeeper">>
 <<command "world.set_flag" "valley_innkeeper_knows_dennis" true>>
-Mrs. Tallow: What? Dennis from up the hill?
+Mrs. Tallow: What? Garrett from up the hill?
 Mrs. Tallow: Oh, dear. He always sat over by the window with that little book of his.
 Mrs. Tallow: I'm sorry, love.
 -> ‹go›
@@ -1024,7 +1055,7 @@ Hedge Wizard: Don't touch the book. The book is very old. Nearly a year.
 -> Can you cast spells without the book?
     Hedge Wizard: Three. I've just told you all of them.
     Hedge Wizard: The Tuesday one is quite good.
--> Do you know Dennis from the workshop?
+-> Do you know Garrett from the workshop?
     Hedge Wizard: I've seen some of his contraptions. I'd like to compare notes with him sometime.
 -> ‹go›
 ===
@@ -1108,7 +1139,7 @@ title: oiler_intro
     -> ‹move on›
 <<elseif verdict("world.flag_set", "p1_stabilizer_received") == "not_satisfied">>
     Oiler: Hold still a second. That knee isn't running true. Who built you?
-    -> Dennis, in {$village}. He's dead.
+    -> Garrett, in {$village}. He's dead.
         <<jump oiler_intro__repair>>
     -> I'm fine.
         Oiler: Try bending the knee. See how it pulls sideways? Here, hold still.

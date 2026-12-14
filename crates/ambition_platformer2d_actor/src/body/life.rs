@@ -9,7 +9,11 @@
 //!
 //! - `go_to <place>` is a [`Visit`] to the place named in the body's room, and
 //!   is done when the visit arrives. The room's own name is the room: a body
-//!   already in it is there.
+//!   already in it is there. `go_to <room>:<place>` names a place in a room;
+//!   in another room it is a journey (`body/journey.rs`): the life holds while
+//!   the journey is under way and plans again when it ends, and the same step
+//!   is then a visit in the room the journey came to. A refused journey is a
+//!   failed step (`unreachable:<room>:<place>`).
 //! - `claim <thing>` takes the thing for this body alone, in its live room. A
 //!   thing another body holds is a lost claim: the body lets go of what it
 //!   held and plans again at once, from what it now sees.
@@ -362,6 +366,12 @@ pub fn put_returning_lives(
 /// else the first authored thing of the room with that name, in a fixed order
 /// of kinds (signs, placements, props, doors).
 pub fn place_named(room: &RoomSpec, name: &str, here: ae::Vec2) -> Option<ae::Vec2> {
+    // `room:place` is a place of that room only.
+    let name = match name.split_once(':') {
+        Some((in_room, place)) if in_room == room.id => place,
+        Some(_) => return None,
+        None => name,
+    };
     if room.id == name {
         return Some(here);
     }
@@ -498,6 +508,16 @@ struct Look<'a> {
     speaks_at: ae::Vec2,
     visit: Option<&'a Visit>,
     spec: Option<&'a LifeSpec>,
+    /// The body's journey, if it has one (under way or ended).
+    journey: Option<&'a super::journey::Journey>,
+    /// The brain preset the body walks with now: a journey keeps it.
+    brain: Option<String>,
+}
+
+/// The room and the place of a `go_to` target that names a place in a room
+/// other than `here` (`room:place`).
+fn elsewhere<'t>(target: &'t str, here: Option<&str>) -> Option<(&'t str, &'t str)> {
+    target.split_once(':').filter(|(room, _)| Some(*room) != here)
 }
 
 /// Plan when a plan is due, and carry the plan out one step at a time.
@@ -518,9 +538,17 @@ pub fn live_lives(
         &ae::BodyKinematics,
         Option<&Visit>,
         bevy::prelude::Has<super::errand::Errand>,
-        // A scene's pose or departure holds the body as its walk does.
-        (bevy::prelude::Has<super::direction::Posed>, bevy::prelude::Has<super::direction::Leaving>),
+        // A scene's pose or departure holds the body as its walk does; so
+        // does a journey under way.
+        (
+            bevy::prelude::Has<super::direction::Posed>,
+            bevy::prelude::Has<super::direction::Leaving>,
+            Option<&super::journey::Journey>,
+            Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
+            Option<&ambition_characters::control::brain_binding::BrainBinding>,
+        ),
     )>,
+    journeys: Option<Res<super::journey::Journeys>>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     mut ledger: ResMut<LifeLedger>,
     tick: Option<Res<ambition_time::SimTick>>,
@@ -573,7 +601,12 @@ pub fn live_lives(
         bodies.iter().map(|(body, _, worn, ..)| (worn.id().to_string(), body)).collect();
     order.sort();
     for (character, body) in order {
-        let Ok((_, mut life, _, kinematics, visit, errand, (posed, leaving))) = bodies.get_mut(body) else { continue };
+        let Ok((_, mut life, _, kinematics, visit, errand, (posed, leaving, journey, sim_id, binding))) = bodies.get_mut(body) else { continue };
+        // A journey under way owns where the body is and where it goes: a
+        // body a room just built with a journey record has it before its
+        // `Journey` component is back (`resume_journeys`).
+        let journeying = journey.is_some_and(|journey| journey.outcome == super::journey::JourneyOutcome::Pending)
+            || sim_id.zip(journeys.as_ref()).is_some_and(|(id, journeys)| journeys.records.contains_key(id));
         let look = Look {
             body,
             room: rooms.of(body),
@@ -582,6 +615,8 @@ pub fn live_lives(
             speaks_at: kinematics.pos + ae::Vec2::new(0.0, -kinematics.size().y * 0.72 - 16.0),
             visit,
             spec: book.lives.get(&character),
+            journey,
+            brain: binding.and_then(|binding| binding.active_preset()).map(|preset| preset.0.clone()),
         };
         // What this body held since its last turn, booked for the bodies
         // that catch up an hour away.
@@ -591,6 +626,11 @@ pub fn live_lives(
         {
             facts.added.push((look.room, key, hours));
         }
+        // A body that comes back on a journey is not placed by its schedule:
+        // the journey put it where it is.
+        if life.returning && journeying {
+            life.returning = false;
+        }
         if life.returning {
             catch_up(&mut commands, &mut life, &book, &mut facts, &look, &specs, clock.day, hour);
             life.returning = false;
@@ -599,7 +639,7 @@ pub fn live_lives(
         // A scene directs the body (`yield_to_direction` stopped its plan):
         // it waits, and neither writes nor removes the scene's work. It plans
         // again, through its interruption, once `actor.release` ends it.
-        if directed(visit, errand || posed || leaving) {
+        if directed(visit, errand || posed || leaving || journeying) {
             continue;
         }
         // A conversation holds the body (`interrupt_talked_to_lives` stopped
@@ -901,12 +941,16 @@ fn replan(commands: &mut Commands, life: &mut Life, book: &LifeBook, facts: &mut
 /// The reason a scene's direction gives a life it took the body from.
 pub const DIRECTION: &str = "direction";
 
+/// The reason a life gives for a plan its own journey stopped: it plans
+/// again when the journey ends.
+pub const JOURNEY: &str = "journey";
+
 /// A scene's work holds the body: a walk sent by direction, or an errand
 /// (only direction sends one).
 /// Whether a scene holds the body: its walk, or `held` (an errand, a pose,
 /// a departure).
 fn directed(visit: Option<&Visit>, held: bool) -> bool {
-    held || visit.is_some_and(|visit| visit.owner == VisitOwner::Direction)
+    held || visit.is_some_and(|visit| matches!(visit.owner, VisitOwner::Direction | VisitOwner::Journey))
 }
 
 /// Direction takes the body over: the life lets go of its claim and stops
@@ -968,6 +1012,29 @@ fn carry_out(
         let target = step.action.target.clone().unwrap_or_default();
         match life.doing.clone() {
             Doing::Idle => return Carried::Waits,
+            Doing::Starting if step.action.verb == GO_TO && elsewhere(&target, look.place.as_deref()).is_some() => {
+                let Some((room, place)) = elsewhere(&target, look.place.as_deref()) else { return Carried::Waits };
+                // The journey there was refused: a failed step. The journey
+                // goes, so the next plan tries again.
+                if look.journey.is_some_and(|journey| {
+                    journey.room == room && journey.place == place && matches!(journey.outcome, super::journey::JourneyOutcome::Refused(_))
+                }) {
+                    commands.entity(body).remove::<super::journey::Journey>();
+                    stop(life, LifeStop::NoRoute(target));
+                    return Carried::Waits;
+                }
+                let Some(brain) = look.brain.clone() else {
+                    stop(life, LifeStop::NoRoute(target));
+                    return Carried::Waits;
+                };
+                commands.entity(body).remove::<Visit>().insert((
+                    super::journey::Journey::to(room, place, brain),
+                    ambition_platformer2d_shared_tangle::lifecycle::KeepsItsWhereabouts,
+                ));
+                facts.release(body, look.room, life);
+                stop(life, LifeStop::Interrupted(JOURNEY.into()));
+                return Carried::Waits;
+            }
             Doing::Starting if step.action.verb == GO_TO => {
                 let Some(place) = specs.spec_of(body).and_then(|room| place_named(room, &target, look.here)) else {
                     stop(life, LifeStop::NoPlace(target));
@@ -1366,6 +1433,8 @@ mod tests {
             speaks_at: ae::Vec2::ZERO,
             visit: None,
             spec: Some(&spec),
+            journey: None,
+            brain: None,
         };
         (0..3)
             .map(|_| {
@@ -1418,6 +1487,8 @@ mod tests {
                 speaks_at: ae::Vec2::ZERO,
                 visit: None,
                 spec: Some(spec),
+                journey: None,
+                brain: None,
             };
             plan_an_hour_away(planner, &mut Life::new(spec), book, facts, &look, 9).map(|plan| plan[0].task.clone())
         }
@@ -1515,6 +1586,8 @@ mod tests {
             speaks_at: ae::Vec2::ZERO,
             visit: None,
             spec: Some(&spec),
+            journey: None,
+            brain: None,
         };
         let at = 24 + 9;
         let catch_up_on_a_tick = |bookings: &BTreeMap<(String, String, i64), f32>| {

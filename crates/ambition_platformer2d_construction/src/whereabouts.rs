@@ -81,6 +81,7 @@ pub fn record_placed_bodies(
             &ambition_combat::actor_tuning::ActorConfig,
             Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>,
             Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+            bevy::prelude::Has<ambition_platformer2d_shared_tangle::lifecycle::KeepsItsWhereabouts>,
         ),
         (
             With<ambition_platformer2d_shared_tangle::lifecycle::RoomScopedEntity>,
@@ -90,13 +91,15 @@ pub fn record_placed_bodies(
     // Required: the runtime that schedules this system also adds
     // `HeldItemSimulationPlugin`, which owns the ledger.
     mut occurrences: ResMut<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>,
+    moved: Query<(), bevy::prelude::With<ambition_platformer2d_shared_tangle::lifecycle::KeepsItsWhereabouts>>,
 ) {
     use ambition_platformer2d_shared_tangle::lifecycle::OccurrenceWhereabouts;
     let Some(room_set) = room_set else {
         return;
     };
-    // Nothing is in custody and nothing was ever placed: the common tick.
-    if occurrences.is_empty() {
+    // Nothing is in custody, nothing was ever placed, and no undertaking
+    // moved a body: the common tick.
+    if occurrences.is_empty() && moved.is_empty() {
         return;
     }
     // BTreeMaps, not the query's order: this value reaches a construction plan.
@@ -106,12 +109,17 @@ pub fn record_placed_bodies(
     > = std::collections::BTreeMap::new();
     let mut spec_of = room_set.specs_for_subjects();
     let mut origins = Vec::new();
-    for (entity, sim_id, kinematics, config, origin, stamp) in &bodies {
-        let Some(whereabouts @ (OccurrenceWhereabouts::InCustody | OccurrenceWhereabouts::Placed { .. })) =
-            occurrences.whereabouts(sim_id)
-        else {
+    let mut firsts = Vec::new();
+    for (entity, sim_id, kinematics, config, origin, stamp, keeps) in &bodies {
+        let whereabouts = occurrences.whereabouts(sim_id);
+        // A body with no row is where its record put it, unless an
+        // undertaking moved it (`KeepsItsWhereabouts`).
+        if whereabouts.is_none() && !keeps {
             continue;
-        };
+        }
+        if matches!(whereabouts, Some(OccurrenceWhereabouts::Consumed | OccurrenceWhereabouts::Spent)) {
+            continue;
+        }
         if !keeps_durable_whereabouts(&room_set, config, origin) {
             continue;
         }
@@ -124,21 +132,33 @@ pub fn record_placed_bodies(
             kinematics.pos.y + kinematics.size().y * 0.5,
         );
         let write = match whereabouts {
-            OccurrenceWhereabouts::InCustody => true,
-            OccurrenceWhereabouts::Placed { room: recorded, at } => {
+            Some(OccurrenceWhereabouts::InCustody) => true,
+            Some(OccurrenceWhereabouts::Placed { room: recorded, at }) => {
                 recorded == room && at.distance(feet) > WHEREABOUTS_REFRESH_DISTANCE
             }
-            OccurrenceWhereabouts::Consumed | OccurrenceWhereabouts::Spent => false,
+            Some(OccurrenceWhereabouts::Consumed | OccurrenceWhereabouts::Spent) => false,
+            // The first row of a moved body: once it is away from its record.
+            None => authored_feet(&room_set, origin).is_none_or(|(home, at)| {
+                home != room.as_str() || at.distance(feet) > WHEREABOUTS_REFRESH_DISTANCE
+            }),
         };
         // A row for a family no room can build elsewhere would suppress the
         // body at home and build it nowhere (`keeps_durable_whereabouts`).
         if write {
-            rooms.entry(room.clone()).or_default().insert(sim_id.clone(), feet);
+            if whereabouts.is_none() {
+                // A first row: the body went there by its own movement.
+                firsts.push((sim_id.clone(), room.clone(), feet));
+            } else {
+                rooms.entry(room.clone()).or_default().insert(sim_id.clone(), feet);
+            }
             origins.push((sim_id.clone(), origin.cloned()));
         }
     }
     for (sim_id, origin) in origins {
         occurrences.note_origin_of(&sim_id, origin.as_ref());
+    }
+    for (sim_id, room, feet) in firsts {
+        let _ = occurrences.admit_crossing(sim_id, &room, feet);
     }
     for (room, placed) in rooms {
         let refused = occurrences.republish_placements(&room, placed);
@@ -147,6 +167,20 @@ pub fn record_placed_bodies(
             "the ledger refused bodies this producer should never have offered: {refused:?}"
         );
     }
+}
+
+/// The room that authored a body and the feet point of its record.
+fn authored_feet<'a>(
+    room_set: &'a ambition_platformer2d_world::rooms::LiveRoomSpecs,
+    origin: Option<&'a ambition_platformer2d_shared_tangle::construction::SpawnOrigin>,
+) -> Option<(&'a str, ambition_platformer2d_core::Vec2)> {
+    let Some(ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Authored { source, instance }) = origin else {
+        return None;
+    };
+    let home = room_set.rooms().definition_by_id(source)?;
+    let record = home.spec().placements.iter().find(|record| record.id.as_str() == instance)?;
+    let feet = ambition_platformer2d_core::Vec2::new((record.aabb.min.x + record.aabb.max.x) * 0.5, record.aabb.max.y);
+    Some((source.as_str(), feet))
 }
 
 /// The authored bodies with no durable whereabouts (the population, and a

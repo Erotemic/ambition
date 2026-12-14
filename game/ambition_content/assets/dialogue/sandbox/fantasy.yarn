@@ -2,8 +2,8 @@ title: fantasy_trail_keeper
 ---
 <<present_speaker "npc_fantasy_trail_keeper">>
 Mara: The stones are still firm along the ridge. When the wind comes up, wait in the old shelter.
-Mara: I brought Dennis his mail the other day. He got up here ten minutes before I did.
--> Does Dennis get much mail?
+Mara: I brought Garrett his mail the other day. He got up here ten minutes before I did.
+-> Does Garrett get much mail?
     Mara: Quite a bit. Once he put a stone on the letters and forgot them. I brought him another bundle the next week and the first lot was still on the wall.
 -> I'll keep walking.
 ===
@@ -199,7 +199,7 @@ Temper: Hello. Do you need something mended?
 
 title: fantasy_plough_visitor
 ---
-Wayfarer: I came down from Brackenford before the rain. The last step above Dennis's roof is still higher than a person has any right to jump.
+Wayfarer: I came down from Brackenford before the rain. The last step above Garrett's roof is still higher than a person has any right to jump.
 Wayfarer: Nell says she'll buy a bottle of valley rain. There'll be enough to sell by the time I go back.
 ===
 

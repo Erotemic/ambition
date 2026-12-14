@@ -4995,8 +4995,8 @@
     },
     {
       "id": "ward-0-balcony-walk",
-      "target": "frontier_urban_deck_840",
-      "module": "frontier_capital_urban_routes",
+      "target": "frontier_life_covered_deck_840",
+      "module": "frontier_capital_street_life",
       "category": "props",
       "anchor": [
         0,
@@ -5261,8 +5261,8 @@
     },
     {
       "id": "ward-1-balcony-walk",
-      "target": "frontier_urban_deck_880",
-      "module": "frontier_capital_urban_routes",
+      "target": "frontier_life_covered_deck_880",
+      "module": "frontier_capital_street_life",
       "category": "props",
       "anchor": [
         0,
@@ -6056,6 +6056,956 @@
       "scale": 1,
       "paint": 6,
       "plane": "xy"
+    },
+    {
+      "id": "ward-0-covered-passage",
+      "target": "frontier_life_arch_320",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "covered-alley",
+      "pos": [
+        -1933.53,
+        -1337.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 3,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-entry-planter",
+      "target": "frontier_life_planter_1",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        -3208.5,
+        -1533.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-alley-bench",
+      "target": "frontier_life_bench",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        -2565.5,
+        -1545.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-rowhouse-water-tank",
+      "target": "frontier_life_water_tank",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        -2980.5,
+        -881.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-covered-passage",
+      "target": "frontier_life_arch_320",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "covered-alley",
+      "pos": [
+        1771.47,
+        -2037.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 3,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-entry-planter",
+      "target": "frontier_life_planter_1",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        521.5,
+        -2233.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-alley-bench",
+      "target": "frontier_life_bench",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        1164.5,
+        -2245.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-rowhouse-water-tank",
+      "target": "frontier_life_water_tank",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        749.5,
+        -1581.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-upper-street-planter",
+      "target": "frontier_life_planter_1",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        2322,
+        -1209.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-upper-house-tank",
+      "target": "frontier_life_water_tank",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        1535,
+        -789.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "house-neighbor-west",
+      "target": "frontier_life_planter_0",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        4800,
+        -2782.9,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "house-neighbor-east",
+      "target": "frontier_life_planter_1",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        6540,
+        -2782.9,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "midcity-block-2-0-water-tank",
+      "target": "frontier_life_water_tank",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        2603.5,
+        2390.0,
+        -436.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "crown-homes-2-water-tank",
+      "target": "frontier_life_water_tank",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        4241.8,
+        2954.8,
+        -1020.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "east-homes-0-water-tank",
+      "target": "frontier_life_water_tank",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        5146.4,
+        1478.5,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "central-flower-pot-0",
+      "target": "frontier_life_planter_0",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        -4560,
+        102.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "central-flower-pot-1",
+      "target": "frontier_life_planter_1",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        -3200,
+        102.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "central-flower-pot-2",
+      "target": "frontier_life_planter_0",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        2020,
+        102.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "central-flower-pot-3",
+      "target": "frontier_life_planter_1",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        4480,
+        102.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "central-flower-pot-4",
+      "target": "frontier_life_planter_0",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        6560,
+        102.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-water-pipe-0",
+      "target": "frontier_life_pipe_420",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "wall-utilities",
+      "pos": [
+        -3930,
+        -900,
+        0
+      ],
+      "scale": 1,
+      "paint": 2,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-water-pipe-1",
+      "target": "frontier_life_pipe_420",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "wall-utilities",
+      "pos": [
+        2920,
+        -880,
+        0
+      ],
+      "scale": 1,
+      "paint": 2,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-water-pipe-2",
+      "target": "frontier_life_pipe_420",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "wall-utilities",
+      "pos": [
+        4020,
+        -1930,
+        0
+      ],
+      "scale": 1,
+      "paint": 2,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-water-pipe-3",
+      "target": "frontier_life_pipe_420",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "wall-utilities",
+      "pos": [
+        7590,
+        -690,
+        -540
+      ],
+      "scale": 1,
+      "paint": 2,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-street-0",
+      "target": "frontier_life_masonry_deck",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "workers-terrace",
+      "pos": [
+        7688,
+        -1582.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 4,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-street-1",
+      "target": "frontier_life_masonry_deck",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "workers-terrace",
+      "pos": [
+        8888,
+        -1582.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 4,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-house",
+      "target": "frontier_street_scale_rail_workers_house",
+      "module": "frontier_capital_street_scale",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "walkable-frontage",
+      "pos": [
+        8050,
+        -1048.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-house-roof-rail",
+      "target": "frontier_life_rail_360",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-railings",
+      "pos": [
+        8088,
+        -990.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-courtyard",
+      "target": "frontier_street_scale_courtyard_shop",
+      "module": "frontier_capital_street_scale",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "walkable-frontage",
+      "pos": [
+        8910,
+        -1280.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-courtyard-roof-rail",
+      "target": "frontier_life_rail_300",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-railings",
+      "pos": [
+        8948,
+        -1222.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-artisan",
+      "target": "frontier_street_scale_artisan_workshop",
+      "module": "frontier_capital_street_scale",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "walkable-frontage",
+      "pos": [
+        9460,
+        -1048.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-artisan-roof-rail",
+      "target": "frontier_life_rail_540",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-railings",
+      "pos": [
+        9498,
+        -990.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-access-ladder",
+      "target": "frontier_life_ladder_920",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-ladders",
+      "pos": [
+        7718,
+        -668.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-house-ladder",
+      "target": "frontier_life_ladder_514",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-ladders",
+      "pos": [
+        8052,
+        -1078.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-courtyard-ladder",
+      "target": "frontier_life_ladder_282",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-ladders",
+      "pos": [
+        8912,
+        -1310.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-artisan-ladder",
+      "target": "frontier_life_ladder_514",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-ladders",
+      "pos": [
+        9462,
+        -1078.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-roof-stair",
+      "target": "frontier_life_stair_400_232_down",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-stairs",
+      "pos": [
+        8508,
+        -990.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-balcony",
+      "target": "frontier_life_deck_760",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "workers-balcony",
+      "pos": [
+        9308,
+        -1304.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-balcony-rail",
+      "target": "frontier_life_rail_760",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-railings",
+      "pos": [
+        9308,
+        -1222.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-workshop-stair",
+      "target": "frontier_life_stair_440_232_up",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-stairs",
+      "pos": [
+        9493,
+        -990.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-tank",
+      "target": "frontier_life_water_tank",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        8185,
+        -854.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-flowers",
+      "target": "frontier_life_planter_1",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        8660,
+        -1506.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-courtyard-planter",
+      "target": "frontier_life_planter_0",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        9340,
+        -1506.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-crates",
+      "target": "frontier_life_crates",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        7805,
+        -1492.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-bench",
+      "target": "frontier_life_bench",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        8500,
+        -1518.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-west-rail",
+      "target": "frontier_life_rail_200",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-railings",
+      "pos": [
+        7773,
+        -1500.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-courtyard-rail",
+      "target": "frontier_life_rail_180",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-railings",
+      "pos": [
+        8658,
+        -1500.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "rail-workers-shade",
+      "target": "frontier_life_shade",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life",
+      "pos": [
+        8545,
+        -1355.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 3,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-balcony-flowers",
+      "target": "frontier_life_balcony_greenery_0",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-balcony",
+      "pos": [
+        -1743.53,
+        -1316.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 10,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-balcony-flowers",
+      "target": "frontier_life_balcony_greenery_1",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-life-balcony",
+      "pos": [
+        1961.47,
+        -2016.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 10,
+      "plane": "xy"
     }
   ],
   "supports": [
@@ -6735,6 +7685,168 @@
       "child": "ward-1-upper-shop",
       "support": "ward-1-upper-street",
       "overlap": 4.0,
+      "root_band": 12.0
+    },
+    {
+      "child": "ward-0-entry-planter",
+      "support": "cliff-neighborhood-0",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "ward-0-alley-bench",
+      "support": "cliff-neighborhood-0",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "ward-0-rowhouse-water-tank",
+      "support": "cliff-block-0-0",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "ward-1-entry-planter",
+      "support": "cliff-neighborhood-1",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "ward-1-alley-bench",
+      "support": "cliff-neighborhood-1",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "ward-1-rowhouse-water-tank",
+      "support": "cliff-block-1-0",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "ward-1-upper-street-planter",
+      "support": "ward-1-upper-street",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "ward-1-upper-house-tank",
+      "support": "ward-1-upper-house",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "house-neighbor-west",
+      "support": "cliff-neighborhood-2",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "house-neighbor-east",
+      "support": "cliff-neighborhood-2",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "midcity-block-2-0-water-tank",
+      "support": "midcity-block-2-0",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "crown-homes-2-water-tank",
+      "support": "crown-homes-2",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "east-homes-0-water-tank",
+      "support": "east-homes-0",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "central-flower-pot-0",
+      "support": "capital-plateau",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "central-flower-pot-1",
+      "support": "capital-plateau",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "central-flower-pot-2",
+      "support": "capital-plateau",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "central-flower-pot-3",
+      "support": "capital-plateau",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "central-flower-pot-4",
+      "support": "capital-plateau",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "rail-workers-house",
+      "support": "rail-workers-street-0",
+      "overlap": 4,
+      "root_band": 12.0
+    },
+    {
+      "child": "rail-workers-courtyard",
+      "support": "rail-workers-street-1",
+      "overlap": 4,
+      "root_band": 12.0
+    },
+    {
+      "child": "rail-workers-artisan",
+      "support": "rail-workers-street-1",
+      "overlap": 4,
+      "root_band": 12.0
+    },
+    {
+      "child": "rail-workers-tank",
+      "support": "rail-workers-house",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "rail-workers-flowers",
+      "support": "rail-workers-street-0",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "rail-workers-courtyard-planter",
+      "support": "rail-workers-street-1",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "rail-workers-crates",
+      "support": "rail-workers-street-0",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "rail-workers-bench",
+      "support": "rail-workers-street-0",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "rail-workers-shade",
+      "support": "rail-workers-street-0",
+      "overlap": 3,
       "root_band": 12.0
     }
   ]

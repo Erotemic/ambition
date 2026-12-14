@@ -325,6 +325,48 @@
       "opening_height": 216,
       "interior_template": "capital_generic_lobby",
       "runtime_status": "not_integrated"
+    },
+    {
+      "id": "rail-workers-house.street",
+      "card": "rail-workers-house",
+      "target": "frontier_street_scale_rail_workers_house",
+      "threshold": [
+        8290.0,
+        -1604.0,
+        -540.0
+      ],
+      "opening_width": 112.0,
+      "opening_height": 216,
+      "interior_template": "capital_generic_lobby",
+      "runtime_status": "not_integrated"
+    },
+    {
+      "id": "rail-workers-courtyard.street",
+      "card": "rail-workers-courtyard",
+      "target": "frontier_street_scale_courtyard_shop",
+      "threshold": [
+        9120.0,
+        -1604.0,
+        -540.0
+      ],
+      "opening_width": 112.0,
+      "opening_height": 216,
+      "interior_template": "capital_generic_lobby",
+      "runtime_status": "not_integrated"
+    },
+    {
+      "id": "rail-workers-artisan.street",
+      "card": "rail-workers-artisan",
+      "target": "frontier_street_scale_artisan_workshop",
+      "threshold": [
+        9770.0,
+        -1604.0,
+        -540.0
+      ],
+      "opening_width": 112.0,
+      "opening_height": 216,
+      "interior_template": "capital_generic_lobby",
+      "runtime_status": "not_integrated"
     }
   ]
 }

@@ -468,6 +468,108 @@
           0.0
         ]
       ]
+    },
+    {
+      "id": "rail-workers-street-0",
+      "card": "rail-workers-street-0",
+      "kind": "one_way_deck",
+      "segment": [
+        [
+          7700,
+          -1600.0,
+          -540.0
+        ],
+        [
+          8900,
+          -1600.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-street-1",
+      "card": "rail-workers-street-1",
+      "kind": "one_way_deck",
+      "segment": [
+        [
+          8900,
+          -1600.0,
+          -540.0
+        ],
+        [
+          10100,
+          -1600.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-house.roof",
+      "card": "rail-workers-house",
+      "kind": "one_way_roof",
+      "segment": [
+        [
+          8060,
+          -1090.0,
+          -540.0
+        ],
+        [
+          8520,
+          -1090.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-courtyard.roof",
+      "card": "rail-workers-courtyard",
+      "kind": "one_way_roof",
+      "segment": [
+        [
+          8920,
+          -1322.0,
+          -540.0
+        ],
+        [
+          9320,
+          -1322.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-artisan.roof",
+      "card": "rail-workers-artisan",
+      "kind": "one_way_roof",
+      "segment": [
+        [
+          9470,
+          -1090.0,
+          -540.0
+        ],
+        [
+          10070,
+          -1090.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-balcony",
+      "card": "rail-workers-balcony",
+      "kind": "one_way_deck",
+      "segment": [
+        [
+          9320,
+          -1322.0,
+          -540.0
+        ],
+        [
+          10080,
+          -1322.0,
+          -540.0
+        ]
+      ]
     }
   ],
   "connectors": [
@@ -832,6 +934,110 @@
           -540.0
         ]
       ]
+    },
+    {
+      "id": "rail-workers-access-ladder",
+      "card": "rail-workers-access-ladder",
+      "kind": "ladder",
+      "endpoints": [
+        [
+          7750,
+          -1600.0,
+          -540.0
+        ],
+        [
+          7750,
+          -680.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-house-ladder",
+      "card": "rail-workers-house-ladder",
+      "kind": "ladder",
+      "endpoints": [
+        [
+          8084,
+          -1604.0,
+          -540.0
+        ],
+        [
+          8084,
+          -1090.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-courtyard-ladder",
+      "card": "rail-workers-courtyard-ladder",
+      "kind": "ladder",
+      "endpoints": [
+        [
+          8944,
+          -1604.0,
+          -540.0
+        ],
+        [
+          8944,
+          -1322.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-artisan-ladder",
+      "card": "rail-workers-artisan-ladder",
+      "kind": "ladder",
+      "endpoints": [
+        [
+          9494,
+          -1604.0,
+          -540.0
+        ],
+        [
+          9494,
+          -1090.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-roof-stair",
+      "card": "rail-workers-roof-stair",
+      "kind": "stair",
+      "endpoints": [
+        [
+          8520,
+          -1090.0,
+          -540.0
+        ],
+        [
+          8920,
+          -1322.0,
+          -540.0
+        ]
+      ],
+      "treads": 12
+    },
+    {
+      "id": "rail-workers-workshop-stair",
+      "card": "rail-workers-workshop-stair",
+      "kind": "stair",
+      "endpoints": [
+        [
+          9505,
+          -1322.0,
+          -540.0
+        ],
+        [
+          9945,
+          -1090.0,
+          -540.0
+        ]
+      ],
+      "treads": 12
     }
   ],
   "route_groups": [
@@ -892,6 +1098,60 @@
         "ward-1-upper-house-ladder",
         "ward-1-upper-shop-ladder"
       ]
+    },
+    {
+      "id": "rail-workers-terrace",
+      "ground_elevation": -1600.0,
+      "plane_z": -540.0,
+      "ground_path": [
+        7700,
+        10100
+      ],
+      "connected_roofs": [
+        "rail-workers-house.roof",
+        "rail-workers-courtyard.roof",
+        "rail-workers-artisan.roof"
+      ],
+      "decks": [
+        "rail-workers-street-0",
+        "rail-workers-street-1",
+        "rail-workers-balcony"
+      ],
+      "connectors": [
+        "rail-workers-access-ladder",
+        "rail-workers-house-ladder",
+        "rail-workers-courtyard-ladder",
+        "rail-workers-artisan-ladder",
+        "rail-workers-roof-stair",
+        "rail-workers-workshop-stair"
+      ],
+      "rail_connection": "east-rail-0"
+    }
+  ],
+  "open_passages": [
+    {
+      "id": "ward-0-covered-passage",
+      "card": "ward-0-covered-passage",
+      "ground_y": -1631.1,
+      "x_interval": [
+        -1876.53,
+        -1646.53
+      ],
+      "plane_z": 0.0,
+      "kind": "open_archway",
+      "runtime_status": "not_integrated"
+    },
+    {
+      "id": "ward-1-covered-passage",
+      "card": "ward-1-covered-passage",
+      "ground_y": -2331.0,
+      "x_interval": [
+        1828.47,
+        2058.47
+      ],
+      "plane_z": 0.0,
+      "kind": "open_archway",
+      "runtime_status": "not_integrated"
     }
   ]
 }

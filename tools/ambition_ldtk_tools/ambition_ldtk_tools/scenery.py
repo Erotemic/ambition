@@ -632,6 +632,12 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
         if card.get("flip"):
             ax = 1 - ax
         x, y, z = (float(v) for v in card["pos"])
+        # A composition larger than the room (a city) is placed relative to
+        # the room's own play plane.
+        z -= float(row.get("plane_z", 0.0))
+        if abs(z) < 1 and card.get("band") in set(row.get("play_plane_exclude_bands", ())):
+            left_out.append((cid, f"band {card.get('band')!r} on the play plane is the room's own (it draws it)"))
+            continue
         recede = row.get("recede_play_plane")
         if recede and abs(z) < PLAY_PLANE_BAND and cid not in set(row.get("include_ids", ())):
             # A generic composition's play-plane art stands for terrain and

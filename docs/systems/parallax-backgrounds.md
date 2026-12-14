@@ -192,6 +192,11 @@ A row can turn the grounding off with `"ground_floating": false`.
 each card whose foot shows in the air (exit 1): a periodic check after a
 study changes, not one for every build.
 
+A composition larger than its room (the Western capital's city) is placed
+by `plane_z`, the depth of the room's play plane in the composition, and
+`play_plane_exclude_bands` leaves out the bands the room draws itself there
+(its ladders).
+
 `apply` reads each world file once and writes it once. `plan` gives each
 room's cost: cards, the draws the card view makes of them, the cards with an
 opaque interior and the boxes' overdraw at the room's centre. Run `check`

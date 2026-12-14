@@ -204,7 +204,7 @@ where
     prepare_card_material_after_image::<CardMaterial<M>>(app);
 }
 
-fn prepare_card_material_after_image<M: Material>(app: &mut App)
+pub(super) fn prepare_card_material_after_image<M: Material>(app: &mut App)
 where
     M::Data: PartialEq + Eq + std::hash::Hash + Clone,
 {

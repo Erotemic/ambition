@@ -82,6 +82,7 @@ mod gameplay;
 mod labels;
 pub mod orbit;
 mod paint_order;
+mod scenery_material;
 mod spatial_scenery;
 #[cfg(feature = "portal_render")]
 mod spatial_portals;
@@ -501,6 +502,7 @@ impl Plugin for CardViewPlugin {
         app.init_resource::<orbit::CardOrbitPointerCaptured>();
         paint_order::install(app);
         world_mesh::install(app);
+        scenery_material::install(app);
         #[cfg(feature = "portal_render")]
         {
             spatial_portals::install(app);
@@ -2457,8 +2459,8 @@ mod tests {
             let place = PLAY_PLANE_Z - SceneryLayout::depth_from(factor, z);
             (physical_paint(place, z), place)
         };
-        let (sky, sky_z) = layer(0.10, -18.0);
-        let (far, far_z) = layer(0.20, -17.0);
+        let (_sky, sky_z) = layer(0.10, -18.0);
+        let (_far, far_z) = layer(0.20, -17.0);
         let (near, near_z) = layer(0.42, -16.0);
         let (atmosphere, atmosphere_z) = layer(0.60, -15.0);
         let (foreground, foreground_z) = layer(1.0, 45.0);

@@ -550,6 +550,10 @@ pub(super) const CLIMBABLE_Z: f32 = SCENERY_Z_FRONT + 0.02;
 /// the scenery, so a room whose art is drawn over its walls hid its doors.
 pub(super) const DOOR_Z: f32 = SCENERY_Z_FRONT + 0.01;
 
+/// The [`super::vessel_order::DrawTie`] occurrence of the props placed at an
+/// authored depth. Scenery cards use occurrence 0.
+const AUTHORED_DEPTH_PROPS: u64 = 1;
+
 /// Spawn the visual entity for one [`PropSpec`], the `index`th the room
 /// lists. Falls back to a coloured rectangle when the prop's `kind` is
 /// unknown or its asset has not loaded.
@@ -577,9 +581,16 @@ pub fn spawn_room_prop(
         let translation = world_to_bevy(world, center, depth);
         let visual = spawn_prop_visual(commands, session_scope, prop, translation, width, tile, assets, prop_sheets);
         // An authored depth places the card directly in the spatial renderers;
-        // the 2D path keeps its legacy draw-order transform.
+        // the 2D path keeps its legacy draw-order transform. Props at one
+        // authored depth keep the room's order through their `DrawTie`: a
+        // classification term in the paint key is below the float precision
+        // of a deep card.
         if let Some(card_depth) = prop.scenery_depth {
-            commands.entity(visual).insert(SpatialSceneryDepth(card_depth));
+            let ordinal = u32::try_from(prop.draw_order.map_or(index, |index| index as usize)).unwrap_or(u32::MAX);
+            commands.entity(visual).insert((
+                SpatialSceneryDepth(card_depth),
+                super::vessel_order::DrawTie { occurrence: AUTHORED_DEPTH_PROPS, ordinal },
+            ));
         }
         #[cfg(feature = "portal_render")]
         commands.entity(visual).insert(PortalFixedScenery);

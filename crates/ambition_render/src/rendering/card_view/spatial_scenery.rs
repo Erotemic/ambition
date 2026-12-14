@@ -13,8 +13,13 @@ use bevy::prelude::*;
 use ambition_platformer2d_shared_tangle::camera_layers::CARD_VIEW_LAYER;
 use ambition_sprite_sheet::game_assets::GameAssets;
 
+use super::scenery_material::{SceneryCardMaterial, SceneryCardMaterials};
 use super::{CardMeshes, CardPaintDepth, CardScope, TextureQuad};
-use crate::rendering::spatial_scenery::{card_color, drawn_pieces, SpatialSceneryCard};
+use crate::rendering::spatial_scenery::{drawn_pieces, SpatialSceneryCard};
+
+/// How near the play plane a card must be to paint in the band of the room's
+/// scenery props, in room units.
+const PLAY_PLANE_CARD: f32 = 0.5;
 
 /// One drawn piece of a [`SpatialSceneryCard`].
 #[derive(Component)]
@@ -29,10 +34,11 @@ pub(super) fn realize_spatial_scenery(
     layouts: Res<Assets<TextureAtlasLayout>>,
     time: Option<Res<Time>>,
     mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut materials: ResMut<Assets<SceneryCardMaterial>>,
+    mut looks: ResMut<SceneryCardMaterials>,
     mut cache: ResMut<CardMeshes>,
     mut quads: Query<
-        (&mut Mesh3d, &mut MeshMaterial3d<StandardMaterial>, &mut Transform, &mut GlobalTransform,
+        (&mut Mesh3d, &mut MeshMaterial3d<SceneryCardMaterial>, &mut Transform, &mut GlobalTransform,
             &mut CardPaintDepth, &mut Visibility),
         With<SceneryCardQuad>,
     >,
@@ -48,12 +54,16 @@ pub(super) fn realize_spatial_scenery(
         kept
     });
     let elapsed = time.map_or(0.0, |time| time.elapsed_secs());
+    looks.next_frame();
     for (entity, card, visibility) in &cards {
         let drawn = visibility.get().then(|| {
             let asset = assets.as_deref()?.characters.prop_asset_for_kind(&card.spec.kind)?;
             drawn_pieces(&card.spec, asset, &layouts, &images, elapsed)
         }).flatten().unwrap_or_default();
-        let color = card_color(&card.spec).to_srgba().to_u8_array();
+        let [r, g, b] = card.spec.tint;
+        let tint = LinearRgba::from(Color::srgb(r, g, b)).to_vec4().with_w(card.spec.opacity);
+        let [hr, hg, hb, amount] = card.spec.haze;
+        let haze = LinearRgba::from(Color::srgb(hr, hg, hb)).to_vec4().with_w(amount);
         let rotation = card.plane_rotation();
         let pieces = by_card.entry(entity).or_default();
         for (index, piece) in drawn.iter().enumerate() {
@@ -67,10 +77,12 @@ pub(super) fn realize_spatial_scenery(
                 rect: piece.texels, page: piece.page_size, size: Vec2::ONE, anchor: Vec2::ZERO,
                 flip: [piece.flip_x, false],
             }, &mut meshes);
-            let material = cache.textured_material(&piece.image, color, &mut materials);
+            let material = looks.get(&piece.image, tint, haze, &mut materials);
             // The physical depth alone orders cards that stand apart; the
             // source's `DrawTie` keeps the authored order of coplanar ones.
-            let paint = CardPaintDepth(center.z);
+            // A card on the play plane is the room's scenery there: behind
+            // the cast and in front of the terrain, as a scenery prop is.
+            let paint = CardPaintDepth(if center.z.abs() < PLAY_PLANE_CARD { super::SCENERY_DEPTH } else { center.z });
             match pieces.get(index).and_then(|quad| quads.get_mut(*quad).ok()) {
                 Some((mut old_mesh, mut old_material, mut transform, mut global, mut old_paint, mut shown)) => {
                     if old_mesh.0 != mesh {

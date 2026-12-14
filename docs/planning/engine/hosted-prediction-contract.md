@@ -532,10 +532,24 @@ Over a whole run with Alice still, the guest corrected 6 times (largest 10.7
 units), against 1 before; after settling, 0 in both. The no-touch,
 strike, hit, revision and HP1 witnesses still pass.
 
+**Start cut, same day.** The first predicted tick no longer relabels
+either.
+
+- **How it starts.** `adopt_the_hosts_start` imports the host's latest
+  continuation of the own body onto it and sets `SimTick` to that
+  continuation's tick. The guest runs on from there and catches up to its
+  wanted tick within the budget. That publication counts as compared.
+- **Before a continuation arrives.** The guest does not predict.
+- **Measured.** With a held walk the whole run corrects nothing, against
+  one correction in the first ticks before; `a_guest_runs_the_ticks_its_lead_skips`
+  now asserts it. With Bob turning every 13 frames, the run still corrects
+  6 times before the lead first settles, and none after.
+- **What the start cut does not adopt.** The room's other clocks and
+  non-body state (platforms, HP4) are the guest's own. Only the body's
+  continuation and the tick are the host's.
+
 Still open in HP3:
 
-- **The first predicted tick.** It still takes the wanted tick by
-  relabeling. A real start cut needs an adopted baseline.
 - **Admission status.** There is no admission status that outlives the
   subject.
 - **Correction dispositions.** A received correction has no explicit

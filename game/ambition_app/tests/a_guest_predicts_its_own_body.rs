@@ -450,5 +450,9 @@ fn a_guest_runs_the_ticks_its_lead_skips() {
     assert!(s.jumps > 0 && s.caught_up > 0, "premise: the guest's lead did not grow, or it ran no tick to catch up: {s:?}");
     assert!(s.compared > 30, "the guest compared too few continuations: {s:?}");
     assert_eq!(s.corrected + s.not_corrected, 0, "a continuation differed after the lead grew: {s:?}");
+    // The start cut: the guest's first predicted tick takes Bob's
+    // continuation at the host's tick and runs on from it, so with a held
+    // walk not even the run's first compares differ.
+    assert_eq!(slower.stats.corrected + slower.stats.not_corrected, 0, "a continuation differed in the whole run: {:?}", slower.stats);
     assert!(agree(&slower.on_host, &slower.on_guest), "the guest ended elsewhere than the host: {:?} against {:?}", slower.on_guest, slower.on_host);
 }

@@ -21,8 +21,9 @@
 //! not write the guest's own body outside a correction.
 //!
 //! The guest's tick follows its estimate of the host tick plus its run-ahead
-//! ([`crate::input_clock`]): on its first predicted tick it takes that tick.
-//! After it, a guest that falls behind runs the missing ticks
+//! ([`crate::input_clock`]). Its first predicted tick starts from the host's
+//! latest continuation of its body, at the host's tick, and runs on from
+//! there. After it, a guest that falls behind runs the missing ticks
 //! ([`catch_up_own_ticks`], HP3), at most [`CATCH_UP_BUDGET`] a frame, each
 //! with the held levels of its last input and no new press. It does not
 //! relabel its state with a tick that did not run. A guest whose lead
@@ -184,15 +185,22 @@ pub(crate) fn predict_own_tick(world: &mut World) {
         let elapsed = world.resource::<Time<Real>>().elapsed();
         let step = world.resource::<Time<Fixed>>().timestep();
         let (estimate, wanted) = world.resource_mut::<crate::input_clock::GuestInputClock>().wanted(host, elapsed, step);
-        // The first predicted tick takes the wanted tick whichever way it
-        // lies. After it the guest only catches up: a stamp the host already
-        // holds would merge into it, and a tick it did not run is run, not
-        // relabeled.
-        let first = prediction.inputs.is_empty();
-        if first && tick != wanted {
-            world.resource_mut::<SimTick>().0 = wanted.saturating_sub(1);
-            tick = wanted;
-        } else if tick < wanted {
+        // The first predicted tick starts from the host's word: the own
+        // body takes the continuation the host last published of it, at
+        // that tick, and the guest runs on from there (HP3's start cut).
+        // Until one has arrived the guest does not predict. After it the
+        // guest only catches up: a stamp the host already holds would merge
+        // into it, and a tick it did not run is run, not relabeled.
+        if prediction.inputs.is_empty() {
+            let Some(start) = adopt_the_hosts_start(world, seat) else {
+                world.insert_resource(prediction);
+                return;
+            };
+            prediction.compared = Some((start.revision, start.tick));
+            world.resource_mut::<SimTick>().0 = start.tick;
+            tick = start.tick + 1;
+        }
+        if tick < wanted {
             prediction.owed = (wanted - tick).min(CATCH_UP_BUDGET);
             prediction.owed_estimate = estimate;
             world.resource_mut::<GuestPredictionStats>().jumps += 1;
@@ -239,6 +247,18 @@ pub(crate) fn predict_own_tick(world: &mut World) {
     }
     prediction.forget_before(tick);
     world.insert_resource(prediction);
+}
+
+/// The host's latest continuation of the own body, imported onto it: the
+/// start of a guest's prediction. `None` while none has arrived, or when
+/// this App cannot import it.
+fn adopt_the_hosts_start(world: &mut World, seat: PlayerSlot) -> Option<BodyContinuation> {
+    let (body, _) = own_body(world, seat)?;
+    let start = world.get::<BodyContinuation>(body)?.clone();
+    let rows = world.remove_resource::<RoomSnapshotRows>()?;
+    let adopted = rows.import_continuation(world, body, &start.continuation());
+    world.insert_resource(rows);
+    adopted.ok().map(|_| start)
 }
 
 /// After a predicting guest's tick: run the ticks it owes to catch up with

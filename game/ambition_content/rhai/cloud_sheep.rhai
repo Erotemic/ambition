@@ -8,8 +8,8 @@
 // hangs in the sky, bobbing, and drifts with the wind.
 //
 // What each room remembers between ticks is its record: the sheep that are
-// dying and for how long, the sheep already made clouds, and each cloud's
-// age.
+// dying and for how long, the sheep already made clouds, the number of the
+// last cloud request, and each cloud's age.
 
 // How long after the kill the cloud is made (s): the sheep's death row is
 // 0.84 s and it fades from 0.6 s, so the cloud comes as it goes.
@@ -38,6 +38,7 @@ fn declare() {
                    #{ tag: 1, name: "dying", kind: "seq 16 body" },
                    #{ tag: 2, name: "dying_for", kind: "seq 16 f32" },
                    #{ tag: 3, name: "clouded", kind: "seq 16 body" },
+                   #{ tag: 4, name: "requests", kind: "u32" },
                ] },
             #{ key: "cloud_sheep.sky", attachment: "body",
                fields: [
@@ -95,8 +96,11 @@ fn become() {
         });
     }
     if !made.is_empty() {
+        // Each request has its own number, higher than the last: the room's
+        // action log refuses a number it has already answered as stale.
+        record.requests += 1;
         this.requests.push(request("create_actors", #{ actors: made,
-            reply: #{ request: 1, selector: "ambition::cloud_sheep/made" } }));
+            reply: #{ request: record.requests, selector: "ambition::cloud_sheep/made" } }));
     }
     record.dying = dying;
     record.dying_for = dying_for;

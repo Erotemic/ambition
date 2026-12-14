@@ -96,11 +96,34 @@
         seen_flag: Some("intro_barrow_king_fell"),
     ),
     (
+        id: "bob_comes_to_the_bars",
+        // Started by the volume in front of Bob's cell in the king's gaol:
+        // Bob waits by his cot, hears Scout come near and walks to the bars,
+        // so Scout can talk to him through them. It holds only Bob: Scout
+        // and the room play on. Once the cell is open, his way out is the
+        // rescue's (`intro_bob_freed`), and this scene does not send him.
+        roles: [("bob", Character("npc_bob"))],
+        holds: Cast,
+        beats: [
+            Branch(condition: "world.flag_set bob_cage_unlocked", then: [], otherwise: [
+                Command(line: "actor.walk_to @bob bob_cell_bars keeps_to_its_tasks"),
+                Say(role: "bob", text: "Hello? Is somebody there?"),
+            ]),
+        ],
+        seen_flag: Some("bob_came_to_the_bars"),
+    ),
+    (
         id: "intro_bob_freed",
         // Scout opens Bob's cell in the king's gaol. Bob speaks before he
         // leaves, and walks home to the Plough, or to the gate clearing when
         // Alice waits there. He is a body on the way (`actor.travel_to`): he
         // meets Alice only when he gets there.
+        //
+        // The scene holds the room only for the talk. It ends when it sends
+        // Bob on his way: Scout plays on while he walks out, and can follow
+        // him or talk to him on the way (`bob_on_the_road`). A body on its
+        // way does not join a fight (rally), so the gaol's vermin do not
+        // keep him.
         starts_in: ["intro_barrow_gaol"],
         starts_when: Some("world.flag_set bob_cage_unlocked"),
         roles: [("bob", Character("npc_bob"))],
@@ -126,8 +149,6 @@
             ], otherwise: [
                 Command(line: "actor.travel_to @bob hobford_plough bob_lodging goes_on_its_way bob_back_at_the_plough"),
             ]),
-            WaitFor(condition: "actor.gone @bob or actor.walk_failed @bob or actor.departure_refused @bob",
-                seconds_at_most: 15.0),
             SetFlag(id: "bob_freed", on: true),
         ],
         seen_flag: Some("intro_bob_freed_seen"),

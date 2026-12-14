@@ -81,6 +81,9 @@ fn the_cartographer_walks_home_and_hears_the_news_at_the_plough() {
     converse(&mut app, "npc_bob", &["‹unlock the cell›"]);
     let mut westmost = caged_at;
     let mut rescue_lines = Vec::new();
+    // The rescue holds the room for its talk only: Scout is free while Bob
+    // is still in the gaol on his way out.
+    let mut free_while_bob_walks_out = false;
     for frame in 0..1800 {
         for scene in app.world().resource::<ActiveCutscene>().iter() {
             if scene.script_id() == "intro_bob_freed" {
@@ -94,8 +97,12 @@ fn the_cartographer_walks_home_and_hears_the_news_at_the_plough() {
         if let Some(x) = stands(&mut app, "npc_bob") {
             westmost = westmost.min(x);
         }
+        let bob_here = stands(&mut app, "npc_bob").is_some();
         if flag(&app, "bob_freed") && !a_scene_holds(&app) {
-            break;
+            free_while_bob_walks_out |= bob_here;
+            if !bob_here {
+                break;
+            }
         }
         if a_scene_holds(&app) && frame % 10 == 0 {
             tap(&mut app, KeyCode::Space);
@@ -111,6 +118,7 @@ fn the_cartographer_walks_home_and_hears_the_news_at_the_plough() {
         "Bob gives a meeting place, not a departure promise, before he hears the news: {rescue_lines:?}");
     assert!(!flag(&app, "bob_knows_dennis"), "The rescue does not tell Bob the news");
     assert!(flag(&app, "bob_freed"), "the rescue scene records that Bob is free");
+    assert!(free_while_bob_walks_out, "the rescue does not hold Scout while Bob walks out of the gaol");
     assert!(westmost < 160.0, "Bob walks to the gaol's door (from {caged_at}, got to {westmost})");
     assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is gone from the gaol");
 
@@ -162,8 +170,9 @@ fn bob_can_hear_the_news_with_the_key_in_hand() {
     set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
     cross(&mut app, body, PlayerSlot(0), GAOL);
     give(&mut app, CRYPT_KEY);
-    let lines = converse(&mut app, "npc_bob", &["Garrett is dead.", "Raiders. In the night."]);
-    assert!(lines.iter().any(|line| line.contains("I need to see Alice.")), "Bob hears the news: {lines:?}");
+    let lines = converse(&mut app, "npc_bob", &["Garrett is dead.", "Raiders. In the night.", "‹not yet›"]);
+    assert!(lines.iter().any(|line| line.contains("She has to hear it from one of us.")), "Bob hears the news: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains("stuck behind these bars")), "Bob knows he is still in the cell: {lines:?}");
     assert!(flag(&app, "bob_knows_dennis"));
     assert!(flag(&app, "bob_met_in_crypt"));
     assert!(!flag(&app, "bob_cage_unlocked"), "The news does not open the cell");
@@ -280,6 +289,29 @@ fn alice_only_offers_the_found_bob_report_after_meeting_him() {
     assert!(lines.iter().any(|line| line.contains("In a cell?")), "Alice learns Bob's whereabouts: {lines:?}");
 }
 
-
-
-
+/// Bob waits by his cot at the back of the cell. When Scout walks up to the
+/// cell, he comes to the bars (`bob_comes_to_the_bars`), so Scout can talk
+/// to him through them.
+#[test]
+fn bob_comes_to_the_bars_when_scout_walks_up() {
+    let mut app = the_shipped_session();
+    let body = primary_body(&mut app);
+    set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
+    cross(&mut app, body, PlayerSlot(0), GAOL);
+    for _ in 0..60 {
+        app.update();
+    }
+    let waits_at = stands(&mut app, "npc_bob").expect("Bob is in the king's gaol after the raid");
+    // The player walks in from the door to the bars by keys.
+    let mut keys = crate::common::walk::Keys::new(&mut app);
+    crate::common::walk::walk_to(&mut keys, ambition_platformer2d::engine_core::Vec2::new(700.0, 416.0))
+        .expect("Scout walks up to the cell");
+    drop(keys);
+    for _ in 0..60 * 4 {
+        app.update();
+    }
+    let comes_to = stands(&mut app, "npc_bob").expect("Bob is still in his cell");
+    assert!(waits_at > 860.0 && comes_to < 800.0, "Bob comes from his cot (x {waits_at}) to the bars (x {comes_to})");
+    let lines = crate::alices_reading_reaches_bob::converse_walked(&mut app, "npc_bob", &["I'll get the key."]);
+    assert!(lines.iter().any(|line| line.contains("Can you get me out of here?")), "Bob talks through the bars: {lines:?}");
+}

@@ -104,6 +104,7 @@ pub fn rally_allies_to_the_fight(
             &ambition_characters::actor::CharacterForm,
             Option<&BrainBinding>,
             Option<(&CenteredAabb, &BodyHealth, Has<ActorTarget>, Option<&ambition_platformer2d_core::DepthPlane>)>,
+            (Option<&crate::body::visit::Visit>, Option<&crate::body::errand::Errand>),
         ),
         (
             With<FeatureSimEntity>,
@@ -215,6 +216,7 @@ pub fn rally_allies_to_the_fight(
         worn,
         binding,
         receiver,
+        (visit, errand),
     ) in &mut sets.p1()
     {
         // A rally keeps the body's own retaliation mode; a passive body never
@@ -255,6 +257,14 @@ pub fn rally_allies_to_the_fight(
             continue;
         }
         if !disposition.is_peaceful() || recruit_rooms.is_empty() {
+            continue;
+        }
+        // A body on its way (a visit or an errand not yet ended: a journey's
+        // leg, a scene's walk) is not idle. It keeps to its way and does not
+        // join the fight.
+        let on_its_way = visit.is_some_and(|visit| visit.outcome == crate::body::visit::VisitOutcome::Pending)
+            || errand.is_some_and(|errand| errand.outcome == crate::body::errand::ErrandOutcome::Pending);
+        if on_its_way {
             continue;
         }
 

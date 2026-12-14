@@ -337,6 +337,7 @@ mod morph_ball_is_the_protagonists;
 mod a_pipe_ride_is_not_a_landing;
 mod a_snake_is_stomped_in_the_flagship;
 mod a_mite_becomes_its_finale_when_its_death_row_ends;
+mod each_killed_sheep_becomes_a_cloud;
 mod the_map_page;
 mod the_gate_network;
 

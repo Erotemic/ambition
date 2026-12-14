@@ -898,16 +898,50 @@ pub fn advance_body_anim_overlays(dashing: bool, anim: &mut BodyAnimFacts, frame
 
 impl BodyAnimFacts {
     /// Whether the dash edge or an overlay timer needs a tick.
+    ///
+    /// Every timer that [`advance_body_anim_overlays`] decays must be in this
+    /// test. If a timer is not here, it stops decaying while all the other
+    /// timers are zero, and its pose stays until some other event arms a
+    /// timer. The blink arrival timer was not here: the `BlinkIn` row stayed
+    /// in the air until the landing armed `land_anim_timer`. The destructure
+    /// has no `..`, so a new field does not compile until it is put in a group.
     pub fn overlays_need_advance(&self, dashing: bool) -> bool {
-        self.anim_prev_dashing != dashing
-            || (self.slash_anim_timer.to_bits()
-                | self.land_anim_timer.to_bits()
-                | self.land_picture_left.to_bits()
-                | self.dash_startup_timer.to_bits()
-                | self.shoot_anim_timer.to_bits()
-                | self.wall_jump_anim_timer.to_bits()
-                | self.interact_anim_timer.to_bits()
-                | self.death_anim_timer.to_bits()) != 0
+        let Self {
+            // Timers that `advance_body_anim_overlays` decays.
+            blink_arrival_left,
+            slash_anim_timer,
+            land_anim_timer,
+            land_picture_left,
+            dash_startup_timer,
+            shoot_anim_timer,
+            wall_jump_anim_timer,
+            interact_anim_timer,
+            death_anim_timer,
+            // The dash edge.
+            anim_prev_dashing,
+            // State mirrors and flags that this tick does not change.
+            land_anim_hard: _,
+            aim_anim_active: _,
+            petting: _,
+            petted: _,
+            rolling: _,
+            held: _,
+            holding: _,
+        } = self;
+        *anim_prev_dashing != dashing
+            || [
+                blink_arrival_left,
+                slash_anim_timer,
+                land_anim_timer,
+                land_picture_left,
+                dash_startup_timer,
+                shoot_anim_timer,
+                wall_jump_anim_timer,
+                interact_anim_timer,
+                death_anim_timer,
+            ]
+            .into_iter()
+            .any(|timer| timer.to_bits() != 0)
     }
 
     pub fn reset(&mut self) {
@@ -937,6 +971,32 @@ mod tests {
         let held = BodyCombat { hitstop_timer: 0.02, ..Default::default() };
         assert_eq!(held.released_action_share(0.016, 0.016), 0.0);
         assert_eq!(BodyCombat::default().released_action_share(0.016, 0.016), 1.0);
+    }
+
+    /// Each decaying timer alone makes the overlay tick run. The blink arrival
+    /// timer alone did not, so the `BlinkIn` pose held until the body landed.
+    #[test]
+    fn each_overlay_timer_alone_needs_an_advance() {
+        assert!(!BodyAnimFacts::default().overlays_need_advance(false));
+        let armed: [fn(&mut BodyAnimFacts); 9] = [
+            |a| a.blink_arrival_left = 0.1,
+            |a| a.slash_anim_timer = 0.1,
+            |a| a.land_anim_timer = 0.1,
+            |a| a.land_picture_left = 0.1,
+            |a| a.dash_startup_timer = 0.1,
+            |a| a.shoot_anim_timer = 0.1,
+            |a| a.wall_jump_anim_timer = 0.1,
+            |a| a.interact_anim_timer = 0.1,
+            |a| a.death_anim_timer = 0.1,
+        ];
+        for (i, arm) in armed.iter().enumerate() {
+            let mut anim = BodyAnimFacts::default();
+            arm(&mut anim);
+            assert!(anim.overlays_need_advance(false), "timer #{i} alone did not need an advance");
+            let before = anim.clone();
+            advance_body_anim_overlays(false, &mut anim, 0.05);
+            assert_ne!(anim, before, "timer #{i} did not decay");
+        }
     }
 
     /// Shared reaction decay advances every timer and clamps at zero.

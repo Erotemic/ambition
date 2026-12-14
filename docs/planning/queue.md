@@ -1076,10 +1076,13 @@ crossings with immediate Ambition and Smash customers.
 and rig presentation for the selected picture, with renderer-authored
 visual bindings. Design: [expressive poses, Phase 3](demos/smash-expressive-fighter-poses.md#phase-3---improve-continuity-and-body-weight-polish).
 
-**Next action:** [CLIP1/CLIP2](demos/smash-expressive-fighter-poses.md#clip1--carry-the-beat-through-the-existing-clip-request):
-carry occurrence, semantic beat and owner time through
-complete candidates in the existing clip request; align pose-modifier
-clocks (the landing and ceiling-tech art is bound, CLIP2). In parallel,
+**Next action:** none selected. [CLIP1/CLIP2](demos/smash-expressive-fighter-poses.md#clip1--carry-the-beat-through-the-existing-clip-request)
+are built (reconciled 2026-12-14): occurrence, semantic beat and owner
+time travel in complete candidates; pose modifiers run on the pose's
+clock; the landing and ceiling-tech art is bound. The live charge and
+missing-pin fallbacks were observed 2026-12-14; no shipped fighter lacks a
+charge row. CLIP3's geometry half waits for a published Alice sheet with
+Hash's per-frame track. History:
 [CLIP3](demos/smash-expressive-fighter-poses.md#clip3--preserve-source-motion-under-ruleset-retiming)
 retains the landed map from selected move time to the authored source beat.
 Repeated recoil restarts its row, Scout's landing plays its own row to its

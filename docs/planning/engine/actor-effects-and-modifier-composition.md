@@ -543,7 +543,18 @@ Open from 6c:
   `equipment.verbs`, of up to two terms. Witness:
   `one_source_lends_and_withholds_and_ends_both_at_once`.
 - Folding the script hold/pose claims and the native interval onto this
-  storage. The four ownership protocols are not yet one.
+  storage. The four ownership protocols are not yet one. *Read
+  2026-12-14:* holds and poses are already one protocol
+  (`applications::OwnedTerms` keyed by `ApplicationKey`, 6a). Numeric
+  applications keep their own key (`EffectSource`, a 64-bit hash of a
+  static name) and their own sorted rows. `BodyEffects` is a canonical
+  codec row, so it must decode from bytes, and `Issuer::Native` holds a
+  `&'static str` that bytes cannot give back without an interning
+  registry. Every numeric source today is a native name (Sanic's two,
+  the maneuver gravity, test fixtures); no script issues a numeric term.
+  Fold the numeric key into `ApplicationKey` when a script or attachment
+  issues a numeric term. That customer also decides how a native name
+  decodes.
 
 #### Withdraw a situational capability when control leaves its body
 

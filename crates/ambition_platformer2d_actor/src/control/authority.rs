@@ -54,6 +54,49 @@ pub fn project_driving_participant(
     }
 }
 
+/// Admit a seat's possession that another App's authority decided (HP5,
+/// `docs/planning/engine/hosted-prediction-contract.md`): the seat's home
+/// body `home` drives `possessed`, or itself when `possessed` is `None`.
+///
+/// The decision goes through this owner: the seat's [`PossessionState`]
+/// record, then the driving projection, at once (a sleeping guest runs no
+/// simulation to project it). The bodies keep their native construction: a
+/// possessed actor stays an actor. A seat's gesture state is left as it is.
+/// Returns whether anything changed; an admission that already holds
+/// changes nothing.
+pub fn admit_possession(
+    world: &mut World,
+    slot: ambition_characters::control::PlayerSlot,
+    home: Entity,
+    possessed: Option<Entity>,
+) -> bool {
+    let record = *world.resource::<PossessionState>().get(slot);
+    let driver = |world: &World, body: Entity| world.get::<DrivingParticipant>(body).map(|driver| driver.0);
+    let holds = match possessed {
+        Some(target) => {
+            record.possessed == Some(target)
+                && record.home == Some(home)
+                && driver(world, target) == Some(slot)
+                && driver(world, home) != Some(slot)
+        }
+        None => record.possessed.is_none() && record.home.is_none() && driver(world, home) == Some(slot),
+    };
+    if holds {
+        return false;
+    }
+    {
+        let mut states = world.resource_mut::<PossessionState>();
+        let record = states.get_mut(slot);
+        record.possessed = possessed;
+        record.home = Some(home);
+    }
+    use bevy::ecs::system::RunSystemOnce as _;
+    if let Err(error) = world.run_system_once(project_driving_participant) {
+        bevy::log::error!("an admitted possession could not be projected: {error}");
+    }
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

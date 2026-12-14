@@ -716,8 +716,11 @@ a rider-sent lift's run travels the same way; HP4's clock law the same day:
 a room's pace crosses in one meaning whatever the number of live rooms,
 `effective_room_pace`, `AdmittedRoomPaces`; HP3's correction dispositions
 the same day: a publication that cannot replay yet waits unconsumed, and one
-whose tick no save holds starts the prediction again; HP3's admission status
-and unavailable state are next); then admit moving-surface dependencies, dated control assignment and
+whose tick no save holds starts the prediction again; HP5's first slice the
+same day: a host seat's possession reaches a guest's control owner,
+`SeatPossessionRow`, `admit_possession`, and a spawn row builds a body by its
+construction, not its current driver; next: the corrections after a release,
+HP3's admission status and unavailable state, own-seat possession); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
 transport, and does not promote networking or Smash polish in product order.

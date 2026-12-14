@@ -107,6 +107,10 @@ pub(crate) struct GuestPrediction {
     seat: Option<PlayerSlot>,
     /// The room the saves hold; another room starts a new record.
     room: Option<LiveRoomInstance>,
+    /// The body the seat drives (HP5). Another body (the seat possessed one,
+    /// or was given one) is another subject: its record starts again from
+    /// the host's continuation of that body.
+    subject: Option<Entity>,
     /// Each tick's own input, as sent.
     inputs: BTreeMap<u64, ControlFrame>,
     /// The own room at the start of each tick.
@@ -133,9 +137,11 @@ pub(crate) struct GuestPrediction {
 
 impl GuestPrediction {
     /// The guest predicts: its first tick has started from the host's word
-    /// and it sends its own inputs, one a tick.
+    /// and it sends its own inputs, one a tick. While it waits to start
+    /// again (a new subject, or a publication no save holds), it does not:
+    /// the ordinary adapter sends its seat's input meanwhile.
     pub(crate) fn started(&self) -> bool {
-        !self.inputs.is_empty()
+        !self.inputs.is_empty() && !self.reanchor
     }
 
     /// The input for `tick`: the one sent for it, or else the held controls
@@ -213,7 +219,7 @@ pub(crate) fn predict_own_tick(world: &mut World) {
         // Until one has arrived the guest does not predict. After it the
         // guest only catches up: a stamp the host already holds would merge
         // into it, and a tick it did not run is run, not relabeled.
-        if !prediction.started() || prediction.reanchor {
+        if !prediction.started() {
             let Some(start) = adopt_the_hosts_start(world, seat) else {
                 world.insert_resource(prediction);
                 return;
@@ -271,6 +277,15 @@ pub(crate) fn predict_own_tick(world: &mut World) {
             prediction.saved.clear();
             prediction.after.clear();
             prediction.room = room;
+        }
+        if prediction.subject != Some(body) {
+            // The former body's saves and notes do not continue this one.
+            if prediction.subject.is_some() {
+                prediction.saved.clear();
+                prediction.after.clear();
+                prediction.reanchor = true;
+            }
+            prediction.subject = Some(body);
         }
         // A crossing moves or rebuilds what a save holds (as on the host).
         if room_rollback::a_crossing_is_under_way(world) {

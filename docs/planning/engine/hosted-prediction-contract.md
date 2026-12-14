@@ -912,6 +912,73 @@ spawn branch, distinguish initial recipe from current form, and carry the
 constructor's real refusal. These are local completions of the same owner;
 they do not justify another architectural packet.
 
+### First slice landed (2026-12-14): a host seat's possession
+
+The host's control decision now reaches a guest's control owner. A body's
+construction no longer follows its current driver.
+
+- **Construction.** `SpawnRow::seat` is now only the seat a home body
+  (`PlayerEntity`) is home to, whether or not that seat is possessing
+  another body. It selects the home-body recipe. `SpawnRow::driver` is the
+  seat that drove the body when it was marked. A guest builds an actor that
+  a seat was staged to drive (the tests' Bob) as the actor it is, and gives
+  it that driver. Before, any driven body was built as a home body.
+- **Room binding.** A guest builds a spawn-row actor into its own seat's
+  live room, the room the visibility filter sends bodies from. Before, it
+  was in no live room, and room-matching queries such as targeting did not
+  see it.
+- **Assignment.** The host puts each home body's possession on it
+  (`SeatPossessionRow`: the seat, and the possessed body's `SimId` or
+  `None`), from its `PossessionState`
+  ([`possession_rows.rs`](../../../crates/ambition_hosted_world/src/possession_rows.rs)).
+  The guest admits it through the control owner (`admit_possession`, in
+  [`authority.rs`](../../../crates/ambition_platformer2d_actor/src/control/authority.rs)):
+  the seat's record, then the driving projection, at once. A sleeping
+  guest runs no simulation, so the projection runs at admission. The guest
+  admits every row each frame, not on a change: a replay restores its seats'
+  possession with the room, and the row puts the host's decision back. A row
+  whose possessed body has not arrived yet waits for it.
+- **The prediction subject.** `GuestPrediction` is bound to the body its
+  seat drives. Another body starts the record again from the host's
+  continuation of that body. Meanwhile the ordinary adapter sends the
+  seat's input.
+- **The acquired foe.** `ActorTarget` is now portable
+  (`declare_portable_references`), like `ActorAggression`. A snapshot still
+  stores it by its cursor, so the peer bytes and the rollback schema are
+  unchanged; the codec-shape baseline is re-recorded.
+
+The witness is `a_guest_adopts_the_hosts_possession_and_its_release`, run
+with a sleeping and with a predicting guest.
+
+- **Setup.** Only the host stages Carl, a puppy slug beside Alice. Alice
+  possesses him natively (Down+Interact) before the guest connects. The
+  guest builds Carl from his spawn row.
+- **While she possesses him (frame 100).** On both Apps seat 0 drives Carl
+  and not Alice, and the possession record names Carl. Carl is not a home
+  body, and he is in a live room.
+- **After the release (frame 150).** On both Apps seat 0 drives Alice again
+  and nothing drives Carl.
+- **Cost, not met.** During the possession the predicting guest corrects
+  nothing. After the release it corrects on every frame (86 in place, first
+  differing row `actor.disposition`). After the release the host's Bob
+  acquires Carl and turns Hostile. The guest takes that with each correction,
+  but its first replayed tick stands Bob down again, so each next compare
+  differs. The value carrying the target was the first cause found and is
+  now in the continuation; the count did not change. The input that still
+  decides acquisition on the first replayed tick is not found. Carl's own
+  state on the guest is the guest's simulation, not the host's, and is a
+  candidate.
+
+Still open in HP5:
+
+- **Own-seat possession on a predicting guest.** The guest's own seat's
+  row is not admitted; the guest predicts its own possession, and the
+  transition is not admitted at a cut. The subject binding is not
+  witnessed.
+- **Claims.** Possession claims beyond the record are not carried.
+- **Population.** A projectile and an occupant recreated by correction are
+  not started.
+
 ## Delivery order and efficiency
 
 HP1 can land independently at the current world-value seam. HP2 and HP3

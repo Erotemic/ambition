@@ -117,10 +117,15 @@ fn corpse_of(byte: u8) -> Corpse {
 }
 
 /// What a guest needs to build a body it does not hold: its identity, the
-/// character it wears and its size, and the seat that drives it if a player
-/// does. Written once, when the body is marked. A player's body is built
-/// again only when it comes back into a guest's view: the guest's seats
-/// built it at the start, and the filter removed it when it left.
+/// character it wears and its size, the seat it is home to if it is a
+/// player's home body, and the seat that drove it when it was marked.
+/// Written once, when the body is marked. A player's body is built again
+/// only when it comes back into a guest's view: the guest's seats built it
+/// at the start, and the filter removed it when it left.
+///
+/// `seat` chooses the construction (the home-body recipe); `driver` is only
+/// the assignment the body was staged with. A later possession reaches the
+/// guest as a [`SeatPossessionRow`], not through this row (HP5).
 #[derive(Component, Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SpawnRow {
     pub sim_id: String,
@@ -130,6 +135,7 @@ pub struct SpawnRow {
     pub half_size: [f32; 2],
     pub npc: bool,
     pub seat: Option<u8>,
+    pub driver: Option<u8>,
 }
 
 /// An NPC's life as the host has it: its plan, where it is in it and what it
@@ -293,6 +299,7 @@ impl Plugin for HostedWorldPlugin {
             .replicate::<PlanRow>()
             .replicate::<HostTick>()
             .replicate::<BodyContinuation>()
+            .replicate::<possession_rows::SeatPossessionRow>()
             .add_client_message::<GuestInput>(Channel::Ordered)
             .add_client_message::<GuestRoom>(Channel::Ordered)
             .add_server_message::<SeatAssigned>(Channel::Ordered)
@@ -347,6 +354,7 @@ impl Plugin for HostedWorldPlugin {
                         place_guests,
                         write_host_tick,
                         continuation::write_body_continuations,
+                        possession_rows::write_seat_possessions,
                     )
                         .before(ServerSystems::Send),
                 );
@@ -366,6 +374,9 @@ impl Plugin for HostedWorldPlugin {
                         .before(ambition_platformer2d_shared_tangle::schedule::SimClockHead),
                 );
                 app.add_systems(PreUpdate, prediction::reconcile_own_body.after(apply_body_rows).after(apply_life_rows));
+                // A seat's possession, after a correction's replay restored
+                // the seats with the room (HP5).
+                app.add_systems(PreUpdate, possession_rows::adopt_seat_possessions.after(prediction::reconcile_own_body));
                 // The ticks a guest owes to catch up with its estimate run
                 // after its own, before its inputs for them are sent (HP3).
                 app.add_systems(PostUpdate, prediction::catch_up_own_ticks.before(ClientSystems::Send));
@@ -519,7 +530,12 @@ fn mark_hosted_bodies(
     }
 }
 
-/// Write the spawn row of each replicated body that is not a player's.
+/// Write the spawn row of each replicated body.
+///
+/// The row names the body's construction, not who drives it now: a home
+/// body (`PlayerEntity`) is built by its session's home-body recipe for its
+/// home seat, whether or not that seat is possessing another body; any other
+/// body is built as the actor it is, even while a seat drives it (HP5).
 fn write_spawn_rows(
     mut commands: Commands,
     bodies: Query<
@@ -531,17 +547,19 @@ fn write_spawn_rows(
             &CharacterForm,
             &BodyKinematics,
             Option<&ActorFaction>,
-            Option<&DrivingParticipant>,
+            (Option<&DrivingParticipant>, Has<ambition_platformer2d_shared_tangle::markers::PlayerEntity>),
         ),
         (With<Replicated>, Without<SpawnRow>),
     >,
+    states: Res<ambition_platformer2d_actor::control::possession::PossessionState>,
 ) {
-    for (body, id, feature, name, worn, kinematics, faction, driver) in &bodies {
+    for (body, id, feature, name, worn, kinematics, faction, (driver, home)) in &bodies {
+        let seat = home.then(|| possession_rows::home_seat(&states, body, driver)).flatten();
         // A player body has no feature id; an NPC body without one is not
         // something the staged-actor road can build.
-        let feature = match (feature, driver) {
-            (Some(feature), _) => feature.0.clone(),
-            (None, Some(_)) => String::new(),
+        let feature = match (feature, seat) {
+            (_, Some(_)) => feature.map_or_else(String::new, |feature| feature.0.clone()),
+            (Some(feature), None) => feature.0.clone(),
             (None, None) => continue,
         };
         let half = kinematics.canonical_size * 0.5;
@@ -552,7 +570,8 @@ fn write_spawn_rows(
             character: worn.0.as_str().to_owned(),
             half_size: [half.x, half.y],
             npc: faction == Some(&ActorFaction::Npc),
-            seat: driver.map(|driver| driver.0 .0),
+            seat: seat.map(|seat| seat.0),
+            driver: driver.map(|driver| driver.0 .0),
         });
     }
 }
@@ -621,8 +640,13 @@ fn build_spawned_bodies(
                 character: ambition_entity_catalog::CharacterId::from(row.character.as_str()),
             },
         };
-        // Each replicated row is built once, built or refused.
+        // Each replicated row is built once, built or refused. An actor a
+        // seat was staged to drive keeps that assignment; it is still built
+        // as the actor it is.
         commands.entity(root).insert(BuiltFromSpawnRow);
+        if let Some(driver) = row.driver {
+            commands.entity(root).insert(DrivingParticipant(PlayerSlot(driver)));
+        }
         staged.push((root, SimId::from_snapshot(row.sim_id.clone()), request));
     }
     if staged.is_empty() {
@@ -632,6 +656,16 @@ fn build_spawned_bodies(
         bevy::log::error!("a guest received spawn rows, but the construction capability is not installed");
         return;
     };
+    // The filter sends a guest the bodies of its own seat's room, so each is
+    // built into that live room, as a player's body is (HP5): a body with no
+    // room is no live room's member, and a targeting or contact query that
+    // matches rooms does not see it.
+    let own_room = home
+        .seat
+        .as_deref()
+        .and_then(|own| watched(home.seated.iter().map(|(body, driver, room)| ((body, room), driver.0)), own.0))
+        .and_then(|(_, room)| room.map(|room| room.0));
+    let session = session.in_room(own_room);
     use ambition_platformer2d_shared_tangle::construction as c;
     let mut context = ambition_platformer2d_construction::placements::ActorPlacementContext::new(
         &sprite_content,
@@ -1281,10 +1315,12 @@ fn apply_body_rows(
 
 pub mod room_rollback;
 mod continuation;
+mod possession_rows;
 mod input_clock;
 mod input_history;
 mod prediction;
 pub use continuation::{BodyContinuation, Environment, RoomPaceRow};
+pub use possession_rows::SeatPossessionRow;
 pub use prediction::{GuestPredictionStats, PredictsOwnBody};
 pub use room_rollback::{RewindsGuestRooms, RoomRollbackStats, REWIND_HORIZON};
 

@@ -122,6 +122,10 @@ struct HostEvents {
     stalled_down: Option<(i32, i32)>,
     /// The frame whose end the run's `observed` stats are taken at.
     observed_at: Option<i32>,
+    /// Run on the host after it boots, before the guest connects.
+    host_setup: Option<fn(&mut Platformer2dSimHarness)>,
+    /// At the end of this frame, check the host and the guest.
+    checked_at: Option<(i32, fn(&mut Platformer2dSimHarness, &mut Platformer2dSimHarness))>,
 }
 
 /// While present, the guest's rooms may not replay alone.
@@ -154,6 +158,9 @@ fn run_with(
             host.app_mut().update();
         }
         assert_ne!(platform_pos(&mut host), platform_pos(&mut guest), "premise: the host's platform is no further along than the guest's");
+    }
+    if let Some(setup) = events.host_setup {
+        setup(&mut host);
     }
     host.world_mut().insert_resource(ambition_hosted_world::RewindsGuestRooms);
     if predicts {
@@ -252,6 +259,9 @@ fn run_with(
         }
         facing = Some(right);
 
+        if let Some((_, check)) = events.checked_at.filter(|(at, _)| *at == frame) {
+            check(&mut host, &mut guest);
+        }
         if events.observed_at == Some(frame) {
             observed = guest.world().get_resource::<GuestPredictionStats>().copied().unwrap_or_default();
         }
@@ -744,4 +754,101 @@ fn a_correction_the_guest_cannot_replay_yet_waits_for_its_replay() {
     assert_eq!(at.corrected, 1, "the waiting correction did not apply when the refusal ended: {at:?}");
     assert_eq!(waited.stats.corrected, 1, "the run corrected more than the hit: {:?}", waited.stats);
     assert!(agree(&waited.on_host, &waited.on_guest), "the guest ends elsewhere: {:?} against {:?}", waited.on_guest, waited.on_host);
+}
+
+/// HP5's first proof: the host's seat possesses a body, and the guest adopts
+/// the driven occurrence through its own control owner, without changing
+/// the body's construction. Only the host stages Carl, a puppy slug beside
+/// Alice, and Alice possesses him (Down+Interact) before the guest connects:
+/// the guest builds Carl from his spawn row, as the actor he is. While she
+/// possesses him, on both Apps seat 0 drives Carl and not Alice, and the
+/// guest's possession record names Carl. At frame 150 she releases him, and
+/// on both Apps seat 0 drives Alice again. Run with a sleeping and with a
+/// predicting guest.
+#[test]
+fn a_guest_adopts_the_hosts_possession_and_its_release() {
+    use ambition_platformer2d::actors::control::possession::PossessionState;
+    use ambition_platformer2d::characters::control::DrivingParticipant;
+    use ambition_platformer2d::combat::components::FeatureId;
+    use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
+    use bevy::prelude::{Entity, With};
+
+    const CARL: &str = "hp5_carl";
+    fn carl(sim: &mut Platformer2dSimHarness) -> Option<Entity> {
+        let world = sim.world_mut();
+        world.query::<(Entity, &FeatureId)>().iter(world).find(|(_, id)| id.0 == CARL).map(|(body, _)| body)
+    }
+    fn alice(sim: &mut Platformer2dSimHarness) -> Entity {
+        let world = sim.world_mut();
+        world.query_filtered::<Entity, (With<PlayerEntity>, With<PrimaryPlayer>)>().single(world).expect("Alice stands")
+    }
+    fn possessed(sim: &Platformer2dSimHarness) -> Option<Entity> {
+        sim.world().resource::<PossessionState>().get(PlayerSlot::PRIMARY).possessed
+    }
+    fn driver(sim: &Platformer2dSimHarness, body: Entity) -> Option<PlayerSlot> {
+        sim.world().get::<DrivingParticipant>(body).map(|driver| driver.0)
+    }
+    fn alice_possesses_carl(host: &mut Platformer2dSimHarness) {
+        let at = {
+            let body = alice(host);
+            host.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(body).expect("Alice's body").pos
+        };
+        // Beside Alice, on the side away from Bob.
+        let side = if bob(host)[0] > at.x { -1.0 } else { 1.0 };
+        host.spawn_enemy_character_at(
+            CARL,
+            "Carl",
+            (at.x + side * 30.0, at.y),
+            (12.0, 16.0),
+            ambition_platformer2d::entity_catalog::placements::CharacterBrain::Passive,
+            "npc_puppy_slug",
+        );
+        let carl = carl(host).expect("setup: Carl reached the host's world");
+        for i in 0..900 {
+            host.step(ambition_app::AgentAction { move_y: 1.0, interact: i == 0, interact_held: true, ..crate::common::base() });
+            if possessed(host) == Some(carl) {
+                break;
+            }
+        }
+        assert_eq!(possessed(host), Some(carl), "setup: Alice never possessed Carl");
+        for _ in 0..10 {
+            host.step(crate::common::base());
+        }
+    }
+    fn possessing(host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+        for (app, sim) in [("host", &mut *host), ("guest", &mut *guest)] {
+            let carl = carl(sim).unwrap_or_else(|| panic!("the {app} holds no Carl"));
+            let alice = alice(sim);
+            assert_eq!(driver(sim, carl), Some(PlayerSlot::PRIMARY), "on the {app}, seat 0 does not drive Carl");
+            assert_eq!(driver(sim, alice), None, "on the {app}, Alice is still driven while she possesses Carl");
+            assert_eq!(possessed(sim), Some(carl), "on the {app}, the possession record does not name Carl");
+            assert!(sim.world().get::<PlayerEntity>(carl).is_none(), "on the {app}, Carl was built as a home body");
+            assert!(
+                sim.world().get::<ambition_platformer2d::platformer::lifecycle::InRoomInstance>(carl).is_some(),
+                "on the {app}, Carl is in no live room"
+            );
+        }
+    }
+    let alice_releases: fn(i32) -> ControlFrame = |frame| {
+        if frame == 150 {
+            ControlFrame { axis_y: 1.0, interact_pressed: true, interact_held: true, ..Default::default() }
+        } else {
+            ControlFrame::default()
+        }
+    };
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    for predicts in [false, true] {
+        let events = HostEvents { host_setup: Some(alice_possesses_carl), checked_at: Some((100, possessing)), ..Default::default() };
+        let mut run = run_with(alice_releases, still, predicts, None, events);
+        report(if predicts { "Alice possesses Carl, predicting" } else { "Alice possesses Carl, asleep" }, &run);
+        for (app, sim) in [("host", &mut run.host), ("guest", &mut run.guest)] {
+            let (carl, alice) = (carl(sim).expect("Carl stands"), alice(sim));
+            assert_eq!(possessed(sim), None, "on the {app} (predicting: {predicts}), Alice did not release Carl");
+            assert_eq!(driver(sim, alice), Some(PlayerSlot::PRIMARY), "on the {app} (predicting: {predicts}), seat 0 does not drive Alice again");
+            assert_eq!(driver(sim, carl), None, "on the {app} (predicting: {predicts}), Carl is still driven");
+        }
+        if predicts {
+            assert_eq!(run.stats.not_corrected, 0, "a correction could not replay: {:?}", run.stats);
+        }
+    }
 }

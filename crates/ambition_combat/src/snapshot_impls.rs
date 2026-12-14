@@ -483,6 +483,25 @@ fn read_entity(reader: &mut Reader<'_>) -> Option<bevy::prelude::Entity> {
     bevy::prelude::Entity::try_from_bits(reader.u64()?)
 }
 
+/// Whole, so a hosted guest's continuation carries the foe a body has
+/// acquired (HP2). Without it a correction kept the guest's own target and
+/// the body stood down for the ticks it took to acquire again. The reference
+/// is an entity, written as its bits.
+impl SnapshotState for crate::components::ActorTarget {
+    fn encode(&self, out: &mut Vec<u8>) {
+        let Self { entity, pos } = self;
+        put_bool(out, entity.is_some());
+        if let Some(entity) = entity {
+            put_entity(out, *entity);
+        }
+        put_vec2(out, *pos);
+    }
+    fn decode(reader: &mut ambition_platformer2d_core::snapshot::Reader<'_>) -> Option<Self> {
+        let entity = if reader.bool()? { Some(read_entity(reader)?) } else { None };
+        Some(Self { entity, pos: reader.vec2()? })
+    }
+}
+
 /// Whole, so a hosted guest's continuation carries a provocation's grudge
 /// (HP2). The references are entities, written as their bits.
 impl SnapshotState for crate::components::ActorAggression {

@@ -15,7 +15,6 @@ ambition_mount = { path = "../ambition_mount" }
 ambition_registry_core = { path = "../ambition_registry_core" }
 ambition_portal2d = { path = "../ambition_portal2d", optional = true }
 ambition_interaction = { path = "../ambition_interaction" }
-ambition_breakables = { path = "../ambition_breakables" }
 ambition_platformer2d_session = { path = "../ambition_platformer2d_session" }
 ambition_platformer2d_construction = { path = "../ambition_platformer2d_construction" }
 # The domains the coordinator joins: construction, session, features and world.

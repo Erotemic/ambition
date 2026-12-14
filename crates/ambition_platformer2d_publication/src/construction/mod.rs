@@ -1434,15 +1434,9 @@ impl bevy::prelude::Plugin for RoomConstructionPlugin {
             "placement.interactable.v1",
             static_features::lower_interactable_placement,
         );
-        // Pickups and chests are the item domain's: `ItemPickupSimulationPlugin`
-        // registers their interpreters.
-        app.register_placement_interpreter(
-            ambition_entity_catalog::placements::PlacementKind::Breakable,
-            "ambition_platformer2d_publication",
-            "RoomConstructionPlugin",
-            "placement.breakable.v1",
-            ambition_breakables::construction::lower_breakable_placement,
-        );
+        // Pickups and chests are the item domain's (`ItemPickupSimulationPlugin`)
+        // and breakables the breakables domain's (`BreakablesPlugin`): each
+        // registers its own interpreter.
         #[cfg(feature = "portal")]
         app.register_placement_interpreter(
             ambition_entity_catalog::placements::PlacementKind::Portal,

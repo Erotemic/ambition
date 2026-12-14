@@ -582,8 +582,12 @@ them. So the order is by column, not by row:
    publication crate depends on the item crate only for its fixtures. A
    composition that leaves the item domain out refuses a room that places a
    pickup (`PlacementLoweringError`), as it refuses any unknown kind.
-   Breakables still have no plugin of their own; the runtime installs their
-   systems and the publication registers their interpreter.
+   Breakables followed the same day: `ambition_breakables::BreakablesPlugin`
+   registers their interpreter and the `breakable.broken` condition, and the
+   publication crate no longer depends on the breakables crate. The runtime
+   still schedules their systems, which share the `WorldObjects` chain with
+   the item domain's, so moving them out is a schedule-order change for
+   its own slice.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

@@ -124,3 +124,33 @@ title: authority_registrar__topics
     <<jump authority_registrar__topics>>
 -> ‹go›
 ===
+
+title: plaza_bastion_sentry
+---
+Sentry: The Iron Bastion. Military side of the Authority. Civilian business is at the Manifest Office, back along the Plaza.
+-> Who's inside?
+    Sentry: The garrison, the armoury, signals, and the General at the top. If you're going up, take the ladders slowly. The hatches don't have railings.
+-> Can anyone go in?
+    Sentry: Visitors can climb as far as the General. Whether you come back down with clearance is up to him.
+-> Thanks.
+===
+
+title: concourse_gate_specialist
+---
+Gate Specialist: Stand clear of the ring while it's dialing, please. Thank you.
+-> What does a gate specialist do?
+    Gate Specialist: I watch the ring open and close, and I fill in a line for each crossing. If the edges flicker I shut it down and call it in.
+-> Does it ever flicker?
+    Gate Specialist: Not on my shift. On Tuesdays it hums a bit. I've put in a form.
+-> Thanks.
+===
+
+title: concourse_trooper
+---
+Trooper: Keep moving, please. The Concourse is a walking area.
+-> Are you guarding the gate?
+    Trooper: The gate and the people coming out of it. Most of them just need a minute to sit down. Some of them need a bucket.
+-> Is there trouble here?
+    Trooper: Not with rifles. The General keeps those in the Bastion. I've got a whistle and a very serious face.
+-> I'll keep moving.
+===

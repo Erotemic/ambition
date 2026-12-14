@@ -1,10 +1,10 @@
 title: military_tower_context
 ---
-// Garrison of the Iron Bastion (military_tower), planned to move into the
-// Gate Authority dimension. The annex remains attached in the intended
-// layout; room connections are a separate level-design task.
-// The General speaks through military_general in factions.yarn.
-// Never played. No placement names this node.
+// Garrison of the Iron Bastion (military_tower, authority.ldtk). Its door
+// opens on Authority Plaza; the gate annex is off the parade deck.
+// The General speaks through military_general in factions.yarn. Mallory,
+// his aide, and her sister Eve keep the war room with him and Brandt.
+// No placement names this node.
 ===
 
 title: military_tower_voss
@@ -81,4 +81,66 @@ Brandt: Major Brandt, adjutant. The General sees visitors on the hour.
 -> Is the General here all day?
     Brandt: Unless he's inspecting the troops. If he leaves the tower for a meeting at the Authority, I have to go with him and carry the papers.
 -> Thank you, Major.
+===
+
+title: military_tower_mallory
+---
+Mallory: Appointments with the General go through me. I'm his aide. Mallory.
+-> What does an aide do?
+    Mallory: I read him what comes in. The short version. He makes a decision, very loudly, and I write it down.
+    Mallory: People think the shouting is a problem. It's efficient. Nobody ever says they didn't hear the order.
+-> Who is that by the medal case?
+    Mallory: My sister. She isn't here. Don't encourage her.
+-> Can I see the map?
+    Mallory: Look all you like. The markers are last week's. I move them on Thursdays, when he's at the Authority.
+-> I'll leave you to it.
+    Mallory: Mind the hatch on your way out. It's open more often than the rules say it should be.
+===
+
+title: military_tower_eve
+---
+Eve: Oh. You can see me. Most people walk straight past the cabinet.
+-> What are you doing up here?
+    Eve: Waiting for Mallory. The war room has very good acoustics. You can hear the signals floor through the hatch.
+-> Did your sister send you?
+    Eve: Did she say something about me? What did she say?
+    -> She said you're not here.
+        Eve: Oh. Good. That means she's pleased with me.
+    -> Nothing much.
+        Eve: That's all right. She's busy.
+-> What's in the case?
+    Eve: Medals for punctuality. The ceremony for the big one started four minutes late. Nobody's allowed to mention it.
+-> Goodbye.
+    Eve: If anyone asks, I was the coat stand.
+===
+
+title: military_tower_heavy_trooper
+---
+Heavy Trooper: Armoury. Granger signs things out, I carry them.
+-> That's a lot of armour.
+    Heavy Trooper: Regulation. I asked for the lighter set, and the form came back stamped "DENIED, SEE FORM".
+-> Do you guard the annex?
+    Heavy Trooper: When Dorsey's off. It's a lot of standing. The crawlway under the checkpoint is too small for me, so I don't have to check it.
+-> Carry on.
+===
+
+title: military_tower_diagnostic_operator
+---
+Diagnostic Operator: Careful with the cable. That one goes to the annex ring.
+-> What do you check?
+    Diagnostic Operator: The ring's power, and whether the printer agrees with it. Ruiz trusts the tape. I trust the meter. When they disagree, we both go and look.
+-> Is the ring safe?
+    Diagnostic Operator: It's a triangle. The Authority licenses triangles. I'm told that settles it.
+-> I'll leave you to it.
+===
+
+title: military_tower_cadet
+---
+Cadet: Cadet, sir! Ma'am! Visitor! Sorry. I don't know which one you are.
+-> Neither. How long have you been here?
+    Cadet: Two weeks. Voss says I march like a sack of coat hangers. I'm practising.
+-> What do cadets do?
+    Cadet: Polish things. Bunks, boots, the medal case. I'm not allowed to touch the medals yet.
+-> As you were.
+    Cadet: Thank you! As I was. Yes.
 ===

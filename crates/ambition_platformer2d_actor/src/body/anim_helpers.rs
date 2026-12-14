@@ -97,6 +97,20 @@ mod every_player_slot_gets_its_overlays_ticked {
         assert!(anim.dash_startup_timer > 0.0);
     }
 
+    /// A blink in the air arms only the arrival timer. The clock must decay it
+    /// without a landing, or the `BlinkIn` pose stays until the body lands.
+    #[test]
+    fn a_blink_arrival_alone_decays_without_a_landing() {
+        let mut app = App::new();
+        app.insert_resource(ambition_time::WorldTime::new(DT, DT));
+        app.add_systems(Update, advance_body_anim_overlay_clocks);
+        let armed = BodyAnimFacts { blink_arrival_left: ARMED, ..Default::default() };
+        let body = app.world_mut().spawn((BodyMotionFacts::default(), armed)).id();
+        app.update();
+        let left = app.world().get::<BodyAnimFacts>(body).unwrap().blink_arrival_left;
+        assert!((left - (ARMED - DT)).abs() < 1e-6, "blink arrival did not decay: {left}");
+    }
+
     #[test]
     fn a_second_player_body_has_its_anim_overlays_advanced_like_every_other_body() {
         let mut app = App::new();

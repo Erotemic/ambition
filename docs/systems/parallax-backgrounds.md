@@ -131,7 +131,16 @@ scripts/regen/scenery.sh plan --room ROOM    # what the room receives, why a car
 scripts/regen/scenery.sh apply --room ROOM   # replace the room's SceneryCards
 scripts/regen/scenery.sh check               # rooms whose cards are not what apply writes now (exit 1)
 scripts/regen/scenery.sh audit               # cards whose foot shows in the air from a view of the room (exit 1)
+scripts/checks/prop_support.sh                # props whose foot rests on nothing (exit 1)
 ```
+
+`prop_support.sh` asks each prop to stand on collision, a slope, water or
+another prop's drawn top (a decoration is drawn at its sheet's aspect, so a
+table drawn by its width can be lower than its box). Props that hang or are
+mounted are listed by kind in `ambition_ldtk_tools/prop_mounts.json`, or end
+their placement name in `_hung` or `_mounted`. A prop that is the art of a
+platform or block (a surface across its top or inside it) and a foot sunk
+into the ground both pass.
 
 `apply` changes only the room's `SceneryCard` entities and, when the row
 has a `backdrop`, the room's `backdrop` field. A room generator keeps a

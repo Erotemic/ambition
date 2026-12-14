@@ -1,6 +1,39 @@
 (
     schema_version: 1,
     entities: [
+        // The bear that falls out of the sky onto the Hobford dial
+        // (`intro_bear_on_the_dial`): it rears with a paw up (the first frames
+        // of its `swipe` row, held), then swipes across in front of it with
+        // a heavy step, and needs a moment to recover: the opening.
+        (
+            id: "npc_bear_mauler",
+            contracts: (moveset: Some((
+                verbs: {"attack": "bear_swipe"},
+                moves: [(
+                    id: "bear_swipe",
+                    display_name: Some("Bear Swipe"),
+                    clip: (clip: "swipe", fallbacks: ["idle"]),
+                    duration_s: 1.5,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.62, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.62, end_s: 0.78, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (62.0, 4.0), half_extents: (18.0, 16.0)),
+                            damage: 3, knockback: 230.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.3)), geometry: Sprite, depicted_by_owner: true,
+                        )]),
+                        (start_s: 0.78, end_s: 1.5, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        (at_s: 0.56, kind: Impulse(local: (80.0, 0.0), mode: Set)),
+                        (at_s: 0.56, kind: HoldVelocity(seconds: 0.22)),
+                        (at_s: 0.62, kind: Sfx(cue: "swing.heavy")),
+                        (at_s: 0.78, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                    ],
+                    gates: (roots_steering: true, stops_at_ledge: true),
+                )],
+            ))),
+        ),
         (
             id: "crag_ibex",
             contracts: (moveset: Some((

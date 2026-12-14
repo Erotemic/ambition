@@ -385,14 +385,14 @@ title: bob_crypt
         <<command "world.set_flag" "bob_met_in_crypt" true>>
     <<endif>>
     Bob: Oh, thank goodness. Is that the key?
-    -> ‹unlock the cage›
+    -> ‹unlock the cell›
         <<jump bob_crypt__unlock>>
     -> Garrett is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<jump bob_crypt__dennis>>
     -> ‹not yet›
         Bob: All right.
 <<elseif verdict("world.flag_set", "bob_met_in_crypt") == "satisfied">>
-    Bob: The King's got the key. It should be with his grave goods.
+    Bob: The King's got the key. He keeps it with his grave goods, past his tomb.
     -> Why did he lock you up?
         <<jump bob_crypt__why>>
     -> Garrett is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
@@ -401,7 +401,7 @@ title: bob_crypt
 <<elseif verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
     <<command "world.set_flag" "bob_met_in_crypt" true>>
     Bob: Oh, thank goodness. Can you get me out of here?
-    Bob: The King's got the key. It should be with his grave goods.
+    Bob: The King's got the key. He keeps it with his grave goods, past his tomb.
     -> Why did he lock you up?
         <<jump bob_crypt__why>>
     -> Garrett is dead. <<if verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied" and verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
@@ -453,8 +453,8 @@ Bob: Garrett? What happened?
 title: bob_crypt__unlock
 ---
 <<present_speaker "npc_bob">>
-// The cage opens as the talk ends: the rescue scene has Bob's thanks and
-// walks him out. The checkpoint keeps the open cage: after a death on the
+// The cell opens as the talk ends: the rescue scene has Bob's thanks and
+// walks him out. The checkpoint keeps the open cell: after a death on the
 // way back the scene plays again, and Bob walks out again.
 <<checkpoint>>
 <<command "world.set_flag" "bob_cage_unlocked" true>>
@@ -517,8 +517,8 @@ title: alice_plough__bob_missing
 <<elseif verdict("world.flag_set", "bob_freed") == "not_satisfied">>
     Alice: Bob's gone to the Barrows. We need to find him.
     <<if verdict("world.flag_set", "bob_met_in_crypt") == "satisfied" and verdict("world.flag_set", "bob_cage_unlocked") == "not_satisfied">>
-        -> I found him. The Barrow King has him in a cage.
-            Alice: In a cage?
+        -> I found him. The Barrow King has him locked in a cell.
+            Alice: In a cell?
             Alice: Can you get him out? I'll wait here.
         -> I'll find him.
             Alice: Thank you. I'll be here.

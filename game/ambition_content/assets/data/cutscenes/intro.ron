@@ -97,11 +97,11 @@
     ),
     (
         id: "intro_bob_freed",
-        // Scout opens the cage. Bob speaks before he leaves the tomb, and
-        // walks home to the Plough, where Alice waits. He is a body on the
+        // Scout opens Bob's cell in the king's gaol. Bob speaks before he
+        // leaves, and walks home to the Plough, where Alice waits. He is a body on the
         // way (`actor.travel_to`): he meets Alice only when he gets there
         // (`bob_back_at_the_plough`).
-        starts_in: ["intro_barrow_royal_tomb"],
+        starts_in: ["intro_barrow_gaol"],
         starts_when: Some("world.flag_set bob_cage_unlocked"),
         roles: [("bob", Character("npc_bob"))],
         beats: [
@@ -163,16 +163,30 @@
         id: "intro_bear_on_the_dial",
         // Alice and Bob wait at the gate clearing; Scout says "I'll come."
         // (`alice_clearing__home`). When both are there, a bear falls
-        // out of the sky onto the dialer, gets up, and runs off down the
-        // freight track. The dial keeps only the freight route's address
-        // (`gate_network.ron`: DialsOnlyWhile), so they go by Halfway Siding.
+        // out of the sky onto the dialer, gets up and goes for Scout. The
+        // fight is play, not a scene: this scene ends when the bear is set
+        // on Scout, and `intro_bear_runs` takes over when it is hurt.
         starts_in: ["intro_gate_clearing"],
         starts_when: Some("world.flag_set intro_departure_begun and world.flag_set alice_at_the_gate and world.flag_set bob_at_the_gate"),
         roles: [("bear", FirstOf("npc_bear_mauler"))],
         beats: [
             Wait(seconds: 1.4),
             Dialogue(speaker_character_id: "npc_bob", text: "Good God!"),
-            Dialogue(speaker_character_id: "npc_alice", text: "Are you all right?"),
+            Dialogue(speaker_character_id: "npc_alice", text: "Scout, look out!"),
+            Command(line: "actor.fight @bear player_robot_v3"),
+            SetFlag(id: "intro_bear_fight_begun", on: true),
+        ],
+        seen_flag: Some("intro_bear_on_the_dial_seen"),
+    ),
+    (
+        id: "intro_bear_runs",
+        // Hurt to half its health, the bear runs off down the freight track.
+        // It survives. The dial keeps only the freight route's address
+        // (`gate_network.ron`: DialsOnlyWhile), so they go by Halfway Siding.
+        starts_in: ["intro_gate_clearing"],
+        starts_when: Some("world.flag_set intro_bear_fight_begun and actor.health_at_most npc_bear_mauler 0.5"),
+        roles: [("bear", FirstOf("npc_bear_mauler"))],
+        beats: [
             Command(line: "actor.exit_through @bear clearing_to_siding runs_where_sent"),
             // Off the hilltop's view by then; if it is still in the clearing,
             // the smashed dial takes it out of the room.
@@ -180,7 +194,8 @@
                 seconds_at_most: 7.0),
             SetFlag(id: "hobford_dial_smashed", on: true),
             SetFlag(id: "gate.known.SIDING", on: true),
-            Dialogue(speaker_character_id: "npc_bob", text: "I'm fine. Oh, the dial..."),
+            Dialogue(speaker_character_id: "npc_alice", text: "Are you all right?"),
+            Dialogue(speaker_character_id: "npc_bob", text: "Oh, the dial..."),
             Dialogue(speaker_character_id: "npc_bob",
                 text: "Hang on. The freight address might still work. SIDING."),
             Dialogue(speaker_character_id: "npc_alice",
@@ -188,7 +203,7 @@
             Dialogue(speaker_character_id: "npc_alice", text: "Would you try dialing it, Scout?"),
             Dialogue(speaker_character_id: "npc_bob", text: "The barrier needs to be up."),
         ],
-        seen_flag: Some("intro_bear_on_the_dial_seen"),
+        seen_flag: Some("intro_bear_runs_seen"),
     ),
     (
         id: "intro_siding_arrival",

@@ -29,12 +29,13 @@ that Bob went to the Barrows. Out past the gate (the barrier lever), the
 freight siding (the goblin camp: fight it, or cross the loading gantry
 over it), up the fell, over the moor and into the Barrows: the warden's
 key, the wheelworks, the reliquary's crown key, the Barrow King, his key
-ring, and Bob in a cage in the royal tomb. Freed, Bob walks home to the
+ring, and Bob in a cell in the king's gaol. Freed, Bob walks home to the
 Plough by himself, ten rooms, while Scout plays on. He meets Alice there;
 what one of them knows, the other learns. Together and informed, they walk
 to the gate clearing to wait for Scout, on Scout's way back. There Alice
 asks Scout to come home with them; as they set off, a bear falls onto the
-dialer. The dial keeps only the freight route's address (SIDING), so they
+dialer and goes for Scout. Hurt to half its health, it runs off down the
+freight track. The dial keeps only the freight route's address (SIDING), so they
 come out at Halfway Siding and walk, gate-sick, to the Lie-Down Inn.
 
 Both orders work: the Barrows first (Bob hears the news from Scout and
@@ -53,14 +54,15 @@ stay at the Plough after the reunion, and Scout tells them there.
 | the Plough (`hobford_plough`) | Mrs. Tallow; Alice from the evening until Bob fetches her; the adventurer party (Sir Cumference, Gordon, Duckworth, Cricket, Jean-Claude) |
 | woods | canopy route over a brook gully, a spider in the crowns by the magpie's hoard; frogs in the brook; the goblins' lookout |
 | high meadow | the oak's boughs (a crow's nest) and field terraces to the hilltop; a boar and a crow |
-| gate clearing | a trilithon with a coin on its beam; a signal gantry over the freight landing with a goblin scout; Alice and Bob wait by the gate office from Bob's rescue (the reunion, D37); the bear; the smashed dial keeps SIDING |
+| gate clearing | a trilithon with a coin on its beam; the Gate Authority's precinct from the barrier to the freight track (wire fence and notice, floodlight, the ring's power cabinet; flat, about 990 wide, for the bear's fight); a signal gantry over the freight landing with a goblin scout; Alice and Bob wait by the gate office; the bear's fight; the smashed dial keeps SIDING |
 | freight yard | the loading gantry over the camp (the camp is optional); the camp before the fight: two lookouts and the foreman, waiting for the freight window, heard from the gantry; the work order names the raid |
 | fell | a boar, a crow and a goblin scout placed for the climb |
 | moor | a tor with a scavenger lookout, the stone row up a knoll, the scavengers' crate stack with a raider (crossed both ways); Eli, a barrow boy, selling candles at the Barrows' door |
 | salt run | toads in the mill race (two slugs stood in its water) |
 | cairnfield | a cairn on each mound; a crow and a shambler |
 | Barrows: wheelworks | a step east of the sluice: the way back from the reliquary |
-| Barrows: royal tomb | Bob's cage (narrow, a step on each side), the king's barks, the crypt key ring behind the grille |
+| Barrows: royal tomb | the king's barks, the crypt key ring behind the grille |
+| Barrows: the king's gaol | a door past the crown seal; Bob in a barred cell at the east end (ACT0-CONFINEMENT, 2026-12-14) |
 | Halfway Siding station, street, the Lie-Down Inn | Alice and Bob come out behind Scout and walk to the inn; Pearl and the inn's lines know them |
 
 ## Overworld review (P3A)
@@ -239,7 +241,7 @@ through in a window.
 
 ## Open
 
-- A death on the way back from the Barrows comes back at the cage (the
+- A death on the way back from the Barrows comes back at the gaol (the
   last checkpoint), five rooms from the gate.
 - After the king, Scout waits at the gate while Bob walks home and both
   walk out: about four minutes at a player's pace. Scout can explore (the

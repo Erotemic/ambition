@@ -143,11 +143,11 @@ The authority is the Story repo's handoff. Each character is one body.
 | Beat | Content | Travel |
 | --- | --- | --- |
 | Alice's morning visit | `intro_wake` | Plough → workshop (`alice_at_the_workshop`), then home (`alice_back_at_the_plough`) |
-| Bob is freed | `intro_bob_freed` | tomb → Plough (`bob_back_at_the_plough`): he walks home by himself |
+| Bob is freed | `intro_bob_freed` | the king's gaol → Plough (`bob_back_at_the_plough`): he walks home by himself |
 | The reunion | `intro_reunion` (a world scene) when Bob is back and Alice's visit is over: what one knows, the other learns (`intro_alice_told_bob`, `intro_bob_told_alice`) | the news passes only between people who meet |
 | The meeting point | `intro_cartographers_wait_at_the_gate` (a world scene) when they are together and both know, unless Scout told them together in a talk (`intro_told_together`: that talk's answer sends them) | both to the gate clearing (`alice_at_the_gate`, `bob_at_the_gate`), on Scout's way back from the Barrows |
 | Scout agrees ("I'll come.") | `alice_clearing__home`, at the gate (or at the Plough, if Scout tells them there) | both to the gate clearing, if not there |
-| The bear | `intro_bear_on_the_dial` starts only when both are at the gate | — |
+| The bear | `intro_bear_on_the_dial` starts only when both are at the gate; it sets the bear on Scout (`actor.fight`), and `intro_bear_runs` sends it off when it is at half health | the bear out down the freight track (`actor.exit_through`) |
 | Halfway Siding | `intro_siding_to_the_inn` | station → Lie-Down Inn (`intro_arrived_siding`, `intro_bob_at_the_inn`) |
 
 The two world scenes hold no one (`holds: Cast`, no roles): such a scene
@@ -170,7 +170,7 @@ Still staged:
 - The gate crossing to Halfway Siding: the station copies appear with
   `intro_departed`. A traveler crossing a ring is not built.
 - Bob's lane copy (the day before the raid): a night passes off screen,
-  and the tomb copy takes over.
+  and the gaol copy takes over.
 
 ## Human playtest recipe
 
@@ -179,7 +179,7 @@ Still staged:
 2. Take her errand and end her visit: she walks home. Follow her to the
    Plough.
 3. After the raid, tell Alice at the Plough, or go to the Barrows first and
-   tell Bob in his cage.
+   tell Bob in his cell in the king's gaol (its door is past the crown seal).
 4. Free Bob. He thanks Scout and walks out. Follow him a room or two, or
    talk to him on the way.
 5. Go back to the gate clearing. If either of them knew the news, they

@@ -71,9 +71,10 @@ fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
 
 /// ⭐ THE BEAR FALLS AS THEY SET OFF. They wait for Scout at the gate;
 /// Scout says it will go with them, and with both there a bear comes down
-/// onto the dialer, runs off, and the dial is smashed. The
-/// address it keeps is known after (`gate.known.SIDING`), and the bear is
-/// not in the clearing.
+/// onto the dialer and goes for Scout: its swipes hurt. Hurt to half its
+/// health (here the test takes it there), it runs off, and the dial is
+/// smashed. The address it keeps is known after (`gate.known.SIDING`), and
+/// the bear is not in the clearing.
 #[test]
 fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     use crate::alices_reading_reaches_bob::{a_scene_holds, converse, flag, tap, the_shipped_session};
@@ -105,10 +106,12 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     assert_eq!(bears(&mut app), 0, "control: no bear before they set off");
     converse(&mut app, "npc_alice", &["I'll come."]);
     assert!(flag(&app, "intro_departure_begun"), "they set off");
+    use ambition_platformer2d::characters::actor::BodyHealth;
+    let scout_health = |app: &mut bevy::prelude::App| app.world().get::<BodyHealth>(body).map_or(0, |health| health.current());
     let mut saw_the_bear = false;
     for frame in 0..1800 {
         saw_the_bear |= bears(&mut app) > 0;
-        if flag(&app, "hobford_dial_smashed") && !a_scene_holds(&app) {
+        if flag(&app, "intro_bear_fight_begun") && !a_scene_holds(&app) {
             break;
         }
         if a_scene_holds(&app) && frame % 10 == 0 {
@@ -118,8 +121,47 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
         }
     }
     assert!(saw_the_bear, "a bear came down into the clearing");
+    assert!(flag(&app, "intro_bear_fight_begun"), "the bear goes for Scout");
+    let before = scout_health(&mut app);
+    for _ in 0..60 * 15 {
+        app.update();
+        if scout_health(&mut app) < before {
+            break;
+        }
+    }
+    assert!(scout_health(&mut app) < before, "the bear's swipe hurts Scout ({before} before)");
+    assert!(!flag(&app, "hobford_dial_smashed"), "the bear does not run before it is hurt");
+    {
+        let world = app.world_mut();
+        let mut bodies = world.query::<(&CharacterForm, &mut BodyHealth)>();
+        for (worn, mut health) in bodies.iter_mut(world) {
+            if worn.id() == "npc_bear_mauler" {
+                let half = health.max() / 2 + 1;
+                health.damage(half);
+            }
+        }
+    }
+    for frame in 0..1800 {
+        if flag(&app, "hobford_dial_smashed") && !a_scene_holds(&app) {
+            break;
+        }
+        if a_scene_holds(&app) && frame % 10 == 0 {
+            tap(&mut app, KeyCode::Space);
+        } else {
+            app.update();
+        }
+    }
     assert!(flag(&app, "hobford_dial_smashed"), "the bear smashed the dial");
     assert!(flag(&app, "gate.known.SIDING"), "Scout knows the address the dial keeps");
     assert_eq!(bears(&mut app), 0, "the bear is gone from the clearing");
+    // The bear's fight is with Scout: Alice and Bob come out of it whole.
+    let world = app.world_mut();
+    let hurt: Vec<(String, i32, i32)> = world
+        .query::<(&CharacterForm, &BodyHealth)>()
+        .iter(world)
+        .filter(|(worn, health)| matches!(worn.id(), "npc_alice" | "npc_bob") && health.current() < health.max())
+        .map(|(worn, health)| (worn.id().to_string(), health.current(), health.max()))
+        .collect();
+    assert!(hurt.is_empty(), "the cartographers are hurt in the bear's fight: {hurt:?}");
 }
 

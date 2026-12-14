@@ -17,10 +17,10 @@
 //!
 //! Two orders are played. The Plough first: Alice hears the news from Scout
 //! and asks Scout to find Bob; Scout takes the camp fight at the freight
-//! siding (the revenge branch), goes through the Barrows to the king and the
-//! cage, and comes back to the gate clearing: Bob has walked home to Alice
+//! siding (the revenge branch), goes through the Barrows to the king and
+//! Bob's cell, and comes back to the gate clearing: Bob has walked home to Alice
 //! at the Plough, and they wait there for Scout. The Barrows first: Scout
-//! crosses the siding on the gantry over the camp, tells Bob in his cage,
+//! crosses the siding on the gantry over the camp, tells Bob in his cell,
 //! and Bob tells Alice when he gets home.
 
 use std::time::Instant;
@@ -298,10 +298,12 @@ const VAULT: &str = "intro_barrow_tally_vault";
 const WORKS: &str = "intro_barrow_wheelworks";
 const RELIQUARY: &str = "intro_barrow_reliquary";
 const TOMB: &str = "intro_barrow_royal_tomb";
+const GAOL: &str = "intro_barrow_gaol";
 
 /// The Barrows, from the mound to the king's key ring: the warden's key, the
 /// wheels, the reliquary's crown key, the royal tomb and the king. With
-/// `tell_bob`, Scout first talks to Bob in his cage and tells him of Garrett.
+/// `tell_bob`, Scout first goes into the king's gaol (its door is past the
+/// crown seal), talks to Bob in his cell and tells him of Garrett.
 fn the_barrows(app: &mut App, tell_bob: bool) {
     {
         let mut keys = Keys::new(app);
@@ -333,18 +335,20 @@ fn the_barrows(app: &mut App, tell_bob: bool) {
         walk_through(&mut keys, WORKS).expect("out of the reliquary");
         walk_through(&mut keys, VAULT).expect("both keys to the seals");
         assert!(!gate_stands(keys.world_mut(), "barrow_crown_seal"), "the crown seal opens");
-        walk_through(&mut keys, TOMB).expect("into the royal tomb");
-        // The room's gates are built a few frames after the arrival.
-        for _ in 0..30 {
-            keys.step(Press::default());
-        }
     }
     if tell_bob {
+        go_route(app, &[GAOL]);
         let lines = converse_walked(app, "npc_bob", &["Garrett is dead.", "Raiders. In the night."]);
         assert!(lines.iter().any(|line| line.contains("I need to see Alice.")), "Bob hears it: {lines:?}");
         assert!(flag(app, "bob_knows_dennis") && flag(app, "bob_met_in_crypt"), "Bob met and told");
+        go_route(app, &[VAULT]);
     }
     let mut keys = Keys::new(app);
+    walk_through(&mut keys, TOMB).expect("into the royal tomb");
+    // The room's gates are built a few frames after the arrival.
+    for _ in 0..30 {
+        keys.step(Press::default());
+    }
     defeat_barrow_king(&mut keys);
     walk_to(&mut keys, Vec2::new(1462.0, 432.0)).expect("to the key ring among the grave goods");
     for _ in 0..20 {
@@ -353,11 +357,12 @@ fn the_barrows(app: &mut App, tell_bob: bool) {
     assert!(has_key(keys.world(), "barrowcryptkey"), "the king's key ring");
 }
 
-/// The cage, and the way back: Bob walks out by himself and home to the
+/// The cell, and the way back: Bob walks out by himself and home to the
 /// Plough, where Alice is; told, they go to the gate clearing to wait for
 /// Scout. Scout walks back the way Scout came, to the gate, and waits there.
 fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases) {
-    converse_walked(app, "npc_bob", &["‹unlock the cage›"]);
+    go_route(app, &[VAULT, GAOL]);
+    converse_walked(app, "npc_bob", &["‹unlock the cell›"]);
     // His walk home and theirs to the gate are fourteen rooms, unseen (the
     // play hurries them from its start, `the_first_day_and_the_raid`).
     assert!(take_beats(app, |app| flag(app, "bob_freed") && !a_scene_holds(app), 60 * 60), "Bob walks out");
@@ -380,6 +385,17 @@ fn the_departure(app: &mut App, phases: &Phases, told: &str) {
     let lines = converse_walked(app, "npc_alice", &["I'll come."]);
     assert!(lines.iter().any(|line| line.contains(told)), "Alice at the gate: {lines:?}");
     assert!(flag(app, "intro_departure_agreed"), "Scout goes with them");
+    assert!(
+        take_beats(app, |app| flag(app, "intro_bear_fight_begun") && !a_scene_holds(app), 60 * 60),
+        "the bear falls and goes for Scout"
+    );
+    // The bear fights until it is hurt to half its health, then runs.
+    fight_here(
+        app,
+        &["npc_bear_mauler"],
+        |world| world.resource::<AmbitionGameSave>().data().flag("hobford_dial_smashed"),
+        Vec2::new(1900.0, 672.0),
+    );
     assert!(take_beats(app, |app| flag(app, "hobford_dial_smashed") && !a_scene_holds(app), 60 * 60), "the bear smashes the dial");
     phases.done(app, "the bear");
 

@@ -111,12 +111,12 @@
             Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "I suppose that makes me a cryptographer."),
             Branch(condition: "world.flag_set bob_knows_dennis", then: [
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
-                    text: "I'd better get back to Alice. She'll be at the Plough."),
+                    text: "I'd better get back to Alice. She'll be at the inn."),
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
                     text: "We'll wait for you at the gate."),
             ], otherwise: [
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
-                    text: "Alice will be wondering where I've got to. I'll be at the Plough."),
+                    text: "Alice will be wondering where I've got to. I'll be at the inn."),
             ]),
             Command(line: "actor.travel_to @bob hobford_plough bob_lodging goes_on_its_way bob_back_at_the_plough"),
             WaitFor(condition: "actor.gone @bob or actor.walk_failed @bob or actor.departure_refused @bob",

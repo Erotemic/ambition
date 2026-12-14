@@ -618,17 +618,38 @@ pub(crate) fn replay_room(
     correct: impl FnOnce(&mut World),
 ) -> u32 {
     let rows = world.remove_resource::<RoomSnapshotRows>().expect("the caller checked the room rows");
-    let entities = ambition_platformer2d_shared_tangle::lifecycle::room_scope_members(world, room);
-    rows.restore(world, snapshot, &entities);
+    let members = ambition_platformer2d_shared_tangle::lifecycle::room_scope_members(world, room);
+    // On a guest, a body built from the host's word after the save (its
+    // spawn row or its recipe) is not in the guest's history, and no replayed
+    // tick makes it again. The restore leaves it as it stands, and the
+    // replay hides it with the other rooms: it stands at now after the
+    // replay as it did before.
+    let arrived: Vec<Entity> = members
+        .iter()
+        .copied()
+        .filter(|body| !snapshot.entities().contains(body) && crate::built_from_the_hosts_word(world, *body))
+        .collect();
+    let entities: Vec<Entity> = members.into_iter().filter(|body| !arrived.contains(body)).collect();
+    let restored = rows.restore(world, snapshot, &entities);
     world.insert_resource(rows);
+    // A body built from the host's word that is gone since the save took its
+    // transport with it: the host's word no longer holds it, and a stand-in
+    // would live on with nothing to retire it.
+    let retired: Vec<Entity> = world.get_resource::<crate::row_recipes::RetiredHostBodies>().map_or_else(Vec::new, |retired| {
+        restored.recreated.iter().filter(|(saved, _)| retired.holds(*saved)).map(|(_, again)| *again).collect()
+    });
+    for stand_in in retired {
+        world.despawn(stand_in);
+    }
     ambition_platformer2d_shared_tangle::lifecycle::with_room_replay(world, room, |world| {
-        replay_room_ticks(world, room, at, tick, now, replaying, correct)
+        replay_room_ticks(world, room, at, tick, now, replaying, correct, arrived)
     })
 }
 
 /// `correct` runs once the room and its clock stand at the save, so it is
 /// the last word at the cut: the clock restore puts back the seats'
 /// possession of that tick, and a correction can admit a newer one.
+/// `arrived` is hidden through the replay with the other rooms.
 fn replay_room_ticks(
     world: &mut World,
     room: LiveRoomInstance,
@@ -637,6 +658,7 @@ fn replay_room_ticks(
     now: u64,
     replaying: fn(&mut World, bool),
     correct: impl FnOnce(&mut World),
+    arrived: Vec<Entity>,
 ) -> u32 {
     let live_gestures = world.get_resource::<SlotInteractionState>().copied();
     let live_possession = world.get_resource::<ambition_platformer2d_actor::control::possession::PossessionState>().cloned();
@@ -650,7 +672,7 @@ fn replay_room_ticks(
         .copied()
         .filter(|other| *other != room)
         .collect();
-    let mut hidden = Vec::new();
+    let mut hidden = arrived;
     for other in others {
         hidden.extend(ambition_platformer2d_shared_tangle::lifecycle::room_scope_members(world, other));
     }

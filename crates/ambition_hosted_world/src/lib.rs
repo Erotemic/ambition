@@ -150,6 +150,12 @@ pub struct PlanRow(pub ambition_platformer2d_actor::body::life::Life);
 #[derive(Component, Clone, Copy, Debug)]
 pub struct BuiltFromSpawnRow;
 
+/// On a guest: `body` was built from the host's word (its spawn row or its
+/// recipe), not by the guest's own simulation.
+pub(crate) fn built_from_the_hosts_word(world: &World, body: Entity) -> bool {
+    world.get::<BuiltFromSpawnRow>(body).is_some() || world.get::<row_recipes::BuiltFromRecipe>(body).is_some()
+}
+
 /// The live room (its ordinal) a body is in, and the seat that drives it if
 /// any. Immutable, as replicon's filters require: a move re-inserts it.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
@@ -369,7 +375,10 @@ impl Plugin for HostedWorldPlugin {
                 // A guest that predicts its own body (`PredictsOwnBody`)
                 // replays its room on the host's word, presenting nothing.
                 app.init_resource::<prediction::GuestPrediction>().init_resource::<GuestPredictionStats>();
-                app.init_resource::<row_recipes::GuestRecipeStats>();
+                app.init_resource::<row_recipes::GuestRecipeStats>()
+                    .init_resource::<row_recipes::EndedHere>()
+                    .init_resource::<row_recipes::RetiredHostBodies>();
+                app.add_observer(row_recipes::record_ended_here).add_observer(row_recipes::record_retired_host_body);
                 room_rollback::register_presentation_replay_channels(app);
                 let sim = app.sim_schedule();
                 app.add_systems(
@@ -1324,15 +1333,28 @@ fn apply_life_rows(
 
 /// Put each received row on the guest's body. A guest that predicts its own
 /// body corrects that one by replaying (`prediction::reconcile_own_body`).
+///
+/// A body the predicted subject minted (its shot: a `SimId` spawned by the
+/// subject's) is the subject's own issue, predicted with it: the host's row of
+/// it is older than its prediction, as the subject's own row is.
 fn apply_body_rows(
-    mut bodies: Query<(&BodyRow, &mut BodyKinematics, Option<&DrivingParticipant>), Or<(Changed<BodyRow>, Added<BodyKinematics>)>>,
+    mut bodies: Query<
+        (&BodyRow, &mut BodyKinematics, Option<&DrivingParticipant>, Option<&SimId>),
+        Or<(Changed<BodyRow>, Added<BodyKinematics>)>,
+    >,
+    drivers: Query<(&DrivingParticipant, &SimId)>,
     predicts: Option<Res<PredictsOwnBody>>,
     seat: Option<Res<LocalSeat>>,
     prediction: Option<Res<prediction::GuestPrediction>>,
 ) {
     let own = predicted_seat(predicts, seat, prediction);
-    for (row, mut body, driver) in &mut bodies {
+    let subjects: Vec<&SimId> =
+        own.map(|own| drivers.iter().filter(|(driver, _)| driver.0 == own).map(|(_, id)| id).collect()).unwrap_or_default();
+    for (row, mut body, driver, id) in &mut bodies {
         if own.is_some() && driver.map(|driver| driver.0) == own {
+            continue;
+        }
+        if id.is_some_and(|id| subjects.iter().any(|subject| id.spawned_by(subject))) {
             continue;
         }
         row.write_into(&mut body);

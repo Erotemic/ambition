@@ -690,12 +690,58 @@ Apps alike. A body driven from its staging (Bob) takes it. The handover is
 not a native operation; possession, the native one, files a claim and
 resets control edges too. The test does not ask Dora to walk.
 
+### The admission profile landed (2026-12-14)
+
+A continuation means what the App's row registry says (which canonical rows
+a body and an environment continue by) as read by the content the session
+runs. The host's record now names the host's profile
+(`SeatAdmission::profile`, from `admission::continuation_profile`: a digest
+of `RoomSnapshotRows::profile`, the row names, with the session's prepared
+content fingerprint and snapshot schema), and the segment breaks when it
+changes. A module or world reload publishes new content
+(`publish_session_content`), so it changes the profile. The row digest is
+kept until the next registration, so neither App hashes its registry each
+frame.
+
+- **A guest whose profile differs.** Before the change, by the code: a
+  continuation that names a row the guest does not import is neither applied
+  nor refused (`admits` fails, so the disposition is `Waits`). Every
+  publication waited, and the guest went on predicting from a composition it
+  could not correct.
+- **Now.** While the host's profile is not the guest's own, prediction is
+  unavailable (`GuestPredictionStats::unsupported`), as when the host's word
+  is too old: the guest does not predict or compare, the ordinary adapter
+  sends its seat's input, and the host's rows draw its body. When the
+  profiles agree again, the next tick starts again from the host's word.
+  A predicting guest's own seat possession is admitted from the host's row
+  while its prediction is unavailable.
+
+The witnesses:
+
+- `a_guest_whose_host_means_another_continuation_does_not_predict`. The
+  host registers Bob's kinematics again under a second name, so each
+  continuation it sends holds a row the guest does not import. The guest's
+  prediction becomes unavailable once and compares nothing, the guest's
+  input walks the host's Bob, and the guest's Bob ends where the host's rows
+  put him.
+- `a_guest_predicts_again_once_it_runs_the_hosts_content`. At frame 80 the
+  host alone takes another generation of its extension modules (the step a
+  module reload takes once it publishes them, `remint_session_content`).
+  The guest's prediction becomes unavailable once and compares nothing
+  while the contents differ. At frame 150 the guest takes the same
+  generation, and its prediction starts again and compares on, with no
+  correction after the change.
+
+The input hand-over was already in place: the ordinary adapter sends while
+prediction has not started, and `GuestPrediction::started` excludes the
+unavailable state.
+
 Still open in HP3:
 
-- **Admission profile.** The record names no supported profile and breaks
-  for no capability, content or population change.
-- **Input hand-over.** Sending does not pass from prediction to the
-  ordinary adapter when prediction is suspended.
+- **Capability outside the rows.** A capability the subject gains through
+  a component that is not a continuation row (a marker such as
+  `ChargesProjectiles`) breaks nothing: the guest's correction imports the
+  rows and leaves the marker as it was.
 
 ## HP4 — admit environmental trajectories and feedback state
 
@@ -1071,9 +1117,85 @@ a live room, on the host shot's line within the link's delay, built once
 from its recipe. At frame 200, after the host's shot ended, the guest holds
 none. The predicting guest corrects nothing.
 
-Not proved: a locally predicted shot adopted by the host's (the control in
-the plan), and an occupant recreated by a correction and then updated or
-removed.
+Not proved by this witness: a locally predicted shot adopted by the host's
+(the control in the plan, landed next), and an occupant recreated by a
+correction and then updated or removed.
+
+### The adoption control landed (2026-12-14): a shot the guest predicted
+
+Bob's own input fires a charging shot on both Apps. The guest fires it in
+its prediction, and the host fires it when the input arrives. Each mints it
+from Bob's spawn counter with one `SimId`. Measured before the change: the
+shot fired right meets the wall 9 ticks after its birth, and the guest
+(5 ticks ahead) ends it one frame before the host's copy arrives. With no
+holder to join, the guest built the copy from its recipe, and a second,
+late shot played the whole flight again.
+
+- **A proposal the guest ended.** A predicting guest records each body with
+  no character form that its own simulation built and then ended
+  (`EndedHere`, an observer on the removal of a non-`Remote` body's
+  `SimId`). A host recipe that names a recorded occurrence with no live
+  holder is not built (`GuestRecipeStats::concluded`). Its transport waits,
+  unbuilt, for the host's despawn. A record is kept for twice the rewind
+  horizon. A room restore that removes an occurrence records it too, and its
+  replay builds it again, so a live holder of the `SimId` overrides the
+  record.
+- **The subject's own issue.** A body whose `SimId` the predicted subject
+  minted (`SimId::spawned_by`) is predicted with the subject. The host's row
+  of it is older than the prediction, so `apply_body_rows` leaves it, as it
+  leaves the subject's own row. Before the change, a joined shot would have
+  been set back by the link's delay at each row.
+
+The witness is `a_guest_adopts_the_host_shot_it_predicted`. Aimed up, the
+shot bounces for its whole flight. The host's copy joins the guest's shot
+(the guest's entity takes the recipe, and nothing is built), and at every
+tick that both Apps saw the shot, it is at one place on both. Fired right,
+the guest concludes the host's copy once and builds nothing. In both cases
+the guest holds one shot at each frame's end. At the end, neither App holds
+a shot or a transport of one, and the guest corrected nothing.
+
+Not proved: a proposal the host refuses (the guest's shot that the host
+never fires lives out its prediction unless a correction's replay removes
+it), a non-subject spawner's issue on a predicting guest (it takes the
+host's rows, as its spawner does), and an occupant recreated by a correction.
+
+### A host occupant across a correction landed (2026-12-14)
+
+A predicting guest builds a host shot at its own tick of arrival. That tick
+is later than the host's birth tick, and later than the cut of a correction
+for a host word of that time. Measured with Alice's host-only shot and a
+strike on Bob two or four frames later: the correction's restore despawned
+the shot with its replicated transport, because the save before the build
+did not hold it. The guest lost the shot for the rest of its flight, and
+the host's later rows reached no entity.
+
+`replay_room` now leaves out of the restore a room member that the save does
+not hold and that was built from the host's word (`BuiltFromSpawnRow`, or
+`BuiltFromRecipe` for a recipe), and hides it through the replay with the
+other rooms. No replayed tick makes such a body again, so it stands at now
+after the replay as it did before. A host body that the save holds is
+restored and replayed as before, so it still meets the replayed subject. A
+body the guest made itself, such as Bob's own joined shot, is still
+despawned and made again by the replay.
+
+The witness is `a_guest_keeps_a_host_shot_through_a_correction_from_before_it`,
+with the strike at frames 101 and 105. The guest corrects once with a replay,
+at or after the shot's build. From the build until the host's shot ends, the
+guest holds one shot, and its flight never runs back. At the end, neither
+App holds a shot or a transport.
+
+A host body that the save holds and that the host retired before the
+correction, landed the same day. Measured with Alice's shot removed on the
+host at frame 114 (for a reason the guest does not simulate) and a strike on
+Bob at frame 118: the guest dropped its copy with the transport at frame 119,
+and the correction at frame 122 made it again as a stand-in with no
+transport, which flew on to the wall for 4 frames. The guest now records each
+body built from the host's word when it goes (`RetiredHostBodies`, kept as
+long as `EndedHere`), and `replay_room` despawns the stand-in a restore makes
+for one. The witness is
+`a_correction_does_not_make_again_a_host_body_the_host_retired`, with the
+strike at frames 118 and 121: the correction comes after the guest dropped
+the shot, and the guest never holds it again.
 
 Still open in HP5:
 
@@ -1084,8 +1206,8 @@ Still open in HP5:
 - **A dated cut.** The row has no tick of its own. It is admitted live
   and at each correction's cut, from the latest row, which arrives in the
   same host update as the latest continuation.
-- **Population.** The predicted-shot adoption control and an occupant
-  recreated by correction (see the first proof above).
+- **Population.** A proposal the host refuses, and a non-subject
+  spawner's issue on a predicting guest (see the adoption control above).
 
 ## Delivery order and efficiency
 

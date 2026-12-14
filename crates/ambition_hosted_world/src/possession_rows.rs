@@ -65,14 +65,13 @@ pub(crate) fn write_seat_possessions(
 /// guest's replay restores its seats' possession with its room, and the
 /// row is what puts the host's decision back. A seat whose possessed body
 /// has not reached this App yet waits for it. A predicting guest's own seat
-/// is left to its own simulation: it predicts its own possession, and the
+/// (while its prediction is available) is left to its own simulation: it predicts its own possession, and the
 /// host's row is older than its prediction (an own-seat transition is not
 /// yet admitted at a cut).
 pub(crate) fn adopt_seat_possessions(world: &mut World) {
-    let own = world
-        .contains_resource::<crate::PredictsOwnBody>()
-        .then(|| world.get_resource::<crate::LocalSeat>().map(|seat| seat.0))
-        .flatten();
+    let predicting = world.contains_resource::<crate::PredictsOwnBody>()
+        && !world.get_resource::<crate::prediction::GuestPrediction>().is_some_and(|prediction| prediction.suspended());
+    let own = predicting.then(|| world.get_resource::<crate::LocalSeat>().map(|seat| seat.0)).flatten();
     let rows: Vec<(Entity, SeatPossessionRow)> = world
         .query_filtered::<(Entity, &SeatPossessionRow), With<Remote>>()
         .iter(world)

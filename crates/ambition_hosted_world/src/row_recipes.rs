@@ -18,13 +18,20 @@
 //! the guest's: the recipe's `SimId`, and the guest's own seat's room (the
 //! visibility filter sends a guest only that room's bodies).
 //!
-//! A guest that predicted the body holds it already: replication joins the
-//! host's entity to it by `SimId`, and the recipe is not imported. The
-//! host's despawn retires the occupant with its entity.
+//! A predicting guest proposes the bodies its simulation mints (Bob's shot is
+//! minted on both Apps with one `SimId`). While its occurrence lives,
+//! replication joins the host's entity to it by `SimId`, and the recipe is not
+//! imported. When the guest's simulation already ended it (a shot shorter than
+//! the link's delay ends before the host's copy arrives), the host's copy is
+//! not built again: the guest records each occurrence its simulation ended
+//! ([`EndedHere`]), and the host's transport of it waits, unbuilt, for the
+//! host's despawn. The host's despawn retires the occupant with its entity.
 
 use bevy::prelude::*;
 use bevy_replicon::prelude::*;
 use serde::{Deserialize, Serialize};
+
+use std::collections::BTreeMap;
 
 use ambition_characters::actor::CharacterForm;
 use ambition_platformer2d_core::BodyKinematics;
@@ -70,15 +77,77 @@ pub struct GuestRecipeStats {
     /// whose value does not decode here, such as one that names a body this
     /// App does not hold yet, is not refused: it is tried again each frame.
     pub refused: u32,
+    /// Host bodies not built because this App's simulation already ended the
+    /// same occurrence ([`EndedHere`]).
+    pub concluded: u32,
 }
 
-/// Marks a recipe this App refused, so it is not tried again.
+/// On a guest: the occurrences with no character form that this App's own
+/// simulation built and then ended, by `SimId`, with the tick each ended on.
+/// A room restore that removes an occurrence records it too; its replay builds
+/// it again, and a live holder of the `SimId` overrides the record.
+#[derive(Resource, Default)]
+pub(crate) struct EndedHere(BTreeMap<String, u64>);
+
+/// How long a record is kept: past this, the host's copy of the occurrence,
+/// or a save that held the body, is older than any word the guest still
+/// admits (`REWIND_HORIZON`, twice).
+const ENDED_HERE_KEPT: u64 = 2 * crate::REWIND_HORIZON;
+
+/// On a guest: the bodies built from the host's word (its spawn row or its
+/// recipe) that are gone, with the tick each went on. The replicated
+/// transport went with each, so the host's word no longer reaches it. A
+/// correction's restore to a save that held one does not make it again
+/// (`room_rollback::replay_room`).
+#[derive(Resource, Default)]
+pub(crate) struct RetiredHostBodies(BTreeMap<Entity, u64>);
+
+impl RetiredHostBodies {
+    pub(crate) fn holds(&self, body: Entity) -> bool {
+        self.0.contains_key(&body)
+    }
+}
+
+/// On a guest: record a body built from the host's word that is gone.
+pub(crate) fn record_retired_host_body(
+    removed: On<Remove, SimId>,
+    bodies: Query<(), Or<(With<BuiltFromRecipe>, With<crate::BuiltFromSpawnRow>)>>,
+    tick: Option<Res<ambition_time::SimTick>>,
+    mut retired: ResMut<RetiredHostBodies>,
+) {
+    if let (Ok(()), Some(tick)) = (bodies.get(removed.entity), tick) {
+        retired.0.insert(removed.entity, tick.0);
+    }
+}
+
+/// On a guest: record an occurrence this App's simulation ended.
+pub(crate) fn record_ended_here(
+    removed: On<Remove, SimId>,
+    bodies: Query<&SimId, (With<BodyKinematics>, Without<CharacterForm>, Without<Remote>)>,
+    tick: Option<Res<ambition_time::SimTick>>,
+    mut ended: ResMut<EndedHere>,
+) {
+    let (Ok(id), Some(tick)) = (bodies.get(removed.entity), tick) else { return };
+    ended.0.insert(id.as_str().to_owned(), tick.0);
+}
+
+/// On a guest: a body built from its recipe. A correction's replay cannot
+/// make it again, so a restore to a save before its build leaves it
+/// (`room_rollback::replay_room`).
+#[derive(Component)]
+pub(crate) struct BuiltFromRecipe;
+
+/// Marks a recipe this App refused or concluded, so it is not tried again.
 #[derive(Component)]
 pub(crate) struct RecipeRefused;
 
 /// On a guest, after the receive: build each host body it holds no occupant
 /// for, by importing its recipe onto the replicated entity.
 pub(crate) fn build_from_row_recipes(world: &mut World) {
+    if let Some(now) = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0) {
+        world.resource_mut::<EndedHere>().0.retain(|_, at| now.saturating_sub(*at) <= ENDED_HERE_KEPT);
+        world.resource_mut::<RetiredHostBodies>().0.retain(|_, at| now.saturating_sub(*at) <= ENDED_HERE_KEPT);
+    }
     let pending: Vec<(Entity, RowRecipe)> = world
         .query_filtered::<(Entity, &RowRecipe), (With<Remote>, Without<BodyKinematics>, Without<RecipeRefused>)>()
         .iter(world)
@@ -93,6 +162,11 @@ pub(crate) fn build_from_row_recipes(world: &mut World) {
         world.get_resource::<ambition_platformer2d_shared_tangle::lifecycle::ActiveSessionScope>(),
     );
     for (body, recipe) in pending {
+        if world.resource::<EndedHere>().0.contains_key(&recipe.sim_id) && crate::admission::body_named(world, &recipe.sim_id).is_none() {
+            world.entity_mut(body).insert(RecipeRefused);
+            world.resource_mut::<GuestRecipeStats>().concluded += 1;
+            continue;
+        }
         let continuation = Continuation { rows: recipe.rows };
         match rows.admits(world, &continuation) {
             Ok(()) => {}
@@ -112,7 +186,11 @@ pub(crate) fn build_from_row_recipes(world: &mut World) {
         {
             let mut commands = Commands::new(&mut queue, world);
             let mut entity = commands.entity(body);
-            entity.insert((SimId::from_snapshot(recipe.sim_id), ambition_platformer2d_shared_tangle::lifecycle::RoomScopedEntity));
+            entity.insert((
+                SimId::from_snapshot(recipe.sim_id),
+                ambition_platformer2d_shared_tangle::lifecycle::RoomScopedEntity,
+                BuiltFromRecipe,
+            ));
             if let Some(session) = session {
                 session.in_room(own_room).apply_to(&mut entity);
             }

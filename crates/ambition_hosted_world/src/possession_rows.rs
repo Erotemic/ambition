@@ -64,14 +64,15 @@ pub(crate) fn write_seat_possessions(
 /// the control owner. It runs each frame, not on a change of the row: a
 /// guest's replay restores its seats' possession with its room, and the
 /// row is what puts the host's decision back. A seat whose possessed body
-/// has not reached this App yet waits for it. A predicting guest's own seat
-/// (while its prediction is available) is left to its own simulation: it predicts its own possession, and the
-/// host's row is older than its prediction (an own-seat transition is not
-/// yet admitted at a cut).
+/// has not reached this App yet waits for it.
+///
+/// A predicting guest's own seat is admitted the same way: the guest does
+/// not predict a possession or a release
+/// ([`ambition_platformer2d_actor::control::possession::PossessionDecidedElsewhere`],
+/// [`decide_own_possession_on_the_host`]). Its prediction follows the body
+/// the admitted possession gives its seat, from the host's continuation of
+/// that body.
 pub(crate) fn adopt_seat_possessions(world: &mut World) {
-    let predicting = world.contains_resource::<crate::PredictsOwnBody>()
-        && !world.get_resource::<crate::prediction::GuestPrediction>().is_some_and(|prediction| prediction.suspended());
-    let own = predicting.then(|| world.get_resource::<crate::LocalSeat>().map(|seat| seat.0)).flatten();
     let rows: Vec<(Entity, SeatPossessionRow)> = world
         .query_filtered::<(Entity, &SeatPossessionRow), With<Remote>>()
         .iter(world)
@@ -84,9 +85,6 @@ pub(crate) fn adopt_seat_possessions(world: &mut World) {
         world.query::<(Entity, &SimId)>().iter(world).map(|(body, id)| (body, id.as_str().to_owned())).collect();
     for (home, row) in rows {
         let seat = PlayerSlot(row.seat);
-        if Some(seat) == own {
-            continue;
-        }
         let possessed = match &row.possessed {
             Some(id) => match ids.iter().find(|(_, known)| known == id) {
                 Some((body, _)) => Some(*body),
@@ -95,5 +93,24 @@ pub(crate) fn adopt_seat_possessions(world: &mut World) {
             None => None,
         };
         ambition_platformer2d_actor::control::authority::admit_possession(world, seat, home, possessed);
+    }
+}
+
+/// On a predicting guest: its own seat's possession is the host's decision.
+/// Predicting it gave the guest a possession the host did not yet hold: the
+/// host's row of the former assignment put it back a frame later, and a
+/// predicted release left a correction it could not replay.
+pub(crate) fn decide_own_possession_on_the_host(
+    mut commands: Commands,
+    predicts: Option<Res<crate::PredictsOwnBody>>,
+    seat: Option<Res<crate::LocalSeat>>,
+    decided: Option<Res<ambition_platformer2d_actor::control::possession::PossessionDecidedElsewhere>>,
+) {
+    use ambition_platformer2d_actor::control::possession::PossessionDecidedElsewhere;
+    let wanted = PossessionDecidedElsewhere(
+        seat.filter(|_| predicts.is_some()).map(|seat| seat.0).into_iter().collect(),
+    );
+    if decided.as_deref() != Some(&wanted) {
+        commands.insert_resource(wanted);
     }
 }

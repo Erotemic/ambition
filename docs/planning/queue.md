@@ -737,7 +737,9 @@ guest takes out at birth a body it mints for a spawner it does not predict,
 and builds the host's copy from its recipe; a foreign rider: a lift's
 occupancy by a body the guest does not predict is a forecast taken at each
 import of the host's word; next: a capability outside the
-rows, own-seat possession witness, a proposal the host refuses); then admit moving-surface dependencies, dated control assignment and
+rows, a proposal the host refuses); own-seat possession: a predicting
+guest's own seat's possession is the host's decision, admitted from its row
+(2026-12-14); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
 transport, and does not promote networking or Smash polish in product order.
@@ -1529,7 +1531,8 @@ environment/quadruped navigation work (dog foot support, narrow-platform landing
 `a_broken_wall_stays_broken::a_lab_deposit_releases_each_share_through_native_pickup_collection`
 (line 93, "the swing reached the deposit": the player's swing no longer
 lowers the deposit's health) is red at `330761f04` without the session's
-uncommitted change; not diagnosed here.
+uncommitted change; not diagnosed here. **Rechecked 2026-12-14 at
+`da830c3f9`: all three pass** (focused run), so none is an open red.
 
 **Full-lane reds of 2026-12-02 (a whole `app_it` run, stopped at 961 of
 1847 when a `git pull` in the shared checkout changed the content under its

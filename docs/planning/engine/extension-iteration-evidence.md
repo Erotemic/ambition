@@ -216,6 +216,19 @@ customer exists, with the same contract and hidden-state tests.
   - So the game's fuel for a call is lower than these figures, though
     the zeroing still takes its time. The two locks meter differently
     until they agree.
+- **Splitting the entry frame (2026-12-14), no gain.** The bake-off's
+  reused-instance call measured 19.2–19.3 µs (3 runs; native 0.41 µs,
+  engine Rhai 9.4–9.8 µs). Moving the invocation's decode and encode out
+  of `invoke_run` into `#[inline(never)]` functions, so that the frame
+  entered for each call holds fewer locals, measured 18.9–19.7 µs, the same
+  within the runs' spread. The change was reverted. The entry's zeroing is
+  not where the remaining time goes at this size; the decode (6.0k fuel)
+  and `Cadence::load` (3.5k) above are the larger parts.
+- **A stale native library (2026-12-14).** The bake-off's native
+  shared-library arm matched 1947 of 2000 outputs: its `.so` was built from
+  an older sentry. Rebuilt (`cargo build --release` in
+  `fixtures/scripting_bakeoff/native_sentry`), it matched 2000 of 2000 at
+  441 ns. Rebuild it before reading that arm.
 
 ### M1 results: the native shared-library arm (2026-11-28, release, agent machine)
 

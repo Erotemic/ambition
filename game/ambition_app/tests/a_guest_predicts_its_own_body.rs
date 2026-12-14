@@ -1594,3 +1594,116 @@ fn a_guest_takes_a_foreign_riders_lift_as_a_forecast() {
     assert_eq!(s.corrected, 1, "the guest corrected more than Alice's landing: the lift's rider differed: {s:?}");
     assert!(run.settled.compared > 30, "the guest compared too few continuations: {:?}", run.settled);
 }
+
+
+const OWN_CARL: &str = "hp5_carl_own";
+
+/// Bob as his seat's home body, and a puppy slug, Carl, beside him, on
+/// both Apps.
+fn bob_at_home_beside_carl(sim: &mut Platformer2dSimHarness) {
+    let body = bob_entity(sim);
+    sim.world_mut().entity_mut(body).insert(ambition_platformer2d::platformer::markers::PlayerEntity);
+    let at = bob(sim);
+    sim.spawn_enemy_character_at(
+        OWN_CARL,
+        "Carl",
+        (at[0] - 30.0, at[1]),
+        (12.0, 16.0),
+        ambition_platformer2d::entity_catalog::placements::CharacterBrain::Passive,
+        "npc_puppy_slug",
+    );
+    sim.rebase_rollback_history().expect("the rollback history rebases over Carl");
+}
+
+thread_local! {
+    /// Whether seat 1 possesses a body on the host and on the guest, at each
+    /// frame's end.
+    static OWN_POSSESSION: std::cell::RefCell<Vec<(i32, bool, bool)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn watch_own_possession(frame: i32, host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+    use ambition_platformer2d::actors::control::possession::PossessionState;
+    let possesses = |sim: &Platformer2dSimHarness| sim.world().resource::<PossessionState>().get(BOB).possessed.is_some();
+    OWN_POSSESSION.with(|frames| frames.borrow_mut().push((frame, possesses(host), possesses(guest))));
+}
+
+/// HP5: a guest seat's own possession. Bob is his seat's home body, and his
+/// own input holds Down+Interact beside Carl until he possesses him, then
+/// presses it again to release him. Measured before the change, with a
+/// predicting guest: the guest predicted the possession 5 frames before the
+/// host's, then the host's row of the former assignment took it back for 8
+/// frames, and the predicted release left a correction the guest could not
+/// replay, then corrections with about 106 px of error.
+///
+/// The guest's own seat's possession is now the host's decision: the guest's
+/// trigger proposes nothing for it (`PossessionDecidedElsewhere`), and the
+/// guest admits the host's row for it as for any other seat. The guest takes
+/// the possession and the release after the host does, once each; the
+/// prediction follows the body the seat drives, from the host's continuation
+/// of it, with no position error and no correction it cannot replay.
+#[test]
+fn a_guest_takes_its_own_seats_possession_from_the_host() {
+    use ambition_platformer2d::characters::control::DrivingParticipant;
+    use ambition_platformer2d::combat::components::FeatureId;
+    use bevy::prelude::Entity;
+    fn named(sim: &mut Platformer2dSimHarness, name: &str) -> Entity {
+        let world = sim.world_mut();
+        world.query::<(Entity, &FeatureId)>().iter(world).find(|(_, id)| id.0 == name).map(|(body, _)| body).expect("the body stands")
+    }
+    fn carl(sim: &mut Platformer2dSimHarness) -> Entity {
+        named(sim, OWN_CARL)
+    }
+    // Bob by name: `bob_entity` is the body his seat drives, which is Carl
+    // while he possesses him.
+    fn home(sim: &mut Platformer2dSimHarness) -> Entity {
+        named(sim, "ow1_bob")
+    }
+    fn driver(sim: &Platformer2dSimHarness, body: Entity) -> Option<PlayerSlot> {
+        sim.world().get::<DrivingParticipant>(body).map(|driver| driver.0)
+    }
+    fn bob_possesses_and_releases(frame: i32) -> ControlFrame {
+        let press = frame == 30 || frame == 172;
+        let held = (30..160).contains(&frame) || (172..176).contains(&frame);
+        ControlFrame { axis_y: if held { 1.0 } else { 0.0 }, interact_pressed: press, interact_held: held, ..Default::default() }
+    }
+    fn carl_is_driven(host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+        for (app, sim) in [("host", host), ("guest", guest)] {
+            let (carl, bob) = (carl(sim), home(sim));
+            assert_eq!(driver(sim, carl), Some(BOB), "on the {app}, seat 1 does not drive Carl");
+            assert_eq!(driver(sim, bob), None, "on the {app}, Bob is still driven while he possesses Carl");
+        }
+    }
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    for predicts in [false, true] {
+        OWN_POSSESSION.with(|frames| frames.borrow_mut().clear());
+        let events = HostEvents {
+            both_setup: Some(bob_at_home_beside_carl),
+            watched: Some(watch_own_possession),
+            checked_at: Some((168, carl_is_driven)),
+            ..Default::default()
+        };
+        let mut run = run_with(still, bob_possesses_and_releases, predicts, None, events);
+        report(if predicts { "Bob possesses Carl, predicting" } else { "Bob possesses Carl, asleep" }, &run);
+        for (app, sim) in [("host", &mut run.host), ("guest", &mut run.guest)] {
+            let (carl, bob) = (carl(sim), home(sim));
+            assert_eq!(driver(sim, bob), Some(BOB), "on the {app} (predicting: {predicts}), seat 1 does not drive Bob again");
+            assert_eq!(driver(sim, carl), None, "on the {app} (predicting: {predicts}), Carl is still driven");
+        }
+        OWN_POSSESSION.with(|frames| {
+            let frames = frames.borrow();
+            let changes = |of: fn(&(i32, bool, bool)) -> bool| -> Vec<i32> {
+                frames.windows(2).filter(|pair| of(&pair[0]) != of(&pair[1])).map(|pair| pair[1].0).collect()
+            };
+            let (host, guest) = (changes(|frame| frame.1), changes(|frame| frame.2));
+            assert_eq!(host.len(), 2, "premise (predicting: {predicts}): the host did not possess and release once each: {host:?}");
+            assert_eq!(guest.len(), 2, "the guest's possession changed other than once each way (predicting: {predicts}): {guest:?}");
+            assert!(guest[0] >= host[0] && guest[1] >= host[1], "the guest changed its possession before the host (predicting: {predicts}): host {host:?}, guest {guest:?}");
+        });
+        if predicts {
+            let s = run.stats;
+            assert_eq!(s.not_corrected, 0, "a correction could not replay: {s:?}");
+            assert_eq!(s.correction_sum, 0.0, "a correction moved the body: {s:?}");
+            assert!(s.corrected <= 2, "the guest corrected more than once per handoff: {s:?}");
+        }
+    }
+}

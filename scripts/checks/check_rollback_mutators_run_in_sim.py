@@ -1154,7 +1154,17 @@ def inherited_mutations(
             if callee == name or callee not in direct:
                 continue
             where = places.get(callee, [])
-            if len(where) == 1 or where.count(src) == 1:
+            # The definition the call reaches: the caller's own file's, when it
+            # has one, else the one definition in the sources. `direct` is keyed
+            # by bare name, so the reached definition must itself be the
+            # mutator: a file's private `place` is not another file's `place`.
+            if where.count(src) == 1:
+                reached = src
+            elif len(where) == 1:
+                reached = where[0]
+            else:
+                continue
+            if (reached, callee) in _DEFINED_MUTATORS:
                 inherited.setdefault(name, set()).update(direct[callee])
                 _DEFINED_MUTATORS.add((src, name))
     return {name: sorted(hits) for name, hits in inherited.items()}

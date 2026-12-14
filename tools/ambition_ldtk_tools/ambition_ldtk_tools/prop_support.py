@@ -9,8 +9,10 @@ what stands on the box top then floats over the table.
 
 Props that hang or are mounted (a bell, a lamp on a bracket, a sign, a wheel
 on a wall) are meant to be off the floor; their kinds are listed in
-`prop_mounts.json` beside this module (glob patterns), and a placement can say
-so itself with its `name` ending in `_hung` or `_mounted`.
+`prop_mounts.json` beside this module (glob patterns); a placement that rests
+on something only the room's art draws (a painted shelf) is listed there by
+`room:kind`, with its reason; and a placement can say so itself with its
+`name` ending in `_hung` or `_mounted`.
 
     scripts/checks/prop_support.sh [--world WORLD ...] [--room PREFIX] [--gap UNITS]
 
@@ -107,11 +109,14 @@ def surfaces(level, bodies):
     return out
 
 
-def mounted(kind: str, name: str, patterns) -> bool:
-    return name.endswith(("_hung", "_mounted")) or any(fnmatch.fnmatch(kind, p) for p in patterns)
+def mounted(kind: str, name: str, patterns, room: str = "", placements=()) -> bool:
+    """True when the prop is not asked to stand: its kind hangs or floats by
+    design, its placement rests on the room's own art, or its name says so."""
+    return (name.endswith(("_hung", "_mounted")) or any(fnmatch.fnmatch(kind, p) for p in patterns)
+            or any(fnmatch.fnmatch(f"{room}:{kind}", p) for p in placements))
 
 
-def floating(level, bodies, patterns, gap_limit):
+def floating(level, bodies, patterns, gap_limit, placements=()):
     """Each floating prop of `level`: `(iid, kind, name, foot, gap)`; `gap`
     is None when nothing at all is under it."""
     # Each surface with the prop that draws it, if one does: a prop does
@@ -124,7 +129,7 @@ def floating(level, bodies, patterns, gap_limit):
                 continue
             f = fields(e)
             kind, name = str(f.get("kind") or ""), str(f.get("name") or "")
-            if mounted(kind, name, patterns):
+            if mounted(kind, name, patterns, level["identifier"], placements):
                 continue
             x0, y0, w, h = e["px"][0], e["px"][1], e["width"], e["height"]
             foot = y0 + h
@@ -157,14 +162,15 @@ def main(argv=None) -> int:
     parser.add_argument("--gap", type=float, default=SLACK, help="the largest gap that is not floating")
     args = parser.parse_args(argv)
     worlds = [Path(w) for w in args.world] if args.world else sorted(WORLDS.glob("*/worlds/*.ldtk"))
-    patterns = json.loads(MOUNTS.read_text())["mounted"]
+    mounts = json.loads(MOUNTS.read_text())
+    patterns, placements = mounts["mounted"], mounts.get("placements", {})
     bodies = body_boxes()
     total = 0
     for world in worlds:
         for level in json.loads(world.read_text())["levels"]:
             if not level["identifier"].startswith(args.room):
                 continue
-            for iid, kind, name, foot, gap in floating(level, bodies, patterns, args.gap):
+            for iid, kind, name, foot, gap in floating(level, bodies, patterns, args.gap, placements):
                 total += 1
                 print(f"{world.stem}/{level['identifier']}: {kind} {name!r} ({iid}) foot {foot}: "
                       + ("nothing under it" if gap is None else f"{gap:.0f} over the surface under it"))

@@ -138,7 +138,9 @@ scripts/checks/prop_support.sh                # props whose foot rests on nothin
 another prop's drawn top (a decoration is drawn at its sheet's aspect, so a
 table drawn by its width can be lower than its box). Props that hang or are
 mounted are listed by kind in `ambition_ldtk_tools/prop_mounts.json`, or end
-their placement name in `_hung` or `_mounted`. A prop that is the art of a
+their placement name in `_hung` or `_mounted`; a prop that rests on
+something only the room's art draws (a painted shelf) is listed there by
+`room:kind`, with its reason. A prop that is the art of a
 platform or block (a surface across its top or inside it) and a foot sunk
 into the ground both pass.
 

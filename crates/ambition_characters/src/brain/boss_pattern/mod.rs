@@ -4,14 +4,13 @@
 //! movement profiles, attack profiles, pattern steps, looping/cyclic attack
 //! schedules, per-boss tuning, per-actor cursors, and transient attack intent.
 //!
-//! ⭐ THE TICK ITSELF LIVES DOWNSTREAM, so every mention of it below is a code
-//! span and not a link. `tick_boss_pattern` is
-//! `ambition_boss_encounter::pattern::tick_boss_pattern`; this module defines the
-//! vocabulary that function consumes, and `ambition_boss_encounter` depends on
-//! this crate rather than the other way round. An intra-doc link here would need
-//! the edge to run backwards.
+//! The tick lives beside the vocabulary ([`tick`], [`control_flow`]). The
+//! actor kernel's brain dispatch calls it as it calls the simple arms, so the
+//! kernel does not depend on the boss domain. The boss domain keeps what a
+//! boss is (its seeds, validator, catalog and encounter) and how its
+//! encounter states the [`PatternSituation`].
 //!
-//! `tick_boss_pattern` turns [`BossPatternCfg`] + [`BossPatternState`] +
+//! [`tick_boss_pattern`] turns [`BossPatternCfg`] + [`BossPatternState`] +
 //! [`BossPatternContext`] into an [`crate::actor::control::ActorControlFrame`]
 //! plus [`BossAttackIntent`]. The matching move owns the execution timeline and
 //! projects [`BossAttackState`]. The pattern is ticked by the common brain
@@ -25,6 +24,14 @@
 #![allow(unused_imports)]
 use ambition_platformer2d_core as ae;
 use bevy::prelude::Component;
+
+pub mod control_flow;
+pub mod tick;
+
+pub use tick::{advance_conducted_sequence, tick_boss_pattern, tick_boss_pattern_via_state_machine};
+
+#[cfg(test)]
+mod tests;
 
 // ===== Vocabulary =====
 

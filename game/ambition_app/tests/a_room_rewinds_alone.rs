@@ -736,7 +736,7 @@ fn a_boss_killed_only_before_the_rewind(retract: bool) -> [BossReading; 3] {
         (
             boss_cleared(sim, BOSS),
             boss_alive(sim.world_mut(), BOSS),
-            sim.world().resource::<ambition_platformer2d::boss_encounter::BossDefeatsSinceCheckpoint>().defeats().count(),
+            sim.world().resource::<ambition_platformer2d::combat::defeats_since_checkpoint::BossDefeatsSinceCheckpoint>().defeats().count(),
             sim.world().resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>().rows().count(),
             sim.world().resource::<ambition_platformer2d::platformer::lifecycle::HeldSaveWrites>().len(),
         )

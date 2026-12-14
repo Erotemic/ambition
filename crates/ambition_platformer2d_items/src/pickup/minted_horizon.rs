@@ -751,7 +751,7 @@ pub fn keep_the_bag_records_the_restore_keeps(
 #[allow(clippy::too_many_arguments)]
 pub fn retract_mints_of_retracted_boss_defeats(
     mut commands: Commands,
-    mut retracted: bevy::prelude::MessageReader<ambition_boss_encounter::BossDefeatRetracted>,
+    mut retracted: bevy::prelude::MessageReader<ambition_combat::defeats_since_checkpoint::BossDefeatRetracted>,
     mints: Query<(Entity, &SimId, &SpawnOrigin, Option<&GroundItem>, Option<&ItemCustody>)>,
     mut hands: Query<ambition_combat::hand::RepertoireQuery>,
     retained: Option<ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<RetainedMintRecipes>>,
@@ -942,19 +942,19 @@ impl Plugin for ItemCheckpointHorizonPlugin {
         // chain's content slot, after the boss road retracts the defeat. A
         // host can omit the boss plugin, so this plugin also registers the
         // message it reads (registration is idempotent).
-        .add_message::<ambition_boss_encounter::BossDefeatRetracted>()
+        .add_message::<ambition_combat::defeats_since_checkpoint::BossDefeatRetracted>()
         .add_systems(
             sim,
             retract_mints_of_retracted_boss_defeats
-                .run_if(ambition_platformer2d_core::a_message_waits::<ambition_boss_encounter::BossDefeatRetracted>)
+                .run_if(ambition_platformer2d_core::a_message_waits::<ambition_combat::defeats_since_checkpoint::BossDefeatRetracted>)
                 .in_set(ambition_platformer2d_shared_tangle::lifecycle::ContentRoomReplayResetSet)
-                .after(ambition_boss_encounter::BossDefeatRetraction),
+                .after(ambition_combat::defeats_since_checkpoint::BossDefeatRetraction),
         )
         .add_systems(
             ambition_combat::events::RestoreConsequences,
             retract_mints_of_retracted_boss_defeats
                 .in_set(ambition_combat::events::RestoreConsequenceSet::ReplayContent)
-                .after(ambition_boss_encounter::BossDefeatRetraction),
+                .after(ambition_combat::defeats_since_checkpoint::BossDefeatRetraction),
         )
         .init_resource::<RewardGrantsSinceCheckpoint>()
         .init_resource::<ambition_held_items::BagSpendsSinceCheckpoint>()

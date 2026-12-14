@@ -15,12 +15,11 @@
 //! that moving one is now an edit to THIS file plus a `Cargo.toml`, instead of a
 //! design problem.
 //!
-//! ⭐ AND THE MONOLITH COSTS NOTHING TO PUT IT IN. It already depends on
-//! `ambition_characters`, `ambition_combat` and `ambition_boss_encounter`, and
-//! the capability-footprint baseline already contains all four — so no closure
-//! grows. Measured under D168 before choosing this home.
+//! The boss pattern's tick moved down beside its vocabulary
+//! (`ambition_characters::brain::boss_pattern`), so this dispatch names no
+//! boss domain: a game without bosses still links every arm it can tick.
 
-use ambition_boss_encounter::pattern::tick_boss_pattern_via_state_machine;
+use ambition_characters::brain::boss_pattern::tick_boss_pattern_via_state_machine;
 use ambition_combat::brain::fighter::controlled_recovery::RecoveryControl;
 use ambition_characters::brain::action_set::ActionSet;
 use ambition_characters::brain::state_machine::tick_simple_state_machine;

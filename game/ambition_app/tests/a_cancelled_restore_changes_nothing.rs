@@ -64,7 +64,7 @@ fn facts(sim: &mut Platformer2dSimHarness) -> Facts {
         .map(|(_, kin, wallet)| ((kin.pos.x.round() as i32, kin.pos.y.round() as i32), wallet.balance))
         .expect("the session has the primary body of seat 0");
     let defeats_since = world
-        .resource::<ambition_platformer2d::boss_encounter::BossDefeatsSinceCheckpoint>()
+        .resource::<ambition_platformer2d::combat::defeats_since_checkpoint::BossDefeatsSinceCheckpoint>()
         .defeats()
         .count();
     Facts {

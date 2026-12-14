@@ -1,10 +1,10 @@
-//! The boss pattern's thinking: tick, control flow, validator, seeds and
-//! profile.
+//! The boss pattern's authoring: validator, seeds and profile.
 //!
-//! `ambition_characters` owns what a character is: `brain/boss_pattern/mod.rs`
-//! has the pattern vocabulary, the cfg and the state (everything `Brain`'s
-//! snapshot encoder reads and `BrainSnapshot` names). This crate owns how a
-//! boss thinks.
+//! `ambition_characters::brain::boss_pattern` has the pattern vocabulary,
+//! the cfg, the state and the tick. The actor kernel's common brain dispatch
+//! ticks a pattern brain as it ticks every other brain, so the tick is below
+//! the kernel. This crate owns what a boss is: its authored seeds, the
+//! validator of its patterns and its encounter.
 //!
 //! `content_schema.rs` reads `ambition_content_pack::PreparedContentPack`, so
 //! this crate has an optional `content_pack` dependency behind a feature of
@@ -16,16 +16,6 @@
 /// content must not link a compiler.
 #[cfg(feature = "content_pack")]
 pub mod content_schema;
-pub mod control_flow;
 pub mod profile;
 pub mod seeds;
-pub mod tick;
 pub mod validator;
-
-pub use tick::{tick_boss_pattern, tick_boss_pattern_via_state_machine};
-pub(crate) use tick::advance_conducted_sequence;
-
-// Every submodule's tests need a `mod` line in its parent. A file that nothing
-// declares is not a build error; its tests simply never run.
-#[cfg(test)]
-mod tests;

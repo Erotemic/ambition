@@ -465,6 +465,7 @@ fn event_json(event: &ambition_entity_catalog::MoveEvent) -> serde_json::Value {
         }
         MoveEventKind::HoldVelocity { seconds } => ("hold_velocity", format!("{seconds}s")),
         MoveEventKind::TurnAround => ("turn_around", String::new()),
+        MoveEventKind::ReleaseGrip => ("release_grip", String::new()),
     };
     serde_json::json!({
         "at_s": event.at_s,

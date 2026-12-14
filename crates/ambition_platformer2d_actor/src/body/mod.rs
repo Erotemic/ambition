@@ -22,7 +22,6 @@ pub use dismounted_rider::install_dismounted_rider_rebuild;
 #[cfg(feature = "dialogue")]
 pub use npcs::speak_conversation_cut_barks;
 
-use ambition_boss_encounter::ecs::{publish_boss_attack_intents, state_boss_pattern_situations};
 use ambition_combat::targeting::dissolve_settled_grudges;
 use ambition_combat::targeting::select_actor_targets;
 pub use brain_command::{
@@ -689,22 +688,14 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                     ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::BeforeIntegrate,
                 ),
         );
-        // A boss's brain is ticked by `tick_actor_brains` with every other
-        // brain, in front of the control gate. Its encounter states what the
-        // pattern reads before brains decide, and publishes the fire intent
-        // the move trigger reads after their frames are published.
-        app.add_systems(
+        // Every brain, a boss pattern included, is ticked by `tick_actor_brains`
+        // in front of the control gate. A domain whose brain asks for an attack
+        // through its own intent publishes it in `AttackIntentsPublished`
+        // (the boss domain does, from the pattern's request), after the
+        // frames are published and before the gate reads them.
+        app.configure_sets(
             sim,
-            state_boss_pattern_situations
-                .run_if(any_with_component::<ambition_boss_encounter::BossConfig>)
-                .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters))
-                .in_set(ActorDecisionSet::Prepare),
-        );
-        app.add_systems(
-            sim,
-            publish_boss_attack_intents
-                .run_if(any_with_component::<ambition_boss_encounter::BossConfig>)
-                .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters))
+            ambition_platformer2d_shared_tangle::schedule::AttackIntentsPublished
                 .after(ActorDecisionSet::Publish)
                 .before(ambition_platformer2d_shared_tangle::schedule::PlayerInputSet::ControlGate)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep),
@@ -717,7 +708,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         app.configure_sets(
             sim,
             ambition_platformer2d_shared_tangle::schedule::BossSteerSlot
-                .after(publish_boss_attack_intents)
+                .after(ambition_platformer2d_shared_tangle::schedule::AttackIntentsPublished)
                 .after(crate::control::blank_scripted_control_frames)
                 .after(crate::control::drive_commanded_moves)
                 .after(crate::control::drive_commanded_velocities)

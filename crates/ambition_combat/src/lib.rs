@@ -45,6 +45,7 @@ pub mod crowd;
 pub mod death_beat;
 pub mod transform_beat;
 pub mod death_rules;
+pub mod defeats_since_checkpoint;
 pub mod dormancy_rule;
 pub mod events;
 pub mod extension;

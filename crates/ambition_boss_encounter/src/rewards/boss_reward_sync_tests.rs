@@ -100,7 +100,7 @@ fn boss_reward_sync_is_idempotent() {
 
 #[test]
 fn a_reward_has_one_chest_per_live_room_and_rewinds_only_its_room() {
-    use crate::retraction::{
+    use ambition_combat::defeats_since_checkpoint::{
         BossDefeatRetracted, BossDefeatSinceCheckpoint, BossDefeatsSinceCheckpoint,
     };
     use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};

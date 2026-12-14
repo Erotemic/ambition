@@ -398,7 +398,7 @@ pub fn state_boss_pattern_situations(
                 hp_max: next.hp_max,
                 ..Default::default()
             };
-            crate::pattern::advance_conducted_sequence(&sequence.cfg, &mut sequence.cursor, &ctx, observed);
+            ambition_characters::brain::boss_pattern::advance_conducted_sequence(&sequence.cfg, &mut sequence.cursor, &ctx, observed);
         }
         if *situation != next {
             *situation = next;

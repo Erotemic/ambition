@@ -32,6 +32,7 @@
 | [`physics`](src/physics.rs) | Shared secondary-physics settings resource. |
 | [`prelude`](src/prelude.rs) | Convenience imports for reusable platformer-runtime call sites. |
 | [`projectile`](src/projectile/mod.rs) | Content-free projectile physics: authored specs, kinematic state, and world collision. |
+| [`provided_entries`](src/provided_entries.rs) | The entries of a manifest several content providers extend, each kept with the contribution that made it. |
 | [`rollback_registration`](src/rollback_registration.rs) | Rollback declaration owned by `ambition_platformer2d_shared_tangle`. |
 | [`safe_position`](src/safe_position.rs) | Where the player was last standing safely, and the gate that decides it. |
 | [`schedule`](src/schedule.rs) | Runtime schedule vocabulary independent of game content. |
@@ -39,7 +40,6 @@
 | [`sim_id`](src/sim_id.rs) | Stable deterministic identity for snapshot, replay, and netcode. |
 | [`sim_selection`](src/sim_selection.rs) | One rule for deciding a gameplay contest, so a rewind decides it the same way. |
 | [`snapshot_impls`](src/snapshot_impls.rs) | `SnapshotState` for this crate's own types — the rollback wire format. |
-| [`stated_ids`](src/stated_ids.rs) | Which ids each content provider stated into a shared manifest. |
 | [`temporary_control`](src/temporary_control.rs) | Temporary-control claims: which transient controllers (player possession, a mount) currently hold an actor's control, recorded by STABLE [`SimId`] so the claims survive a snapshot rewind in both directions. |
 | [`time`](src/time.rs) | Neutral simulation-time resource for the platformer runtime. |
 | [`transit`](src/transit.rs) | Generic body-transit velocity math for platformer mechanics. |

@@ -939,9 +939,20 @@ Still open in the clock law:
   room to half pace. The guest corrects once, on `room.pace`, and nothing
   after; the host's platform ends elsewhere than in a control run with no
   slow-down, so the slow-down reached it.
-- **A ramp.** The scale eases over wall time. The guest holds the last pace
-  it was sent until the next correction, so each step of a ramp can
-  correct.
+- **A ramp: landed (2026-12-14).** The scale eases once per tick, by the
+  step's unscaled duration (`WorldTime::wall_dt`), toward a target. Measured
+  before the change: a half-pace room easing back to 1 over three ticks
+  corrected the guest three times, with one room and with two, because the
+  guest held the last pace it was sent. The host now keeps each room's
+  target on its root (`RoomPaceTarget`, written by `ease_room_clocks`), and
+  `effective_room_pace_target` states it in the clock law's meaning (with
+  one room, the shared clock's requested scale; a requested stop is the
+  hold, so its target is 1). `RoomPaceRow` carries it, and the guest's
+  admitted rooms ease toward it at the feel's ramp rates. Witness
+  `a_guest_eases_its_room_as_the_host_does`: the host's pace passes through
+  values between 0.5 and 1, and the guest corrects once, for the
+  slow-down, with one room and with two. The fixture's zero ease-back
+  (`paced`) is now stated on both Apps, as one content states one feel.
 
 ## HP5 — separate native provenance from control assignment
 

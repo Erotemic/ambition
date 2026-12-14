@@ -165,6 +165,10 @@ fn run_with(
         setup(&mut host);
         setup(&mut guest);
     }
+    if events.paced.is_some() {
+        no_ease_back(&mut host);
+        no_ease_back(&mut guest);
+    }
     if let Some((platform, head_start)) = events.platform {
         for sim in [&mut host, &mut guest] {
             lay_a_platform_under_bob(sim, platform());
@@ -334,18 +338,23 @@ fn bobs_root(sim: &mut Platformer2dSimHarness) -> bevy::prelude::Entity {
 }
 
 /// Give Bob's room on `sim` a pace: a hold of `hold` ticks from now and the
-/// clock scale `scale`, which nothing eases back (the rooms' ramp is 0). It
-/// stands for a connect's hold and for the host's first player slowing a
-/// room.
+/// clock scale `scale`, which nothing eases back (the run's ramp is 0 on
+/// both Apps: [`no_ease_back`]). It stands for a connect's hold and for the
+/// host's first player slowing a room.
 fn pace_bobs_room(sim: &mut Platformer2dSimHarness, hold: u64, scale: f32) {
     let root = bobs_root(sim);
     let now = sim.world().resource::<ambition_platformer2d::time::SimTick>().0;
-    let world = sim.world_mut();
-    world.entity_mut(root).insert(ambition_platformer2d::platformer::lifecycle::RoomPace {
+    sim.world_mut().entity_mut(root).insert(ambition_platformer2d::platformer::lifecycle::RoomPace {
         held_until: now + hold,
         clock_scale: scale,
     });
-    world.resource_mut::<ambition_platformer2d::combat::feel::FeelTuning>().time_ramp_up_rate = 0.0;
+}
+
+/// A slowed room stays slowed: its clock eases back at 0. Both Apps run one
+/// feel, as a host and a guest of one content do, so a guest eases the pace
+/// it admits as the host eases it.
+fn no_ease_back(sim: &mut Platformer2dSimHarness) {
+    sim.world_mut().resource_mut::<ambition_platformer2d::combat::feel::FeelTuning>().time_ramp_up_rate = 0.0;
 }
 
 /// The number of live rooms on `sim`.
@@ -776,6 +785,42 @@ fn a_guest_keeps_its_platform_when_a_host_of_one_room_slows_it() {
     let s = slowed.stats;
     assert_eq!(s.not_corrected, 0, "a correction could not replay: {s:?}");
     assert_eq!((s.corrected, s.last_difference), (1, Some("room.pace")), "the guest corrected more than the pace: {s:?}");
+}
+
+/// HP4's clock law through a ramp. At frame 100 the host's Bob's room is
+/// set to half pace with no hold, and it eases back to its target, 1, at
+/// the feel's ramp rate over a few ticks. Measured before the change: the
+/// guest held the last pace it was sent, so each tick of the ramp differed
+/// and corrected (3 corrections, with one room and with two). The pace row
+/// now carries the scale the room eases to, and the guest eases its admitted
+/// pace toward it at the same rates: the slow-down is the one correction.
+#[test]
+fn a_guest_eases_its_room_as_the_host_does() {
+    thread_local! {
+        static EASED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+    fn half_pace(host: &mut Platformer2dSimHarness) {
+        let root = bobs_root(host);
+        host.world_mut().entity_mut(root).insert(ambition_platformer2d::platformer::lifecycle::RoomPace { held_until: 0, clock_scale: 0.5 });
+    }
+    fn watch_the_ramp(_: i32, host: &mut Platformer2dSimHarness, _: &mut Platformer2dSimHarness) {
+        let root = bobs_root(host);
+        let scale = ambition_platformer2d::platformer::lifecycle::effective_room_pace(host.world_mut(), root).clock_scale;
+        if scale > 0.5 && scale < 1.0 {
+            EASED.with(|eased| eased.set(true));
+        }
+    }
+    let walks: fn(i32) -> ControlFrame = |_| ControlFrame { axis_x: 1.0, ..Default::default() };
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    for two_rooms in [false, true] {
+        EASED.with(|eased| eased.set(false));
+        let events = HostEvents { two_rooms, host_event: Some((100, half_pace)), watched: Some(watch_the_ramp), ..Default::default() };
+        let run = run_with(still, walks, true, None, events);
+        report(&format!("Bob walks through a ramp, two rooms {two_rooms}"), &run);
+        assert!(EASED.with(std::cell::Cell::get), "premise: the host's pace did not ease through a ramp (two rooms {two_rooms})");
+        assert_eq!(run.stats.not_corrected, 0, "a correction could not replay: {:?}", run.stats);
+        assert_eq!(run.stats.corrected, 1, "the guest corrected more than the slow-down (two rooms {two_rooms}): {:?}", run.stats);
+    }
 }
 
 /// HP3's dispositions: a correction that cannot replay waits, unconsumed.

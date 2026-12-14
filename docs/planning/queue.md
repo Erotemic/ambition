@@ -730,7 +730,9 @@ copy, or concludes it when the guest's prediction already ended it; a host
 shot built after a correction's cut survives the correction, and a restore
 does not make again a host body the host retired; the admission profile: a
 guest whose row registry or session content is not the host's does not
-predict, and predicts again once they agree; next: a capability outside the
+predict, and predicts again once they agree; HP4: a pace ramp eases alike on
+both Apps (the row carries its target), and a one-room host's slow-down
+keeps the platforms agreeing; next: a capability outside the
 rows, own-seat possession witness, a proposal the host refuses); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the

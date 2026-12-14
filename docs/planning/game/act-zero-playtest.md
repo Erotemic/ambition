@@ -168,9 +168,10 @@ published here (one `scripts/regen/sprites.sh --target ...` run of the 151
 targets, from the renderer's `origin/main`, `81511442`). The woods, the
 meadow and the cairnfield show their scenery in captures.
 
-The superproject pins the sprite renderer at `2975c676`, which is not on
-the renderer's origin. Another checkout must publish the same targets
-before a playtest, or its rooms will look bare.
+The superproject pinned the sprite renderer at `2975c676`, which was not on
+the renderer's origin; it now pins `f87dc079` (the renderer's origin/main,
+with Cricket). Another checkout must publish the same targets before a
+playtest, or its rooms will look bare.
 
 ## Independent engine defects (not new Act Zero prerequisites)
 

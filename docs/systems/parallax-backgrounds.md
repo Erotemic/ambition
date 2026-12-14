@@ -147,6 +147,20 @@ composition's play-plane art (its paths, mesas and dressing) behind the
 play plane instead of leaving it out. `light_from_composition` lowers the
 room's `darkness` to the composition's declared light; it never raises it.
 A card that no view from inside the room can see is not carried.
+`include_bands`, `exclude_bands` and `only_bands` choose bands; `only_bands`
+takes a background alone (a district whose frontages must be real doors).
+
+A generic composition, one not made for the room, takes `fit` instead of an
+origin. Its reference actor stands on the room's main floor (the commonest
+walkable floor that is not the room's bottom) at the room's centre, or at
+`fit.x`, `fit.walk` and `fit.floor`. Mirrored copies cover the room's
+width. With `fit.follow_floor` each copy stands on the floor under it, and
+the lift fades with depth to none at `follow_depth` (500) behind the play
+plane, so a slope raises its near ground and leaves the distance in place.
+`fit` also recedes the play-plane art and keeps the foreground below the
+walk line unless the row says otherwise.
+
+`apply` reads each world file once and writes it once.
 
 The haze is a blend of sRGB values, as the composer draws it. A room that
 lights itself (`darkness`) does not apply the composition's `card_ambient`

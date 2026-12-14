@@ -580,13 +580,11 @@ def _level(project: dict, room: str) -> dict:
     raise SystemExit(f"no level {room!r}")
 
 
-def apply(row: dict, entities: list[dict], *, dry_run: bool = False) -> str:
-    """Replace the room's SceneryCards, and name its backdrop recipe."""
+def apply(row: dict, entities: list[dict], project: dict) -> str:
+    """Replace the room's SceneryCards in `project` (its loaded world), and
+    name its backdrop recipe. The caller writes the world."""
     from ambition_ldtk_tools.edit.entity_edit import add_entity, entity_layers
-    from ambition_ldtk_tools.ldtk.io import load_project, write_project
 
-    world = WORLDS / row["world"]
-    project = load_project(world)
     level = _level(project, row["room"])
     removed = 0
     superseded = 0
@@ -628,8 +626,6 @@ def apply(row: dict, entities: list[dict], *, dry_run: bool = False) -> str:
         if isinstance(current, int) and current > wanted:
             _set_level_field(project, level, "darkness", wanted)
             light = f", darkness {current} -> {wanted}"
-    if not dry_run:
-        write_project(world, project)
     note = f", {superseded} superseded props removed" if superseded else ""
     return f"{row['room']}: {removed} SceneryCards replaced by {len(entities)}{note}{light}"
 
@@ -664,6 +660,7 @@ def main(argv=None) -> int:
     crowns = Crowns()
     from ambition_ldtk_tools.ldtk.io import load_project
     projects: dict[str, dict] = {}
+    touched: set[str] = set()
     report = []
     if args.action == "apply" and args.room:
         # The backdrop file is whole: keep the recipes of the other rows.
@@ -683,9 +680,8 @@ def main(argv=None) -> int:
                        "origin": row["origin"], "copies": row.get("copies"),
                        "left_out": [{"id": cid, "reason": why} for cid, why in left_out]})
         if args.action == "apply":
-            print(apply(row, entities, dry_run=args.dry_run))
-            from ambition_ldtk_tools.ldtk.io import load_project
-            level = _level(load_project(WORLDS / row["world"]), row["room"])
+            print(apply(row, entities, projects[row["world"]]))
+            touched.add(row["world"])
             recipe = backdrop_recipe(row, entities, (level["pxWid"], level["pxHei"]))
             recipes.pop(backdrop_name(row), None)
             if recipe:
@@ -694,6 +690,10 @@ def main(argv=None) -> int:
         if unsized:
             print(f"  ⚠ {row['room']}: {len(unsized)} cards have no logical size: {unsized[:6]}")
     if args.action == "apply" and not args.dry_run:
+        # Each world is read once and written once, however many rooms.
+        from ambition_ldtk_tools.ldtk.io import write_project
+        for world in sorted(touched):
+            write_project(WORLDS / world, projects[world])
         order = [backdrop_name(row) for row in load_table()]
         write_backdrops({name: recipes[name] for name in order if name in recipes})
     if args.action == "plan":

@@ -296,10 +296,11 @@ projects upright cards head on. `scripts/regen/scenery.sh` carries a
 composition into a room from `tools/ambition_editor/scenes/room_scenery.json`
 and writes the room's sky-only backdrop. Haze blends sRGB values, as the
 composer does; a self-lit room (`darkness`) does not apply the composition's
-`card_ambient` again. 46 rooms are dressed: Hobford, the
-Barrows (approach, Cairnfield, nine chambers), ten Fantasy country rooms, four
-Fantasy caves, five Noodle Temple rooms, eight Western rooms and seven Western
-capital districts.
+`card_ambient` again. 74 rooms are dressed: Hobford and every Hobford
+country room, the Barrows (approach, Cairnfield, nine chambers), the Fantasy
+mountain and caves, five Noodle Temple rooms, every Western outdoor room and
+the Western capital districts (background bands only). Generic studies are
+placed by `fit` (reference actor on the room's main floor).
 Prohibitions: do not carry scenery as `Prop`s (a decoration prop sizes art
 from its body box, which misplaces art with transparent margins); do not
 weaken the bounds rule for gameplay entities (only `PRESENTATION_ENTITIES`

@@ -115,6 +115,23 @@
       "tint": "#e5eee4"
     },
     {
+      "id": "continuous-rear-floor",
+      "module": "fantasy_forest_layers",
+      "target": "fantasy_forest_woodland_floor",
+      "pos": [
+        0,
+        -134,
+        -1190
+      ],
+      "scale": 1.6,
+      "anchor": [
+        0.5,
+        0.078261
+      ],
+      "band": "rear-land",
+      "tint": "#bdce9b"
+    },
+    {
       "id": "wood-floor-slope-0",
       "module": "fantasy_upland_layers",
       "target": "fantasy_upland_valley_floor",
@@ -602,107 +619,38 @@
       "paint": -1
     },
     {
-      "id": "near-bank-65",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_meadow_bank",
+      "id": "near-planted-verge",
+      "module": "fantasy_forest_layers",
+      "target": "fantasy_forest_meadow_verge",
       "pos": [
-        -395.799,
-        -284.008,
-        130
+        0.0,
+        -188.512,
+        150
       ],
-      "scale": 0.658,
+      "scale": 0.89732,
       "anchor": [
         0.5,
-        0.911765
+        0.6
       ],
-      "band": "foreground-ground",
-      "tint": "#d2d5b9"
+      "band": "foreground-vegetation"
     },
     {
-      "id": "near-bank-1380",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_meadow_bank",
+      "id": "near-close-verge",
+      "module": "fantasy_forest_layers",
+      "target": "fantasy_forest_meadow_verge",
       "pos": [
-        394.069,
-        -280.625,
-        145
+        -28.747,
+        -196.528,
+        300
       ],
-      "scale": 0.6501,
+      "scale": 0.93336,
       "anchor": [
         0.5,
-        0.911765
+        0.6
       ],
-      "band": "foreground-ground",
+      "band": "foreground-vegetation",
       "flip": true,
-      "tint": "#d2d5b9"
-    },
-    {
-      "id": "near-edge-plant-0",
-      "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_ferns",
-      "pos": [
-        -398.504,
-        -209.326,
-        131
-      ],
-      "scale": 0.724,
-      "anchor": [
-        0.5,
-        0.881818
-      ],
-      "band": "foreground",
-      "paint": -1
-    },
-    {
-      "id": "near-edge-plant-1",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_mixed_verge",
-      "pos": [
-        -295.859,
-        -218.531,
-        131
-      ],
-      "scale": 0.5541,
-      "anchor": [
-        0.5,
-        0.875
-      ],
-      "band": "foreground",
-      "paint": -1
-    },
-    {
-      "id": "near-edge-plant-2",
-      "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_hazel",
-      "pos": [
-        423.582,
-        -204.24,
-        146
-      ],
-      "scale": 0.515,
-      "anchor": [
-        0.5,
-        0.904412
-      ],
-      "band": "foreground",
-      "paint": -1
-    },
-    {
-      "id": "near-edge-plant-3",
-      "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_woodland_flowers",
-      "pos": [
-        313.212,
-        -214.633,
-        146
-      ],
-      "scale": 0.6482,
-      "anchor": [
-        0.5,
-        0.841463
-      ],
-      "band": "foreground",
-      "paint": -1
+      "tint": "#e4e8ce"
     }
   ]
 }

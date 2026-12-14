@@ -429,7 +429,7 @@ done
 
 ### Fantasy woodland: meadow edge, light woods and deep forest
 
-The woodland kit contains 24 reusable flat scenery targets. Trees share the
+The woodland kit contains 27 reusable flat scenery targets. Trees share the
 existing landscape branch and foliage painters, with an optional crown
 spread parameter. The default spread preserves the existing landscape art.
 The kit includes complete trees and stands, individual overhead boughs,
@@ -446,7 +446,18 @@ vegetation. Light woods increase the number of tree layers while keeping
 openings between crowns. Deep forest adds nearer crowns, taller trees,
 and more understory. Use placement depth and fog color for recession.
 Tree roots and foreground plants align with the terrain silhouettes.
-These are composition studies, not new LDtk rooms or collision shapes.
+Three new planted verges (meadow, woodland and bracken) paint the foliage
+from the same ground crown as the supporting bank. Use separate depths to
+cover most of the exposed foreground soil while leaving Scout's feet and
+the walking surface visible. The meadow also has continuous distant land
+under its far tree stands. These are composition studies, not new LDtk
+rooms or collision shapes.
+
+Hobford and Hobford Woods automatic terrain decor now uses only small
+grass, litter and moss chips. Larger recognizable objects belong to
+explicit scenery or interactive placements. The existing terrain scatter
+still selects open top edges; a ceiling top is not distinguished from a
+floor by this rule.
 
 ```bash
 for landscape in meadow_edge light_woods deep_forest; do

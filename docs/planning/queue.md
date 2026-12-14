@@ -637,8 +637,10 @@ G1–G6 work.
     domain is a selected domain (2026-12-14): the facade's engine group adds
     `BossEncounterPlugins` and its rows under the `boss_encounters` feature.
     The conducted facing is the boss plugin's, and the fall rescue reads
-    `BossPhase`. **Next:** the runtime's remaining boss reads (the extension
-    ports, the session's frozen catalog). The encounter vocabulary's
+    `BossPhase`. The runtime's remaining boss reads (the extension ports
+    and the session's frozen catalog) were measured 2026-12-14. They wait
+    for a second customer: a domain-registered session-catalog contract
+    has bosses as its only implementor today (owner page). The encounter vocabulary's
     installation stays in the core group: Mary-O, the audio plugin and the
     item domain use it without an encounter domain (owner page). Read each
     domain's sites with

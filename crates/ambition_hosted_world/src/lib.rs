@@ -375,8 +375,10 @@ impl Plugin for HostedWorldPlugin {
                 // A guest that predicts its own body (`PredictsOwnBody`)
                 // replays its room on the host's word, presenting nothing.
                 app.init_resource::<prediction::GuestPrediction>().init_resource::<GuestPredictionStats>();
-                app.init_resource::<row_recipes::GuestRecipeStats>().init_resource::<row_recipes::EndedHere>();
-                app.add_observer(row_recipes::record_ended_here);
+                app.init_resource::<row_recipes::GuestRecipeStats>()
+                    .init_resource::<row_recipes::EndedHere>()
+                    .init_resource::<row_recipes::RetiredHostBodies>();
+                app.add_observer(row_recipes::record_ended_here).add_observer(row_recipes::record_retired_host_body);
                 room_rollback::register_presentation_replay_channels(app);
                 let sim = app.sim_schedule();
                 app.add_systems(

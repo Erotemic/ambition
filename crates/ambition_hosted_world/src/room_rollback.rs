@@ -630,8 +630,17 @@ pub(crate) fn replay_room(
         .filter(|body| !snapshot.entities().contains(body) && crate::built_from_the_hosts_word(world, *body))
         .collect();
     let entities: Vec<Entity> = members.into_iter().filter(|body| !arrived.contains(body)).collect();
-    rows.restore(world, snapshot, &entities);
+    let restored = rows.restore(world, snapshot, &entities);
     world.insert_resource(rows);
+    // A body built from the host's word that is gone since the save took its
+    // transport with it: the host's word no longer holds it, and a stand-in
+    // would live on with nothing to retire it.
+    let retired: Vec<Entity> = world.get_resource::<crate::row_recipes::RetiredHostBodies>().map_or_else(Vec::new, |retired| {
+        restored.recreated.iter().filter(|(saved, _)| retired.holds(*saved)).map(|(_, again)| *again).collect()
+    });
+    for stand_in in retired {
+        world.despawn(stand_in);
+    }
     ambition_platformer2d_shared_tangle::lifecycle::with_room_replay(world, room, |world| {
         replay_room_ticks(world, room, at, tick, now, replaying, correct, arrived)
     })

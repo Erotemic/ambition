@@ -1095,6 +1095,65 @@ fn a_guest_keeps_a_host_shot_through_a_correction_from_before_it() {
     }
 }
 
+/// HP5: a host body the host retired, across a correction. Alice fires on
+/// the host only at frame 100, and at the end of frame 114 the host removes
+/// the shot for a reason the guest does not simulate. The guest drops its
+/// copy with the transport. Then the host strikes Bob, and the guest's
+/// correction restores a save that still held the shot. Measured before the
+/// change: the restore made the shot again as a stand-in with no transport,
+/// which flew on to the wall (4 frames with the strike at 118).
+///
+/// The guest records each body built from the host's word when it goes, and
+/// a restore does not make one of them again. Once the guest dropped the
+/// shot, it never holds one again, and at the end neither App holds a shot or
+/// a transport.
+#[test]
+fn a_correction_does_not_make_again_a_host_body_the_host_retired() {
+    fn retire(host: &mut Platformer2dSimHarness, _: &mut Platformer2dSimHarness) {
+        let world = host.world_mut();
+        let found: Vec<bevy::prelude::Entity> = world
+            .query_filtered::<bevy::prelude::Entity, bevy::prelude::With<ambition_platformer2d::projectiles::LiveProjectile>>()
+            .iter(world)
+            .collect();
+        assert_eq!(found.len(), 1, "premise: the host does not hold Alice's shot to retire");
+        for shot in found {
+            world.despawn(shot);
+        }
+    }
+    fn spent(host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+        assert!(shots(host).is_empty(), "premise: the host holds a shot");
+        assert!(shots(guest).is_empty(), "the guest holds a shot: {:?}", shots(guest));
+        let world = guest.world_mut();
+        let transports = world.query::<&ambition_hosted_world::RowRecipe>().iter(world).count();
+        assert_eq!(transports, 0, "the guest still holds a transport of the host's shot");
+    }
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    for struck in [118, 121] {
+        HOST_SHOT_FRAMES.with(|frames| frames.borrow_mut().clear());
+        let events = HostEvents {
+            host_event: Some((100, alice_fires)),
+            struck_at: Some(struck),
+            checked_at: Some((114, retire)),
+            checked_again_at: Some((FRAMES, spent)),
+            watched: Some(watch_a_host_shot),
+            ..Default::default()
+        };
+        let run = run_with(still, still, true, None, events);
+        report(&format!("Alice's shot retired, Bob struck at {struck}"), &run);
+        assert_eq!(run.stats.corrected, 1, "premise: the strike did not correct the guest once: {:?}", run.stats);
+        HOST_SHOT_FRAMES.with(|frames| {
+            let frames = frames.borrow();
+            let built = frames.iter().position(|(_, on_guest, ..)| !on_guest.is_empty()).expect("the guest never built Alice's shot");
+            let dropped = built + frames[built..].iter().position(|(_, on_guest, ..)| on_guest.is_empty()).expect("the guest never dropped the shot");
+            let corrected_at = frames.iter().position(|(.., corrected)| *corrected > 0).expect("checked above");
+            assert!(corrected_at > dropped, "premise: the correction (frame {}) came before the guest dropped the shot (frame {})", frames[corrected_at].0, frames[dropped].0);
+            for (frame, on_guest, ..) in &frames[dropped..] {
+                assert!(on_guest.is_empty(), "at frame {frame} the guest holds the retired shot again: {on_guest:?} (struck at {struck})");
+            }
+        });
+    }
+}
+
 /// What [`watch_shots`] saw of the shots on both Apps in one run.
 #[derive(Default)]
 struct ShotWatch {

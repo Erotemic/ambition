@@ -89,9 +89,36 @@ pub struct GuestRecipeStats {
 #[derive(Resource, Default)]
 pub(crate) struct EndedHere(BTreeMap<String, u64>);
 
-/// How long a record is kept: past this, the host's copy of the occurrence is
-/// older than any word the guest still admits (`REWIND_HORIZON`, twice).
+/// How long a record is kept: past this, the host's copy of the occurrence,
+/// or a save that held the body, is older than any word the guest still
+/// admits (`REWIND_HORIZON`, twice).
 const ENDED_HERE_KEPT: u64 = 2 * crate::REWIND_HORIZON;
+
+/// On a guest: the bodies built from the host's word (its spawn row or its
+/// recipe) that are gone, with the tick each went on. The replicated
+/// transport went with each, so the host's word no longer reaches it. A
+/// correction's restore to a save that held one does not make it again
+/// (`room_rollback::replay_room`).
+#[derive(Resource, Default)]
+pub(crate) struct RetiredHostBodies(BTreeMap<Entity, u64>);
+
+impl RetiredHostBodies {
+    pub(crate) fn holds(&self, body: Entity) -> bool {
+        self.0.contains_key(&body)
+    }
+}
+
+/// On a guest: record a body built from the host's word that is gone.
+pub(crate) fn record_retired_host_body(
+    removed: On<Remove, SimId>,
+    bodies: Query<(), Or<(With<BuiltFromRecipe>, With<crate::BuiltFromSpawnRow>)>>,
+    tick: Option<Res<ambition_time::SimTick>>,
+    mut retired: ResMut<RetiredHostBodies>,
+) {
+    if let (Ok(()), Some(tick)) = (bodies.get(removed.entity), tick) {
+        retired.0.insert(removed.entity, tick.0);
+    }
+}
 
 /// On a guest: record an occurrence this App's simulation ended.
 pub(crate) fn record_ended_here(
@@ -119,6 +146,7 @@ pub(crate) struct RecipeRefused;
 pub(crate) fn build_from_row_recipes(world: &mut World) {
     if let Some(now) = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0) {
         world.resource_mut::<EndedHere>().0.retain(|_, at| now.saturating_sub(*at) <= ENDED_HERE_KEPT);
+        world.resource_mut::<RetiredHostBodies>().0.retain(|_, at| now.saturating_sub(*at) <= ENDED_HERE_KEPT);
     }
     let pending: Vec<(Entity, RowRecipe)> = world
         .query_filtered::<(Entity, &RowRecipe), (With<Remote>, Without<BodyKinematics>, Without<RecipeRefused>)>()

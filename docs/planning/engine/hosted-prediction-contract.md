@@ -1138,9 +1138,18 @@ at or after the shot's build. From the build until the host's shot ends, the
 guest holds one shot, and its flight never runs back. At the end, neither
 App holds a shot or a transport.
 
-Not proved: a host body that the save holds and that the host retired
-before the correction. The restore makes it again as a stand-in with no
-transport, which lives until its own simulation ends it.
+A host body that the save holds and that the host retired before the
+correction, landed the same day. Measured with Alice's shot removed on the
+host at frame 114 (for a reason the guest does not simulate) and a strike on
+Bob at frame 118: the guest dropped its copy with the transport at frame 119,
+and the correction at frame 122 made it again as a stand-in with no
+transport, which flew on to the wall for 4 frames. The guest now records each
+body built from the host's word when it goes (`RetiredHostBodies`, kept as
+long as `EndedHere`), and `replay_room` despawns the stand-in a restore makes
+for one. The witness is
+`a_correction_does_not_make_again_a_host_body_the_host_retired`, with the
+strike at frames 118 and 121: the correction comes after the guest dropped
+the shot, and the guest never holds it again.
 
 Still open in HP5:
 
@@ -1151,8 +1160,8 @@ Still open in HP5:
 - **A dated cut.** The row has no tick of its own. It is admitted live
   and at each correction's cut, from the latest row, which arrives in the
   same host update as the latest continuation.
-- **Population.** A host-retired body that a correction's restore makes
-  again, and a proposal the host refuses (see the sections above).
+- **Population.** A proposal the host refuses, and a non-subject
+  spawner's issue on a predicting guest (see the adoption control above).
 
 ## Delivery order and efficiency
 

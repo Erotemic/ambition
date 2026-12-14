@@ -5413,6 +5413,486 @@
       ],
       "tint": "#899f91",
       "paint": 2
+    },
+    {
+      "id": "near-west-pier-front",
+      "target": "noodle_cistern_entrance_pier",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-entrance",
+      "pos": [
+        -896,
+        -144,
+        200
+      ],
+      "plane": "xy",
+      "scale": 1,
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0.0,
+        1.0,
+        1
+      ],
+      "tint": "#84958b",
+      "paint": 0
+    },
+    {
+      "id": "near-west-pier-back",
+      "target": "noodle_cistern_entrance_pier",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-entrance",
+      "pos": [
+        -896,
+        -144,
+        56
+      ],
+      "plane": "xy",
+      "scale": 1,
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0.0,
+        1.0,
+        1
+      ],
+      "tint": "#677f77",
+      "paint": 0
+    },
+    {
+      "id": "near-west-pier-west",
+      "target": "noodle_cistern_entrance_pier",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-entrance",
+      "pos": [
+        -896,
+        -144,
+        56
+      ],
+      "plane": "zy",
+      "scale": 1,
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0.0,
+        1.0,
+        1
+      ],
+      "tint": "#65786f",
+      "paint": 0
+    },
+    {
+      "id": "near-west-pier-east",
+      "target": "noodle_cistern_entrance_pier",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-entrance",
+      "pos": [
+        -752,
+        -144,
+        56
+      ],
+      "plane": "zy",
+      "scale": 1,
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0.0,
+        1.0,
+        1
+      ],
+      "tint": "#748a80",
+      "paint": 0
+    },
+    {
+      "id": "near-east-pier-front",
+      "target": "noodle_cistern_entrance_pier",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-entrance",
+      "pos": [
+        790,
+        -144,
+        200
+      ],
+      "plane": "xy",
+      "scale": 1,
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0.0,
+        1.0,
+        1
+      ],
+      "tint": "#84958b",
+      "paint": 0
+    },
+    {
+      "id": "near-east-pier-back",
+      "target": "noodle_cistern_entrance_pier",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-entrance",
+      "pos": [
+        790,
+        -144,
+        56
+      ],
+      "plane": "xy",
+      "scale": 1,
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0.0,
+        1.0,
+        1
+      ],
+      "tint": "#677f77",
+      "paint": 0
+    },
+    {
+      "id": "near-east-pier-west",
+      "target": "noodle_cistern_entrance_pier",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-entrance",
+      "pos": [
+        790,
+        -144,
+        56
+      ],
+      "plane": "zy",
+      "scale": 1,
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0.0,
+        1.0,
+        1
+      ],
+      "tint": "#65786f",
+      "paint": 0
+    },
+    {
+      "id": "near-east-pier-east",
+      "target": "noodle_cistern_entrance_pier",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-entrance",
+      "pos": [
+        934,
+        -144,
+        56
+      ],
+      "plane": "zy",
+      "scale": 1,
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0.0,
+        1.0,
+        1
+      ],
+      "tint": "#748a80",
+      "paint": 0
+    },
+    {
+      "id": "near-lintel-front",
+      "target": "noodle_cistern_entrance_lintel",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-entrance",
+      "pos": [
+        -896,
+        720,
+        200
+      ],
+      "plane": "xy",
+      "scale": 1,
+      "repeat": [
+        15,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0.0,
+        0.953125,
+        1
+      ],
+      "tint": "#84958b",
+      "paint": 0
+    },
+    {
+      "id": "near-lintel-back",
+      "target": "noodle_cistern_entrance_lintel",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-entrance",
+      "pos": [
+        -896,
+        720,
+        56
+      ],
+      "plane": "xy",
+      "scale": 1,
+      "repeat": [
+        15,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0.0,
+        0.953125,
+        1
+      ],
+      "tint": "#677f77",
+      "paint": 0
+    },
+    {
+      "id": "near-lintel-soffit",
+      "target": "noodle_cistern_paving_tile",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-entrance",
+      "pos": [
+        -896,
+        720,
+        200
+      ],
+      "plane": "xz",
+      "scale": 2,
+      "repeat": [
+        29,
+        3
+      ],
+      "clip_rect": [
+        0,
+        0.25,
+        0.9859913793103449,
+        1
+      ],
+      "tint": "#61786e",
+      "paint": 0
+    },
+    {
+      "id": "near-lintel-top",
+      "target": "noodle_cistern_paving_tile",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-entrance",
+      "pos": [
+        -896,
+        816,
+        200
+      ],
+      "plane": "xz",
+      "scale": 2,
+      "repeat": [
+        29,
+        3
+      ],
+      "clip_rect": [
+        0,
+        0.25,
+        0.9859913793103449,
+        1
+      ],
+      "tint": "#7d9485",
+      "paint": 0
+    },
+    {
+      "id": "near-threshold-top",
+      "target": "noodle_cistern_paving_tile",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-threshold",
+      "pos": [
+        -896,
+        -144,
+        200
+      ],
+      "plane": "xz",
+      "scale": 2,
+      "repeat": [
+        29,
+        4
+      ],
+      "clip_rect": [
+        0,
+        0.21875,
+        0.9859913793103449,
+        1
+      ],
+      "tint": "#71877a",
+      "paint": 0
+    },
+    {
+      "id": "near-threshold-front",
+      "target": "noodle_cistern_masonry_tile",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-threshold",
+      "pos": [
+        -896,
+        -208,
+        200
+      ],
+      "plane": "xy",
+      "scale": 2,
+      "repeat": [
+        29,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0.0,
+        0.9859913793103449,
+        1
+      ],
+      "tint": "#788c80",
+      "paint": 0
+    },
+    {
+      "id": "near-threshold-end-west",
+      "target": "noodle_cistern_masonry_tile",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-threshold",
+      "pos": [
+        -896,
+        -208,
+        0
+      ],
+      "plane": "zy",
+      "scale": 2,
+      "repeat": [
+        4,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0.0,
+        0.78125,
+        1
+      ],
+      "tint": "#687f73",
+      "paint": 0
+    },
+    {
+      "id": "near-threshold-end-east",
+      "target": "noodle_cistern_masonry_tile",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "foreground-threshold",
+      "pos": [
+        934,
+        -208,
+        0
+      ],
+      "plane": "zy",
+      "scale": 2,
+      "repeat": [
+        4,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0.0,
+        0.78125,
+        1
+      ],
+      "tint": "#687f73",
+      "paint": 0
     }
   ],
   "supports": [
@@ -5804,6 +6284,46 @@
       "radius": 160,
       "color": "#e5c78b",
       "strength": 0.36
+    },
+    {
+      "pos": [
+        408,
+        -4,
+        -86
+      ],
+      "radius": 128,
+      "color": "#79bfcf",
+      "strength": 0.2
+    },
+    {
+      "pos": [
+        168,
+        -4,
+        -86
+      ],
+      "radius": 128,
+      "color": "#79bfcf",
+      "strength": 0.2
+    },
+    {
+      "pos": [
+        -112,
+        -4,
+        -86
+      ],
+      "radius": 128,
+      "color": "#79bfcf",
+      "strength": 0.2
+    },
+    {
+      "pos": [
+        -520,
+        -4,
+        -86
+      ],
+      "radius": 128,
+      "color": "#79bfcf",
+      "strength": 0.2
     }
   ]
 }

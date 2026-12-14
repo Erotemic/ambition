@@ -559,11 +559,12 @@ them. So the order is by column, not by row:
    volumes, as `DamageFacingVolumesPublished` names the second. A game's
    two progression slots, which the boss crate defined and the runtime
    anchored, are the chain's own `ProgressionSet::EncounterVictory` and
-   `ProgressionSet::QuestReward`. What the
+   `ProgressionSet::QuestReward`. The replay retraction of boss defeats, its
+   checkpoint-restore twin and the commit fact that builds a retracted boss
+   alive are the boss plugin's too. What the
    runtime still names of the boss domain: the plugins and their profile
    switch, the rows, the extension ports (their install order is the
-   lowering order), the conducted facing, the replay retraction, the fall
-   rescue's filter, and
+   lowering order), the conducted facing, the fall rescue's filter, and
    the frozen catalog (content identity, room loading, staged actors, live
    presence and the provider's generation).
 

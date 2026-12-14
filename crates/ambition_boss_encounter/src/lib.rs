@@ -168,8 +168,7 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
             crate::retraction::retract_boss_defeats_on_room_rewind,
         );
         // A committed checkpoint makes the defeats since the last one part of
-        // the baseline; a fresh run starts with none. The replay retraction
-        // itself is placed by the host, in its replay chain's content slot.
+        // the baseline; a fresh run starts with none.
         app.add_systems(
             sim,
             forget_boss_defeats_at_checkpoint
@@ -183,6 +182,36 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
         app.add_systems(
             ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
             forget_boss_defeats_on_a_fresh_run,
+        );
+        // An admitted replay, and a checkpoint restore's consequences, take
+        // back every defeat since the checkpoint in the replayed room
+        // (BOSS-REPLAY-RETRACTION, Q56).
+        app.add_systems(
+            sim,
+            retract_boss_defeats_on_replay
+                .run_if(ambition_combat::events::a_replay_is_admitted)
+                .in_set(ambition_combat::defeats_since_checkpoint::BossDefeatRetraction)
+                .in_set(ambition_platformer2d_shared_tangle::lifecycle::ContentRoomReplayResetSet),
+        );
+        app.add_systems(
+            ambition_combat::events::RestoreConsequences,
+            retract_boss_defeats_on_replay
+                .in_set(ambition_combat::defeats_since_checkpoint::BossDefeatRetraction)
+                .in_set(ambition_combat::events::RestoreConsequenceSet::ReplayContent),
+        );
+        // The room of a checkpoint restore is built before that retraction
+        // runs, from the save it will leave: a boss it takes back is built
+        // alive. A New Game's save is wiped by the session.
+        ambition_platformer2d_construction::register_commit_fact_source(
+            app,
+            "resource.boss_defeats_since_checkpoint",
+            |world, moment, facts| {
+                if let ambition_platformer2d_construction::CommitMoment::AfterTheRestore(replay) = moment {
+                    facts.edit_save(|save| {
+                        retract_in_a_copy_what_a_restore_retracts(world, replay, save);
+                    });
+                }
+            },
         );
 
         app.add_systems(

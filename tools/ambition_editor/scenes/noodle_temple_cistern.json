@@ -31,7 +31,7 @@
         -1100
       ],
       "scale": 5,
-      "tint": "#658480"
+      "tint": "#577773"
     },
     {
       "id": "far-vault",
@@ -44,12 +44,12 @@
       ],
       "band": "far-cavern",
       "pos": [
-        0,
-        1130,
+        -100,
+        1190,
         -700
       ],
-      "scale": 2.8,
-      "tint": "#9bad99"
+      "scale": 2.9,
+      "tint": "#849b90"
     },
     {
       "id": "rear-foundation-0",
@@ -85,7 +85,7 @@
         -360
       ],
       "scale": 0.87,
-      "tint": "#8b9d98",
+      "tint": "#758d86",
       "paint": 1
     },
     {
@@ -105,7 +105,7 @@
       ],
       "scale": 1.04,
       "paint": 1,
-      "tint": "#a1b1a4"
+      "tint": "#748b87"
     },
     {
       "id": "rear-foundation-1",
@@ -141,7 +141,7 @@
         -360
       ],
       "scale": 0.87,
-      "tint": "#8b9d98",
+      "tint": "#758d86",
       "paint": 1
     },
     {
@@ -161,7 +161,7 @@
       ],
       "scale": 1.04,
       "paint": 1,
-      "tint": "#a1b1a4"
+      "tint": "#748b87"
     },
     {
       "id": "rear-foundation-2",
@@ -197,7 +197,7 @@
         -360
       ],
       "scale": 0.87,
-      "tint": "#8b9d98",
+      "tint": "#758d86",
       "paint": 1
     },
     {
@@ -217,7 +217,7 @@
       ],
       "scale": 1.04,
       "paint": 1,
-      "tint": "#a1b1a4"
+      "tint": "#748b87"
     },
     {
       "id": "rear-foundation-3",
@@ -253,7 +253,7 @@
         -360
       ],
       "scale": 0.87,
-      "tint": "#8b9d98",
+      "tint": "#758d86",
       "paint": 1
     },
     {
@@ -273,7 +273,7 @@
       ],
       "scale": 1.04,
       "paint": 1,
-      "tint": "#a1b1a4"
+      "tint": "#748b87"
     },
     {
       "id": "middle-foundation-0",
@@ -294,25 +294,6 @@
       "tint": "#6d867a"
     },
     {
-      "id": "middle-bay-0",
-      "target": "noodle_sanctuary_mosaic_panel",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "middle-architecture",
-      "pos": [
-        -640,
-        -77.22,
-        -190
-      ],
-      "scale": 1.6,
-      "tint": "#627e78",
-      "paint": 1
-    },
-    {
       "id": "middle-column-0",
       "target": "noodle_sanctuary_rigatoni_column",
       "module": "noodle_temple_sanctuary",
@@ -323,12 +304,12 @@
       ],
       "band": "middle-architecture",
       "pos": [
-        -875,
-        -70.68,
+        -908,
+        -68.79,
         -190
       ],
-      "scale": 1.58,
-      "tint": "#879b87",
+      "scale": 1.31,
+      "tint": "#9fa58a",
       "paint": 1
     },
     {
@@ -340,15 +321,15 @@
         0.5,
         0.5
       ],
-      "band": "middle-architecture",
+      "band": "rear-architecture",
       "pos": [
-        -640,
-        462,
-        -190
+        -960,
+        221,
+        -360
       ],
-      "scale": 0.72,
+      "scale": 0.52,
       "paint": 3,
-      "tint": "#b1bd9c"
+      "tint": "#9eb2a5"
     },
     {
       "id": "middle-foundation-1",
@@ -369,25 +350,6 @@
       "tint": "#6d867a"
     },
     {
-      "id": "middle-bay-1",
-      "target": "noodle_sanctuary_mosaic_panel",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "middle-architecture",
-      "pos": [
-        0,
-        -77.22,
-        -190
-      ],
-      "scale": 1.6,
-      "tint": "#627e78",
-      "paint": 1
-    },
-    {
       "id": "middle-column-1",
       "target": "noodle_sanctuary_rigatoni_column",
       "module": "noodle_temple_sanctuary",
@@ -398,12 +360,12 @@
       ],
       "band": "middle-architecture",
       "pos": [
-        -235,
-        -70.68,
+        -268,
+        -68.79,
         -190
       ],
-      "scale": 1.58,
-      "tint": "#879b87",
+      "scale": 1.31,
+      "tint": "#9fa58a",
       "paint": 1
     },
     {
@@ -415,15 +377,15 @@
         0.5,
         0.5
       ],
-      "band": "middle-architecture",
+      "band": "rear-architecture",
       "pos": [
-        0,
-        462,
-        -190
+        -320,
+        221,
+        -360
       ],
-      "scale": 0.72,
+      "scale": 0.52,
       "paint": 3,
-      "tint": "#b1bd9c"
+      "tint": "#9eb2a5"
     },
     {
       "id": "middle-foundation-2",
@@ -444,25 +406,6 @@
       "tint": "#6d867a"
     },
     {
-      "id": "middle-bay-2",
-      "target": "noodle_sanctuary_mosaic_panel",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "middle-architecture",
-      "pos": [
-        640,
-        -77.22,
-        -190
-      ],
-      "scale": 1.6,
-      "tint": "#627e78",
-      "paint": 1
-    },
-    {
       "id": "middle-column-2",
       "target": "noodle_sanctuary_rigatoni_column",
       "module": "noodle_temple_sanctuary",
@@ -473,12 +416,12 @@
       ],
       "band": "middle-architecture",
       "pos": [
-        405,
-        -70.68,
+        372,
+        -68.79,
         -190
       ],
-      "scale": 1.58,
-      "tint": "#879b87",
+      "scale": 1.31,
+      "tint": "#9fa58a",
       "paint": 1
     },
     {
@@ -490,15 +433,15 @@
         0.5,
         0.5
       ],
-      "band": "middle-architecture",
+      "band": "rear-architecture",
       "pos": [
-        640,
-        462,
-        -190
+        320,
+        221,
+        -360
       ],
-      "scale": 0.72,
+      "scale": 0.52,
       "paint": 3,
-      "tint": "#b1bd9c"
+      "tint": "#9eb2a5"
     },
     {
       "id": "floor-0-0",
@@ -764,16 +707,22 @@
       ],
       "band": "structure",
       "paint": 4,
-      "tint": "#b4c3b5",
+      "tint": "#a9b8a8",
       "pos": [
         464.0,
-        -96.0,
+        -128.0,
         0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "repeat": [
-        10,
-        3
+        5,
+        2
+      ],
+      "clip_rect": [
+        0,
+        0,
+        1.0,
+        0.75
       ]
     },
     {
@@ -811,9 +760,9 @@
       "band": "water",
       "loop_frames": 8,
       "frame_ms": 120,
-      "paint": -1,
-      "tint": "#86b9ac",
-      "opacity": 0.92,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
       "pos": [
         408.0,
         -140.25,
@@ -843,9 +792,9 @@
       "band": "water",
       "loop_frames": 8,
       "frame_ms": 120,
-      "paint": -1,
-      "tint": "#86b9ac",
-      "opacity": 0.92,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
       "pos": [
         408.0,
         -28.25,
@@ -868,16 +817,22 @@
       ],
       "band": "structure",
       "paint": 4,
-      "tint": "#b4c3b5",
+      "tint": "#a9b8a8",
       "pos": [
         240.0,
         -96.0,
         0
       ],
-      "scale": 0.5,
+      "scale": 1.0,
       "repeat": [
-        7,
-        6
+        4,
+        3
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.875,
+        1.0
       ]
     },
     {
@@ -915,9 +870,9 @@
       "band": "water",
       "loop_frames": 8,
       "frame_ms": 120,
-      "paint": -1,
-      "tint": "#86b9ac",
-      "opacity": 0.92,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
       "pos": [
         168.0,
         -131.875,
@@ -947,9 +902,9 @@
       "band": "water",
       "loop_frames": 8,
       "frame_ms": 120,
-      "paint": -1,
-      "tint": "#86b9ac",
-      "opacity": 0.92,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
       "pos": [
         168.0,
         -23.875,
@@ -972,16 +927,22 @@
       ],
       "band": "structure",
       "paint": 4,
-      "tint": "#b4c3b5",
+      "tint": "#a9b8a8",
       "pos": [
         -32.0,
-        -96.0,
+        -128.0,
         0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "repeat": [
-        4,
-        3
+        2,
+        2
+      ],
+      "clip_rect": [
+        0,
+        0,
+        1.0,
+        0.75
       ]
     },
     {
@@ -1019,9 +980,9 @@
       "band": "water",
       "loop_frames": 8,
       "frame_ms": 120,
-      "paint": -1,
-      "tint": "#86b9ac",
-      "opacity": 0.92,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
       "pos": [
         -112.0,
         -104.75,
@@ -1051,9 +1012,9 @@
       "band": "water",
       "loop_frames": 8,
       "frame_ms": 120,
-      "paint": -1,
-      "tint": "#86b9ac",
-      "opacity": 0.92,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
       "pos": [
         -112.0,
         -24.75,
@@ -1076,16 +1037,22 @@
       ],
       "band": "structure",
       "paint": 4,
-      "tint": "#b4c3b5",
+      "tint": "#a9b8a8",
       "pos": [
         -416.0,
-        -96.0,
+        -128.0,
         0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "repeat": [
-        7,
-        3
+        4,
+        2
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.875,
+        0.75
       ]
     },
     {
@@ -1123,9 +1090,9 @@
       "band": "water",
       "loop_frames": 8,
       "frame_ms": 120,
-      "paint": -1,
-      "tint": "#86b9ac",
-      "opacity": 0.92,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
       "pos": [
         -520.0,
         -131.375,
@@ -1155,9 +1122,9 @@
       "band": "water",
       "loop_frames": 8,
       "frame_ms": 120,
-      "paint": -1,
-      "tint": "#86b9ac",
-      "opacity": 0.92,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
       "pos": [
         -520.0,
         -27.375,
@@ -1180,16 +1147,22 @@
       ],
       "band": "structure",
       "paint": 4,
-      "tint": "#b4c3b5",
+      "tint": "#a9b8a8",
       "pos": [
         -784.0,
-        -96.0,
+        -128.0,
         0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "repeat": [
-        5,
-        3
+        3,
+        2
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.8333333333333334,
+        0.75
       ]
     },
     {
@@ -1284,16 +1257,22 @@
       ],
       "band": "structure",
       "paint": 4,
-      "tint": "#9cac9d",
+      "tint": "#99ac9e",
       "pos": [
         288.0,
-        128.0,
+        112.0,
         0
       ],
-      "scale": 0.5,
+      "scale": 1.0,
       "repeat": [
-        2,
-        17
+        1,
+        9
+      ],
+      "clip_rect": [
+        0,
+        0,
+        1.0,
+        0.9444444444444444
       ]
     },
     {
@@ -1439,16 +1418,22 @@
       ],
       "band": "structure",
       "paint": 4,
-      "tint": "#9cac9d",
+      "tint": "#99ac9e",
       "pos": [
         -368.0,
-        400.0,
+        368.0,
         0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "repeat": [
-        4,
-        11
+        2,
+        6
+      ],
+      "clip_rect": [
+        0,
+        0,
+        1.0,
+        0.9166666666666666
       ]
     },
     {
@@ -1462,16 +1447,22 @@
       ],
       "band": "structure",
       "paint": 4,
-      "tint": "#9cac9d",
+      "tint": "#99ac9e",
       "pos": [
         -368.0,
-        128.0,
+        112.0,
         0
       ],
-      "scale": 0.5,
+      "scale": 1.0,
       "repeat": [
-        8,
-        15
+        4,
+        8
+      ],
+      "clip_rect": [
+        0,
+        0,
+        1.0,
+        0.9375
       ]
     },
     {
@@ -1670,8 +1661,8 @@
       ],
       "band": "middle-architecture",
       "pos": [
-        -555.0,
-        304,
+        -730,
+        300,
         -190
       ],
       "scale": 0.95,
@@ -1688,9 +1679,9 @@
       ],
       "band": "middle-architecture",
       "pos": [
-        -335.0,
-        282,
-        -190
+        -320,
+        232,
+        -350
       ],
       "scale": 0.95,
       "paint": 5
@@ -1706,8 +1697,8 @@
       ],
       "band": "middle-architecture",
       "pos": [
-        -64.0,
-        273,
+        -95,
+        290,
         -190
       ],
       "scale": 0.95,
@@ -1724,9 +1715,9 @@
       ],
       "band": "middle-architecture",
       "pos": [
-        187.0,
         320,
-        -190
+        228,
+        -350
       ],
       "scale": 0.95,
       "paint": 5
@@ -1742,8 +1733,8 @@
       ],
       "band": "middle-architecture",
       "pos": [
-        620.0,
-        318,
+        638,
+        295,
         -190
       ],
       "scale": 0.95,
@@ -1761,11 +1752,534 @@
       "band": "foreground",
       "pos": [
         0,
-        1150,
+        1170,
         100
       ],
       "scale": 1.8,
-      "tint": "#9f9c7d"
+      "tint": "#8e8f73"
+    },
+    {
+      "id": "middle-arch-0",
+      "target": "noodle_sanctuary_monumental_arch",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "middle-architecture",
+      "pos": [
+        -640,
+        -75.43,
+        -190
+      ],
+      "scale": 0.93,
+      "tint": "#aaa78a",
+      "paint": 1
+    },
+    {
+      "id": "middle-crown-0-0",
+      "target": "noodle_temple_ravioli_frieze",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "middle-architecture",
+      "pos": [
+        -795,
+        368,
+        -190
+      ],
+      "scale": 1.06,
+      "tint": "#878e77",
+      "paint": 2
+    },
+    {
+      "id": "middle-crown-0-1",
+      "target": "noodle_temple_ravioli_frieze",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "middle-architecture",
+      "pos": [
+        -485,
+        368,
+        -190
+      ],
+      "scale": 1.06,
+      "tint": "#878e77",
+      "paint": 2
+    },
+    {
+      "id": "middle-arch-1",
+      "target": "noodle_sanctuary_monumental_arch",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "middle-architecture",
+      "pos": [
+        0,
+        -75.43,
+        -190
+      ],
+      "scale": 0.93,
+      "tint": "#aaa78a",
+      "paint": 1
+    },
+    {
+      "id": "middle-crown-1-0",
+      "target": "noodle_temple_ravioli_frieze",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "middle-architecture",
+      "pos": [
+        -155,
+        368,
+        -190
+      ],
+      "scale": 1.06,
+      "tint": "#878e77",
+      "paint": 2
+    },
+    {
+      "id": "middle-crown-1-1",
+      "target": "noodle_temple_ravioli_frieze",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "middle-architecture",
+      "pos": [
+        155,
+        368,
+        -190
+      ],
+      "scale": 1.06,
+      "tint": "#878e77",
+      "paint": 2
+    },
+    {
+      "id": "middle-arch-2",
+      "target": "noodle_sanctuary_monumental_arch",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "middle-architecture",
+      "pos": [
+        640,
+        -75.43,
+        -190
+      ],
+      "scale": 0.93,
+      "tint": "#aaa78a",
+      "paint": 1
+    },
+    {
+      "id": "middle-crown-2-0",
+      "target": "noodle_temple_ravioli_frieze",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "middle-architecture",
+      "pos": [
+        485,
+        368,
+        -190
+      ],
+      "scale": 1.06,
+      "tint": "#878e77",
+      "paint": 2
+    },
+    {
+      "id": "middle-crown-2-1",
+      "target": "noodle_temple_ravioli_frieze",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "middle-architecture",
+      "pos": [
+        795,
+        368,
+        -190
+      ],
+      "scale": 1.06,
+      "tint": "#878e77",
+      "paint": 2
+    },
+    {
+      "id": "rear-window-east",
+      "target": "noodle_sanctuary_colander_window",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-architecture",
+      "pos": [
+        960,
+        221,
+        -360
+      ],
+      "scale": 0.52,
+      "tint": "#9eb2a5",
+      "paint": 3
+    },
+    {
+      "id": "cavern-vault-deep",
+      "target": "noodle_cavern_vault_mantle",
+      "module": "noodle_cavern_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "far-cavern",
+      "pos": [
+        40,
+        1260,
+        -850
+      ],
+      "scale": 3.2,
+      "tint": "#7a9992"
+    },
+    {
+      "id": "cavern-west-sheet",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-cavern",
+      "pos": [
+        -960,
+        -330,
+        -570
+      ],
+      "scale": 1.9,
+      "tint": "#8b9277"
+    },
+    {
+      "id": "cavern-east-sheet",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-cavern",
+      "pos": [
+        920,
+        -330,
+        -550
+      ],
+      "scale": 1.8,
+      "flip": true,
+      "tint": "#80958a"
+    },
+    {
+      "id": "cavern-west-reef",
+      "target": "noodle_karst_elbow_reef",
+      "module": "noodle_pasta_tangles",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "cavern-shoulders",
+      "pos": [
+        -925,
+        -110,
+        -430
+      ],
+      "scale": 1.75,
+      "tint": "#8a9a86"
+    },
+    {
+      "id": "cavern-east-reef",
+      "target": "noodle_karst_elbow_reef",
+      "module": "noodle_pasta_tangles",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "cavern-shoulders",
+      "pos": [
+        940,
+        -100,
+        -410
+      ],
+      "scale": 1.65,
+      "flip": true,
+      "tint": "#8f9c88"
+    },
+    {
+      "id": "cavern-west-overhang",
+      "target": "noodle_karst_sheet_overhang",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "cavern-shoulders",
+      "pos": [
+        -888,
+        910,
+        -95
+      ],
+      "scale": 1.25,
+      "tint": "#93987b"
+    },
+    {
+      "id": "cavern-east-overhang",
+      "target": "noodle_karst_sheet_overhang",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "cavern-shoulders",
+      "pos": [
+        912,
+        950,
+        -105
+      ],
+      "scale": 1.55,
+      "flip": true,
+      "tint": "#8f9276"
+    },
+    {
+      "id": "cavern-west-ribbons",
+      "target": "noodle_karst_fettuccine_falls",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "cavern-shoulders",
+      "pos": [
+        -850,
+        900,
+        -80
+      ],
+      "scale": 1.08,
+      "tint": "#a09d7e"
+    },
+    {
+      "id": "cavern-east-ribbons",
+      "target": "noodle_karst_vermicelli_falls",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "cavern-shoulders",
+      "pos": [
+        875,
+        904,
+        -70
+      ],
+      "scale": 1.25,
+      "flip": true,
+      "tint": "#969981"
+    },
+    {
+      "id": "cavern-west-bank",
+      "target": "noodle_karst_conch_bank",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "cavern-shoulders",
+      "pos": [
+        -900,
+        -180,
+        -70
+      ],
+      "scale": 1.26,
+      "tint": "#9a9e82"
+    },
+    {
+      "id": "cavern-east-bank",
+      "target": "noodle_karst_fusilli_spires",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "cavern-shoulders",
+      "pos": [
+        890,
+        -190,
+        -65
+      ],
+      "scale": 1.1,
+      "tint": "#9a9e82"
+    },
+    {
+      "id": "cavern-inner-vault",
+      "target": "noodle_cavern_vault_ragged",
+      "module": "noodle_cavern_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "cavern-shoulders",
+      "pos": [
+        0,
+        1160,
+        -435
+      ],
+      "scale": 3.0,
+      "tint": "#728b80"
+    },
+    {
+      "id": "cavern-inner-shelf-west",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "cavern-shoulders",
+      "pos": [
+        -730,
+        -245,
+        -510
+      ],
+      "scale": 1.2,
+      "tint": "#818f81"
+    },
+    {
+      "id": "cavern-inner-shelf-east",
+      "target": "noodle_karst_sheet_shelf",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "cavern-shoulders",
+      "pos": [
+        720,
+        -260,
+        -505
+      ],
+      "scale": 1.35,
+      "flip": true,
+      "tint": "#818f81"
+    },
+    {
+      "id": "pool-0-drain",
+      "target": "noodle_sanctuary_colander_window",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "submerged-masonry",
+      "pos": [
+        408,
+        -86,
+        0
+      ],
+      "scale": 0.33,
+      "paint": -1,
+      "tint": "#b1c8b9"
+    },
+    {
+      "id": "pool-1-drain",
+      "target": "noodle_sanctuary_colander_window",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "submerged-masonry",
+      "pos": [
+        168,
+        -86,
+        0
+      ],
+      "scale": 0.33,
+      "paint": -1,
+      "tint": "#b1c8b9"
+    },
+    {
+      "id": "pool-2-drain",
+      "target": "noodle_sanctuary_colander_window",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "submerged-masonry",
+      "pos": [
+        -112,
+        -86,
+        0
+      ],
+      "scale": 0.33,
+      "paint": -1,
+      "tint": "#b1c8b9"
+    },
+    {
+      "id": "pool-3-drain",
+      "target": "noodle_sanctuary_colander_window",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "submerged-masonry",
+      "pos": [
+        -520,
+        -86,
+        0
+      ],
+      "scale": 0.33,
+      "paint": -1,
+      "tint": "#b1c8b9"
     }
   ],
   "supports": [
@@ -1810,18 +2324,8 @@
       "root_band": 8
     },
     {
-      "child": "middle-bay-0",
-      "support": "middle-foundation-0",
-      "root_band": 8
-    },
-    {
       "child": "middle-column-0",
       "support": "middle-foundation-0",
-      "root_band": 8
-    },
-    {
-      "child": "middle-bay-1",
-      "support": "middle-foundation-1",
       "root_band": 8
     },
     {
@@ -1830,118 +2334,128 @@
       "root_band": 8
     },
     {
-      "child": "middle-bay-2",
+      "child": "middle-column-2",
       "support": "middle-foundation-2",
       "root_band": 8
     },
     {
-      "child": "middle-column-2",
+      "child": "middle-arch-0",
+      "support": "middle-foundation-0",
+      "root_band": 12
+    },
+    {
+      "child": "middle-arch-1",
+      "support": "middle-foundation-1",
+      "root_band": 12
+    },
+    {
+      "child": "middle-arch-2",
       "support": "middle-foundation-2",
-      "root_band": 8
+      "root_band": 12
     }
   ],
   "background": [
-    "#14272d",
-    "#41615e"
+    "#10262b",
+    "#304b49"
   ],
-  "fog_color": "#426967",
-  "fog_distance": 1150,
-  "fog_max": 0.56,
+  "fog_color": "#3b625f",
+  "fog_distance": 1200,
+  "fog_max": 0.58,
   "card_ambient": [
-    0.78,
-    0.86,
-    0.85
+    0.7,
+    0.8,
+    0.79
   ],
   "card_lights": [
     {
       "pos": [
-        -555.0,
-        304,
-        -95
-      ],
-      "radius": 220,
-      "color": "#ffd78d",
-      "strength": 0.55
-    },
-    {
-      "pos": [
-        -335.0,
-        282,
-        -95
-      ],
-      "radius": 220,
-      "color": "#ffd78d",
-      "strength": 0.55
-    },
-    {
-      "pos": [
-        -64.0,
-        273,
-        -95
-      ],
-      "radius": 220,
-      "color": "#ffd78d",
-      "strength": 0.55
-    },
-    {
-      "pos": [
-        187.0,
+        -730,
         320,
-        -95
+        -152
       ],
-      "radius": 220,
-      "color": "#ffd78d",
-      "strength": 0.55
+      "radius": 245,
+      "color": "#ffcc7a",
+      "strength": 0.95
     },
     {
       "pos": [
-        620.0,
-        318,
-        -95
+        -320,
+        252,
+        -312
       ],
-      "radius": 220,
-      "color": "#ffd78d",
-      "strength": 0.55
+      "radius": 245,
+      "color": "#ffcc7a",
+      "strength": 0.95
     },
     {
       "pos": [
-        -522.0,
+        -95,
+        310,
+        -152
+      ],
+      "radius": 245,
+      "color": "#ffcc7a",
+      "strength": 0.95
+    },
+    {
+      "pos": [
+        320,
+        248,
+        -312
+      ],
+      "radius": 245,
+      "color": "#ffcc7a",
+      "strength": 0.95
+    },
+    {
+      "pos": [
+        638,
+        315,
+        -152
+      ],
+      "radius": 245,
+      "color": "#ffcc7a",
+      "strength": 0.95
+    },
+    {
+      "pos": [
+        408,
         -22,
-        0
+        12
       ],
-      "radius": 180,
-      "color": "#a6e2ce",
-      "strength": 0.25
+      "radius": 175,
+      "color": "#91e0dd",
+      "strength": 0.44
     },
     {
       "pos": [
-        -112.0,
+        168,
         -22,
-        0
+        12
       ],
-      "radius": 180,
-      "color": "#a6e2ce",
-      "strength": 0.25
+      "radius": 175,
+      "color": "#91e0dd",
+      "strength": 0.44
     },
     {
       "pos": [
-        160.0,
+        -112,
         -22,
-        0
+        12
       ],
-      "radius": 180,
-      "color": "#a6e2ce",
-      "strength": 0.25
+      "radius": 175,
+      "color": "#91e0dd",
+      "strength": 0.44
     },
     {
       "pos": [
-        408.0,
+        -520,
         -22,
-        0
+        12
       ],
-      "radius": 180,
-      "color": "#a6e2ce",
-      "strength": 0.25
+      "radius": 175,
+      "color": "#91e0dd",
+      "strength": 0.44
     }
   ]
 }

@@ -21,6 +21,11 @@ pub struct BackdropRecipe {
     variants: Vec<BackdropLayers>,
     #[serde(default)]
     pub spatial: BTreeMap<String, BackdropPlacement>,
+    /// Layers at infinity: drawn from the view, with no parallax, so what is
+    /// painted on them (a sky, a planet, a moon) keeps its place and size on
+    /// screen however the camera moves.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub at_infinity: BTreeSet<String>,
 }
 
 /// Room-center coordinates in render units. Positive Y points up.
@@ -59,6 +64,11 @@ impl BackdropRecipe {
                         return Err(format!("Invalid source {source:?} for {key:?}.{field}.{}", slot.key()));
                     }
                 }
+            }
+        }
+        for slot in &self.at_infinity {
+            if !ParallaxLayerAsset::STACK.iter().any(|layer| layer.key() == slot) || self.spatial.contains_key(slot) {
+                return Err(format!("Invalid layer at infinity for backdrop {key:?}.{slot}"));
             }
         }
         for (slot, place) in &self.spatial {
@@ -150,6 +160,11 @@ impl RoomThemes {
             recipe.validate(&key)?;
         }
         Ok(())
+    }
+
+    /// Whether the backdrop draws `layer` at infinity ([`BackdropRecipe::at_infinity`]).
+    pub fn backdrop_at_infinity(&self, theme: ParallaxTheme, layer: ParallaxLayerAsset) -> bool {
+        self.backdrops.get(theme.key()).is_some_and(|recipe| recipe.at_infinity.contains(layer.key()))
     }
 
     pub fn backdrop_placement(&self, theme: ParallaxTheme, layer: ParallaxLayerAsset) -> Option<BackdropPlacement> {

@@ -71,6 +71,12 @@ from the view center by D/(D+d). The play-plane framing and roll then place
 the projected card on the screen. A tilted view can show the actual card
 depths. The perspective lens uses 22° by default. Zoom moves the eye.
 
+A recipe's `at_infinity` names layers drawn at infinity: no parallax, so
+what is painted on them keeps its place and size on screen as a moon does.
+The card view stands them behind every card. The Western rooms draw their
+sky so, with its gas giant (`frontier_planet_sky`); their studies' planet
+cards are left out.
+
 Repeating art has a fixed texture origin and texel density. A view crops a
 section of the repeat. Authored sky scroll moves a row of cards with time.
 Alternate-state skies and flat pictures use view-relative composition.

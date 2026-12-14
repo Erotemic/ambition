@@ -151,7 +151,7 @@
     },
     {
       "id": "wall-0",
-      "target": "fantasy_cave_granite_wall",
+      "target": "fantasy_cave_deep_wall",
       "module": "fantasy_cave_layers",
       "category": "props",
       "pos": [
@@ -167,11 +167,11 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#7b7d75"
+      "tint": "#789199"
     },
     {
       "id": "wall-1",
-      "target": "fantasy_cave_granite_wall",
+      "target": "fantasy_cave_deep_wall",
       "module": "fantasy_cave_layers",
       "category": "props",
       "pos": [
@@ -187,11 +187,11 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#8d887d"
+      "tint": "#789199"
     },
     {
       "id": "wall-2",
-      "target": "fantasy_cave_granite_wall",
+      "target": "fantasy_cave_deep_wall",
       "module": "fantasy_cave_layers",
       "category": "props",
       "pos": [
@@ -207,11 +207,11 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#7b7d75"
+      "tint": "#789199"
     },
     {
       "id": "wall-3",
-      "target": "fantasy_cave_granite_wall",
+      "target": "fantasy_cave_deep_wall",
       "module": "fantasy_cave_layers",
       "category": "props",
       "pos": [
@@ -227,11 +227,11 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#8d887d"
+      "tint": "#789199"
     },
     {
       "id": "wall-4",
-      "target": "fantasy_cave_granite_wall",
+      "target": "fantasy_cave_deep_wall",
       "module": "fantasy_cave_layers",
       "category": "props",
       "pos": [
@@ -247,19 +247,19 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#7b7d75"
+      "tint": "#789199"
     },
     {
       "id": "fissure-0",
-      "target": "fantasy_cave_granite_fissure",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_open_vault",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         119,
         -543,
         -260
       ],
-      "scale": 1.291,
+      "scale": 1.26861,
       "anchor": [
         0.5,
         1
@@ -267,19 +267,19 @@
       "band": "recess-rims",
       "paint": 0,
       "flip": false,
-      "tint": "#c3b9a2"
+      "tint": "#e0cbb0"
     },
     {
       "id": "fissure-1",
-      "target": "fantasy_cave_granite_chamber",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_open_vault",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         1256,
         -601,
         -260
       ],
-      "scale": 1.282,
+      "scale": 1.25976,
       "anchor": [
         0.5,
         1
@@ -287,19 +287,19 @@
       "band": "recess-rims",
       "paint": 0,
       "flip": true,
-      "tint": "#c3b9a2"
+      "tint": "#c7bca6"
     },
     {
       "id": "fissure-2",
-      "target": "fantasy_cave_granite_cleft",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_open_vault",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         2081,
         -589,
         -260
       ],
-      "scale": 1.274,
+      "scale": 1.2519,
       "anchor": [
         0.5,
         1
@@ -307,19 +307,19 @@
       "band": "recess-rims",
       "paint": 0,
       "flip": false,
-      "tint": "#c3b9a2"
+      "tint": "#e0cbb0"
     },
     {
       "id": "rear-shelf-0",
-      "target": "fantasy_cave_moss_shelf",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_talus",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         80,
         -543,
         -140
       ],
-      "scale": 1.04,
+      "scale": 0.91317,
       "anchor": [
         0.5,
         1
@@ -327,7 +327,7 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": false,
-      "tint": "#a8a897"
+      "tint": "#b9b3a0"
     },
     {
       "id": "rock-pier-0",
@@ -336,7 +336,7 @@
       "category": "props",
       "pos": [
         125,
-        -484.44,
+        -423.848,
         -140
       ],
       "scale": 1.0,
@@ -351,15 +351,15 @@
     },
     {
       "id": "rear-shelf-1",
-      "target": "fantasy_cave_moss_ledge",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_bench",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         670,
         -543,
         -140
       ],
-      "scale": 1.04,
+      "scale": 0.91317,
       "anchor": [
         0.5,
         1
@@ -367,19 +367,19 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": true,
-      "tint": "#a8a897"
+      "tint": "#b9b3a0"
     },
     {
       "id": "rear-shelf-2",
-      "target": "fantasy_cave_moss_shelf",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_talus",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         1260,
         -543,
         -140
       ],
-      "scale": 1.04,
+      "scale": 0.91317,
       "anchor": [
         0.5,
         1
@@ -387,7 +387,7 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": false,
-      "tint": "#a8a897"
+      "tint": "#b9b3a0"
     },
     {
       "id": "rock-pier-2",
@@ -396,7 +396,7 @@
       "category": "props",
       "pos": [
         1250,
-        -486.56,
+        -416.987,
         -140
       ],
       "scale": 1.16,
@@ -411,15 +411,15 @@
     },
     {
       "id": "rear-shelf-3",
-      "target": "fantasy_cave_moss_ledge",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_bench",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         1850,
         -543,
         -140
       ],
-      "scale": 1.04,
+      "scale": 0.91317,
       "anchor": [
         0.5,
         1
@@ -427,7 +427,7 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": true,
-      "tint": "#a8a897"
+      "tint": "#b9b3a0"
     },
     {
       "id": "rear-vault-0",
@@ -801,15 +801,15 @@
     },
     {
       "id": "fore-shelf-0-0",
-      "target": "fantasy_cave_moss_shelf",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_bench",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         -248,
-        -600,
+        -679.8,
         90
       ],
-      "scale": 1.16,
+      "scale": 1.10002,
       "anchor": [
         0.5,
         1
@@ -817,19 +817,19 @@
       "band": "foreground",
       "paint": 0,
       "flip": false,
-      "tint": "#819087"
+      "tint": "#758273"
     },
     {
       "id": "fore-shelf-0-1",
-      "target": "fantasy_cave_moss_ledge",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_talus",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         412,
-        -604,
+        -683.8,
         90
       ],
-      "scale": 1.16,
+      "scale": 1.10002,
       "anchor": [
         0.5,
         1
@@ -837,19 +837,19 @@
       "band": "foreground",
       "paint": 0,
       "flip": true,
-      "tint": "#819087"
+      "tint": "#758273"
     },
     {
       "id": "fore-shelf-0-2",
-      "target": "fantasy_cave_moss_shelf",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_talus",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         1000,
-        -602,
+        -706.8,
         90
       ],
-      "scale": 1.16,
+      "scale": 1.10002,
       "anchor": [
         0.5,
         1
@@ -857,19 +857,19 @@
       "band": "foreground",
       "paint": 0,
       "flip": false,
-      "tint": "#819087"
+      "tint": "#758273"
     },
     {
       "id": "fore-shelf-0-3",
-      "target": "fantasy_cave_moss_ledge",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_bench",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         1624,
-        -605,
+        -684.8,
         90
       ],
-      "scale": 1.16,
+      "scale": 1.10002,
       "anchor": [
         0.5,
         1
@@ -877,19 +877,19 @@
       "band": "foreground",
       "paint": 0,
       "flip": true,
-      "tint": "#819087"
+      "tint": "#758273"
     },
     {
       "id": "fore-shelf-0-4",
-      "target": "fantasy_cave_moss_shelf",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_talus",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         2175,
-        -600,
+        -679.8,
         90
       ],
-      "scale": 1.16,
+      "scale": 1.10002,
       "anchor": [
         0.5,
         1
@@ -897,19 +897,19 @@
       "band": "foreground",
       "paint": 0,
       "flip": false,
-      "tint": "#819087"
+      "tint": "#758273"
     },
     {
       "id": "fore-shelf-1-0",
-      "target": "fantasy_cave_moss_ledge",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_talus",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         -114,
-        -650,
+        -745.9,
         200
       ],
-      "scale": 1.42,
+      "scale": 1.34658,
       "anchor": [
         0.5,
         1
@@ -917,19 +917,19 @@
       "band": "foreground",
       "paint": 0,
       "flip": true,
-      "tint": "#66756a"
+      "tint": "#515f54"
     },
     {
       "id": "fore-shelf-1-1",
-      "target": "fantasy_cave_moss_shelf",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_talus",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         491,
-        -648,
+        -743.9,
         200
       ],
-      "scale": 1.42,
+      "scale": 1.34658,
       "anchor": [
         0.5,
         1
@@ -937,19 +937,19 @@
       "band": "foreground",
       "paint": 0,
       "flip": false,
-      "tint": "#66756a"
+      "tint": "#515f54"
     },
     {
       "id": "fore-shelf-1-2",
-      "target": "fantasy_cave_moss_ledge",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_bench",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         1118,
-        -648,
+        -743.9,
         200
       ],
-      "scale": 1.42,
+      "scale": 1.34658,
       "anchor": [
         0.5,
         1
@@ -957,19 +957,19 @@
       "band": "foreground",
       "paint": 0,
       "flip": true,
-      "tint": "#66756a"
+      "tint": "#515f54"
     },
     {
       "id": "fore-shelf-1-3",
-      "target": "fantasy_cave_moss_shelf",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_talus",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         1679,
-        -644,
+        -739.9,
         200
       ],
-      "scale": 1.42,
+      "scale": 1.34658,
       "anchor": [
         0.5,
         1
@@ -977,19 +977,19 @@
       "band": "foreground",
       "paint": 0,
       "flip": false,
-      "tint": "#66756a"
+      "tint": "#515f54"
     },
     {
       "id": "fore-shelf-1-4",
-      "target": "fantasy_cave_moss_ledge",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_granite_talus",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         2360,
-        -652,
+        -747.9,
         200
       ],
-      "scale": 1.42,
+      "scale": 1.34658,
       "anchor": [
         0.5,
         1
@@ -997,7 +997,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": true,
-      "tint": "#66756a"
+      "tint": "#515f54"
     },
     {
       "id": "fore-roof-0",
@@ -1100,22 +1100,60 @@
     },
     {
       "id": "deep-column-1",
-      "target": "fantasy_cave_granite_stack",
-      "module": "fantasy_cave_layers",
+      "target": "fantasy_cave_distant_rock_spires",
+      "module": "fantasy_cave_landforms",
       "category": "props",
       "pos": [
         1189,
-        -577.34,
+        -581.759,
         -335
       ],
-      "scale": 0.94,
+      "scale": 0.66583,
       "anchor": [
         0.5,
         1
       ],
       "band": "deep-recess",
       "paint": 1,
-      "tint": "#81847a"
+      "tint": "#9aafb2"
+    },
+    {
+      "id": "far-spire-footing",
+      "target": "fantasy_cave_granite_bench",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "pos": [
+        995,
+        -677,
+        -490
+      ],
+      "scale": 1.18,
+      "band": "deep-recess",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "paint": 0,
+      "tint": "#647e80"
+    },
+    {
+      "id": "far-spires",
+      "target": "fantasy_cave_distant_rock_spires",
+      "module": "fantasy_cave_landforms",
+      "category": "props",
+      "pos": [
+        1025,
+        -580.12,
+        -490
+      ],
+      "scale": 1.14,
+      "band": "deep-recess",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "paint": 1,
+      "tint": "#819ba4"
     }
   ],
   "supports": [
@@ -1167,6 +1205,13 @@
       "hanging": false,
       "overlap": 8,
       "root_band": 14
+    },
+    {
+      "child": "far-spires",
+      "support": "far-spire-footing",
+      "hanging": false,
+      "overlap": 10,
+      "root_band": 12
     }
   ]
 }

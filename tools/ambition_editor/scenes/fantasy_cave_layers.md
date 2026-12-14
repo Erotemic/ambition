@@ -56,3 +56,18 @@ are separate flat XY cards. Supports use the visible alpha profiles at the
 physical depth of each parent. The four scene studies keep their existing
 reference geometry, water volumes, and interactive placements. The reference
 rock tiles are updated art, not new collision tiles.
+
+## V4 large landforms and scenic cascades
+
+The `fantasy_cave_landforms` module provides open-bottom natural vaults,
+unequal rock benches, projecting slate roofs, an eroded shelter roof,
+grounded distant spires, rimstone masses and two animated water curtains.
+The two tiers of the reservoir cascade share a scenic depth and attach to
+their supporting rock. Water curtains use the existing rock alpha profiles
+and scenic waterline for their endpoints. The additional rear pool is
+decorative, not a gameplay water volume. Source preview lighting is not
+a runtime light assignment.
+
+Keep the animated streams separate from the stationary stone. Use depth
+placement rather than baked perspective, and keep all original play-plane
+reference geometry intact.

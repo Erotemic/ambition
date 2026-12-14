@@ -1302,19 +1302,6 @@ fn ordinary_room_movement_does_not_change_prepared_identity() {
 }
 
 #[test]
-fn mutable_live_requests_do_not_change_prepared_identity() {
-    let characters = character_registry(false, CHARACTER_B);
-    let staging = staging_registry(false);
-    let content = fixture_content(fixture_source(128.0), &characters, &staging);
-    let before = content.identity();
-    let mut live = content.source().instantiate_live();
-    live.requests
-        .encounter_music
-        .claim_priority(None, "test", "runtime-boss", 0);
-    assert_eq!(content.identity(), before);
-}
-
-#[test]
 fn packed_bank_readiness_completes_only_the_matching_streamable_transaction() {
     let load_id = ambition_load::LoadId::new("provider-load");
     let other_load_id = ambition_load::LoadId::new("other-load");

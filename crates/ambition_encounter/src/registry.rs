@@ -24,6 +24,9 @@ impl bevy::prelude::Plugin for EncounterRegistryPlugin {
         crate::authored_commands::publish_authored_commands(app);
         let sim = app.sim_schedule();
         app.init_resource::<crate::rewards::ClearedEncounters>();
+        // Every session root carries the encounters' music request: its
+        // writers are `Single`s on the root, and a new root starts with none.
+        ambition_platformer2d_shared_tangle::lifecycle::require_on_session_root::<crate::EncounterMusicRequest>(app);
         app.add_systems(
             sim,
             // The publisher is CHAINED after the reducer and inside the same
@@ -37,6 +40,9 @@ impl bevy::prelude::Plugin for EncounterRegistryPlugin {
             )
                 .chain()
                 .in_set(crate::EncounterLifecycleSet)
+                // The slot the host orders in the progression chain, after
+                // the bosses advance and before what their encounters do.
+                .in_set(ambition_platformer2d_shared_tangle::schedule::ProgressionSet::Encounters)
                 // Asleep where the active room's game uses no encounters.
                 .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(
                     ambition_platformer2d_shared_tangle::capability::Capability::Encounters,

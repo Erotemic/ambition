@@ -339,10 +339,10 @@ impl EncounterCommand {
     }
 }
 
-/// The lifecycle authority's schedule slot. The runtime positions this set
-/// (after the adapters that refresh participant liveness / emit commands,
-/// before the effect adapters that react to lifecycle transitions); this crate
-/// only registers [`reduce_encounter_lifecycles`] inside it.
+/// The lifecycle authority's set. Its systems also join
+/// `ProgressionSet::Encounters`, which the host places after the adapters that
+/// refresh participant liveness and emit commands; the effect adapters that
+/// react to lifecycle transitions order after this set.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct EncounterLifecycleSet;
 

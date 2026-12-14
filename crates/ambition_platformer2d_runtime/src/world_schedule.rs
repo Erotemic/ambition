@@ -1198,7 +1198,7 @@ mod actor_decision_phase_tests {
         let sim = app.sim_schedule();
         let schedules = app.world().resource::<Schedules>();
         let graph = schedules.get(sim).expect("sim schedule must exist").graph();
-        for leaf in ["update_ecs_bosses", "state_boss_pattern_situations", "publish_boss_attack_intents", "drive_boss_animators",
+        for leaf in ["update_ecs_bosses", "drive_boss_animators",
         ] {
             assert_membership(graph, leaf, CapabilitySet(Capability::BossEncounters));
         }

@@ -3,8 +3,10 @@
 //! [`PreparedPlatformerSource`] is immutable preparation input/output: it owns
 //! authored catalogs, room graph/geometry and starting-character selection.
 //! [`PlatformerSessionWorld`] is the mutable live bundle lowered from that
-//! source during activation. Runtime requests are created at activation and
-//! never participate in content identity.
+//! source during activation. A domain's runtime state on the root (the
+//! encounter music request) is required on `SessionRoot` by the domain's own
+//! plugin (`lifecycle::require_on_session_root`), not listed here, and never
+//! participates in content identity.
 //!
 //! The measurement that decided the shape: every system that consumes the index for real work lives
 //! in `ambition_platformer2d_ldtk` and reads it through a `SessionWorldRef`, the monolith's
@@ -14,7 +16,6 @@
 
 use bevy::prelude::*;
 
-use ambition_encounter::EncounterMusicRequest;
 use ambition_platformer2d_actor::avatar::{HomeBodyAbilities};
 use ambition_platformer2d_session::initial_body::{HomeBodyResources, InitialBodyPolicy, StartingCharacter};
 use ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot;
@@ -261,7 +262,6 @@ impl PreparedPlatformerSource {
             initial_body: self.initial_body.clone(),
             home_body_resources: self.home_body_resources.clone(),
             home_body_abilities: self.home_body_abilities,
-            requests: PlatformerSessionRequests::default(),
         }
     }
 }
@@ -301,11 +301,6 @@ pub struct LiveRoomWorld {
     pub geometry: RoomGeometry,
 }
 
-#[derive(Bundle, Clone, Debug, Default)]
-pub struct PlatformerSessionRequests {
-    pub encounter_music: EncounterMusicRequest,
-}
-
 /// Mutable components owned by the canonical live session root. This bundle is
 /// constructed only by lowering an immutable [`PreparedPlatformerSource`].
 ///
@@ -321,7 +316,6 @@ pub struct PlatformerSessionWorld {
     pub initial_body: InitialBodyPolicy,
     pub home_body_resources: HomeBodyResources,
     pub home_body_abilities: HomeBodyAbilities,
-    pub requests: PlatformerSessionRequests,
 }
 
 impl PlatformerSessionWorld {

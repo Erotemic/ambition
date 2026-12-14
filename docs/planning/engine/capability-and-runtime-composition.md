@@ -565,10 +565,16 @@ takes it: the caller is above and already names the callee). An
 encounter's zoom is a request in the core's camera vocabulary
 (`camera_ease::RoomZoomRequests`: a domain publishes its rooms' zooms under
 its own name, and a view reads the largest for the room it frames), so the
-camera names no encounter. Two remain (`--domain ambition_encounter --sites`):
-`EncounterScriptError` in construction's preflight, which leaves with the
-boss planning reads below, and the runtime's installation, release
-quarantine and music request.
+camera names no encounter. Construction's `EncounterScriptError` left with
+the boss planning reads. Two more went 2026-12-14. The music request is the
+session root's by the encounter plugin's own requirement
+(`lifecycle::require_on_session_root::<EncounterMusicRequest>`), so the
+session bundle has no request field; and the reducer's place is
+`ProgressionSet::Encounters` in the host's chain, which the plugin joins, so
+the runtime configures no encounter set. The runtime still installs the
+plugin, declares its rows and quarantines its release, and it will while it
+installs the boss domain, which is above the encounter vocabulary
+(`--domain ambition_encounter --sites`).
 
 Cutscene playback left the runtime 2026-12-06
 ([L3 of capability linking](capability-linking-and-prepared-facets.md#l3--make-one-installed-service-an-honest-optional-contribution)

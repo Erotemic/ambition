@@ -818,7 +818,7 @@ impl Plugin for SerialScheduleSweep {
 }
 
 pub use session_world::{
-    PlatformerSessionCatalogs, PlatformerSessionRequests, PlatformerSessionWorld,
+    PlatformerSessionCatalogs, PlatformerSessionWorld,
     PreparedPlatformerSource,
 };
 

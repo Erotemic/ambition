@@ -19,12 +19,12 @@
     "#343632"
   ],
   "fog_color": "#363b38",
-  "fog_distance": 2100,
+  "fog_distance": 1900,
   "fog_max": 0.32,
   "card_ambient": [
+    1.0,
     0.98,
-    0.95,
-    0.88
+    0.94
   ],
   "card_lights": [
     {
@@ -67,7 +67,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#39494f"
+      "tint": "#586166"
     },
     {
       "id": "deep-face-1",
@@ -87,7 +87,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#39494f"
+      "tint": "#586166"
     },
     {
       "id": "deep-face-2",
@@ -107,7 +107,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#39494f"
+      "tint": "#586166"
     },
     {
       "id": "deep-face-3",
@@ -127,7 +127,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#39494f"
+      "tint": "#586166"
     },
     {
       "id": "deep-face-4",
@@ -147,7 +147,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#39494f"
+      "tint": "#586166"
     },
     {
       "id": "wall-0",
@@ -167,7 +167,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#505750"
+      "tint": "#7b7d75"
     },
     {
       "id": "wall-1",
@@ -187,7 +187,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#505750"
+      "tint": "#8d887d"
     },
     {
       "id": "wall-2",
@@ -207,7 +207,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#505750"
+      "tint": "#7b7d75"
     },
     {
       "id": "wall-3",
@@ -227,7 +227,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#505750"
+      "tint": "#8d887d"
     },
     {
       "id": "wall-4",
@@ -247,11 +247,11 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#505750"
+      "tint": "#7b7d75"
     },
     {
       "id": "fissure-0",
-      "target": "fantasy_cave_granite_cleft",
+      "target": "fantasy_cave_granite_fissure",
       "module": "fantasy_cave_layers",
       "category": "props",
       "pos": [
@@ -267,11 +267,11 @@
       "band": "recess-rims",
       "paint": 0,
       "flip": false,
-      "tint": "#a99f8d"
+      "tint": "#c3b9a2"
     },
     {
       "id": "fissure-1",
-      "target": "fantasy_cave_granite_fissure",
+      "target": "fantasy_cave_granite_chamber",
       "module": "fantasy_cave_layers",
       "category": "props",
       "pos": [
@@ -287,7 +287,7 @@
       "band": "recess-rims",
       "paint": 0,
       "flip": true,
-      "tint": "#a99f8d"
+      "tint": "#c3b9a2"
     },
     {
       "id": "fissure-2",
@@ -307,7 +307,7 @@
       "band": "recess-rims",
       "paint": 0,
       "flip": false,
-      "tint": "#a99f8d"
+      "tint": "#c3b9a2"
     },
     {
       "id": "rear-shelf-0",
@@ -327,16 +327,16 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": false,
-      "tint": "#929d8f"
+      "tint": "#a8a897"
     },
     {
       "id": "rock-pier-0",
-      "target": "fantasy_cave_rock_buttress",
+      "target": "fantasy_cave_granite_column",
       "module": "fantasy_cave_layers",
       "category": "props",
       "pos": [
         125,
-        -485.44,
+        -484.44,
         -140
       ],
       "scale": 1.0,
@@ -347,7 +347,7 @@
       "band": "rear-shelves",
       "paint": 1,
       "flip": false,
-      "tint": "#a2a6a0"
+      "tint": "#b4b1a1"
     },
     {
       "id": "rear-shelf-1",
@@ -367,7 +367,7 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": true,
-      "tint": "#929d8f"
+      "tint": "#a8a897"
     },
     {
       "id": "rear-shelf-2",
@@ -387,19 +387,19 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": false,
-      "tint": "#929d8f"
+      "tint": "#a8a897"
     },
     {
       "id": "rock-pier-2",
-      "target": "fantasy_cave_rock_buttress",
+      "target": "fantasy_cave_granite_column",
       "module": "fantasy_cave_layers",
       "category": "props",
       "pos": [
-        1305,
-        -485.44,
+        1250,
+        -486.56,
         -140
       ],
-      "scale": 1.0,
+      "scale": 1.16,
       "anchor": [
         0.5,
         1
@@ -407,7 +407,7 @@
       "band": "rear-shelves",
       "paint": 1,
       "flip": false,
-      "tint": "#a2a6a0"
+      "tint": "#b4b1a1"
     },
     {
       "id": "rear-shelf-3",
@@ -427,7 +427,7 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": true,
-      "tint": "#929d8f"
+      "tint": "#a8a897"
     },
     {
       "id": "rear-vault-0",
@@ -436,7 +436,7 @@
       "category": "props",
       "pos": [
         90,
-        -8,
+        37,
         -112
       ],
       "scale": 1.13,
@@ -447,7 +447,7 @@
       "band": "rear-roof",
       "paint": 0,
       "flip": false,
-      "tint": "#8e9c99"
+      "tint": "#b0aaa0"
     },
     {
       "id": "hanging-0",
@@ -456,7 +456,7 @@
       "category": "props",
       "pos": [
         113,
-        -75.87,
+        -30.87,
         -112
       ],
       "scale": 0.83,
@@ -476,7 +476,7 @@
       "category": "props",
       "pos": [
         690,
-        -8,
+        47,
         -112
       ],
       "scale": 1.13,
@@ -487,7 +487,7 @@
       "band": "rear-roof",
       "paint": 0,
       "flip": true,
-      "tint": "#8e9c99"
+      "tint": "#b0aaa0"
     },
     {
       "id": "hanging-1",
@@ -496,10 +496,10 @@
       "category": "props",
       "pos": [
         713,
-        -97.34,
+        -53.902,
         -112
       ],
-      "scale": 0.83,
+      "scale": 0.581,
       "anchor": [
         0.5,
         0
@@ -516,7 +516,7 @@
       "category": "props",
       "pos": [
         1290,
-        -8,
+        57,
         -112
       ],
       "scale": 1.13,
@@ -527,7 +527,7 @@
       "band": "rear-roof",
       "paint": 0,
       "flip": false,
-      "tint": "#8e9c99"
+      "tint": "#b0aaa0"
     },
     {
       "id": "hanging-2",
@@ -536,7 +536,7 @@
       "category": "props",
       "pos": [
         1313,
-        -75.87,
+        -10.87,
         -112
       ],
       "scale": 0.83,
@@ -556,7 +556,7 @@
       "category": "props",
       "pos": [
         1890,
-        -8,
+        37,
         -112
       ],
       "scale": 1.13,
@@ -567,7 +567,7 @@
       "band": "rear-roof",
       "paint": 0,
       "flip": true,
-      "tint": "#8e9c99"
+      "tint": "#b0aaa0"
     },
     {
       "id": "hanging-3",
@@ -576,7 +576,7 @@
       "category": "props",
       "pos": [
         1913,
-        -97.34,
+        -52.34,
         -112
       ],
       "scale": 0.83,
@@ -817,7 +817,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": false,
-      "tint": "#77827e"
+      "tint": "#819087"
     },
     {
       "id": "fore-shelf-0-1",
@@ -837,7 +837,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": true,
-      "tint": "#77827e"
+      "tint": "#819087"
     },
     {
       "id": "fore-shelf-0-2",
@@ -857,7 +857,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": false,
-      "tint": "#77827e"
+      "tint": "#819087"
     },
     {
       "id": "fore-shelf-0-3",
@@ -877,7 +877,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": true,
-      "tint": "#77827e"
+      "tint": "#819087"
     },
     {
       "id": "fore-shelf-0-4",
@@ -897,7 +897,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": false,
-      "tint": "#77827e"
+      "tint": "#819087"
     },
     {
       "id": "fore-shelf-1-0",
@@ -917,7 +917,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": true,
-      "tint": "#4f5c5a"
+      "tint": "#66756a"
     },
     {
       "id": "fore-shelf-1-1",
@@ -937,7 +937,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": false,
-      "tint": "#4f5c5a"
+      "tint": "#66756a"
     },
     {
       "id": "fore-shelf-1-2",
@@ -957,7 +957,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": true,
-      "tint": "#4f5c5a"
+      "tint": "#66756a"
     },
     {
       "id": "fore-shelf-1-3",
@@ -977,7 +977,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": false,
-      "tint": "#4f5c5a"
+      "tint": "#66756a"
     },
     {
       "id": "fore-shelf-1-4",
@@ -997,7 +997,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": true,
-      "tint": "#4f5c5a"
+      "tint": "#66756a"
     },
     {
       "id": "fore-roof-0",
@@ -1006,10 +1006,10 @@
       "category": "props",
       "pos": [
         -22,
-        2,
+        47,
         112
       ],
-      "scale": 1.18,
+      "scale": 1.1092,
       "anchor": [
         0.5,
         0
@@ -1017,7 +1017,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": false,
-      "tint": "#5e6d69"
+      "tint": "#78877c"
     },
     {
       "id": "fore-roof-1",
@@ -1026,10 +1026,10 @@
       "category": "props",
       "pos": [
         585,
-        11,
+        56,
         112
       ],
-      "scale": 1.18,
+      "scale": 1.1092,
       "anchor": [
         0.5,
         0
@@ -1037,7 +1037,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": true,
-      "tint": "#5e6d69"
+      "tint": "#78877c"
     },
     {
       "id": "fore-roof-2",
@@ -1046,10 +1046,10 @@
       "category": "props",
       "pos": [
         1274,
-        2,
+        47,
         112
       ],
-      "scale": 1.18,
+      "scale": 1.1092,
       "anchor": [
         0.5,
         0
@@ -1057,7 +1057,7 @@
       "band": "foreground",
       "paint": 0,
       "flip": false,
-      "tint": "#5e6d69"
+      "tint": "#78877c"
     },
     {
       "id": "fore-roof-3",
@@ -1066,10 +1066,10 @@
       "category": "props",
       "pos": [
         1903,
-        22,
+        67,
         112
       ],
-      "scale": 1.18,
+      "scale": 1.1092,
       "anchor": [
         0.5,
         0
@@ -1077,7 +1077,45 @@
       "band": "foreground",
       "paint": 0,
       "flip": true,
-      "tint": "#5e6d69"
+      "tint": "#78877c"
+    },
+    {
+      "id": "deep-footing-1",
+      "target": "fantasy_cave_moss_shelf",
+      "module": "fantasy_cave_layers",
+      "category": "props",
+      "pos": [
+        1144,
+        -643,
+        -335
+      ],
+      "scale": 1.06,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "deep-recess",
+      "paint": 0,
+      "tint": "#777f74"
+    },
+    {
+      "id": "deep-column-1",
+      "target": "fantasy_cave_granite_stack",
+      "module": "fantasy_cave_layers",
+      "category": "props",
+      "pos": [
+        1189,
+        -577.34,
+        -335
+      ],
+      "scale": 0.94,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "deep-recess",
+      "paint": 1,
+      "tint": "#81847a"
     }
   ],
   "supports": [
@@ -1122,6 +1160,13 @@
       "hanging": true,
       "overlap": 6,
       "root_band": 11
+    },
+    {
+      "child": "deep-column-1",
+      "support": "deep-footing-1",
+      "hanging": false,
+      "overlap": 8,
+      "root_band": 14
     }
   ]
 }

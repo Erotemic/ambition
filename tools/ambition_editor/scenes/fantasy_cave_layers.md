@@ -40,3 +40,19 @@ roof and shelf assets reduce repeated silhouettes. The tile reference uses
 unequal continuous beds. All original asset IDs and logical sizes remain valid.
 The four studies retain their collision references. The support positions were
 recalculated from the new visible profiles.
+
+## V3 rock materials and formations
+
+Granite uses local mineral grain, weathered patches and broken joints instead
+of repeated beds. Slate uses thin inclined beds. Limestone uses rounded
+calcite growth and vertical mineral streaks. Larger cavern openings show
+rock stacks and stalagmites on separate rear shelves. A column can reach a
+ceiling; a stack or stalagmite can end below it. The Dragon cave roof layers
+leave more open space than the Storm Shelter. The Slatewater Reservoir has
+limestone and wet slate, while the adit has more directional slate.
+
+All V2 target IDs and logical sizes remain valid. The additional 13 targets
+are separate flat XY cards. Supports use the visible alpha profiles at the
+physical depth of each parent. The four scene studies keep their existing
+reference geometry, water volumes, and interactive placements. The reference
+rock tiles are updated art, not new collision tiles.

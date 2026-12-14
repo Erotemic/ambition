@@ -89,6 +89,17 @@ fn flagged(world: &bevy::prelude::World, flag: &str) -> bool {
 }
 
 /// Press Interact where the player stands until `flag` is set.
+/// The barrier lever in the live clearing: found by its id, not written
+/// here, as the gate's precinct moved it once already.
+fn barrier_lever(world: &mut bevy::prelude::World) -> ambition_platformer2d::engine_core::Vec2 {
+    world
+        .query::<(&ambition_platformer2d::combat::components::FeatureId, &ambition_platformer2d::engine_core::geometry::CenteredAabb)>()
+        .iter(world)
+        .find(|(id, _)| id.as_str() == "hobford_barrier_lever")
+        .map(|(_, aabb)| aabb.center)
+        .expect("the clearing has the barrier lever")
+}
+
 fn interact_until(pad: &mut Pad, flag: &str) -> Result<(), String> {
     use crate::common::walk::{Press, Walker as _};
     for step in 0..240 {
@@ -117,9 +128,9 @@ fn the_player_walks_from_the_woods_to_the_siding_and_wins_its_fight() {
         let steps = walk_through(&mut Pad::new(&mut sim), target).unwrap_or_else(|why| panic!("`{from}` to `{target}`: {why}"));
         eprintln!("WALKED `{from}` to `{target}` in {steps} steps");
     }
-    // The boom across the road: its lever is on the road's side (x 1504, 24
-    // wide, on the hilltop at y 672).
-    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(1516.0, 672.0 - 24.0)).unwrap_or_else(|why| panic!("to the barrier lever: {why}"));
+    // The boom across the road: its lever is on the road's side.
+    let lever = barrier_lever(sim.world_mut());
+    walk_to(&mut Pad::new(&mut sim), lever).unwrap_or_else(|why| panic!("to the barrier lever: {why}"));
     interact_until(&mut Pad::new(&mut sim), "hobford_barrier_lifted").unwrap_or_else(|why| panic!("the barrier lever: {why}"));
     // The boom comes down on a gate tick after the flag.
     sim.step_n(base(), 30);
@@ -314,7 +325,8 @@ fn the_gate_clearing_is_walked_both_ways() {
         assert!((at.1 - (top - 24.0)).abs() < 40.0, "Scout stands on {name} (at {at:?})");
     };
     stand_on(&mut sim, "the trilithon's beam", 632.0, 576.0);
-    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(1516.0, 672.0 - 24.0)).unwrap_or_else(|why| panic!("to the barrier lever: {why}"));
+    let lever = barrier_lever(sim.world_mut());
+    walk_to(&mut Pad::new(&mut sim), lever).unwrap_or_else(|why| panic!("to the barrier lever: {why}"));
     interact_until(&mut Pad::new(&mut sim), "hobford_barrier_lifted").unwrap_or_else(|why| panic!("the barrier lever: {why}"));
     sim.step_n(base(), 30);
     stand_on(&mut sim, "the signal gantry", 3232.0, 864.0);

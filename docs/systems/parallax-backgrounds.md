@@ -121,8 +121,9 @@ room, its world file, the composition and the room point of the
 composition's origin. Run:
 
 ```sh
-scripts/regen/scenery.sh plan --room ROOM    # what the room receives, and why a card is left out
+scripts/regen/scenery.sh plan --room ROOM    # what the room receives, why a card is left out, and its cost
 scripts/regen/scenery.sh apply --room ROOM   # replace the room's SceneryCards
+scripts/regen/scenery.sh check               # rooms whose cards are not what apply writes now (exit 1)
 ```
 
 `apply` changes only the room's `SceneryCard` entities and, when the row
@@ -160,7 +161,10 @@ plane, so a slope raises its near ground and leaves the distance in place.
 `fit` also recedes the play-plane art and keeps the foreground below the
 walk line unless the row says otherwise.
 
-`apply` reads each world file once and writes it once.
+`apply` reads each world file once and writes it once. `plan` gives each
+room's cost: cards, the draws the card view makes of them, the cards with an
+opaque interior and the boxes' overdraw at the room's centre. Run `check`
+after a study or its art changes: it names the rooms to apply again.
 
 The haze is a blend of sRGB values, as the composer draws it. A room that
 lights itself (`darkness`) does not apply the composition's `card_ambient`
@@ -181,6 +185,14 @@ one `SceneryBatch`, drawn once. The 2D view's copy of the cards exists only
 while the 2D view draws the room. The shader skips clear texels and, for a
 card without haze, the sRGB round trip.
 
+A card deeper than the card view's out-of-order bands (50 units behind the
+play plane) can carry its art's opaque interior (`core`: up to four
+rectangles of the frame, written by `scenery apply` from the published
+frame). The card view draws the interior first, in the opaque pass: its depth
+hides the parts of deeper cards and the sky behind it before they are
+shaded. It discards any texel that is not opaque, so a stale interior (art
+republished without a new `apply`) only hides less.
+
 Measured 2026-12-14, release `capture_scene`, 960x540, perspective, on the
 agent VM's software renderer (not a GPU):
 
@@ -190,11 +202,17 @@ agent VM's software renderer (not a GPU):
 | `fantasy_reedwater` | 153 | 153 / 51 | 215 / 16 µs | 12.5 / 22.2 / 20.8 ms |
 | `intro_gate_clearing` | 132 | 132 / 34 | 180 / 14 µs | 11.7 / 17.6 / 18.0 ms |
 
+Opaque interiors then gave (same setup): Cistern 21.3 to 20.9 ms,
+Reedwater 20.8 to 20.9 ms, Gate Clearing 18.0 to 17.2 ms, High Meadow 14.8
+to 13.4 ms, with pictures identical.
+
 What remains scales with pixels, as rasterized in software (Cistern adds
 3.0 ms at a quarter of the pixels, 8 ms at full size): the cards' boxes
 cover the view 4 to 10 times over at the room's centre, most of it deeper
-than 300 units. A GPU fills that far faster; a phone is the place to
-measure it.
+than 300 units, and most of that translucent edge and canopy no rectangle
+of opaque interior covers. Turning off the card camera's 4x MSAA saved
+0.7 ms and half-size textures about 1 ms, so neither is the cost. A GPU
+fills that far faster; a phone is the place to measure it.
 
 The Sandbox room `perspective_layering_exhibit` remains the small layering
 exhibit. Its towers are `Prop`s with the older `scenery_depth` field, which

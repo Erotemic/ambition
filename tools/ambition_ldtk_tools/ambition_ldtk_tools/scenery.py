@@ -1,7 +1,8 @@
 """Carry Scene Composer compositions into rooms as `SceneryCard` entities.
 
     scenery list                    the rooms the transfer table dresses
-    scenery plan  [--room ROOM]     what each room would receive, and why a card is left out
+    scenery plan  [--room ROOM]     what each room would receive, why a card is left out, and its cost
+    scenery check [--room ROOM]     the rooms whose cards are not what apply would write now
     scenery apply [--room ROOM]     replace the room's SceneryCards with the composition's
 
 The transfer table is `tools/ambition_editor/scenes/room_scenery.json`. Each
@@ -42,6 +43,12 @@ has no logical size, or when it stands in front of the play plane and its
 opaque art reaches into the play span (ceiling underside to deepest walkable
 surface) of a column of the room it covers: it would hide the play. Leaving out a support also leaves
 out its children: a child is never carried without the card it stands on.
+
+`plan` gives each room's cost: its cards, the draws the card view makes of
+them (a run of still, coplanar copies is one draw), the cards with an opaque
+interior, and how many times over the cards' boxes cover a view at the
+room's centre. `check` exits 1 when a room's composition, row or published
+art changed since its `apply`.
 
 Run with an interpreter that has the sprite renderer's dependencies (the
 composer registry imports its painters): `tools/ambition_sprite2d_renderer`'s
@@ -149,6 +156,81 @@ class Crowns:
         return self._cache[key]
 
 
+class Cores:
+    """The fully opaque interior of a card's published frame: up to four
+    disjoint rectangles of `CELLS`-grid cells whose every pixel is opaque, as
+    normalized `(x0, y0, x1, y1)` of the logical frame, y down.
+
+    The card view draws a deep card's interior first, so its depth hides what
+    stands behind it (`SceneryCardSpec::core`). The renderer never shows a
+    texel of it that is not opaque: a stale interior only hides less."""
+
+    CELLS = 96
+    # A rectangle with less of the frame than this hides too little to pay
+    # for its pieces.
+    MIN_AREA = 0.04
+
+    def __init__(self, crowns: "Crowns"):
+        self._assets = crowns._assets
+        self._cache: dict[tuple, tuple | None] = {}
+
+    def __call__(self, card: dict):
+        key = (card["target"], card.get("row", "idle"), int(card.get("frame", 0)))
+        if key not in self._cache:
+            try:
+                frame = self._assets.read_target(card["target"], card.get("module"), card.get("category", "props"),
+                                                 card.get("row", "idle"), int(card.get("frame", 0)))
+                self._cache[key] = opaque_core(frame.image, self.CELLS, self.MIN_AREA)
+            except Exception:
+                self._cache[key] = None
+        return self._cache[key]
+
+
+def opaque_core(image, cells: int, min_area: float, most: int = 4):
+    """Up to `most` disjoint all-opaque rectangles of `image` on a grid of at
+    most `cells` cells a side, largest first, normalized; each at least
+    `min_area` of the image. Empty when the art has no such interior."""
+    import numpy as np
+
+    alpha = np.asarray(image.getchannel("A"))
+    h, w = alpha.shape
+    size = max(1, -(-max(w, h) // cells))
+    rows, cols = -(-h // size), -(-w // size)
+    padded = np.zeros((rows * size, cols * size), dtype=alpha.dtype)
+    padded[:h, :w] = alpha
+    solid = padded.reshape(rows, size, cols, size).min(axis=(1, 3)) == 255
+    found = []
+    while len(found) < most:
+        area, box = _largest_rectangle(solid)
+        if box is None or area * size * size < min_area * w * h:
+            break
+        x0, y0, x1, y1 = box
+        solid[y0:y1, x0:x1] = False
+        found.append((x0 * size / w, y0 * size / h, min(w, x1 * size) / w, min(h, y1 * size) / h))
+    return found
+
+
+def _largest_rectangle(solid):
+    """`(cells, (x0, y0, x1, y1))` of the largest rectangle of true cells:
+    a histogram per row, a stack per histogram."""
+    import numpy as np
+
+    rows, cols = solid.shape
+    best, heights = (0, None), np.zeros(cols, dtype=int)
+    for r in range(rows):
+        heights = np.where(solid[r], heights + 1, 0)
+        stack: list[int] = []
+        for c in range(cols + 1):
+            height = heights[c] if c < cols else 0
+            while stack and heights[stack[-1]] >= height:
+                top = int(heights[stack.pop()])
+                left = stack[-1] + 1 if stack else 0
+                if top * (c - left) > best[0]:
+                    best = (top * (c - left), (left, r - top + 1, c, r + 1))
+            stack.append(c)
+    return best
+
+
 def open_columns(level: dict) -> tuple[int, list[tuple[float, float] | None]]:
     """`(cell, spans)`: for each collision column of `level`, the room y
     (down) span where its play can be: from the underside of its ceiling
@@ -233,6 +315,10 @@ def foreground_hides_play(entity: dict, card: dict, spans_of_card, room) -> str 
             return f"in front of the play plane over the play at x {x:.0f} (art {opaque[0]:.0f}..{opaque[1]:.0f}, play {ceiling:.0f}..{floor:.0f})"
     return None
 
+
+# A card deeper than this carries its opaque interior (`Cores`); the card
+# view draws one only behind its out-of-order bands (`CORE_BEHIND`, -50).
+CORE_DEPTH = -60.0
 
 # How far behind the play plane a slope's lift reaches (`fit.follow_floor`).
 FOLLOW_DEPTH = 500.0
@@ -354,7 +440,7 @@ def _excluded(row: dict, doc: dict) -> dict[str, str]:
     return reasons
 
 
-def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None, lit=False, room_size=None) -> tuple[list[dict], list[tuple[str, str]]]:
+def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None, cores=None, lit=False, room_size=None) -> tuple[list[dict], list[tuple[str, str]]]:
     """`(entities, left_out)` for one transfer row.
 
     Each entity is `{type, px, size, fields}`, as `entity add` takes it.
@@ -446,6 +532,10 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
             fields["repeat_x"], fields["repeat_y"] = int(nx), int(ny)
         if card.get("clip_rect"):
             fields["clip"] = ",".join(f"{v:.6g}" for v in card["clip_rect"])
+        if cores is not None and depth < CORE_DEPTH and "opacity" not in fields and plane == "xy":
+            core = cores(card)
+            if core:
+                fields["core"] = ";".join(",".join(f"{v:.4g}" for v in rect) for rect in core)
         if card.get("frame"):
             fields["frame"] = int(card["frame"])
         if card.get("loop_frames"):
@@ -497,6 +587,58 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
                 continue
         entities.extend(placed)
     return entities, left_out
+
+
+def room_cost(entities: list[dict], room_size: tuple[float, float]) -> dict:
+    """What the card view pays for a room's cards: `cards`, `draws` (as the
+    card view batches them: still, coplanar cards adjacent in paint order
+    that differ only in place), `cores` and `overdraw` (the boxes' cover of a
+    `COVER_VIEW` view at the room's centre, from the play plane's eye)."""
+    def look(fields):
+        plane = fields.get("plane", "xy")
+        return (fields["kind"], fields.get("frame", 0), plane, fields["depth"], fields.get("paint", 0),
+                fields.get("tint"), fields.get("opacity"), fields.get("haze"), fields.get("haze_color"))
+
+    ranked = sorted(range(len(entities)), key=lambda i: (entities[i]["fields"].get("paint", 0), i))
+    draws, previous = 0, None
+    for i in ranked:
+        fields = entities[i]["fields"]
+        key = None if fields.get("animated") else look(fields)
+        plane = fields.get("plane", "xy")
+        # A floor or a wall is one plane only at one height or one x.
+        if key is not None and plane != "xy":
+            key = key + (entities[i]["px"][1] if plane == "xz" else entities[i]["px"][0],)
+        if key is None or key != previous:
+            draws += 1
+        previous = key
+    eye = COVER_VIEW[1] / (2 * math.tan(math.radians(LENS_DEGREES / 2)))
+    cx, cy = room_size[0] / 2, room_size[1] / 2
+    cover = 0.0
+    for entity in entities:
+        fields = entity["fields"]
+        if fields.get("plane", "xy") != "xy" or fields["depth"] >= eye:
+            continue
+        scale = eye / (eye - fields["depth"])
+        (x, y), (w, h) = entity["px"], entity["size"]
+        x0, x1 = cx + (x - cx) * scale, cx + (x + w - cx) * scale
+        y0, y1 = cy + (y - cy) * scale, cy + (y + h - cy) * scale
+        ix = max(0.0, min(x1, cx + COVER_VIEW[0] / 2) - max(x0, cx - COVER_VIEW[0] / 2))
+        iy = max(0.0, min(y1, cy + COVER_VIEW[1] / 2) - max(y0, cy - COVER_VIEW[1] / 2))
+        cover += ix * iy / (COVER_VIEW[0] * COVER_VIEW[1])
+    return {"cards": len(entities), "draws": draws,
+            "cores": sum(1 for e in entities if e["fields"].get("core")), "overdraw": round(cover, 1)}
+
+
+def _scenery_cards(level: dict) -> str:
+    from ambition_ldtk_tools.edit.entity_edit import entity_layers
+
+    # What a card is, not how the file spells it: writing a world adds the
+    # editor's own copy of each value (`realEditorValues`).
+    cards = [{"iid": e.get("iid"), "px": e.get("px"), "size": [e.get("width"), e.get("height")],
+              "fields": {f["__identifier"]: f.get("__value") for f in e.get("fieldInstances") or []}}
+             for layer in entity_layers(level) for e in layer.get("entityInstances") or []
+             if e.get("__identifier") == "SceneryCard"]
+    return json.dumps(sorted(cards, key=lambda e: e["iid"] or ""), sort_keys=True)
 
 
 def backdrop_name(row: dict) -> str:
@@ -643,7 +785,7 @@ def _rows(args) -> list[dict]:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="scenery", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("list", "plan", "apply"):
+    for name in ("list", "plan", "check", "apply"):
         sp = sub.add_parser(name)
         sp.add_argument("--room", action="append", help="limit to this room (repeat for more)")
         if name == "apply":
@@ -658,9 +800,11 @@ def main(argv=None) -> int:
         return 0
     sizes = Sizes()
     crowns = Crowns()
+    cores = Cores(crowns)
     from ambition_ldtk_tools.ldtk.io import load_project
     projects: dict[str, dict] = {}
     touched: set[str] = set()
+    stale: list[str] = []
     report = []
     if args.action == "apply" and args.room:
         # The backdrop file is whole: keep the recipes of the other rows.
@@ -674,11 +818,22 @@ def main(argv=None) -> int:
         floors = open_columns(level)
         row = fit_row(row, json.loads((SCENES / f"{row['recipe']}.json").read_text()), level, floors)
         lit = any(f.get("__identifier") == "darkness" and f.get("__value") for f in level.get("fieldInstances") or [])
-        entities, left_out = resolve(row, sizes, floors=floors, crowns=crowns, lit=lit,
+        entities, left_out = resolve(row, sizes, floors=floors, crowns=crowns, cores=cores, lit=lit,
                                      room_size=(level["pxWid"], level["pxHei"]))
         report.append({"room": row["room"], "recipe": row["recipe"], "cards": len(entities),
                        "origin": row["origin"], "copies": row.get("copies"),
+                       "cost": room_cost(entities, (level["pxWid"], level["pxHei"])),
                        "left_out": [{"id": cid, "reason": why} for cid, why in left_out]})
+        if args.action == "check":
+            # The cards apply would write now, against the room's: the same
+            # function on a copy, so a difference is a real one.
+            import copy
+
+            before = _scenery_cards(level)
+            scratch = copy.deepcopy(projects[row["world"]])
+            apply(row, entities, scratch)
+            if _scenery_cards(_level(scratch, row["room"])) != before:
+                stale.append(row["room"])
         if args.action == "apply":
             print(apply(row, entities, projects[row["world"]]))
             touched.add(row["world"])
@@ -696,13 +851,20 @@ def main(argv=None) -> int:
             write_project(WORLDS / world, projects[world])
         order = [backdrop_name(row) for row in load_table()]
         write_backdrops({name: recipes[name] for name in order if name in recipes})
+    if args.action == "check":
+        for room in stale:
+            print(f"{room}: its SceneryCards are not what apply writes now (run: scenery apply --room {room})")
+        print(f"{len(rows) - len(stale)} of {len(rows)} rooms up to date")
+        return 1 if stale else 0
     if args.action == "plan":
         if args.json:
             print(json.dumps(report, indent=1))
         else:
             for entry in report:
+                cost = entry["cost"]
                 print(f"{entry['room']}: {entry['cards']} cards from {entry['recipe']}, {len(entry['left_out'])} left out"
-                      f" (origin {entry['origin']}, {len(entry['copies'] or [0])} copies)")
+                      f" (origin {entry['origin']}, {len(entry['copies'] or [0])} copies);"
+                      f" {cost['draws']} draws, {cost['cores']} with an opaque interior, overdraw {cost['overdraw']}x")
                 for item in entry["left_out"]:
                     print(f"    - {item['id']}: {item['reason']}")
     return 0

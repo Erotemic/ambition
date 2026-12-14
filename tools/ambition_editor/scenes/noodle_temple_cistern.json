@@ -2779,8 +2779,8 @@
     },
     {
       "id": "upper-west-rail-2",
-      "target": "noodle_temple_breadstick_railing",
-      "module": "noodle_temple_architecture",
+      "target": "noodle_sanctuary_breadstick_balustrade",
+      "module": "noodle_temple_sanctuary",
       "category": "props",
       "anchor": [
         0.5,
@@ -2789,7 +2789,7 @@
       "band": "upper-rear-gallery",
       "pos": [
         -455,
-        468.36,
+        474.92,
         -360
       ],
       "scale": 0.82,
@@ -2817,8 +2817,8 @@
     },
     {
       "id": "upper-west-rail-3",
-      "target": "noodle_temple_breadstick_railing",
-      "module": "noodle_temple_architecture",
+      "target": "noodle_sanctuary_breadstick_balustrade",
+      "module": "noodle_temple_sanctuary",
       "category": "props",
       "anchor": [
         0.5,
@@ -2827,7 +2827,7 @@
       "band": "upper-rear-gallery",
       "pos": [
         -185,
-        468.36,
+        474.92,
         -360
       ],
       "scale": 0.82,
@@ -2855,8 +2855,8 @@
     },
     {
       "id": "upper-east-rail-0",
-      "target": "noodle_temple_breadstick_railing",
-      "module": "noodle_temple_architecture",
+      "target": "noodle_sanctuary_breadstick_balustrade",
+      "module": "noodle_temple_sanctuary",
       "category": "props",
       "anchor": [
         0.5,
@@ -2865,7 +2865,7 @@
       "band": "upper-rear-gallery",
       "pos": [
         125,
-        467.53,
+        474.04,
         -360
       ],
       "scale": 0.93,
@@ -2874,8 +2874,8 @@
     },
     {
       "id": "upper-east-rail-1",
-      "target": "noodle_temple_breadstick_railing",
-      "module": "noodle_temple_architecture",
+      "target": "noodle_sanctuary_breadstick_balustrade",
+      "module": "noodle_temple_sanctuary",
       "category": "props",
       "anchor": [
         0.5,
@@ -2884,7 +2884,7 @@
       "band": "upper-rear-gallery",
       "pos": [
         320,
-        467.53,
+        474.04,
         -360
       ],
       "scale": 0.93,
@@ -2893,8 +2893,8 @@
     },
     {
       "id": "upper-east-rail-2",
-      "target": "noodle_temple_breadstick_railing",
-      "module": "noodle_temple_architecture",
+      "target": "noodle_sanctuary_breadstick_balustrade",
+      "module": "noodle_temple_sanctuary",
       "category": "props",
       "anchor": [
         0.5,
@@ -2903,7 +2903,7 @@
       "band": "upper-rear-gallery",
       "pos": [
         515,
-        467.53,
+        474.04,
         -360
       ],
       "scale": 0.93,
@@ -2931,8 +2931,8 @@
     },
     {
       "id": "upper-west-end-rail",
-      "target": "noodle_temple_breadstick_railing",
-      "module": "noodle_temple_architecture",
+      "target": "noodle_sanctuary_breadstick_balustrade",
+      "module": "noodle_temple_sanctuary",
       "category": "props",
       "anchor": [
         0.5,
@@ -2941,7 +2941,7 @@
       "band": "upper-rear-gallery",
       "pos": [
         -960,
-        464.08,
+        469.88,
         -360
       ],
       "scale": 1.45,
@@ -3121,8 +3121,8 @@
     },
     {
       "id": "high-crossing-rail-0",
-      "target": "noodle_temple_breadstick_railing",
-      "module": "noodle_temple_architecture",
+      "target": "noodle_sanctuary_breadstick_balustrade",
+      "module": "noodle_temple_sanctuary",
       "category": "props",
       "anchor": [
         0.5,
@@ -3131,7 +3131,7 @@
       "band": "upper-distant-hall",
       "pos": [
         -440,
-        742.85,
+        749.85,
         -660
       ],
       "scale": 1.0,
@@ -3182,8 +3182,8 @@
     },
     {
       "id": "high-crossing-rail-1",
-      "target": "noodle_temple_breadstick_railing",
-      "module": "noodle_temple_architecture",
+      "target": "noodle_sanctuary_breadstick_balustrade",
+      "module": "noodle_temple_sanctuary",
       "category": "props",
       "anchor": [
         0.5,
@@ -3192,7 +3192,7 @@
       "band": "upper-distant-hall",
       "pos": [
         0,
-        742.85,
+        749.85,
         -660
       ],
       "scale": 1.0,
@@ -3243,8 +3243,8 @@
     },
     {
       "id": "high-crossing-rail-2",
-      "target": "noodle_temple_breadstick_railing",
-      "module": "noodle_temple_architecture",
+      "target": "noodle_sanctuary_breadstick_balustrade",
+      "module": "noodle_temple_sanctuary",
       "category": "props",
       "anchor": [
         0.5,
@@ -3253,7 +3253,7 @@
       "band": "upper-distant-hall",
       "pos": [
         440,
-        742.85,
+        749.85,
         -660
       ],
       "scale": 1.0,

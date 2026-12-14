@@ -390,22 +390,108 @@
   }
 
   const roomAnchor = id => "room-" + String(id).replace(/[^A-Za-z0-9_-]/g, "_");
+  const worldStem = item => item.id.slice(item.id.indexOf(":") + 1);
+  /** Links from a room to Scene Composer: the study that dresses it, and its scenery as the game places it. */
+  function sceneryLinks(item, r) {
+    const placed = r.scenery_cards ? `<a href="scene.html?room=${encodeURIComponent(worldStem(item) + "/" + r.id)}">As placed (${r.scenery_cards} cards)</a>` : "";
+    const study = r.scenery_recipe ? `<a href="scene.html?scene=${encodeURIComponent(r.scenery_recipe)}">Study</a>` : "";
+    return [study, placed].filter(Boolean).join(" · ");
+  }
+  function roomPanel(item, r) {
+    const pv = item.preview, stem = worldStem(item);
+    const music = [r.music_track && itemLink("music:" + r.music_track, r.music_track), r.fight_music_track && itemLink("music:" + r.fight_music_track, r.fight_music_track + " (fight)")].filter(Boolean).join(" · ");
+    return `<h3>${esc(r.id)}</h3>
+      <p class="room-actions">${r.scenery_recipe ? `<a class="button" href="scene.html?scene=${encodeURIComponent(r.scenery_recipe)}">Scene composition: ${esc(r.scenery_recipe)}</a>` : ""}
+        ${r.scenery_cards ? `<a class="button" href="scene.html?room=${encodeURIComponent(stem + "/" + r.id)}">Scenery as placed in the room (${r.scenery_cards} cards)</a>` : ""}
+        ${!r.scenery_recipe && !r.scenery_cards ? '<span class="empty">No layered scenery: the room shows its backdrop only.</span>' : ""}</p>
+      ${pv?.rooms?.[r.id] ? `<a href="${esc(pv.rooms[r.id])}" title="Open the room full size"><img class="room-panel-thumb" src="${esc(pv.rooms[r.id])}" alt="Layout of ${esc(r.id)}"></a>` : ""}
+      <table class="tbl"><tr><th>Size</th><td>${esc((r.size || []).join("×"))}</td></tr>
+        <tr><th>At</th><td>${esc((r.at || []).join(", "))}${r.depth ? ` · depth ${esc(r.depth)}` : ""}</td></tr>
+        ${r.parallax_theme ? `<tr><th>Parallax</th><td>${esc(r.parallax_theme)}</td></tr>` : ""}${r.biome ? `<tr><th>Biome</th><td>${esc(r.biome)}</td></tr>` : ""}
+        ${music ? `<tr><th>Music</th><td>${music}</td></tr>` : ""}</table>
+      <p><a href="#${esc(roomAnchor(r.id))}" class="room-row-link">Row in the room table</a></p>`;
+  }
+  /** Zoom (wheel, at the cursor), pan (drag), select (click) and frame (double-click) on a world map. */
+  function wireMap(item, roomId) {
+    const viewport = app().querySelector(".map-viewport"), layer = viewport?.querySelector(".map-layer");
+    if (!layer) return;
+    const panel = app().querySelector(".room-panel"), rooms = new Map((item.details.rooms || []).map(r => [String(r.id), r]));
+    const boxes = [...layer.querySelectorAll(".room-box")];
+    const [, , bw] = item.preview.bounds;
+    let s = 1, tx = 0, ty = 0;
+    const apply = () => {
+      layer.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+      layer.style.setProperty("--s", s);
+      const unit = viewport.clientWidth / bw * s;  // screen pixels per world unit
+      for (const box of boxes) box.classList.toggle("labelled", rooms.get(box.dataset.roomId).size[0] * unit > 70);
+    };
+    const fit = () => {  // the whole world, centred; the box is no taller than the map needs
+      viewport.style.height = Math.max(320, Math.min(innerHeight * 0.72, layer.offsetHeight)) + "px";
+      const vw = viewport.clientWidth, vh = viewport.clientHeight, lw = layer.offsetWidth, lh = layer.offsetHeight;
+      s = Math.min(1, vh / lh); tx = (vw - lw * s) / 2; ty = (vh - lh * s) / 2; apply();
+    };
+    const frame = id => {
+      const box = boxes.find(b => b.dataset.roomId === id); if (!box) return;
+      const vw = viewport.clientWidth, vh = viewport.clientHeight;
+      const x = box.offsetLeft, y = box.offsetTop, w = box.offsetWidth, h = box.offsetHeight;
+      s = Math.min(40, Math.max(0.5, 0.6 * Math.min(vw / w, vh / h)));
+      tx = vw / 2 - (x + w / 2) * s; ty = vh / 2 - (y + h / 2) * s; apply();
+    };
+    const select = (id, zoom) => {
+      const r = rooms.get(id); if (!r) return;
+      boxes.forEach(b => b.classList.toggle("selected", b.dataset.roomId === id));
+      panel.innerHTML = roomPanel(item, r);
+      panel.querySelector(".room-row-link").onclick = event => { event.preventDefault(); document.getElementById(roomAnchor(r.id))?.scrollIntoView({behavior: "smooth", block: "center"}); };
+      history.replaceState(null, "", `#item/${encodeURIComponent(item.id)}?room=${encodeURIComponent(id)}`);
+      if (zoom) frame(id);
+    };
+    viewport.addEventListener("wheel", event => {
+      event.preventDefault();
+      const rect = viewport.getBoundingClientRect(), cx = event.clientX - rect.left, cy = event.clientY - rect.top;
+      const next = Math.min(60, Math.max(0.5, s * Math.exp(-event.deltaY * 0.0015)));
+      tx = cx - (cx - tx) * next / s; ty = cy - (cy - ty) * next / s; s = next; apply();
+    }, {passive: false});
+    let drag = null;
+    viewport.addEventListener("pointerdown", event => { if (event.button === 0) drag = {x: event.clientX, y: event.clientY, tx, ty, moved: false}; });
+    window.addEventListener("pointermove", event => {
+      if (!drag) return;
+      const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      if (Math.hypot(dx, dy) > 4) drag.moved = true;
+      if (drag.moved) { tx = drag.tx + dx; ty = drag.ty + dy; apply(); }
+    });
+    window.addEventListener("pointerup", () => setTimeout(() => { drag = null; }), {once: false});
+    for (const box of boxes) {
+      box.onclick = event => { event.preventDefault(); if (!drag?.moved) select(box.dataset.roomId, false); };
+      box.ondblclick = event => { event.preventDefault(); select(box.dataset.roomId, true); };
+    }
+    app().querySelector(".map-fit").onclick = fit;
+    const find = app().querySelector(".map-find");
+    find.onchange = () => { if (rooms.has(find.value)) select(find.value, true); };
+    fit();
+    if (roomId && rooms.has(String(roomId))) { select(String(roomId), true); app().querySelector(".map-tools").scrollIntoView({block: "start"}); }
+  }
   function details(item) {
     if (item.kind === "world") {
       const rooms = item.details.rooms || [], pv = item.preview;
-      // Boxes over the map image link each room to its row, placed as fractions of the map.
-      const map = pv ? (() => { const [x0, y0, w, h] = pv.bounds; return `<div class="world-map">
-        <a href="${esc(pv.world)}" title="Open the full-size map"><img src="${esc(pv.world)}" alt="Map of ${esc(item.display)}"></a>
-        ${rooms.map(r => `<a class="room-box" title="${esc(r.id)}" href="#item/${encodeURIComponent(item.id)}" data-room="${esc(roomAnchor(r.id))}"
-          style="left:${(r.at[0] - x0) / w * 100}%;top:${(r.at[1] - y0) / h * 100}%;width:${r.size[0] / w * 100}%;height:${r.size[1] / h * 100}%"></a>`).join("")}</div>
-        <p class="n">Collision, water and climbable cells and entities, drawn by the LDtk tool. Click a room to see it below; a dashed room is on another depth.</p>`; })() : "";
+      // Room boxes over the map image, placed as fractions of the map; `wireMap` zooms and pans them together.
+      const map = pv ? (() => { const [x0, y0, w, h] = pv.bounds; return `<div class="map-tools">
+          <input type="search" class="map-find" placeholder="Find a room" list="map-rooms" aria-label="Find a room">
+          <datalist id="map-rooms">${rooms.map(r => `<option value="${esc(r.id)}">`).join("")}</datalist>
+          <button type="button" class="map-fit">Fit</button>
+          <span class="n">Scroll to zoom, drag to pan, click a room; double-click zooms to it. Teal rooms carry layered scenery.</span></div>
+        <div class="map-shell"><div class="map-viewport"><div class="map-layer" style="aspect-ratio:${w}/${h}">
+          <img src="${esc(pv.world)}" alt="Map of ${esc(item.display)}" draggable="false">
+          ${rooms.map(r => `<a class="room-box${r.scenery_cards ? " dressed" : ""}" draggable="false" title="${esc(r.id)}" href="#item/${encodeURIComponent(item.id)}?room=${encodeURIComponent(r.id)}" data-room-id="${esc(r.id)}"
+            style="left:${(r.at[0] - x0) / w * 100}%;top:${(r.at[1] - y0) / h * 100}%;width:${r.size[0] / w * 100}%;height:${r.size[1] / h * 100}%"><span>${esc(r.id)}</span></a>`).join("")}
+        </div></div><aside class="room-panel" aria-live="polite"><p class="empty">Click a room on the map.</p></aside></div>
+        <p class="n">Collision, water and climbable cells and entities, drawn by the LDtk tool; a dashed room is on another depth. <a href="${esc(pv.world)}">Full-size map</a>.</p>`; })() : "";
       return `<h2>Map</h2>${map || '<p class="empty">No preview.</p>'}
-        <h2>Rooms (${rooms.length})</h2><div class="tablebox"><table class="tbl"><thead><tr><th>Preview</th><th>Room</th><th>Size</th><th>Music</th><th>Fight music</th><th>Parallax</th><th>Biome</th></tr></thead><tbody>
+        <h2>Rooms (${rooms.length})</h2><div class="tablebox"><table class="tbl"><thead><tr><th>Preview</th><th>Room</th><th>Size</th><th>Music</th><th>Fight music</th><th>Parallax</th><th>Biome</th><th>Scenery</th></tr></thead><tbody>
         ${rooms.map(r => `<tr id="${esc(roomAnchor(r.id))}"><td>${pv?.rooms?.[r.id] ? `<a href="${esc(pv.rooms[r.id])}" title="Open ${esc(r.id)} full size"><img class="room-thumb" loading="lazy" src="${esc(pv.rooms[r.id])}" alt=""></a>` : ""}</td>
           <td>${esc(r.id)}${window.AssetEdits.served ? `<div><button type="button" data-edit-music="${esc(r.id)}" aria-label="Edit music for ${esc(r.id)}">Edit music</button></div>` : ""}</td>
           <td>${esc((r.size || []).join("×"))}</td><td>${r.music_track ? itemLink("music:" + r.music_track, r.music_track) : ""}</td>
-          <td>${r.fight_music_track ? itemLink("music:" + r.fight_music_track, r.fight_music_track) : ""}</td><td>${esc(r.parallax_theme || "")}</td><td>${esc(r.biome || "")}</td></tr>
-          ${r.breakable_sounds?.length ? `<tr><td colspan="7"><details id="${esc(roomAnchor(r.id))}-breakables"><summary>Breakable sounds in ${esc(r.id)}</summary>${breakableSounds(r.breakable_sounds)}</details></td></tr>` : ""}`).join("")}</tbody></table></div>`;
+          <td>${r.fight_music_track ? itemLink("music:" + r.fight_music_track, r.fight_music_track) : ""}</td><td>${esc(r.parallax_theme || "")}</td><td>${esc(r.biome || "")}</td><td>${sceneryLinks(item, r)}</td></tr>
+          ${r.breakable_sounds?.length ? `<tr><td colspan="8"><details id="${esc(roomAnchor(r.id))}-breakables"><summary>Breakable sounds in ${esc(r.id)}</summary>${breakableSounds(r.breakable_sounds)}</details></td></tr>` : ""}`).join("")}</tbody></table></div>`;
     }
     const rows = Object.entries(item.details).filter(([, v]) => v !== null && v !== "" && !(Array.isArray(v) && !v.length));
     return rows.length ? `<h2>Details</h2><table class="tbl">${rows.map(([k, v]) => `<tr><th>${esc(k.replace(/_/g, " "))}</th><td>${esc(Array.isArray(v) ? v.join(", ") : typeof v === "object" ? JSON.stringify(v) : v)}</td></tr>`).join("")}</table>` : "";
@@ -560,15 +646,10 @@
           [room.music_track, room.fight_music_track].filter(Boolean).map(track => "music:" + track)))].sort();
         if (location.hash === "#item/" + encodeURIComponent(item.id) && app().querySelector("[data-edit-music]")) detail(item.id);
       }));
-    document.querySelectorAll(".room-box").forEach(box => box.onclick = event => {
-      event.preventDefault();
-      const row = document.getElementById(box.dataset.room);
-      if (row) { row.scrollIntoView({behavior: "smooth", block: "center"}); row.classList.add("playing"); setTimeout(() => row.classList.remove("playing"), 1500); }
-    });
-    if (roomId && item.kind === "world") {
-      const sounds = document.getElementById(roomAnchor(roomId) + "-breakables");
+    if (item.kind === "world") {
+      wireMap(item, roomId);
+      const sounds = roomId && document.getElementById(roomAnchor(roomId) + "-breakables");
       if (sounds) sounds.open = true;
-      document.getElementById(roomAnchor(roomId))?.scrollIntoView({block: "start"});
     }
     sync();
   }

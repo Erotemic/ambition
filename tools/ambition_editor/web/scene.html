@@ -10,6 +10,7 @@
     <strong id="dirty"></strong>
   </section>
   <p id="status" role="status">Loading scene list…</p>
+  <p id="context" class="muted"></p>
   <section class="compose-grid">
     <aside class="compose-pane">
       <h2>Assets</h2>
@@ -23,7 +24,7 @@
       <div id="bands"></div>
     </aside>
     <section class="compose-center">
-      <div class="view-toolbar"><label>Yaw <input id="yaw" type="number" min="-70" max="70" value="0"></label><label>Pitch <input id="pitch" type="number" min="-70" max="70" value="0"></label><label>Projection <select id="projection"><option value="perspective">Perspective</option><option value="orthographic">Orthographic</option></select></label><label>Time (ms) <input id="time" type="number" min="0" step="120" value="0"></label><button id="reset-view">Reset view</button><label><input type="checkbox" id="depth"> Depth colours</label><label><input type="checkbox" id="flags" checked> Flag unsupported feet</label><button id="render">Reference render</button></div>
+      <div class="view-toolbar"><label>Yaw <input id="yaw" type="number" min="-70" max="70" value="0"></label><label>Pitch <input id="pitch" type="number" min="-70" max="70" value="0"></label><label>Projection <select id="projection"><option value="perspective">Perspective</option><option value="orthographic">Orthographic</option></select></label><label>Time (ms) <input id="time" type="number" min="0" step="120" value="0"></label><button id="reset-view">Reset view</button><label><input type="checkbox" id="depth"> Depth colours</label><label><input type="checkbox" id="flags" checked> Flag unsupported feet</label><label><input type="checkbox" id="overlay" checked> Room collision</label><button id="render">Reference render</button></div>
       <div class="preview-wrap"><canvas id="view" aria-label="Scene. Click a card to select it; drag empty space or Alt-drag to orbit; Shift- or right-drag to pan; wheel to zoom; drag a card in the front view to move it."></canvas><img id="preview" hidden alt="Reference render from the server."><canvas id="pick" hidden></canvas><svg id="selection" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon fill="none" stroke="#ffdc75" stroke-width="2" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/></svg></div>
       <p class="muted">Drawn in the browser: click an opaque pixel to select a card; drag empty space (or Alt-drag) to orbit, Shift- or right-drag to pan, wheel to zoom, <em>Reset view</em> for the scene's camera. Drag an XY card in the front view to move it. <em>Depth colours</em> tint each card by its depth (blue far, amber near). Red marks a card whose foot rests on nothing; orange, one whose ground is far behind it. <em>Reference render</em> asks the server for the exact preview.</p>
       <details open><summary id="unsupported-title">Unsupported feet</summary><div id="unsupported" class="unsupported-list"></div></details>

@@ -152,7 +152,10 @@ pack, so another engine game is inspected the same way (`--profile`,
 - **Worlds** reads the pack's LDtk worlds: each room's music, parallax theme and
   biome. A room's music links to its track. A world page draws a map of its
   rooms at their world positions and a preview of each room (collision, water
-  and climbable cells and entities), with the LDtk tool's room renderer.
+  and climbable cells and entities), with the LDtk tool's room renderer. The
+  map zooms (wheel) and pans (drag); click a room for its panel, whose buttons
+  open the Scene Composer study that dresses it and its scenery as the game
+  places it. `#item/world:WORLD?room=ROOM` links straight to a room.
 - **Uses** come from quoted ids and asset paths in game and engine text, and
   from world rooms.
 

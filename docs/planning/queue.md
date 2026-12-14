@@ -734,7 +734,9 @@ predict, and predicts again once they agree; HP4: a pace ramp eases alike on
 both Apps (the row carries its target), and a one-room host's slow-down
 keeps the platforms agreeing; a non-subject spawner's issue: a predicting
 guest takes out at birth a body it mints for a spawner it does not predict,
-and builds the host's copy from its recipe; next: a capability outside the
+and builds the host's copy from its recipe; a foreign rider: a lift's
+occupancy by a body the guest does not predict is a forecast taken at each
+import of the host's word; next: a capability outside the
 rows, own-seat possession witness, a proposal the host refuses); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the

@@ -390,6 +390,11 @@ impl Plugin for HostedWorldPlugin {
                         .in_set(ambition_platformer2d_shared_tangle::schedule::GameplaySimulationRoot)
                         .before(ambition_platformer2d_shared_tangle::schedule::SimClockHead),
                 );
+                // The bodies it does not predict ride its lifts by forecast (HP4).
+                app.add_systems(
+                    PreUpdate,
+                    prediction::mark_external_occupants.after(apply_body_rows).before(prediction::reconcile_own_body),
+                );
                 app.add_systems(PreUpdate, prediction::reconcile_own_body.after(apply_body_rows).after(apply_life_rows));
                 // A seat's possession, after a correction's replay restored
                 // the seats with the room (HP5).

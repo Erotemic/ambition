@@ -882,10 +882,41 @@ Still open in HP4:
   and height, and every compare agrees through its run. A no-knockback hit
   while he rides is the run's one correction; the replay carries the lift
   and Bob on together. The loop is closed on each App by its own body (the
-  guest's predicted Bob drives the guest's lift). The foreign-rider case,
-  where another body rides the guest's lift, is not witnessed.
+  guest's predicted Bob drives the guest's lift). The foreign rider landed
+  the same day; see below.
 - **The clock law.** Landed the same day; see below.
 - **Platforms outside the predicted room** run locally.
+
+### A foreign rider landed (2026-12-14)
+
+Alice, not Bob, rides the lift in Bob's room, and Bob stands beside it.
+On the guest Alice is the host's body: the guest holds a proxy of her from
+the host's last row, a few ticks older than its own tick. Measured before
+the change: the guest's lift sensed that proxy as its rider, and the proxy
+fell off as the lift rose ahead of it. The lift's `ridden` differed from the
+host's at nearly every compare once the lift turned back: 85 corrections,
+all on `root.moving_platform_set`, though Bob never touched the lift.
+
+The law above applies: foreign occupancy is an external input, held as a
+forecast, and a replay does not read the latest proxy.
+
+- **The lift's owner.** A body marked `ExternalOccupant` is not sensed as a
+  lift's rider. A room root's `ExternalLiftRiders` names the lifts such
+  bodies ride, and a lift is ridden when a sensed body or that forecast
+  says so (`platforms::simulation`).
+- **The forecast.** `sense_external_lift_riders` sets it from where the
+  external occupants stand against the room's lifts. A predicting guest
+  calls it at each import of the host's word (its start and each
+  correction), where the other bodies' rows and the imported lifts are of
+  one host tick. The proxy carries no ground contact, so feet at a lift's
+  head count as standing on it.
+- **The occupants.** A predicting guest marks each body it does not
+  predict (`mark_external_occupants`): neither the body its seat drives
+  nor that body's issue.
+
+The witness is `a_guest_takes_a_foreign_riders_lift_as_a_forecast`. The
+prediction starts before Alice lands, so the forecast is replaced once,
+when she does: one correction, and none after it through the lift's run.
 
 ### The clock law landed (2026-12-14)
 

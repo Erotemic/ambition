@@ -32,6 +32,55 @@ pub fn install_moving_platform_simulation(app: &mut App, schedule: impl Schedule
     );
 }
 
+/// A body whose support of a lift this App does not sense. Another App
+/// decides its motion, and this App holds only a proxy of it from an earlier
+/// tick (HP4: a foreign rider on a predicting guest,
+/// `docs/planning/engine/hosted-prediction-contract.md`). Sensing the proxy
+/// against a lift at this App's own tick gave the lift a rider it did not
+/// have. The lifts such bodies ride are the room's [`ExternalLiftRiders`].
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct ExternalOccupant;
+
+/// On a room root: the lifts, by platform id, that [`ExternalOccupant`]
+/// bodies ride. A forecast: it holds from the cut it was sensed at
+/// ([`sense_external_lift_riders`]) until the next.
+#[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
+pub struct ExternalLiftRiders(pub Vec<String>);
+
+/// Set the room `root`'s [`ExternalLiftRiders`] from where its
+/// [`ExternalOccupant`] bodies stand. Call it at a cut where those bodies
+/// and the room's lifts are of one tick, such as a correction that imports
+/// another App's word for both. The proxy carries no ground contact, so a
+/// body whose feet meet a lift's head is taken to stand on it.
+pub fn sense_external_lift_riders(world: &mut World, root: Entity) {
+    let Some(room) = world.get::<LiveRoomInstance>(root).copied() else { return };
+    let occupants: Vec<(ae::Aabb, ae::Vec2)> = world
+        .query_filtered::<(
+            &ae::BodyKinematics,
+            Option<&ae::SweepSample>,
+            Option<&ae::DepthPlane>,
+            Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
+        ), With<ExternalOccupant>>()
+        .iter(world)
+        .filter(|(_, _, depth, at)| depth.is_none_or(|depth| depth.is_playable()) && at.is_some_and(|at| at.0 == room))
+        .map(|(kin, sample, ..)| (kin.aabb(), sample.map_or(ae::DEFAULT_GRAVITY_DIR, |sample| sample.down)))
+        .collect();
+    let ridden: Vec<String> = world
+        .get::<MovingPlatformSet>(root)
+        .map(|set| {
+            set.0
+                .iter()
+                .filter(|platform| platform.is_lift())
+                .filter(|platform| occupants.iter().any(|(aabb, down)| platform.is_supporting_body(*aabb, true, *down)))
+                .map(|platform| platform.id.clone())
+                .collect()
+        })
+        .unwrap_or_default();
+    if world.get::<ExternalLiftRiders>(root).map(|kept| &kept.0) != Some(&ridden) {
+        world.entity_mut(root).insert(ExternalLiftRiders(ridden));
+    }
+}
+
 fn any_moving_platforms(rooms: Query<&MovingPlatformSet, With<RoomInstanceRoot>>) -> bool {
     rooms.iter().any(|platforms| !platforms.0.is_empty())
 }
@@ -39,7 +88,8 @@ fn any_moving_platforms(rooms: Query<&MovingPlatformSet, With<RoomInstanceRoot>>
 /// Each live room advances on the simulation clock, at its own pace (ISL-1b:
 /// a held room's platforms hold with the bodies on them). A lift responds to
 /// a grounded body in its room and collision plane, regardless of its
-/// controller.
+/// controller, and to the room's [`ExternalLiftRiders`]: a body marked
+/// [`ExternalOccupant`] is not sensed.
 ///
 /// Each advance is a proposal (crushing C3): a platform that may not push a
 /// body past its clearance keeps the part of its move that does not
@@ -48,14 +98,20 @@ fn any_moving_platforms(rooms: Query<&MovingPlatformSet, With<RoomInstanceRoot>>
 #[allow(clippy::type_complexity)]
 fn advance_moving_platforms(
     time: Res<ambition_time::WorldTime>,
-    mut rooms: Query<(&LiveRoomInstance, &mut MovingPlatformSet, Option<&ae::RoomGeometry>), With<RoomInstanceRoot>>,
-    riders: Query<(
-        Entity,
-        &ae::BodyKinematics,
-        &ae::BodyGroundState,
-        Option<&ae::SweepSample>,
-        Option<&ae::DepthPlane>,
-    )>,
+    mut rooms: Query<
+        (&LiveRoomInstance, &mut MovingPlatformSet, Option<&ae::RoomGeometry>, Option<&ExternalLiftRiders>),
+        With<RoomInstanceRoot>,
+    >,
+    riders: Query<
+        (
+            Entity,
+            &ae::BodyKinematics,
+            &ae::BodyGroundState,
+            Option<&ae::SweepSample>,
+            Option<&ae::DepthPlane>,
+        ),
+        Without<ExternalOccupant>,
+    >,
     bodies: Query<(Entity, &ae::BodyKinematics, Option<&ae::DepthPlane>), Without<ae::BodyInStorage>>,
     policy: Option<Res<ae::crush::CrushPolicy>>,
     carried: Option<Res<super::obstruction::CarriedObstructions>>,
@@ -65,7 +121,7 @@ fn advance_moving_platforms(
     let dt = time.sim_dt();
     let default_policy = ae::crush::CrushPolicy::default();
     let policy = policy.as_deref().unwrap_or(&default_policy);
-    for (instance, mut platforms, geometry) in &mut rooms {
+    for (instance, mut platforms, geometry, external) in &mut rooms {
         // Empty sets must not receive a change tick: composed walls use it.
         if platforms.0.is_empty() {
             continue;
@@ -89,7 +145,7 @@ fn advance_moving_platforms(
                             ground.on_ground,
                             sample.map_or(ae::DEFAULT_GRAVITY_DIR, |sample| sample.down),
                         )
-                });
+                }) || external.is_some_and(|external| external.0.contains(&platform.id));
                 platform.set_ridden(ridden);
             }
             let step = dt * freeze.scale_in(room);

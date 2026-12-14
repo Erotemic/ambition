@@ -429,8 +429,58 @@ fn import_body_and_environment(
     }
     let imported = rows.import_continuation(world, body, own).is_ok();
     match root {
-        Some(root) => imported && environment.import(world, rows, root),
+        Some(root) => {
+            let environment = imported && environment.import(world, rows, root);
+            // The lifts the bodies this App does not predict ride, at the same
+            // cut: their rows are the host's of that tick (HP4).
+            ambition_platformer2d_world::platforms::sense_external_lift_riders(world, root);
+            environment
+        }
         None => imported,
+    }
+}
+
+/// On a predicting guest: mark each body it does not predict (neither the
+/// body its seat drives nor that body's issue) as an external occupant, so
+/// its proxy, older than the guest's tick, does not ride the guest's lifts.
+/// The lifts it rides are a forecast taken at each import of the host's
+/// word (`sense_external_lift_riders`).
+pub(crate) fn mark_external_occupants(
+    mut commands: Commands,
+    bodies: Query<
+        (
+            Entity,
+            Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
+            Option<&DrivingParticipant>,
+            Has<ambition_platformer2d_world::platforms::ExternalOccupant>,
+        ),
+        With<BodyKinematics>,
+    >,
+    predicts: Option<Res<PredictsOwnBody>>,
+    seat: Option<Res<crate::LocalSeat>>,
+) {
+    use ambition_platformer2d_world::platforms::ExternalOccupant;
+    let own = seat.filter(|_| predicts.is_some()).map(|seat| seat.0);
+    let subjects: Vec<String> = bodies
+        .iter()
+        .filter(|(_, _, driver, _)| own.is_some() && driver.map(|driver| driver.0) == own)
+        .filter_map(|(_, id, ..)| id.map(|id| id.as_str().to_owned()))
+        .collect();
+    for (body, id, driver, marked) in &bodies {
+        let predicted = own.is_none()
+            || driver.map(|driver| driver.0) == own
+            || id.is_some_and(|id| {
+                subjects.iter().any(|subject| id.as_str().strip_prefix(subject.as_str()).is_some_and(|rest| rest.starts_with('/')))
+            });
+        match (predicted, marked) {
+            (false, false) => {
+                commands.entity(body).insert(ExternalOccupant);
+            }
+            (true, true) => {
+                commands.entity(body).remove::<ExternalOccupant>();
+            }
+            _ => {}
+        }
     }
 }
 

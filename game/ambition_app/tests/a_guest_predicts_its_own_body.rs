@@ -1531,3 +1531,66 @@ fn a_guest_takes_a_non_subject_spawners_shots_from_the_host() {
         assert_eq!(run.stats.not_corrected, 0, "a correction could not replay: {:?}", run.stats);
     }
 }
+
+
+/// Put Alice's body at `at`, at rest.
+fn put_alice_at(sim: &mut Platformer2dSimHarness, at: ambition_platformer2d::engine_core::Vec2) {
+    let world = sim.world_mut();
+    let mut alice = world.query_filtered::<(
+        ambition_platformer2d::engine_core::BodyClusterQueryData,
+        &mut ambition_platformer2d::actor::MotionModel,
+    ), bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>();
+    let (mut clusters, mut model) = alice.single_mut(world).expect("Alice has a body");
+    let mut clusters = clusters.as_clusters_mut();
+    ambition_platformer2d::engine_core::movement::transit_body(
+        &mut model,
+        &mut clusters,
+        at,
+        ambition_platformer2d::engine_core::movement::TransitVelocity::Zero,
+    );
+}
+
+/// Lay the lift in Bob's room with Alice above it. Bob stands beside it.
+fn a_lift_under_alice(sim: &mut Platformer2dSimHarness) {
+    use ambition_platformer2d::world::collision::MovingPlatformSet;
+    {
+        let world = sim.world_mut();
+        let mut rooms = world.query::<&mut MovingPlatformSet>();
+        for mut set in rooms.iter_mut(world) {
+            set.0.push(a_lift());
+        }
+    }
+    let (x, y) = PLATFORM_AT;
+    put_alice_at(sim, ambition_platformer2d::engine_core::Vec2::new(x, y - 40.0));
+    sim.rebase_rollback_history().expect("the rollback history rebases over the lift");
+}
+
+/// HP4's foreign rider: Alice, not Bob, rides the lift in Bob's room, and
+/// Bob stands beside it. On the guest Alice is the host's body: the guest
+/// holds a proxy of her from the host's last row, a few ticks older than its
+/// own tick. Measured before the change: the guest's lift sensed that proxy
+/// as its rider, and the proxy fell off the lift as the lift rose ahead of
+/// it. The lift's `ridden` differed from the host's at nearly every compare
+/// once the lift turned back: 85 corrections, all on the platform set.
+///
+/// A body the guest does not predict is now an external occupant: a lift
+/// does not sense it. The lifts such bodies ride are a forecast taken at each
+/// import of the host's word, where their rows and the lift are of one tick.
+/// The prediction starts before Alice lands, so the forecast is replaced
+/// once, when she does: one correction, and none after it through the lift's
+/// run.
+#[test]
+fn a_guest_takes_a_foreign_riders_lift_as_a_forecast() {
+    use ambition_platformer2d::world::platforms::LiftStage;
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    let events = HostEvents { both_setup: Some(a_lift_under_alice), ..Default::default() };
+    let mut run = run_with(still, still, true, None, events);
+    report("Alice rides a lift beside Bob", &run);
+    let s = run.stats;
+    assert_ne!(platform_of(&mut run.host).lift_stage(), Some(LiftStage::Resting), "premise: Alice's weight did not send the lift");
+    let (x, _) = PLATFORM_AT;
+    assert!(run.on_host[0] > x + PLATFORM_SIZE.0 / 2.0 + 8.0, "premise: Bob stands on the lift: {:?}", run.on_host);
+    assert_eq!(s.not_corrected, 0, "a difference could not replay: {s:?}");
+    assert_eq!(s.corrected, 1, "the guest corrected more than Alice's landing: the lift's rider differed: {s:?}");
+    assert!(run.settled.compared > 30, "the guest compared too few continuations: {:?}", run.settled);
+}

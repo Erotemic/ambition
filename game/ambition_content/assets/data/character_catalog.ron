@@ -5183,10 +5183,11 @@
                 ],
             ),
         ),
-        // A barrow boy at the Barrows (the brainstorm of 2026-11-28): he
-        // sells candles and string to the people who go in.
+        // Eli, the Barrow Boy: a small ghost outside the Barrows. The D13
+        // playtest rejected the merchant look (ACT0-CAST: a ghost look is
+        // still to come).
         "npc_moor_eli": (
-            // In the look of `npc_merchant_prototype`.
+            // In the look of `npc_merchant_prototype` until ACT0-CAST.
             display_name: "Eli",
             manifest: "sprites/full/merchant_prototype_v2_spritesheet.ron",
             tier: MainHall,
@@ -5197,9 +5198,9 @@
             tags: ["intro", "moor", "peaceful"],
             barks: (
                 idle: [
-                    "Candles! String! Chalk for the way back!",
-                    "Everything you forget to bring to the Barrows, sold at the Barrows!",
-                    "Half price for candles coming out. Nobody wants to carry one home.",
+                    "It's cold by the door. It's always cold by the door.",
+                    "Mind the steps going down.",
+                    "Hello again.",
                 ],
             ),
         ),

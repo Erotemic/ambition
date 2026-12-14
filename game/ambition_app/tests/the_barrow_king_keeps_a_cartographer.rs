@@ -105,7 +105,7 @@ fn the_cartographer_walks_home_and_hears_the_news_at_the_plough() {
         lines[0].starts_with("Some cartographer I am.")
             && lines[1] == "I suppose that makes me a cryptographer."
     }), "Bob makes the joke himself after the cage opens: {rescue_lines:?}");
-    assert!(rescue_lines.iter().any(|line| line.contains("I'll be at the Plough.")),
+    assert!(rescue_lines.iter().any(|line| line.contains("I'll be at the inn.")),
         "Bob gives a meeting place, not a departure promise, before he hears the news: {rescue_lines:?}");
     assert!(!flag(&app, "bob_knows_dennis"), "The rescue does not tell Bob the news");
     assert!(flag(&app, "bob_freed"), "the rescue scene records that Bob is free");

@@ -417,11 +417,11 @@ title: bob_on_the_road
 ---
 <<present_speaker "npc_bob">>
 <<if verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
-    Bob: I need to see Alice. She'll be at the Plough.
+    Bob: I need to see Alice. She'll be at the inn.
     Bob: We'll wait for you at the gate.
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
-    Bob: Thank you again, Scout. I'm going back to the Plough.
+    Bob: Thank you again, Scout. I'm going back to the inn.
     -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<jump bob_crypt__dennis>>
     -> ‹go›
@@ -1301,19 +1301,19 @@ title: moor_eli
 <<present_speaker "npc_moor_eli">>
 <<if verdict("world.flag_set", "moor_eli_met") == "not_satisfied">>
     <<command "world.set_flag" "moor_eli_met" true>>
-    Eli: Candles! String! Chalk for marking the way back! Everything you forget to bring to the Barrows, sold at the Barrows.
-    Eli: I'm Eli. I died in there.
+    Eli: Hello. I'm Eli.
+    Eli: I died in there. A long time ago. I stay out here now.
 <<else>>
-    Eli: Back again? Still got candles. Always got candles.
+    Eli: You came back out. Good.
 <<endif>>
--> Why sell here?
-    Eli: Everyone who goes in wishes they'd brought a candle. Nobody who comes out wants to carry one home.
-    Eli: I sell them going in and buy them back coming out, at half price. It's the same six candles. I've had them since spring.
+-> What's inside?
+    Eli: Graves, mostly. Old ones. Some of them don't stay shut.
+    Eli: The King lives at the bottom. He likes visitors more than they like him.
 -> Did a man with a notebook go in? <<if verdict("world.flag_set", "intro_raid_ready") == "satisfied" and verdict("world.flag_set", "bob_freed") == "not_satisfied">>
-    Eli: Measuring rods and a notebook? Asked me how deep it goes.
-    Eli: Didn't buy a candle. They never buy a candle.
+    Eli: Measuring rods and a notebook? He asked me how deep it goes.
+    Eli: I told him I never got to the bottom. He went in anyway.
 -> Did my friend come out? <<if verdict("world.flag_set", "bob_freed") == "satisfied">>
-    Eli: The one with the notebook? Bought a candle on the way out.
-    Eli: Funny order to do it in. I didn't say anything. A sale's a sale.
+    Eli: The one with the notebook? Yes. He waved at me on his way past.
+    Eli: People don't usually wave.
 -> ‹go›
 ===

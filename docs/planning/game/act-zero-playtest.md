@@ -62,11 +62,14 @@ navigation campaign in mind and coordinate edits to shared room content.
 
 | Item | Next action and acceptance |
 |---|---|
-| ACT0-DIALOGUE | Remove the dying direction to Alice, contrived faerie and Eli lines, and the obsolete Bob location claim. The cartographers refer to HQ as their destination. Verify that Scout cannot claim to have found Bob before meeting him. Preserve the approved opening and cryptographer joke. Check all relevant alternate branches on the current build. |
 | ACT0-FROG-INTERACT | Keep the wild frogs. On ordinary interact they produce one short nonblocking `Ribbit` bubble. No Yarn menu, no player lock. Source implementation: the catalog `barks.on_interact` pool enables a short reply through the normal Talk selection, including bodies without conversation payloads. Explicit dialogue nodes take precedence. Explicitly peaceful placements without a provoked policy start passive instead of acquiring hostile targets. Verify repeated interactions, player movement and room changes in the current build. |
 | ACT0-FROG-HIT | Frogs currently do not visibly react when struck (maintainer report). The peaceful-hit stimulus now reads an explicit `barks.on_hit` pool even without a conversation payload; the wild frog authors `Ribbit!`. Verify contact, flash and physical reaction separately from water rendering, on dry ground and in water. No new damage or retaliation behavior. |
 | ACT0-CAST | Gherkin: friendly goblin look, not pink-eyed hostile one. Eli: small Barrow Boy ghost, not merchant. Duckworth: distinct from Richard Duckling. Widdershins: keep badger, add top hat. Cricket: reused Wizard of Odds is unaudited, revisit. Inspect sprite renderer source and generated manifests. Author or select appropriate assets, verify at play scale and retain actor abilities/defensive behavior. Do not assign another arbitrary placeholder to close the issue. |
-| ACT0-INN-NAME | The displayed name The Plough is disliked. Choose a replacement in a later content pass or refer to the inn generically meanwhile. Stable room IDs need not change. |
+
+Done (2026-12-14): ACT0-DIALOGUE (the dying direction, the faerie and Eli
+lines, the claim about Bob, HQ; Eli now speaks as a small ghost, not a
+seller) and ACT0-INN-NAME (the inn's sign reads The Drover's Rest; the
+cartographers say "the inn"; the room ID `hobford_plough` is kept).
 
 ## Independent engine defects (not new Act Zero prerequisites)
 

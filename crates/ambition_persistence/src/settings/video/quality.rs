@@ -510,7 +510,7 @@ impl VisualQualityBudget {
                     enabled: false,
                     max_layers: Some(0),
                     resolution_scale: TextureResolutionScale::Potato,
-                    scenery_depth: Some(1200.0),
+                    scenery_depth: None,
                 },
                 shaders: ShaderBudget {
                     screen_shader_scale: 0.0,
@@ -544,7 +544,7 @@ impl VisualQualityBudget {
                     enabled: true,
                     max_layers: Some(2),
                     resolution_scale: TextureResolutionScale::Half,
-                    scenery_depth: Some(2500.0),
+                    scenery_depth: None,
                 },
                 shaders: ShaderBudget {
                     screen_shader_scale: 0.5,

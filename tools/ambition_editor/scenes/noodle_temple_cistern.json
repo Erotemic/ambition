@@ -730,64 +730,6 @@
       ]
     },
     {
-      "id": "pool-0-body",
-      "target": "noodle_water_body",
-      "module": "noodle_ambient_loops",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "water",
-      "loop_frames": 8,
-      "frame_ms": 120,
-      "paint": 0,
-      "tint": "#98c8c1",
-      "opacity": 0.7,
-      "pos": [
-        408.0,
-        -140.25,
-        0
-      ],
-      "scale": 0.875,
-      "repeat": [
-        1,
-        2
-      ],
-      "clip_rect": [
-        0,
-        0,
-        1,
-        0.6049107142857143
-      ]
-    },
-    {
-      "id": "pool-0-cap",
-      "target": "noodle_water_wave_cap",
-      "module": "noodle_ambient_loops",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "water",
-      "loop_frames": 8,
-      "frame_ms": 120,
-      "paint": 0,
-      "tint": "#98c8c1",
-      "opacity": 0.7,
-      "pos": [
-        408.0,
-        -28.25,
-        0
-      ],
-      "scale": 0.875,
-      "repeat": [
-        1,
-        1
-      ]
-    },
-    {
       "id": "deck-1",
       "target": "noodle_cistern_masonry_tile",
       "module": "noodle_cistern_tiles",
@@ -836,64 +778,6 @@
       "scale": 0.5,
       "repeat": [
         7,
-        1
-      ]
-    },
-    {
-      "id": "pool-1-body",
-      "target": "noodle_water_body",
-      "module": "noodle_ambient_loops",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "water",
-      "loop_frames": 8,
-      "frame_ms": 120,
-      "paint": 0,
-      "tint": "#98c8c1",
-      "opacity": 0.7,
-      "pos": [
-        168.0,
-        -131.875,
-        0
-      ],
-      "scale": 0.5625,
-      "repeat": [
-        2,
-        3
-      ],
-      "clip_rect": [
-        0,
-        0,
-        1,
-        0.6678240740740741
-      ]
-    },
-    {
-      "id": "pool-1-cap",
-      "target": "noodle_water_wave_cap",
-      "module": "noodle_ambient_loops",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "water",
-      "loop_frames": 8,
-      "frame_ms": 120,
-      "paint": 0,
-      "tint": "#98c8c1",
-      "opacity": 0.7,
-      "pos": [
-        168.0,
-        -23.875,
-        0
-      ],
-      "scale": 0.5625,
-      "repeat": [
-        2,
         1
       ]
     },
@@ -950,64 +834,6 @@
       ]
     },
     {
-      "id": "pool-2-body",
-      "target": "noodle_water_body",
-      "module": "noodle_ambient_loops",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "water",
-      "loop_frames": 8,
-      "frame_ms": 120,
-      "paint": 0,
-      "tint": "#98c8c1",
-      "opacity": 0.7,
-      "pos": [
-        -112.0,
-        -104.75,
-        0
-      ],
-      "scale": 0.625,
-      "repeat": [
-        2,
-        2
-      ],
-      "clip_rect": [
-        0,
-        0,
-        1,
-        0.890625
-      ]
-    },
-    {
-      "id": "pool-2-cap",
-      "target": "noodle_water_wave_cap",
-      "module": "noodle_ambient_loops",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "water",
-      "loop_frames": 8,
-      "frame_ms": 120,
-      "paint": 0,
-      "tint": "#98c8c1",
-      "opacity": 0.7,
-      "pos": [
-        -112.0,
-        -24.75,
-        0
-      ],
-      "scale": 0.625,
-      "repeat": [
-        2,
-        1
-      ]
-    },
-    {
       "id": "deck-3",
       "target": "noodle_cistern_masonry_tile",
       "module": "noodle_cistern_tiles",
@@ -1056,64 +882,6 @@
       "scale": 0.5,
       "repeat": [
         14,
-        1
-      ]
-    },
-    {
-      "id": "pool-3-body",
-      "target": "noodle_water_body",
-      "module": "noodle_ambient_loops",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "water",
-      "loop_frames": 8,
-      "frame_ms": 120,
-      "paint": 0,
-      "tint": "#98c8c1",
-      "opacity": 0.7,
-      "pos": [
-        -520.0,
-        -131.375,
-        0
-      ],
-      "scale": 0.8125,
-      "repeat": [
-        2,
-        2
-      ],
-      "clip_rect": [
-        0,
-        0,
-        1,
-        0.6598557692307693
-      ]
-    },
-    {
-      "id": "pool-3-cap",
-      "target": "noodle_water_wave_cap",
-      "module": "noodle_ambient_loops",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "water",
-      "loop_frames": 8,
-      "frame_ms": 120,
-      "paint": 0,
-      "tint": "#98c8c1",
-      "opacity": 0.7,
-      "pos": [
-        -520.0,
-        -27.375,
-        0
-      ],
-      "scale": 0.8125,
-      "repeat": [
-        2,
         1
       ]
     },
@@ -3492,6 +3260,668 @@
       ],
       "scale": 0.82,
       "tint": "#72816d"
+    },
+    {
+      "id": "pool-0-body",
+      "target": "noodle_cistern_water_body",
+      "module": "noodle_ambient_loops",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "water",
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
+      "pos": [
+        408.0,
+        -140.25,
+        0
+      ],
+      "scale": 0.875,
+      "repeat": [
+        1,
+        2
+      ],
+      "clip_rect": [
+        0,
+        0,
+        1,
+        0.6049107142857143
+      ]
+    },
+    {
+      "id": "pool-0-cap",
+      "target": "noodle_cistern_water_wave_cap",
+      "module": "noodle_ambient_loops",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "water",
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
+      "pos": [
+        408.0,
+        -28.25,
+        0
+      ],
+      "scale": 0.875,
+      "repeat": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "pool-1-body",
+      "target": "noodle_cistern_water_body",
+      "module": "noodle_ambient_loops",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "water",
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
+      "pos": [
+        168.0,
+        -131.875,
+        0
+      ],
+      "scale": 0.5625,
+      "repeat": [
+        2,
+        3
+      ],
+      "clip_rect": [
+        0,
+        0,
+        1,
+        0.6678240740740741
+      ]
+    },
+    {
+      "id": "pool-1-cap",
+      "target": "noodle_cistern_water_wave_cap",
+      "module": "noodle_ambient_loops",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "water",
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
+      "pos": [
+        168.0,
+        -23.875,
+        0
+      ],
+      "scale": 0.5625,
+      "repeat": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "pool-2-body",
+      "target": "noodle_cistern_water_body",
+      "module": "noodle_ambient_loops",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "water",
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
+      "pos": [
+        -112.0,
+        -104.75,
+        0
+      ],
+      "scale": 0.625,
+      "repeat": [
+        2,
+        2
+      ],
+      "clip_rect": [
+        0,
+        0,
+        1,
+        0.890625
+      ]
+    },
+    {
+      "id": "pool-2-cap",
+      "target": "noodle_cistern_water_wave_cap",
+      "module": "noodle_ambient_loops",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "water",
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
+      "pos": [
+        -112.0,
+        -24.75,
+        0
+      ],
+      "scale": 0.625,
+      "repeat": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "pool-3-body",
+      "target": "noodle_cistern_water_body",
+      "module": "noodle_ambient_loops",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "water",
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
+      "pos": [
+        -520.0,
+        -131.375,
+        0
+      ],
+      "scale": 0.8125,
+      "repeat": [
+        2,
+        2
+      ],
+      "clip_rect": [
+        0,
+        0,
+        1,
+        0.6598557692307693
+      ]
+    },
+    {
+      "id": "pool-3-cap",
+      "target": "noodle_cistern_water_wave_cap",
+      "module": "noodle_ambient_loops",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "water",
+      "loop_frames": 8,
+      "frame_ms": 120,
+      "paint": 0,
+      "tint": "#98c8c1",
+      "opacity": 0.7,
+      "pos": [
+        -520.0,
+        -27.375,
+        0
+      ],
+      "scale": 0.8125,
+      "repeat": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "pool-0-mineral-left",
+      "target": "noodle_cistern_mineral_edge",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        1,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        328,
+        -91,
+        0
+      ],
+      "flip": true,
+      "paint": 5,
+      "tint": "#afc5ac",
+      "opacity": 0.9
+    },
+    {
+      "id": "pool-0-mineral-right",
+      "target": "noodle_cistern_mineral_edge",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        464,
+        -91,
+        0
+      ],
+      "flip": false,
+      "paint": 5,
+      "tint": "#afc5ac",
+      "opacity": 0.9
+    },
+    {
+      "id": "pool-1-mineral-left",
+      "target": "noodle_cistern_mineral_edge",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        1,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        72,
+        -91,
+        0
+      ],
+      "flip": true,
+      "paint": 5,
+      "tint": "#afc5ac",
+      "opacity": 0.9
+    },
+    {
+      "id": "pool-1-mineral-right",
+      "target": "noodle_cistern_mineral_edge",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        240,
+        -91,
+        0
+      ],
+      "flip": false,
+      "paint": 5,
+      "tint": "#afc5ac",
+      "opacity": 0.9
+    },
+    {
+      "id": "pool-2-mineral-left",
+      "target": "noodle_cistern_mineral_edge",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        1,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        -216,
+        -91,
+        0
+      ],
+      "flip": true,
+      "paint": 5,
+      "tint": "#afc5ac",
+      "opacity": 0.72
+    },
+    {
+      "id": "pool-2-mineral-right",
+      "target": "noodle_cistern_mineral_edge",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        -32,
+        -91,
+        0
+      ],
+      "flip": false,
+      "paint": 5,
+      "tint": "#afc5ac",
+      "opacity": 0.72
+    },
+    {
+      "id": "pool-3-mineral-left",
+      "target": "noodle_cistern_mineral_edge",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        1,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        -648,
+        -91,
+        0
+      ],
+      "flip": true,
+      "paint": 5,
+      "tint": "#afc5ac",
+      "opacity": 0.72
+    },
+    {
+      "id": "pool-3-mineral-right",
+      "target": "noodle_cistern_mineral_edge",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        -416,
+        -91,
+        0
+      ],
+      "flip": false,
+      "paint": 5,
+      "tint": "#afc5ac",
+      "opacity": 0.72
+    },
+    {
+      "id": "masonry-wear-0",
+      "target": "noodle_cistern_masonry_wear",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        514,
+        -100,
+        0
+      ],
+      "scale": 0.8,
+      "flip": false,
+      "opacity": 0.9,
+      "paint": 5,
+      "tint": "#a9beaa"
+    },
+    {
+      "id": "masonry-wear-1",
+      "target": "noodle_cistern_masonry_wear",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        1,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        692,
+        -110,
+        0
+      ],
+      "scale": 0.9,
+      "flip": true,
+      "opacity": 0.9,
+      "paint": 5,
+      "tint": "#a9beaa"
+    },
+    {
+      "id": "masonry-wear-2",
+      "target": "noodle_cistern_masonry_wear",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        256,
+        -93,
+        0
+      ],
+      "scale": 0.6,
+      "flip": false,
+      "opacity": 0.77,
+      "paint": 5,
+      "tint": "#a9beaa"
+    },
+    {
+      "id": "masonry-wear-3",
+      "target": "noodle_cistern_masonry_wear",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        1,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        -14,
+        -100,
+        0
+      ],
+      "scale": 0.67,
+      "flip": true,
+      "opacity": 0.64,
+      "paint": 5,
+      "tint": "#a9beaa"
+    },
+    {
+      "id": "masonry-wear-4",
+      "target": "noodle_cistern_masonry_wear",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        -393,
+        -107,
+        0
+      ],
+      "scale": 0.83,
+      "flip": false,
+      "opacity": 0.62,
+      "paint": 5,
+      "tint": "#a9beaa"
+    },
+    {
+      "id": "masonry-wear-5",
+      "target": "noodle_cistern_masonry_wear",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        1,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        -764,
+        -99,
+        0
+      ],
+      "scale": 0.66,
+      "flip": true,
+      "opacity": 0.5,
+      "paint": 5,
+      "tint": "#a9beaa"
+    },
+    {
+      "id": "masonry-wear-6",
+      "target": "noodle_cistern_masonry_wear",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        -345,
+        510,
+        0
+      ],
+      "scale": 0.96,
+      "flip": false,
+      "opacity": 0.65,
+      "paint": 5,
+      "tint": "#a9beaa"
+    },
+    {
+      "id": "masonry-wear-7",
+      "target": "noodle_cistern_masonry_wear",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        1,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        -361,
+        216,
+        0
+      ],
+      "scale": 0.79,
+      "flip": true,
+      "opacity": 0.58,
+      "paint": 5,
+      "tint": "#a9beaa"
+    },
+    {
+      "id": "masonry-wear-8",
+      "target": "noodle_cistern_masonry_wear",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        289,
+        250,
+        0
+      ],
+      "scale": 0.37,
+      "flip": false,
+      "opacity": 0.8,
+      "paint": 5,
+      "tint": "#a9beaa"
+    },
+    {
+      "id": "masonry-wear-9",
+      "target": "noodle_cistern_masonry_wear",
+      "module": "noodle_cistern_tiles",
+      "category": "props",
+      "anchor": [
+        1,
+        1
+      ],
+      "band": "masonry-weathering",
+      "pos": [
+        289,
+        574,
+        0
+      ],
+      "scale": 0.37,
+      "flip": true,
+      "opacity": 0.7,
+      "paint": 5,
+      "tint": "#a9beaa"
+    },
+    {
+      "id": "distant-karst-west",
+      "target": "noodle_karst_macaroni_thicket",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "distant-karst-detail",
+      "pos": [
+        -485,
+        -190,
+        -870
+      ],
+      "scale": 2.8,
+      "flip": false,
+      "tint": "#577c78",
+      "opacity": 0.58
+    },
+    {
+      "id": "distant-karst-east",
+      "target": "noodle_karst_fusilli_spires",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "distant-karst-detail",
+      "pos": [
+        650,
+        -225,
+        -825
+      ],
+      "scale": 2.8,
+      "flip": true,
+      "tint": "#577c78",
+      "opacity": 0.58
+    },
+    {
+      "id": "distant-karst-central",
+      "target": "noodle_karst_ribbon_vault",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "distant-karst-detail",
+      "pos": [
+        230,
+        1050,
+        -930
+      ],
+      "scale": 2.3,
+      "flip": true,
+      "tint": "#577c78",
+      "opacity": 0.58
     }
   ],
   "supports": [
@@ -3739,9 +4169,9 @@
   "fog_distance": 1200,
   "fog_max": 0.58,
   "card_ambient": [
-    0.7,
-    0.8,
-    0.79
+    0.65,
+    0.76,
+    0.77
   ],
   "card_lights": [
     {
@@ -3750,9 +4180,9 @@
         320,
         -152
       ],
-      "radius": 245,
-      "color": "#ffcc7a",
-      "strength": 0.95
+      "radius": 215,
+      "color": "#ffd18a",
+      "strength": 1.05
     },
     {
       "pos": [
@@ -3760,9 +4190,9 @@
         252,
         -312
       ],
-      "radius": 245,
-      "color": "#ffcc7a",
-      "strength": 0.95
+      "radius": 215,
+      "color": "#ffd18a",
+      "strength": 1.05
     },
     {
       "pos": [
@@ -3770,9 +4200,9 @@
         310,
         -152
       ],
-      "radius": 245,
-      "color": "#ffcc7a",
-      "strength": 0.95
+      "radius": 215,
+      "color": "#ffd18a",
+      "strength": 1.05
     },
     {
       "pos": [
@@ -3780,9 +4210,9 @@
         248,
         -312
       ],
-      "radius": 245,
-      "color": "#ffcc7a",
-      "strength": 0.95
+      "radius": 215,
+      "color": "#ffd18a",
+      "strength": 1.05
     },
     {
       "pos": [
@@ -3790,9 +4220,9 @@
         315,
         -152
       ],
-      "radius": 190,
+      "radius": 180,
       "color": "#dfcb8d",
-      "strength": 0.53
+      "strength": 0.67
     },
     {
       "pos": [
@@ -3800,9 +4230,9 @@
         -22,
         12
       ],
-      "radius": 175,
-      "color": "#91e0dd",
-      "strength": 0.44
+      "radius": 138,
+      "color": "#8bdbdf",
+      "strength": 0.47
     },
     {
       "pos": [
@@ -3810,9 +4240,9 @@
         -22,
         12
       ],
-      "radius": 175,
-      "color": "#91e0dd",
-      "strength": 0.44
+      "radius": 138,
+      "color": "#8bdbdf",
+      "strength": 0.47
     },
     {
       "pos": [
@@ -3820,9 +4250,9 @@
         -22,
         12
       ],
-      "radius": 175,
-      "color": "#91e0dd",
-      "strength": 0.44
+      "radius": 138,
+      "color": "#8bdbdf",
+      "strength": 0.47
     },
     {
       "pos": [
@@ -3830,9 +4260,9 @@
         -22,
         12
       ],
-      "radius": 175,
-      "color": "#91e0dd",
-      "strength": 0.44
+      "radius": 138,
+      "color": "#8bdbdf",
+      "strength": 0.47
     },
     {
       "pos": [
@@ -3840,9 +4270,9 @@
         100,
         -196
       ],
-      "radius": 222,
+      "radius": 200,
       "color": "#ffd28c",
-      "strength": 0.95
+      "strength": 1.05
     },
     {
       "pos": [
@@ -3890,9 +4320,9 @@
         -4,
         -86
       ],
-      "radius": 170,
+      "radius": 152,
       "color": "#79bfcf",
-      "strength": 0.25
+      "strength": 0.31
     },
     {
       "pos": [
@@ -3900,9 +4330,9 @@
         -4,
         -86
       ],
-      "radius": 170,
+      "radius": 152,
       "color": "#79bfcf",
-      "strength": 0.25
+      "strength": 0.31
     },
     {
       "pos": [
@@ -3910,9 +4340,9 @@
         -4,
         -86
       ],
-      "radius": 170,
+      "radius": 152,
       "color": "#79bfcf",
-      "strength": 0.25
+      "strength": 0.31
     },
     {
       "pos": [
@@ -3920,9 +4350,19 @@
         -4,
         -86
       ],
-      "radius": 170,
+      "radius": 152,
       "color": "#79bfcf",
-      "strength": 0.25
+      "strength": 0.31
+    },
+    {
+      "pos": [
+        -660,
+        38,
+        -206
+      ],
+      "radius": 96,
+      "color": "#ffce82",
+      "strength": 0.63
     }
   ]
 }

@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "camera": {
+    "target": [
+      0,
+      135
+    ],
+    "view_height": 520,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "resolution": [
+    1440,
+    810
+  ],
+  "background": [
+    "#473830",
+    "#69513d"
+  ],
+  "fog_color": "#765c4a",
+  "fog_distance": 1600,
+  "fog_max": 0,
+  "card_ambient": [
+    1,
+    1,
+    1
+  ],
+  "cards": [
+    {
+      "id": "lobby-wall",
+      "target": "frontier_street_scale_lobby_wall",
+      "module": "frontier_capital_street_scale",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lobby",
+      "pos": [
+        -500,
+        328,
+        -22
+      ],
+      "scale": 1,
+      "paint": 0
+    },
+    {
+      "id": "lobby-floor",
+      "target": "frontier_street_scale_lobby_floor",
+      "module": "frontier_capital_street_scale",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lobby",
+      "pos": [
+        -500,
+        12,
+        0
+      ],
+      "scale": 1,
+      "paint": 1
+    },
+    {
+      "id": "lobby-bench",
+      "target": "frontier_capital_layer_bench",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lobby",
+      "pos": [
+        -235,
+        63,
+        0
+      ],
+      "scale": 0.85,
+      "paint": 2
+    },
+    {
+      "id": "lobby-planter",
+      "target": "frontier_capital_layer_planter",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "lobby",
+      "pos": [
+        170,
+        83,
+        0
+      ],
+      "scale": 0.9,
+      "paint": 2
+    },
+    {
+      "id": "scout",
+      "target": "player_robot_v3",
+      "module": "player_robot_v3",
+      "category": "characters",
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "band": "play-plane",
+      "pos": [
+        -225,
+        0,
+        0
+      ],
+      "scale": 0.82,
+      "paint": 9
+    }
+  ],
+  "supports": []
+}

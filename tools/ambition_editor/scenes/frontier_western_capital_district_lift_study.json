@@ -2,10 +2,10 @@
   "version": 1,
   "camera": {
     "target": [
-      3455,
-      -980
+      6910.0,
+      -1960.0
     ],
-    "view_height": 2420,
+    "view_height": 4840,
     "fov": 22,
     "yaw": 0,
     "pitch": 0
@@ -19,7 +19,7 @@
     "#ebcaa1"
   ],
   "fog_color": "#cbb9ab",
-  "fog_distance": 6400,
+  "fog_distance": 12800.0,
   "fog_max": 0.74,
   "card_ambient": [
     1,
@@ -38,11 +38,11 @@
       ],
       "band": "sky",
       "pos": [
-        2250,
-        1640,
-        -4700
+        4500.0,
+        3280.0,
+        -9400.0
       ],
-      "scale": 3.15,
+      "scale": 6.3,
       "paint": 0,
       "opacity": 0.83
     },
@@ -57,11 +57,11 @@
       ],
       "band": "geology",
       "pos": [
-        -7300,
-        -2470,
-        -3200
+        -14600.0,
+        -4940.0,
+        -6400.0
       ],
-      "scale": 3.4,
+      "scale": 6.8,
       "paint": 0,
       "tint": "#c0b4b7"
     },
@@ -76,11 +76,11 @@
       ],
       "band": "geology",
       "pos": [
-        -3500,
-        -2440,
-        -3300
+        -7000.0,
+        -4880.0,
+        -6600.0
       ],
-      "scale": 2.9,
+      "scale": 5.8,
       "paint": 0,
       "tint": "#c2b5b5"
     },
@@ -95,11 +95,11 @@
       ],
       "band": "geology",
       "pos": [
-        2100,
-        -2470,
-        -3400
+        4200.0,
+        -4940.0,
+        -6800.0
       ],
-      "scale": 3.2,
+      "scale": 6.4,
       "paint": 0,
       "tint": "#b7b3bc"
     },
@@ -114,11 +114,11 @@
       ],
       "band": "terrain",
       "pos": [
-        -4000,
-        104,
-        0
+        -8000.0,
+        208.0,
+        0.0
       ],
-      "scale": 4,
+      "scale": 8.0,
       "paint": 0
     },
     {
@@ -132,11 +132,11 @@
       ],
       "band": "civic-street",
       "pos": [
-        -3520,
-        389.11,
-        0
+        -7040.0,
+        778.22,
+        0.0
       ],
-      "scale": 0.415,
+      "scale": 0.83,
       "paint": 1
     },
     {
@@ -150,11 +150,11 @@
       ],
       "band": "civic-street",
       "pos": [
-        -2220,
-        378.7,
-        0
+        -4440.0,
+        757.4,
+        0.0
       ],
-      "scale": 0.41,
+      "scale": 0.82,
       "paint": 1
     },
     {
@@ -168,11 +168,11 @@
       ],
       "band": "civic-street",
       "pos": [
-        -1200,
-        263.08,
-        0
+        -2400.0,
+        526.16,
+        0.0
       ],
-      "scale": 0.41,
+      "scale": 0.82,
       "paint": 1
     },
     {
@@ -186,11 +186,11 @@
       ],
       "band": "civic-street",
       "pos": [
-        -630,
-        329.5,
-        0
+        -1260.0,
+        659.0,
+        0.0
       ],
-      "scale": 0.41,
+      "scale": 0.82,
       "paint": 1
     },
     {
@@ -204,11 +204,11 @@
       ],
       "band": "civic-street",
       "pos": [
-        75,
-        395.1,
-        0
+        150.0,
+        790.2,
+        0.0
       ],
-      "scale": 0.41,
+      "scale": 0.82,
       "paint": 1
     },
     {
@@ -222,11 +222,11 @@
       ],
       "band": "civic-street",
       "pos": [
-        1190,
-        433.64,
-        0
+        2380.0,
+        867.28,
+        0.0
       ],
-      "scale": 0.41,
+      "scale": 0.82,
       "paint": 1
     },
     {
@@ -240,11 +240,11 @@
       ],
       "band": "civic-street",
       "pos": [
-        2500,
-        392.5,
-        0
+        5000.0,
+        785.0,
+        0.0
       ],
-      "scale": 0.425,
+      "scale": 0.85,
       "paint": 1
     },
     {
@@ -258,11 +258,11 @@
       ],
       "band": "civic-street",
       "pos": [
-        -1700,
-        131.2,
-        0
+        -3400.0,
+        262.4,
+        0.0
       ],
-      "scale": 0.425,
+      "scale": 0.85,
       "paint": 6
     },
     {
@@ -276,9 +276,9 @@
       ],
       "band": "street-furniture",
       "pos": [
-        -2310,
-        131.2,
-        0
+        -4620.0,
+        133.7,
+        0.0
       ],
       "scale": 0.9,
       "paint": 6
@@ -294,9 +294,9 @@
       ],
       "band": "street-furniture",
       "pos": [
-        -1530,
-        74.5,
-        0
+        -3060.0,
+        73.4,
+        0.0
       ],
       "scale": 0.9,
       "paint": 6
@@ -312,9 +312,9 @@
       ],
       "band": "street-furniture",
       "pos": [
-        -1400,
-        56.9,
-        0
+        -2800.0,
+        59.4,
+        0.0
       ],
       "scale": 0.85,
       "paint": 6
@@ -330,9 +330,9 @@
       ],
       "band": "street-furniture",
       "pos": [
-        -695,
-        124.05,
-        0
+        -1390.0,
+        126.55,
+        0.0
       ],
       "scale": 0.85,
       "paint": 6
@@ -348,9 +348,9 @@
       ],
       "band": "street-furniture",
       "pos": [
-        1080,
-        145.5,
-        0
+        2160.0,
+        148.0,
+        0.0
       ],
       "scale": 1,
       "paint": 6
@@ -366,9 +366,9 @@
       ],
       "band": "street-furniture",
       "pos": [
-        1225,
-        70.5,
-        0
+        2450.0,
+        69.6,
+        0.0
       ],
       "scale": 0.85,
       "paint": 6
@@ -384,9 +384,9 @@
       ],
       "band": "street-furniture",
       "pos": [
-        1460,
-        53.7,
-        0
+        2920.0,
+        56.2,
+        0.0
       ],
       "scale": 0.8,
       "paint": 6
@@ -402,9 +402,9 @@
       ],
       "band": "street-furniture",
       "pos": [
-        2210,
-        72.9,
-        0
+        4420.0,
+        71.88,
+        0.0
       ],
       "scale": 0.88,
       "paint": 6
@@ -420,9 +420,9 @@
       ],
       "band": "street-furniture",
       "pos": [
-        2370,
-        131.2,
-        0
+        4740.0,
+        133.7,
+        0.0
       ],
       "scale": 0.9,
       "paint": 6
@@ -438,9 +438,9 @@
       ],
       "band": "street-furniture",
       "pos": [
-        2440,
-        70.5,
-        0
+        4880.0,
+        69.6,
+        0.0
       ],
       "scale": 0.85,
       "paint": 6
@@ -456,9 +456,9 @@
       ],
       "band": "street-furniture",
       "pos": [
-        3340,
-        131.2,
-        0
+        6680.0,
+        133.7,
+        0.0
       ],
       "scale": 0.9,
       "paint": 6
@@ -474,11 +474,11 @@
       ],
       "band": "upper-walk",
       "pos": [
-        -2142,
-        184,
-        0
+        -4284.0,
+        368.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 4
     },
     {
@@ -492,11 +492,11 @@
       ],
       "band": "upper-walk",
       "pos": [
-        480,
-        186,
-        0
+        960.0,
+        372.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 4
     },
     {
@@ -510,11 +510,11 @@
       ],
       "band": "upper-walk",
       "pos": [
-        2420,
-        186,
-        0
+        4840.0,
+        372.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 4
     },
     {
@@ -528,11 +528,11 @@
       ],
       "band": "upper-walk",
       "pos": [
-        3024,
-        186,
-        0
+        6048.0,
+        372.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 4
     },
     {
@@ -546,11 +546,11 @@
       ],
       "band": "rail-belt",
       "pos": [
-        -3670,
-        -326,
-        0
+        -7340.0,
+        -652.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 3
     },
     {
@@ -564,11 +564,11 @@
       ],
       "band": "rail-belt",
       "pos": [
-        -3010,
-        -326,
-        0
+        -6020.0,
+        -652.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 3
     },
     {
@@ -582,11 +582,11 @@
       ],
       "band": "rail-belt",
       "pos": [
-        -2350,
-        -326,
-        0
+        -4700.0,
+        -652.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 3
     },
     {
@@ -600,11 +600,11 @@
       ],
       "band": "rail-belt",
       "pos": [
-        -1690,
-        -326,
-        0
+        -3380.0,
+        -652.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 3
     },
     {
@@ -618,11 +618,11 @@
       ],
       "band": "rail-belt",
       "pos": [
-        -1030,
-        -326,
-        0
+        -2060.0,
+        -652.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 3
     },
     {
@@ -636,11 +636,11 @@
       ],
       "band": "rail-belt",
       "pos": [
-        -370,
-        -326,
-        0
+        -740.0,
+        -652.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 3
     },
     {
@@ -654,11 +654,11 @@
       ],
       "band": "rail-belt",
       "pos": [
-        290,
-        -326,
-        0
+        580.0,
+        -652.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 3
     },
     {
@@ -672,11 +672,11 @@
       ],
       "band": "rail-belt",
       "pos": [
-        950,
-        -326,
-        0
+        1900.0,
+        -652.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 3
     },
     {
@@ -690,11 +690,11 @@
       ],
       "band": "rail-belt",
       "pos": [
-        1610,
-        -326,
-        0
+        3220.0,
+        -652.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 3
     },
     {
@@ -708,11 +708,11 @@
       ],
       "band": "rail-belt",
       "pos": [
-        2270,
-        -326,
-        0
+        4540.0,
+        -652.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 3
     },
     {
@@ -726,11 +726,11 @@
       ],
       "band": "rail-belt",
       "pos": [
-        2930,
-        -326,
-        0
+        5860.0,
+        -652.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 3
     },
     {
@@ -744,11 +744,11 @@
       ],
       "band": "rail-cars",
       "pos": [
-        -3390,
-        -245.54,
-        0
+        -6780.0,
+        -491.08,
+        0.0
       ],
-      "scale": 0.43,
+      "scale": 0.86,
       "paint": 5
     },
     {
@@ -762,11 +762,11 @@
       ],
       "band": "rail-cars",
       "pos": [
-        -2858,
-        -245.54,
-        0
+        -5716.0,
+        -491.08,
+        0.0
       ],
-      "scale": 0.43,
+      "scale": 0.86,
       "paint": 5
     },
     {
@@ -780,11 +780,11 @@
       ],
       "band": "rail-cars",
       "pos": [
-        -2326,
-        -245.54,
-        0
+        -4652.0,
+        -491.08,
+        0.0
       ],
-      "scale": 0.43,
+      "scale": 0.86,
       "paint": 5
     },
     {
@@ -798,11 +798,11 @@
       ],
       "band": "rail-cars",
       "pos": [
-        2380,
-        -245.54,
-        0
+        4760.0,
+        -491.08,
+        0.0
       ],
-      "scale": 0.43,
+      "scale": 0.86,
       "paint": 5
     },
     {
@@ -816,11 +816,11 @@
       ],
       "band": "rail-cars",
       "pos": [
-        2912,
-        -245.54,
-        0
+        5824.0,
+        -491.08,
+        0.0
       ],
-      "scale": 0.43,
+      "scale": 0.86,
       "paint": 5
     },
     {
@@ -834,11 +834,11 @@
       ],
       "band": "rail-belt",
       "pos": [
-        -4842,
-        -320,
-        0
+        -9684.0,
+        -640.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 3
     },
     {
@@ -852,11 +852,11 @@
       ],
       "band": "cliff",
       "pos": [
-        -2200,
-        150,
-        0
+        -4400.0,
+        300.0,
+        0.0
       ],
-      "scale": 1.25,
+      "scale": 2.5,
       "paint": 4
     },
     {
@@ -870,11 +870,11 @@
       ],
       "band": "cliff",
       "pos": [
-        -2380,
-        -418.8,
-        0
+        -4760.0,
+        -837.6,
+        0.0
       ],
-      "scale": 1.05,
+      "scale": 2.1,
       "paint": 4
     },
     {
@@ -888,11 +888,11 @@
       ],
       "band": "cliff",
       "pos": [
-        -2380,
-        -678.6,
-        0
+        -4760.0,
+        -1357.2,
+        0.0
       ],
-      "scale": 1.1,
+      "scale": 2.2,
       "paint": 4
     },
     {
@@ -906,11 +906,11 @@
       ],
       "band": "cliff",
       "pos": [
-        -2380,
-        -972.8,
-        0
+        -4760.0,
+        -1945.6,
+        0.0
       ],
-      "scale": 1.3,
+      "scale": 2.6,
       "paint": 4
     },
     {
@@ -924,11 +924,11 @@
       ],
       "band": "cliff",
       "pos": [
-        2690,
-        -743.08,
-        0
+        5380.0,
+        -1486.16,
+        0.0
       ],
-      "scale": 1.18,
+      "scale": 2.36,
       "paint": 4
     },
     {
@@ -942,11 +942,11 @@
       ],
       "band": "cliff",
       "pos": [
-        2820,
-        -989.4,
-        0
+        5640.0,
+        -1978.8,
+        0.0
       ],
-      "scale": 1.15,
+      "scale": 2.3,
       "paint": 4
     },
     {
@@ -960,11 +960,11 @@
       ],
       "band": "cliff",
       "pos": [
-        -2320,
-        -452.5238,
-        0
+        -4640.0,
+        -905.048,
+        0.0
       ],
-      "scale": 1.2476190476190476,
+      "scale": 2.4952380952380953,
       "paint": 5
     },
     {
@@ -978,11 +978,11 @@
       ],
       "band": "cliff",
       "pos": [
-        -2300,
-        -712.5714,
-        0
+        -4600.0,
+        -1425.143,
+        0.0
       ],
-      "scale": 1.4428571428571428,
+      "scale": 2.8857142857142857,
       "paint": 5
     },
     {
@@ -996,11 +996,11 @@
       ],
       "band": "cliff",
       "pos": [
-        2838,
-        -783.3333,
-        0
+        5676.0,
+        -1566.667,
+        0.0
       ],
-      "scale": 1.1666666666666667,
+      "scale": 2.3333333333333335,
       "paint": 5
     },
     {
@@ -1014,11 +1014,11 @@
       ],
       "band": "cliff-paths",
       "pos": [
-        -3050,
-        -587.6,
-        0
+        -6100.0,
+        -1175.2,
+        0.0
       ],
-      "scale": 1.6,
+      "scale": 3.2,
       "paint": 2
     },
     {
@@ -1032,11 +1032,11 @@
       ],
       "band": "cliff-paths",
       "pos": [
-        -2780,
-        -797.5,
-        0
+        -5560.0,
+        -1595.0,
+        0.0
       ],
-      "scale": 1.25,
+      "scale": 2.5,
       "paint": 2
     },
     {
@@ -1050,11 +1050,11 @@
       ],
       "band": "cliff-paths",
       "pos": [
-        -1850,
-        -896.9,
-        0
+        -3700.0,
+        -1793.8,
+        0.0
       ],
-      "scale": 1.65,
+      "scale": 3.3,
       "paint": 2
     },
     {
@@ -1068,11 +1068,11 @@
       ],
       "band": "cliff-rail",
       "pos": [
-        -750,
-        -367,
-        0
+        -1500.0,
+        -734.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 4
     },
     {
@@ -1086,11 +1086,11 @@
       ],
       "band": "cliff-rail",
       "pos": [
-        490,
-        -367,
-        0
+        980.0,
+        -734.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 4
     },
     {
@@ -1104,11 +1104,11 @@
       ],
       "band": "cliff-rail",
       "pos": [
-        1790,
-        -367,
-        0
+        3580.0,
+        -734.0,
+        0.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "paint": 4
     },
     {
@@ -1122,11 +1122,11 @@
       ],
       "band": "basin-vegetation",
       "pos": [
-        -3720,
-        -1538.4,
-        0
+        -7440.0,
+        -3076.8,
+        0.0
       ],
-      "scale": 1.7,
+      "scale": 3.4,
       "paint": 3
     },
     {
@@ -1140,11 +1140,11 @@
       ],
       "band": "basin-vegetation",
       "pos": [
-        -3210,
-        -1800.7,
-        0
+        -6420.0,
+        -3601.4,
+        0.0
       ],
-      "scale": 1.35,
+      "scale": 2.7,
       "paint": 3
     },
     {
@@ -1158,11 +1158,11 @@
       ],
       "band": "basin-vegetation",
       "pos": [
-        -2700,
-        -1767.15,
-        0
+        -5400.0,
+        -3534.3,
+        0.0
       ],
-      "scale": 1.45,
+      "scale": 2.9,
       "paint": 3
     },
     {
@@ -1176,11 +1176,11 @@
       ],
       "band": "basin-vegetation",
       "pos": [
-        -1920,
-        -1730.9,
-        0
+        -3840.0,
+        -3461.8,
+        0.0
       ],
-      "scale": 1.45,
+      "scale": 2.9,
       "paint": 3
     },
     {
@@ -1194,11 +1194,11 @@
       ],
       "band": "basin-vegetation",
       "pos": [
-        -1060,
-        -1894.0,
-        0
+        -2120.0,
+        -3788.0,
+        0.0
       ],
-      "scale": 1.1,
+      "scale": 2.2,
       "paint": 3
     },
     {
@@ -1212,11 +1212,11 @@
       ],
       "band": "basin-vegetation",
       "pos": [
-        -650,
-        -1773.7,
-        0
+        -1300.0,
+        -3547.4,
+        0.0
       ],
-      "scale": 1.35,
+      "scale": 2.7,
       "paint": 3
     },
     {
@@ -1230,11 +1230,11 @@
       ],
       "band": "basin-vegetation",
       "pos": [
-        390,
-        -1773.8,
-        0
+        780.0,
+        -3547.6,
+        0.0
       ],
-      "scale": 1.4,
+      "scale": 2.8,
       "paint": 3
     },
     {
@@ -1248,11 +1248,11 @@
       ],
       "band": "basin-vegetation",
       "pos": [
-        1280,
-        -1538.4,
-        0
+        2560.0,
+        -3076.8,
+        0.0
       ],
-      "scale": 1.7,
+      "scale": 3.4,
       "paint": 3
     },
     {
@@ -1266,11 +1266,11 @@
       ],
       "band": "basin-vegetation",
       "pos": [
-        2100,
-        -1806.6,
-        0
+        4200.0,
+        -3613.2,
+        0.0
       ],
-      "scale": 1.3,
+      "scale": 2.6,
       "paint": 3
     },
     {
@@ -1284,11 +1284,11 @@
       ],
       "band": "basin-vegetation",
       "pos": [
-        2970,
-        -1730.9,
-        0
+        5940.0,
+        -3461.8,
+        0.0
       ],
-      "scale": 1.45,
+      "scale": 2.9,
       "paint": 3
     },
     {
@@ -1302,11 +1302,11 @@
       ],
       "band": "basin-vegetation",
       "pos": [
-        3450,
-        -1563.2,
-        0
+        6900.0,
+        -3126.4,
+        0.0
       ],
-      "scale": 1.6,
+      "scale": 3.2,
       "paint": 3
     },
     {
@@ -1320,9 +1320,9 @@
       ],
       "band": "play-plane",
       "pos": [
-        3440,
-        -1440,
-        0
+        6880.0,
+        -2816.2,
+        0.0
       ],
       "scale": 0.82,
       "paint": 9
@@ -1337,11 +1337,11 @@
         0
       ],
       "pos": [
-        -6700,
-        1130,
-        -320
+        -13400.0,
+        2260.0,
+        -640.0
       ],
-      "scale": 3.15,
+      "scale": 6.3,
       "band": "metro-geology",
       "paint": 0,
       "tint": "#e8d2b9"
@@ -1356,11 +1356,11 @@
         0
       ],
       "pos": [
-        -2600,
-        1590,
-        -510
+        -5200.0,
+        3180.0,
+        -1020.0
       ],
-      "scale": 3.45,
+      "scale": 6.9,
       "band": "metro-geology",
       "paint": 0,
       "tint": "#e3d1bf"
@@ -1375,11 +1375,11 @@
         0
       ],
       "pos": [
-        1760,
-        1260,
-        -270
+        3520.0,
+        2520.0,
+        -540.0
       ],
-      "scale": 3.25,
+      "scale": 6.5,
       "band": "metro-geology",
       "paint": 0,
       "tint": "#e8d2b9"
@@ -1394,11 +1394,11 @@
         0
       ],
       "pos": [
-        -11770,
-        -1810,
-        0
+        -23540.0,
+        -3620.0,
+        0.0
       ],
-      "scale": 4.3,
+      "scale": 8.6,
       "band": "basin",
       "paint": 1,
       "tint": "#cbb18e"
@@ -1413,11 +1413,11 @@
         0
       ],
       "pos": [
-        -7160,
-        -1810,
-        0
+        -14320.0,
+        -3620.0,
+        0.0
       ],
-      "scale": 4.3,
+      "scale": 8.6,
       "band": "basin",
       "paint": 1,
       "tint": "#cbb18e"
@@ -1432,11 +1432,11 @@
         0
       ],
       "pos": [
-        -2550,
-        -1810,
-        0
+        -5100.0,
+        -3620.0,
+        0.0
       ],
-      "scale": 4.3,
+      "scale": 8.6,
       "band": "basin",
       "paint": 1,
       "tint": "#cbb18e"
@@ -1451,11 +1451,11 @@
         0
       ],
       "pos": [
-        2060,
-        -1810,
-        0
+        4120.0,
+        -3620.0,
+        0.0
       ],
-      "scale": 4.3,
+      "scale": 8.6,
       "band": "basin",
       "paint": 1,
       "tint": "#cbb18e"
@@ -1470,11 +1470,11 @@
         0
       ],
       "pos": [
-        6670,
-        -1810,
-        0
+        13340.0,
+        -3620.0,
+        0.0
       ],
-      "scale": 4.3,
+      "scale": 8.6,
       "band": "basin",
       "paint": 1,
       "tint": "#cbb18e"
@@ -1489,11 +1489,11 @@
         1
       ],
       "pos": [
-        -10200,
-        -2200,
-        -2000
+        -20400.0,
+        -4400.0,
+        -4000.0
       ],
-      "scale": 3.5,
+      "scale": 7.0,
       "band": "far-mesas",
       "paint": 0,
       "tint": "#b3a8a5"
@@ -1508,69 +1508,69 @@
         1
       ],
       "pos": [
-        6150,
-        -2180,
-        -1900
+        12300.0,
+        -4360.0,
+        -3800.0
       ],
-      "scale": 3.6,
+      "scale": 7.2,
       "band": "far-mesas",
       "paint": 0,
       "tint": "#c0a9a1"
     },
     {
       "id": "west-homes-4",
-      "target": "frontier_capital_metro_neighborhood_3",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_rowhouse",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        -2520,
-        652.63,
-        -320
+        -4852.3,
+        1155.1,
+        -640.0
       ],
-      "scale": 0.91,
-      "band": "district-west-spur",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 2,
       "tint": "#ffffff"
     },
     {
       "id": "crown-homes-0",
-      "target": "frontier_capital_metro_neighborhood_2",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_boarding_house",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        -2070,
-        897.87,
-        -510
+        -3931.2,
+        1776.7,
+        -1020.0
       ],
-      "scale": 1.04,
-      "band": "district-civic-crown",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 2,
       "tint": "#eadcc7"
     },
     {
       "id": "crown-homes-2",
-      "target": "frontier_capital_metro_neighborhood_0",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_apartment",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        1960,
-        1235.12,
-        -510
+        4041.8,
+        2760.8,
+        -1020.0
       ],
-      "scale": 0.94,
-      "band": "district-civic-crown",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 2,
       "tint": "#eadcc7"
     },
@@ -1584,11 +1584,11 @@
         0
       ],
       "pos": [
-        90,
-        1804.74,
-        -510
+        180.0,
+        3609.48,
+        -1020.0
       ],
-      "scale": 0.37,
+      "scale": 0.74,
       "band": "civic-heights",
       "paint": 3
     },
@@ -1602,69 +1602,69 @@
         0
       ],
       "pos": [
-        1280,
-        2044.34,
-        -510
+        2560.0,
+        4088.68,
+        -1020.0
       ],
-      "scale": 1.58,
+      "scale": 3.16,
       "band": "district-civic-crown",
       "paint": 2,
       "tint": "#ead4b3"
     },
     {
       "id": "east-homes-0",
-      "target": "frontier_capital_metro_neighborhood_3",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_rowhouse",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        2370,
-        798.81,
-        -270
+        5026.4,
+        1284.5,
+        -540.0
       ],
-      "scale": 1.12,
-      "band": "district-east-spur",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 2,
       "tint": "#ffffff"
     },
     {
       "id": "east-homes-1",
-      "target": "frontier_capital_metro_neighborhood_2",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_boarding_house",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        5440,
-        827.0,
-        -270
+        11070.0,
+        1666.0,
+        -540.0
       ],
       "scale": 1.0,
-      "band": "district-east-spur",
+      "band": "walkable-frontage",
       "paint": 2,
       "tint": "#ffffff"
     },
     {
       "id": "east-homes-2",
-      "target": "frontier_capital_metro_neighborhood_3",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_rowhouse",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        5940,
-        865.8,
-        -270
+        12157.0,
+        1434.0,
+        -540.0
       ],
-      "scale": 1.1,
-      "band": "district-east-spur",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 2,
       "tint": "#ffffff"
     },
@@ -1678,11 +1678,11 @@
         0
       ],
       "pos": [
-        3335,
-        1225.05,
-        -270
+        6670.0,
+        2450.1,
+        -540.0
       ],
-      "scale": 1.05,
+      "scale": 2.1,
       "band": "district-east-spur",
       "paint": 2,
       "tint": "#ffffff"
@@ -1697,11 +1697,11 @@
         0
       ],
       "pos": [
-        3990,
-        1115.6,
-        -270
+        7980.0,
+        2231.2,
+        -540.0
       ],
-      "scale": 0.95,
+      "scale": 1.9,
       "band": "district-east-spur",
       "paint": 2,
       "tint": "#ffffff"
@@ -1716,11 +1716,11 @@
         0
       ],
       "pos": [
-        4455,
-        1084.19,
-        -270
+        8910.0,
+        2168.38,
+        -540.0
       ],
-      "scale": 0.52,
+      "scale": 1.04,
       "band": "district-east-spur",
       "paint": 2,
       "tint": "#ffffff"
@@ -1736,51 +1736,51 @@
       ],
       "band": "rear-terraces",
       "pos": [
-        -3500.0,
-        264.44,
-        -165
+        -7000.0,
+        528.88,
+        -330.0
       ],
-      "scale": 1.62,
+      "scale": 3.24,
       "paint": 0,
       "tint": "#e0d0b9"
     },
     {
       "id": "tier-0-block-0-0",
-      "target": "frontier_capital_layer_urban_block_0",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_skyline_0",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "rear-urban",
+      "band": "distant-skyline",
       "pos": [
-        -3443.3,
-        548.18,
-        -165
+        -6886.6,
+        1096.36,
+        -330.0
       ],
-      "scale": 0.81,
+      "scale": 1.62,
       "paint": 1,
-      "tint": "#ded1bd"
+      "tint": "#e4d5c2"
     },
     {
       "id": "tier-0-block-0-1",
-      "target": "frontier_capital_layer_urban_block_1",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_skyline_1",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "rear-urban",
+      "band": "distant-skyline",
       "pos": [
-        -2884.4648,
-        591.045,
-        -165
+        -5768.93,
+        1182.09,
+        -330.0
       ],
-      "scale": 0.9234000000000001,
+      "scale": 1.8468000000000002,
       "paint": 1,
-      "tint": "#ded1bd"
+      "tint": "#e4d5c2"
     },
     {
       "id": "tier-0-wall-1",
@@ -1793,51 +1793,51 @@
       ],
       "band": "rear-terraces",
       "pos": [
-        -2359.52,
-        264.44,
-        -165
+        -4719.04,
+        528.88,
+        -330.0
       ],
-      "scale": 1.62,
+      "scale": 3.24,
       "paint": 0,
       "tint": "#e0d0b9"
     },
     {
       "id": "tier-0-block-1-0",
-      "target": "frontier_capital_layer_urban_block_3",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_skyline_3",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "rear-urban",
+      "band": "distant-skyline",
       "pos": [
-        -2302.82,
-        612.478,
-        -165
+        -4605.64,
+        1224.956,
+        -330.0
       ],
-      "scale": 0.9801000000000001,
+      "scale": 1.9602000000000002,
       "paint": 1,
-      "tint": "#ded1bd"
+      "tint": "#e4d5c2"
     },
     {
       "id": "tier-0-block-1-1",
-      "target": "frontier_capital_layer_urban_block_0",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_skyline_0",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "rear-urban",
+      "band": "distant-skyline",
       "pos": [
-        -1743.9848,
-        569.613,
-        -165
+        -3487.97,
+        1139.226,
+        -330.0
       ],
-      "scale": 0.8667000000000001,
+      "scale": 1.7334000000000003,
       "paint": 1,
-      "tint": "#ded1bd"
+      "tint": "#e4d5c2"
     },
     {
       "id": "tier-0-wall-2",
@@ -1850,51 +1850,51 @@
       ],
       "band": "rear-terraces",
       "pos": [
-        -1219.04,
-        264.44,
-        -165
+        -2438.08,
+        528.88,
+        -330.0
       ],
-      "scale": 1.62,
+      "scale": 3.24,
       "paint": 0,
       "tint": "#e0d0b9"
     },
     {
       "id": "tier-0-block-2-0",
-      "target": "frontier_capital_layer_urban_block_2",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_skyline_2",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "rear-urban",
+      "band": "distant-skyline",
       "pos": [
-        -1162.34,
-        591.045,
-        -165
+        -2324.68,
+        1182.09,
+        -330.0
       ],
-      "scale": 0.9234000000000001,
+      "scale": 1.8468000000000002,
       "paint": 1,
-      "tint": "#ded1bd"
+      "tint": "#e4d5c2"
     },
     {
       "id": "tier-0-block-2-1",
-      "target": "frontier_capital_layer_urban_block_3",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_skyline_3",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "rear-urban",
+      "band": "distant-skyline",
       "pos": [
-        -603.5048,
-        548.18,
-        -165
+        -1207.01,
+        1096.36,
+        -330.0
       ],
-      "scale": 0.81,
+      "scale": 1.62,
       "paint": 1,
-      "tint": "#ded1bd"
+      "tint": "#e4d5c2"
     },
     {
       "id": "tier-0-wall-3",
@@ -1907,51 +1907,51 @@
       ],
       "band": "rear-terraces",
       "pos": [
-        -78.56,
-        264.44,
-        -165
+        -157.12,
+        528.88,
+        -330.0
       ],
-      "scale": 1.62,
+      "scale": 3.24,
       "paint": 0,
       "tint": "#e0d0b9"
     },
     {
       "id": "tier-0-block-3-0",
-      "target": "frontier_capital_layer_urban_block_1",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_skyline_1",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "rear-urban",
+      "band": "distant-skyline",
       "pos": [
-        -21.86,
-        569.613,
-        -165
+        -43.72,
+        1139.226,
+        -330.0
       ],
-      "scale": 0.8667000000000001,
+      "scale": 1.7334000000000003,
       "paint": 1,
-      "tint": "#ded1bd"
+      "tint": "#e4d5c2"
     },
     {
       "id": "tier-0-block-3-1",
-      "target": "frontier_capital_layer_urban_block_2",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_skyline_2",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "rear-urban",
+      "band": "distant-skyline",
       "pos": [
-        536.9752,
-        612.478,
-        -165
+        1073.95,
+        1224.956,
+        -330.0
       ],
-      "scale": 0.9801000000000001,
+      "scale": 1.9602000000000002,
       "paint": 1,
-      "tint": "#ded1bd"
+      "tint": "#e4d5c2"
     },
     {
       "id": "tier-0-wall-4",
@@ -1964,51 +1964,51 @@
       ],
       "band": "rear-terraces",
       "pos": [
-        1061.92,
-        264.44,
-        -165
+        2123.84,
+        528.88,
+        -330.0
       ],
-      "scale": 1.62,
+      "scale": 3.24,
       "paint": 0,
       "tint": "#e0d0b9"
     },
     {
       "id": "tier-0-block-4-0",
-      "target": "frontier_capital_layer_urban_block_0",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_skyline_0",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "rear-urban",
+      "band": "distant-skyline",
       "pos": [
-        1118.62,
-        548.18,
-        -165
+        2237.24,
+        1096.36,
+        -330.0
       ],
-      "scale": 0.81,
+      "scale": 1.62,
       "paint": 1,
-      "tint": "#ded1bd"
+      "tint": "#e4d5c2"
     },
     {
       "id": "tier-0-block-4-1",
-      "target": "frontier_capital_layer_urban_block_1",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_skyline_1",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "rear-urban",
+      "band": "distant-skyline",
       "pos": [
-        1677.4552,
-        591.045,
-        -165
+        3354.91,
+        1182.09,
+        -330.0
       ],
-      "scale": 0.9234000000000001,
+      "scale": 1.8468000000000002,
       "paint": 1,
-      "tint": "#ded1bd"
+      "tint": "#e4d5c2"
     },
     {
       "id": "tier-0-wall-5",
@@ -2021,51 +2021,51 @@
       ],
       "band": "rear-terraces",
       "pos": [
-        2202.4,
-        264.44,
-        -165
+        4404.8,
+        528.88,
+        -330.0
       ],
-      "scale": 1.62,
+      "scale": 3.24,
       "paint": 0,
       "tint": "#e0d0b9"
     },
     {
       "id": "tier-0-block-5-0",
-      "target": "frontier_capital_layer_urban_block_3",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_skyline_3",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "rear-urban",
+      "band": "distant-skyline",
       "pos": [
-        2259.1,
-        612.478,
-        -165
+        4518.2,
+        1224.956,
+        -330.0
       ],
-      "scale": 0.9801000000000001,
+      "scale": 1.9602000000000002,
       "paint": 1,
-      "tint": "#ded1bd"
+      "tint": "#e4d5c2"
     },
     {
       "id": "tier-0-block-5-1",
-      "target": "frontier_capital_layer_urban_block_0",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_skyline_0",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "rear-urban",
+      "band": "distant-skyline",
       "pos": [
-        2817.9352,
-        569.613,
-        -165
+        5635.87,
+        1139.226,
+        -330.0
       ],
-      "scale": 0.8667000000000001,
+      "scale": 1.7334000000000003,
       "paint": 1,
-      "tint": "#ded1bd"
+      "tint": "#e4d5c2"
     },
     {
       "id": "midcity-terrace-0",
@@ -2077,31 +2077,31 @@
         0
       ],
       "pos": [
-        -3200,
-        585.0,
-        -218
+        -6400.0,
+        1170.0,
+        -436.0
       ],
-      "scale": 1.25,
+      "scale": 2.5,
       "band": "midcity-terraces",
       "paint": 1,
       "tint": "#ded0bb"
     },
     {
       "id": "midcity-block-0-0",
-      "target": "frontier_capital_metro_neighborhood_2",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_boarding_house",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        -3158,
-        897.8,
-        -218
+        -6196.5,
+        1924.0,
+        -436.0
       ],
-      "scale": 0.85,
-      "band": "district-midcity-terrace-0",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 2,
       "tint": "#e1cfb7"
     },
@@ -2115,11 +2115,11 @@
         0
       ],
       "pos": [
-        -2745,
-        728.56,
-        -218
+        -5490.0,
+        1457.12,
+        -436.0
       ],
-      "scale": 0.72,
+      "scale": 1.44,
       "band": "district-midcity-terrace-0",
       "paint": 2,
       "tint": "#e1cfb7"
@@ -2134,31 +2134,31 @@
         0
       ],
       "pos": [
-        -600,
-        678.0,
-        -218
+        -1200.0,
+        1356.0,
+        -436.0
       ],
-      "scale": 1.5,
+      "scale": 3.0,
       "band": "midcity-terraces",
       "paint": 1,
       "tint": "#ded0bb"
     },
     {
       "id": "midcity-block-1-0",
-      "target": "frontier_capital_metro_neighborhood_3",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_rowhouse",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        -558,
-        987.8,
-        -218
+        -956.5,
+        1872.0,
+        -436.0
       ],
-      "scale": 0.85,
-      "band": "district-midcity-terrace-1",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 2,
       "tint": "#e1cfb7"
     },
@@ -2172,11 +2172,11 @@
         0
       ],
       "pos": [
-        -145,
-        907.84,
-        -218
+        -290.0,
+        1815.68,
+        -436.0
       ],
-      "scale": 0.72,
+      "scale": 1.44,
       "band": "district-midcity-terrace-1",
       "paint": 2,
       "tint": "#e1cfb7"
@@ -2191,50 +2191,50 @@
         0
       ],
       "pos": [
-        1120,
-        606.2,
-        -218
+        2240.0,
+        1212.4,
+        -436.0
       ],
-      "scale": 1.35,
+      "scale": 2.7,
       "band": "midcity-terraces",
       "paint": 1,
       "tint": "#ded0bb"
     },
     {
       "id": "midcity-block-2-0",
-      "target": "frontier_capital_metro_neighborhood_0",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_apartment",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        1162,
-        917.8,
-        -218
+        2403.5,
+        2196.0,
+        -436.0
       ],
-      "scale": 0.85,
-      "band": "district-midcity-terrace-2",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 2,
       "tint": "#e1cfb7"
     },
     {
       "id": "midcity-block-2-1",
-      "target": "frontier_capital_metro_neighborhood_3",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_rowhouse",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        1575,
-        867.36,
-        -218
+        3248.4,
+        1732.0,
+        -436.0
       ],
-      "scale": 0.72,
-      "band": "district-midcity-terrace-2",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 2,
       "tint": "#e1cfb7"
     },
@@ -2248,9 +2248,9 @@
         0
       ],
       "pos": [
-        1190,
-        1466.7,
-        -510
+        2380.0,
+        2882.2,
+        -1020.0
       ],
       "scale": 0.8,
       "band": "district-civic-crown",
@@ -2267,9 +2267,9 @@
         0
       ],
       "pos": [
-        -4585,
-        910.05,
-        -320
+        -9170.0,
+        1751.3,
+        -640.0
       ],
       "scale": 0.8,
       "band": "district-west-spur",
@@ -2286,9 +2286,9 @@
         0
       ],
       "pos": [
-        4380,
-        966.15,
-        -270
+        8760.0,
+        1863.5,
+        -540.0
       ],
       "scale": 0.8,
       "band": "district-east-spur",
@@ -2305,68 +2305,68 @@
         0
       ],
       "pos": [
-        -1750,
-        -786.0,
-        0
+        -3500.0,
+        -1572.0,
+        0.0
       ],
-      "scale": 1.45,
+      "scale": 2.9,
       "band": "cliff-neighborhoods",
       "paint": 3
     },
     {
       "id": "cliff-block-0-0",
-      "target": "frontier_capital_metro_neighborhood_3",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_rowhouse",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        -1635,
-        -485.75,
-        0
+        -3110.5,
+        -1075.1,
+        0.0
       ],
-      "scale": 0.85,
-      "band": "district-cliff-neighborhood-0",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 4,
       "tint": "#ffffff"
     },
     {
       "id": "cliff-block-0-1",
-      "target": "frontier_capital_layer_cliff_dwelling_0",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_cliff_cottage",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        -1165,
-        -637.37,
-        0
+        -2273.16,
+        -1307.1,
+        0.0
       ],
-      "scale": 1.18,
-      "band": "district-cliff-neighborhood-0",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 4,
       "tint": "#ffffff"
     },
     {
       "id": "cliff-block-0-2",
-      "target": "frontier_capital_metro_neighborhood_1",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_corner_house",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        -870,
-        -493.51,
-        0
+        -1579.9,
+        -1075.1,
+        0.0
       ],
-      "scale": 0.83,
-      "band": "district-cliff-neighborhood-0",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 4,
       "tint": "#ffffff"
     },
@@ -2380,9 +2380,9 @@
         0
       ],
       "pos": [
-        -940,
-        -689.71,
-        0
+        -1880.0,
+        -1505.26,
+        0.0
       ],
       "scale": 0.88,
       "band": "district-cliff-neighborhood-0",
@@ -2399,68 +2399,68 @@
         0
       ],
       "pos": [
-        115,
-        -1135.0,
-        0
+        230.0,
+        -2270.0,
+        0.0
       ],
-      "scale": 1.5,
+      "scale": 3.0,
       "band": "cliff-neighborhoods",
       "paint": 3
     },
     {
       "id": "cliff-block-1-0",
-      "target": "frontier_capital_metro_neighborhood_0",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_rowhouse",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        230,
-        -835.7,
-        0
+        619.5,
+        -1775.0,
+        0.0
       ],
-      "scale": 0.85,
-      "band": "district-cliff-neighborhood-1",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 4,
       "tint": "#ffffff"
     },
     {
       "id": "cliff-block-1-1",
-      "target": "frontier_capital_layer_cliff_dwelling_0",
-      "module": "frontier_capital_layers",
+      "target": "frontier_street_scale_cliff_cottage",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        700,
-        -987.32,
-        0
+        1456.84,
+        -2007.0,
+        0.0
       ],
-      "scale": 1.18,
-      "band": "district-cliff-neighborhood-1",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 4,
       "tint": "#ffffff"
     },
     {
       "id": "cliff-block-1-2",
-      "target": "frontier_capital_metro_neighborhood_2",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_boarding_house",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        995,
-        -843.46,
-        0
+        2100.1,
+        -1543.0,
+        0.0
       ],
-      "scale": 0.83,
-      "band": "district-cliff-neighborhood-1",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 4,
       "tint": "#ffffff"
     },
@@ -2474,9 +2474,9 @@
         0
       ],
       "pos": [
-        925,
-        -1039.66,
-        0
+        1850.0,
+        -2205.16,
+        0.0
       ],
       "scale": 0.88,
       "band": "district-cliff-neighborhood-1",
@@ -2493,49 +2493,49 @@
         0
       ],
       "pos": [
-        2050,
-        -1409.0,
-        0
+        4100.0,
+        -2818.0,
+        0.0
       ],
-      "scale": 1.55,
+      "scale": 3.1,
       "band": "cliff-neighborhoods",
       "paint": 3
     },
     {
       "id": "cliff-block-2-0",
-      "target": "frontier_capital_metro_neighborhood_1",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_corner_house",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        2165,
-        -1110.65,
-        0
+        4499.5,
+        -2324.9,
+        0.0
       ],
-      "scale": 0.85,
-      "band": "district-cliff-neighborhood-2",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 4,
       "tint": "#ffffff"
     },
     {
       "id": "cliff-block-2-2",
-      "target": "frontier_capital_metro_neighborhood_3",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_rowhouse",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        2930,
-        -1118.41,
-        0
+        6010.1,
+        -2324.9,
+        0.0
       ],
-      "scale": 0.83,
-      "band": "district-cliff-neighborhood-2",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 4,
       "tint": "#ffffff"
     },
@@ -2549,9 +2549,9 @@
         0
       ],
       "pos": [
-        2860,
-        -1314.61,
-        0
+        5720.0,
+        -2755.06,
+        0.0
       ],
       "scale": 0.88,
       "band": "district-cliff-neighborhood-2",
@@ -2568,11 +2568,11 @@
         0
       ],
       "pos": [
-        -3490,
-        -1302.4,
-        0
+        -6980.0,
+        -2604.8,
+        0.0
       ],
-      "scale": 1.38,
+      "scale": 2.76,
       "band": "cliff-neighborhoods",
       "paint": 3
     },
@@ -2586,31 +2586,31 @@
         0
       ],
       "pos": [
-        -3310,
-        -983.62,
-        0
+        -6620.0,
+        -1967.24,
+        0.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "band": "district-lower-event-shelf",
       "paint": 4,
       "tint": "#ffffff"
     },
     {
       "id": "lower-ward-homes",
-      "target": "frontier_capital_metro_neighborhood_3",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_rowhouse",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        -2630,
-        -1004.7,
-        0
+        -5105.2,
+        -2105.24,
+        0.0
       ],
-      "scale": 0.84,
-      "band": "district-lower-event-shelf",
+      "scale": 1.0,
+      "band": "walkable-frontage",
       "paint": 4,
       "tint": "#ffffff"
     },
@@ -2624,11 +2624,11 @@
         0
       ],
       "pos": [
-        -5230,
-        881.78,
-        -320
+        -10460.0,
+        1763.56,
+        -640.0
       ],
-      "scale": 2.52,
+      "scale": 5.04,
       "band": "terrace-access",
       "paint": 4
     },
@@ -2642,11 +2642,11 @@
         0
       ],
       "pos": [
-        -535,
-        1444.71,
-        -510
+        -1070.0,
+        2889.42,
+        -1020.0
       ],
-      "scale": 2.19,
+      "scale": 4.38,
       "band": "terrace-access",
       "paint": 4
     },
@@ -2660,11 +2660,11 @@
         0
       ],
       "pos": [
-        4780,
-        933.482,
-        -270
+        9560.0,
+        1866.964,
+        -540.0
       ],
-      "scale": 2.213,
+      "scale": 4.426,
       "band": "terrace-access",
       "paint": 4
     },
@@ -2678,11 +2678,11 @@
         0
       ],
       "pos": [
-        3590,
-        -326,
-        -270
+        7180.0,
+        -652.0,
+        -540.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "band": "rail-belt-outer",
       "paint": 3
     },
@@ -2696,11 +2696,11 @@
         0
       ],
       "pos": [
-        4250,
-        -326,
-        -270
+        8500.0,
+        -652.0,
+        -540.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "band": "rail-belt-outer",
       "paint": 3
     },
@@ -2714,11 +2714,11 @@
         0
       ],
       "pos": [
-        4910,
-        -326,
-        -270
+        9820.0,
+        -652.0,
+        -540.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "band": "rail-belt-outer",
       "paint": 3
     },
@@ -2732,11 +2732,11 @@
         0
       ],
       "pos": [
-        5570,
-        -326,
-        -270
+        11140.0,
+        -652.0,
+        -540.0
       ],
-      "scale": 1,
+      "scale": 2.0,
       "band": "rail-belt-outer",
       "paint": 3
     },
@@ -2750,11 +2750,11 @@
         0
       ],
       "pos": [
-        -6570,
-        -1479.2,
-        160
+        -13140.0,
+        -2958.4,
+        320.0
       ],
-      "scale": 2.1,
+      "scale": 4.2,
       "band": "foreground",
       "paint": 3,
       "tint": "#b6a089"
@@ -2769,11 +2769,11 @@
         0
       ],
       "pos": [
-        -6170,
-        -1760.6,
-        158
+        -12340.0,
+        -3521.2,
+        316.0
       ],
-      "scale": 1.8,
+      "scale": 3.6,
       "band": "foreground",
       "paint": 3,
       "tint": "#b6a089"
@@ -2788,11 +2788,11 @@
         0
       ],
       "pos": [
-        -5700,
-        -1739.3,
-        155
+        -11400.0,
+        -3478.6,
+        310.0
       ],
-      "scale": 1.65,
+      "scale": 3.3,
       "band": "foreground",
       "paint": 3,
       "tint": "#b6a089"
@@ -2807,11 +2807,11 @@
         0
       ],
       "pos": [
-        5330,
-        -1775.8,
-        160
+        10660.0,
+        -3551.6,
+        320.0
       ],
-      "scale": 1.9,
+      "scale": 3.8,
       "band": "foreground",
       "paint": 3,
       "tint": "#b6a089"
@@ -2826,11 +2826,11 @@
         0
       ],
       "pos": [
-        5890,
-        -1454.4,
-        165
+        11780.0,
+        -2908.8,
+        330.0
       ],
-      "scale": 2.2,
+      "scale": 4.4,
       "band": "foreground",
       "paint": 3,
       "tint": "#b6a089"
@@ -2845,11 +2845,11 @@
         0
       ],
       "pos": [
-        6250,
-        -1734,
-        158
+        12500.0,
+        -3468.0,
+        316.0
       ],
-      "scale": 2,
+      "scale": 4.0,
       "band": "foreground",
       "paint": 3,
       "tint": "#b6a089"
@@ -2864,11 +2864,11 @@
         0
       ],
       "pos": [
-        -7400,
-        -2040,
-        210
+        -14800.0,
+        -4080.0,
+        420.0
       ],
-      "scale": 2.05,
+      "scale": 4.1,
       "band": "foreground",
       "paint": 1,
       "tint": "#a28a70"
@@ -2883,11 +2883,11 @@
         0
       ],
       "pos": [
-        5900,
-        -2040,
-        210
+        11800.0,
+        -4080.0,
+        420.0
       ],
-      "scale": 2.05,
+      "scale": 4.1,
       "band": "foreground",
       "paint": 1,
       "tint": "#a28a70"
@@ -2902,11 +2902,11 @@
         0
       ],
       "pos": [
-        -2200,
-        -780.667,
-        0
+        -4400.0,
+        -1561.334,
+        0.0
       ],
-      "scale": 2.4523809523809526,
+      "scale": 4.904761904761905,
       "band": "cliff-neighborhood-access",
       "paint": 4
     },
@@ -2920,11 +2920,11 @@
         0
       ],
       "pos": [
-        -450,
-        -791.667,
-        0
+        -900.0,
+        -1583.334,
+        0.0
       ],
-      "scale": 1.6666666666666667,
+      "scale": 3.3333333333333335,
       "band": "cliff-neighborhood-access",
       "paint": 4
     },
@@ -2938,11 +2938,11 @@
         0
       ],
       "pos": [
-        1535,
-        -1146.667,
-        0
+        3070.0,
+        -2293.334,
+        0.0
       ],
-      "scale": 1.3095238095238095,
+      "scale": 2.619047619047619,
       "band": "cliff-neighborhood-access",
       "paint": 4
     },
@@ -2956,11 +2956,11 @@
         0
       ],
       "pos": [
-        -2300,
-        -1161.8,
-        0
+        -4600.0,
+        -2323.6,
+        0.0
       ],
-      "scale": 1.3,
+      "scale": 2.6,
       "band": "cliff-paths",
       "paint": 2
     },
@@ -2975,30 +2975,12 @@
       ],
       "band": "saloon-block",
       "pos": [
-        -5970,
-        706.45,
-        -320
+        -11940.0,
+        1412.9,
+        -640.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "paint": 3
-    },
-    {
-      "id": "saloon-neighbors",
-      "target": "frontier_capital_metro_neighborhood_3",
-      "module": "frontier_capital_metro",
-      "category": "props",
-      "anchor": [
-        0,
-        0
-      ],
-      "band": "saloon-block",
-      "pos": [
-        -5470,
-        527.97,
-        -320
-      ],
-      "scale": 0.54,
-      "paint": 2
     },
     {
       "id": "saloon-lamp",
@@ -3011,9 +2993,9 @@
       ],
       "band": "saloon-block",
       "pos": [
-        -5460,
-        417.12,
-        -320
+        -10920.0,
+        735.57,
+        -640.0
       ],
       "scale": 0.69,
       "paint": 5
@@ -3029,51 +3011,51 @@
       ],
       "band": "saloon-rear",
       "pos": [
-        -6070,
-        365,
-        -465
+        -12140.0,
+        730.0,
+        -930.0
       ],
-      "scale": 1.24,
+      "scale": 2.48,
       "paint": 1,
       "tint": "#dfd0b9"
     },
     {
       "id": "saloon-rear-homes",
-      "target": "frontier_capital_metro_neighborhood_1",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_skyline_1",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "saloon-rear",
+      "band": "distant-skyline",
       "pos": [
-        -6020,
-        705.08,
-        -465
+        -12040.0,
+        1279.98,
+        -930.0
       ],
-      "scale": 0.92,
+      "scale": 1.5442857142857145,
       "paint": 2,
-      "tint": "#dfcdb4"
+      "tint": "#e4d5c2"
     },
     {
       "id": "saloon-rear-homes-east",
-      "target": "frontier_capital_metro_neighborhood_2",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_skyline_2",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
-      "band": "saloon-rear",
+      "band": "distant-skyline",
       "pos": [
-        -5585,
-        643.0,
-        -465
+        -11170.0,
+        1178.46,
+        -930.0
       ],
-      "scale": 0.76,
+      "scale": 1.2757142857142858,
       "paint": 2,
-      "tint": "#dfcdb4"
+      "tint": "#e4d5c2"
     },
     {
       "id": "saloon-bench",
@@ -3086,9 +3068,9 @@
       ],
       "band": "saloon-block",
       "pos": [
-        -5930,
-        366.45,
-        -320
+        -11860.0,
+        684.9,
+        -640.0
       ],
       "scale": 0.75,
       "paint": 5
@@ -3104,11 +3086,11 @@
       ],
       "band": "festival",
       "pos": [
-        -1210,
-        1175.87,
-        -510
+        -2420.0,
+        2351.74,
+        -1020.0
       ],
-      "scale": 0.97,
+      "scale": 1.94,
       "paint": 3
     },
     {
@@ -3122,11 +3104,11 @@
       ],
       "band": "festival-decor",
       "pos": [
-        -1215,
-        1185.45,
-        -510
+        -2430.0,
+        2370.9,
+        -1020.0
       ],
-      "scale": 1.3,
+      "scale": 2.6,
       "paint": 2
     },
     {
@@ -3140,11 +3122,11 @@
       ],
       "band": "festival-decor",
       "pos": [
-        -698,
-        1082.93,
-        -510
+        -1396.0,
+        2165.86,
+        -1020.0
       ],
-      "scale": 0.82,
+      "scale": 1.64,
       "paint": 4
     },
     {
@@ -3158,11 +3140,11 @@
       ],
       "band": "festival-decor",
       "pos": [
-        -557,
-        1067.53,
-        -510
+        -1114.0,
+        2135.06,
+        -1020.0
       ],
-      "scale": 0.72,
+      "scale": 1.44,
       "paint": 4
     },
     {
@@ -3176,9 +3158,9 @@
       ],
       "band": "festival",
       "pos": [
-        -280,
-        1035.3,
-        -510
+        -560.0,
+        1991.95,
+        -1020.0
       ],
       "scale": 0.55,
       "paint": 3
@@ -3194,11 +3176,11 @@
       ],
       "band": "terrace-access",
       "pos": [
-        -1605,
-        986.02,
-        -510
+        -3210.0,
+        1972.04,
+        -1020.0
       ],
-      "scale": 2.201428571428572,
+      "scale": 4.402857142857144,
       "paint": 4
     },
     {
@@ -3212,11 +3194,11 @@
       ],
       "band": "rail-service-yard",
       "pos": [
-        4170,
-        -324,
-        -270
+        8340.0,
+        -648.0,
+        -540.0
       ],
-      "scale": 1.45,
+      "scale": 2.9,
       "paint": 2
     },
     {
@@ -3230,11 +3212,11 @@
       ],
       "band": "rail-service-yard",
       "pos": [
-        4220,
-        24.15,
-        -270
+        8440.0,
+        48.3,
+        -540.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "paint": 2
     },
     {
@@ -3248,11 +3230,11 @@
       ],
       "band": "rail-service-yard",
       "pos": [
-        5535,
-        -43.61,
-        -270
+        11070.0,
+        -87.22,
+        -540.0
       ],
-      "scale": 1.08,
+      "scale": 2.16,
       "paint": 4
     },
     {
@@ -3266,11 +3248,11 @@
       ],
       "band": "rail-service-yard",
       "pos": [
-        5245,
-        -280.15,
-        -270
+        10490.0,
+        -560.3,
+        -540.0
       ],
-      "scale": 0.7,
+      "scale": 1.4,
       "paint": 6
     },
     {
@@ -3284,11 +3266,11 @@
       ],
       "band": "rail-service-yard",
       "pos": [
-        4285,
-        -249.84,
-        -270
+        8570.0,
+        -499.68,
+        -540.0
       ],
-      "scale": 0.43,
+      "scale": 0.86,
       "paint": 5
     },
     {
@@ -3302,11 +3284,11 @@
       ],
       "band": "rail-service-yard",
       "pos": [
-        5605,
-        -249.84,
-        -270
+        11210.0,
+        -499.68,
+        -540.0
       ],
-      "scale": 0.43,
+      "scale": 0.86,
       "paint": 5
     },
     {
@@ -3320,11 +3302,11 @@
       ],
       "band": "saloon-connection",
       "pos": [
-        -5482,
-        399.49,
-        -320
+        -10964.0,
+        798.98,
+        -640.0
       ],
-      "scale": 0.58,
+      "scale": 1.16,
       "paint": 7
     },
     {
@@ -3338,11 +3320,11 @@
       ],
       "band": "saloon-connection",
       "pos": [
-        -5479,
-        321.0,
-        -320
+        -10958.0,
+        642.0,
+        -640.0
       ],
-      "scale": 0.61,
+      "scale": 1.22,
       "paint": 5
     },
     {
@@ -3356,11 +3338,11 @@
       ],
       "band": "saloon-connection",
       "pos": [
-        -5479,
-        155.08,
-        -320
+        -10958.0,
+        310.16,
+        -640.0
       ],
-      "scale": 0.61,
+      "scale": 1.22,
       "paint": 5
     },
     {
@@ -3374,11 +3356,11 @@
       ],
       "band": "saloon-connection",
       "pos": [
-        -5479,
-        -10.84,
-        -320
+        -10958.0,
+        -21.68,
+        -640.0
       ],
-      "scale": 0.61,
+      "scale": 1.22,
       "paint": 5
     },
     {
@@ -3392,11 +3374,11 @@
       ],
       "band": "saloon-connection",
       "pos": [
-        -5479,
-        -176.76,
-        -320
+        -10958.0,
+        -353.52,
+        -640.0
       ],
-      "scale": 0.61,
+      "scale": 1.22,
       "paint": 5,
       "clip_rect": [
         0,
@@ -3416,11 +3398,11 @@
       ],
       "band": "saloon-connection",
       "pos": [
-        -5540,
-        -303.04,
-        -320
+        -11080.0,
+        -606.08,
+        -640.0
       ],
-      "scale": 0.84,
+      "scale": 1.68,
       "paint": 6
     },
     {
@@ -3434,11 +3416,11 @@
       ],
       "band": "saloon-connection",
       "pos": [
-        -5474,
-        -262.56,
-        -320
+        -10948.0,
+        -525.12,
+        -640.0
       ],
-      "scale": 0.64,
+      "scale": 1.28,
       "paint": 7
     },
     {
@@ -3452,11 +3434,11 @@
       ],
       "band": "city-lift",
       "pos": [
-        3442,
-        125.0,
-        0
+        6884.0,
+        250.0,
+        0.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "paint": 7
     },
     {
@@ -3470,11 +3452,11 @@
       ],
       "band": "city-lift",
       "pos": [
-        3452,
-        8,
-        0
+        6904.0,
+        16.0,
+        0.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "paint": 5
     },
     {
@@ -3488,11 +3470,11 @@
       ],
       "band": "city-lift",
       "pos": [
-        3452,
-        -264,
-        0
+        6904.0,
+        -528.0,
+        0.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "paint": 5
     },
     {
@@ -3506,11 +3488,11 @@
       ],
       "band": "city-lift",
       "pos": [
-        3452,
-        -536,
-        0
+        6904.0,
+        -1072.0,
+        0.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "paint": 5
     },
     {
@@ -3524,11 +3506,11 @@
       ],
       "band": "city-lift",
       "pos": [
-        3452,
-        -808,
-        0
+        6904.0,
+        -1616.0,
+        0.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "paint": 5
     },
     {
@@ -3542,11 +3524,11 @@
       ],
       "band": "city-lift",
       "pos": [
-        3452,
-        -1080,
-        0
+        6904.0,
+        -2160.0,
+        0.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "paint": 5
     },
     {
@@ -3560,11 +3542,11 @@
       ],
       "band": "city-lift",
       "pos": [
-        3452,
-        -1352,
-        0
+        6904.0,
+        -2704.0,
+        0.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "paint": 5
     },
     {
@@ -3578,11 +3560,11 @@
       ],
       "band": "city-lift",
       "pos": [
-        3452,
-        -1624,
-        0
+        6904.0,
+        -3248.0,
+        0.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "paint": 5
     },
     {
@@ -3596,11 +3578,11 @@
       ],
       "band": "city-lift",
       "pos": [
-        3452,
-        -1896,
-        0
+        6904.0,
+        -3792.0,
+        0.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "paint": 5,
       "clip_rect": [
         0,
@@ -3620,11 +3602,11 @@
       ],
       "band": "city-lift",
       "pos": [
-        3352,
-        -291.6,
-        0
+        6704.0,
+        -583.2,
+        0.0
       ],
-      "scale": 1.1,
+      "scale": 2.2,
       "paint": 6
     },
     {
@@ -3638,11 +3620,11 @@
       ],
       "band": "city-lift",
       "pos": [
-        3352,
-        -1391.6,
-        0
+        6704.0,
+        -2783.2,
+        0.0
       ],
-      "scale": 1.1,
+      "scale": 2.2,
       "paint": 6
     },
     {
@@ -3656,11 +3638,11 @@
       ],
       "band": "city-lift",
       "pos": [
-        3461,
-        -1319.0,
-        0
+        6922.0,
+        -2638.0,
+        0.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "paint": 7
     },
     {
@@ -3674,11 +3656,11 @@
       ],
       "band": "desert-approach",
       "pos": [
-        4110,
-        -1852.62,
-        0
+        8220.0,
+        -3705.24,
+        0.0
       ],
-      "scale": 0.82,
+      "scale": 1.64,
       "paint": 3
     },
     {
@@ -3692,11 +3674,11 @@
       ],
       "band": "desert-approach",
       "pos": [
-        5480,
-        -1852.62,
-        0
+        10960.0,
+        -3705.24,
+        0.0
       ],
-      "scale": 0.82,
+      "scale": 1.64,
       "paint": 3
     },
     {
@@ -3710,11 +3692,11 @@
       ],
       "band": "desert-approach",
       "pos": [
-        6850,
-        -1852.62,
-        0
+        13700.0,
+        -3705.24,
+        0.0
       ],
-      "scale": 0.82,
+      "scale": 1.64,
       "paint": 3
     },
     {
@@ -3728,8 +3710,8 @@
       ],
       "band": "authority-compound",
       "pos": [
-        7040,
-        -1884.3,
+        14080.0,
+        -3844.8,
         0
       ],
       "scale": 1.16,
@@ -3746,8 +3728,8 @@
       ],
       "band": "authority-compound",
       "pos": [
-        7130,
-        -1573.06,
+        14170.0,
+        -3533.56,
         0
       ],
       "scale": 1.14,
@@ -3764,8 +3746,8 @@
       ],
       "band": "authority-compound",
       "pos": [
-        7750,
-        -1408.14,
+        14790.0,
+        -3368.64,
         0
       ],
       "scale": 1.18,
@@ -3782,8 +3764,8 @@
       ],
       "band": "authority-compound",
       "pos": [
-        7834.44,
-        -1544.073,
+        14874.44,
+        -3504.573,
         0
       ],
       "scale": 0.94,
@@ -3800,8 +3782,8 @@
       ],
       "band": "authority-compound",
       "pos": [
-        8290,
-        -1788.38,
+        15330.0,
+        -3748.88,
         0
       ],
       "scale": 1.0,
@@ -3818,8 +3800,8 @@
       ],
       "band": "authority-compound",
       "pos": [
-        8470,
-        -1737.18,
+        15510.0,
+        -3697.68,
         0
       ],
       "scale": 0.85,
@@ -3836,8 +3818,8 @@
       ],
       "band": "authority-compound",
       "pos": [
-        8580,
-        -1662.38,
+        15620.0,
+        -3622.88,
         0
       ],
       "scale": 1.0,
@@ -3854,8 +3836,8 @@
       ],
       "band": "authority-compound",
       "pos": [
-        7540,
-        -1843.34,
+        14580.0,
+        -3803.84,
         0
       ],
       "scale": 0.62,
@@ -3872,8 +3854,8 @@
       ],
       "band": "authority-compound",
       "pos": [
-        8880,
-        -1881.13,
+        15920.0,
+        -3841.63,
         0
       ],
       "scale": 0.25,
@@ -3890,11 +3872,11 @@
       ],
       "band": "desert-approach",
       "pos": [
-        4780,
-        -1836.2,
-        0
+        9560.0,
+        -3672.4,
+        0.0
       ],
-      "scale": 0.9,
+      "scale": 1.8,
       "paint": 2
     },
     {
@@ -3908,11 +3890,11 @@
       ],
       "band": "desert-approach",
       "pos": [
-        5850,
-        -1790.85,
-        0
+        11700.0,
+        -3581.7,
+        0.0
       ],
-      "scale": 1.15,
+      "scale": 2.3,
       "paint": 2
     },
     {
@@ -3926,11 +3908,11 @@
       ],
       "band": "desert-approach",
       "pos": [
-        6270,
-        -1833.5,
-        0
+        12540.0,
+        -3667.0,
+        0.0
       ],
-      "scale": 1.0,
+      "scale": 2.0,
       "paint": 2
     },
     {
@@ -3944,11 +3926,11 @@
       ],
       "band": "desert-approach",
       "pos": [
-        9000,
-        -1681.6,
-        0
+        18000.0,
+        -3363.2,
+        0.0
       ],
-      "scale": 1.15,
+      "scale": 2.3,
       "paint": 2
     },
     {
@@ -3962,8 +3944,8 @@
       ],
       "band": "foreground",
       "pos": [
-        6750,
-        -2020,
+        13790.0,
+        -3980.5,
         135
       ],
       "scale": 0.73,
@@ -3981,8 +3963,8 @@
       ],
       "band": "foreground",
       "pos": [
-        6850,
-        -1938.43,
+        13890.0,
+        -3898.93,
         135
       ],
       "scale": 0.85,
@@ -4000,8 +3982,8 @@
       ],
       "band": "foreground",
       "pos": [
-        8910,
-        -2020,
+        15950.0,
+        -3980.5,
         135
       ],
       "scale": 0.88,
@@ -4019,8 +4001,8 @@
       ],
       "band": "foreground",
       "pos": [
-        9070,
-        -1962.27,
+        16110.0,
+        -3922.77,
         135
       ],
       "scale": 0.85,
@@ -4037,9 +4019,9 @@
         0
       ],
       "pos": [
-        -3890,
-        890.25,
-        -320
+        -7780.0,
+        1738.9,
+        -640.0
       ],
       "scale": 0.65,
       "band": "embassy-district",
@@ -4055,9 +4037,9 @@
         0
       ],
       "pos": [
-        -3807,
-        878.05,
-        -320
+        -7614.0,
+        1722.08,
+        -640.0
       ],
       "scale": 0.42,
       "band": "embassy-district",
@@ -4073,9 +4055,9 @@
         0
       ],
       "pos": [
-        -3430,
-        941.6,
-        -320
+        -6860.0,
+        1790.25,
+        -640.0
       ],
       "scale": 0.65,
       "band": "embassy-district",
@@ -4091,52 +4073,52 @@
         0
       ],
       "pos": [
-        -4510,
-        934,
-        -520
+        -9020.0,
+        1868.0,
+        -1040.0
       ],
-      "scale": 1.6,
+      "scale": 3.2,
       "band": "embassy-rear-terrace",
       "paint": 0,
       "tint": "#e2d0ba"
     },
     {
       "id": "embassy-rear-lodging-west",
-      "target": "frontier_capital_metro_neighborhood_0",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_skyline_0",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        -4400,
-        1282.84,
-        -520
+        -8800.0,
+        2427.01,
+        -1040.0
       ],
-      "scale": 0.98,
-      "band": "embassy-rear-terrace",
+      "scale": 1.645,
+      "band": "distant-skyline",
       "paint": 2,
-      "tint": "#d9cdbb"
+      "tint": "#e4d5c2"
     },
     {
       "id": "embassy-rear-lodging-east",
-      "target": "frontier_capital_metro_neighborhood_1",
-      "module": "frontier_capital_metro",
+      "target": "frontier_street_scale_skyline_1",
+      "module": "frontier_capital_street_scale",
       "category": "props",
       "anchor": [
         0,
         0
       ],
       "pos": [
-        -3440,
-        1278.96,
-        -520
+        -6880.0,
+        2420.665,
+        -1040.0
       ],
-      "scale": 0.97,
-      "band": "embassy-rear-terrace",
+      "scale": 1.6282142857142856,
+      "band": "distant-skyline",
       "paint": 2,
-      "tint": "#d9cdbb"
+      "tint": "#e4d5c2"
     },
     {
       "id": "embassy-site-a",
@@ -4148,11 +4130,11 @@
         0
       ],
       "pos": [
-        -4330,
-        923.35,
-        -320
+        -8660.0,
+        1846.7,
+        -640.0
       ],
-      "scale": 0.9,
+      "scale": 1.8,
       "band": "embassy-building-sites",
       "paint": 6
     },
@@ -4166,11 +4148,11 @@
         0
       ],
       "pos": [
-        -3775,
-        923.35,
-        -320
+        -7550.0,
+        1846.7,
+        -640.0
       ],
-      "scale": 0.9,
+      "scale": 1.8,
       "band": "embassy-building-sites",
       "paint": 6
     },
@@ -4184,11 +4166,11 @@
         0
       ],
       "pos": [
-        -3300,
-        917.54,
-        -320
+        -6600.0,
+        1835.08,
+        -640.0
       ],
-      "scale": 0.83,
+      "scale": 1.66,
       "band": "embassy-building-sites",
       "paint": 6
     },
@@ -4202,11 +4184,11 @@
         0
       ],
       "pos": [
-        -4560,
-        926.65,
-        -320
+        -9120.0,
+        1853.3,
+        -640.0
       ],
-      "scale": 0.75,
+      "scale": 1.5,
       "band": "embassy-building-sites",
       "paint": 6
     },
@@ -4220,11 +4202,11 @@
         0
       ],
       "pos": [
-        2595,
-        -1361.43,
-        0
+        5190.0,
+        -2722.86,
+        0.0
       ],
-      "scale": 0.94,
+      "scale": 1.88,
       "band": "residential-building-sites",
       "paint": 6
     }
@@ -4233,518 +4215,506 @@
     {
       "child": "terminus",
       "support": "capital-plateau",
-      "overlap": 2.5,
-      "root_band": 8
+      "overlap": 5.0,
+      "root_band": 16.0
     },
     {
       "child": "terrace-market",
       "support": "capital-plateau",
-      "overlap": 2.5,
-      "root_band": 8
+      "overlap": 5.0,
+      "root_band": 16.0
     },
     {
       "child": "oiler-workshop",
       "support": "capital-plateau",
-      "overlap": 2.5,
-      "root_band": 8
+      "overlap": 5.0,
+      "root_band": 16.0
     },
     {
       "child": "salvage-crane",
       "support": "capital-plateau",
-      "overlap": 2.5,
-      "root_band": 8
+      "overlap": 5.0,
+      "root_band": 16.0
     },
     {
       "child": "waterworks",
       "support": "capital-plateau",
-      "overlap": 2.5,
-      "root_band": 8
+      "overlap": 5.0,
+      "root_band": 16.0
     },
     {
       "child": "civic-concourse",
       "support": "capital-plateau",
-      "overlap": 2.5,
-      "root_band": 8
+      "overlap": 5.0,
+      "root_band": 16.0
     },
     {
       "child": "copper-ward",
       "support": "capital-plateau",
-      "overlap": 2.5,
-      "root_band": 8
+      "overlap": 5.0,
+      "root_band": 16.0
     },
     {
       "child": "bread-stall",
       "support": "capital-plateau",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "furniture-0",
       "support": "capital-plateau",
-      "overlap": 1.5,
-      "root_band": 4
+      "overlap": 3.0,
+      "root_band": 8.0
     },
     {
       "child": "furniture-1",
       "support": "capital-plateau",
-      "overlap": 1.5,
-      "root_band": 4
+      "overlap": 3.0,
+      "root_band": 8.0
     },
     {
       "child": "furniture-2",
       "support": "capital-plateau",
-      "overlap": 1.5,
-      "root_band": 4
+      "overlap": 3.0,
+      "root_band": 8.0
     },
     {
       "child": "furniture-3",
       "support": "capital-plateau",
-      "overlap": 1.5,
-      "root_band": 4
+      "overlap": 3.0,
+      "root_band": 8.0
     },
     {
       "child": "furniture-4",
       "support": "capital-plateau",
-      "overlap": 1.5,
-      "root_band": 4
+      "overlap": 3.0,
+      "root_band": 8.0
     },
     {
       "child": "furniture-5",
       "support": "capital-plateau",
-      "overlap": 1.5,
-      "root_band": 4
+      "overlap": 3.0,
+      "root_band": 8.0
     },
     {
       "child": "furniture-6",
       "support": "capital-plateau",
-      "overlap": 1.5,
-      "root_band": 4
+      "overlap": 3.0,
+      "root_band": 8.0
     },
     {
       "child": "furniture-7",
       "support": "capital-plateau",
-      "overlap": 1.5,
-      "root_band": 4
+      "overlap": 3.0,
+      "root_band": 8.0
     },
     {
       "child": "furniture-8",
       "support": "capital-plateau",
-      "overlap": 1.5,
-      "root_band": 4
+      "overlap": 3.0,
+      "root_band": 8.0
     },
     {
       "child": "furniture-9",
       "support": "capital-plateau",
-      "overlap": 1.5,
-      "root_band": 4
+      "overlap": 3.0,
+      "root_band": 8.0
     },
     {
       "child": "furniture-10",
       "support": "capital-plateau",
-      "overlap": 1.5,
-      "root_band": 4
-    },
-    {
-      "child": "scout",
-      "support": "capital-plateau",
-      "overlap": 1,
-      "root_band": 5
+      "overlap": 3.0,
+      "root_band": 8.0
     },
     {
       "child": "west-homes-4",
       "support": "west-spur",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "crown-homes-0",
       "support": "civic-crown",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "crown-homes-2",
       "support": "civic-crown",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "civic-heights",
       "support": "civic-crown",
-      "overlap": 2,
-      "root_band": 8
+      "overlap": 4.0,
+      "root_band": 16.0
     },
     {
       "child": "civic-heights-clock",
       "support": "civic-crown",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "east-homes-0",
       "support": "east-spur",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "east-homes-1",
       "support": "east-spur",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "east-homes-2",
       "support": "east-spur",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "east-foundry",
       "support": "east-spur",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "east-reservoir",
       "support": "east-spur",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "east-public-hall",
       "support": "east-spur",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "tier-0-block-0-0",
       "support": "tier-0-wall-0",
-      "overlap": 3,
-      "root_band": 5
+      "overlap": 6.0,
+      "root_band": 10.0
     },
     {
       "child": "tier-0-block-0-1",
       "support": "tier-0-wall-0",
-      "overlap": 3,
-      "root_band": 5
+      "overlap": 6.0,
+      "root_band": 10.0
     },
     {
       "child": "tier-0-block-1-0",
       "support": "tier-0-wall-1",
-      "overlap": 3,
-      "root_band": 5
+      "overlap": 6.0,
+      "root_band": 10.0
     },
     {
       "child": "tier-0-block-1-1",
       "support": "tier-0-wall-1",
-      "overlap": 3,
-      "root_band": 5
+      "overlap": 6.0,
+      "root_band": 10.0
     },
     {
       "child": "tier-0-block-2-0",
       "support": "tier-0-wall-2",
-      "overlap": 3,
-      "root_band": 5
+      "overlap": 6.0,
+      "root_band": 10.0
     },
     {
       "child": "tier-0-block-2-1",
       "support": "tier-0-wall-2",
-      "overlap": 3,
-      "root_band": 5
+      "overlap": 6.0,
+      "root_band": 10.0
     },
     {
       "child": "tier-0-block-3-0",
       "support": "tier-0-wall-3",
-      "overlap": 3,
-      "root_band": 5
+      "overlap": 6.0,
+      "root_band": 10.0
     },
     {
       "child": "tier-0-block-3-1",
       "support": "tier-0-wall-3",
-      "overlap": 3,
-      "root_band": 5
+      "overlap": 6.0,
+      "root_band": 10.0
     },
     {
       "child": "tier-0-block-4-0",
       "support": "tier-0-wall-4",
-      "overlap": 3,
-      "root_band": 5
+      "overlap": 6.0,
+      "root_band": 10.0
     },
     {
       "child": "tier-0-block-4-1",
       "support": "tier-0-wall-4",
-      "overlap": 3,
-      "root_band": 5
+      "overlap": 6.0,
+      "root_band": 10.0
     },
     {
       "child": "tier-0-block-5-0",
       "support": "tier-0-wall-5",
-      "overlap": 3,
-      "root_band": 5
+      "overlap": 6.0,
+      "root_band": 10.0
     },
     {
       "child": "tier-0-block-5-1",
       "support": "tier-0-wall-5",
-      "overlap": 3,
-      "root_band": 5
+      "overlap": 6.0,
+      "root_band": 10.0
     },
     {
       "child": "midcity-block-0-0",
       "support": "midcity-terrace-0",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "midcity-block-0-1",
       "support": "midcity-terrace-0",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "midcity-block-1-0",
       "support": "midcity-terrace-1",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "midcity-block-1-1",
       "support": "midcity-terrace-1",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "midcity-block-2-0",
       "support": "midcity-terrace-2",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "midcity-block-2-1",
       "support": "midcity-terrace-2",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "heights-bench",
       "support": "civic-crown",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "west-terrace-planter",
       "support": "west-spur",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "east-summit-planter",
       "support": "east-spur",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "cliff-block-0-0",
       "support": "cliff-neighborhood-0",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "cliff-block-0-1",
       "support": "cliff-neighborhood-0",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "cliff-block-0-2",
       "support": "cliff-neighborhood-0",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "cliff-light-0",
       "support": "cliff-neighborhood-0",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "cliff-block-1-0",
       "support": "cliff-neighborhood-1",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "cliff-block-1-1",
       "support": "cliff-neighborhood-1",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "cliff-block-1-2",
       "support": "cliff-neighborhood-1",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "cliff-light-1",
       "support": "cliff-neighborhood-1",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "cliff-block-2-0",
       "support": "cliff-neighborhood-2",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "cliff-block-2-2",
       "support": "cliff-neighborhood-2",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "cliff-light-2",
       "support": "cliff-neighborhood-2",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "lower-event-hall",
       "support": "lower-event-shelf",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "lower-ward-homes",
       "support": "lower-event-shelf",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "capital-saloon",
       "support": "west-spur",
-      "overlap": 2,
-      "root_band": 8
-    },
-    {
-      "child": "saloon-neighbors",
-      "support": "west-spur",
-      "overlap": 2,
-      "root_band": 8
+      "overlap": 4.0,
+      "root_band": 16.0
     },
     {
       "child": "saloon-lamp",
       "support": "west-spur",
-      "overlap": 2,
-      "root_band": 8
+      "overlap": 4.0,
+      "root_band": 16.0
     },
     {
       "child": "saloon-rear-homes",
       "support": "saloon-rear-terrace",
-      "overlap": 2,
-      "root_band": 8
+      "overlap": 4.0,
+      "root_band": 16.0
     },
     {
       "child": "saloon-rear-homes-east",
       "support": "saloon-rear-terrace",
-      "overlap": 2,
-      "root_band": 8
+      "overlap": 4.0,
+      "root_band": 16.0
     },
     {
       "child": "saloon-bench",
       "support": "west-spur",
-      "overlap": 2,
-      "root_band": 8
+      "overlap": 4.0,
+      "root_band": 16.0
     },
     {
       "child": "festival-stage",
       "support": "civic-crown",
-      "overlap": 2,
-      "root_band": 8
+      "overlap": 4.0,
+      "root_band": 16.0
     },
     {
       "child": "festival-bunting",
       "support": "civic-crown",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "festival-stall-food",
       "support": "civic-crown",
-      "overlap": 2,
-      "root_band": 8
+      "overlap": 4.0,
+      "root_band": 16.0
     },
     {
       "child": "festival-stall-craft",
       "support": "civic-crown",
-      "overlap": 2,
-      "root_band": 8
+      "overlap": 4.0,
+      "root_band": 16.0
     },
     {
       "child": "festival-lamp",
       "support": "civic-crown",
-      "overlap": 2,
-      "root_band": 8
+      "overlap": 4.0,
+      "root_band": 16.0
     },
     {
       "child": "service-engine-house",
       "support": "service-yard-apron",
-      "overlap": 1,
-      "root_band": 8
+      "overlap": 2.0,
+      "root_band": 16.0
     },
     {
       "child": "service-gantry",
       "support": "service-yard-apron",
-      "overlap": 1,
-      "root_band": 8
+      "overlap": 2.0,
+      "root_band": 16.0
     },
     {
       "child": "service-tool-trolley",
       "support": "service-yard-apron",
-      "overlap": 1,
-      "root_band": 8
+      "overlap": 2.0,
+      "root_band": 16.0
     },
     {
       "child": "yard-parked-coach",
       "support": "east-rail-1",
-      "overlap": 1,
-      "root_band": 5
+      "overlap": 2.0,
+      "root_band": 10.0
     },
     {
       "child": "yard-inspection-coach",
       "support": "east-rail-3",
-      "overlap": 1,
-      "root_band": 5
+      "overlap": 2.0,
+      "root_band": 10.0
     },
     {
       "child": "saloon-lift-head",
       "support": "west-spur",
-      "overlap": 1,
-      "root_band": 7
+      "overlap": 2.0,
+      "root_band": 14.0
     },
     {
       "child": "public-lift-head",
       "support": "capital-plateau",
-      "overlap": 1,
-      "root_band": 8
+      "overlap": 2.0,
+      "root_band": 16.0
     },
     {
       "child": "gate-road-marker-0",
       "support": "extended-basin-3",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "gate-road-marker-1",
       "support": "extended-basin-3",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "gate-road-marker-2",
       "support": "extended-basin-4",
-      "overlap": 2,
-      "root_band": 6
+      "overlap": 4.0,
+      "root_band": 12.0
     },
     {
       "child": "authority-compound-apron",
@@ -4791,26 +4761,26 @@
     {
       "child": "outskirts-plant-0",
       "support": "extended-basin-3",
-      "overlap": 4,
-      "root_band": 10
+      "overlap": 8.0,
+      "root_band": 20.0
     },
     {
       "child": "outskirts-plant-1",
       "support": "extended-basin-3",
-      "overlap": 4,
-      "root_band": 10
+      "overlap": 8.0,
+      "root_band": 20.0
     },
     {
       "child": "outskirts-plant-2",
       "support": "extended-basin-3",
-      "overlap": 4,
-      "root_band": 10
+      "overlap": 8.0,
+      "root_band": 20.0
     },
     {
       "child": "outskirts-plant-3",
       "support": "extended-basin-4",
-      "overlap": 4,
-      "root_band": 10
+      "overlap": 8.0,
+      "root_band": 20.0
     },
     {
       "child": "gate-near-plant-0",
@@ -4839,62 +4809,62 @@
     {
       "child": "embassy-court-bench",
       "support": "west-spur",
-      "root_band": 6,
-      "overlap": 1
+      "root_band": 12.0,
+      "overlap": 2.0
     },
     {
       "child": "embassy-court-planter",
       "support": "west-spur",
-      "root_band": 6,
-      "overlap": 1
+      "root_band": 12.0,
+      "overlap": 2.0
     },
     {
       "child": "embassy-court-lamp",
       "support": "west-spur",
-      "root_band": 6,
-      "overlap": 1
+      "root_band": 12.0,
+      "overlap": 2.0
     },
     {
       "child": "embassy-rear-lodging-west",
       "support": "embassy-rear-bench",
-      "root_band": 6,
-      "overlap": 1
+      "root_band": 12.0,
+      "overlap": 2.0
     },
     {
       "child": "embassy-rear-lodging-east",
       "support": "embassy-rear-bench",
-      "root_band": 6,
-      "overlap": 1
+      "root_band": 12.0,
+      "overlap": 2.0
     },
     {
       "child": "embassy-site-a",
       "support": "west-spur",
-      "root_band": 6,
-      "overlap": 1
+      "root_band": 12.0,
+      "overlap": 2.0
     },
     {
       "child": "embassy-site-b",
       "support": "west-spur",
-      "root_band": 6,
-      "overlap": 1
+      "root_band": 12.0,
+      "overlap": 2.0
     },
     {
       "child": "embassy-site-c",
       "support": "west-spur",
-      "root_band": 6,
-      "overlap": 1
+      "root_band": 12.0,
+      "overlap": 2.0
     },
     {
       "child": "embassy-sites-marker",
       "support": "west-spur",
-      "root_band": 6,
-      "overlap": 1
+      "root_band": 12.0,
+      "overlap": 2.0
     },
     {
       "child": "scout-house-site",
       "support": "cliff-neighborhood-2",
-      "root_band": 6,
-      "overlap": 1
+      "root_band": 12.0,
+      "overlap": 2.0
     }
   ]
 }

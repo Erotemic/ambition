@@ -866,6 +866,16 @@ impl PlatformerApp {
         if draft.experiences.is_empty() {
             problems.push("no module declared an experience id".into());
         }
+        // A build without the rollback backend cannot seat rollback
+        // participants; dropping them would start a game the caller did not ask for.
+        #[cfg(not(feature = "rollback"))]
+        if rollback_participants.is_some() {
+            problems.push(
+                "the composition declares rollback participants, but this build has no \
+                 rollback backend (the `rollback` feature)"
+                    .into(),
+            );
+        }
         for experience in &draft.experiences {
             if experience.gameplay_route.is_none() {
                 // Rule 7, as a type rather than as a comment.

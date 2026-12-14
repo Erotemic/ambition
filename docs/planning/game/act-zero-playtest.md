@@ -82,7 +82,7 @@ In progress (2026-12-14), each still waiting for a person's play:
   wide. A wire fence with the Authority's notice, a floodlight and the
   ring's power cabinet mark it. The bear now fights: it lands in the
   precinct just past the barrier, goes for Scout (heavy swipes, 3 damage,
-  armored while it rears, 16 health) and runs off down the freight track
+  armored while it rears, poise 3 so a jab does not stagger it, 16 health) and runs off down the freight track
   at half health, over the dial (`intro_bear_runs`). Landed on the dial,
   530 from Scout at the talk, it did not come for Scout: it stood still. Alice and Bob do not
   join in (their health is 4, and a death keeps): a provisional choice.

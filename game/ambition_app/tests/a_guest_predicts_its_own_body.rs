@@ -120,6 +120,9 @@ struct HostEvents {
     /// Every message the host sends in frames `from..until` is held on the
     /// link and arrives together, for the guest's frame `until`.
     stalled_down: Option<(i32, i32)>,
+    /// From this frame on, the host's messages take this many frames more
+    /// to reach the guest.
+    slower_down_from: Option<(i32, i32)>,
     /// The frame whose end the run's `observed` stats are taken at.
     observed_at: Option<i32>,
     /// Run on the host after it boots, before the guest connects.
@@ -233,9 +236,10 @@ fn run_with(
         }
         host.world_mut().resource_mut::<ServerMessages>().retain_sent(|(to, channel, message)| {
             if *to == client {
+                let slower = events.slower_down_from.filter(|(from, _)| frame >= *from).map_or(0, |(_, extra)| extra);
                 let due = match events.stalled_down {
                     Some((from, until)) if (from..until).contains(&frame) => until,
-                    _ => frame + LATENCY,
+                    _ => frame + LATENCY + slower,
                 };
                 down.push_back((due, *channel, message.clone()));
                 false
@@ -283,6 +287,8 @@ fn run_with(
         caught_up: since(stats.caught_up, settled.caught_up),
         last_difference: stats.last_difference,
         jumps: since(stats.jumps, settled.jumps),
+        suspended: since(stats.suspended, settled.suspended),
+        resumed: since(stats.resumed, settled.resumed),
         waited: since(stats.waited, settled.waited),
         superseded: since(stats.superseded, settled.superseded),
         reanchored: since(stats.reanchored, settled.reanchored),
@@ -855,4 +861,26 @@ fn a_guest_adopts_the_hosts_possession_and_its_release() {
             assert_eq!(run.stats.corrected, 1, "the guest did not take the release as one correction: {:?}", run.stats);
         }
     }
+}
+
+/// HP3's gap policy: from frame 60 the host's messages take 70 frames more
+/// to reach the guest, longer than its history (the rewind horizon, 60
+/// ticks). The host's word then names ticks the guest can no longer replay.
+/// Prediction becomes unavailable instead of starting again on every such
+/// word: it is suspended once, never starts again from the host's word,
+/// and the guest's inputs still reach the host, whose Bob walks on.
+#[test]
+fn a_guest_whose_host_word_outlives_its_history_stops_predicting() {
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    let walks: fn(i32) -> ControlFrame = |_| ControlFrame { axis_x: 1.0, ..Default::default() };
+    let events = HostEvents { slower_down_from: Some((60, 70)), observed_at: Some(59), ..Default::default() };
+    let mut slow = run_with(still, walks, true, None, events);
+    report("Bob walks, the host's word arrives 70 frames late", &slow);
+    let (before, after) = (slow.observed, slow.stats);
+    assert_eq!(before.suspended, 0, "premise: prediction was unavailable before the link slowed: {before:?}");
+    assert_eq!(after.suspended, 1, "prediction did not become unavailable once: {after:?}");
+    assert_eq!(after.reanchored, before.reanchored, "the guest started again from word older than its history: {after:?}");
+    assert_eq!(after.resumed, 0, "premise: the word became recent again: {after:?}");
+    let host_bob = bob(&mut slow.host);
+    assert!(host_bob[0] > 700.0, "the guest's inputs stopped reaching the host: Bob at {host_bob:?}");
 }

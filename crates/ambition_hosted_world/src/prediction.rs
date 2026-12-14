@@ -98,6 +98,10 @@ pub struct GuestPredictionStats {
     /// prediction starts again from the host's latest continuation, as it
     /// first started.
     pub reanchored: u32,
+    /// Times prediction became unavailable because the host's word arrived
+    /// older than the rewind horizon, and times it started again after.
+    pub suspended: u32,
+    pub resumed: u32,
 }
 
 /// A predicting guest's record: its own inputs and its room's saves, by tick.
@@ -133,6 +137,12 @@ pub(crate) struct GuestPrediction {
     waiting: Option<u64>,
     /// The next tick starts again from the host's latest continuation.
     reanchor: bool,
+    /// Prediction is unavailable: the host's word arrives older than the
+    /// guest's history reaches ([`REWIND_HORIZON`]). The guest does not
+    /// predict, its seat's input goes by the ordinary adapter, and the
+    /// host's rows draw its own body. It starts again from the host's word
+    /// once the word is at most half the horizon old.
+    suspended: bool,
 }
 
 impl GuestPrediction {
@@ -141,7 +151,12 @@ impl GuestPrediction {
     /// again (a new subject, or a publication no save holds), it does not:
     /// the ordinary adapter sends its seat's input meanwhile.
     pub(crate) fn started(&self) -> bool {
-        !self.inputs.is_empty() && !self.reanchor
+        !self.inputs.is_empty() && !self.reanchor && !self.suspended
+    }
+
+    /// Prediction is unavailable (see the field).
+    pub(crate) fn suspended(&self) -> bool {
+        self.suspended
     }
 
     /// The input for `tick`: the one sent for it, or else the held controls
@@ -184,6 +199,10 @@ pub(crate) fn predict_own_tick(world: &mut World) {
     let mut prediction = world.remove_resource::<GuestPrediction>().unwrap_or_default();
     if prediction.seat != Some(seat) {
         prediction = GuestPrediction { seat: Some(seat), ..Default::default() };
+    }
+    if prediction.suspended {
+        world.insert_resource(prediction);
+        return;
     }
     let from = world.get_resource::<InputFromSeat>().map_or(seat, |from| from.0);
     let mut tick = world.resource::<SimTick>().0 + 1;
@@ -417,11 +436,36 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
     // The correction is held here, outside the population a restore can
     // replace, and is put on the body that stands for the own body after it.
     let (continuation, environment) = (sent.continuation(), sent.environment());
-    let Some(prediction) = world.get_resource::<GuestPrediction>() else { return };
+    let now = world.resource::<SimTick>().0;
+    let Some(mut prediction) = world.get_resource_mut::<GuestPrediction>() else { return };
     // Publication order is the revision: a tick can be published again.
     if prediction.compared.is_some_and(|(revision, _)| sent.revision <= revision) || prediction.room != Some(room) {
         return;
     }
+    // The gap policy: the guest replays only within its history. Word older
+    // than that makes prediction unavailable until the word is recent again;
+    // starting again on each such word would put the body back a horizon on
+    // every frame.
+    let age = now.saturating_sub(at);
+    if age >= REWIND_HORIZON || (prediction.suspended && age > REWIND_HORIZON / 2) {
+        prediction.compared = Some((sent.revision, at));
+        if !prediction.suspended {
+            prediction.suspended = true;
+            prediction.waiting = None;
+            prediction.saved.clear();
+            prediction.after.clear();
+            world.resource_mut::<GuestPredictionStats>().suspended += 1;
+        }
+        return;
+    }
+    if prediction.suspended {
+        prediction.suspended = false;
+        prediction.reanchor = true;
+        prediction.compared = Some((sent.revision, at));
+        world.resource_mut::<GuestPredictionStats>().resumed += 1;
+        return;
+    }
+    let prediction = world.resource::<GuestPrediction>();
     let waiting = prediction.waiting;
     let replaced = waiting.is_some_and(|revision| revision != sent.revision);
     let Some((predicted_row, predicted, predicted_environment)) = prediction.after.get(&at).cloned() else {

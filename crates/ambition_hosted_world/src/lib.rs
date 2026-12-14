@@ -1247,8 +1247,15 @@ fn write_plan_rows(
 /// The seat whose body this guest predicts, if it predicts one: the host's
 /// rows do not write that body outside its correction
 /// (`prediction::reconcile_own_body`).
-fn predicted_seat(predicts: Option<Res<PredictsOwnBody>>, seat: Option<Res<LocalSeat>>) -> Option<PlayerSlot> {
-    seat.filter(|_| predicts.is_some()).map(|seat| seat.0)
+/// The seat a guest predicts: the host's rows do not write its body. While
+/// prediction is unavailable they do (HP3).
+fn predicted_seat(
+    predicts: Option<Res<PredictsOwnBody>>,
+    seat: Option<Res<LocalSeat>>,
+    prediction: Option<Res<prediction::GuestPrediction>>,
+) -> Option<PlayerSlot> {
+    let suspended = prediction.is_some_and(|prediction| prediction.suspended());
+    seat.filter(|_| predicts.is_some() && !suspended).map(|seat| seat.0)
 }
 
 /// Put each received plan row on the guest's body as its life.
@@ -1260,8 +1267,9 @@ fn apply_plan_rows(
     >,
     predicts: Option<Res<PredictsOwnBody>>,
     seat: Option<Res<LocalSeat>>,
+    prediction: Option<Res<prediction::GuestPrediction>>,
 ) {
-    let own = predicted_seat(predicts, seat);
+    let own = predicted_seat(predicts, seat, prediction);
     for (entity, row, life, driver) in &mut lives {
         if own.is_some() && driver.map(|driver| driver.0) == own {
             continue;
@@ -1287,8 +1295,9 @@ fn apply_life_rows(
     >,
     predicts: Option<Res<PredictsOwnBody>>,
     seat: Option<Res<LocalSeat>>,
+    prediction: Option<Res<prediction::GuestPrediction>>,
 ) {
-    let own = predicted_seat(predicts, seat);
+    let own = predicted_seat(predicts, seat, prediction);
     for (row, mut health, beat, driver) in &mut bodies {
         if own.is_some() && driver.map(|driver| driver.0) == own {
             continue;
@@ -1303,8 +1312,9 @@ fn apply_body_rows(
     mut bodies: Query<(&BodyRow, &mut BodyKinematics, Option<&DrivingParticipant>), Or<(Changed<BodyRow>, Added<BodyKinematics>)>>,
     predicts: Option<Res<PredictsOwnBody>>,
     seat: Option<Res<LocalSeat>>,
+    prediction: Option<Res<prediction::GuestPrediction>>,
 ) {
-    let own = predicted_seat(predicts, seat);
+    let own = predicted_seat(predicts, seat, prediction);
     for (row, mut body, driver) in &mut bodies {
         if own.is_some() && driver.map(|driver| driver.0) == own {
             continue;

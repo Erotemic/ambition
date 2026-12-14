@@ -628,11 +628,36 @@ The witness is `a_correction_the_guest_cannot_replay_yet_waits_for_its_replay`.
   guest would start again each time. Such a link needs the unavailable
   state below.
 
+### The unavailable state landed (2026-12-14)
+
+A guest replays only within its history, the rewind horizon (60 ticks).
+
+- **The gap policy.** When the host's newest publication names a tick at
+  least a horizon older than the guest's own tick, prediction becomes
+  unavailable (`GuestPrediction::suspended`). The guest drops its saves and
+  notes and does not predict. Its seat's input goes by the ordinary adapter
+  (`send_local_input`), on the one input clock. The host's body, life and
+  plan rows draw its own body, as for a sleeping guest.
+- **Coming back.** Once a publication is at most half the horizon old, the
+  next tick starts again from the host's word, as the first tick does
+  (`resumed`). The half is the hysteresis, so a link near the limit does not
+  start again on every frame.
+- **Before.** Each such publication was older than every note, so the guest
+  started again from it on almost every frame and put its body back a
+  horizon each time.
+
+The witness is `a_guest_whose_host_word_outlives_its_history_stops_predicting`.
+From frame 60 the host's messages take 70 frames more to reach the guest.
+Prediction is suspended once and never starts again from the stale word
+(`reanchored` 0), and the host's Bob walks on with the guest's inputs. Not
+witnessed: coming back (a link that speeds up again delivers its messages
+out of order in this fixture).
+
 Still open in HP3:
 
 - **Admission status.** There is no admission status that outlives the
-  subject, and no unavailable state: prediction that cannot keep a baseline
-  does not suspend to the observation path.
+  subject on the host. The unavailable state above is the guest's own
+  verdict from the age of the host's word.
 - **Input hand-over.** Sending does not pass from prediction to the
   ordinary adapter when prediction is suspended.
 

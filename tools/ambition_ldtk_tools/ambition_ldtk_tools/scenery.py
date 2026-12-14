@@ -7,7 +7,14 @@
 The transfer table is `tools/ambition_editor/scenes/room_scenery.json`. Each
 row names a room, its world file, a composition (a Scene Composer recipe in
 `tools/ambition_editor/scenes/`) and the room point of the composition's
-origin. Edit the recipe in Scene Composer, then run `scenery apply`. The
+origin. `copies` (`[[dx, dy, mirrored], ...]`) repeats the composition
+across a wider room; a mirrored copy is the composition reflected about its
+origin. `drop_play_plane` leaves out a generic composition's cards at Z=0, and
+`foreground_below` (the composition's walk line, scene y) leaves out each card
+in front of the play plane that rises above it.
+`replaces` names the decorative prop kinds of the room that the
+composition supersedes: `apply` removes those props (never a breakable one),
+and the room's generator leaves them out. Edit the recipe in Scene Composer, then run `scenery apply`. The
 room's gameplay entities, collision and doors are not touched: `apply`
 replaces only the room's `SceneryCard` entities.
 
@@ -49,6 +56,9 @@ BACKDROPS = REPO / "game" / "ambition_content_library" / "authored" / "runtime" 
 #: and the lens: a zoomed-out camera of this height sees the sky's edge last.
 COVER_VIEW = (1800.0, 1000.0)
 LENS_DEGREES = 22.0
+#: How far (room units) a foreground card's top may rise over the walk line:
+#: a bank's grass tips, not a wall.
+WALK_TOLERANCE = 8.0
 
 #: Bands of a composition that stand in for what the room already has: its
 #: collision, built fixtures, doors, breakables, pickups, mechanisms, water
@@ -107,9 +117,12 @@ def _excluded(row: dict, doc: dict) -> dict[str, str]:
     supported (directly or not) by one that is left out."""
     bands = STAND_IN_BANDS | set(row.get("exclude_bands", ())) - set(row.get("include_bands", ()))
     ids = set(row.get("exclude_ids", ()))
+    included = set(row.get("include_ids", ()))
     reasons = {}
     for card in doc.get("cards", []):
         cid = card.get("id", "?")
+        if cid in included:
+            continue
         if cid in ids:
             reasons[cid] = "excluded by id"
         elif card.get("band") in bands:
@@ -160,7 +173,21 @@ def resolve(row: dict, sizes, scenes: Path = SCENES) -> tuple[list[dict], list[t
         if card.get("flip"):
             ax = 1 - ax
         x, y, z = (float(v) for v in card["pos"])
+        if row.get("drop_play_plane") and abs(z) < 1 and cid not in set(row.get("include_ids", ())):
+            # A generic composition's play-plane cards stand for a room it
+            # was not made for: object-like art stays off the interaction plane.
+            left_out.append((cid, "on the play plane of a generic composition"))
+            continue
         plane = card.get("plane", "xy")
+        walk = row.get("foreground_below")
+        if walk is not None and z > 1 and cid not in set(row.get("include_ids", ())):
+            # A card in front of the play plane must not hide the room's play:
+            # in a room the composition was not made for, it stays below the
+            # walk line.
+            top = y + (ay if plane == "xy" else 0) * h
+            if plane != "xy" or top > walk + WALK_TOLERANCE:
+                left_out.append((cid, f"in front of the play plane and above the walk line ({top:.0f} > {walk})"))
+                continue
         # The card's box: see `SceneryCardSpec` (min/size, y down).
         if plane == "xy":
             left, top, depth = x - ax * w, y + ay * h, z
@@ -201,13 +228,26 @@ def resolve(row: dict, sizes, scenes: Path = SCENES) -> tuple[list[dict], list[t
             fields["frame"] = int(card["frame"])
         if card.get("loop_frames"):
             fields["animated"] = True
-        for n, (dx, dy) in enumerate(copies):
+        for n, copy in enumerate(copies):
+            dx, dy = copy[0], copy[1]
+            mirrored = len(copy) > 2 and bool(copy[2])
             copy_fields = dict(fields)
             if n:
                 copy_fields["id"] = f"{fields['id']}@{n}"
+            left = box[0]
+            if mirrored:
+                # The copy mirrored about the composition's origin: x -> -x,
+                # and each card drawn the other way round.
+                left = -(box[0] + box[2]) if plane != "zy" else -box[0]
+                copy_fields["flip_x"] = not copy_fields.get("flip_x", False)
+                if copy_fields.get("clip"):
+                    x0, y0, x1, y1 = (float(v) for v in copy_fields["clip"].split(","))
+                    copy_fields["clip"] = ",".join(f"{v:.6g}" for v in (1 - x1, y0, 1 - x0, y1))
+            if not copy_fields.get("flip_x"):
+                copy_fields.pop("flip_x", None)
             entities.append({
                 "type": "SceneryCard",
-                "px": [round(box[0] + ox + dx, 2), round(box[1] - dy, 2)],
+                "px": [round(left + ox + dx, 2), round(box[1] - dy, 2)],
                 "size": [round(box[2], 2), round(box[3], 2)],
                 "fields": copy_fields,
             })
@@ -257,6 +297,24 @@ def write_backdrops(recipes: dict[str, dict]) -> None:
     BACKDROPS.write_text("\n".join(lines) + "\n")
 
 
+def _superseded(entity: dict, kinds: set[str]) -> bool:
+    """A decorative `Prop` whose art the composition replaces. A breakable
+    prop is gameplay and is never superseded."""
+    if entity.get("__identifier") != "Prop" or not kinds:
+        return False
+    fields = {fi["__identifier"]: fi.get("__value") for fi in entity.get("fieldInstances") or []}
+    return fields.get("kind") in kinds and not fields.get("breakable")
+
+
+def superseded_kinds(room: str) -> set[str]:
+    """The decorative prop kinds the room's composition replaces: a room
+    generator leaves them out (`district_kit.room`)."""
+    for row in load_table():
+        if row["room"] == room:
+            return set(row.get("replaces", ()))
+    return set()
+
+
 def _set_level_field(project: dict, level: dict, name: str, value: str) -> None:
     for field in level.setdefault("fieldInstances", []):
         if field.get("__identifier") == name:
@@ -286,7 +344,12 @@ def apply(row: dict, entities: list[dict], *, dry_run: bool = False) -> str:
     project = load_project(world)
     level = _level(project, row["room"])
     removed = 0
+    superseded = 0
+    replaces = set(row.get("replaces", ()))
     for layer in entity_layers(level):
+        before = len(layer.get("entityInstances") or [])
+        layer["entityInstances"] = [e for e in layer.get("entityInstances") or [] if not _superseded(e, replaces)]
+        superseded += before - len(layer["entityInstances"])
         kept = [e for e in layer.get("entityInstances") or [] if e.get("__identifier") != "SceneryCard"]
         removed += len(layer.get("entityInstances") or []) - len(kept)
         layer["entityInstances"] = kept
@@ -310,7 +373,8 @@ def apply(row: dict, entities: list[dict], *, dry_run: bool = False) -> str:
         _set_level_field(project, level, "backdrop", backdrop_name(row))
     if not dry_run:
         write_project(world, project)
-    return f"{row['room']}: {removed} SceneryCards replaced by {len(entities)}"
+    note = f", {superseded} superseded props removed" if superseded else ""
+    return f"{row['room']}: {removed} SceneryCards replaced by {len(entities)}{note}"
 
 
 def _rows(args) -> list[dict]:

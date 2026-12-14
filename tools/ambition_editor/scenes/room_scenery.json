@@ -12,6 +12,588 @@
    "backdrop": {
     "base": "hobford"
    }
+  },
+  {
+   "room": "intro_moor",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_barrow_entrance_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "hobford"
+   },
+   "include_ids": [
+    "embedded-entrance-reference"
+   ],
+   "replaces": [
+    "fantasy_burial_entry"
+   ]
+  },
+  {
+   "room": "intro_barrow_cairnfield",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_barrow_cairnfield_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "hobford"
+   },
+   "include_ids": [
+    "votive-door",
+    "watch-door"
+   ],
+   "replaces": [
+    "fantasy_burial_entry"
+   ]
+  },
+  {
+   "room": "intro_barrow",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_barrow_family_graves_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "barrow_vault"
+   },
+   "replaces": [
+    "fantasy_grave_niche"
+   ]
+  },
+  {
+   "room": "intro_barrow_royal_tomb",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_barrow_royal_tomb_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "barrow_vault"
+   },
+   "replaces": [
+    "barrow_royal_canopy",
+    "barrow_sarcophagus",
+    "fantasy_junk_heap",
+    "barrow_salvage_stack",
+    "barrow_salvage_cog",
+    "barrow_salvage_circuit"
+   ]
+  },
+  {
+   "room": "intro_barrow_watch_crypt",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_barrow_watch_mound_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "barrow_vault"
+   },
+   "replaces": [
+    "fantasy_grave_niche"
+   ]
+  },
+  {
+   "room": "intro_barrow_votive",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_barrow_votive_mound_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "barrow_vault"
+   },
+   "replaces": [
+    "fantasy_grave_niche",
+    "fantasy_strata"
+   ]
+  },
+  {
+   "room": "intro_barrow_wheelworks",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_barrow_wheelworks_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "barrow_vault"
+   }
+  },
+  {
+   "room": "intro_barrow_tally_vault",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_barrow_tally_vault_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "barrow_vault"
+   },
+   "replaces": [
+    "fantasy_junk_heap",
+    "barrow_salvage_stack",
+    "barrow_salvage_cog",
+    "barrow_salvage_circuit"
+   ]
+  },
+  {
+   "room": "intro_barrow_reliquary",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_barrow_reliquary_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "barrow_vault"
+   },
+   "replaces": [
+    "fantasy_grave_niche",
+    "barrow_sarcophagus",
+    "barrow_royal_canopy"
+   ]
+  },
+  {
+   "room": "intro_barrow_bone_choir",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_barrow_bone_choir_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "barrow_vault"
+   },
+   "replaces": [
+    "fantasy_grave_niche"
+   ]
+  },
+  {
+   "room": "intro_barrow_cistern",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_barrow_bell_cistern_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "barrow_vault"
+   },
+   "replaces": [
+    "fantasy_cistern_spout",
+    "fantasy_grave_niche"
+   ]
+  },
+  {
+   "room": "intro_millstream",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_meadow_layered",
+   "origin": [
+    1200,
+    465
+   ],
+   "drop_play_plane": true,
+   "copies": [
+    [
+     0,
+     0
+    ],
+    [
+     -1810,
+     0,
+     1
+    ],
+    [
+     1810,
+     0,
+     1
+    ]
+   ],
+   "backdrop": {
+    "base": "hobford"
+   },
+   "foreground_below": -143
+  },
+  {
+   "room": "intro_woods",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_light_woods_layered",
+   "origin": [
+    1200,
+    433
+   ],
+   "drop_play_plane": true,
+   "copies": [
+    [
+     0,
+     0
+    ],
+    [
+     -1810,
+     0,
+     1
+    ],
+    [
+     1810,
+     0,
+     1
+    ]
+   ],
+   "backdrop": {
+    "base": "hobford_woods"
+   },
+   "foreground_below": -143
+  },
+  {
+   "room": "fantasy_reedwater",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_deep_forest_layered",
+   "origin": [
+    1056,
+    337
+   ],
+   "drop_play_plane": true,
+   "copies": [
+    [
+     0,
+     0
+    ],
+    [
+     -1810,
+     0,
+     1
+    ],
+    [
+     1810,
+     0,
+     1
+    ]
+   ],
+   "backdrop": {
+    "base": "hobford_woods"
+   },
+   "foreground_below": -143
+  },
+  {
+   "room": "fantasy_mountain_pass",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_mountain_layered",
+   "origin": [
+    1024,
+    417
+   ],
+   "drop_play_plane": true,
+   "copies": [
+    [
+     0,
+     0
+    ],
+    [
+     -1810,
+     0,
+     1
+    ],
+    [
+     1810,
+     0,
+     1
+    ]
+   ],
+   "backdrop": {
+    "base": "mountain_pass"
+   },
+   "foreground_below": -143
+  },
+  {
+   "room": "fantasy_slatepine",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_foothills_layered",
+   "origin": [
+    1088,
+    305
+   ],
+   "drop_play_plane": true,
+   "copies": [
+    [
+     0,
+     0
+    ],
+    [
+     -1810,
+     0,
+     1
+    ],
+    [
+     1810,
+     0,
+     1
+    ]
+   ],
+   "backdrop": {
+    "base": "mountain_pass"
+   },
+   "foreground_below": -143
+  },
+  {
+   "room": "fantasy_brackenford",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_valley_meadow_layered",
+   "origin": [
+    1344,
+    273
+   ],
+   "drop_play_plane": true,
+   "copies": [
+    [
+     0,
+     0
+    ],
+    [
+     -1810,
+     0,
+     1
+    ],
+    [
+     1810,
+     0,
+     1
+    ]
+   ],
+   "backdrop": {
+    "base": "hobford"
+   },
+   "foreground_below": -143
+  },
+  {
+   "room": "fantasy_old_watch",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_meadow_edge_layered",
+   "origin": [
+    800,
+    273
+   ],
+   "drop_play_plane": true,
+   "copies": [
+    [
+     0,
+     0
+    ]
+   ],
+   "backdrop": {
+    "base": "hobford"
+   },
+   "foreground_below": -143
+  },
+  {
+   "room": "fantasy_slatewater",
+   "world": "fantasy.ldtk",
+   "recipe": "fantasy_valley_approach_layered",
+   "origin": [
+    1024,
+    209
+   ],
+   "drop_play_plane": true,
+   "copies": [
+    [
+     0,
+     0
+    ],
+    [
+     -1810,
+     0,
+     1
+    ],
+    [
+     1810,
+     0,
+     1
+    ]
+   ],
+   "backdrop": {
+    "base": "hobford"
+   },
+   "foreground_below": -143
+  },
+  {
+   "room": "noodly_cistern",
+   "world": "noodle.ldtk",
+   "recipe": "noodle_temple_cistern",
+   "origin": [
+    800,
+    768
+   ],
+   "backdrop": {
+    "base": "noodly"
+   }
+  },
+  {
+   "room": "noodly_nave",
+   "world": "noodle.ldtk",
+   "recipe": "noodle_temple_sanctuary",
+   "origin": [
+    800,
+    1434
+   ],
+   "backdrop": {
+    "base": "noodly"
+   },
+   "drop_play_plane": true,
+   "foreground_below": -214
+  },
+  {
+   "room": "noodly_scullery",
+   "world": "noodle.ldtk",
+   "recipe": "noodle_spring_gallery_ambient",
+   "origin": [
+    704,
+    532
+   ],
+   "backdrop": {
+    "base": "noodly"
+   },
+   "drop_play_plane": true,
+   "foreground_below": -76,
+   "exclude_bands": [
+    "bridge",
+    "landing-detail"
+   ]
+  },
+  {
+   "room": "noodly_reliquary",
+   "world": "noodle.ldtk",
+   "recipe": "noodle_natural_pasta_cavern_grounded",
+   "origin": [
+    640,
+    504
+   ],
+   "backdrop": {
+    "base": "noodly"
+   },
+   "drop_play_plane": true,
+   "foreground_below": -104
+  },
+  {
+   "room": "frontier_siding_rail_station",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_halfway_siding_layered",
+   "origin": [
+    1440,
+    640
+   ],
+   "drop_play_plane": true,
+   "backdrop": {
+    "base": "frontier_siding"
+   },
+   "foreground_below": 0
+  },
+  {
+   "room": "frontier_siding_street",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_mesa_top_town_study",
+   "origin": [
+    2000,
+    640
+   ],
+   "drop_play_plane": true,
+   "backdrop": {
+    "base": "frontier_siding"
+   },
+   "foreground_below": 0
+  },
+  {
+   "room": "frontier_belt_red_mesa",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_mesa_traverse_study",
+   "origin": [
+    2048,
+    1385
+   ],
+   "drop_play_plane": true,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    }
+   },
+   "foreground_below": -23
+  },
+  {
+   "room": "frontier_belt_cinder_reach",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_mesa_mining_route_study",
+   "origin": [
+    2048,
+    1385
+   ],
+   "drop_play_plane": true,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    }
+   },
+   "foreground_below": -23
+  },
+  {
+   "room": "frontier_belt_glass_flats",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_recessed_desert_flats_study",
+   "origin": [
+    2048,
+    1348
+   ],
+   "drop_play_plane": true,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    }
+   },
+   "foreground_below": -60
+  },
+  {
+   "room": "frontier_belt_sage_basin",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_recessed_oasis_study",
+   "origin": [
+    2048,
+    1391
+   ],
+   "drop_play_plane": true,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    }
+   },
+   "foreground_below": -17
+  },
+  {
+   "room": "frontier_belt_siding_platform",
+   "world": "frontier.ldtk",
+   "recipe": "frontier_high_rail_belt_study",
+   "origin": [
+    2048,
+    1408
+   ],
+   "drop_play_plane": true,
+   "backdrop": {
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    }
+   },
+   "foreground_below": 0
   }
  ]
 }

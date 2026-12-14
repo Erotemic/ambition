@@ -1739,11 +1739,19 @@ def carry_identities(
 
 
 def carry_scenery_cards(old: dict, new: dict) -> None:
-    """Keep the old level's `SceneryCard`s in its regenerated level.
+    """Keep the old level's `SceneryCard`s, and the backdrop recipe they
+    stand in front of, in its regenerated level.
 
     A room's spatial scenery is written by `ambition_ldtk_tools scenery apply`
     from its composition, not by the room's generator, so a generator run
     must not drop it. A spec that places SceneryCards itself owns them."""
+    # The backdrop recipe `scenery apply` names (`scenery_<room>`) goes with
+    # the cards, unless the spec names a backdrop of its own.
+    old_backdrop = next((f.get("__value") for f in old.get("fieldInstances") or [] if f.get("__identifier") == "backdrop"), None)
+    if isinstance(old_backdrop, str) and old_backdrop.startswith("scenery_"):
+        for field in new.get("fieldInstances") or []:
+            if field.get("__identifier") == "backdrop" and not field.get("__value"):
+                field["__value"] = old_backdrop
     if any(e.get("__identifier") == "SceneryCard"
            for li in new.get("layerInstances") or [] for e in li.get("entityInstances") or []):
         return

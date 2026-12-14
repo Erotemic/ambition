@@ -136,6 +136,26 @@ def paint_text(paints) -> str:
     return f"\n    intgrid: (paint: [\n        {rows},\n    ]),"
 
 
+def _without_superseded(rid, entities):
+    """`entities` less the decorative props that the room's spatial scenery
+    replaces (`ambition_ldtk_tools.scenery`, the `replaces` of its row)."""
+    import re
+
+    from ambition_ldtk_tools.scenery import superseded_kinds
+
+    kinds = superseded_kinds(rid)
+    if not kinds:
+        return list(entities)
+
+    def superseded(line):
+        if not line.lstrip().startswith('( type: "Prop"') or "breakable: true" in line:
+            return False
+        match = re.search(r'kind: "([^"]+)"', line)
+        return bool(match) and match.group(1) in kinds
+
+    return [line for line in entities if not superseded(line)]
+
+
 def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zoom=None, extra="", dangerous=False,
          parallax_theme=None, paint=()):
     """The spec text of a room: its camera and title are added here.
@@ -150,6 +170,7 @@ def room(rid, entities, *, at, size, biome, music, bg, title=None, generator, zo
     """
     world_x, world_y = at
     w, h = size
+    entities = _without_superseded(rid, entities)
     cam = {"zoom": zoom} if zoom else {}
     danger = "\n    dangerous: true," if dangerous else ""
     body = list(entities) + [entity("CameraZone", 0, 0, w, h, id=f"{rid}_camera", name=f"{rid}_camera", mode="Default", **cam)]

@@ -162,7 +162,8 @@ A generic composition, one not made for the room, takes `fit` instead of an
 origin. Its reference actor stands on the room's main floor (the commonest
 walkable floor that is not the room's bottom) at the room's centre, or at
 `fit.x`, `fit.walk` and `fit.floor`. Mirrored copies cover the room's
-width. With `fit.follow_floor` each copy stands on the floor under it, and
+width. With `fit.follow_floor` each card stands on the lowest floor under its own
+width, so no part of its foot floats above the ground in front of it, and
 the lift fades with depth to none at `follow_depth` (500) behind the play
 plane, so a slope raises its near ground and leaves the distance in place.
 `fit` also recedes the play-plane art and keeps the foreground below the
@@ -225,11 +226,11 @@ approximate sRGB transfer functions took Cistern to 18.3 ms, Reedwater to
 18.9 ms, Gate Clearing to 16.4 ms and High Meadow to 13.3 ms: the exact
 `pow` forms had cost 1.4 to 2.6 ms.
 
-The quality budget's `parallax.scenery_depth` leaves the deepest cards to
-the sky on a weak device: `low` draws cards to 2500 units behind the play
-plane, `potato` to 1200, the other profiles every card. Measured as above:
-Reedwater 18.9 ms (medium) against 16.1 ms (potato), Gate Clearing 16.4 ms
-against 15.2 ms; `low` looks the same as `medium`.
+The quality budget's `parallax.scenery_depth` can leave the deepest cards
+to the sky on a weak device. Every profile draws every card: a tier's
+visual cut is the maintainer's decision. Measured as above with 2500
+(`low`) and 1200 (`potato`): Reedwater 18.9 ms against 16.1 ms at potato,
+Gate Clearing 16.4 ms against 15.2 ms; at 2500 the picture was unchanged.
 
 What remains scales with pixels, as rasterized in software (Cistern adds
 3.0 ms at a quarter of the pixels, 8 ms at full size): the cards' boxes

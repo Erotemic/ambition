@@ -1320,7 +1320,7 @@
       ],
       "band": "play-plane",
       "pos": [
-        -3910,
+        -3900,
         849.6500000000001,
         -320
       ],
@@ -2516,25 +2516,6 @@
         0
       ],
       "scale": 0.85,
-      "band": "district-cliff-neighborhood-2",
-      "paint": 4,
-      "tint": "#ffffff"
-    },
-    {
-      "id": "cliff-block-2-1",
-      "target": "frontier_capital_layer_cliff_dwelling_0",
-      "module": "frontier_capital_layers",
-      "category": "props",
-      "anchor": [
-        0,
-        0
-      ],
-      "pos": [
-        2635,
-        -1262.27,
-        0
-      ],
-      "scale": 1.18,
       "band": "district-cliff-neighborhood-2",
       "paint": 4,
       "tint": "#ffffff"
@@ -4047,114 +4028,6 @@
       "tint": "#a2a08b"
     },
     {
-      "id": "embassy-stone",
-      "target": "frontier_embassy_stone_mission",
-      "module": "frontier_capital_embassies",
-      "category": "props",
-      "anchor": [
-        0,
-        0
-      ],
-      "pos": [
-        -4330,
-        1154.65,
-        -320
-      ],
-      "scale": 0.9,
-      "band": "embassy-district",
-      "paint": 3
-    },
-    {
-      "id": "embassy-brick",
-      "target": "frontier_embassy_brick_mission",
-      "module": "frontier_capital_embassies",
-      "category": "props",
-      "anchor": [
-        0,
-        0
-      ],
-      "pos": [
-        -3775,
-        1165.45,
-        -320
-      ],
-      "scale": 0.9,
-      "band": "embassy-district",
-      "paint": 3
-    },
-    {
-      "id": "embassy-consular",
-      "target": "frontier_embassy_consular_office",
-      "module": "frontier_capital_embassies",
-      "category": "props",
-      "anchor": [
-        0,
-        0
-      ],
-      "pos": [
-        -3300,
-        1099.31,
-        -320
-      ],
-      "scale": 0.83,
-      "band": "embassy-district",
-      "paint": 3
-    },
-    {
-      "id": "embassy-marker",
-      "target": "frontier_embassy_district_marker",
-      "module": "frontier_capital_embassies",
-      "category": "props",
-      "anchor": [
-        0,
-        0
-      ],
-      "pos": [
-        -4490,
-        926.65,
-        -320
-      ],
-      "scale": 0.75,
-      "band": "embassy-district",
-      "paint": 5
-    },
-    {
-      "id": "embassy-flag-west",
-      "target": "frontier_embassy_flagstaff",
-      "module": "frontier_capital_embassies",
-      "category": "props",
-      "anchor": [
-        0,
-        0
-      ],
-      "pos": [
-        -3930,
-        1009.37,
-        -320
-      ],
-      "scale": 0.82,
-      "band": "embassy-district",
-      "paint": 5
-    },
-    {
-      "id": "embassy-flag-east",
-      "target": "frontier_embassy_flagstaff",
-      "module": "frontier_capital_embassies",
-      "category": "props",
-      "anchor": [
-        0,
-        0
-      ],
-      "pos": [
-        -3390,
-        1009.37,
-        -320
-      ],
-      "scale": 0.82,
-      "band": "embassy-district",
-      "paint": 5
-    },
-    {
       "id": "embassy-court-bench",
       "target": "frontier_capital_layer_bench",
       "module": "frontier_capital_layers",
@@ -4264,6 +4137,96 @@
       "band": "embassy-rear-terrace",
       "paint": 2,
       "tint": "#d9cdbb"
+    },
+    {
+      "id": "embassy-site-a",
+      "target": "frontier_building_site_mission_a",
+      "module": "frontier_capital_building_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -4330,
+        923.35,
+        -320
+      ],
+      "scale": 0.9,
+      "band": "embassy-building-sites",
+      "paint": 6
+    },
+    {
+      "id": "embassy-site-b",
+      "target": "frontier_building_site_mission_b",
+      "module": "frontier_capital_building_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3775,
+        923.35,
+        -320
+      ],
+      "scale": 0.9,
+      "band": "embassy-building-sites",
+      "paint": 6
+    },
+    {
+      "id": "embassy-site-c",
+      "target": "frontier_building_site_mission_c",
+      "module": "frontier_capital_building_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3300,
+        917.54,
+        -320
+      ],
+      "scale": 0.83,
+      "band": "embassy-building-sites",
+      "paint": 6
+    },
+    {
+      "id": "embassy-sites-marker",
+      "target": "frontier_building_site_district_marker",
+      "module": "frontier_capital_building_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -4560,
+        926.65,
+        -320
+      ],
+      "scale": 0.75,
+      "band": "embassy-building-sites",
+      "paint": 6
+    },
+    {
+      "id": "scout-house-site",
+      "target": "frontier_building_site_house",
+      "module": "frontier_capital_building_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        2595,
+        -1361.43,
+        0
+      ],
+      "scale": 0.94,
+      "band": "residential-building-sites",
+      "paint": 6
     }
   ],
   "supports": [
@@ -4634,12 +4597,6 @@
       "root_band": 6
     },
     {
-      "child": "cliff-block-2-1",
-      "support": "cliff-neighborhood-2",
-      "overlap": 2,
-      "root_band": 6
-    },
-    {
       "child": "cliff-block-2-2",
       "support": "cliff-neighborhood-2",
       "overlap": 2,
@@ -4880,42 +4837,6 @@
       "overlap": 1
     },
     {
-      "child": "embassy-stone",
-      "support": "west-spur",
-      "root_band": 6,
-      "overlap": 1
-    },
-    {
-      "child": "embassy-brick",
-      "support": "west-spur",
-      "root_band": 6,
-      "overlap": 1
-    },
-    {
-      "child": "embassy-consular",
-      "support": "west-spur",
-      "root_band": 6,
-      "overlap": 1
-    },
-    {
-      "child": "embassy-marker",
-      "support": "west-spur",
-      "root_band": 6,
-      "overlap": 1
-    },
-    {
-      "child": "embassy-flag-west",
-      "support": "west-spur",
-      "root_band": 6,
-      "overlap": 1
-    },
-    {
-      "child": "embassy-flag-east",
-      "support": "west-spur",
-      "root_band": 6,
-      "overlap": 1
-    },
-    {
       "child": "embassy-court-bench",
       "support": "west-spur",
       "root_band": 6,
@@ -4942,6 +4863,36 @@
     {
       "child": "embassy-rear-lodging-east",
       "support": "embassy-rear-bench",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-site-a",
+      "support": "west-spur",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-site-b",
+      "support": "west-spur",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-site-c",
+      "support": "west-spur",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "embassy-sites-marker",
+      "support": "west-spur",
+      "root_band": 6,
+      "overlap": 1
+    },
+    {
+      "child": "scout-house-site",
+      "support": "cliff-neighborhood-2",
       "root_band": 6,
       "overlap": 1
     }

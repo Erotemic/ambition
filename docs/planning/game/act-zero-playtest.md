@@ -128,16 +128,18 @@ cartographers say "the inn"; the room ID `hobford_plough` is kept).
 
 ## Art publication in the shared checkout (2026-12-14)
 
-Captures in this checkout show the woods without their composed trees:
-the 124 SceneryCards in `intro_woods` (`fantasy_forest_*`) draw nothing,
-and some characters' sheets are missing (`unknown sheet target`). The art
-publication (`game/ambition_content_library/generated/art_publication`)
-was last written 2026-12-11. The superproject pins the sprite renderer at
-`2975c676`, which is not on the renderer's origin (its `origin/main` is
-`81511442`, which has `targets/props/fantasy_forest_layers.py`). Push that
-renderer commit and publish the forest targets
-(`scripts/regen/sprites.sh --target ...`) before a human playtest of the
-woods, or the woods will look bare.
+Captures in this checkout showed the Act Zero rooms without their composed
+scenery: of the 160 SceneryCard kinds in the `intro_*` and `hobford*`
+rooms, 151 were not in the local art publication
+(`game/ambition_content_library/generated/art_publication`, not tracked,
+last written 2026-12-11), so the woods had no trees. They are now
+published here (one `scripts/regen/sprites.sh --target ...` run of the 151
+targets, from the renderer's `origin/main`, `81511442`). The woods, the
+meadow and the cairnfield show their scenery in captures.
+
+The superproject pins the sprite renderer at `2975c676`, which is not on
+the renderer's origin. Another checkout must publish the same targets
+before a playtest, or its rooms will look bare.
 
 ## Independent engine defects (not new Act Zero prerequisites)
 

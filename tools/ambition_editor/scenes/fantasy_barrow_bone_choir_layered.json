@@ -392,7 +392,7 @@
       "pos": [
         -480,
         180,
-        -425
+        -525
       ],
       "scale": 1,
       "paint": -3,
@@ -836,8 +836,8 @@
     },
     {
       "id": "fg-foot-0",
-      "target": "fantasy_barrow_masonry_foot",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_shale_shelf",
+      "module": "fantasy_barrow_geology",
       "category": "props",
       "anchor": [
         0.5,
@@ -851,7 +851,7 @@
       ],
       "scale": 1.05,
       "paint": 0,
-      "tint": "#777d71",
+      "tint": "#939389",
       "flip": false
     },
     {
@@ -876,8 +876,8 @@
     },
     {
       "id": "fg-foot-2",
-      "target": "fantasy_barrow_masonry_foot",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_shale_shelf",
+      "module": "fantasy_barrow_geology",
       "category": "props",
       "anchor": [
         0.5,
@@ -891,13 +891,13 @@
       ],
       "scale": 1.05,
       "paint": 0,
-      "tint": "#777d71",
+      "tint": "#939389",
       "flip": false
     },
     {
       "id": "fg-foot-3",
-      "target": "fantasy_barrow_masonry_foot",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_fault_shelf",
+      "module": "fantasy_barrow_geology",
       "category": "props",
       "anchor": [
         0.5,
@@ -911,7 +911,7 @@
       ],
       "scale": 1.05,
       "paint": 0,
-      "tint": "#777d71",
+      "tint": "#939389",
       "flip": true
     },
     {
@@ -936,8 +936,8 @@
     },
     {
       "id": "fg-foot-5",
-      "target": "fantasy_barrow_masonry_foot",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_fault_shelf",
+      "module": "fantasy_barrow_geology",
       "category": "props",
       "anchor": [
         0.5,
@@ -951,13 +951,13 @@
       ],
       "scale": 1.05,
       "paint": 0,
-      "tint": "#777d71",
+      "tint": "#939389",
       "flip": true
     },
     {
       "id": "fg-roof-0",
-      "target": "fantasy_barrow_masonry_soffit",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_shale_soffit",
+      "module": "fantasy_barrow_geology",
       "category": "props",
       "anchor": [
         0.5,
@@ -971,7 +971,7 @@
       ],
       "scale": 1.02,
       "paint": 0,
-      "tint": "#777568",
+      "tint": "#939389",
       "flip": false
     },
     {
@@ -996,8 +996,8 @@
     },
     {
       "id": "fg-roof-2",
-      "target": "fantasy_barrow_masonry_soffit",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_shale_soffit",
+      "module": "fantasy_barrow_geology",
       "category": "props",
       "anchor": [
         0.5,
@@ -1011,13 +1011,13 @@
       ],
       "scale": 1.02,
       "paint": 0,
-      "tint": "#777568",
+      "tint": "#939389",
       "flip": false
     },
     {
       "id": "fg-roof-3",
-      "target": "fantasy_barrow_masonry_soffit",
-      "module": "fantasy_barrow_vaults",
+      "target": "fantasy_barrow_fault_soffit",
+      "module": "fantasy_barrow_geology",
       "category": "props",
       "anchor": [
         0.5,
@@ -1031,7 +1031,7 @@
       ],
       "scale": 1.02,
       "paint": 0,
-      "tint": "#777568",
+      "tint": "#939389",
       "flip": true
     },
     {
@@ -1093,25 +1093,6 @@
       "tint": "#b2b3a0"
     },
     {
-      "id": "choir-memorial-2",
-      "target": "fantasy_barrow_choir_memorial",
-      "module": "fantasy_barrow_inner_vaults",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "choir-memorials",
-      "pos": [
-        1300,
-        -458.1,
-        -425
-      ],
-      "scale": 1.15,
-      "paint": 1,
-      "tint": "#b2b3a0"
-    },
-    {
       "id": "choir-memorial-3",
       "target": "fantasy_barrow_choir_memorial",
       "module": "fantasy_barrow_inner_vaults",
@@ -1161,44 +1142,6 @@
       "band": "choir-arcade",
       "pos": [
         475,
-        -457.31,
-        -215
-      ],
-      "scale": 0.97,
-      "paint": 1,
-      "tint": "#a8aa9c"
-    },
-    {
-      "id": "choir-vault-2",
-      "target": "fantasy_barrow_royal_arcade",
-      "module": "fantasy_barrow_vaults",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "choir-arcade",
-      "pos": [
-        970,
-        -457.31,
-        -215
-      ],
-      "scale": 0.97,
-      "paint": 1,
-      "tint": "#a8aa9c"
-    },
-    {
-      "id": "choir-vault-3",
-      "target": "fantasy_barrow_royal_arcade",
-      "module": "fantasy_barrow_vaults",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "choir-arcade",
-      "pos": [
-        1465,
         -457.31,
         -215
       ],
@@ -1335,6 +1278,130 @@
       ],
       "scale": 0.8,
       "paint": 4
+    },
+    {
+      "id": "geology-foundation",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-geology-v7",
+      "pos": [
+        -256,
+        -438,
+        -525
+      ],
+      "scale": 1,
+      "paint": 0,
+      "repeat": [
+        19,
+        3
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.9736842105263158,
+        1.0
+      ],
+      "tint": "#888b80"
+    },
+    {
+      "id": "geology-face-0",
+      "target": "fantasy_barrow_shale_face",
+      "module": "fantasy_barrow_geology",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-geology-v7",
+      "pos": [
+        131.89999999999998,
+        -465.56,
+        -525
+      ],
+      "scale": 0.94,
+      "tint": "#b9b7ab",
+      "paint": 1
+    },
+    {
+      "id": "geology-face-1",
+      "target": "fantasy_barrow_fault_face",
+      "module": "fantasy_barrow_geology",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-geology-v7",
+      "pos": [
+        1160,
+        -468.76,
+        -525
+      ],
+      "scale": 1.12,
+      "tint": "#85867c",
+      "paint": 1
+    },
+    {
+      "id": "geology-face-2",
+      "target": "fantasy_barrow_shale_face",
+      "module": "fantasy_barrow_geology",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-geology-v7",
+      "pos": [
+        1736.4,
+        -464.84,
+        -525
+      ],
+      "scale": 0.91,
+      "tint": "#b9b7ab",
+      "paint": 1
+    },
+    {
+      "id": "geology-rift",
+      "target": "fantasy_barrow_fractured_rift",
+      "module": "fantasy_barrow_geology",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-geology-v7",
+      "pos": [
+        1160,
+        -457.2,
+        -215
+      ],
+      "scale": 1.06,
+      "tint": "#c2bdb0",
+      "paint": 1
+    },
+    {
+      "id": "geology-ceiling",
+      "target": "fantasy_barrow_fault_crown",
+      "module": "fantasy_barrow_geology",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "rear-geology-v7",
+      "pos": [
+        1250,
+        -71.12,
+        -62
+      ],
+      "scale": 0.76,
+      "tint": "#8c8a7d",
+      "paint": -1
     }
   ],
   "supports": [
@@ -1381,13 +1448,6 @@
       "root_band": 12
     },
     {
-      "child": "choir-memorial-2",
-      "support": "deep-footing",
-      "hanging": false,
-      "overlap": 4,
-      "root_band": 12
-    },
-    {
       "child": "choir-memorial-3",
       "support": "deep-footing",
       "hanging": false,
@@ -1403,20 +1463,6 @@
     },
     {
       "child": "choir-vault-1",
-      "support": "middle-footing",
-      "hanging": false,
-      "overlap": 4,
-      "root_band": 12
-    },
-    {
-      "child": "choir-vault-2",
-      "support": "middle-footing",
-      "hanging": false,
-      "overlap": 4,
-      "root_band": 12
-    },
-    {
-      "child": "choir-vault-3",
       "support": "middle-footing",
       "hanging": false,
       "overlap": 4,
@@ -1448,6 +1494,41 @@
       "support": "near-footing",
       "hanging": false,
       "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "geology-face-0",
+      "support": "geology-foundation",
+      "hanging": false,
+      "overlap": 5,
+      "root_band": 12
+    },
+    {
+      "child": "geology-face-1",
+      "support": "geology-foundation",
+      "hanging": false,
+      "overlap": 5,
+      "root_band": 12
+    },
+    {
+      "child": "geology-face-2",
+      "support": "geology-foundation",
+      "hanging": false,
+      "overlap": 5,
+      "root_band": 12
+    },
+    {
+      "child": "geology-rift",
+      "support": "middle-footing",
+      "hanging": false,
+      "overlap": 5,
+      "root_band": 12
+    },
+    {
+      "child": "geology-ceiling",
+      "support": "near-header",
+      "hanging": true,
+      "overlap": 5,
       "root_band": 12
     }
   ]

@@ -173,3 +173,31 @@ omitted (no source adapter); chests, NPCs, encounters and signs are also
 not simulated. Existing fixture frames use uniform scale and may differ
 from their runtime rectangular bounds. Only the declared visual supports
 are checked. The runtime water and room generators are not changed.
+
+## V7: geology, architectural variety and deeper openings
+
+The nine interior studies now use `fantasy_barrow_geology.py`: shale, faulted
+and wet rock faces, two irregular transparent rifts, hanging rock crowns,
+and independent foreground roof/shelf profiles. The original entrance is
+unchanged. These are all frontal XY elevations, not 3D solids or rendered
+side faces. In the natural-heavy rooms a real alpha opening in the
+intermediate rock card reveals separately placed rear faces. The far wall
+and its new footing sit 100 room units behind the previous deep footing;
+existing burial monuments retain their original positions. The additional
+geology panels and hanging crowns use normal persistent Scene Composer
+support constraints. Their paint keys follow the support solver rather than
+requiring a special render order.
+
+The Wheelworks, Bell Cistern and damaged Votive Mound have more exposed
+bedrock; the Watch Mound and Bone Choir retain selected architectural bays.
+The Royal Tomb, Tally Vault and Reliquary remain relatively formal. Some
+repeated decorative arches, reliefs and ducts were removed from these study
+recipes to expose the underlying geology. No existing-fixture,
+existing-breakable, existing-mechanism, recessed-fixture, reference-geometry,
+reference-water, or play-plane placement was modified. Removed cards were
+scenery only. The new rock shelves do not add collision or loose props.
+
+These remain offline room studies, not runtime placements. Integrate
+through the spatial placement workflow when available, preserving existing
+mechanisms and the gameplay plane. Do not export reference bands as new
+scenery. The natural rifts are background recesses, not additional exits.

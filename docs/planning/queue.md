@@ -143,10 +143,13 @@ OBS decision-freshness and music continuation-use corrections. W1/W2, the
 landed L1/L2 work and the base renderer-free simulation cut remain in place;
 their owners retain the receipts and measurement limits.
 
-**Observed:** execution and forecast still make different contextual move
-choices (the forecast's sampling coordinate was corrected 2026-12-01).
-A required body action can name no selected executor; a held world post
-can report terminal success before destination admission. Mechanism doors
+**Observed (each since landed):** execution and forecast made different
+contextual move choices (one selector since 2026-12-02, ACT1's acceptance
+run 2026-12-14; the forecast's sampling coordinate was corrected
+2026-12-01). A required body action could name no selected executor
+([linked 2026-11-30](engine/extension-domain-contracts.md#link-body-techniques-to-installed-execution));
+a held world post could report terminal success before destination
+admission ([fixed 2026-11-30](engine/addressed-behavior-inbox.md#finish-the-world-post-admission-result)). Mechanism doors
 gained close-if-clear 2026-12-02 (W4): a switch's toggle, a script's
 `set_door` request and a mechanism created with a shut door. These are source findings at existing
 native boundaries. The [architecture owner](engine/architecture.md#structural-direction-from-the-2026-11-21-review)
@@ -2221,8 +2224,15 @@ session's world through its provider's declared reader; Mary-O's world and
 Sanic's three acts reload in their running sessions. See the
 [fast iteration](engine/fast-iteration-implementation.md) receipt.
 
-**Next action:** wasmi's per-call cost, the largest loaded-road cost M1
-measured. A 128 KiB module stack, instance reuse from the starting image and
+**Next action:** none selected (2026-12-14). The wasm road is the
+developer's: a module file loads only when `AMBITION_EXTENSION_MODULES`
+names it (`load_developer_modules`), and shipped play runs modules native.
+A call is 15.4k fuel idle and about 19 µs; each remaining guest stage is
+2.4k fuel or less, and splitting the entry frame gained nothing
+(2026-12-14, [evidence](engine/extension-iteration-evidence.md)). Reopen it
+when a module file's cost per frame in a real room is measured over the
+frame budget. History: wasmi's per-call cost was the largest loaded-road
+cost M1 measured. A 128 KiB module stack, instance reuse from the starting image and
 the guest's module table built into that image (`amb_prepare`) took a
 sentry call from about 89 to 28 µs (2026-11-28; native is 0.8 µs, Rhai
 10.6 µs). Since 2026-11-29 the restore copies back only the 4 KiB chunks a

@@ -155,6 +155,17 @@ pub struct SceneryCardSpec {
     /// only these; empty draws the whole frame.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cover: Vec<[f32; 4]>,
+    /// Room units the card's ground continues below its box: its art's last
+    /// row of texels, stretched down. A landform's flat cut bottom then reads
+    /// as more of the same ground from any camera, never as an edge in the
+    /// air. 0 draws none.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub skirt: f32,
+    /// The centre of the logical frame's row (normalized, y down) the skirt
+    /// continues: the art's last solid row, above any soft edge or clear
+    /// margin.
+    #[serde(default = "one")]
+    pub foot: f32,
     /// First frame of the idle row.
     #[serde(default)]
     pub frame: u32,
@@ -185,6 +196,10 @@ pub struct SceneryCardPiece {
     /// The same piece in the logical frame of the art, normalized, y down,
     /// before the mirror.
     pub on_frame: [f32; 4],
+}
+
+fn is_zero(value: &f32) -> bool {
+    *value == 0.0
 }
 
 impl SceneryCardSpec {
@@ -247,7 +262,7 @@ mod scenery_card_tests {
         SceneryCardSpec {
             id: "c".into(), kind: "k".into(), plane: SceneryPlane::Xy,
             min: ae::Vec2::ZERO, size: ae::Vec2::new(300.0, 100.0), depth: 0.0, flip_x, paint: 0,
-            tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip, core: Vec::new(), cover: Vec::new(), frame: 0, animated: false,
+            tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip, core: Vec::new(), cover: Vec::new(), skirt: 0.0, foot: 1.0, frame: 0, animated: false,
         }
     }
 

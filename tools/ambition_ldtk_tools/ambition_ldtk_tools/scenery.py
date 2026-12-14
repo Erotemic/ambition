@@ -3,6 +3,7 @@
     scenery list                    the rooms the transfer table dresses
     scenery plan  [--room ROOM]     what each room would receive, why a card is left out, and its cost
     scenery check [--room ROOM]     the rooms whose cards are not what apply would write now
+    scenery audit [--room ROOM]     the cards whose foot shows in the air from some view (slow)
     scenery apply [--room ROOM]     replace the room's SceneryCards with the composition's
 
 The transfer table is `tools/ambition_editor/scenes/room_scenery.json`. Each
@@ -73,6 +74,8 @@ BACKDROPS = REPO / "game" / "ambition_content_library" / "authored" / "runtime" 
 #: and the lens: a zoomed-out camera of this height sees the sky's edge last.
 COVER_VIEW = (1800.0, 1000.0)
 LENS_DEGREES = 22.0
+# The play plane's eye distance for a `COVER_VIEW`-high view.
+LENS_EYE = COVER_VIEW[1] / (2 * math.tan(math.radians(LENS_DEGREES / 2)))
 #: How far (room units) a foreground card's top may rise over the walk line:
 #: a bank's grass tips, not a wall.
 WALK_TOLERANCE = 24.0
@@ -229,6 +232,47 @@ class Covers:
         return self._cache[key]
 
 
+class Feet:
+    """Where a card's art stands on a flat cut foot: the centre of its frame's
+    last solid row (normalized, y down) when that row is opaque across most
+    of the frame's width (a landform, a bank, a wall), not a trunk or a post;
+    else None. Such a card carries a `skirt` from that row: the renderer
+    continues the row down, so the cut never shows as an edge in the air.
+    The row is looked for above the art's soft edge and clear margin."""
+
+    WIDE = 0.4
+    SOLID = 0.85
+    # How far above the frame's foot the solid row may be.
+    SEARCH = 0.06
+
+    def __init__(self, crowns: "Crowns"):
+        self._assets = crowns._assets
+        self._cache: dict[tuple, float | None] = {}
+
+    def __call__(self, card: dict):
+        key = (card["target"], card.get("row", "idle"), int(card.get("frame", 0)))
+        if key not in self._cache:
+            try:
+                import numpy as np
+
+                frame = self._assets.read_target(card["target"], card.get("module"), card.get("category", "props"),
+                                                 card.get("row", "idle"), int(card.get("frame", 0)))
+                alpha = np.asarray(frame.image.getchannel("A"))
+                h = alpha.shape[0]
+                found = None
+                for r in range(h - 1, max(-1, h - 1 - int(self.SEARCH * h) - 1), -1):
+                    solid, art = alpha[r] >= 250, alpha[r] > 0
+                    if art.any():
+                        # Wide, and solid where it has art: not a fringe of grass.
+                        if solid.mean() >= self.WIDE and solid.sum() >= self.SOLID * art.sum():
+                            found = (r + 0.5) / h
+                            break
+                self._cache[key] = found
+            except Exception:
+                self._cache[key] = None
+        return self._cache[key]
+
+
 def art_cover(image, cells: int, full: float):
     """Rectangles of a `cells` grid that hold every texel of `image` with any
     alpha, grown one cell, normalized; empty above `full` of the frame."""
@@ -283,6 +327,15 @@ def opaque_core(image, cells: int, min_area: float, most: int = 4):
     padded = np.zeros((rows * size, cols * size), dtype=alpha.dtype)
     padded[:h, :w] = alpha
     solid = padded.reshape(rows, size, cols, size).min(axis=(1, 3)) == 255
+    # One cell in from any edge that is not opaque: the renderer sets an
+    # interior back behind its card, where it projects a little nearer the
+    # centre of view; the margin keeps it under opaque art.
+    inner = solid.copy()
+    inner[1:, :] &= solid[:-1, :]
+    inner[:-1, :] &= solid[1:, :]
+    inner[:, 1:] &= solid[:, :-1]
+    inner[:, :-1] &= solid[:, 1:]
+    solid = inner
     found = []
     while len(found) < most:
         area, box = _largest_rectangle(solid)
@@ -539,7 +592,7 @@ def _excluded(row: dict, doc: dict, also: dict[str, str] | None = None) -> dict[
     return reasons
 
 
-def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None, cores=None, covers=None, lit=False, room_size=None) -> tuple[list[dict], list[tuple[str, str]]]:
+def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None, cores=None, covers=None, feet=None, lit=False, room_size=None) -> tuple[list[dict], list[tuple[str, str]]]:
     """`(entities, left_out)` for one transfer row.
 
     Each entity is `{type, px, size, fields}`, as `entity add` takes it.
@@ -548,6 +601,8 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
     itself (`lit`: its `darkness`), the composition's `card_ambient`, which
     stands in for that light, is not applied a second time."""
     doc = json.loads((scenes / f"{row['recipe']}.json").read_text())
+    for card in doc.get("cards", []):
+        card["_size"] = sizes(card["target"]) if card.get("target") else None
     ox, oy = row["origin"]
     ambient = [1.0, 1.0, 1.0] if lit else (doc.get("card_ambient") or [1.0, 1.0, 1.0])
     fog_color = doc.get("fog_color")
@@ -557,6 +612,9 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
     excluded = _excluded(row, doc, _magnified(row, doc))
     prefix = row.get("id_prefix", "")
     entities, left_out = [], []
+    # `fit.follow_floor`: each placed card's lift, and its entity by (id, copy).
+    shifts: dict[tuple[str, int], float] = {}
+    by_copy: dict[tuple[str, int], dict] = {}
     copies = row.get("copies") or [[0, 0]]
     for card in doc.get("cards", []):
         cid = card.get("id", "?")
@@ -580,6 +638,9 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
             # dressing of a room it was not made for: it keeps its place in
             # the picture just behind the room's play, off the interaction plane.
             z -= float(recede)
+            # Set back, its foot would rise above the room's ground line seen
+            # from a camera above it: sunk by that rise, the turf hides it.
+            y -= float(recede) * (COVER_VIEW[1] / 2) / (LENS_EYE + float(recede))
         elif row.get("drop_play_plane") and abs(z) < 1 and cid not in set(row.get("include_ids", ())):
             # A generic composition's play-plane cards stand for a room it
             # was not made for: object-like art stays off the interaction plane.
@@ -635,6 +696,13 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
             core = cores(card)
             if core:
                 fields["core"] = ";".join(",".join(f"{v:.4g}" for v in rect) for rect in core)
+        foot = feet(card) if feet is not None and plane == "xy" and z < 0 and not card.get("loop_frames") else None
+        if foot is not None:
+            # Down past the room's foot from any view of it: a deeper card
+            # is seen over more of the room.
+            grow = (LENS_EYE - z) / LENS_EYE
+            fields["skirt"] = round((room_size[1] if room_size else 2000.0) * grow + COVER_VIEW[1] * grow)
+            fields["foot"] = round(foot, 5)
         if covers is not None and not card.get("loop_frames"):
             cover = covers(card)
             if cover:
@@ -673,13 +741,19 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
                 under = [span[1] for span in columns[first:last] if span is not None]
                 if under:
                     lift = float(row["follow_floor_y"]) - max(under)
-                    px[1] -= lift * max(0.0, 1.0 + z / float(follow))
-            placed.append({
+                    shift = lift * max(0.0, 1.0 + z / float(follow))
+                    px[1] -= shift
+                    shifts[(cid, n)] = shift
+            entity = {
                 "type": "SceneryCard",
                 "px": [round(px[0], 2), round(px[1], 2)],
                 "size": [round(box[2], 2), round(box[3], 2)],
                 "fields": copy_fields,
-            })
+                # Not written: what the transfer's own checks read.
+                "_band": card.get("band"),
+            }
+            by_copy[(cid, n)] = entity
+            placed.append(entity)
         if room_size is not None:
             # A card no view from inside the room can see is not carried: a
             # view sees `COVER_VIEW` at the play plane, and more of a plane
@@ -699,6 +773,25 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
                 left_out.append((cid, hidden))
                 continue
         entities.extend(placed)
+    if shifts:
+        # A card the composition stands on another moves with it: lifted by
+        # the floor under its own width, a tree would leave the hill it
+        # stands on.
+        support_of = {link["child"]: link["support"] for link in doc.get("supports", [])}
+        if crowns is not None and feet is not None:
+            for child, ground in inferred_supports(doc, crowns, feet).items():
+                support_of.setdefault(child, ground)
+
+        def shift_of(cid: str, n: int, seen=()) -> float:
+            parent = support_of.get(cid)
+            if parent is not None and parent not in seen and (parent, n) in by_copy:
+                return shift_of(parent, n, seen + (cid,))
+            return shifts.get((cid, n), 0.0)
+
+        for (cid, n), entity in by_copy.items():
+            delta = shifts.get((cid, n), 0.0) - shift_of(cid, n)
+            if delta:
+                entity["px"][1] = round(entity["px"][1] + delta, 2)
     return entities, left_out
 
 
@@ -758,6 +851,218 @@ def _scenery_cards(level: dict) -> str:
              for layer in entity_layers(level) for e in layer.get("entityInstances") or []
              if e.get("__identifier") == "SceneryCard"]
     return json.dumps(sorted(cards, key=lambda e: e["iid"] or ""), sort_keys=True)
+
+
+def inferred_supports(doc: dict, crowns, feet) -> dict[str, str]:
+    """Card id -> the landform it stands on, for each card the composition
+    gives no support: the landform (a card with a cut foot, `Feet`) nearest
+    in depth, not in front of the card, whose opaque ground (`Crowns`) holds
+    the card's foot. A slope moves a card with its ground (`fit.follow_floor`)."""
+    def box(card):
+        scale = float(card.get("scale", 1.0))
+        nx, ny = card.get("repeat", [1, 1])
+        size = card.get("_size")
+        w, h = size[0] * scale * nx, size[1] * scale * ny
+        ax, ay = card.get("anchor", [0.5, 1.0])
+        if card.get("flip"):
+            ax = 1 - ax
+        x, y, _ = (float(v) for v in card["pos"])
+        left, top = x - ax * w, y + ay * h  # scene y is up
+        return left, top, w, h
+
+    linked = {link["child"] for link in doc.get("supports", [])}
+    cards = [c for c in doc.get("cards", []) if c.get("_size") and c.get("plane", "xy") == "xy"]
+    grounds = [c for c in cards if feet(c) is not None]
+    out = {}
+    for card in cards:
+        cid = card.get("id", "?")
+        if cid in linked or card in grounds:
+            continue
+        left, top, w, h = box(card)
+        fx, fy, z = left + w / 2, top - h, float(card["pos"][2])
+        best = None
+        for ground in grounds:
+            gz = float(ground["pos"][2])
+            if gz > z + 1 or ground is card:
+                continue
+            gl, gt, gw, gh = box(ground)
+            u = (fx - gl) / gw if gw else -1
+            if not 0 <= u < 1:
+                continue
+            spans = crowns(ground)
+            if not spans:
+                continue
+            column = int((1 - u if ground.get("flip") else u) * len(spans))
+            span = spans[min(len(spans) - 1, column)]
+            # The foot within the ground's opaque span, a little slack above.
+            if span and gt - span[1] * gh <= fy <= gt - span[0] * gh + 0.02 * gh:
+                if best is None or z - gz < best[0]:
+                    best = (z - gz, ground.get("id", "?"))
+        if best:
+            out[cid] = best[1]
+    return out
+
+
+def floating_feet(entities: list[dict], room, room_size, crowns, feet, step=(400.0, 300.0)) -> list[tuple[str, float]]:
+    """`(card id, share of views)` for each card whose foot shows in the air:
+    from some camera in the room, a point of its foot is neither on ground of
+    its own depth nor hidden by the room's terrain or a nearer card.
+
+    A card's foot is the lowest opaque point of its art (`Crowns`) in the
+    columns it stands on. A landform (`Feet`) is ground and is not tested;
+    its skirt counts as ground under it. Camera centres sample the room every
+    `step` units; each sees the scene in perspective from the play plane's
+    eye (`LENS_EYE`)."""
+    cell, columns = room
+    width, height = room_size
+
+    def art(e):
+        f = e["fields"]
+        return {"target": f["kind"], "frame": f.get("frame", 0)}
+
+    def spans_of(e):
+        return crowns(art(e)) or []
+
+    def span_at(e, x, scale, cx, cy):
+        """The opaque span (room y, top and bottom) of `e` seen at play-plane
+        x from a camera at (cx, cy), or None."""
+        (px, py), (w, h) = e["px"], e["size"]
+        left, top = cx + (px - cx) * scale, cy + (py - cy) * scale
+        sw, sh = w * scale, h * scale
+        if sw <= 0 or not left <= x < left + sw:
+            return None
+        u = (x - left) / sw
+        nx, ny = e["fields"].get("repeat_x", 1), e["fields"].get("repeat_y", 1)
+        u = (u * nx) % 1.0
+        if e["fields"].get("flip_x"):
+            u = 1 - u
+        spans = spans_of(e)
+        if not spans:
+            return None
+        span = spans[min(len(spans) - 1, int(u * len(spans)))]
+        if span is None:
+            return None
+        tile = sh / max(1, ny)
+        bottom = top + (ny - 1) * tile + span[1] * tile
+        if e["fields"].get("skirt"):
+            bottom += float(e["fields"]["skirt"]) * scale
+        return top + span[0] * tile, bottom
+
+    xs = [min(max(width / 2, COVER_VIEW[0] / 2), width / 2)] if width <= COVER_VIEW[0] else \
+        [COVER_VIEW[0] / 2 + k * step[0] for k in range(int((width - COVER_VIEW[0]) // step[0]) + 1)] + [width - COVER_VIEW[0] / 2]
+    ys = [height / 2] if height <= COVER_VIEW[1] else \
+        [COVER_VIEW[1] / 2 + k * step[1] for k in range(int((height - COVER_VIEW[1]) // step[1]) + 1)] + [height - COVER_VIEW[1] / 2]
+    cameras = [(x, y) for x in xs for y in ys]
+    flat = [e for e in entities if e["fields"].get("plane", "xy") == "xy"]
+    out = []
+    for e in flat:
+        f = e["fields"]
+        z = float(f["depth"])
+        # The sky's cards (a planet, the clouds) hang in the air by design.
+        if z >= 0 or e.get("_band") in SINGLETON_BANDS or feet(art(e)) is not None:
+            continue
+        spans = spans_of(e)
+        if not spans or not any(spans):
+            continue
+        lowest = max(sp[1] for sp in spans if sp)
+        # Art that hangs (a web, a stalactite, a wire): it reaches the top of
+        # its frame and does not stand on the foot of it.
+        if min(sp[0] for sp in spans if sp) <= 0.02 and lowest < 0.9:
+            continue
+        # The foot: columns whose art reaches within 3% of the art's lowest.
+        (px, py), (w, h) = e["px"], e["size"]
+        ny = f.get("repeat_y", 1)
+        points = []
+        for n, sp in enumerate(spans):
+            if sp and sp[1] >= lowest - 0.03:
+                u = (n + 0.5) / len(spans)
+                if f.get("flip_x"):
+                    u = 1 - u
+                points.append((px + u * w, py + (ny - 1) * h / ny + sp[1] * h / ny))
+        points = points[:: max(1, len(points) // 4)]
+        fronts = [q for q in flat if q is not e and float(q["fields"]["depth"]) >= z - 30]
+        bad = 0
+        for cx, cy in cameras:
+            scale = LENS_EYE / (LENS_EYE - z)
+            for fx, fy in points:
+                x, y = cx + (fx - cx) * scale, cy + (fy - cy) * scale
+                # Off the view: nobody sees it.
+                if abs(x - cx) > COVER_VIEW[0] / 2 or abs(y - cy) > COVER_VIEW[1] / 2:
+                    continue
+                column = int(x // cell) if 0 <= x < width else None
+                span = columns[column] if column is not None and column < len(columns) else None
+                if column is not None and (span is None or y >= span[1] - 2):
+                    continue  # the room's ground hides it
+                covered = False
+                for q in fronts:
+                    qz = float(q["fields"]["depth"])
+                    qs = LENS_EYE / (LENS_EYE - qz)
+                    hit = span_at(q, x, qs, cx, cy)
+                    if hit and hit[0] - 2 <= y <= hit[1] + 2:
+                        covered = True
+                        break
+                if not covered:
+                    bad += 1
+                    break
+        if bad:
+            out.append((f["id"], bad / len(cameras)))
+    return out
+
+
+def ground_the_floating(entities: list[dict], room, room_size, crowns, feet) -> list[tuple[str, str]]:
+    """Give each card whose foot shows in the air (`floating_feet`) ground
+    to stand on: a copy of the composition's nearest landform behind it (a
+    card with a cut foot and a skirt), set just behind the card with the
+    landform's crest at the card's foot. Adds the copies to `entities`;
+    returns `(card id, why)` for each card left floating, which it removes."""
+    def art(e):
+        return {"target": e["fields"]["kind"], "frame": e["fields"].get("frame", 0)}
+
+    floating = dict(floating_feet(entities, room, room_size, crowns, feet))
+    if not floating:
+        return []
+    grounds = [e for e in entities if e["fields"].get("plane", "xy") == "xy" and e["fields"].get("skirt")]
+    added, unplaced = [], []
+    for e in [e for e in entities if e["fields"]["id"] in floating]:
+        z = float(e["fields"]["depth"])
+        behind = [g for g in grounds if float(g["fields"]["depth"]) <= z]
+        ground = max(behind, key=lambda g: float(g["fields"]["depth"]), default=None)
+        spans = crowns(art(e)) or []
+        lowest = max((sp[1] for sp in spans if sp), default=None)
+        crest = (crowns(art(ground)) or [None])[len(crowns(art(ground)) or [0]) // 2] if ground else None
+        if ground is None or lowest is None or crest is None:
+            unplaced.append(e)
+            continue
+        (px, py), (w, h) = e["px"], e["size"]
+        foot_x, foot_y = px + w / 2, py + h * lowest
+        (gw, gh) = ground["size"]
+        fields = dict(ground["fields"], id=f"{e['fields']['id']}~ground", depth=round(z - 1.0, 3))
+        added.append({
+            "type": "SceneryCard",
+            # The crest a little above the foot: the foot stands in the turf.
+            "px": [round(foot_x - gw / 2, 2), round(foot_y - crest[0] * gh - 0.04 * gh, 2)],
+            "size": [gw, gh],
+            "fields": fields,
+        })
+    entities.extend(added)
+    left = []
+    for e in unplaced:
+        entities.remove(e)
+        left.append((e["fields"]["id"], "its foot shows in the air and no landform stands behind it"))
+    # Ground does not reach every foot (dressing over a pit, a post past
+    # the ground's crest): what still floats is left out, and then what
+    # floats for want of it, until nothing does.
+    while True:
+        still = dict(floating_feet(entities, room, room_size, crowns, feet))
+        if not still:
+            break
+        for e in [e for e in entities if e["fields"]["id"] in still]:
+            entities.remove(e)
+            ground = next((g for g in entities if g["fields"]["id"] == f"{e['fields']['id']}~ground"), None)
+            if ground is not None:
+                entities.remove(ground)
+            left.append((e["fields"]["id"], f"its foot shows in the air from {still[e['fields']['id']]:.0%} of views"))
+    return left
 
 
 def backdrop_name(row: dict) -> str:
@@ -861,7 +1166,8 @@ def apply(row: dict, entities: list[dict], project: dict) -> str:
     for item in entities:
         # `add_entity` takes integer pixels; a card keeps its exact box
         # through the LDtk integer box (a fraction of a unit at most).
-        spec = dict(item, px=[round(v) for v in item["px"]], size=[max(1, round(v)) for v in item["size"]])
+        spec = {key: value for key, value in item.items() if not key.startswith("_")}
+        spec.update(px=[round(v) for v in item["px"]], size=[max(1, round(v)) for v in item["size"]])
         exact = [round(v, 3) for v in (*item["px"], *item["size"])]
         if exact != [float(v) for v in (*spec["px"], *spec["size"])]:
             spec["fields"] = dict(spec["fields"], box=",".join(f"{v:g}" for v in exact))
@@ -904,7 +1210,7 @@ def _rows(args) -> list[dict]:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="scenery", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("list", "plan", "check", "apply"):
+    for name in ("list", "plan", "check", "audit", "apply"):
         sp = sub.add_parser(name)
         sp.add_argument("--room", action="append", help="limit to this room (repeat for more)")
         if name == "apply":
@@ -921,10 +1227,12 @@ def main(argv=None) -> int:
     crowns = Crowns()
     cores = Cores(crowns)
     covers = Covers(crowns)
+    feet = Feet(crowns)
     from ambition_ldtk_tools.ldtk.io import load_project
     projects: dict[str, dict] = {}
     touched: set[str] = set()
     stale: list[str] = []
+    audit: dict[str, list] = {}
     report = []
     if args.action == "apply" and args.room:
         # The backdrop file is whole: keep the recipes of the other rows.
@@ -938,12 +1246,19 @@ def main(argv=None) -> int:
         floors = open_columns(level)
         row = fit_row(row, json.loads((SCENES / f"{row['recipe']}.json").read_text()), level, floors)
         lit = any(f.get("__identifier") == "darkness" and f.get("__value") for f in level.get("fieldInstances") or [])
-        entities, left_out = resolve(row, sizes, floors=floors, crowns=crowns, cores=cores, covers=covers, lit=lit,
+        entities, left_out = resolve(row, sizes, floors=floors, crowns=crowns, cores=cores, covers=covers, feet=feet, lit=lit,
                                      room_size=(level["pxWid"], level["pxHei"]))
+        if row.get("ground_floating", True):
+            left_out += ground_the_floating(entities, floors, (level["pxWid"], level["pxHei"]), crowns, feet)
         report.append({"room": row["room"], "recipe": row["recipe"], "cards": len(entities),
                        "origin": row["origin"], "copies": row.get("copies"),
                        "cost": room_cost(entities, (level["pxWid"], level["pxHei"])),
                        "left_out": [{"id": cid, "reason": why} for cid, why in left_out]})
+        if args.action == "audit":
+            floating = floating_feet(entities, floors, (level["pxWid"], level["pxHei"]), crowns, feet)
+            audit[row["room"]] = floating
+            mark = "ok" if not floating else f"{len(floating)} cards float"
+            print(f"{row['room']}: {mark}" + "".join(f"\n    - {cid}: its foot shows in the air from {share:.0%} of views" for cid, share in floating))
         if args.action == "check":
             # The cards apply would write now, against the room's: the same
             # function on a copy, so a difference is a real one.
@@ -971,6 +1286,10 @@ def main(argv=None) -> int:
             write_project(WORLDS / world, projects[world])
         order = [backdrop_name(row) for row in load_table()]
         write_backdrops({name: recipes[name] for name in order if name in recipes})
+    if args.action == "audit":
+        bad = [room for room, floating in audit.items() if floating]
+        print(f"{len(audit) - len(bad)} of {len(audit)} rooms have no floating card")
+        return 1 if bad else 0
     if args.action == "check":
         for room in stale:
             print(f"{room}: its SceneryCards are not what apply writes now (run: scenery apply --room {room})")

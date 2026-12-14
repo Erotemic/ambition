@@ -307,6 +307,13 @@ pub struct ParallaxBudget {
     pub enabled: bool,
     pub max_layers: Option<usize>,
     pub resolution_scale: TextureResolutionScale,
+    /// How far behind the play plane a room's spatial scenery card is drawn,
+    /// in room units; `None` draws every card. The deepest cards are the
+    /// largest and the most hazed: a weak device leaves them to the sky.
+    /// `serde(default)`: absent from an older saved budget (see
+    /// [`VisualQualityBudget::raster`]), which then draws every card.
+    #[serde(default)]
+    pub scenery_depth: Option<f32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -503,6 +510,7 @@ impl VisualQualityBudget {
                     enabled: false,
                     max_layers: Some(0),
                     resolution_scale: TextureResolutionScale::Potato,
+                    scenery_depth: Some(1200.0),
                 },
                 shaders: ShaderBudget {
                     screen_shader_scale: 0.0,
@@ -536,6 +544,7 @@ impl VisualQualityBudget {
                     enabled: true,
                     max_layers: Some(2),
                     resolution_scale: TextureResolutionScale::Half,
+                    scenery_depth: Some(2500.0),
                 },
                 shaders: ShaderBudget {
                     screen_shader_scale: 0.5,
@@ -569,6 +578,7 @@ impl VisualQualityBudget {
                     enabled: true,
                     max_layers: Some(3),
                     resolution_scale: TextureResolutionScale::Half,
+                    scenery_depth: None,
                 },
                 shaders: ShaderBudget {
                     screen_shader_scale: 0.75,
@@ -602,6 +612,7 @@ impl VisualQualityBudget {
                     enabled: true,
                     max_layers: None,
                     resolution_scale: TextureResolutionScale::Full,
+                    scenery_depth: None,
                 },
                 shaders: ShaderBudget {
                     screen_shader_scale: 1.0,
@@ -635,6 +646,7 @@ impl VisualQualityBudget {
                     enabled: true,
                     max_layers: None,
                     resolution_scale: TextureResolutionScale::Full,
+                    scenery_depth: None,
                 },
                 shaders: ShaderBudget {
                     screen_shader_scale: 1.0,

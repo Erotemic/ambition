@@ -468,6 +468,312 @@
           0.0
         ]
       ]
+    },
+    {
+      "id": "rail-workers-street-0",
+      "card": "rail-workers-street-0",
+      "kind": "one_way_deck",
+      "segment": [
+        [
+          7700,
+          -1600.0,
+          -540.0
+        ],
+        [
+          8900,
+          -1600.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-street-1",
+      "card": "rail-workers-street-1",
+      "kind": "one_way_deck",
+      "segment": [
+        [
+          8900,
+          -1600.0,
+          -540.0
+        ],
+        [
+          10100,
+          -1600.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-house.roof",
+      "card": "rail-workers-house",
+      "kind": "one_way_roof",
+      "segment": [
+        [
+          8060,
+          -1090.0,
+          -540.0
+        ],
+        [
+          8520,
+          -1090.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-courtyard.roof",
+      "card": "rail-workers-courtyard",
+      "kind": "one_way_roof",
+      "segment": [
+        [
+          8920,
+          -1322.0,
+          -540.0
+        ],
+        [
+          9320,
+          -1322.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-artisan.roof",
+      "card": "rail-workers-artisan",
+      "kind": "one_way_roof",
+      "segment": [
+        [
+          9470,
+          -1090.0,
+          -540.0
+        ],
+        [
+          10070,
+          -1090.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-balcony",
+      "card": "rail-workers-balcony",
+      "kind": "one_way_deck",
+      "segment": [
+        [
+          9320,
+          -1322.0,
+          -540.0
+        ],
+        [
+          10080,
+          -1322.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-street-0",
+      "card": "arcade-street-0",
+      "kind": "one_way_deck",
+      "segment": [
+        [
+          -3500,
+          -3420.1,
+          0
+        ],
+        [
+          -2475,
+          -3420.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-street-1",
+      "card": "arcade-street-1",
+      "kind": "one_way_deck",
+      "segment": [
+        [
+          -2475,
+          -3420.1,
+          0
+        ],
+        [
+          -1075,
+          -3420.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-street-2",
+      "card": "arcade-street-2",
+      "kind": "one_way_deck",
+      "segment": [
+        [
+          -1075,
+          -3420.1,
+          0
+        ],
+        [
+          100,
+          -3420.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-grocer.roof",
+      "card": "arcade-grocer",
+      "kind": "one_way_roof",
+      "segment": [
+        [
+          -3440,
+          -2906.1,
+          0
+        ],
+        [
+          -2980,
+          -2906.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-clothier.roof",
+      "card": "arcade-clothier",
+      "kind": "one_way_roof",
+      "segment": [
+        [
+          -2990,
+          -2906.1,
+          0
+        ],
+        [
+          -2470,
+          -2906.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-lodging.roof",
+      "card": "arcade-lodging",
+      "kind": "one_way_roof",
+      "segment": [
+        [
+          -2140,
+          -2674.1,
+          0
+        ],
+        [
+          -1540,
+          -2674.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-masonry_house.roof",
+      "card": "arcade-masonry_house",
+      "kind": "one_way_roof",
+      "segment": [
+        [
+          -1550,
+          -2674.1,
+          0
+        ],
+        [
+          -1070,
+          -2674.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-metal_shop.roof",
+      "card": "arcade-metal_shop",
+      "kind": "one_way_roof",
+      "segment": [
+        [
+          -800,
+          -2906.1,
+          0
+        ],
+        [
+          -330,
+          -2906.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-corner_store.roof",
+      "card": "arcade-corner_store",
+      "kind": "one_way_roof",
+      "segment": [
+        [
+          -340,
+          -2906.1,
+          0
+        ],
+        [
+          60,
+          -2906.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-gateway.roof",
+      "card": "arcade-gateway",
+      "kind": "one_way_roof",
+      "segment": [
+        [
+          -2475,
+          -2906.1,
+          0
+        ],
+        [
+          -2135,
+          -2906.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-lodging-balcony",
+      "card": "arcade-lodging-balcony",
+      "kind": "one_way_deck",
+      "segment": [
+        [
+          -2135,
+          -2906.1,
+          0
+        ],
+        [
+          -1545,
+          -2906.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-mid-landing",
+      "card": "arcade-mid-landing",
+      "kind": "one_way_deck",
+      "segment": [
+        [
+          -3215,
+          -2269.1,
+          0
+        ],
+        [
+          -2975,
+          -2269.1,
+          0
+        ]
+      ]
     }
   ],
   "connectors": [
@@ -832,6 +1138,231 @@
           -540.0
         ]
       ]
+    },
+    {
+      "id": "rail-workers-access-ladder",
+      "card": "rail-workers-access-ladder",
+      "kind": "ladder",
+      "endpoints": [
+        [
+          7750,
+          -1600.0,
+          -540.0
+        ],
+        [
+          7750,
+          -680.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-house-ladder",
+      "card": "rail-workers-house-ladder",
+      "kind": "ladder",
+      "endpoints": [
+        [
+          8084,
+          -1604.0,
+          -540.0
+        ],
+        [
+          8084,
+          -1090.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-courtyard-ladder",
+      "card": "rail-workers-courtyard-ladder",
+      "kind": "ladder",
+      "endpoints": [
+        [
+          8944,
+          -1604.0,
+          -540.0
+        ],
+        [
+          8944,
+          -1322.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-artisan-ladder",
+      "card": "rail-workers-artisan-ladder",
+      "kind": "ladder",
+      "endpoints": [
+        [
+          9494,
+          -1604.0,
+          -540.0
+        ],
+        [
+          9494,
+          -1090.0,
+          -540.0
+        ]
+      ]
+    },
+    {
+      "id": "rail-workers-roof-stair",
+      "card": "rail-workers-roof-stair",
+      "kind": "stair",
+      "endpoints": [
+        [
+          8520,
+          -1090.0,
+          -540.0
+        ],
+        [
+          8920,
+          -1322.0,
+          -540.0
+        ]
+      ],
+      "treads": 12
+    },
+    {
+      "id": "rail-workers-workshop-stair",
+      "card": "rail-workers-workshop-stair",
+      "kind": "stair",
+      "endpoints": [
+        [
+          9505,
+          -1322.0,
+          -540.0
+        ],
+        [
+          9945,
+          -1090.0,
+          -540.0
+        ]
+      ],
+      "treads": 12
+    },
+    {
+      "id": "arcade-lodging-fire-escape",
+      "card": "arcade-lodging-fire-escape",
+      "kind": "stair",
+      "endpoints": [
+        [
+          -2135,
+          -2906.1,
+          0
+        ],
+        [
+          -1775,
+          -2674.1,
+          0
+        ]
+      ],
+      "treads": 12
+    },
+    {
+      "id": "arcade-service-alley-stair",
+      "card": "arcade-service-alley-stair",
+      "kind": "stair",
+      "endpoints": [
+        [
+          -1070,
+          -2674.1,
+          0
+        ],
+        [
+          -800,
+          -2906.1,
+          0
+        ]
+      ],
+      "treads": 12
+    },
+    {
+      "id": "arcade-desert-ladder",
+      "card": "arcade-desert-ladder",
+      "kind": "ladder",
+      "endpoints": [
+        [
+          -3480,
+          -3912.4,
+          0
+        ],
+        [
+          -3480,
+          -3420.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-west-roof-ladder",
+      "card": "arcade-west-roof-ladder",
+      "kind": "ladder",
+      "endpoints": [
+        [
+          -3420,
+          -3420.1,
+          0
+        ],
+        [
+          -3420,
+          -2906.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-east-roof-ladder",
+      "card": "arcade-east-roof-ladder",
+      "kind": "ladder",
+      "endpoints": [
+        [
+          -365,
+          -3420.1,
+          0
+        ],
+        [
+          -365,
+          -2906.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-to-landing",
+      "card": "arcade-to-landing",
+      "kind": "ladder",
+      "endpoints": [
+        [
+          -3160,
+          -2906.1,
+          0
+        ],
+        [
+          -3160,
+          -2269.1,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "arcade-to-west-ward",
+      "card": "arcade-to-west-ward",
+      "kind": "ladder",
+      "endpoints": [
+        [
+          -3160,
+          -2269.1,
+          0
+        ],
+        [
+          -3160,
+          -1631.1,
+          0
+        ]
+      ]
     }
   ],
   "route_groups": [
@@ -892,6 +1423,108 @@
         "ward-1-upper-house-ladder",
         "ward-1-upper-shop-ladder"
       ]
+    },
+    {
+      "id": "rail-workers-terrace",
+      "ground_elevation": -1600.0,
+      "plane_z": -540.0,
+      "ground_path": [
+        7700,
+        10100
+      ],
+      "connected_roofs": [
+        "rail-workers-house.roof",
+        "rail-workers-courtyard.roof",
+        "rail-workers-artisan.roof"
+      ],
+      "decks": [
+        "rail-workers-street-0",
+        "rail-workers-street-1",
+        "rail-workers-balcony"
+      ],
+      "connectors": [
+        "rail-workers-access-ladder",
+        "rail-workers-house-ladder",
+        "rail-workers-courtyard-ladder",
+        "rail-workers-artisan-ladder",
+        "rail-workers-roof-stair",
+        "rail-workers-workshop-stair"
+      ],
+      "rail_connection": "east-rail-0"
+    },
+    {
+      "id": "arcade-commercial-row",
+      "ground_elevation": -3420.1,
+      "plane_z": 0,
+      "ground_path": [
+        -3500,
+        100
+      ],
+      "connected_roofs": [
+        "arcade-grocer.roof",
+        "arcade-clothier.roof",
+        "arcade-lodging.roof",
+        "arcade-masonry_house.roof",
+        "arcade-metal_shop.roof",
+        "arcade-corner_store.roof",
+        "arcade-gateway.roof"
+      ],
+      "decks": [
+        "arcade-street-0",
+        "arcade-street-1",
+        "arcade-street-2",
+        "arcade-lodging-balcony",
+        "arcade-mid-landing"
+      ],
+      "connectors": [
+        "arcade-lodging-fire-escape",
+        "arcade-service-alley-stair",
+        "arcade-desert-ladder",
+        "arcade-west-roof-ladder",
+        "arcade-east-roof-ladder",
+        "arcade-to-landing",
+        "arcade-to-west-ward"
+      ],
+      "upper_connection": "ward-0",
+      "desert_connection": "extended-basin-2"
+    }
+  ],
+  "open_passages": [
+    {
+      "id": "ward-0-covered-passage",
+      "card": "ward-0-covered-passage",
+      "ground_y": -1631.1,
+      "x_interval": [
+        -1876.53,
+        -1646.53
+      ],
+      "plane_z": 0.0,
+      "kind": "open_archway",
+      "runtime_status": "not_integrated"
+    },
+    {
+      "id": "ward-1-covered-passage",
+      "card": "ward-1-covered-passage",
+      "ground_y": -2331.0,
+      "x_interval": [
+        1828.47,
+        2058.47
+      ],
+      "plane_z": 0.0,
+      "kind": "open_archway",
+      "runtime_status": "not_integrated"
+    },
+    {
+      "id": "arcade-gateway",
+      "card": "arcade-gateway",
+      "ground_y": -3420.1,
+      "x_interval": [
+        -2422,
+        -2188
+      ],
+      "plane_z": 0,
+      "kind": "open_archway",
+      "runtime_status": "not_integrated"
     }
   ]
 }

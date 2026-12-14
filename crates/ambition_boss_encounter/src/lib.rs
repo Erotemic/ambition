@@ -112,8 +112,7 @@ pub use pattern::profile::PRACTICE_CHEST_PURSE;
 pub use retraction::{
     defeats_a_restore_retracts, retract_defeat_records, retract_in_a_copy_what_a_restore_retracts,
     forget_boss_defeats_at_checkpoint, forget_boss_defeats_on_a_fresh_run,
-    retract_boss_defeats_on_replay, BossDefeatRetracted, BossDefeatRetraction, BossDefeatSinceCheckpoint,
-    BossDefeatsSinceCheckpoint,
+    retract_boss_defeats_on_replay,
 };
 pub use rewards::{sync_boss_reward_chests_ecs, BossRewardAnchor};
 pub use roster::BossSpecRoster;
@@ -159,8 +158,8 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
         app.add_message::<ambition_platformer2d_shared_tangle::camera_ease::FinishZoomRequest>();
         // A slow-motion finish asks the sim clock for its hang (`finish`).
         app.add_message::<ambition_time::time_control::ClockScaleRequest>();
-        app.init_resource::<BossDefeatsSinceCheckpoint>();
-        app.add_message::<BossDefeatRetracted>();
+        app.init_resource::<ambition_combat::defeats_since_checkpoint::BossDefeatsSinceCheckpoint>();
+        app.add_message::<ambition_combat::defeats_since_checkpoint::BossDefeatRetracted>();
         // A room rewound takes back the defeats it recorded after the tick it
         // was saved at, with their consequences (ISL-2d).
         ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
@@ -305,6 +304,6 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for BossEncounterDo
     }
     /// Use the next session's save as its baseline for defeat retraction.
     fn session<S: ambition_platformer2d_core::snapshot::SessionRegistrar>(session: &mut S) {
-        session.reset_with_each_session::<BossDefeatsSinceCheckpoint>();
+        session.reset_with_each_session::<ambition_combat::defeats_since_checkpoint::BossDefeatsSinceCheckpoint>();
     }
 }

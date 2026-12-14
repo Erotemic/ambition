@@ -639,13 +639,13 @@ impl Plugin for RoomReplaySchedulePlugin {
         // is retracted (BOSS-REPLAY-RETRACTION, Q56). A host can omit the
         // boss plugin, so the state and the message this system uses are also
         // registered here (registration is idempotent).
-        app.init_resource::<ambition_boss_encounter::BossDefeatsSinceCheckpoint>()
-            .add_message::<ambition_boss_encounter::BossDefeatRetracted>()
+        app.init_resource::<ambition_combat::defeats_since_checkpoint::BossDefeatsSinceCheckpoint>()
+            .add_message::<ambition_combat::defeats_since_checkpoint::BossDefeatRetracted>()
             .add_systems(
             sim,
             ambition_boss_encounter::retract_boss_defeats_on_replay
                 .run_if(ambition_combat::events::a_replay_is_admitted)
-                .in_set(ambition_boss_encounter::BossDefeatRetraction)
+                .in_set(ambition_combat::defeats_since_checkpoint::BossDefeatRetraction)
                 .in_set(ambition_platformer2d_shared_tangle::lifecycle::ContentRoomReplayResetSet),
         );
         // The room of a checkpoint restore is built before that retraction
@@ -682,7 +682,7 @@ impl Plugin for RoomReplaySchedulePlugin {
             (
                 return_the_replay_subject_to_spawn.in_set(RestoreConsequenceSet::Subject),
                 ambition_boss_encounter::retract_boss_defeats_on_replay
-                    .in_set(ambition_boss_encounter::BossDefeatRetraction)
+                    .in_set(ambition_combat::defeats_since_checkpoint::BossDefeatRetraction)
                     .in_set(RestoreConsequenceSet::ReplayContent),
             ),
         );

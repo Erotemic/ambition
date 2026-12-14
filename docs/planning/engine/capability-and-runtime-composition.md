@@ -538,10 +538,16 @@ them. So the order is by column, not by row:
    common brain dispatch calls down. The boss domain's plugin installs its own
    two decision systems: the situation in `ActorDecisionSet::Prepare` and the
    attack request in `schedule::AttackIntentsPublished`, a public set that the
-   kernel places and that the steer slot and the limb router order after. The
-   boss crate is still in the kernel's closure through the item pickup crate
-   and breakables (`cargo tree -p ambition_platformer2d_actor -e normal -i
-   ambition_boss_encounter`).
+   kernel places and that the steer slot and the limb router order after.
+   The item pickup crate kept the boss crate in the kernel's closure: a
+   restore keeps the reward grants of the defeats it keeps (Q151), and a
+   replay takes back a retracted defeat's mints, so it read the boss
+   domain's defeat ledger. The ledger, its retraction message and its set
+   are below both domains since 2026-12-14
+   (`ambition_combat::defeats_since_checkpoint`); the boss domain records
+   and retracts, and the item domain reads. `cargo tree -p
+   ambition_platformer2d_actor -e normal -i ambition_boss_encounter` prints
+   nothing.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

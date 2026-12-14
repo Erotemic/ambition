@@ -116,7 +116,7 @@ pub fn update_boss_encounters(
     // And where a defeat's save row goes: held until its tick is confirmed
     // where rooms rewind alone (CW3), its room reading it meanwhile.
     (mut since_checkpoint, rooms, drivers, sim_tick, catalog, players, freeze, cast, (mut vfx, mut debris), mut hold): (
-        ResMut<crate::retraction::BossDefeatsSinceCheckpoint>,
+        ResMut<ambition_combat::defeats_since_checkpoint::BossDefeatsSinceCheckpoint>,
         ambition_platformer2d_world::rooms::LiveRoomSpecs,
         Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
         Option<Res<ambition_time::SimTick>>,
@@ -461,7 +461,7 @@ pub fn update_boss_encounters(
                     present.dedup();
                     since_checkpoint.record(
                         runtime_id.clone(),
-                        crate::retraction::BossDefeatSinceCheckpoint {
+                        ambition_combat::defeats_since_checkpoint::BossDefeatSinceCheckpoint {
                             room,
                             definition: rooms.rooms().spec(definition).id.clone(),
                             boss: boss_sim_id.cloned(),

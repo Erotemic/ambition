@@ -39,13 +39,13 @@ where
         .rollback_map_entities::<crate::conduct::LimbStrikeBox>(OWNER, "map.boss.limb_strike_box");
     // The defeats since the last checkpoint: the defeat edge writes it on a
     // tick, so a rewind across that tick takes it back with the save row.
-    registrar.rollback_resource_clone_checksum::<crate::BossDefeatsSinceCheckpoint>(
+    registrar.rollback_resource_clone_checksum::<ambition_combat::defeats_since_checkpoint::BossDefeatsSinceCheckpoint>(
         OWNER,
         "boss.defeats_since_checkpoint",
         "the boss placements cleared since the last checkpoint and who won each, which a replay of their room retracts",
-        crate::BossDefeatsSinceCheckpoint::checksum,
+        ambition_combat::defeats_since_checkpoint::BossDefeatsSinceCheckpoint::checksum,
     );
-    registrar.clear_message_on_rollback::<crate::BossDefeatRetracted>(
+    registrar.clear_message_on_rollback::<ambition_combat::defeats_since_checkpoint::BossDefeatRetracted>(
         OWNER,
         "message.boss_defeat_retracted",
     );

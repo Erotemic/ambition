@@ -47,7 +47,7 @@ pub fn pin_item_restore_inputs(
         // What the rewards since the checkpoint gave, and the defeats they
         // came from: the restore keeps those of a defeat it keeps (Q151).
         Option<Res<super::RewardGrantsSinceCheckpoint>>,
-        Option<Res<ambition_boss_encounter::BossDefeatsSinceCheckpoint>>,
+        Option<Res<ambition_combat::defeats_since_checkpoint::BossDefeatsSinceCheckpoint>>,
         // The quantities that throws made into objects since the checkpoint
         // (review 2026-10-05, P3).
         Option<Res<ambition_held_items::BagSpendsSinceCheckpoint>>,

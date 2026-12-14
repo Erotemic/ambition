@@ -26,6 +26,7 @@
 | [`damage_types`](src/damage_types.rs) | Game-defined types of damage. |
 | [`death_beat`](src/death_beat.rs) | Every body's death beat: how long a dead body is drawn ([`DeathBeat`](crate::components::DeathBeat)). |
 | [`death_rules`](src/death_rules.rs) | Game-scoped consequences of participant death (ADR 0033). |
+| [`defeats_since_checkpoint`](src/defeats_since_checkpoint.rs) | The boss defeats recorded since the last committed checkpoint, and the announcement that a replay or a restore took one back. |
 | [`detonate`](src/detonate.rs) | A move that ends its own mover: the handler of [`ambition_entity_catalog::detonate::DETONATE`]. |
 | [`dormancy_rule`](src/dormancy_rule.rs) | How near an observer must be for a hostile's brain to keep thinking: one game's rule for its own rooms (`room_rules`, field `hostile_wake_radius`). |
 | [`empowerment`](src/empowerment.rs) | Composable temporary body empowerment traits. |
@@ -73,7 +74,7 @@
 | [`wear`](src/wear.rs) | Wearing by request: a conversation's `<<transform "id">>` makes the character being talked to wear another catalog character. |
 | [`worn_kit`](src/worn_kit.rs) | The kit a body wears: what a character id resolves to when a body puts it on. |
 
-_66 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_67 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

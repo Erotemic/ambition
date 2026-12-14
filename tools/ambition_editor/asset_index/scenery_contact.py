@@ -19,6 +19,8 @@ class Profile:
 
 def profile(card, frame, threshold=128):
     """Per-column opaque top and bottom in world units, honoring flips."""
+    if card.plane != 'xy':
+        raise ValueError('Contact profiles require XY cards')
     a=np.asarray(frame.image.convert('RGBA'))[...,3]>=threshold
     nx,ny=card.repeat
     if a.size*nx*ny>32_000_000:

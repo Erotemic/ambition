@@ -20,18 +20,18 @@ import re
 import sys
 
 from .paths import replace_generated_file
-from .scene_preview import Assets, Card, parse_scene, render, write
+from .scene_preview import Assets, CARD_AXES, Card, parse_scene, render, write
 from .scenery_contact import settle, measure
 
 NAME = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}')
-MAX_CARDS = 160
+MAX_CARDS = 256
 MAX_PIXELS = 1920 * 1080
 FIELDS = set(Card.__dataclass_fields__) - {'id', 'target', 'module', 'category', 'image'}
 SETTINGS = {'resolution', 'camera', 'background', 'fog_color', 'fog_distance', 'fog_max', 'card_ambient', 'card_lights'}
 
 # The same machine-readable contract is displayed by CLI help and in the UI.
 CONTRACT = {
-    'coordinates': 'X right, Y up, Z toward camera. Same Z for support contacts. Paint breaks same-depth ties. Anchor is normalized in the untrimmed frame: [0.5,1] bottom center, [0.5,0] top center.',
+    'coordinates': 'X right, Y up, Z toward camera. Plane xy is frontal, xz is horizontal (texture top is -Z), zy is a side surface (texture right is +Z). Supports require XY cards at the same Z. Paint breaks same-depth ties. Anchor is normalized in the untrimmed frame: [0.5,1] bottom center, [0.5,0] top center.',
     'workflow': ['Quick agent path: scene assets QUERY, then scene compose NAME --input batch.json --out PREVIEW_DIR. Use create:true for a new scene; write:true explicitly saves after a successful preview.', 'assets: search by target ID; asset: inspect one target and its defaults', 'open an existing scene or new for a draft', 'edit with operations in order; no disk writes', 'render the returned document; inspect PNG and diagnostics', 'save explicitly with the revision returned by open/new; use null revision only for a new filename'],
     'actions': {
         'compose': {'name': 'my_scene', 'create': True, 'settings': {'camera': {'view_height': 600}}, 'operations': [], 'write': False, 'preview': {'resolution': [960,540]}},
@@ -43,15 +43,15 @@ CONTRACT = {
         'save': {'name': 'my_scene', 'revision': None, 'document': '<edited document>'},
     },
     'operations': {
-        'place': {'id': 'unique-id', 'target': 'registered source-ready target', 'pos': [0, 0, 0], 'optional': 'scale, anchor, band, paint, opacity, tint, flip, repeat, row, frame, loop_frames, frame_ms (resolved defaults; no module needed)'},
+        'place': {'id': 'unique-id', 'target': 'registered source-ready target', 'pos': [0, 0, 0], 'optional': 'plane, scale, anchor, band, paint, opacity, tint, flip, repeat, row, frame, loop_frames, frame_ms (resolved defaults; no module needed)'},
         'set': {'id': 'existing-id', 'changes': {'pos': [30, 0, -100], 'scale': 1.2}},
         'snap': {'id': 'child', 'support': 'parent', 'optional': 'hanging (false), overlap (4), root_band (12), span ([left,right] in world X)'},
         'detach': {'id': 'child'}, 'remove': {'id': 'card (detach dependents first)'},
-        'tile_rect': {'id': 'floor', 'target': 'noodle_cistern_masonry_tile', 'pos': [-200,-120,0], 'size': [400,96], 'scale': 0.5, 'optional': 'band, paint, tint, opacity; pos is bottom-left; exact multiples of scaled tile dimensions; splits large rectangles automatically'},
+        'tile_rect': {'id': 'floor', 'target': 'noodle_cistern_masonry_tile', 'pos': [-200,-120,0], 'size': [400,96], 'scale': 0.5, 'optional': 'plane, band, paint, tint, opacity; pos is texture-local bottom-left; exact multiples of scaled tile dimensions; splits large rectangles automatically'},
         'liquid': {'id': 'pool', 'material': 'water (or soda, broth, butter, oil, lava)', 'pos': [0, -90, 0], 'size': [320,80], 'optional': 'instead of size specify tiles, rows and scale; band, paint, tint, opacity; pos Y is mean surface; exact width and depth, final body tile clipped; synchronized cap/body seam'},
         'settings': {'changes': {'camera': {'yaw': 18}, 'card_ambient': [0.8, 0.8, 0.8]}},
     },
-    'notes': ['Source-ready flat cards only. Existing scene files remain renderer-compatible. A saved support follows parent X movement and is re-settled after edits, including Y/Z and paint. Detach before setting a supported child to an independent depth.', 'Preview-only; no collision, runtime level or publication changes. Legacy solid/model and arbitrary image recipes are outside this editor. CLI render outputs scene.png, depth.png, pick.png, report.json. Browser preview selects the actual opaque topmost card.'],
+    'notes': ['Source-ready planar cards only (XY, XZ or ZY). Existing scene files remain renderer-compatible. A saved support follows parent X movement and is re-settled after edits, including Y/Z and paint. Detach before setting a supported child to an independent depth.', 'Preview-only; no collision, runtime level or publication changes. Legacy solid/model and arbitrary image recipes are outside this editor. CLI render outputs scene.png, depth.png, pick.png, report.json. Browser preview selects the actual opaque topmost card.'],
 }
 
 
@@ -209,6 +209,8 @@ def constraints(doc):
         child, support = r['child'], r['support']
         if child not in by_id or support not in by_id:
             raise ValueError(f'{child}: missing child or support {support}')
+        if any(by_id[k].get('plane','xy') != 'xy' for k in (child,support)):
+            raise ValueError('Support contacts require XY cards; detach before changing plane')
         if child in by_child:
             raise ValueError(f'{child}: only one support is permitted; detach first')
         if type(r.get('hanging',False)) is not bool:
@@ -235,7 +237,7 @@ def constraints(doc):
 
 def validate(repo, doc):
     if doc.get('solids'):
-        raise ValueError('Scene editor supports flat cards only; use the existing scene_preview CLI for solid studies.')
+        raise ValueError('Scene editor supports planar cards only; use the existing scene_preview CLI for solid studies.')
     scene = parse_scene(doc)
     if len(scene.cards)>MAX_CARDS or math.prod(scene.resolution)>MAX_PIXELS:
         raise ValueError(f'Editor limit: {MAX_CARDS} cards and {MAX_PIXELS} output pixels.')
@@ -298,8 +300,12 @@ def place(repo, doc, operation):
 def tile_rect(repo, doc, operation):
     data=dict(operation);data.pop('op');identity=data.pop('id');target=data.pop('target')
     x,y,z=data.pop('pos');w,h=data.pop('size');scale=data.pop('scale',1)
+    plane=data.pop('plane','xy')
+    if plane not in CARD_AXES:
+        raise ValueError('tile_rect plane must be xy, xz or zy')
+    right,up=CARD_AXES[plane]
     if set(data)-{'band','paint','tint','opacity'}:
-        raise ValueError('tile_rect allows band, paint, tint and opacity')
+        raise ValueError('tile_rect allows plane, band, paint, tint and opacity')
     if not all(math.isfinite(v) and v>0 for v in (w,h,scale)):
         raise ValueError('tile_rect requires positive size and scale')
     tw,th=(v*scale for v in asset(repo,target,exact=True)['size'])
@@ -311,7 +317,8 @@ def tile_rect(repo, doc, operation):
     for iy in range(0,ny,32):
         for ix in range(0,nx,32):
             name=identity if nx<=32 and ny<=32 else f'{identity}-{ix}-{iy}'
-            place(repo,doc,dict(data,id=name,target=target,pos=[x+ix*tw,y+iy*th,z],anchor=[0,1],scale=scale,repeat=[min(32,nx-ix),min(32,ny-iy)]))
+            pos=[p+ix*tw*r+iy*th*u for p,r,u in zip((x,y,z),right,up)]
+            place(repo,doc,dict(data,id=name,target=target,pos=pos,plane=plane,anchor=[0,1],scale=scale,repeat=[min(32,nx-ix),min(32,ny-iy)]))
 
 
 def liquid(repo, doc, operation):

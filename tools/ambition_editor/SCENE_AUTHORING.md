@@ -50,10 +50,13 @@ validation. To edit a saved scene, use `create:false` and operations on its
 existing card IDs. Do not recreate a saved scene by mistake.
 
 Coordinates: X right, Y up, Z toward camera. Paint only breaks same-depth ties.
-Default anchor is bottom center of the untrimmed sprite. `tile_rect` uses a
+Default anchor is bottom center of the untrimmed sprite. Cards use `plane: "xy"` by default. Use `"xz"` for floors or ceilings, and
+`"zy"` for side walls. Texture right and up are +X/-Z for XZ, and +Z/+Y for
+ZY. The camera projects the plane. It does not rotate to face the camera.
+`tile_rect` accepts the same `plane` field. It uses a texture-local
 bottom-left anchor and exact multiples of the scaled logical tile size.
 `liquid` uses center X and mean waterline Y, with exact width and depth. It
-creates synchronized cap/body cards and clips the final tile. `snap` uses
+creates synchronized cap/body cards and clips the final tile. `snap` works on XY cards only. It uses
 opaque pixels, sets the child's depth to the support depth, and records the
 relationship. Moving a support moves its attached children. Detach before
 setting an independent depth. Use `set` for ordinary edits, `remove` to delete,
@@ -72,7 +75,8 @@ Search assets, place cards, select actual visible cards by clicking opaque
 pixels (or select from the list), edit coordinates/depth, snap to support, hide
 bands, rotate the camera, scrub animation time, and save explicitly. Undo edits
 before save. The Agent operations panel accepts the same operation arrays as the
-CLI; Copy draft JSON exports the draft. Front-view drag changes X/Y, not Z.
+CLI; Copy draft JSON exports the draft. Front-view drag on XY cards changes X/Y, not Z. Use the position fields
+for other planes.
 Asset inspection shows a thumbnail, resolved properties and source link.
 Restart the server after source changes.
 

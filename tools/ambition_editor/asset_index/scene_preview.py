@@ -1,7 +1,7 @@
 """Offline spatial scene preview. Not a simulation or runtime scene importer.
 
-Coordinates: X right, Y up, Z toward the reference camera. Cards remain
-parallel to XY. Spatial props have camera-independent textured faces.
+Coordinates: X right, Y up, Z toward the reference camera. Cards use
+world-aligned planes. Spatial props have camera-independent textured faces.
 Both use the same per-pixel depth and alpha composition.
 """
 from __future__ import annotations
@@ -65,6 +65,15 @@ class Camera:
         return xy, depth
 
 
+# Texture-local right and up axes in world space. On a horizontal surface,
+# the top of the texture is farther from the reference camera.
+CARD_AXES = {
+    'xy': ((1,0,0),(0,1,0)),
+    'xz': ((1,0,0),(0,0,-1)),
+    'zy': ((0,0,1),(0,1,0)),
+}
+
+
 @dataclass(frozen=True)
 class Card:
     id: str
@@ -86,8 +95,11 @@ class Card:
     loop_frames: int | None = None
     frame_ms: int = 120
     clip_rect: tuple[float,float,float,float] | None = None
+    plane: str = 'xy'
 
     def __post_init__(self):
+        if self.plane not in CARD_AXES:
+            raise ValueError(f'{self.id}: plane must be xy, xz or zy')
         if not self.id or bool(self.target) == bool(self.image):
             raise ValueError('Card needs an ID and exactly one of target or image')
         if len(self.pos) != 3 or len(self.anchor) != 2:
@@ -124,12 +136,13 @@ class Card:
 
     def corners(self, size):
         w, h = (d * self.scale for d in size)
-        x, y, z = self.pos
         ax, ay = self.anchor
         if self.flip:
             ax = 1-ax
-        left, top = x - ax*w, y + ay*h
-        return [(left, top, z), (left+w, top, z), (left+w, top-h, z), (left, top-h, z)]
+        right, up = CARD_AXES[self.plane]
+        return [tuple(p+u*r+v*t for p,r,t in zip(self.pos,right,up))
+                for u,v in ((-ax*w,ay*h),((1-ax)*w,ay*h),
+                            ((1-ax)*w,(ay-1)*h),(-ax*w,(ay-1)*h))]
 
 
 @dataclass(frozen=True)
@@ -356,7 +369,7 @@ class Result:
 
 
 def _card_lighting(rgb, scene, placement, logical_size):
-    """Apply ambient and finite-radius light to a card in its own XY plane.
+    """Apply ambient and finite-radius light in the card plane.
 
     This is a color study in RGB, not a physical lighting or shadow solver.
     Compute the field before projection, so turning the camera cannot move
@@ -366,12 +379,16 @@ def _card_lighting(rgb, scene, placement, logical_size):
         return rgb
     w,h=rgb.size
     lw,lh=logical_size
-    left,top,z=placement.corners(logical_size)[0]
+    origin=np.asarray(placement.corners(logical_size)[0])
+    right,up=map(np.asarray,CARD_AXES[placement.plane])
+    normal=np.cross(right,up)
+    left,top,z=map(float,(origin@right,origin@up,origin@normal))
     xx=left+(np.arange(w,dtype=np.float32)+.5)*placement.scale*lw/w
     yy=top-(np.arange(h,dtype=np.float32)+.5)*placement.scale*lh/h
     field=np.broadcast_to(np.asarray(scene.card_ambient,dtype=np.float32),(h,w,3)).copy()
     for source in scene.card_lights:
-        x,y,lz=source.pos
+        pos=np.asarray(source.pos)
+        x,y,lz=map(float,(pos@right,pos@up,pos@normal))
         dz=z-lz
         if abs(dz)>=source.radius:
             continue
@@ -395,7 +412,21 @@ def _appearance(image, scene, placement, z, light=1, *, logical_size=None):
         rgb = _card_lighting(rgb,scene,placement,logical_size or image.size)
     if light != 1:
         rgb = rgb.point(lambda a: round(a*light))
-    if fog:
+    if isinstance(placement,Card) and placement.plane != 'xy':
+        # The depth varies along one texture axis. Use the world Z of each
+        # texel, rather than the depth of the placement anchor.
+        right,up=CARD_AXES[placement.plane]
+        w,h=image.size; lw,lh=logical_size or image.size
+        origin_z=placement.corners((lw,lh))[0][2]
+        if right[2]:
+            zs=origin_z+right[2]*(np.arange(w)[None,:]+.5)*placement.scale*lw/w
+        else:
+            zs=origin_z-up[2]*(np.arange(h)[:,None]+.5)*placement.scale*lh/h
+        fog_field=np.clip(-zs/scene.fog_distance,0,scene.fog_max)
+        if np.any(fog_field):
+            mask=Image.fromarray(np.broadcast_to(np.rint(fog_field*255).astype(np.uint8),(h,w)).copy())
+            rgb=Image.composite(Image.new('RGB',image.size,_color(scene.fog_color)),rgb,mask)
+    elif fog:
         rgb = Image.blend(rgb, Image.new('RGB', image.size, _color(scene.fog_color)), fog)
     image = rgb.convert('RGBA'); image.putalpha(alpha)
     return image, fog
@@ -611,7 +642,7 @@ def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only
                 image,fog=_appearance(image,scene,obj,obj.pos[2],logical_size=logical_size)
                 f,quad,depth=_fragment(scene.camera,size,obj.corners(logical_size),image,number,obj.paint)
                 if f is not None: fragments.append(f)
-                row.update(target=obj.target,image=obj.image,source=frame.provenance,frame=obj.frame,repeat=list(obj.repeat),
+                row.update(target=obj.target,image=obj.image,source=frame.provenance,frame=obj.frame,repeat=list(obj.repeat),plane=obj.plane,
                            frame_size=list(logical_size),raster_size=list(image.size),screen_quad=quad.round(2).tolist(),
                            camera_depth=depth.round(2).tolist(),fog=round(fog,3),
                            projected_opaque_pixels=int((f.rgba[...,3]>=128).sum()) if f is not None else 0)

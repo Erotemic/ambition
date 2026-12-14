@@ -35,11 +35,11 @@
     $('selected').textContent=c ? `${c.id}\n${c.target}` : 'Select a card';
     if(c) {
       ['x','y','z'].forEach((k,i)=>put(k,c.pos[i]));
-      for(const [key,value] of Object.entries({scale:c.scale??1,paint:c.paint??0,opacity:c.opacity??1,band:c.band??'scenery',tint:c.tint??'#ffffff'})) put(key,value);
+      for(const [key,value] of Object.entries({plane:c.plane??'xy',scale:c.scale??1,paint:c.paint??0,opacity:c.opacity??1,band:c.band??'scenery',tint:c.tint??'#ffffff'})) put(key,value);
       $('flip').checked=!!c.flip;
       $('support').replaceChildren(); option($('support'),'','Select support');
-      for(const item of doc.cards) if(item.id!==c.id) option($('support'),item.id);
-      const r=doc.supports?.find(x=>x.child===c.id); $('attachment').textContent=r?`Attached to ${r.support}. Y, Z and paint follow the support.`:'Not attached.';
+      for(const item of doc.cards) if(item.id!==c.id&&(item.plane??'xy')==='xy') option($('support'),item.id);
+      const r=doc.supports?.find(x=>x.child===c.id); $('attachment').textContent=(c.plane??'xy')!=='xy'?'Support checks require XY cards.':r?`Attached to ${r.support}. Y, Z and paint follow the support.`:'Not attached.';
       if(r) {put('support',r.support); $('hanging').checked=!!r.hanging; put('overlap',r.overlap??4); put('root-band',r.root_band??12);}
       else {$('hanging').checked=false;put('overlap',4);put('root-band',12);}
     }
@@ -92,7 +92,7 @@
   $('assets').addEventListener('change',()=>run(()=>inspect(val('assets'))));
   $('place').onclick=()=>run(async()=>{if(!assetInfo)throw Error('Select an asset first.');const id=val('place-id');selected=id;await edit([{op:'place',id,target:assetInfo.target,pos:['place-x','place-y','place-z'].map(num)}]);});
   $('cards').onchange=()=>select(val('cards'));
-  $('update').onclick=()=>run(()=>edit([{op:'set',id:selected,changes:{pos:['x','y','z'].map(num),scale:num('scale'),paint:num('paint'),opacity:num('opacity'),band:val('band'),tint:val('tint'),flip:$('flip').checked}}]));
+  $('update').onclick=()=>run(()=>edit([{op:'set',id:selected,changes:{pos:['x','y','z'].map(num),plane:val('plane'),scale:num('scale'),paint:num('paint'),opacity:num('opacity'),band:val('band'),tint:val('tint'),flip:$('flip').checked}}]));
   $('snap').onclick=()=>run(()=>edit([{op:'snap',id:selected,support:val('support'),hanging:$('hanging').checked,overlap:num('overlap'),root_band:num('root-band')}]));
   $('detach').onclick=()=>run(()=>edit([{op:'detach',id:selected}]));
   $('remove').onclick=()=>run(()=>edit([{op:'remove',id:selected}]));
@@ -109,7 +109,7 @@
     if(x<0||y<0||x>=cv.width||y>=cv.height)return '';
     const p=cv.getContext('2d').getImageData(x,y,1,1).data,n=p[0]+256*p[1]+65536*p[2];return report.cards.find(c=>c.pick_id===n)?.id??'';
   }
-  $('preview').addEventListener('pointerdown',e=>{if(busy)return;select(pick(e));if(!current()||!report||report.camera.yaw!==0||report.camera.pitch!==0)return;drag={id:selected,start:[e.clientX,e.clientY],pos:[...current().pos]};$('preview').setPointerCapture(e.pointerId);e.preventDefault();});
+  $('preview').addEventListener('pointerdown',e=>{if(busy)return;select(pick(e));if(!current()||(current().plane??'xy')!=='xy'||!report||report.camera.yaw!==0||report.camera.pitch!==0)return;drag={id:selected,start:[e.clientX,e.clientY],pos:[...current().pos]};$('preview').setPointerCapture(e.pointerId);e.preventDefault();});
   $('preview').addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;const dx=e.clientX-d.start[0],dy=e.clientY-d.start[1];if(Math.hypot(dx,dy)<4)return;
     const camera=report.camera,h=$('preview').getBoundingClientRect().height;let world=camera.view_height/h;
     if(camera.projection==='perspective'){const distance=camera.view_height/(2*Math.tan(camera.fov*Math.PI/360));world*=(distance-d.pos[2])/distance;}

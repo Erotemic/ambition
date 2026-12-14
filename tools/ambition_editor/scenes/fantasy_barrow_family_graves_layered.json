@@ -1,0 +1,1526 @@
+{
+  "version": 1,
+  "camera": {
+    "target": [
+      802,
+      -259
+    ],
+    "view_height": 530,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "resolution": [
+    1440,
+    810
+  ],
+  "background": [
+    "#1e1b19",
+    "#28231d"
+  ],
+  "fog_color": "#302a25",
+  "fog_distance": 1300,
+  "fog_max": 0.4,
+  "card_ambient": [
+    0.66,
+    0.62,
+    0.56
+  ],
+  "card_lights": [
+    {
+      "pos": [
+        240,
+        -240,
+        -80
+      ],
+      "radius": 230,
+      "color": "#f4ba7d",
+      "strength": 0.35
+    },
+    {
+      "pos": [
+        660,
+        -240,
+        -80
+      ],
+      "radius": 230,
+      "color": "#f4ba7d",
+      "strength": 0.35
+    },
+    {
+      "pos": [
+        1080,
+        -240,
+        -80
+      ],
+      "radius": 230,
+      "color": "#f4ba7d",
+      "strength": 0.35
+    },
+    {
+      "pos": [
+        1500,
+        -240,
+        -80
+      ],
+      "radius": 230,
+      "color": "#f4ba7d",
+      "strength": 0.35
+    },
+    {
+      "pos": [
+        1920,
+        -240,
+        -80
+      ],
+      "radius": 230,
+      "color": "#f4ba7d",
+      "strength": 0.35
+    },
+    {
+      "pos": [
+        146,
+        -174,
+        -30
+      ],
+      "radius": 250.0,
+      "color": "#f8be78",
+      "strength": 0.67
+    },
+    {
+      "pos": [
+        1156,
+        -454,
+        -30
+      ],
+      "radius": 110.0,
+      "color": "#f8be78",
+      "strength": 0.67
+    },
+    {
+      "pos": [
+        366,
+        -196,
+        -30
+      ],
+      "radius": 300.0,
+      "color": "#f8be78",
+      "strength": 0.67
+    },
+    {
+      "pos": [
+        811,
+        -314,
+        -30
+      ],
+      "radius": 300.0,
+      "color": "#f8be78",
+      "strength": 0.67
+    },
+    {
+      "pos": [
+        1766,
+        -334,
+        -30
+      ],
+      "radius": 300.0,
+      "color": "#f8be78",
+      "strength": 0.67
+    }
+  ],
+  "cards": [
+    {
+      "id": "deep-masonry",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        -440,
+        150,
+        -420
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "deep-wall",
+      "repeat": [
+        25,
+        17
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.975,
+        0.9742647058823529
+      ],
+      "paint": 0,
+      "tint": "#96938c"
+    },
+    {
+      "id": "geology-0",
+      "target": "fantasy_barrow_bedrock",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        180,
+        -465,
+        -270
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "deep-wall",
+      "tint": "#aaa394",
+      "flip": false
+    },
+    {
+      "id": "geology-1",
+      "target": "fantasy_barrow_bedrock",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        740,
+        -465,
+        -270
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "deep-wall",
+      "tint": "#aaa394",
+      "flip": true
+    },
+    {
+      "id": "geology-2",
+      "target": "fantasy_barrow_bedrock",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1300,
+        -465,
+        -270
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "deep-wall",
+      "tint": "#aaa394",
+      "flip": false
+    },
+    {
+      "id": "geology-3",
+      "target": "fantasy_barrow_bedrock",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1860,
+        -465,
+        -270
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "deep-wall",
+      "tint": "#aaa394",
+      "flip": true
+    },
+    {
+      "id": "geology-4",
+      "target": "fantasy_barrow_bedrock",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        2420,
+        -465,
+        -270
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "deep-wall",
+      "tint": "#aaa394",
+      "flip": false
+    },
+    {
+      "id": "rear-footing",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        -128,
+        -413,
+        -118
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-structure",
+      "repeat": [
+        20,
+        4
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.975,
+        0.875
+      ],
+      "paint": 0,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "rear-lintel",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        -128,
+        20,
+        -118
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-structure",
+      "repeat": [
+        20,
+        3
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.975,
+        0.8072916666666666
+      ],
+      "paint": 0,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "burial-bay-0",
+      "target": "fantasy_barrow_family_bay",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        130,
+        -427.32,
+        -118
+      ],
+      "scale": 0.86,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "recesses",
+      "tint": "#bab1a3",
+      "paint": 1
+    },
+    {
+      "id": "burial-bay-1",
+      "target": "fantasy_barrow_family_bay",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        388,
+        -428.64,
+        -118
+      ],
+      "scale": 0.97,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "recesses",
+      "tint": "#bab1a3",
+      "paint": 1
+    },
+    {
+      "id": "burial-bay-2",
+      "target": "fantasy_barrow_family_bay",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        646,
+        -427.92,
+        -118
+      ],
+      "scale": 0.91,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "recesses",
+      "tint": "#bab1a3",
+      "paint": 1
+    },
+    {
+      "id": "burial-bay-3",
+      "target": "fantasy_barrow_family_bay",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        904,
+        -427.32,
+        -118
+      ],
+      "scale": 0.86,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "recesses",
+      "tint": "#bab1a3",
+      "paint": 1
+    },
+    {
+      "id": "burial-bay-4",
+      "target": "fantasy_barrow_family_bay",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1162,
+        -428.64,
+        -118
+      ],
+      "scale": 0.97,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "recesses",
+      "tint": "#bab1a3",
+      "paint": 1
+    },
+    {
+      "id": "burial-bay-5",
+      "target": "fantasy_barrow_family_bay",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1420,
+        -427.92,
+        -118
+      ],
+      "scale": 0.91,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "recesses",
+      "tint": "#bab1a3",
+      "paint": 1
+    },
+    {
+      "id": "burial-bay-6",
+      "target": "fantasy_barrow_family_bay",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1678,
+        -427.32,
+        -118
+      ],
+      "scale": 0.86,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "recesses",
+      "tint": "#bab1a3",
+      "paint": 1
+    },
+    {
+      "id": "burial-bay-7",
+      "target": "fantasy_barrow_family_bay",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1936,
+        -428.64,
+        -118
+      ],
+      "scale": 0.97,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "recesses",
+      "tint": "#bab1a3",
+      "paint": 1
+    },
+    {
+      "id": "pier-0",
+      "target": "fantasy_barrow_rough_pier",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        34,
+        -444.0,
+        -118
+      ],
+      "scale": 1.08,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "paint": 1
+    },
+    {
+      "id": "pier-1",
+      "target": "fantasy_barrow_rough_pier",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        292,
+        -444.0,
+        -118
+      ],
+      "scale": 1.08,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "paint": 1
+    },
+    {
+      "id": "pier-2",
+      "target": "fantasy_barrow_rough_pier",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        550,
+        -444.0,
+        -118
+      ],
+      "scale": 1.08,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "paint": 1
+    },
+    {
+      "id": "pier-3",
+      "target": "fantasy_barrow_rough_pier",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        808,
+        -444.0,
+        -118
+      ],
+      "scale": 1.08,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "paint": 1
+    },
+    {
+      "id": "pier-4",
+      "target": "fantasy_barrow_rough_pier",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1066,
+        -444.0,
+        -118
+      ],
+      "scale": 1.08,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "paint": 1
+    },
+    {
+      "id": "pier-5",
+      "target": "fantasy_barrow_rough_pier",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1324,
+        -444.0,
+        -118
+      ],
+      "scale": 1.08,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "paint": 1
+    },
+    {
+      "id": "pier-6",
+      "target": "fantasy_barrow_rough_pier",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1582,
+        -444.0,
+        -118
+      ],
+      "scale": 1.08,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "paint": 1
+    },
+    {
+      "id": "pier-7",
+      "target": "fantasy_barrow_rough_pier",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1840,
+        -444.0,
+        -118
+      ],
+      "scale": 1.08,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "paint": 1
+    },
+    {
+      "id": "pier-8",
+      "target": "fantasy_barrow_rough_pier",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        2098,
+        -444.0,
+        -118
+      ],
+      "scale": 1.08,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "paint": 1
+    },
+    {
+      "id": "roots-0",
+      "target": "fantasy_barrow_roof_roots",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        160,
+        -190.5,
+        -118
+      ],
+      "scale": 0.75,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "tint": "#aaa18d",
+      "paint": -1
+    },
+    {
+      "id": "roots-1",
+      "target": "fantasy_barrow_roof_roots",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        640,
+        -190.5,
+        -118
+      ],
+      "scale": 0.75,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "tint": "#aaa18d",
+      "paint": -1
+    },
+    {
+      "id": "roots-2",
+      "target": "fantasy_barrow_roof_roots",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1120,
+        -190.5,
+        -118
+      ],
+      "scale": 0.75,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "tint": "#aaa18d",
+      "paint": -1
+    },
+    {
+      "id": "roots-3",
+      "target": "fantasy_barrow_roof_roots",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1600,
+        -190.5,
+        -118
+      ],
+      "scale": 0.75,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "tint": "#aaa18d",
+      "paint": -1
+    },
+    {
+      "id": "roots-4",
+      "target": "fantasy_barrow_roof_roots",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        2080,
+        -190.5,
+        -118
+      ],
+      "scale": 0.75,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-structure",
+      "tint": "#aaa18d",
+      "paint": -1
+    },
+    {
+      "id": "foreground-roof-0",
+      "target": "fantasy_barrow_broken_roof",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        160,
+        38,
+        110
+      ],
+      "scale": 0.96,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground",
+      "tint": "#8c8174"
+    },
+    {
+      "id": "foreground-floor-0",
+      "target": "fantasy_barrow_broken_floor",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        160,
+        -507,
+        140
+      ],
+      "scale": 1.05,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "tint": "#999085"
+    },
+    {
+      "id": "foreground-roof-1",
+      "target": "fantasy_barrow_broken_roof",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        710,
+        38,
+        110
+      ],
+      "scale": 0.96,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground",
+      "tint": "#8c8174"
+    },
+    {
+      "id": "foreground-floor-1",
+      "target": "fantasy_barrow_broken_floor",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        710,
+        -507,
+        140
+      ],
+      "scale": 1.05,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "tint": "#999085"
+    },
+    {
+      "id": "foreground-roof-2",
+      "target": "fantasy_barrow_broken_roof",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1260,
+        38,
+        110
+      ],
+      "scale": 0.96,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground",
+      "tint": "#8c8174"
+    },
+    {
+      "id": "foreground-floor-2",
+      "target": "fantasy_barrow_broken_floor",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1260,
+        -603,
+        140
+      ],
+      "scale": 1.05,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "tint": "#999085"
+    },
+    {
+      "id": "foreground-roof-3",
+      "target": "fantasy_barrow_broken_roof",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1810,
+        38,
+        110
+      ],
+      "scale": 0.96,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground",
+      "tint": "#8c8174"
+    },
+    {
+      "id": "foreground-floor-3",
+      "target": "fantasy_barrow_broken_floor",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1810,
+        -555,
+        140
+      ],
+      "scale": 1.05,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "tint": "#999085"
+    },
+    {
+      "id": "foreground-roof-4",
+      "target": "fantasy_barrow_broken_roof",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        2360,
+        38,
+        110
+      ],
+      "scale": 0.96,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground",
+      "tint": "#8c8174"
+    },
+    {
+      "id": "foreground-floor-4",
+      "target": "fantasy_barrow_broken_floor",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        2360,
+        -555,
+        140
+      ],
+      "scale": 1.05,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "tint": "#999085"
+    },
+    {
+      "id": "geometry-0",
+      "target": "fantasy_barrow_ashlar_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        18,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.9722222222222222,
+        1.0
+      ],
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "geometry-1",
+      "target": "fantasy_barrow_ashlar_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        0,
+        -64,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        1,
+        9
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.125,
+        1.0
+      ],
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "geometry-2",
+      "target": "fantasy_barrow_ashlar_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        2224,
+        -64,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        1,
+        5
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.125,
+        0.9
+      ],
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "geometry-3",
+      "target": "fantasy_barrow_ashlar_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        16,
+        -256,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        3,
+        6
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.7916666666666666,
+        1.0
+      ],
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "geometry-4",
+      "target": "fantasy_barrow_ashlar_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        320,
+        -304,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        1,
+        6
+      ],
+      "clip_rect": [
+        0,
+        0,
+        1.0,
+        0.875
+      ],
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "geometry-5",
+      "target": "fantasy_barrow_ashlar_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1424,
+        -304,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        2,
+        2
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.75,
+        0.625
+      ],
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "geometry-6",
+      "target": "fantasy_barrow_ashlar_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        448,
+        -352,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        1,
+        5
+      ],
+      "clip_rect": [
+        0,
+        0,
+        1.0,
+        0.9
+      ],
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "geometry-7",
+      "target": "fantasy_barrow_ashlar_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        576,
+        -400,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        4,
+        4
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.90625,
+        0.9375
+      ],
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "geometry-8",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1088,
+        -400,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.5,
+        0.25
+      ],
+      "paint": 4,
+      "tint": "#bcb5a6"
+    },
+    {
+      "id": "geometry-9",
+      "target": "fantasy_barrow_ashlar_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1200,
+        -448,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        6,
+        3
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.9583333333333334,
+        1.0
+      ],
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "geometry-10",
+      "target": "fantasy_barrow_ashlar_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        2048,
+        -448,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        2,
+        3
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.75,
+        1.0
+      ],
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "geometry-11",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1936,
+        -464,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.5,
+        0.25
+      ],
+      "paint": 4,
+      "tint": "#bcb5a6"
+    },
+    {
+      "id": "geometry-12",
+      "target": "fantasy_barrow_ashlar_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1040,
+        -496,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        2,
+        3
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.625,
+        0.75
+      ],
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "geometry-13",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1936,
+        -512,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.375,
+        0.25
+      ],
+      "paint": 4,
+      "tint": "#bcb5a6"
+    },
+    {
+      "id": "geometry-14",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1936,
+        -576,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.5,
+        0.25
+      ],
+      "paint": 4,
+      "tint": "#bcb5a6"
+    },
+    {
+      "id": "original-25-122-barrow_arch",
+      "target": "barrow_arch",
+      "module": "barrow_masonry",
+      "pos": [
+        88.0,
+        -256,
+        0
+      ],
+      "scale": 0.6979166666666666,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "existing-fixtures",
+      "paint": 8
+    },
+    {
+      "id": "original-615-288-fantasy_grave_niche",
+      "target": "fantasy_grave_niche",
+      "module": "fantasy_country_props",
+      "pos": [
+        679.0,
+        -400,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "existing-fixtures",
+      "paint": 8
+    },
+    {
+      "id": "original-1280-336-fantasy_grave_niche",
+      "target": "fantasy_grave_niche",
+      "module": "fantasy_country_props",
+      "pos": [
+        1344.0,
+        -448,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "existing-fixtures",
+      "paint": 8
+    },
+    {
+      "id": "original-1590-336-fantasy_grave_niche",
+      "target": "fantasy_grave_niche",
+      "module": "fantasy_country_props",
+      "pos": [
+        1654.0,
+        -448,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "existing-fixtures",
+      "paint": 8
+    },
+    {
+      "id": "scout",
+      "target": "player_robot_v3",
+      "module": "player_robot_v3",
+      "pos": [
+        670,
+        -400,
+        0
+      ],
+      "scale": 0.55,
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "band": "play-plane",
+      "category": "characters",
+      "paint": 50
+    }
+  ],
+  "supports": [
+    {
+      "child": "burial-bay-0",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "burial-bay-1",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "burial-bay-2",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "burial-bay-3",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "burial-bay-4",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "burial-bay-5",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "burial-bay-6",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "burial-bay-7",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "pier-0",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "pier-1",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "pier-2",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "pier-3",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "pier-4",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "pier-5",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "pier-6",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "pier-7",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "pier-8",
+      "support": "rear-footing",
+      "hanging": false,
+      "overlap": 4,
+      "root_band": 12
+    },
+    {
+      "child": "roots-0",
+      "support": "rear-lintel",
+      "hanging": true,
+      "overlap": 3,
+      "root_band": 12
+    },
+    {
+      "child": "roots-1",
+      "support": "rear-lintel",
+      "hanging": true,
+      "overlap": 3,
+      "root_band": 12
+    },
+    {
+      "child": "roots-2",
+      "support": "rear-lintel",
+      "hanging": true,
+      "overlap": 3,
+      "root_band": 12
+    },
+    {
+      "child": "roots-3",
+      "support": "rear-lintel",
+      "hanging": true,
+      "overlap": 3,
+      "root_band": 12
+    },
+    {
+      "child": "roots-4",
+      "support": "rear-lintel",
+      "hanging": true,
+      "overlap": 3,
+      "root_band": 12
+    }
+  ]
+}

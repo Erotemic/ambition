@@ -23,7 +23,7 @@ use crate::GuestSeat;
 
 /// The host's record of one guest seat: the body it drives (its `SimId`),
 /// that body's live room (its ordinal), the host's continuation profile
-/// (`RoomSnapshotRows::profile`: what its continuations mean), the segment
+/// ([`continuation_profile`]: what its continuations mean), the segment
 /// (rises at each change of any of these), and the host tick the segment
 /// began on.
 #[derive(Component, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,7 +31,7 @@ pub struct SeatAdmission {
     pub seat: u8,
     pub subject: Option<String>,
     pub room: Option<u32>,
-    pub profile: u64,
+    pub profile: Option<u64>,
     pub segment: u64,
     pub since: u64,
 }
@@ -39,9 +39,7 @@ pub struct SeatAdmission {
 /// On the host, before the send: keep each guest seat's record.
 pub(crate) fn write_seat_admissions(world: &mut World) {
     let Some(tick) = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0) else { return };
-    let profile = world
-        .get_resource::<ambition_platformer2d_runtime::rollback::room_snapshot::RoomSnapshotRows>()
-        .map_or(0, |rows| rows.profile());
+    let profile = continuation_profile(world);
     let seats: Vec<PlayerSlot> = world.query::<&GuestSeat>().iter(world).map(|seat| seat.0).collect();
     for seat in seats {
         let mut driven: Vec<(Entity, Option<String>, Option<u32>)> = world
@@ -69,6 +67,21 @@ pub(crate) fn write_seat_admissions(world: &mut World) {
             }
         }
     }
+}
+
+/// What this App's continuations mean: its continuation rows
+/// (`RoomSnapshotRows::profile`) and the content its session runs (the
+/// prepared content's fingerprint and snapshot schema), which a module or
+/// world reload changes. `None` before either is known.
+pub(crate) fn continuation_profile(world: &World) -> Option<u64> {
+    let rows = world.get_resource::<ambition_platformer2d_runtime::rollback::room_snapshot::RoomSnapshotRows>()?.profile();
+    let content = ambition_platformer2d_shared_tangle::lifecycle::session_world_component::<
+        ambition_platformer2d_runtime::content_identity::PreparedContentIdentity,
+    >(world)?;
+    let mut bytes = rows.to_le_bytes().to_vec();
+    bytes.extend_from_slice(content.fingerprint.as_bytes());
+    bytes.extend_from_slice(content.snapshot_schema.as_bytes());
+    Some(ambition_platformer2d_core::snapshot::checksum_bytes(&bytes))
 }
 
 /// On a guest: the host's record of `seat`.

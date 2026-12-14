@@ -1195,6 +1195,50 @@ fn a_guest_whose_host_means_another_continuation_does_not_predict() {
     }
 }
 
+/// HP3's admission profile names the content a session runs. At frame 80
+/// the host alone takes another generation of its extension modules (the
+/// step a module reload takes once it publishes them,
+/// `remint_session_content`), so its content's fingerprint is not the
+/// guest's. The guest's prediction becomes unavailable once and compares
+/// nothing while the contents differ. At frame 150 the guest takes the same
+/// generation, and its prediction starts again from the host's word and
+/// compares on, with no correction after the change.
+#[test]
+fn a_guest_predicts_again_once_it_runs_the_hosts_content() {
+    fn other_modules(sim: &mut Platformer2dSimHarness) {
+        sim.world_mut().insert_resource(ambition_platformer2d::extension::ExtensionGeneration("hp3-other-modules".into()));
+        ambition_platformer2d::runtime::extension_composition::remint_session_content(sim.world_mut());
+    }
+    fn guest_takes_them(_: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+        other_modules(guest);
+    }
+    thread_local! {
+        static COMPARED: std::cell::RefCell<Vec<(i32, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    fn watch_compares(frame: i32, _: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+        let compared = guest.world().resource::<GuestPredictionStats>().compared;
+        COMPARED.with(|seen| seen.borrow_mut().push((frame, compared)));
+    }
+    let events = HostEvents {
+        host_event: Some((80, other_modules)),
+        checked_at: Some((150, guest_takes_them)),
+        watched: Some(watch_compares),
+        ..Default::default()
+    };
+    let run = run_with(alice_fights, bobs, true, None, events);
+    report("the host's content changes, then the guest's", &run);
+    assert_eq!(run.stats.unsupported, 1, "the guest's prediction did not become unavailable once: {:?}", run.stats);
+    // Alice's fight corrects the guest early on; from the change on, nothing does.
+    assert_eq!(run.settled.corrected, 0, "the guest corrected after the contents changed: {:?}", run.settled);
+    COMPARED.with(|seen| {
+        let seen = seen.borrow();
+        let at = |frame: i32| seen.iter().find(|(at, _)| *at == frame).map(|(_, compared)| *compared).expect("a watched frame");
+        assert!(at(79) > 0, "premise: the guest did not predict before the host's content changed");
+        assert_eq!(at(100), at(150), "the guest compared while the contents differed");
+        assert!(at(FRAMES) > at(150), "the guest did not predict again once it ran the host's content: {:?}", run.stats);
+    });
+}
+
 /// What [`watch_shots`] saw of the shots on both Apps in one run.
 #[derive(Default)]
 struct ShotWatch {

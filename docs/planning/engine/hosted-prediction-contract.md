@@ -692,11 +692,16 @@ resets control edges too. The test does not ask Dora to walk.
 
 ### The admission profile landed (2026-12-14)
 
-A continuation means what the App's row registry says: which canonical rows
-a body and an environment continue by. The host's record now names the
-host's profile (`SeatAdmission::profile`, from
-`RoomSnapshotRows::profile`, a digest of those row names), and the segment
-breaks when it changes.
+A continuation means what the App's row registry says (which canonical rows
+a body and an environment continue by) as read by the content the session
+runs. The host's record now names the host's profile
+(`SeatAdmission::profile`, from `admission::continuation_profile`: a digest
+of `RoomSnapshotRows::profile`, the row names, with the session's prepared
+content fingerprint and snapshot schema), and the segment breaks when it
+changes. A module or world reload publishes new content
+(`publish_session_content`), so it changes the profile. The row digest is
+kept until the next registration, so neither App hashes its registry each
+frame.
 
 - **A guest whose profile differs.** Before the change, by the code: a
   continuation that names a row the guest does not import is neither applied
@@ -711,11 +716,21 @@ breaks when it changes.
   A predicting guest's own seat possession is admitted from the host's row
   while its prediction is unavailable.
 
-The witness is `a_guest_whose_host_means_another_continuation_does_not_predict`.
-The host registers Bob's kinematics again under a second name, so each
-continuation it sends holds a row the guest does not import. The guest's
-prediction becomes unavailable once and compares nothing, the guest's input
-walks the host's Bob, and the guest's Bob ends where the host's rows put him.
+The witnesses:
+
+- `a_guest_whose_host_means_another_continuation_does_not_predict`. The
+  host registers Bob's kinematics again under a second name, so each
+  continuation it sends holds a row the guest does not import. The guest's
+  prediction becomes unavailable once and compares nothing, the guest's
+  input walks the host's Bob, and the guest's Bob ends where the host's rows
+  put him.
+- `a_guest_predicts_again_once_it_runs_the_hosts_content`. At frame 80 the
+  host alone takes another generation of its extension modules (the step a
+  module reload takes once it publishes them, `remint_session_content`).
+  The guest's prediction becomes unavailable once and compares nothing
+  while the contents differ. At frame 150 the guest takes the same
+  generation, and its prediction starts again and compares on, with no
+  correction after the change.
 
 The input hand-over was already in place: the ordinary adapter sends while
 prediction has not started, and `GuestPrediction::started` excludes the
@@ -723,10 +738,10 @@ unavailable state.
 
 Still open in HP3:
 
-- **Content and capability in the profile.** The profile is the row
-  registry. A content revision (a reloaded module) and a capability the
-  subject gains outside its rows (a marker such as `ChargesProjectiles`)
-  break nothing yet.
+- **Capability outside the rows.** A capability the subject gains through
+  a component that is not a continuation row (a marker such as
+  `ChargesProjectiles`) breaks nothing: the guest's correction imports the
+  rows and leaves the marker as it was.
 
 ## HP4 — admit environmental trajectories and feedback state
 

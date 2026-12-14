@@ -155,8 +155,6 @@ pub(crate) struct GuestPrediction {
     /// means it. The guest does as when suspended. When the profiles agree
     /// again, it starts again from the host's word.
     unsupported: bool,
-    /// This App's own continuation profile, once known.
-    profile: Option<u64>,
     /// The host's segment for this seat the record follows (`SeatAdmission`).
     segment: Option<u64>,
     /// The tick the guest's own simulation changed its subject on. The host
@@ -359,10 +357,7 @@ pub(crate) fn predict_own_tick(world: &mut World) {
 /// agree.
 fn follow_the_hosts_profile(world: &mut World, seat: PlayerSlot, prediction: &mut GuestPrediction) {
     let Some(host) = crate::admission::admission_of(world, seat).map(|admission| admission.profile) else { return };
-    if prediction.profile.is_none() {
-        prediction.profile = world.get_resource::<RoomSnapshotRows>().map(RoomSnapshotRows::profile);
-    }
-    let unsupported = prediction.profile != Some(host);
+    let unsupported = host.is_none() || crate::admission::continuation_profile(world) != host;
     if unsupported == prediction.unsupported {
         return;
     }

@@ -729,9 +729,9 @@ host's; the adoption control: a shot the guest predicted joins the host's
 copy, or concludes it when the guest's prediction already ended it; a host
 shot built after a correction's cut survives the correction, and a restore
 does not make again a host body the host retired; the admission profile: a
-guest whose row registry is not the host's does not predict; next: content
-and capability in the profile, own-seat possession witness, a proposal the
-host refuses); then admit moving-surface dependencies, dated control assignment and
+guest whose row registry or session content is not the host's does not
+predict, and predicts again once they agree; next: a capability outside the
+rows, own-seat possession witness, a proposal the host refuses); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
 transport, and does not promote networking or Smash polish in product order.

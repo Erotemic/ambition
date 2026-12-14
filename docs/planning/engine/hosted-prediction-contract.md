@@ -930,11 +930,15 @@ host, two live rooms, and the guest holding Bob's room alone. Bob walks.
 
 Still open in the clock law:
 
-- **A host of one room.** Its shared clock also slows owners that read the
-  shared `dt` alone, such as the platforms. On the guest those owners run
-  at the shared clock's 1, as they do in a room of a host with several
-  rooms. With one room on the host, a slow-down can then differ in the
-  platform rows. This case is not witnessed.
+- **A host of one room: measured, no defect (2026-12-14).** The premise
+  that the platforms read the shared `dt` alone was wrong: the platform step
+  reads the room's own scale (`dt * RoomFreeze::scale_in(room)`, in
+  `platforms/simulation.rs`), which each App resolves from its own clock
+  law. Witness `a_guest_keeps_its_platform_when_a_host_of_one_room_slows_it`:
+  Bob rides a sweeping platform, and at frame 100 the host slows its one
+  room to half pace. The guest corrects once, on `room.pace`, and nothing
+  after; the host's platform ends elsewhere than in a control run with no
+  slow-down, so the slow-down reached it.
 - **A ramp.** The scale eases over wall time. The guest holds the last pace
   it was sent until the next correction, so each step of a ramp can
   correct.

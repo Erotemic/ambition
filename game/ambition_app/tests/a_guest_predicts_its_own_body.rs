@@ -757,6 +757,27 @@ fn a_guest_runs_its_room_at_the_pace_a_host_of_two_rooms_gives_it() {
     assert_eq!(slowed.stats.corrected, 1, "the guest did not take the slow-down as one correction: {:?}", slowed.stats);
 }
 
+/// HP4's clock law on a host of one room. Bob rides a sweeping platform,
+/// and at frame 100 the host slows its one live room to half pace. With one
+/// room, the host's shared clock is the room's, so owners that read the
+/// shared clock alone (the platforms) slow with it. The guest runs the
+/// admitted pace as its room's own clock. The platform's rows still agree:
+/// the guest corrects once, for the pace, and nothing after. The premise is
+/// a control run with no slow-down, whose host platform ends elsewhere.
+#[test]
+fn a_guest_keeps_its_platform_when_a_host_of_one_room_slows_it() {
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    let mut control = run_with(still, still, true, None, HostEvents { platform: Some((a_sweep, 30)), ..Default::default() });
+    let mut slowed =
+        run_with(still, still, true, None, HostEvents { platform: Some((a_sweep, 30)), paced: Some((100, 0, 0.5)), ..Default::default() });
+    report("Bob rides a platform, his host's one room at half pace", &slowed);
+    assert_eq!(live_rooms(&mut slowed.host), 1, "premise: the host holds more than one live room");
+    assert_ne!(platform_pos(&mut control.host), platform_pos(&mut slowed.host), "premise: the slow-down did not reach the host's platform");
+    let s = slowed.stats;
+    assert_eq!(s.not_corrected, 0, "a correction could not replay: {s:?}");
+    assert_eq!((s.corrected, s.last_difference), (1, Some("room.pace")), "the guest corrected more than the pace: {s:?}");
+}
+
 /// HP3's dispositions: a correction that cannot replay waits, unconsumed.
 /// Alice strikes Bob on the host at frame 100; from frame 95 to 140 the
 /// guest's rooms may not replay, and from frame 125 to 170 nothing the host

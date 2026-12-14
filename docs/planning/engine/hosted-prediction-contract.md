@@ -539,7 +539,12 @@ either.
   continuation of the own body onto it and sets `SimTick` to that
   continuation's tick. The guest runs on from there and catches up to its
   wanted tick within the budget. That publication counts as compared.
-- **Before a continuation arrives.** The guest does not predict.
+- **Before a continuation arrives.** The guest does not predict. Its seat's
+  input still reaches the host: the ordinary adapter (`send_local_input`)
+  sends until the prediction has started, and then the predicted tick
+  sends. Both draw from the one input clock, so the sequence continues
+  across the handover. Samples stamped with one tick merge their edges, so
+  a press is not doubled.
 - **Measured.** With a held walk the whole run corrects nothing, against
   one correction in the first ticks before; `a_guest_runs_the_ticks_its_lead_skips`
   now asserts it. With Bob turning every 13 frames, the run still corrects

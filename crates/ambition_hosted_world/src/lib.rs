@@ -1114,10 +1114,14 @@ fn send_local_input(
     mut clock_state: ResMut<input_clock::GuestInputClock>,
     mut inputs: MessageWriter<GuestInput>,
     predicts: Option<Res<PredictsOwnBody>>,
+    prediction: Option<Res<prediction::GuestPrediction>>,
 ) {
     // A predicting guest sends one input a tick, from the tick
-    // (`prediction::predict_own_tick`).
-    if predicts.is_some() {
+    // (`prediction::predict_own_tick`), once its prediction has started.
+    // Until then this sends, so the host hears the seat from the first
+    // frame (HP3: one input producer at a time, and no gap). Both draw from
+    // the one input clock, so the sequence continues across the handover.
+    if predicts.is_some() && prediction.is_some_and(|prediction| prediction.started()) {
         return;
     }
     let Some(host) = clock.iter().next().map(|tick| tick.0) else { return };

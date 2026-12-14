@@ -116,6 +116,12 @@ pub(crate) struct GuestPrediction {
 }
 
 impl GuestPrediction {
+    /// The guest predicts: its first tick has started from the host's word
+    /// and it sends its own inputs, one a tick.
+    pub(crate) fn started(&self) -> bool {
+        !self.inputs.is_empty()
+    }
+
     /// The input for `tick`: the one sent for it, or else the held controls
     /// of the latest before it (as the host predicts a tick with no input).
     fn input_for(&self, tick: u64) -> ControlFrame {
@@ -191,7 +197,7 @@ pub(crate) fn predict_own_tick(world: &mut World) {
         // Until one has arrived the guest does not predict. After it the
         // guest only catches up: a stamp the host already holds would merge
         // into it, and a tick it did not run is run, not relabeled.
-        if prediction.inputs.is_empty() {
+        if !prediction.started() {
             let Some(start) = adopt_the_hosts_start(world, seat) else {
                 world.insert_resource(prediction);
                 return;

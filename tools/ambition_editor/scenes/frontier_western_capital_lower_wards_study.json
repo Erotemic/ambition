@@ -2966,8 +2966,8 @@
     },
     {
       "id": "capital-saloon",
-      "target": "frontier_story_saloon",
-      "module": "frontier_capital_story_sites",
+      "target": "frontier_venue_saloon_front",
+      "module": "frontier_capital_venue_polish",
       "category": "props",
       "anchor": [
         0,
@@ -2980,7 +2980,8 @@
         -640.0
       ],
       "scale": 2.0,
-      "paint": 3
+      "paint": 3,
+      "plane": "xy"
     },
     {
       "id": "saloon-lamp",
@@ -3077,8 +3078,8 @@
     },
     {
       "id": "festival-stage",
-      "target": "frontier_story_festival_stage",
-      "module": "frontier_capital_story_sites",
+      "target": "frontier_venue_festival_stage",
+      "module": "frontier_capital_venue_polish",
       "category": "props",
       "anchor": [
         0,
@@ -3091,7 +3092,8 @@
         -1020.0
       ],
       "scale": 1.94,
-      "paint": 3
+      "paint": 3,
+      "plane": "xy"
     },
     {
       "id": "festival-bunting",
@@ -3203,8 +3205,8 @@
     },
     {
       "id": "service-engine-house",
-      "target": "frontier_story_engine_house",
-      "module": "frontier_capital_story_sites",
+      "target": "frontier_venue_engine_house",
+      "module": "frontier_capital_venue_polish",
       "category": "props",
       "anchor": [
         0,
@@ -3217,12 +3219,13 @@
         -540.0
       ],
       "scale": 2.0,
-      "paint": 2
+      "paint": 2,
+      "plane": "xy"
     },
     {
       "id": "service-gantry",
-      "target": "frontier_story_inspection_gantry",
-      "module": "frontier_capital_story_sites",
+      "target": "frontier_venue_inspection_gantry",
+      "module": "frontier_capital_venue_polish",
       "category": "props",
       "anchor": [
         0,
@@ -3235,7 +3238,8 @@
         -540.0
       ],
       "scale": 2.16,
-      "paint": 4
+      "paint": 4,
+      "plane": "xy"
     },
     {
       "id": "service-tool-trolley",
@@ -3719,8 +3723,8 @@
     },
     {
       "id": "authority-checkpoint",
-      "target": "frontier_story_authority_checkpoint",
-      "module": "frontier_capital_story_sites",
+      "target": "frontier_venue_authority_checkpoint",
+      "module": "frontier_capital_venue_polish",
       "category": "props",
       "anchor": [
         0,
@@ -3729,11 +3733,12 @@
       "band": "authority-compound",
       "pos": [
         14170.0,
-        -3533.56,
+        -3459.46,
         0
       ],
       "scale": 1.14,
-      "paint": 4
+      "paint": 4,
+      "plane": "xy"
     },
     {
       "id": "authority-gate-portico",
@@ -3809,8 +3814,8 @@
     },
     {
       "id": "authority-transit-office",
-      "target": "frontier_story_authority_office",
-      "module": "frontier_capital_story_sites",
+      "target": "frontier_venue_authority_office",
+      "module": "frontier_capital_venue_polish",
       "category": "props",
       "anchor": [
         0,
@@ -3819,11 +3824,12 @@
       "band": "authority-compound",
       "pos": [
         15620.0,
-        -3622.88,
+        -3487.88,
         0
       ],
       "scale": 1.0,
-      "paint": 4
+      "paint": 4,
+      "plane": "xy"
     },
     {
       "id": "authority-perimeter-0",
@@ -7785,6 +7791,25 @@
       "scale": 1,
       "paint": 10,
       "plane": "xy"
+    },
+    {
+      "id": "festival-banner-east",
+      "target": "frontier_venue_festival_banner",
+      "module": "frontier_capital_venue_polish",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "festival-decor",
+      "pos": [
+        -1610,
+        2116.3,
+        -1020.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
     }
   ],
   "supports": [
@@ -8693,6 +8718,12 @@
       "support": "arcade-lodging",
       "overlap": 3,
       "root_band": 12.0
+    },
+    {
+      "child": "festival-banner-east",
+      "support": "civic-crown",
+      "overlap": 3,
+      "root_band": 10
     }
   ]
 }

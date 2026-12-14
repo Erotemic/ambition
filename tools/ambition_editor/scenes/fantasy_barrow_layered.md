@@ -94,3 +94,42 @@ In particular, `salvage_parts` contains both categories: its stack, cog and
 circuit are inert scenery, whereas its radio and receiver are breakables.
 Do not move the latter into the background or export them as static cards.
 No LDtk, map generator, physics or encounter code is changed by this study.
+
+## V5 smaller burial chambers and service vaults
+
+The following room-local studies follow the collision cells and fixture
+positions in the 8bdbb0af Fantasy LDtk snapshot:
+
+- `fantasy_barrow_watch_mound_layered` (`intro_barrow_watch_crypt`):
+  fortified burial architecture, carved shield tablets, narrow ventilation
+  apertures and heavy decorated piers. The work alcove remains free of
+  added loose furnishings. The fallen doorhead and one-way corbels are
+  reference geometry, not scenic substitutes for the collision map.
+- `fantasy_barrow_votive_mound_layered` (`intro_barrow_votive`):
+  fixed offering reliefs and candle niches, a fractured east wall and
+  intruding roots. The ward key, offering vessels and breakable masonry
+  retain their authored XY reference positions.
+- `fantasy_barrow_wheelworks_layered` (`intro_barrow_wheelworks`):
+  rear iron ventilation grilles, stationary ductwork and strapped masonry
+  piers. These are not additional controls. The actual counterweight,
+  sluice, portcullises and blade are represented separately as existing
+  mechanism references. The preview is a still with both switches off;
+  it does not simulate the mechanisms or damage volumes.
+
+All new art is in `fantasy_barrow_service.py` and consists solely of
+frontal XY cards. The saw preview adapter uses the existing publication
+painter without changing its animation or published sheets. New decorative
+cards have nonzero physical depth; Z=0 is reserved for reference geometry,
+Scout and existing fixture, mechanism, pickup and breakable references.
+Recessed decorative fixtures are proposed replacement placements, never
+additional copies. Preserve the identities of actual breakable and
+interactive entities when integrating these scenes. The foreground framing
+is scenic, not additional traversable geometry. Background reliefs, ducts
+and candle shelves are wall-mounted architectural details.
+
+The preview is not a gameplay capture. One-way collision cells are drawn
+as thin ledge faces; breakable masonry uses a geometry-aligned tile stand-in.
+Some fixtures lack source-frame adapters (including the Watch Mound stake
+trap and housing); chests, enemies, signs, and interactive switches are
+not all represented. Actual room data, collision and encounter behavior
+remain authoritative and unchanged. Do not export reference bands.

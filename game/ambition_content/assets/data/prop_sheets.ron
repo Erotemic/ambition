@@ -3285,4 +3285,7 @@
     "noodle_sanctuary_banner": (),
     "noodle_sanctuary_votives": (),
     "noodle_sanctuary_pasta_foundation": (),
+    // Flat modular cistern masonry elevations.
+    "noodle_cistern_masonry_tile": (),
+    "noodle_cistern_coping_tile": (),
 }

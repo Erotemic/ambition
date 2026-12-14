@@ -19,6 +19,24 @@
       "cwd": "repository root"
     },
     {
+      "id": "scene-compose",
+      "title": "Compose flat scenery and inspect spatial contacts",
+      "owner": "tools/ambition_editor",
+      "command": "python3 scripts/asset_inspector.py scene help",
+      "help": "python3 scripts/asset_inspector.py scene help",
+      "requires": [
+        "scripts/asset_inspector.py",
+        "tools/ambition_editor/asset_index/scene_authoring.py"
+      ],
+      "docs": "tools/ambition_editor/SCENE_AUTHORING.md",
+      "inputs": "Registered target IDs and JSON operation batch; existing or new scene.",
+      "outputs": "Scene, depth and pick PNGs, contact diagnostics and draft JSON.",
+      "mutation": "Draft and render are read-only for authored sources. Explicit write or save updates scene JSON.",
+      "build": "No Cargo or asset index build.",
+      "status": "active",
+      "cwd": "repository root"
+    },
+    {
       "id": "asset-preflight",
       "title": "Prepare assets for a world, room, or character",
       "owner": "tools/ambition_editor",

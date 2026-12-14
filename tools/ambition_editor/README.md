@@ -2,6 +2,10 @@
 
 Status: active.
 
+For scenery composition, start with [Scene Composer](SCENE_AUTHORING.md).
+Agents can run `python scripts/asset_inspector.py scene help` for the single
+JSON authoring contract. The browser and CLI share that implementation.
+
 Ambition Editor starts with asset inspection and review. The Tools page links
 to independent inspection and authoring tools. It shows the same owner commands
 as `python3 scripts/agent_query.py tools "<task>"`. Start each service with its

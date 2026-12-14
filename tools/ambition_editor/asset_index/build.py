@@ -407,6 +407,11 @@ def main(argv: list[str] | None = None) -> int:
                      help="extra time at each endpoint in milliseconds (default: %(default)s)")
     gif.add_argument("-o", "--output", type=Path, help="output GIF path")
     gif.add_argument("--out", type=Path, help="asset inspector index directory")
+    scene = sub.add_parser("scene", help="discover, compose, snap, render and save flat scenery; run scene help")
+    scene.add_argument("action", choices=("help", "list", "assets", "asset", "open", "new", "edit", "render", "save", "compose", "request"))
+    scene.add_argument("value", nargs="?", help="query, target, scene name, or JSON request path (- for stdin)")
+    scene.add_argument("--input", type=Path, help="JSON object of action arguments; edit also accepts an operations array")
+    scene.add_argument("--out", type=Path, help="render destination")
     characters.add_parser(sub)
     n = sub.add_parser("reviews", help="read asset reviews and the work they ask for, or save a review")
     n.add_argument("action", choices=("backlog", "list", "add"),
@@ -447,6 +452,9 @@ def main(argv: list[str] | None = None) -> int:
         argv = ["serve", "--open", *argv]
     args = parser.parse_args(argv)
     repo = repo_root()
+    if args.command == "scene":
+        from . import scene_authoring
+        return scene_authoring.cli(repo, args)
     if args.command == "preflight":
         from . import preflight
         if not any((args.world, args.room, args.character, args.effect)):

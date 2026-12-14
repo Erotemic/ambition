@@ -85,6 +85,7 @@ class Card:
     repeat: tuple[int, int] = (1, 1)
     loop_frames: int | None = None
     frame_ms: int = 120
+    clip_rect: tuple[float,float,float,float] | None = None
 
     def __post_init__(self):
         if not self.id or bool(self.target) == bool(self.image):
@@ -99,6 +100,12 @@ class Card:
             raise ValueError(f'{self.id}: invalid frame or paint order')
         if len(self.repeat)!=2 or any(type(n) is not int or not 1<=n<=32 for n in self.repeat):
             raise ValueError(f'{self.id}: repeat requires two integers in [1,32]')
+        if self.clip_rect is not None:
+            if len(self.clip_rect)!=4 or not all(math.isfinite(v) for v in self.clip_rect):
+                raise ValueError(f'{self.id}: clip_rect requires four normalized coordinates')
+            x0,y0,x1,y1=self.clip_rect
+            if not (0<=x0<x1<=1 and 0<=y0<y1<=1):
+                raise ValueError(f'{self.id}: clip_rect must be a nonempty normalized rectangle')
         if type(self.frame_ms) is not int or self.frame_ms<=0:
             raise ValueError(f'{self.id}: frame_ms must be a positive integer')
         if self.loop_frames is not None and (self.image or type(self.loop_frames) is not int or not 1<=self.loop_frames<=256 or self.frame>=self.loop_frames):
@@ -108,6 +115,12 @@ class Card:
         if self.loop_frames is None:
             return self
         return replace(self,frame=(self.frame+time_ms//self.frame_ms)%self.loop_frames)
+
+    def clip_pixels(self, size):
+        """Visible raster rectangle after repeat and flip; logical frame is unchanged."""
+        if self.clip_rect is None: return (0,0,*size)
+        w,h=size;x0,y0,x1,y1=self.clip_rect
+        return round(x0*w),round(y0*h),round(x1*w),round(y1*h)
 
     def corners(self, size):
         w, h = (d * self.scale for d in size)
@@ -187,7 +200,13 @@ class Scene:
 
 
 def load_scene(path: Path) -> Scene:
-    data = json.loads(path.read_text())
+    return parse_scene(json.loads(path.read_text()))
+
+
+def parse_scene(document: dict) -> Scene:
+    # Support relationships are authoring metadata; render uses settled coordinates.
+    data = dict(document)
+    data.pop('supports', None)
     version = data.pop('version')
     if version not in (1, 2) or (version == 1 and 'solids' in data):
         raise ValueError('Unsupported scene version')
@@ -584,6 +603,11 @@ def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only
                     logical_size=(logical_size[0]*nx,logical_size[1]*ny)
                 if obj.flip:
                     image=image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                if obj.clip_rect is not None:
+                    # Alpha clipping, not scaling: preserve anchors and tile seams.
+                    box=obj.clip_pixels(image.size)
+                    clipped=Image.new('RGBA',image.size)
+                    clipped.paste(image.crop(box),box[:2]);image=clipped
                 image,fog=_appearance(image,scene,obj,obj.pos[2],logical_size=logical_size)
                 f,quad,depth=_fragment(scene.camera,size,obj.corners(logical_size),image,number,obj.paint)
                 if f is not None: fragments.append(f)

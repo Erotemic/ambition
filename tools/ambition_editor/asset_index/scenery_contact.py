@@ -19,13 +19,19 @@ class Profile:
 
 def profile(card, frame, threshold=128):
     """Per-column opaque top and bottom in world units, honoring flips."""
-    if tuple(card.repeat)!=(1,1):
-        raise ValueError('Contact profiles require an individual card')
     a=np.asarray(frame.image.convert('RGBA'))[...,3]>=threshold
+    nx,ny=card.repeat
+    if a.size*nx*ny>32_000_000:
+        raise ValueError('Repeated contact raster exceeds 32 million pixels')
+    lw,lh=frame.logical_size or frame.image.size
+    if (nx,ny)!=(1,1): a=np.tile(a,(ny,nx))
+    lw*=nx;lh*=ny
     if card.flip:
         a=a[:,::-1]
     h,w=a.shape
-    lw,lh=frame.logical_size or (w,h)
+    if card.clip_rect is not None:
+        x0,y0,x1,y1=card.clip_pixels((w,h));a=a.copy()
+        a[:y0]=False;a[y1:]=False;a[:,:x0]=False;a[:,x1:]=False
     left,top,z=card.corners((lw,lh))[0]
     dx=lw*card.scale/w;dy=lh*card.scale/h
     valid=a.any(axis=0)

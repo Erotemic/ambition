@@ -60,9 +60,9 @@ impl CapabilityComposition for Capability {
             // Without the `dialogue` cargo feature the group has neither.
             #[cfg(not(feature = "dialogue"))]
             Capability::Dialogue => group,
-            Capability::BossEncounters => group
-                .disable::<ambition_boss_encounter::BossEncounterSimulationPlugin>()
-                .disable::<ambition_boss_encounter::conditions::BossConditionsPlugin>(),
+            // Not a unit of this group: named bosses are selected above it
+            // (the facade's engine group adds them under its feature).
+            Capability::BossEncounters => group,
             Capability::HeldUse => group
                 .disable::<ambition_held_items::HeldItemSimulationPlugin>()
                 .disable::<ambition_abilities::AbilitySimulationPlugin>(),
@@ -102,7 +102,7 @@ impl CapabilityComposition for Capability {
         match self {
             // Selected domains, not members of this group: each plugin
             // declares itself.
-            Capability::Cutscenes | Capability::Encounters => {
+            Capability::Cutscenes | Capability::Encounters | Capability::BossEncounters => {
                 ambition_platformer2d_shared_tangle::capability::InstalledCapabilities::in_app(app, self)
             }
             #[cfg(feature = "dialogue")]
@@ -113,10 +113,6 @@ impl CapabilityComposition for Capability {
             }
             #[cfg(not(feature = "dialogue"))]
             Capability::Dialogue => false,
-            Capability::BossEncounters => {
-                app.is_plugin_added::<ambition_boss_encounter::BossEncounterSimulationPlugin>()
-                    || app.is_plugin_added::<ambition_boss_encounter::conditions::BossConditionsPlugin>()
-            }
             Capability::HeldUse => {
                 app.is_plugin_added::<ambition_held_items::HeldItemSimulationPlugin>()
                     || app.is_plugin_added::<ambition_abilities::AbilitySimulationPlugin>()

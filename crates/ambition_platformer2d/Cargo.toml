@@ -95,9 +95,14 @@ all_capabilities = [
     "ambition_shrine",
     "ambition_encounter_features",
     "ambition_cutscene_playback",
+    "boss_encounters",
     "ambition_touch_input",
     "dialogue",
 ]
+# Named boss fights (`ambition_boss_encounter::BossEncounterPlugins`) in the
+# engine group. The crate is still linked without it: the runtime reads the
+# boss catalog for room loading and staging (item 14 of the queue).
+boss_encounters = []
 # Conversations with bodies and the dialogue box: the conversation and dialog
 # domains, and the runtime, host and actor halves that name them (P6, the
 # dialogue cut). A game without it links neither crate.

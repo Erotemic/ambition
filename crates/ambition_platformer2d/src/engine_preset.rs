@@ -74,6 +74,13 @@ impl PluginGroup for PlatformerEnginePlugins {
         // Wave encounters: arena lockdowns with mob waves.
         #[cfg(feature = "ambition_encounter_features")]
         let builder = add_domain_group(builder, ambition_encounter_features::WaveEncounterPlugins);
+        // Named boss fights, unless this composition has none.
+        #[cfg(feature = "boss_encounters")]
+        let builder = if offers(Capability::BossEncounters, &self.omitted) {
+            add_domain_group(builder, ambition_boss_encounter::BossEncounterPlugins)
+        } else {
+            builder
+        };
         // Cutscene playback, unless this composition plays none.
         #[cfg(feature = "ambition_cutscene_playback")]
         let builder = if offers(Capability::Cutscenes, &self.omitted) {
@@ -110,6 +117,7 @@ fn add_domain_group<D: PluginGroup + DomainDeclaration + 'static>(builder: Plugi
 fn offers(capability: Capability, omitted: &[Capability]) -> bool {
     let selected = match capability {
         Capability::Cutscenes => cfg!(feature = "ambition_cutscene_playback"),
+        Capability::BossEncounters => cfg!(feature = "boss_encounters"),
         _ => true,
     };
     selected && !omitted.contains(&capability)

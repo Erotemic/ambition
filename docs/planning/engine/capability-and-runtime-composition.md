@@ -561,12 +561,21 @@ them. So the order is by column, not by row:
    anchored, are the chain's own `ProgressionSet::EncounterVictory` and
    `ProgressionSet::QuestReward`. The replay retraction of boss defeats, its
    checkpoint-restore twin and the commit fact that builds a retracted boss
-   alive are the boss plugin's too. What the
-   runtime still names of the boss domain: the plugins and their profile
-   switch, the rows, the extension ports (their install order is the
-   lowering order), the conducted facing, the fall rescue's filter, and
-   the frozen catalog (content identity, room loading, staged actors, live
-   presence and the provider's generation).
+   alive are the boss plugin's too. The installation followed the same day:
+   `ambition_boss_encounter::BossEncounterPlugins` (the simulation and the
+   `boss.*` conditions, with the domain's rows as its `DomainDeclaration`)
+   is a selected domain, which the facade's engine group adds under its
+   `boss_encounters` feature, as it adds wave encounters. The plugin
+   declares its capability (`InstalledCapabilities`), so the profile check
+   names no boss plugin, and the core group's rows no longer include the
+   boss rows. The conducted facing is the boss plugin's system in
+   `BossSteerSlot`, and the fall rescue counts a room's bosses by the
+   combat read-model every boss carries (`BossPhase`). What the runtime
+   still names of the boss domain: the extension ports (their install
+   order is the lowering order) and the frozen catalog (content identity,
+   room loading, staged actors, live presence and the provider's
+   generation). The crate stays in every closure until those
+   go, so the feature selects the installation, not the link.
 
    Placement interpreters follow the same rule (2026-12-14): the item
    domain's plugin registers the pickup and chest interpreters, so the
@@ -599,9 +608,16 @@ session root's by the encounter plugin's own requirement
 session bundle has no request field; and the reducer's place is
 `ProgressionSet::Encounters` in the host's chain, which the plugin joins, so
 the runtime configures no encounter set. The runtime still installs the
-plugin, declares its rows and quarantines its release, and it will while it
-installs the boss domain, which is above the encounter vocabulary
-(`--domain ambition_encounter --sites`).
+plugin, declares its rows and quarantines its release
+(`--domain ambition_encounter --sites`). The boss domain no longer holds it
+there (2026-12-14: both fight domains are selected above the core), but its
+customers are wider than the two fight domains: Mary-O claims the
+encounter music request for its star and flag music with no encounter
+domain selected, the audio plugin registers the release message, and the
+item domain (in the core group) pays an encounter's clear from
+`ClearedEncounters`. Moving the registry up needs a home those three
+also add, so it waits for a composition that wants fights without the
+music request.
 
 Cutscene playback left the runtime 2026-12-06
 ([L3 of capability linking](capability-linking-and-prepared-facets.md#l3--make-one-installed-service-an-honest-optional-contribution)

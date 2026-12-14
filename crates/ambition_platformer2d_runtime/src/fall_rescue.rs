@@ -47,7 +47,7 @@ pub(crate) fn rescue_falling_bodies(
     >,
     bosses: Query<
         (Entity, &ambition_characters::actor::BodyHealth),
-        With<ambition_boss_encounter::BossConfig>,
+        With<ambition_combat::components::BossPhase>,
     >,
     tick: Option<Res<ambition_time::SimTick>>,
 ) {

@@ -295,20 +295,6 @@ impl Plugin for ExtensionCompositionPlugin {
                 .after(ExtensionSet::Phase(BOSS_CONDUCT))
                 .before(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::ContactDamage),
         );
-        // The side a conducted boss's module chose reaches the body through
-        // its control, which the boss integration applies.
-        app.add_systems(
-            sim,
-            ambition_boss_encounter::conduct::face_conducted_bosses
-                .run_if(
-                    bevy::prelude::any_with_component::<
-                        ambition_boss_encounter::conduct::ConductedFacing,
-                    >,
-                )
-                .in_set(GameplayGated)
-                .in_set(ambition_platformer2d_shared_tangle::schedule::BossSteerSlot)
-                .in_set(BOSS_ENCOUNTERS),
-        );
         order_phases(app, sim);
         install_ports(app);
         #[cfg(any(feature = "wasm_modules", feature = "script_modules"))]

@@ -269,6 +269,62 @@
       "opening_height": 216.0,
       "interior_template": "capital_generic_lobby",
       "runtime_status": "not_integrated"
+    },
+    {
+      "id": "midcity-block-2-2.street",
+      "card": "midcity-block-2-2",
+      "target": "frontier_street_scale_cliff_cottage",
+      "threshold": [
+        3960.0,
+        1176.0,
+        -436.0
+      ],
+      "opening_width": 112.0,
+      "opening_height": 216,
+      "interior_template": "capital_generic_lobby",
+      "runtime_status": "not_integrated"
+    },
+    {
+      "id": "east-homes-infill.street",
+      "card": "east-homes-infill",
+      "target": "frontier_street_scale_cliff_cottage",
+      "threshold": [
+        11895.0,
+        878.0,
+        -540.0
+      ],
+      "opening_width": 112.0,
+      "opening_height": 216,
+      "interior_template": "capital_generic_lobby",
+      "runtime_status": "not_integrated"
+    },
+    {
+      "id": "ward-1-upper-house.street",
+      "card": "ward-1-upper-house",
+      "target": "frontier_street_scale_cliff_cottage",
+      "threshold": [
+        1665.0,
+        -1307.0,
+        0
+      ],
+      "opening_width": 112.0,
+      "opening_height": 216,
+      "interior_template": "capital_generic_lobby",
+      "runtime_status": "not_integrated"
+    },
+    {
+      "id": "ward-1-upper-shop.street",
+      "card": "ward-1-upper-shop",
+      "target": "frontier_street_scale_terrace_shop",
+      "threshold": [
+        2130.0,
+        -1307.0,
+        0
+      ],
+      "opening_width": 112.0,
+      "opening_height": 216,
+      "interior_template": "capital_generic_lobby",
+      "runtime_status": "not_integrated"
     }
   ]
 }

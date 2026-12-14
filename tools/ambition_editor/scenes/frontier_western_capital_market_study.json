@@ -4209,6 +4209,1853 @@
       "scale": 1.88,
       "band": "residential-building-sites",
       "paint": 6
+    },
+    {
+      "id": "midcity-block-2-2",
+      "target": "frontier_street_scale_cliff_cottage",
+      "module": "frontier_capital_street_scale",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "walkable-frontage",
+      "pos": [
+        3795,
+        1500.0,
+        -436.0
+      ],
+      "scale": 1,
+      "paint": 2,
+      "plane": "xy",
+      "tint": "#e9d8c2"
+    },
+    {
+      "id": "east-homes-infill",
+      "target": "frontier_street_scale_cliff_cottage",
+      "module": "frontier_capital_street_scale",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "walkable-frontage",
+      "pos": [
+        11730,
+        1202.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 1,
+      "plane": "xy",
+      "tint": "#e9d8c2"
+    },
+    {
+      "id": "ward-1-upper-street",
+      "target": "frontier_urban_deck_1200",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-decks",
+      "pos": [
+        1428,
+        -1285.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-upper-house",
+      "target": "frontier_street_scale_cliff_cottage",
+      "module": "frontier_capital_street_scale",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "walkable-frontage",
+      "pos": [
+        1500,
+        -983.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy",
+      "tint": "#ffffff"
+    },
+    {
+      "id": "ward-1-upper-shop",
+      "target": "frontier_street_scale_terrace_shop",
+      "module": "frontier_capital_street_scale",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "walkable-frontage",
+      "pos": [
+        1930,
+        -983.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy",
+      "tint": "#ffffff"
+    },
+    {
+      "id": "ward-1-upper-street-rail-left",
+      "target": "frontier_urban_rail_100",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        1428,
+        -1203.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-upper-street-rail-middle",
+      "target": "frontier_urban_rail_100",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        1818,
+        -1203.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-upper-street-rail-right",
+      "target": "frontier_urban_rail_140",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        2478,
+        -1203.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-upper-street-ladder",
+      "target": "frontier_urban_ladder_282",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        2443,
+        -1291.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "west-homes-4-roof-rail",
+      "target": "frontier_urban_rail_380",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -4814.3,
+        1213.1,
+        -640.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "crown-homes-0-roof-rail",
+      "target": "frontier_urban_rail_460",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -3893.2,
+        1834.7,
+        -1020.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "crown-homes-2-roof-rail",
+      "target": "frontier_urban_rail_540",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        4079.8,
+        2818.8,
+        -1020.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "east-homes-0-roof-rail",
+      "target": "frontier_urban_rail_380",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        5064.4,
+        1342.5,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "east-homes-1-roof-rail",
+      "target": "frontier_urban_rail_460",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        11108.0,
+        1724.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "east-homes-1-vents",
+      "target": "frontier_urban_roof_vents",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-rooftop-details",
+      "pos": [
+        11192.0,
+        1705.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "east-homes-2-roof-rail",
+      "target": "frontier_urban_rail_380",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        12195.0,
+        1492.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "midcity-block-0-0-roof-rail",
+      "target": "frontier_urban_rail_460",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -6158.5,
+        1982.0,
+        -436.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "midcity-block-0-0-vents",
+      "target": "frontier_urban_roof_vents",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-rooftop-details",
+      "pos": [
+        -6074.5,
+        1963.0,
+        -436.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "midcity-block-1-0-roof-rail",
+      "target": "frontier_urban_rail_380",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -918.5,
+        1930.0,
+        -436.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "midcity-block-2-0-roof-rail",
+      "target": "frontier_urban_rail_540",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        2441.5,
+        2254.0,
+        -436.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "midcity-block-2-1-roof-rail",
+      "target": "frontier_urban_rail_380",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        3286.4,
+        1790.0,
+        -436.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-block-0-0-roof-rail",
+      "target": "frontier_urban_rail_380",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -3072.5,
+        -1017.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-block-0-0-vents",
+      "target": "frontier_urban_roof_vents",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-rooftop-details",
+      "pos": [
+        -2988.5,
+        -1036.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-block-0-1-roof-rail",
+      "target": "frontier_urban_rail_220",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -2235.16,
+        -1249.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-block-0-2-roof-rail",
+      "target": "frontier_urban_rail_360",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -1541.9,
+        -1017.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-block-1-0-roof-rail",
+      "target": "frontier_urban_rail_380",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        657.5,
+        -1717.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-block-1-1-roof-rail",
+      "target": "frontier_urban_rail_220",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        1494.84,
+        -1949.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-block-1-2-roof-rail",
+      "target": "frontier_urban_rail_460",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        2138.1,
+        -1485.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-block-1-2-vents",
+      "target": "frontier_urban_roof_vents",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-rooftop-details",
+      "pos": [
+        2222.1,
+        -1504.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-block-2-0-roof-rail",
+      "target": "frontier_urban_rail_360",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        4537.5,
+        -2266.9,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-block-2-2-roof-rail",
+      "target": "frontier_urban_rail_380",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        6048.1,
+        -2266.9,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "lower-ward-homes-roof-rail",
+      "target": "frontier_urban_rail_380",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -5067.2,
+        -2047.24,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "lower-ward-homes-vents",
+      "target": "frontier_urban_roof_vents",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-rooftop-details",
+      "pos": [
+        -4983.2,
+        -2066.24,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "midcity-block-2-2-roof-rail",
+      "target": "frontier_urban_rail_220",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        3833,
+        1558.0,
+        -436.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "east-homes-infill-roof-rail",
+      "target": "frontier_urban_rail_220",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        11768,
+        1260.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-upper-house-roof-rail",
+      "target": "frontier_urban_rail_220",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        1538,
+        -925.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-upper-shop-roof-rail",
+      "target": "frontier_urban_rail_300",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        1968,
+        -925.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-upper-shop-vents",
+      "target": "frontier_urban_roof_vents",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-rooftop-details",
+      "pos": [
+        2052,
+        -944.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-rowhouse-ladder",
+      "target": "frontier_urban_ladder_514",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        -3107.5,
+        -1105.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-cottage-ladder",
+      "target": "frontier_urban_ladder_282",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        -2270.16,
+        -1337.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-alley-stair",
+      "target": "frontier_urban_stair_380_232_down",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-stairs",
+      "pos": [
+        -2655.5,
+        -1017.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-balcony-walk",
+      "target": "frontier_urban_deck_840",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-decks",
+      "pos": [
+        -1968.16,
+        -1331.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-balcony-walk-rail",
+      "target": "frontier_urban_rail_840",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -1968.16,
+        -1249.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-fire-escape-lower",
+      "target": "frontier_urban_stair_360_232_up",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-stairs",
+      "pos": [
+        -1551.9,
+        -1017.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-boarding-ladder",
+      "target": "frontier_urban_ladder_282",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        -1185.9,
+        -1337.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-laundry",
+      "target": "frontier_urban_laundry_380",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-alley-decor",
+      "pos": [
+        -2652.5,
+        -1463.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-edge-0",
+      "target": "frontier_urban_edge_760",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        -3187.5,
+        -1621.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-edge-1",
+      "target": "frontier_urban_edge_760",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        -2427.5,
+        -1621.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-edge-2",
+      "target": "frontier_urban_edge_600",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        -1667.5,
+        -1621.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-street-rail-0",
+      "target": "frontier_urban_rail_100",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -3222.5,
+        -1531.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-street-rail-1",
+      "target": "frontier_urban_rail_200",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -2607.5,
+        -1531.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-0-street-rail-2",
+      "target": "frontier_urban_rail_100",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -1116.9,
+        -1531.1,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-rowhouse-ladder",
+      "target": "frontier_urban_ladder_514",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        622.5,
+        -1805.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-cottage-ladder",
+      "target": "frontier_urban_ladder_282",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        1459.84,
+        -2037.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-alley-stair",
+      "target": "frontier_urban_stair_380_232_down",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-stairs",
+      "pos": [
+        1074.5,
+        -1717.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-balcony-walk",
+      "target": "frontier_urban_deck_880",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-decks",
+      "pos": [
+        1761.84,
+        -2031.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-balcony-walk-rail",
+      "target": "frontier_urban_rail_880",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        1761.84,
+        -1949.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-upper-balcony",
+      "target": "frontier_urban_deck_540",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-decks",
+      "pos": [
+        2098.1,
+        -1799.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-upper-balcony-rail",
+      "target": "frontier_urban_rail_540",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        2098.1,
+        -1717.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-fire-escape-lower",
+      "target": "frontier_urban_stair_360_232_up",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-stairs",
+      "pos": [
+        2128.1,
+        -1717.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-fire-escape-upper",
+      "target": "frontier_urban_stair_360_232_down",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-stairs",
+      "pos": [
+        2128.1,
+        -1485.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-boarding-ladder",
+      "target": "frontier_urban_ladder_282",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        2594.1,
+        -2037.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-laundry",
+      "target": "frontier_urban_laundry_380",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-alley-decor",
+      "pos": [
+        1077.5,
+        -2163.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-edge-0",
+      "target": "frontier_urban_edge_760",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        542.5,
+        -2321.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-edge-1",
+      "target": "frontier_urban_edge_760",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        1302.5,
+        -2321.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-edge-2",
+      "target": "frontier_urban_edge_660",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        2062.5,
+        -2321.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-street-rail-0",
+      "target": "frontier_urban_rail_100",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        507.5,
+        -2231.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-street-rail-1",
+      "target": "frontier_urban_rail_200",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        1122.5,
+        -2231.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-street-rail-2",
+      "target": "frontier_urban_rail_100",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        2663.1,
+        -2231.0,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-upper-house-ladder",
+      "target": "frontier_urban_ladder_282",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        1503,
+        -1013.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "ward-1-upper-shop-ladder",
+      "target": "frontier_urban_ladder_282",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        1933,
+        -1013.0,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-block-2-0-ladder",
+      "target": "frontier_urban_ladder_514",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        4502.5,
+        -2354.9,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "cliff-block-2-2-ladder",
+      "target": "frontier_urban_ladder_514",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        6013.1,
+        -2354.9,
+        0.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "midcity-block-2-1-ladder",
+      "target": "frontier_urban_ladder_514",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        3251.4,
+        1702.0,
+        -436.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "east-homes-2-ladder",
+      "target": "frontier_urban_ladder_514",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        12160.0,
+        1404.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "west-homes-4-ladder",
+      "target": "frontier_urban_ladder_514",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        -4849.3,
+        1125.1,
+        -640.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "east-homes-1-ladder",
+      "target": "frontier_urban_ladder_746",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        11562.0,
+        1636.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "east-homes-infill-ladder",
+      "target": "frontier_urban_ladder_282",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-ladders",
+      "pos": [
+        11992,
+        1172.0,
+        -540.0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-0",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        -7012,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-1",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        -5972,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-2",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        -4932,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-3",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        -3892,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-4",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        -2852,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-5",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        -1812,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-6",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        -772,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-7",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        268,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-8",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        1308,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-9",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        2348,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-10",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        3388,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-11",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        4428,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-12",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        5468,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-paving-13",
+      "target": "frontier_urban_edge_1040",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-street-edges",
+      "pos": [
+        6508,
+        10,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-rail-0",
+      "target": "frontier_urban_rail_140",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -4632,
+        100,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-rail-1",
+      "target": "frontier_urban_rail_120",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        -1402,
+        100,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-rail-2",
+      "target": "frontier_urban_rail_180",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        2148,
+        100,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-rail-3",
+      "target": "frontier_urban_rail_120",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        4728,
+        100,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "civic-rail-4",
+      "target": "frontier_urban_rail_140",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "urban-railings",
+      "pos": [
+        6668,
+        100,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
     }
   ],
   "supports": [
@@ -4865,6 +6712,30 @@
       "support": "cliff-neighborhood-2",
       "root_band": 12.0,
       "overlap": 2.0
+    },
+    {
+      "child": "midcity-block-2-2",
+      "support": "midcity-terrace-2",
+      "overlap": 4.0,
+      "root_band": 12.0
+    },
+    {
+      "child": "east-homes-infill",
+      "support": "east-spur",
+      "overlap": 4.0,
+      "root_band": 12.0
+    },
+    {
+      "child": "ward-1-upper-house",
+      "support": "ward-1-upper-street",
+      "overlap": 4.0,
+      "root_band": 12.0
+    },
+    {
+      "child": "ward-1-upper-shop",
+      "support": "ward-1-upper-street",
+      "overlap": 4.0,
+      "root_band": 12.0
     }
   ]
 }

@@ -54,6 +54,71 @@ pub fn project_driving_participant(
     }
 }
 
+/// Admit a seat's possession that another App's authority decided (HP5,
+/// `docs/planning/engine/hosted-prediction-contract.md`): the seat's home
+/// body `home` drives `possessed`, or itself when `possessed` is `None`.
+///
+/// The decision goes through this owner, with the effects a possession
+/// committed here has: the seat's [`PossessionState`] record, the target's
+/// possession claim (filed on a possession, dropped on a release), fresh
+/// control edges on both bodies, then the driving projection, at once (a
+/// sleeping guest runs no simulation to project it). The release's transit
+/// of the home body to the target is not repeated: the home body's place is
+/// the authority's. The bodies keep their native construction: a possessed
+/// actor stays an actor. A seat's gesture state is left as it is. Returns
+/// whether anything changed; an admission that already holds changes
+/// nothing.
+pub fn admit_possession(
+    world: &mut World,
+    slot: ambition_characters::control::PlayerSlot,
+    home: Entity,
+    possessed: Option<Entity>,
+) -> bool {
+    let record = *world.resource::<PossessionState>().get(slot);
+    let driver = |world: &World, body: Entity| world.get::<DrivingParticipant>(body).map(|driver| driver.0);
+    let holds = match possessed {
+        Some(target) => {
+            record.possessed == Some(target)
+                && record.home == Some(home)
+                && driver(world, target) == Some(slot)
+                && driver(world, home) != Some(slot)
+        }
+        None => record.possessed.is_none() && record.home.is_none() && driver(world, home) == Some(slot),
+    };
+    if holds {
+        return false;
+    }
+    {
+        let mut states = world.resource_mut::<PossessionState>();
+        let record = states.get_mut(slot);
+        record.possessed = possessed;
+        record.home = Some(home);
+    }
+    use ambition_platformer2d_shared_tangle::temporary_control::{ControlClaimant, drop_claim, file_claim};
+    let home_id = world.get::<ambition_platformer2d_shared_tangle::sim_id::SimId>(home).cloned();
+    let mut queue = bevy::ecs::world::CommandQueue::default();
+    {
+        let mut commands = Commands::new(&mut queue, world);
+        if let Some(former) = record.possessed.filter(|former| Some(*former) != possessed) {
+            commands.entity(former).try_insert(ambition_characters::control::ActorControl::default());
+            drop_claim(&mut commands, former, ControlClaimant::Possession);
+        }
+        if let Some(target) = possessed.filter(|target| record.possessed != Some(*target)) {
+            commands.entity(home).try_insert(ambition_characters::control::ActorControl::default());
+            commands.entity(target).try_insert(ambition_characters::control::ActorControl::default());
+            if let Some(home_id) = home_id {
+                file_claim(&mut commands, target, ControlClaimant::Possession, home_id);
+            }
+        }
+    }
+    queue.apply(world);
+    use bevy::ecs::system::RunSystemOnce as _;
+    if let Err(error) = world.run_system_once(project_driving_participant) {
+        bevy::log::error!("an admitted possession could not be projected: {error}");
+    }
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

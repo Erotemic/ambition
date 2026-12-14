@@ -104,6 +104,17 @@ matches (null only for a new scene). Browser requests are serialized within
 the server; do not concurrently save from independent CLI processes. The CLI
 batch is the recommended starting point for smaller models.
 
+## Collision traced from a composition
+
+A room built from a composition collides where its art says it does.
+`python3 -m asset_index.scene_collision SCENE --plane Z --out FILE.json`
+(from `tools/ambition_editor`) reads the cards of a plane and writes, in the
+composition's coordinates: the opaque silhouette of each `--solid PATTERN`
+card, the tread tops of each `--stair PATTERN` card, and the floor of each
+`--deck PATTERN` card (`PATTERN:thickest` for a floor under a thinner bar).
+A room generator lays its collision from the file; the Western capital's
+wards are the example (`capital_wards.py`).
+
 ## Example and limits
 
 `noodle_temple_cistern` follows the authored cistern bounds, four water pits,

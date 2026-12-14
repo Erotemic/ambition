@@ -281,9 +281,15 @@ separate benches in the workshop.
 Below the market, the Lower Wards (the arcade row and Ward 0 over it,
 joined by ladders), the East Ward and the Rail Workers' Terrace are built
 from the capital's city composition (`capital_wards.py`): each district at
-its own play plane, its roofs, decks, stairs and ladders from
+its own play plane, its roofs, decks and ladders from
 `western_capital_urban_routes.json`, and each building's street door a real
 entrance to a lobby of its own (`western_capital_street_entrances.json`).
+The rest of its collision is traced from the art
+(`western_capital_traced_collision.json`, written by
+`asset_index.scene_collision`; the command is `capital_wards.trace_command()`):
+rock shelves and retaining walls are solid where they are drawn, each stair
+is a walk line through its treads, and the rail trestle, the station apron
+and the hanging walks are floors where their art puts them.
 Terrace Market has a door down to the Lower Wards, the salvage yard one up
 to the East Ward, and the Waterworks one up to the Rail Workers' Terrace.
 

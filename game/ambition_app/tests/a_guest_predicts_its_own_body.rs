@@ -34,8 +34,10 @@ const BOB: PlayerSlot = PlayerSlot(1);
 /// The frame Bob's input first turns (`bobs`).
 const FIRST_TURN: i32 = 13;
 
-fn booted(role: HostedRole, module: Option<&std::path::Path>) -> Platformer2dSimHarness {
-    let mut options = fixed_60hz_room_options(ROOM);
+/// With `fixed_tick`, the App hosts its simulation in `FixedUpdate`, as the
+/// visible app's fixed 60 Hz host does, so an update can run no tick.
+fn booted(role: HostedRole, module: Option<&std::path::Path>, fixed_tick: bool) -> Platformer2dSimHarness {
+    let mut options = fixed_60hz_room_options(ROOM).with_fixed_tick(fixed_tick);
     if let Some(module) = module {
         options = options.with_extension_module_files(vec![module.to_path_buf()]);
     }
@@ -76,21 +78,33 @@ struct Run {
 }
 
 fn run(alice: fn(i32) -> ControlFrame, predicts: bool) -> Run {
-    run_with(alice, bobs, predicts, None, None)
+    run_with(alice, bobs, predicts, None, HostEvents::default())
 }
 
-/// With `module`, both Apps load it and Bob carries its status. With
-/// `struck_at`, the host stages a hit on Bob before that frame's update (see
-/// [`strike_bob`]); the guest cannot predict it.
+/// What happens on the host that the guest cannot predict.
+#[derive(Clone, Copy, Default)]
+struct HostEvents {
+    /// The host delivers a hit on Bob before this frame's update
+    /// ([`strike_bob`]).
+    struck_at: Option<i32>,
+    /// Every message the guest sends in frames `from..until` is held on the
+    /// link and arrives together, for the host's update of frame `until`.
+    /// The host's simulation is then in `FixedUpdate`, and that update runs
+    /// no fixed step: the host rewinds for the late inputs and publishes
+    /// again at the tick it last published.
+    late_inputs: Option<(i32, i32)>,
+}
+
+/// With `module`, both Apps load it and Bob carries its status.
 fn run_with(
     alice: fn(i32) -> ControlFrame,
     bob_input: fn(i32) -> ControlFrame,
     predicts: bool,
     module: Option<(&std::path::Path, &str)>,
-    struck_at: Option<i32>,
+    events: HostEvents,
 ) -> Run {
-    let mut host = booted(HostedRole::Host, module.map(|(path, _)| path));
-    let mut guest = booted(HostedRole::Guest, module.map(|(path, _)| path));
+    let mut host = booted(HostedRole::Host, module.map(|(path, _)| path), events.late_inputs.is_some());
+    let mut guest = booted(HostedRole::Guest, module.map(|(path, _)| path), false);
     if let Some((_, status)) = module {
         for sim in [&mut host, &mut guest] {
             let body = bob_entity(sim);
@@ -125,14 +139,31 @@ fn run_with(
         guest.drive_seat(BOB.0, input);
         guest.app_mut().update();
         host.drive_seat(0, alice(frame));
-        if struck_at == Some(frame) {
+        if events.struck_at == Some(frame) {
             strike_bob(&mut host);
         }
+        let no_step = events.late_inputs.is_some_and(|(_, until)| until == frame);
+        let tick_before = host.world().resource::<ambition_platformer2d::time::SimTick>().0;
+        let step = no_step.then(|| {
+            let world = host.world_mut();
+            let kept = world.remove_resource::<bevy::time::TimeUpdateStrategy>().expect("the harness steps time by hand");
+            world.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(std::time::Duration::ZERO));
+            kept
+        });
         host.app_mut().update();
+        if let Some(kept) = step {
+            host.world_mut().insert_resource(kept);
+            let tick = host.world().resource::<ambition_platformer2d::time::SimTick>().0;
+            assert_eq!(tick, tick_before, "premise: the host's update with no time ran a tick");
+        }
         // The link: what each App sent this frame leaves now and arrives
         // `LATENCY` frames on.
+        let due = match events.late_inputs {
+            Some((from, until)) if (from..until).contains(&frame) => until - 1,
+            _ => frame + LATENCY,
+        };
         for (channel, message) in guest.world_mut().resource_mut::<ClientMessages>().drain_sent() {
-            up.push_back((frame + LATENCY, channel, message));
+            up.push_back((due, channel, message));
         }
         host.world_mut().resource_mut::<ServerMessages>().retain_sent(|(to, channel, message)| {
             if *to == client {
@@ -172,6 +203,7 @@ fn run_with(
         correction_sum: stats.correction_sum - settled.correction_sum,
         largest_correction: stats.largest_correction,
         corrected_in_place: since(stats.corrected_in_place, settled.corrected_in_place),
+        republished: since(stats.republished, settled.republished),
         last_difference: stats.last_difference,
         jumps: since(stats.jumps, settled.jumps),
     };
@@ -297,7 +329,7 @@ fn a_predicting_guest_settles_no_world_write_its_script_asks_for() {
     let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
     // Bob walks right for a second, across the line, then stands.
     let walks: fn(i32) -> ControlFrame = |frame| ControlFrame { axis_x: if frame <= 60 { 1.0 } else { 0.0 }, ..Default::default() };
-    let mut predicted = run_with(still, walks, true, Some((&path, "world_island_probe.go")), None);
+    let mut predicted = run_with(still, walks, true, Some((&path, "world_island_probe.go")), HostEvents::default());
     let crossings = |sim: &Platformer2dSimHarness| {
         world_values(sim.world()).values.into_iter().find(|row| row.key == "crossings").map(|row| row.value)
     };
@@ -344,8 +376,8 @@ fn a_predicting_guest_settles_no_world_write_its_script_asks_for() {
 #[test]
 fn a_guest_takes_from_the_host_a_hit_that_moved_nothing() {
     let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
-    let mut calm = run_with(still, still, true, None, None);
-    let mut struck = run_with(still, still, true, None, Some(DRIVEN));
+    let mut calm = run_with(still, still, true, None, HostEvents::default());
+    let mut struck = run_with(still, still, true, None, HostEvents { struck_at: Some(DRIVEN), ..Default::default() });
     report("Bob still, struck on the host", &struck);
     let struck_count = |sim: &mut Platformer2dSimHarness| {
         let body = bob_entity(sim);
@@ -370,4 +402,25 @@ fn a_guest_takes_from_the_host_a_hit_that_moved_nothing() {
     };
     assert_ne!(policy(&mut calm.host), policy(&mut struck.host), "premise: the hit did not provoke Bob on the host");
     assert_eq!(policy(&mut struck.guest), policy(&mut struck.host), "the guest's Bob is not provoked as the host's is");
+}
+
+/// HP3: the host can publish a tick again. Bob's inputs across one of his
+/// turns are held on the link and arrive late together, in a host update
+/// that runs no fixed step. The host rewinds his room for them and publishes
+/// his continuation again at the tick it had already published. The guest
+/// compared that tick's first publication; it must admit the second (it is
+/// a newer revision), not reject it for naming a tick already compared. The
+/// run ends with the guest's Bob where the host's is.
+#[test]
+fn a_guest_admits_a_host_revision_of_a_tick_it_compared() {
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    // Bob turns at frame 117; his inputs from frame 110 arrive for frame 124.
+    let revised = run_with(still, bobs, true, None, HostEvents { late_inputs: Some((110, 124)), ..Default::default() });
+    report("Bob's inputs late, predicting", &revised);
+    let rewinds = *revised.host.world().resource::<ambition_hosted_world::RoomRollbackStats>();
+    println!("[predict] host rewinds: {rewinds:?}");
+    let s = &revised.settled;
+    assert!(s.republished > 0, "the guest compared no second publication of a tick: {s:?}");
+    assert_eq!(s.not_corrected, 0, "a difference could not replay: {s:?}");
+    assert!(agree(&revised.on_host, &revised.on_guest), "the guest ended elsewhere than the host: {:?} against {:?}", revised.on_guest, revised.on_host);
 }

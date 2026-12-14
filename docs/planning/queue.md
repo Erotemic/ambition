@@ -707,8 +707,9 @@ guest world-commit permission (first slice landed 2026-12-04: a hosted
 guest's world values never settle locally, `WorldCommitAuthority`; since
 the same day the host's decision reaches the guest's writer, `WorldWriteDecided`) and one body profile corrected at a coherent
 cut (HP2 first slice landed 2026-12-14: the guest compares and imports its
-own body's whole continuation, `BodyContinuation`; HP3's time and
-publication identity is next); then admit moving-surface dependencies, dated control assignment and
+own body's whole continuation, `BodyContinuation`; HP3's publication
+identity landed the same day, `BodyContinuation::revision`; HP3's native
+time advance is next); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
 transport, and does not promote networking or Smash polish in product order.

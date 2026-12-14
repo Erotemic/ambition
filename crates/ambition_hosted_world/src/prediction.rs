@@ -72,6 +72,9 @@ pub struct GuestPredictionStats {
     pub corrected_in_place: u32,
     /// The first differing row of the latest difference.
     pub last_difference: Option<&'static str>,
+    /// Of the compared, the ones that revised a tick already compared (a
+    /// host rewind with no fixed step after it, HP3).
+    pub republished: u32,
     /// Times the guest's tick jumped ahead to its estimate.
     pub jumps: u32,
 }
@@ -91,8 +94,9 @@ pub(crate) struct GuestPrediction {
     after: BTreeMap<u64, (BodyRow, Continuation)>,
     /// While a correction replays: inputs come from the record.
     replaying: bool,
-    /// The newest host tick whose rows were compared.
-    compared_through: u64,
+    /// The newest publication compared (`BodyContinuation::revision`), and
+    /// its tick.
+    compared: Option<(u64, u64)>,
 }
 
 impl GuestPrediction {
@@ -237,11 +241,13 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
     // replace, and is put on the body that stands for the own body after it.
     let continuation = sent.continuation();
     let Some(mut prediction) = world.get_resource_mut::<GuestPrediction>() else { return };
-    if at <= prediction.compared_through || prediction.room != Some(room) {
+    // Publication order is the revision: a tick can be published again.
+    if prediction.compared.is_some_and(|(revision, _)| sent.revision <= revision) || prediction.room != Some(room) {
         return;
     }
     let Some((predicted_row, predicted)) = prediction.after.get(&at).cloned() else { return };
-    prediction.compared_through = at;
+    let republished = prediction.compared.is_some_and(|(_, tick)| tick == at);
+    prediction.compared = Some((sent.revision, at));
     let agrees = continuation == predicted;
     let saved = if agrees {
         None
@@ -252,7 +258,9 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
             prediction.after.retain(|tick, _| *tick <= at);
         })
     };
-    world.resource_mut::<GuestPredictionStats>().compared += 1;
+    let mut stats = world.resource_mut::<GuestPredictionStats>();
+    stats.compared += 1;
+    stats.republished += u32::from(republished);
     if agrees {
         return;
     }

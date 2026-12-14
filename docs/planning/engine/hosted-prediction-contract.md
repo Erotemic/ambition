@@ -63,7 +63,7 @@ their receipts as general production prediction support.
 | Observation used as correction | [`BodyRow`](../../../crates/ambition_hosted_world/src/body_row.rs) has five motion floats. [Reconciliation](../../../crates/ambition_hosted_world/src/prediction.rs) compares those floats, restores the guest's post-tick save, then overlays received motion and current HP |
 | Whole gameplay stays awake | [Hosted plugin and guest gate](../../../crates/ambition_hosted_world/src/lib.rs) keep ordinary simulation running for `PredictsOwnBody`; other bodies advance locally between rows |
 | Native time can be relabeled | `predict_own_tick` writes `SimTick = wanted - 1` before saving the existing native state under that new label |
-| Tick used as publication identity | `reconcile_own_body` rejects a continuation dated `<= compared_through` (`RowTick` until 2026-12-14), although a host rewind can revise state at the same `SimTick` |
+| Tick used as publication identity | Until 2026-12-14 `reconcile_own_body` rejected a row dated `<= compared_through`, although a host rewind can revise state at the same `SimTick`. Since then a publication is admitted by its revision (`BodyContinuation::revision`) |
 | Received data resides on restored entities | [Room restore](../../../crates/ambition_platformer2d_runtime/src/rollback/room_snapshot.rs) can recreate native entities. [`replay_room`](../../../crates/ambition_hosted_world/src/room_rollback.rs) ignores its remapping report, then correction queries live `BodyRow` components |
 | Construction uses current driver | `write_spawn_rows` captures `DrivingParticipant` once; `build_spawned_bodies` uses that seat to choose the home-body constructor |
 | Environment starts from local construction | [`MovingPlatformSet`](../../../crates/ambition_platformer2d_world/src/collision.rs) owns platform continuation on the room root. None of the seven production replicated row types imports it |
@@ -476,6 +476,45 @@ checks the conservative boundary without requiring prediction of that change.
 Keep stable-lead turn latency as the control. Remove direct tick relabeling
 of unadvanced state and the tick-only rejection of revised publications.
 No transport replacement or new timing benchmark campaign is required.
+
+### Publication identity landed (2026-12-14)
+
+The first HP3 slice separates the publication order from the tick.
+
+- **The host's side.** It numbers each body's continuation
+  (`BodyContinuation::revision`). The number rises with each publication
+  that differs from the one before, including one at a tick it already
+  published. `write_body_continuations` runs on every update, so a rewind
+  in an update with no fixed step publishes its revision.
+- **The guest's side.** It admits a publication whose revision is newer
+  than the last one it compared, whatever its tick, and compares it with
+  its own continuation of that tick. After a correction, the replay records
+  that tick again from the imported state, so a later revision of the same
+  tick is compared with what the guest now holds.
+  `GuestPredictionStats::republished` counts these compares.
+- **What it removes.** The tick-only rejection (`compared_through`).
+
+The witness is `a_guest_admits_a_host_revision_of_a_tick_it_compared`. The
+host's simulation runs in `FixedUpdate`, as the visible app's fixed 60 Hz
+host does. The guest's messages from frames 110 to 123 are held on the link
+across one of Bob's turns. They arrive for a host update with no time, and
+the test asserts that this update ran no tick. The host rewinds Bob's room
+and publishes again at its last tick. The guest compares that second
+publication (`republished` = 1), nothing goes uncorrected, and the run ends
+where the host ends. Under the tick-only rule the second publication was
+dropped. The guest then waited for the next tick's publication to repair the
+difference.
+
+Still open in HP3:
+
+- **Native time.** A jump still sets `SimTick` and labels the old state
+  with the new tick. No missing step runs, and no continuation is adopted.
+- **Admission status.** There is no admission status that outlives the
+  subject.
+- **Correction dispositions.** A received correction has no explicit
+  disposition (applied, waiting, superseded, needing a new baseline).
+- **Input hand-over.** Sending does not pass from prediction to the
+  ordinary adapter when prediction is suspended.
 
 ## HP4 — admit environmental trajectories and feedback state
 

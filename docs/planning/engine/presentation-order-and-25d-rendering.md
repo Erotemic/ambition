@@ -301,6 +301,13 @@ country room, the Barrows (approach, Cairnfield, nine chambers), the Fantasy
 mountain and caves, five Noodle Temple rooms, every Western outdoor room and
 the Western capital districts (background bands only). Generic studies are
 placed by `fit` (reference actor on the room's main floor).
+Review (2026-12-14): every Hobford-country and Western room (47) captured
+in perspective at its left, centre and right. Three defects found, each now
+an authoring rule of `scenery apply` rather than a room fix: a study's sky
+cards repeated by its copies (singleton bands), a far-framed study's near
+cards magnified to blur (4x limit), and slope copies floating above lower
+ground (each card stands on the lowest floor under it). Cost and the
+optimizations measured: [parallax backgrounds](../../systems/parallax-backgrounds.md#cost).
 Prohibitions: do not carry scenery as `Prop`s (a decoration prop sizes art
 from its body box, which misplaces art with transparent margins); do not
 weaken the bounds rule for gameplay entities (only `PRESENTATION_ENTITIES`

@@ -1531,7 +1531,8 @@ environment/quadruped navigation work (dog foot support, narrow-platform landing
 `a_broken_wall_stays_broken::a_lab_deposit_releases_each_share_through_native_pickup_collection`
 (line 93, "the swing reached the deposit": the player's swing no longer
 lowers the deposit's health) is red at `330761f04` without the session's
-uncommitted change; not diagnosed here.
+uncommitted change; not diagnosed here. **Rechecked 2026-12-14 at
+`da830c3f9`: all three pass** (focused run), so none is an open red.
 
 **Full-lane reds of 2026-12-02 (a whole `app_it` run, stopped at 961 of
 1847 when a `git pull` in the shared checkout changed the content under its

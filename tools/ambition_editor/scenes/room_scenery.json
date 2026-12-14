@@ -1410,11 +1410,6 @@
     -697.1
    ],
    "plane_z": 0,
-   "play_plane_exclude_bands": [
-    "urban-ladders",
-    "arcade-ladders",
-    "street-life-ladders"
-   ],
    "exclude_bands": [
     "sky"
    ],
@@ -1425,7 +1420,10 @@
     },
     "sky_at_infinity": true
    },
-   "max_magnification": 8.0
+   "max_magnification": 8.0,
+   "exclude_ids": [
+    "arcade-desert-ladder"
+   ]
   },
   {
    "room": "frontier_capital_lobby_arcade_grocer",
@@ -1544,11 +1542,6 @@
     -605.0
    ],
    "plane_z": 0.0,
-   "play_plane_exclude_bands": [
-    "urban-ladders",
-    "arcade-ladders",
-    "street-life-ladders"
-   ],
    "exclude_bands": [
     "sky"
    ],
@@ -1630,11 +1623,6 @@
     -260.0
    ],
    "plane_z": -540.0,
-   "play_plane_exclude_bands": [
-    "urban-ladders",
-    "arcade-ladders",
-    "street-life-ladders"
-   ],
    "exclude_bands": [
     "sky"
    ],

@@ -1,0 +1,4739 @@
+{
+  "version": 1,
+  "camera": {
+    "target": [
+      5190,
+      -140
+    ],
+    "view_height": 1240,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "resolution": [
+    1440,
+    810
+  ],
+  "background": [
+    "#759db7",
+    "#ebcaa1"
+  ],
+  "fog_color": "#cbb9ab",
+  "fog_distance": 6400,
+  "fog_max": 0.74,
+  "card_ambient": [
+    1,
+    1,
+    1
+  ],
+  "cards": [
+    {
+      "id": "planet",
+      "target": "frontier_layer_gas_giant",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky",
+      "pos": [
+        2250,
+        1640,
+        -4700
+      ],
+      "scale": 3.15,
+      "paint": 0,
+      "opacity": 0.83
+    },
+    {
+      "id": "west-far",
+      "target": "frontier_terrain_escarpment",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "geology",
+      "pos": [
+        -7300,
+        -2470,
+        -3200
+      ],
+      "scale": 3.4,
+      "paint": 0,
+      "tint": "#c0b4b7"
+    },
+    {
+      "id": "central-far",
+      "target": "frontier_terrain_hoodoo_ridge",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "geology",
+      "pos": [
+        -3500,
+        -2440,
+        -3300
+      ],
+      "scale": 2.9,
+      "paint": 0,
+      "tint": "#c2b5b5"
+    },
+    {
+      "id": "east-far",
+      "target": "frontier_terrain_escarpment",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "band": "geology",
+      "pos": [
+        2100,
+        -2470,
+        -3400
+      ],
+      "scale": 3.2,
+      "paint": 0,
+      "tint": "#b7b3bc"
+    },
+    {
+      "id": "capital-plateau",
+      "target": "frontier_capital_layer_plateau",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "terrain",
+      "pos": [
+        -4000,
+        104,
+        0
+      ],
+      "scale": 4,
+      "paint": 0
+    },
+    {
+      "id": "terminus",
+      "target": "frontier_capital_depot",
+      "module": "frontier_capital",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "civic-street",
+      "pos": [
+        -3520,
+        389.11,
+        0
+      ],
+      "scale": 0.415,
+      "paint": 1
+    },
+    {
+      "id": "terrace-market",
+      "target": "frontier_capital_market_block",
+      "module": "frontier_capital",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "civic-street",
+      "pos": [
+        -2220,
+        378.7,
+        0
+      ],
+      "scale": 0.41,
+      "paint": 1
+    },
+    {
+      "id": "oiler-workshop",
+      "target": "frontier_capital_shop_front",
+      "module": "frontier_capital",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "civic-street",
+      "pos": [
+        -1200,
+        263.08,
+        0
+      ],
+      "scale": 0.41,
+      "paint": 1
+    },
+    {
+      "id": "salvage-crane",
+      "target": "frontier_capital_crane",
+      "module": "frontier_capital",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "civic-street",
+      "pos": [
+        -630,
+        329.5,
+        0
+      ],
+      "scale": 0.41,
+      "paint": 1
+    },
+    {
+      "id": "waterworks",
+      "target": "frontier_capital_pumpworks",
+      "module": "frontier_rail_belt",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "civic-street",
+      "pos": [
+        75,
+        395.1,
+        0
+      ],
+      "scale": 0.41,
+      "paint": 1
+    },
+    {
+      "id": "civic-concourse",
+      "target": "frontier_capital_civic_hall",
+      "module": "frontier_rail_belt",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "civic-street",
+      "pos": [
+        1190,
+        433.64,
+        0
+      ],
+      "scale": 0.41,
+      "paint": 1
+    },
+    {
+      "id": "copper-ward",
+      "target": "frontier_capital_market_block",
+      "module": "frontier_capital",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "civic-street",
+      "pos": [
+        2500,
+        392.5,
+        0
+      ],
+      "scale": 0.425,
+      "paint": 1
+    },
+    {
+      "id": "bread-stall",
+      "target": "frontier_capital_bread_stall",
+      "module": "frontier_capital",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "civic-street",
+      "pos": [
+        -1700,
+        131.2,
+        0
+      ],
+      "scale": 0.425,
+      "paint": 6
+    },
+    {
+      "id": "furniture-0",
+      "target": "frontier_capital_layer_street_lamp",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-furniture",
+      "pos": [
+        -2310,
+        131.2,
+        0
+      ],
+      "scale": 0.9,
+      "paint": 6
+    },
+    {
+      "id": "furniture-1",
+      "target": "frontier_capital_layer_planter",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-furniture",
+      "pos": [
+        -1530,
+        74.5,
+        0
+      ],
+      "scale": 0.9,
+      "paint": 6
+    },
+    {
+      "id": "furniture-2",
+      "target": "frontier_capital_layer_bench",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-furniture",
+      "pos": [
+        -1400,
+        56.9,
+        0
+      ],
+      "scale": 0.85,
+      "paint": 6
+    },
+    {
+      "id": "furniture-3",
+      "target": "frontier_capital_layer_street_lamp",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-furniture",
+      "pos": [
+        -695,
+        124.05,
+        0
+      ],
+      "scale": 0.85,
+      "paint": 6
+    },
+    {
+      "id": "furniture-4",
+      "target": "frontier_capital_layer_street_lamp",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-furniture",
+      "pos": [
+        1080,
+        145.5,
+        0
+      ],
+      "scale": 1,
+      "paint": 6
+    },
+    {
+      "id": "furniture-5",
+      "target": "frontier_capital_layer_planter",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-furniture",
+      "pos": [
+        1225,
+        70.5,
+        0
+      ],
+      "scale": 0.85,
+      "paint": 6
+    },
+    {
+      "id": "furniture-6",
+      "target": "frontier_capital_layer_bench",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-furniture",
+      "pos": [
+        1460,
+        53.7,
+        0
+      ],
+      "scale": 0.8,
+      "paint": 6
+    },
+    {
+      "id": "furniture-7",
+      "target": "frontier_capital_layer_planter",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-furniture",
+      "pos": [
+        2210,
+        72.9,
+        0
+      ],
+      "scale": 0.88,
+      "paint": 6
+    },
+    {
+      "id": "furniture-8",
+      "target": "frontier_capital_layer_street_lamp",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-furniture",
+      "pos": [
+        2370,
+        131.2,
+        0
+      ],
+      "scale": 0.9,
+      "paint": 6
+    },
+    {
+      "id": "furniture-9",
+      "target": "frontier_capital_layer_planter",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-furniture",
+      "pos": [
+        2440,
+        70.5,
+        0
+      ],
+      "scale": 0.85,
+      "paint": 6
+    },
+    {
+      "id": "furniture-10",
+      "target": "frontier_capital_layer_street_lamp",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "street-furniture",
+      "pos": [
+        3340,
+        131.2,
+        0
+      ],
+      "scale": 0.9,
+      "paint": 6
+    },
+    {
+      "id": "promenade-0",
+      "target": "frontier_capital_layer_promenade",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "upper-walk",
+      "pos": [
+        -2142,
+        184,
+        0
+      ],
+      "scale": 1,
+      "paint": 4
+    },
+    {
+      "id": "promenade-2",
+      "target": "frontier_capital_layer_promenade",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "upper-walk",
+      "pos": [
+        480,
+        186,
+        0
+      ],
+      "scale": 1,
+      "paint": 4
+    },
+    {
+      "id": "promenade-3",
+      "target": "frontier_capital_layer_promenade",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "upper-walk",
+      "pos": [
+        2420,
+        186,
+        0
+      ],
+      "scale": 1,
+      "paint": 4
+    },
+    {
+      "id": "promenade-4",
+      "target": "frontier_capital_layer_promenade",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "upper-walk",
+      "pos": [
+        3024,
+        186,
+        0
+      ],
+      "scale": 1,
+      "paint": 4
+    },
+    {
+      "id": "rail-0",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-belt",
+      "pos": [
+        -3670,
+        -326,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "rail-1",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-belt",
+      "pos": [
+        -3010,
+        -326,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "rail-2",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-belt",
+      "pos": [
+        -2350,
+        -326,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "rail-3",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-belt",
+      "pos": [
+        -1690,
+        -326,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "rail-4",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-belt",
+      "pos": [
+        -1030,
+        -326,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "rail-5",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-belt",
+      "pos": [
+        -370,
+        -326,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "rail-6",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-belt",
+      "pos": [
+        290,
+        -326,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "rail-7",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-belt",
+      "pos": [
+        950,
+        -326,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "rail-8",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-belt",
+      "pos": [
+        1610,
+        -326,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "rail-9",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-belt",
+      "pos": [
+        2270,
+        -326,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "rail-10",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-belt",
+      "pos": [
+        2930,
+        -326,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "coach-0",
+      "target": "frontier_belt_luggage",
+      "module": "frontier_rail_belt",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-cars",
+      "pos": [
+        -3390,
+        -245.54,
+        0
+      ],
+      "scale": 0.43,
+      "paint": 5
+    },
+    {
+      "id": "coach-1",
+      "target": "frontier_belt_passenger",
+      "module": "frontier_rail_belt",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-cars",
+      "pos": [
+        -2858,
+        -245.54,
+        0
+      ],
+      "scale": 0.43,
+      "paint": 5
+    },
+    {
+      "id": "coach-2",
+      "target": "frontier_belt_observation",
+      "module": "frontier_rail_belt",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-cars",
+      "pos": [
+        -2326,
+        -245.54,
+        0
+      ],
+      "scale": 0.43,
+      "paint": 5
+    },
+    {
+      "id": "coach-3",
+      "target": "frontier_belt_passenger",
+      "module": "frontier_rail_belt",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-cars",
+      "pos": [
+        2380,
+        -245.54,
+        0
+      ],
+      "scale": 0.43,
+      "paint": 5
+    },
+    {
+      "id": "coach-4",
+      "target": "frontier_belt_luggage",
+      "module": "frontier_rail_belt",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-cars",
+      "pos": [
+        2912,
+        -245.54,
+        0
+      ],
+      "scale": 0.43,
+      "paint": 5
+    },
+    {
+      "id": "west-approach",
+      "target": "frontier_biome_rail_span",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-belt",
+      "pos": [
+        -4842,
+        -320,
+        0
+      ],
+      "scale": 1,
+      "paint": 3
+    },
+    {
+      "id": "station-lift",
+      "target": "frontier_mesa_town_freight_lift",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff",
+      "pos": [
+        -2200,
+        150,
+        0
+      ],
+      "scale": 1.25,
+      "paint": 4
+    },
+    {
+      "id": "west-mid",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff",
+      "pos": [
+        -2380,
+        -418.8,
+        0
+      ],
+      "scale": 1.05,
+      "paint": 4
+    },
+    {
+      "id": "west-lower",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff",
+      "pos": [
+        -2380,
+        -678.6,
+        0
+      ],
+      "scale": 1.1,
+      "paint": 4
+    },
+    {
+      "id": "mine-gallery",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff",
+      "pos": [
+        -2380,
+        -972.8,
+        0
+      ],
+      "scale": 1.3,
+      "paint": 4
+    },
+    {
+      "id": "east-mid",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff",
+      "pos": [
+        2690,
+        -743.08,
+        0
+      ],
+      "scale": 1.18,
+      "paint": 4
+    },
+    {
+      "id": "east-lower",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff",
+      "pos": [
+        2820,
+        -989.4,
+        0
+      ],
+      "scale": 1.15,
+      "paint": 4
+    },
+    {
+      "id": "service-ladder-0",
+      "target": "frontier_mesa_town_ladder",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff",
+      "pos": [
+        -2320,
+        -452.5238,
+        0
+      ],
+      "scale": 1.2476190476190476,
+      "paint": 5
+    },
+    {
+      "id": "service-ladder-1",
+      "target": "frontier_mesa_town_ladder",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff",
+      "pos": [
+        -2300,
+        -712.5714,
+        0
+      ],
+      "scale": 1.4428571428571428,
+      "paint": 5
+    },
+    {
+      "id": "service-ladder-2",
+      "target": "frontier_mesa_town_ladder",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff",
+      "pos": [
+        2838,
+        -783.3333,
+        0
+      ],
+      "scale": 1.1666666666666667,
+      "paint": 5
+    },
+    {
+      "id": "natural-ledge-0",
+      "target": "frontier_capital_layer_rock_shelf_0",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-paths",
+      "pos": [
+        -3050,
+        -587.6,
+        0
+      ],
+      "scale": 1.6,
+      "paint": 2
+    },
+    {
+      "id": "natural-ledge-1",
+      "target": "frontier_capital_layer_rock_shelf_1",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-paths",
+      "pos": [
+        -2780,
+        -797.5,
+        0
+      ],
+      "scale": 1.25,
+      "paint": 2
+    },
+    {
+      "id": "natural-ledge-2",
+      "target": "frontier_capital_layer_rock_shelf_0",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-paths",
+      "pos": [
+        -1850,
+        -896.9,
+        0
+      ],
+      "scale": 1.65,
+      "paint": 2
+    },
+    {
+      "id": "suspended-0",
+      "target": "frontier_biome_hanging_walk",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-rail",
+      "pos": [
+        -750,
+        -367,
+        0
+      ],
+      "scale": 1,
+      "paint": 4
+    },
+    {
+      "id": "suspended-1",
+      "target": "frontier_biome_hanging_freight",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-rail",
+      "pos": [
+        490,
+        -367,
+        0
+      ],
+      "scale": 1,
+      "paint": 4
+    },
+    {
+      "id": "suspended-2",
+      "target": "frontier_biome_hanging_walk",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cliff-rail",
+      "pos": [
+        1790,
+        -367,
+        0
+      ],
+      "scale": 1,
+      "paint": 4
+    },
+    {
+      "id": "basin-plant-0",
+      "target": "frontier_biome_saguaro",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "basin-vegetation",
+      "pos": [
+        -3720,
+        -1538.4,
+        0
+      ],
+      "scale": 1.7,
+      "paint": 3
+    },
+    {
+      "id": "basin-plant-1",
+      "target": "frontier_biome_prickly_pear",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "basin-vegetation",
+      "pos": [
+        -3210,
+        -1800.7,
+        0
+      ],
+      "scale": 1.35,
+      "paint": 3
+    },
+    {
+      "id": "basin-plant-2",
+      "target": "frontier_biome_boulder_1",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "basin-vegetation",
+      "pos": [
+        -2700,
+        -1767.15,
+        0
+      ],
+      "scale": 1.45,
+      "paint": 3
+    },
+    {
+      "id": "basin-plant-3",
+      "target": "frontier_biome_ocotillo",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "basin-vegetation",
+      "pos": [
+        -1920,
+        -1730.9,
+        0
+      ],
+      "scale": 1.45,
+      "paint": 3
+    },
+    {
+      "id": "basin-plant-4",
+      "target": "frontier_biome_dry_grass",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "basin-vegetation",
+      "pos": [
+        -1060,
+        -1894.0,
+        0
+      ],
+      "scale": 1.1,
+      "paint": 3
+    },
+    {
+      "id": "basin-plant-5",
+      "target": "frontier_biome_cholla",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "basin-vegetation",
+      "pos": [
+        -650,
+        -1773.7,
+        0
+      ],
+      "scale": 1.35,
+      "paint": 3
+    },
+    {
+      "id": "basin-plant-6",
+      "target": "frontier_biome_boulder_2",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "basin-vegetation",
+      "pos": [
+        390,
+        -1773.8,
+        0
+      ],
+      "scale": 1.4,
+      "paint": 3
+    },
+    {
+      "id": "basin-plant-7",
+      "target": "frontier_biome_saguaro",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "basin-vegetation",
+      "pos": [
+        1280,
+        -1538.4,
+        0
+      ],
+      "scale": 1.7,
+      "paint": 3
+    },
+    {
+      "id": "basin-plant-8",
+      "target": "frontier_biome_prickly_pear",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "basin-vegetation",
+      "pos": [
+        2100,
+        -1806.6,
+        0
+      ],
+      "scale": 1.3,
+      "paint": 3
+    },
+    {
+      "id": "basin-plant-9",
+      "target": "frontier_biome_ocotillo",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "basin-vegetation",
+      "pos": [
+        2970,
+        -1730.9,
+        0
+      ],
+      "scale": 1.45,
+      "paint": 3
+    },
+    {
+      "id": "basin-plant-10",
+      "target": "frontier_biome_saguaro",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "basin-vegetation",
+      "pos": [
+        3450,
+        -1563.2,
+        0
+      ],
+      "scale": 1.6,
+      "paint": 3
+    },
+    {
+      "id": "scout",
+      "target": "player_robot_v3",
+      "module": "player_robot_v3",
+      "category": "characters",
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "band": "play-plane",
+      "pos": [
+        5410,
+        -340,
+        -270
+      ],
+      "scale": 0.82,
+      "paint": 9
+    },
+    {
+      "id": "west-spur",
+      "target": "frontier_capital_metro_mesa_0",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -6700,
+        1130,
+        -320
+      ],
+      "scale": 3.15,
+      "band": "metro-geology",
+      "paint": 0,
+      "tint": "#e8d2b9"
+    },
+    {
+      "id": "civic-crown",
+      "target": "frontier_capital_metro_mesa_1",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -2600,
+        1590,
+        -510
+      ],
+      "scale": 3.45,
+      "band": "metro-geology",
+      "paint": 0,
+      "tint": "#e3d1bf"
+    },
+    {
+      "id": "east-spur",
+      "target": "frontier_capital_metro_mesa_2",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        1760,
+        1260,
+        -270
+      ],
+      "scale": 3.25,
+      "band": "metro-geology",
+      "paint": 0,
+      "tint": "#e8d2b9"
+    },
+    {
+      "id": "extended-basin-0",
+      "target": "frontier_biome_hardpan",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -11770,
+        -1810,
+        0
+      ],
+      "scale": 4.3,
+      "band": "basin",
+      "paint": 1,
+      "tint": "#cbb18e"
+    },
+    {
+      "id": "extended-basin-1",
+      "target": "frontier_biome_hardpan",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -7160,
+        -1810,
+        0
+      ],
+      "scale": 4.3,
+      "band": "basin",
+      "paint": 1,
+      "tint": "#cbb18e"
+    },
+    {
+      "id": "extended-basin-2",
+      "target": "frontier_biome_hardpan",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -2550,
+        -1810,
+        0
+      ],
+      "scale": 4.3,
+      "band": "basin",
+      "paint": 1,
+      "tint": "#cbb18e"
+    },
+    {
+      "id": "extended-basin-3",
+      "target": "frontier_biome_hardpan",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        2060,
+        -1810,
+        0
+      ],
+      "scale": 4.3,
+      "band": "basin",
+      "paint": 1,
+      "tint": "#cbb18e"
+    },
+    {
+      "id": "extended-basin-4",
+      "target": "frontier_biome_hardpan",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        6670,
+        -1810,
+        0
+      ],
+      "scale": 4.3,
+      "band": "basin",
+      "paint": 1,
+      "tint": "#cbb18e"
+    },
+    {
+      "id": "far-outlying-mesa",
+      "target": "frontier_terrain_rim_mesa",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "pos": [
+        -10200,
+        -2200,
+        -2000
+      ],
+      "scale": 3.5,
+      "band": "far-mesas",
+      "paint": 0,
+      "tint": "#b3a8a5"
+    },
+    {
+      "id": "far-eastern-mesa",
+      "target": "frontier_terrain_escarpment",
+      "module": "frontier_mesa_terrain",
+      "category": "props",
+      "anchor": [
+        0,
+        1
+      ],
+      "pos": [
+        6150,
+        -2180,
+        -1900
+      ],
+      "scale": 3.6,
+      "band": "far-mesas",
+      "paint": 0,
+      "tint": "#c0a9a1"
+    },
+    {
+      "id": "west-homes-1",
+      "target": "frontier_capital_metro_neighborhood_0",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -4430,
+        1227.89,
+        -320
+      ],
+      "scale": 0.98,
+      "band": "district-west-spur",
+      "paint": 2,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "west-homes-2",
+      "target": "frontier_capital_metro_neighborhood_1",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3950,
+        1231.77,
+        -320
+      ],
+      "scale": 0.99,
+      "band": "district-west-spur",
+      "paint": 2,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "west-homes-3",
+      "target": "frontier_capital_metro_neighborhood_2",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3460,
+        1243.41,
+        -320
+      ],
+      "scale": 1.02,
+      "band": "district-west-spur",
+      "paint": 2,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "west-homes-4",
+      "target": "frontier_capital_metro_neighborhood_3",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -2520,
+        652.63,
+        -320
+      ],
+      "scale": 0.91,
+      "band": "district-west-spur",
+      "paint": 2,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "crown-homes-0",
+      "target": "frontier_capital_metro_neighborhood_2",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -2070,
+        897.87,
+        -510
+      ],
+      "scale": 1.04,
+      "band": "district-civic-crown",
+      "paint": 2,
+      "tint": "#eadcc7"
+    },
+    {
+      "id": "crown-homes-2",
+      "target": "frontier_capital_metro_neighborhood_0",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        1960,
+        1235.12,
+        -510
+      ],
+      "scale": 0.94,
+      "band": "district-civic-crown",
+      "paint": 2,
+      "tint": "#eadcc7"
+    },
+    {
+      "id": "civic-heights",
+      "target": "frontier_capital_heights",
+      "module": "frontier_rail_belt",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        90,
+        1804.74,
+        -510
+      ],
+      "scale": 0.37,
+      "band": "civic-heights",
+      "paint": 3
+    },
+    {
+      "id": "civic-heights-clock",
+      "target": "frontier_capital_layer_clock_tower",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        1280,
+        2044.34,
+        -510
+      ],
+      "scale": 1.58,
+      "band": "district-civic-crown",
+      "paint": 2,
+      "tint": "#ead4b3"
+    },
+    {
+      "id": "east-homes-0",
+      "target": "frontier_capital_metro_neighborhood_3",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        2370,
+        798.81,
+        -270
+      ],
+      "scale": 1.12,
+      "band": "district-east-spur",
+      "paint": 2,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "east-homes-1",
+      "target": "frontier_capital_metro_neighborhood_2",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        5440,
+        827.0,
+        -270
+      ],
+      "scale": 1.0,
+      "band": "district-east-spur",
+      "paint": 2,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "east-homes-2",
+      "target": "frontier_capital_metro_neighborhood_3",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        5940,
+        865.8,
+        -270
+      ],
+      "scale": 1.1,
+      "band": "district-east-spur",
+      "paint": 2,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "east-foundry",
+      "target": "frontier_capital_metro_foundry",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        3335,
+        1225.05,
+        -270
+      ],
+      "scale": 1.05,
+      "band": "district-east-spur",
+      "paint": 2,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "east-reservoir",
+      "target": "frontier_capital_metro_reservoir",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        3990,
+        1115.6,
+        -270
+      ],
+      "scale": 0.95,
+      "band": "district-east-spur",
+      "paint": 2,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "east-public-hall",
+      "target": "frontier_capital_metro_assembly_hall",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        4455,
+        1084.19,
+        -270
+      ],
+      "scale": 0.52,
+      "band": "district-east-spur",
+      "paint": 2,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "tier-0-wall-0",
+      "target": "frontier_capital_layer_retaining_0",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terraces",
+      "pos": [
+        -3500.0,
+        264.44,
+        -165
+      ],
+      "scale": 1.62,
+      "paint": 0,
+      "tint": "#e0d0b9"
+    },
+    {
+      "id": "tier-0-block-0-0",
+      "target": "frontier_capital_layer_urban_block_0",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-urban",
+      "pos": [
+        -3443.3,
+        548.18,
+        -165
+      ],
+      "scale": 0.81,
+      "paint": 1,
+      "tint": "#ded1bd"
+    },
+    {
+      "id": "tier-0-block-0-1",
+      "target": "frontier_capital_layer_urban_block_1",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-urban",
+      "pos": [
+        -2884.4648,
+        591.045,
+        -165
+      ],
+      "scale": 0.9234000000000001,
+      "paint": 1,
+      "tint": "#ded1bd"
+    },
+    {
+      "id": "tier-0-wall-1",
+      "target": "frontier_capital_layer_retaining_1",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terraces",
+      "pos": [
+        -2359.52,
+        264.44,
+        -165
+      ],
+      "scale": 1.62,
+      "paint": 0,
+      "tint": "#e0d0b9"
+    },
+    {
+      "id": "tier-0-block-1-0",
+      "target": "frontier_capital_layer_urban_block_3",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-urban",
+      "pos": [
+        -2302.82,
+        612.478,
+        -165
+      ],
+      "scale": 0.9801000000000001,
+      "paint": 1,
+      "tint": "#ded1bd"
+    },
+    {
+      "id": "tier-0-block-1-1",
+      "target": "frontier_capital_layer_urban_block_0",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-urban",
+      "pos": [
+        -1743.9848,
+        569.613,
+        -165
+      ],
+      "scale": 0.8667000000000001,
+      "paint": 1,
+      "tint": "#ded1bd"
+    },
+    {
+      "id": "tier-0-wall-2",
+      "target": "frontier_capital_layer_retaining_2",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terraces",
+      "pos": [
+        -1219.04,
+        264.44,
+        -165
+      ],
+      "scale": 1.62,
+      "paint": 0,
+      "tint": "#e0d0b9"
+    },
+    {
+      "id": "tier-0-block-2-0",
+      "target": "frontier_capital_layer_urban_block_2",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-urban",
+      "pos": [
+        -1162.34,
+        591.045,
+        -165
+      ],
+      "scale": 0.9234000000000001,
+      "paint": 1,
+      "tint": "#ded1bd"
+    },
+    {
+      "id": "tier-0-block-2-1",
+      "target": "frontier_capital_layer_urban_block_3",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-urban",
+      "pos": [
+        -603.5048,
+        548.18,
+        -165
+      ],
+      "scale": 0.81,
+      "paint": 1,
+      "tint": "#ded1bd"
+    },
+    {
+      "id": "tier-0-wall-3",
+      "target": "frontier_capital_layer_retaining_0",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terraces",
+      "pos": [
+        -78.56,
+        264.44,
+        -165
+      ],
+      "scale": 1.62,
+      "paint": 0,
+      "tint": "#e0d0b9"
+    },
+    {
+      "id": "tier-0-block-3-0",
+      "target": "frontier_capital_layer_urban_block_1",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-urban",
+      "pos": [
+        -21.86,
+        569.613,
+        -165
+      ],
+      "scale": 0.8667000000000001,
+      "paint": 1,
+      "tint": "#ded1bd"
+    },
+    {
+      "id": "tier-0-block-3-1",
+      "target": "frontier_capital_layer_urban_block_2",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-urban",
+      "pos": [
+        536.9752,
+        612.478,
+        -165
+      ],
+      "scale": 0.9801000000000001,
+      "paint": 1,
+      "tint": "#ded1bd"
+    },
+    {
+      "id": "tier-0-wall-4",
+      "target": "frontier_capital_layer_retaining_1",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terraces",
+      "pos": [
+        1061.92,
+        264.44,
+        -165
+      ],
+      "scale": 1.62,
+      "paint": 0,
+      "tint": "#e0d0b9"
+    },
+    {
+      "id": "tier-0-block-4-0",
+      "target": "frontier_capital_layer_urban_block_0",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-urban",
+      "pos": [
+        1118.62,
+        548.18,
+        -165
+      ],
+      "scale": 0.81,
+      "paint": 1,
+      "tint": "#ded1bd"
+    },
+    {
+      "id": "tier-0-block-4-1",
+      "target": "frontier_capital_layer_urban_block_1",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-urban",
+      "pos": [
+        1677.4552,
+        591.045,
+        -165
+      ],
+      "scale": 0.9234000000000001,
+      "paint": 1,
+      "tint": "#ded1bd"
+    },
+    {
+      "id": "tier-0-wall-5",
+      "target": "frontier_capital_layer_retaining_2",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terraces",
+      "pos": [
+        2202.4,
+        264.44,
+        -165
+      ],
+      "scale": 1.62,
+      "paint": 0,
+      "tint": "#e0d0b9"
+    },
+    {
+      "id": "tier-0-block-5-0",
+      "target": "frontier_capital_layer_urban_block_3",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-urban",
+      "pos": [
+        2259.1,
+        612.478,
+        -165
+      ],
+      "scale": 0.9801000000000001,
+      "paint": 1,
+      "tint": "#ded1bd"
+    },
+    {
+      "id": "tier-0-block-5-1",
+      "target": "frontier_capital_layer_urban_block_0",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-urban",
+      "pos": [
+        2817.9352,
+        569.613,
+        -165
+      ],
+      "scale": 0.8667000000000001,
+      "paint": 1,
+      "tint": "#ded1bd"
+    },
+    {
+      "id": "midcity-terrace-0",
+      "target": "frontier_capital_layer_retaining_0",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3200,
+        585.0,
+        -218
+      ],
+      "scale": 1.25,
+      "band": "midcity-terraces",
+      "paint": 1,
+      "tint": "#ded0bb"
+    },
+    {
+      "id": "midcity-block-0-0",
+      "target": "frontier_capital_metro_neighborhood_2",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3158,
+        897.8,
+        -218
+      ],
+      "scale": 0.85,
+      "band": "district-midcity-terrace-0",
+      "paint": 2,
+      "tint": "#e1cfb7"
+    },
+    {
+      "id": "midcity-block-0-1",
+      "target": "frontier_capital_metro_reservoir",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -2745,
+        728.56,
+        -218
+      ],
+      "scale": 0.72,
+      "band": "district-midcity-terrace-0",
+      "paint": 2,
+      "tint": "#e1cfb7"
+    },
+    {
+      "id": "midcity-terrace-1",
+      "target": "frontier_capital_layer_retaining_1",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -600,
+        678.0,
+        -218
+      ],
+      "scale": 1.5,
+      "band": "midcity-terraces",
+      "paint": 1,
+      "tint": "#ded0bb"
+    },
+    {
+      "id": "midcity-block-1-0",
+      "target": "frontier_capital_metro_neighborhood_3",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -558,
+        987.8,
+        -218
+      ],
+      "scale": 0.85,
+      "band": "district-midcity-terrace-1",
+      "paint": 2,
+      "tint": "#e1cfb7"
+    },
+    {
+      "id": "midcity-block-1-1",
+      "target": "frontier_capital_metro_assembly_hall",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -145,
+        907.84,
+        -218
+      ],
+      "scale": 0.72,
+      "band": "district-midcity-terrace-1",
+      "paint": 2,
+      "tint": "#e1cfb7"
+    },
+    {
+      "id": "midcity-terrace-2",
+      "target": "frontier_capital_layer_retaining_2",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        1120,
+        606.2,
+        -218
+      ],
+      "scale": 1.35,
+      "band": "midcity-terraces",
+      "paint": 1,
+      "tint": "#ded0bb"
+    },
+    {
+      "id": "midcity-block-2-0",
+      "target": "frontier_capital_metro_neighborhood_0",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        1162,
+        917.8,
+        -218
+      ],
+      "scale": 0.85,
+      "band": "district-midcity-terrace-2",
+      "paint": 2,
+      "tint": "#e1cfb7"
+    },
+    {
+      "id": "midcity-block-2-1",
+      "target": "frontier_capital_metro_neighborhood_3",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        1575,
+        867.36,
+        -218
+      ],
+      "scale": 0.72,
+      "band": "district-midcity-terrace-2",
+      "paint": 2,
+      "tint": "#e1cfb7"
+    },
+    {
+      "id": "heights-bench",
+      "target": "frontier_capital_layer_bench",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        1190,
+        1466.7,
+        -510
+      ],
+      "scale": 0.8,
+      "band": "district-civic-crown",
+      "paint": 2,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "west-terrace-planter",
+      "target": "frontier_capital_layer_planter",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -4585,
+        910.05,
+        -320
+      ],
+      "scale": 0.8,
+      "band": "district-west-spur",
+      "paint": 2,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "east-summit-planter",
+      "target": "frontier_capital_layer_planter",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        4380,
+        966.15,
+        -270
+      ],
+      "scale": 0.8,
+      "band": "district-east-spur",
+      "paint": 2,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "cliff-neighborhood-0",
+      "target": "frontier_capital_metro_neighborhood_bench_0",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -1750,
+        -786.0,
+        0
+      ],
+      "scale": 1.45,
+      "band": "cliff-neighborhoods",
+      "paint": 3
+    },
+    {
+      "id": "cliff-block-0-0",
+      "target": "frontier_capital_metro_neighborhood_3",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -1635,
+        -485.75,
+        0
+      ],
+      "scale": 0.85,
+      "band": "district-cliff-neighborhood-0",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "cliff-block-0-1",
+      "target": "frontier_capital_layer_cliff_dwelling_0",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -1165,
+        -637.37,
+        0
+      ],
+      "scale": 1.18,
+      "band": "district-cliff-neighborhood-0",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "cliff-block-0-2",
+      "target": "frontier_capital_metro_neighborhood_1",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -870,
+        -493.51,
+        0
+      ],
+      "scale": 0.83,
+      "band": "district-cliff-neighborhood-0",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "cliff-light-0",
+      "target": "frontier_capital_layer_street_lamp",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -940,
+        -689.71,
+        0
+      ],
+      "scale": 0.88,
+      "band": "district-cliff-neighborhood-0",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "cliff-neighborhood-1",
+      "target": "frontier_capital_metro_neighborhood_bench_1",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        115,
+        -1135.0,
+        0
+      ],
+      "scale": 1.5,
+      "band": "cliff-neighborhoods",
+      "paint": 3
+    },
+    {
+      "id": "cliff-block-1-0",
+      "target": "frontier_capital_metro_neighborhood_0",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        230,
+        -835.7,
+        0
+      ],
+      "scale": 0.85,
+      "band": "district-cliff-neighborhood-1",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "cliff-block-1-1",
+      "target": "frontier_capital_layer_cliff_dwelling_0",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        700,
+        -987.32,
+        0
+      ],
+      "scale": 1.18,
+      "band": "district-cliff-neighborhood-1",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "cliff-block-1-2",
+      "target": "frontier_capital_metro_neighborhood_2",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        995,
+        -843.46,
+        0
+      ],
+      "scale": 0.83,
+      "band": "district-cliff-neighborhood-1",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "cliff-light-1",
+      "target": "frontier_capital_layer_street_lamp",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        925,
+        -1039.66,
+        0
+      ],
+      "scale": 0.88,
+      "band": "district-cliff-neighborhood-1",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "cliff-neighborhood-2",
+      "target": "frontier_capital_metro_neighborhood_bench_0",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        2050,
+        -1409.0,
+        0
+      ],
+      "scale": 1.55,
+      "band": "cliff-neighborhoods",
+      "paint": 3
+    },
+    {
+      "id": "cliff-block-2-0",
+      "target": "frontier_capital_metro_neighborhood_1",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        2165,
+        -1110.65,
+        0
+      ],
+      "scale": 0.85,
+      "band": "district-cliff-neighborhood-2",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "cliff-block-2-1",
+      "target": "frontier_capital_layer_cliff_dwelling_0",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        2635,
+        -1262.27,
+        0
+      ],
+      "scale": 1.18,
+      "band": "district-cliff-neighborhood-2",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "cliff-block-2-2",
+      "target": "frontier_capital_metro_neighborhood_3",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        2930,
+        -1118.41,
+        0
+      ],
+      "scale": 0.83,
+      "band": "district-cliff-neighborhood-2",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "cliff-light-2",
+      "target": "frontier_capital_layer_street_lamp",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        2860,
+        -1314.61,
+        0
+      ],
+      "scale": 0.88,
+      "band": "district-cliff-neighborhood-2",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "lower-event-shelf",
+      "target": "frontier_capital_metro_neighborhood_bench_1",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3490,
+        -1302.4,
+        0
+      ],
+      "scale": 1.38,
+      "band": "cliff-neighborhoods",
+      "paint": 3
+    },
+    {
+      "id": "lower-event-hall",
+      "target": "frontier_capital_metro_assembly_hall",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -3310,
+        -983.62,
+        0
+      ],
+      "scale": 1.0,
+      "band": "district-lower-event-shelf",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "lower-ward-homes",
+      "target": "frontier_capital_metro_neighborhood_3",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -2630,
+        -1004.7,
+        0
+      ],
+      "scale": 0.84,
+      "band": "district-lower-event-shelf",
+      "paint": 4,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "west-terrace-stair",
+      "target": "frontier_capital_metro_stairs_up",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -5230,
+        881.78,
+        -320
+      ],
+      "scale": 2.52,
+      "band": "terrace-access",
+      "paint": 4
+    },
+    {
+      "id": "crown-terrace-stair",
+      "target": "frontier_capital_metro_stairs_up",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -535,
+        1444.71,
+        -510
+      ],
+      "scale": 2.19,
+      "band": "terrace-access",
+      "paint": 4
+    },
+    {
+      "id": "east-terrace-stair",
+      "target": "frontier_capital_metro_stairs_down",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        4780,
+        933.482,
+        -270
+      ],
+      "scale": 2.213,
+      "band": "terrace-access",
+      "paint": 4
+    },
+    {
+      "id": "east-rail-0",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        3590,
+        -326,
+        -270
+      ],
+      "scale": 1,
+      "band": "rail-belt-outer",
+      "paint": 3
+    },
+    {
+      "id": "east-rail-1",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        4250,
+        -326,
+        -270
+      ],
+      "scale": 1,
+      "band": "rail-belt-outer",
+      "paint": 3
+    },
+    {
+      "id": "east-rail-2",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        4910,
+        -326,
+        -270
+      ],
+      "scale": 1,
+      "band": "rail-belt-outer",
+      "paint": 3
+    },
+    {
+      "id": "east-rail-3",
+      "target": "frontier_capital_layer_rail_bracket",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        5570,
+        -326,
+        -270
+      ],
+      "scale": 1,
+      "band": "rail-belt-outer",
+      "paint": 3
+    },
+    {
+      "id": "basin-framing-0",
+      "target": "frontier_biome_saguaro",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -6570,
+        -1479.2,
+        160
+      ],
+      "scale": 2.1,
+      "band": "foreground",
+      "paint": 3,
+      "tint": "#b6a089"
+    },
+    {
+      "id": "basin-framing-1",
+      "target": "frontier_biome_boulder_2",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -6170,
+        -1760.6,
+        158
+      ],
+      "scale": 1.8,
+      "band": "foreground",
+      "paint": 3,
+      "tint": "#b6a089"
+    },
+    {
+      "id": "basin-framing-2",
+      "target": "frontier_biome_ocotillo",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -5700,
+        -1739.3,
+        155
+      ],
+      "scale": 1.65,
+      "band": "foreground",
+      "paint": 3,
+      "tint": "#b6a089"
+    },
+    {
+      "id": "basin-framing-3",
+      "target": "frontier_biome_prickly_pear",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        5330,
+        -1775.8,
+        160
+      ],
+      "scale": 1.9,
+      "band": "foreground",
+      "paint": 3,
+      "tint": "#b6a089"
+    },
+    {
+      "id": "basin-framing-4",
+      "target": "frontier_biome_saguaro",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        5890,
+        -1454.4,
+        165
+      ],
+      "scale": 2.2,
+      "band": "foreground",
+      "paint": 3,
+      "tint": "#b6a089"
+    },
+    {
+      "id": "basin-framing-5",
+      "target": "frontier_biome_boulder_0",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        6250,
+        -1734,
+        158
+      ],
+      "scale": 2,
+      "band": "foreground",
+      "paint": 3,
+      "tint": "#b6a089"
+    },
+    {
+      "id": "foreground-bank-0",
+      "target": "frontier_biome_dune",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -7400,
+        -2040,
+        210
+      ],
+      "scale": 2.05,
+      "band": "foreground",
+      "paint": 1,
+      "tint": "#a28a70"
+    },
+    {
+      "id": "foreground-bank-1",
+      "target": "frontier_biome_dune",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        5900,
+        -2040,
+        210
+      ],
+      "scale": 2.05,
+      "band": "foreground",
+      "paint": 1,
+      "tint": "#a28a70"
+    },
+    {
+      "id": "lower-stair-west",
+      "target": "frontier_capital_metro_stairs_steep_up",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -2200,
+        -780.667,
+        0
+      ],
+      "scale": 2.4523809523809526,
+      "band": "cliff-neighborhood-access",
+      "paint": 4
+    },
+    {
+      "id": "lower-stair-center",
+      "target": "frontier_capital_metro_stairs_long",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -450,
+        -791.667,
+        0
+      ],
+      "scale": 1.6666666666666667,
+      "band": "cliff-neighborhood-access",
+      "paint": 4
+    },
+    {
+      "id": "lower-stair-east",
+      "target": "frontier_capital_metro_stairs_wide",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        1535,
+        -1146.667,
+        0
+      ],
+      "scale": 1.3095238095238095,
+      "band": "cliff-neighborhood-access",
+      "paint": 4
+    },
+    {
+      "id": "ward-step-west",
+      "target": "frontier_capital_layer_rock_shelf_0",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "pos": [
+        -2300,
+        -1161.8,
+        0
+      ],
+      "scale": 1.3,
+      "band": "cliff-paths",
+      "paint": 2
+    },
+    {
+      "id": "capital-saloon",
+      "target": "frontier_story_saloon",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-block",
+      "pos": [
+        -5970,
+        706.45,
+        -320
+      ],
+      "scale": 1.0,
+      "paint": 3
+    },
+    {
+      "id": "saloon-neighbors",
+      "target": "frontier_capital_metro_neighborhood_3",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-block",
+      "pos": [
+        -5470,
+        527.97,
+        -320
+      ],
+      "scale": 0.54,
+      "paint": 2
+    },
+    {
+      "id": "saloon-lamp",
+      "target": "frontier_capital_layer_street_lamp",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-block",
+      "pos": [
+        -5460,
+        417.12,
+        -320
+      ],
+      "scale": 0.69,
+      "paint": 5
+    },
+    {
+      "id": "saloon-rear-terrace",
+      "target": "frontier_capital_layer_retaining_1",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-rear",
+      "pos": [
+        -6070,
+        365,
+        -465
+      ],
+      "scale": 1.24,
+      "paint": 1,
+      "tint": "#dfd0b9"
+    },
+    {
+      "id": "saloon-rear-homes",
+      "target": "frontier_capital_metro_neighborhood_1",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-rear",
+      "pos": [
+        -6020,
+        705.08,
+        -465
+      ],
+      "scale": 0.92,
+      "paint": 2,
+      "tint": "#dfcdb4"
+    },
+    {
+      "id": "saloon-rear-homes-east",
+      "target": "frontier_capital_metro_neighborhood_2",
+      "module": "frontier_capital_metro",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-rear",
+      "pos": [
+        -5585,
+        643.0,
+        -465
+      ],
+      "scale": 0.76,
+      "paint": 2,
+      "tint": "#dfcdb4"
+    },
+    {
+      "id": "saloon-bench",
+      "target": "frontier_capital_layer_bench",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-block",
+      "pos": [
+        -5930,
+        366.45,
+        -320
+      ],
+      "scale": 0.75,
+      "paint": 5
+    },
+    {
+      "id": "festival-stage",
+      "target": "frontier_story_festival_stage",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "festival",
+      "pos": [
+        -1210,
+        1175.87,
+        -510
+      ],
+      "scale": 0.97,
+      "paint": 3
+    },
+    {
+      "id": "festival-bunting",
+      "target": "frontier_story_bunting",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "festival-decor",
+      "pos": [
+        -1215,
+        1185.45,
+        -510
+      ],
+      "scale": 1.3,
+      "paint": 2
+    },
+    {
+      "id": "festival-stall-food",
+      "target": "frontier_story_festival_stall_0",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "festival-decor",
+      "pos": [
+        -698,
+        1082.93,
+        -510
+      ],
+      "scale": 0.82,
+      "paint": 4
+    },
+    {
+      "id": "festival-stall-craft",
+      "target": "frontier_story_festival_stall_1",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "festival-decor",
+      "pos": [
+        -557,
+        1067.53,
+        -510
+      ],
+      "scale": 0.72,
+      "paint": 4
+    },
+    {
+      "id": "festival-lamp",
+      "target": "frontier_capital_layer_street_lamp",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "festival",
+      "pos": [
+        -280,
+        1035.3,
+        -510
+      ],
+      "scale": 0.55,
+      "paint": 3
+    },
+    {
+      "id": "festival-incline",
+      "target": "frontier_story_incline_stair",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "terrace-access",
+      "pos": [
+        -1605,
+        986.02,
+        -510
+      ],
+      "scale": 2.201428571428572,
+      "paint": 4
+    },
+    {
+      "id": "service-yard-apron",
+      "target": "frontier_story_rail_apron",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-service-yard",
+      "pos": [
+        4170,
+        -324,
+        -270
+      ],
+      "scale": 1.45,
+      "paint": 2
+    },
+    {
+      "id": "service-engine-house",
+      "target": "frontier_story_engine_house",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-service-yard",
+      "pos": [
+        4220,
+        24.15,
+        -270
+      ],
+      "scale": 1.0,
+      "paint": 2
+    },
+    {
+      "id": "service-gantry",
+      "target": "frontier_story_inspection_gantry",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-service-yard",
+      "pos": [
+        5535,
+        -43.61,
+        -270
+      ],
+      "scale": 1.08,
+      "paint": 4
+    },
+    {
+      "id": "service-tool-trolley",
+      "target": "frontier_story_service_tools",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-service-yard",
+      "pos": [
+        5245,
+        -280.15,
+        -270
+      ],
+      "scale": 0.7,
+      "paint": 6
+    },
+    {
+      "id": "yard-parked-coach",
+      "target": "frontier_belt_luggage",
+      "module": "frontier_rail_belt",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-service-yard",
+      "pos": [
+        4285,
+        -249.84,
+        -270
+      ],
+      "scale": 0.43,
+      "paint": 5
+    },
+    {
+      "id": "yard-inspection-coach",
+      "target": "frontier_belt_passenger",
+      "module": "frontier_rail_belt",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rail-service-yard",
+      "pos": [
+        5605,
+        -249.84,
+        -270
+      ],
+      "scale": 0.43,
+      "paint": 5
+    },
+    {
+      "id": "saloon-lift-head",
+      "target": "frontier_story_lift_head",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-connection",
+      "pos": [
+        -5482,
+        399.49,
+        -320
+      ],
+      "scale": 0.58,
+      "paint": 7
+    },
+    {
+      "id": "saloon-lift-guide-0",
+      "target": "frontier_story_lift_guide",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-connection",
+      "pos": [
+        -5479,
+        321.0,
+        -320
+      ],
+      "scale": 0.61,
+      "paint": 5
+    },
+    {
+      "id": "saloon-lift-guide-1",
+      "target": "frontier_story_lift_guide",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-connection",
+      "pos": [
+        -5479,
+        155.08,
+        -320
+      ],
+      "scale": 0.61,
+      "paint": 5
+    },
+    {
+      "id": "saloon-lift-guide-2",
+      "target": "frontier_story_lift_guide",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-connection",
+      "pos": [
+        -5479,
+        -10.84,
+        -320
+      ],
+      "scale": 0.61,
+      "paint": 5
+    },
+    {
+      "id": "saloon-lift-guide-3",
+      "target": "frontier_story_lift_guide",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-connection",
+      "pos": [
+        -5479,
+        -176.76,
+        -320
+      ],
+      "scale": 0.61,
+      "paint": 5,
+      "clip_rect": [
+        0,
+        0,
+        1,
+        0.9164608129351
+      ]
+    },
+    {
+      "id": "saloon-lift-stop",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-connection",
+      "pos": [
+        -5540,
+        -303.04,
+        -320
+      ],
+      "scale": 0.84,
+      "paint": 6
+    },
+    {
+      "id": "saloon-lift-car",
+      "target": "frontier_story_lift_car",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "saloon-connection",
+      "pos": [
+        -5474,
+        -262.56,
+        -320
+      ],
+      "scale": 0.64,
+      "paint": 7
+    },
+    {
+      "id": "public-lift-head",
+      "target": "frontier_story_lift_head",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "city-lift",
+      "pos": [
+        3442,
+        125.0,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 7
+    },
+    {
+      "id": "public-lift-guide-0",
+      "target": "frontier_story_lift_guide",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "city-lift",
+      "pos": [
+        3452,
+        8,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 5
+    },
+    {
+      "id": "public-lift-guide-1",
+      "target": "frontier_story_lift_guide",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "city-lift",
+      "pos": [
+        3452,
+        -264,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 5
+    },
+    {
+      "id": "public-lift-guide-2",
+      "target": "frontier_story_lift_guide",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "city-lift",
+      "pos": [
+        3452,
+        -536,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 5
+    },
+    {
+      "id": "public-lift-guide-3",
+      "target": "frontier_story_lift_guide",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "city-lift",
+      "pos": [
+        3452,
+        -808,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 5
+    },
+    {
+      "id": "public-lift-guide-4",
+      "target": "frontier_story_lift_guide",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "city-lift",
+      "pos": [
+        3452,
+        -1080,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 5
+    },
+    {
+      "id": "public-lift-guide-5",
+      "target": "frontier_story_lift_guide",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "city-lift",
+      "pos": [
+        3452,
+        -1352,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 5
+    },
+    {
+      "id": "public-lift-guide-6",
+      "target": "frontier_story_lift_guide",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "city-lift",
+      "pos": [
+        3452,
+        -1624,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 5
+    },
+    {
+      "id": "public-lift-guide-7",
+      "target": "frontier_story_lift_guide",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "city-lift",
+      "pos": [
+        3452,
+        -1896,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 5,
+      "clip_rect": [
+        0,
+        0,
+        1,
+        0.2191780821917808
+      ]
+    },
+    {
+      "id": "public-lift-rail-stop",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "city-lift",
+      "pos": [
+        3352,
+        -291.6,
+        0
+      ],
+      "scale": 1.1,
+      "paint": 6
+    },
+    {
+      "id": "public-lift-ward-stop",
+      "target": "frontier_mesa_town_landing",
+      "module": "frontier_mesa_town",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "city-lift",
+      "pos": [
+        3352,
+        -1391.6,
+        0
+      ],
+      "scale": 1.1,
+      "paint": 6
+    },
+    {
+      "id": "public-lift-car",
+      "target": "frontier_story_lift_car",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "city-lift",
+      "pos": [
+        3461,
+        -1319.0,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 7
+    },
+    {
+      "id": "gate-road-marker-0",
+      "target": "frontier_story_authority_marker",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "desert-approach",
+      "pos": [
+        4110,
+        -1852.62,
+        0
+      ],
+      "scale": 0.82,
+      "paint": 3
+    },
+    {
+      "id": "gate-road-marker-1",
+      "target": "frontier_story_authority_marker",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "desert-approach",
+      "pos": [
+        5480,
+        -1852.62,
+        0
+      ],
+      "scale": 0.82,
+      "paint": 3
+    },
+    {
+      "id": "gate-road-marker-2",
+      "target": "frontier_story_authority_marker",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "desert-approach",
+      "pos": [
+        6850,
+        -1852.62,
+        0
+      ],
+      "scale": 0.82,
+      "paint": 3
+    },
+    {
+      "id": "authority-compound-apron",
+      "target": "frontier_story_authority_apron",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "authority-compound",
+      "pos": [
+        7040,
+        -1884.3,
+        0
+      ],
+      "scale": 1.16,
+      "paint": 3
+    },
+    {
+      "id": "authority-checkpoint",
+      "target": "frontier_story_authority_checkpoint",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "authority-compound",
+      "pos": [
+        7130,
+        -1573.06,
+        0
+      ],
+      "scale": 1.14,
+      "paint": 4
+    },
+    {
+      "id": "authority-gate-portico",
+      "target": "frontier_story_authority_portico",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "authority-compound",
+      "pos": [
+        7750,
+        -1408.14,
+        0
+      ],
+      "scale": 1.18,
+      "paint": 4
+    },
+    {
+      "id": "iron-road-ring",
+      "target": "interdimensional_gate_ring",
+      "module": "interdimensional_gate",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "authority-compound",
+      "pos": [
+        7847,
+        -1554.3,
+        0
+      ],
+      "scale": 1.03,
+      "paint": 6
+    },
+    {
+      "id": "iron-road-dialer",
+      "target": "gate_dialer",
+      "module": "gate_network_props",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "authority-compound",
+      "pos": [
+        8290,
+        -1788.38,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 6
+    },
+    {
+      "id": "iron-road-power",
+      "target": "gate_power_cabinet",
+      "module": "gate_network_props",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "authority-compound",
+      "pos": [
+        8470,
+        -1737.18,
+        0
+      ],
+      "scale": 0.85,
+      "paint": 5
+    },
+    {
+      "id": "authority-transit-office",
+      "target": "frontier_story_authority_office",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "authority-compound",
+      "pos": [
+        8580,
+        -1662.38,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 4
+    },
+    {
+      "id": "authority-perimeter-0",
+      "target": "frontier_story_authority_fence",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "authority-compound",
+      "pos": [
+        7540,
+        -1843.34,
+        0
+      ],
+      "scale": 0.62,
+      "paint": 5
+    },
+    {
+      "id": "authority-perimeter-1",
+      "target": "frontier_story_authority_fence",
+      "module": "frontier_capital_story_sites",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "authority-compound",
+      "pos": [
+        8880,
+        -1881.13,
+        0
+      ],
+      "scale": 0.25,
+      "paint": 5
+    },
+    {
+      "id": "outskirts-plant-0",
+      "target": "frontier_biome_cholla",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "desert-approach",
+      "pos": [
+        4780,
+        -1836.2,
+        0
+      ],
+      "scale": 0.9,
+      "paint": 2
+    },
+    {
+      "id": "outskirts-plant-1",
+      "target": "frontier_biome_ocotillo",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "desert-approach",
+      "pos": [
+        5850,
+        -1790.85,
+        0
+      ],
+      "scale": 1.15,
+      "paint": 2
+    },
+    {
+      "id": "outskirts-plant-2",
+      "target": "frontier_biome_boulder_1",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "desert-approach",
+      "pos": [
+        6270,
+        -1833.5,
+        0
+      ],
+      "scale": 1.0,
+      "paint": 2
+    },
+    {
+      "id": "outskirts-plant-3",
+      "target": "frontier_biome_saguaro",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "desert-approach",
+      "pos": [
+        9000,
+        -1681.6,
+        0
+      ],
+      "scale": 1.15,
+      "paint": 2
+    },
+    {
+      "id": "gate-near-bank-0",
+      "target": "frontier_biome_dune",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground",
+      "pos": [
+        6750,
+        -2020,
+        135
+      ],
+      "scale": 0.73,
+      "paint": 1,
+      "tint": "#b1997d"
+    },
+    {
+      "id": "gate-near-plant-0",
+      "target": "frontier_biome_cholla",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground",
+      "pos": [
+        6850,
+        -1938.43,
+        135
+      ],
+      "scale": 0.85,
+      "paint": 3,
+      "tint": "#a2a08b"
+    },
+    {
+      "id": "gate-near-bank-1",
+      "target": "frontier_biome_dune",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground",
+      "pos": [
+        8910,
+        -2020,
+        135
+      ],
+      "scale": 0.88,
+      "paint": 1,
+      "tint": "#b1997d"
+    },
+    {
+      "id": "gate-near-plant-1",
+      "target": "frontier_biome_prickly_pear",
+      "module": "frontier_desert_biomes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground",
+      "pos": [
+        9070,
+        -1962.27,
+        135
+      ],
+      "scale": 0.85,
+      "paint": 3,
+      "tint": "#a2a08b"
+    }
+  ],
+  "supports": [
+    {
+      "child": "terminus",
+      "support": "capital-plateau",
+      "overlap": 2.5,
+      "root_band": 8
+    },
+    {
+      "child": "terrace-market",
+      "support": "capital-plateau",
+      "overlap": 2.5,
+      "root_band": 8
+    },
+    {
+      "child": "oiler-workshop",
+      "support": "capital-plateau",
+      "overlap": 2.5,
+      "root_band": 8
+    },
+    {
+      "child": "salvage-crane",
+      "support": "capital-plateau",
+      "overlap": 2.5,
+      "root_band": 8
+    },
+    {
+      "child": "waterworks",
+      "support": "capital-plateau",
+      "overlap": 2.5,
+      "root_band": 8
+    },
+    {
+      "child": "civic-concourse",
+      "support": "capital-plateau",
+      "overlap": 2.5,
+      "root_band": 8
+    },
+    {
+      "child": "copper-ward",
+      "support": "capital-plateau",
+      "overlap": 2.5,
+      "root_band": 8
+    },
+    {
+      "child": "bread-stall",
+      "support": "capital-plateau",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "furniture-0",
+      "support": "capital-plateau",
+      "overlap": 1.5,
+      "root_band": 4
+    },
+    {
+      "child": "furniture-1",
+      "support": "capital-plateau",
+      "overlap": 1.5,
+      "root_band": 4
+    },
+    {
+      "child": "furniture-2",
+      "support": "capital-plateau",
+      "overlap": 1.5,
+      "root_band": 4
+    },
+    {
+      "child": "furniture-3",
+      "support": "capital-plateau",
+      "overlap": 1.5,
+      "root_band": 4
+    },
+    {
+      "child": "furniture-4",
+      "support": "capital-plateau",
+      "overlap": 1.5,
+      "root_band": 4
+    },
+    {
+      "child": "furniture-5",
+      "support": "capital-plateau",
+      "overlap": 1.5,
+      "root_band": 4
+    },
+    {
+      "child": "furniture-6",
+      "support": "capital-plateau",
+      "overlap": 1.5,
+      "root_band": 4
+    },
+    {
+      "child": "furniture-7",
+      "support": "capital-plateau",
+      "overlap": 1.5,
+      "root_band": 4
+    },
+    {
+      "child": "furniture-8",
+      "support": "capital-plateau",
+      "overlap": 1.5,
+      "root_band": 4
+    },
+    {
+      "child": "furniture-9",
+      "support": "capital-plateau",
+      "overlap": 1.5,
+      "root_band": 4
+    },
+    {
+      "child": "furniture-10",
+      "support": "capital-plateau",
+      "overlap": 1.5,
+      "root_band": 4
+    },
+    {
+      "child": "scout",
+      "support": "capital-plateau",
+      "overlap": 1,
+      "root_band": 5
+    },
+    {
+      "child": "west-homes-1",
+      "support": "west-spur",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "west-homes-2",
+      "support": "west-spur",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "west-homes-3",
+      "support": "west-spur",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "west-homes-4",
+      "support": "west-spur",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "crown-homes-0",
+      "support": "civic-crown",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "crown-homes-2",
+      "support": "civic-crown",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "civic-heights",
+      "support": "civic-crown",
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "civic-heights-clock",
+      "support": "civic-crown",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "east-homes-0",
+      "support": "east-spur",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "east-homes-1",
+      "support": "east-spur",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "east-homes-2",
+      "support": "east-spur",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "east-foundry",
+      "support": "east-spur",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "east-reservoir",
+      "support": "east-spur",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "east-public-hall",
+      "support": "east-spur",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "tier-0-block-0-0",
+      "support": "tier-0-wall-0",
+      "overlap": 3,
+      "root_band": 5
+    },
+    {
+      "child": "tier-0-block-0-1",
+      "support": "tier-0-wall-0",
+      "overlap": 3,
+      "root_band": 5
+    },
+    {
+      "child": "tier-0-block-1-0",
+      "support": "tier-0-wall-1",
+      "overlap": 3,
+      "root_band": 5
+    },
+    {
+      "child": "tier-0-block-1-1",
+      "support": "tier-0-wall-1",
+      "overlap": 3,
+      "root_band": 5
+    },
+    {
+      "child": "tier-0-block-2-0",
+      "support": "tier-0-wall-2",
+      "overlap": 3,
+      "root_band": 5
+    },
+    {
+      "child": "tier-0-block-2-1",
+      "support": "tier-0-wall-2",
+      "overlap": 3,
+      "root_band": 5
+    },
+    {
+      "child": "tier-0-block-3-0",
+      "support": "tier-0-wall-3",
+      "overlap": 3,
+      "root_band": 5
+    },
+    {
+      "child": "tier-0-block-3-1",
+      "support": "tier-0-wall-3",
+      "overlap": 3,
+      "root_band": 5
+    },
+    {
+      "child": "tier-0-block-4-0",
+      "support": "tier-0-wall-4",
+      "overlap": 3,
+      "root_band": 5
+    },
+    {
+      "child": "tier-0-block-4-1",
+      "support": "tier-0-wall-4",
+      "overlap": 3,
+      "root_band": 5
+    },
+    {
+      "child": "tier-0-block-5-0",
+      "support": "tier-0-wall-5",
+      "overlap": 3,
+      "root_band": 5
+    },
+    {
+      "child": "tier-0-block-5-1",
+      "support": "tier-0-wall-5",
+      "overlap": 3,
+      "root_band": 5
+    },
+    {
+      "child": "midcity-block-0-0",
+      "support": "midcity-terrace-0",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "midcity-block-0-1",
+      "support": "midcity-terrace-0",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "midcity-block-1-0",
+      "support": "midcity-terrace-1",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "midcity-block-1-1",
+      "support": "midcity-terrace-1",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "midcity-block-2-0",
+      "support": "midcity-terrace-2",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "midcity-block-2-1",
+      "support": "midcity-terrace-2",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "heights-bench",
+      "support": "civic-crown",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "west-terrace-planter",
+      "support": "west-spur",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "east-summit-planter",
+      "support": "east-spur",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "cliff-block-0-0",
+      "support": "cliff-neighborhood-0",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "cliff-block-0-1",
+      "support": "cliff-neighborhood-0",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "cliff-block-0-2",
+      "support": "cliff-neighborhood-0",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "cliff-light-0",
+      "support": "cliff-neighborhood-0",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "cliff-block-1-0",
+      "support": "cliff-neighborhood-1",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "cliff-block-1-1",
+      "support": "cliff-neighborhood-1",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "cliff-block-1-2",
+      "support": "cliff-neighborhood-1",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "cliff-light-1",
+      "support": "cliff-neighborhood-1",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "cliff-block-2-0",
+      "support": "cliff-neighborhood-2",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "cliff-block-2-1",
+      "support": "cliff-neighborhood-2",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "cliff-block-2-2",
+      "support": "cliff-neighborhood-2",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "cliff-light-2",
+      "support": "cliff-neighborhood-2",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "lower-event-hall",
+      "support": "lower-event-shelf",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "lower-ward-homes",
+      "support": "lower-event-shelf",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "capital-saloon",
+      "support": "west-spur",
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "saloon-neighbors",
+      "support": "west-spur",
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "saloon-lamp",
+      "support": "west-spur",
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "saloon-rear-homes",
+      "support": "saloon-rear-terrace",
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "saloon-rear-homes-east",
+      "support": "saloon-rear-terrace",
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "saloon-bench",
+      "support": "west-spur",
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "festival-stage",
+      "support": "civic-crown",
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "festival-bunting",
+      "support": "civic-crown",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "festival-stall-food",
+      "support": "civic-crown",
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "festival-stall-craft",
+      "support": "civic-crown",
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "festival-lamp",
+      "support": "civic-crown",
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "service-engine-house",
+      "support": "service-yard-apron",
+      "overlap": 1,
+      "root_band": 8
+    },
+    {
+      "child": "service-gantry",
+      "support": "service-yard-apron",
+      "overlap": 1,
+      "root_band": 8
+    },
+    {
+      "child": "service-tool-trolley",
+      "support": "service-yard-apron",
+      "overlap": 1,
+      "root_band": 8
+    },
+    {
+      "child": "yard-parked-coach",
+      "support": "east-rail-1",
+      "overlap": 1,
+      "root_band": 5
+    },
+    {
+      "child": "yard-inspection-coach",
+      "support": "east-rail-3",
+      "overlap": 1,
+      "root_band": 5
+    },
+    {
+      "child": "saloon-lift-head",
+      "support": "west-spur",
+      "overlap": 1,
+      "root_band": 7
+    },
+    {
+      "child": "public-lift-head",
+      "support": "capital-plateau",
+      "overlap": 1,
+      "root_band": 8
+    },
+    {
+      "child": "gate-road-marker-0",
+      "support": "extended-basin-3",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "gate-road-marker-1",
+      "support": "extended-basin-3",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "gate-road-marker-2",
+      "support": "extended-basin-4",
+      "overlap": 2,
+      "root_band": 6
+    },
+    {
+      "child": "authority-compound-apron",
+      "support": "extended-basin-4",
+      "overlap": 5,
+      "root_band": 8
+    },
+    {
+      "child": "authority-checkpoint",
+      "support": "authority-compound-apron",
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "authority-gate-portico",
+      "support": "authority-compound-apron",
+      "overlap": 2,
+      "root_band": 8
+    },
+    {
+      "child": "iron-road-ring",
+      "support": "authority-compound-apron",
+      "overlap": 1,
+      "root_band": 5
+    },
+    {
+      "child": "iron-road-dialer",
+      "support": "authority-compound-apron",
+      "overlap": 1,
+      "root_band": 5
+    },
+    {
+      "child": "iron-road-power",
+      "support": "authority-compound-apron",
+      "overlap": 1,
+      "root_band": 5
+    },
+    {
+      "child": "authority-transit-office",
+      "support": "authority-compound-apron",
+      "overlap": 1,
+      "root_band": 8
+    },
+    {
+      "child": "authority-perimeter-0",
+      "support": "authority-compound-apron",
+      "overlap": 1,
+      "root_band": 6
+    },
+    {
+      "child": "authority-perimeter-1",
+      "support": "authority-compound-apron",
+      "overlap": 1,
+      "root_band": 6
+    },
+    {
+      "child": "outskirts-plant-0",
+      "support": "extended-basin-3",
+      "overlap": 4,
+      "root_band": 10
+    },
+    {
+      "child": "outskirts-plant-1",
+      "support": "extended-basin-3",
+      "overlap": 4,
+      "root_band": 10
+    },
+    {
+      "child": "outskirts-plant-2",
+      "support": "extended-basin-3",
+      "overlap": 4,
+      "root_band": 10
+    },
+    {
+      "child": "outskirts-plant-3",
+      "support": "extended-basin-4",
+      "overlap": 4,
+      "root_band": 10
+    },
+    {
+      "child": "gate-near-plant-0",
+      "support": "gate-near-bank-0",
+      "overlap": 3,
+      "root_band": 8
+    },
+    {
+      "child": "gate-near-plant-1",
+      "support": "gate-near-bank-1",
+      "overlap": 3,
+      "root_band": 8
+    }
+  ]
+}

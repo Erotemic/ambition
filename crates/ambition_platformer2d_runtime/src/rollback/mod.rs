@@ -94,7 +94,6 @@ pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
     // the last split left in the federation.
     <ambition_platformer2d_core::CoreDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_time::TimeDomain as DomainDeclaration>::rollback_rows(registrar);
-    <ambition_boss_encounter::BossEncounterDomain as DomainDeclaration>::rollback_rows(registrar);
     #[cfg(feature = "dialogue")]
     <ambition_conversation::ConversationDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_sprite_sheet::SpriteSheetDomain as DomainDeclaration>::rollback_rows(registrar);

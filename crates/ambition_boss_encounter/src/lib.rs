@@ -119,11 +119,31 @@ pub use roster::BossSpecRoster;
 pub use specs::default_boss_specs;
 pub use systems::{boss_phase_transition_feedback, notify_bosses_on_mount_death, update_boss_encounters};
 
+/// Named boss fights as the unit a composition selects: the simulation and the
+/// `boss.*` conditions, and the rollback rows the composition declares with
+/// them (`DomainDeclaration`). The facade's engine group adds it under its
+/// `boss_encounters` feature; a composition without the facade adds it beside
+/// the core group and declares its rows itself.
+pub struct BossEncounterPlugins;
+
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for BossEncounterPlugins {
+    fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
+        <BossEncounterDomain as ambition_platformer2d_core::snapshot::DomainDeclaration>::rollback_rows(registrar);
+    }
+}
+
+impl bevy::app::PluginGroup for BossEncounterPlugins {
+    fn build(self) -> bevy::app::PluginGroupBuilder {
+        bevy::app::PluginGroupBuilder::start::<Self>()
+            .add(BossEncounterSimulationPlugin)
+            .add(conditions::BossConditionsPlugin)
+    }
+}
+
 /// Installs the boss-encounter capability: its sim systems, its messages and its
 /// resources.
 ///
-/// A consumer can omit this plugin (`.disable::<_>()`), for example to compose
-/// generic encounters without boss encounters
+/// A composition without named bosses leaves out [`BossEncounterPlugins`]
 /// (the decomposition doctrine in `docs/planning/engine/architecture.md`).
 ///
 /// It names only published set vocabulary: `ProgressionSet::BossAdvance` and
@@ -149,6 +169,10 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
             ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters,
         );
 
+        ambition_platformer2d_shared_tangle::capability::InstalledCapabilities::declare(
+            app,
+            ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters,
+        );
         app.init_resource::<BossCatalog>();
         ambition_platformer2d_shared_tangle::lifecycle::declare_session::<BossEncounterDomain>(app);
         app.add_message::<EncounterGate>();
@@ -248,6 +272,16 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
             crate::clusters::withdraw_contact_outside_the_fight
                 .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::AfterIntegrate)
                 .before(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::ContactDamage)
+                .in_set(boss_capability),
+        );
+        // The side a conducted boss's module chose reaches the body through
+        // its control, which the boss integration applies.
+        app.add_systems(
+            sim,
+            crate::conduct::face_conducted_bosses
+                .run_if(bevy::prelude::any_with_component::<crate::conduct::ConductedFacing>)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::BossSteerSlot)
                 .in_set(boss_capability),
         );
         // TR1: a scripted mount walk ends with its ride, before the control

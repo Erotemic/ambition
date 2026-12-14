@@ -685,22 +685,10 @@ impl PluginGroup for PlatformerEnginePlugins {
             // useful because `gated_by` became a condition line: a route may
             // now ask what the body it is stopping can actually do.
             .add(ambition_abilities::body_conditions::BodyCapabilityConditionsPlugin)
-            // The boss capability's own provider — `boss.cleared(id)`. SIXTH
-            // provider, and the first published to RETIRE a second authority
-            // rather than to fill a gap: `YarnStateMirrorData::bosses_cleared` <!-- cite-ok: records the second authority this retired; the name is gone by design -->
-            // held a per-frame projection of this exact fact so a bespoke Yarn
-            // function could answer it synchronously, which both modules already
-            // named as the thing this project refuses. Same move the mirror's
-            // FLAG slice already made when `world.flag_set` landed.
-            .add(ambition_boss_encounter::conditions::BossConditionsPlugin)
             // The engine progression chain (boss encounters, save mirrors,
             // quest pump, room metadata/music, portal phases) + its content
             // slots.
             .add(ProgressionSchedulePlugin)
-            // The boss-encounter capability installs its own systems, messages
-            // and resources into the progression sets the plugin above
-            // configures. Added after it so the sets exist to be named.
-            .add(ambition_boss_encounter::BossEncounterSimulationPlugin)
             // The demo-hosting seam (D-C): retire a departed game mode's
             // entities once the active room's mode changes. Reads the metadata
             // ProgressionSchedulePlugin just published, so it is added after it.

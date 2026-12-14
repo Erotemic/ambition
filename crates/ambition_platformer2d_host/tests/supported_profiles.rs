@@ -44,11 +44,14 @@ fn build(profile: &EngineProfile) -> App {
     let mut app = App::new();
     add_headless_foundation(&mut app);
     app.add_plugins(PlatformerEnginePlugins::for_profile(SimulationHost::Fixed60Hz, profile));
-    // Cutscene playback is a selected domain above the core group. A
-    // composition without the facade adds it directly, as the facade's group
-    // does: unless the profile leaves the capability out.
+    // Cutscene playback and named bosses are selected domains above the core
+    // group. A composition without the facade adds them directly, as the
+    // facade's group does: unless the profile leaves the capability out.
     if !profile.omits.contains(&Capability::Cutscenes) {
         app.add_plugins(ambition_cutscene_playback::CutsceneSchedulePlugin);
+    }
+    if !profile.omits.contains(&Capability::BossEncounters) {
+        app.add_plugins(ambition_boss_encounter::BossEncounterPlugins);
     }
     if profile.face == HostFace::Windowed {
         app.add_plugins(ambition_platformer2d_host::PlatformerHostPlugins);

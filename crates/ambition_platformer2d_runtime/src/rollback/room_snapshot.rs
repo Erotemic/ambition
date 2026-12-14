@@ -188,6 +188,20 @@ impl RoomSnapshotRows {
             .filter_map(|row| row.canonical.map(|canonical| (row, canonical)))
     }
 
+    /// The continuation profile of this App: the rows a body's and an
+    /// environment's continuation hold here, by name. Two Apps whose
+    /// profiles differ do not mean one thing by a continuation: one holds a
+    /// row the other does not import, or does not hold one the other
+    /// compares.
+    pub fn profile(&self) -> u64 {
+        let mut names: Vec<String> = [ContinuationUnit::Body, ContinuationUnit::Environment]
+            .into_iter()
+            .flat_map(|unit| self.continuation_rows(unit).map(move |(row, _)| format!("{unit:?}:{}", row.name)))
+            .collect();
+        names.sort();
+        ambition_platformer2d_core::snapshot::checksum_bytes(names.join("\n").as_bytes())
+    }
+
     /// `entity`'s continuation as a body.
     pub fn continuation(&self, world: &World, entity: Entity) -> Continuation {
         self.continuation_of(ContinuationUnit::Body, world, entity)

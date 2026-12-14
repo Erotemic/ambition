@@ -690,12 +690,43 @@ Apps alike. A body driven from its staging (Bob) takes it. The handover is
 not a native operation; possession, the native one, files a claim and
 resets control edges too. The test does not ask Dora to walk.
 
+### The admission profile landed (2026-12-14)
+
+A continuation means what the App's row registry says: which canonical rows
+a body and an environment continue by. The host's record now names the
+host's profile (`SeatAdmission::profile`, from
+`RoomSnapshotRows::profile`, a digest of those row names), and the segment
+breaks when it changes.
+
+- **A guest whose profile differs.** Before the change, by the code: a
+  continuation that names a row the guest does not import is neither applied
+  nor refused (`admits` fails, so the disposition is `Waits`). Every
+  publication waited, and the guest went on predicting from a composition it
+  could not correct.
+- **Now.** While the host's profile is not the guest's own, prediction is
+  unavailable (`GuestPredictionStats::unsupported`), as when the host's word
+  is too old: the guest does not predict or compare, the ordinary adapter
+  sends its seat's input, and the host's rows draw its body. When the
+  profiles agree again, the next tick starts again from the host's word.
+  A predicting guest's own seat possession is admitted from the host's row
+  while its prediction is unavailable.
+
+The witness is `a_guest_whose_host_means_another_continuation_does_not_predict`.
+The host registers Bob's kinematics again under a second name, so each
+continuation it sends holds a row the guest does not import. The guest's
+prediction becomes unavailable once and compares nothing, the guest's input
+walks the host's Bob, and the guest's Bob ends where the host's rows put him.
+
+The input hand-over was already in place: the ordinary adapter sends while
+prediction has not started, and `GuestPrediction::started` excludes the
+unavailable state.
+
 Still open in HP3:
 
-- **Admission profile.** The record names no supported profile and breaks
-  for no capability, content or population change.
-- **Input hand-over.** Sending does not pass from prediction to the
-  ordinary adapter when prediction is suspended.
+- **Content and capability in the profile.** The profile is the row
+  registry. A content revision (a reloaded module) and a capability the
+  subject gains outside its rows (a marker such as `ChargesProjectiles`)
+  break nothing yet.
 
 ## HP4 — admit environmental trajectories and feedback state
 

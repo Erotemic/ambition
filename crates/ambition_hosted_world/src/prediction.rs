@@ -102,6 +102,9 @@ pub struct GuestPredictionStats {
     /// older than the rewind horizon, and times it started again after.
     pub suspended: u32,
     pub resumed: u32,
+    /// Times prediction became unavailable because the host's continuation
+    /// profile (`SeatAdmission::profile`) is not this App's.
+    pub unsupported: u32,
     /// Times the guest took the host's subject for its seat
     /// (`SeatAdmission`): at a break of the host's segment, or when the host
     /// contradicted the guest's own prediction of its subject.
@@ -147,6 +150,13 @@ pub(crate) struct GuestPrediction {
     /// host's rows draw its own body. It starts again from the host's word
     /// once the word is at most half the horizon old.
     suspended: bool,
+    /// Prediction is unavailable: the host's continuation profile is not
+    /// this App's, so this App cannot read the host's word as the host
+    /// means it. The guest does as when suspended. When the profiles agree
+    /// again, it starts again from the host's word.
+    unsupported: bool,
+    /// This App's own continuation profile, once known.
+    profile: Option<u64>,
     /// The host's segment for this seat the record follows (`SeatAdmission`).
     segment: Option<u64>,
     /// The tick the guest's own simulation changed its subject on. The host
@@ -161,12 +171,13 @@ impl GuestPrediction {
     /// again (a new subject, or a publication no save holds), it does not:
     /// the ordinary adapter sends its seat's input meanwhile.
     pub(crate) fn started(&self) -> bool {
-        !self.inputs.is_empty() && !self.reanchor && !self.suspended
+        !self.inputs.is_empty() && !self.reanchor && !self.suspended()
     }
 
-    /// Prediction is unavailable (see the field).
+    /// Prediction is unavailable: the host's word is too old, or its
+    /// profile is not this App's (see the fields).
     pub(crate) fn suspended(&self) -> bool {
-        self.suspended
+        self.suspended || self.unsupported
     }
 
     /// The input for `tick`: the one sent for it, or else the held controls
@@ -210,7 +221,8 @@ pub(crate) fn predict_own_tick(world: &mut World) {
     if prediction.seat != Some(seat) {
         prediction = GuestPrediction { seat: Some(seat), ..Default::default() };
     }
-    if prediction.suspended {
+    follow_the_hosts_profile(world, seat, &mut prediction);
+    if prediction.suspended() {
         world.insert_resource(prediction);
         return;
     }
@@ -342,6 +354,29 @@ pub(crate) fn predict_own_tick(world: &mut World) {
 /// the control owner, and the prediction starts again from it. False while
 /// that body has not reached this App: the guest does not predict, and its
 /// seat's input goes by the ordinary adapter.
+/// Prediction is unavailable while the host's continuation profile for
+/// `seat` is not this App's; it starts again from the host's word when they
+/// agree.
+fn follow_the_hosts_profile(world: &mut World, seat: PlayerSlot, prediction: &mut GuestPrediction) {
+    let Some(host) = crate::admission::admission_of(world, seat).map(|admission| admission.profile) else { return };
+    if prediction.profile.is_none() {
+        prediction.profile = world.get_resource::<RoomSnapshotRows>().map(RoomSnapshotRows::profile);
+    }
+    let unsupported = prediction.profile != Some(host);
+    if unsupported == prediction.unsupported {
+        return;
+    }
+    prediction.unsupported = unsupported;
+    if unsupported {
+        prediction.saved.clear();
+        prediction.after.clear();
+        prediction.waiting = None;
+        world.resource_mut::<GuestPredictionStats>().unsupported += 1;
+    } else {
+        prediction.reanchor = true;
+    }
+}
+
 fn follow_the_hosts_admission(world: &mut World, seat: PlayerSlot, prediction: &mut GuestPrediction) -> bool {
     let Some(admission) = crate::admission::admission_of(world, seat) else { return true };
     let Some(named) = admission.subject.clone() else {
@@ -485,6 +520,10 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
     let Some(mut prediction) = world.get_resource_mut::<GuestPrediction>() else { return };
     // Publication order is the revision: a tick can be published again.
     if prediction.compared.is_some_and(|(revision, _)| sent.revision <= revision) || prediction.room != Some(room) {
+        return;
+    }
+    if prediction.unsupported {
+        prediction.compared = Some((sent.revision, at));
         return;
     }
     // The gap policy: the guest replays only within its history. Word older

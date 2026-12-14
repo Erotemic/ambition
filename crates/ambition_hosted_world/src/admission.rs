@@ -22,13 +22,16 @@ use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use crate::GuestSeat;
 
 /// The host's record of one guest seat: the body it drives (its `SimId`),
-/// that body's live room (its ordinal), the segment (rises at each change of
-/// either), and the host tick the segment began on.
+/// that body's live room (its ordinal), the host's continuation profile
+/// (`RoomSnapshotRows::profile`: what its continuations mean), the segment
+/// (rises at each change of any of these), and the host tick the segment
+/// began on.
 #[derive(Component, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SeatAdmission {
     pub seat: u8,
     pub subject: Option<String>,
     pub room: Option<u32>,
+    pub profile: u64,
     pub segment: u64,
     pub since: u64,
 }
@@ -36,6 +39,9 @@ pub struct SeatAdmission {
 /// On the host, before the send: keep each guest seat's record.
 pub(crate) fn write_seat_admissions(world: &mut World) {
     let Some(tick) = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0) else { return };
+    let profile = world
+        .get_resource::<ambition_platformer2d_runtime::rollback::room_snapshot::RoomSnapshotRows>()
+        .map_or(0, |rows| rows.profile());
     let seats: Vec<PlayerSlot> = world.query::<&GuestSeat>().iter(world).map(|seat| seat.0).collect();
     for seat in seats {
         let mut driven: Vec<(Entity, Option<String>, Option<u32>)> = world
@@ -53,13 +59,13 @@ pub(crate) fn write_seat_admissions(world: &mut World) {
             .map(|(record, admission)| (record, admission.clone()));
         match kept {
             Some((record, admission)) => {
-                if admission.subject != subject || admission.room != room {
+                if admission.subject != subject || admission.room != room || admission.profile != profile {
                     let segment = admission.segment + 1;
-                    world.entity_mut(record).insert(SeatAdmission { seat: seat.0, subject, room, segment, since: tick });
+                    world.entity_mut(record).insert(SeatAdmission { seat: seat.0, subject, room, profile, segment, since: tick });
                 }
             }
             None => {
-                world.spawn((SeatAdmission { seat: seat.0, subject, room, segment: 1, since: tick }, Replicated));
+                world.spawn((SeatAdmission { seat: seat.0, subject, room, profile, segment: 1, since: tick }, Replicated));
             }
         }
     }

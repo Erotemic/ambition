@@ -308,6 +308,7 @@ fn run_with(
         last_difference: stats.last_difference,
         jumps: since(stats.jumps, settled.jumps),
         admitted: since(stats.admitted, settled.admitted),
+        unsupported: since(stats.unsupported, settled.unsupported),
         suspended: since(stats.suspended, settled.suspended),
         resumed: since(stats.resumed, settled.resumed),
         waited: since(stats.waited, settled.waited),
@@ -1151,6 +1152,46 @@ fn a_correction_does_not_make_again_a_host_body_the_host_retired() {
                 assert!(on_guest.is_empty(), "at frame {frame} the guest holds the retired shot again: {on_guest:?} (struck at {struck})");
             }
         });
+    }
+}
+
+/// HP3's admission profile. The host's composition holds one row more than
+/// the guest's (Bob's kinematics, registered again under a second name), so
+/// each continuation it sends names a row the guest does not import.
+/// Before the change, by the code: the guest could neither apply nor refuse
+/// such a continuation (`admits` fails, so the disposition is `Waits`), so
+/// every publication waited and the guest went on predicting from a
+/// composition it could not correct.
+///
+/// The host's record names its continuation profile, and the guest's
+/// prediction is unavailable while the profiles differ: it becomes so once
+/// (`unsupported`), it compares and corrects nothing, its seat's input still
+/// reaches the host (the host's Bob walks), and its Bob stands where the
+/// host's rows put him.
+#[test]
+fn a_guest_whose_host_means_another_continuation_does_not_predict() {
+    fn another_composition(host: &mut Platformer2dSimHarness) {
+        ambition_platformer2d::runtime::rollback::room_snapshot::record_codec_row::<ambition_platformer2d::engine_core::BodyKinematics>(
+            host.app_mut(),
+            "test.kinematics_again",
+        );
+    }
+    thread_local! {
+        static HOST_BOB_X: std::cell::Cell<(f32, f32)> = const { std::cell::Cell::new((f32::INFINITY, f32::NEG_INFINITY)) };
+    }
+    fn watch_host_bob(_: i32, host: &mut Platformer2dSimHarness, _: &mut Platformer2dSimHarness) {
+        let x = bob(host)[0];
+        HOST_BOB_X.with(|range| range.set((range.get().0.min(x), range.get().1.max(x))));
+    }
+    let events = HostEvents { host_setup: Some(another_composition), watched: Some(watch_host_bob), ..Default::default() };
+    let run = run_with(alice_fights, bobs, true, None, events);
+    report("another composition", &run);
+    assert_eq!(run.stats.unsupported, 1, "the guest's prediction did not become unavailable once: {:?}", run.stats);
+    assert_eq!((run.stats.compared, run.stats.corrected, run.stats.waited), (0, 0, 0), "the guest compared the host's word: {:?}", run.stats);
+    let (least, most) = HOST_BOB_X.with(std::cell::Cell::get);
+    assert!(most - least > 16.0, "the guest's input did not walk the host's Bob: x from {least} to {most}");
+    for (axis, (h, g)) in run.on_host.iter().zip(run.on_guest.iter()).enumerate().take(2) {
+        assert!((h - g).abs() < 1e-3, "the guest's Bob is not where the host's rows put him (axis {axis}): host {:?} guest {:?}", run.on_host, run.on_guest);
     }
 }
 

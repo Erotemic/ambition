@@ -730,3 +730,122 @@ fn tuppence_sells_a_health_cell_for_coins() {
     assert_eq!(purse(&mut app), 6, "the purse pays 10 of its 16 coins");
     assert_eq!(cells(&app), cells_before + 1, "the bag holds one more health cell");
 }
+
+/// The wild frogs in the woods' brook (ACT0-FROG-INTERACT, ACT0-FROG-HIT).
+/// Scout walks down into the brook beside one and presses Interact twice:
+/// each press answers with one short `Ribbit` bubble, opens no talk and
+/// does not hold Scout, who walks on after it. Then Scout strikes the frog:
+/// the hit lands on it and it says `Ribbit!`.
+#[test]
+#[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
+fn the_brook_frogs_ribbit_when_spoken_to_and_when_struck() {
+    use crate::alices_reading_reaches_bob::dialog_active;
+    use crate::common::world::{a_session_in, go_to};
+    use ambition_platformer2d::characters::control::ControlHolds;
+    use leafwing_input_manager::prelude::Buttonlike;
+    use ambition_platformer2d::combat::hitbox::ResolvedBodyHit;
+    use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+    use ambition_platformer2d::vfx::vfx::{VfxInRoom, VfxMessage};
+    use bevy::ecs::message::Messages;
+    use bevy::prelude::{Entity, KeyCode, With};
+
+    let mut app = a_session_in("intro_woods");
+    let frog = {
+        let world = app.world_mut();
+        let mut q = world.query::<(Entity, &CharacterForm, &BodyKinematics)>();
+        let mut frogs: Vec<(Entity, f32)> =
+            q.iter(world).filter(|(_, form, _)| form.id() == "wild_frog").map(|(e, _, k)| (e, k.pos.x)).collect();
+        frogs.sort_by(|a, b| a.1.total_cmp(&b.1));
+        assert!(!frogs.is_empty(), "control: the brook has its frogs");
+        frogs[0].0
+    };
+    let frog_at = |app: &bevy::prelude::App| app.world().get::<BodyKinematics>(frog).expect("the frog").pos;
+    let scout = {
+        let world = app.world_mut();
+        let mut q = world.query_filtered::<Entity, With<PrimaryPlayer>>();
+        q.single(world).expect("one player")
+    };
+    let scout_at = |app: &bevy::prelude::App| app.world().get::<BodyKinematics>(scout).expect("Scout").pos;
+    assert_eq!(
+        app.world().get::<ambition_platformer2d::combat::components::ActorDisposition>(frog),
+        Some(&ambition_platformer2d::combat::components::ActorDisposition::Peaceful),
+        "the brook frog is placed Peaceful and must start so"
+    );
+    // Beside the frog, on its west, so Scout faces it.
+    let at = frog_at(&app);
+    go_to(&mut app, Vec2::new(at.x - 28.0, at.y), "beside the first brook frog");
+
+    let mut bubbles = app.world().resource::<Messages<VfxInRoom>>().get_cursor();
+    let mut said = |app: &bevy::prelude::App, frames: &mut Vec<String>| {
+        for message in bubbles.read(app.world().resource::<Messages<VfxInRoom>>()) {
+            if let VfxMessage::SpeechBubble { text, .. } = &message.vfx {
+                frames.push(text.clone());
+            }
+        }
+    };
+    for press in 1..=2 {
+        let mut lines = Vec::new();
+        let offered = format!(
+            "{:?}",
+            app.world().resource::<ambition_platformer2d::interaction_runtime::InteractSelection>().of(scout).map(|c| (c.operation, c.target))
+        );
+        let frog_mind = format!(
+            "{:?} {:?}",
+            app.world().get::<ambition_platformer2d::combat::components::ActorDisposition>(frog),
+            app.world().get::<ambition_platformer2d::combat::components::ActorAggression>(frog).map(|a| a.mode)
+        );
+        Buttonlike::press(&KeyCode::KeyF, app.world_mut());
+        app.update();
+        said(&app, &mut lines);
+        Buttonlike::release(&KeyCode::KeyF, app.world_mut());
+        for _ in 0..30 {
+            app.update();
+            said(&app, &mut lines);
+            assert!(!dialog_active(&app), "press {press}: Interact opened a talk with the frog");
+        }
+        assert!(
+            lines.iter().any(|line| line == "Ribbit"),
+            "press {press}: the frog did not ribbit: {lines:?} (Scout at {:?}, the frog {frog:?} at {:?}; offered {offered}; frog {frog_mind})",
+            scout_at(&app),
+            frog_at(&app)
+        );
+        assert!(app.world().get::<ControlHolds>(scout).is_none(), "press {press}: the ribbit held Scout");
+        for _ in 0..40 {
+            app.update();
+        }
+    }
+    // Scout walks on: the bubble locked nothing.
+    let before = scout_at(&app).x;
+    {
+        let mut keys = crate::common::walk::Keys::new(&mut app);
+        use crate::common::walk::Walker as _;
+        for _ in 0..30 {
+            keys.step(Press { axis: -1.0, ..Press::default() });
+        }
+    }
+    assert!(scout_at(&app).x < before - 10.0, "Scout could not walk after the ribbits");
+    let at = frog_at(&app);
+    go_to(&mut app, Vec2::new(at.x - 28.0, at.y), "back beside the frog");
+
+    let mut hits = app.world().resource::<Messages<ResolvedBodyHit>>().get_cursor();
+    let mut landed = false;
+    let mut lines = Vec::new();
+    for _ in 0..6 {
+        Buttonlike::press(&KeyCode::KeyX, app.world_mut());
+        app.update();
+        said(&app, &mut lines);
+        Buttonlike::release(&KeyCode::KeyX, app.world_mut());
+        for _ in 0..20 {
+            app.update();
+            said(&app, &mut lines);
+            landed |= hits
+                .read(app.world().resource::<Messages<ResolvedBodyHit>>())
+                .any(|hit| hit.attacker == Some(scout) && hit.victim == frog);
+        }
+        if landed && lines.iter().any(|line| line == "Ribbit!") {
+            break;
+        }
+    }
+    assert!(landed, "Scout's strike did not land on the frog");
+    assert!(lines.iter().any(|line| line == "Ribbit!"), "the struck frog did not say Ribbit!: {lines:?}");
+}

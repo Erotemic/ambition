@@ -133,6 +133,19 @@ and so on). The dev check `hobfords_residents_defend_themselves_when_struck`
 strikes each resident on the street: all seven turn and land a swing.
 Alice and Bob are not in it: they do not fight back (a death keeps).
 
+ACT0-FROG-INTERACT and ACT0-FROG-HIT (2026-12-14): in the shipped woods
+the brook frogs were built hostile, so Interact offered them nothing. The
+spawn rule started a peaceful placement passive only when its character
+had no provoked policy, and the content provider gives every Ambition
+character a default one (`provoked_combatant`). Now an explicitly peaceful
+placement starts peaceful: passive without a provoked policy, and with one
+it is an NPC that turns when struck past its patience (a peaceful body in
+the Enemy faction took the player as its target at once). A limb its host
+gave a faction keeps its old build. The dev check
+`the_brook_frogs_ribbit_when_spoken_to_and_when_struck` walks Scout into
+the brook: two Interacts give two `Ribbit` bubbles, no talk and no hold,
+Scout walks on, and a strike lands and gets `Ribbit!`.
+
 Done (2026-12-14): ACT0-DIALOGUE (the dying direction, the faerie and Eli
 lines, the claim about Bob, HQ; Eli now speaks as a small ghost, not a
 seller) and ACT0-INN-NAME (the inn's sign reads The Drover's Rest; the

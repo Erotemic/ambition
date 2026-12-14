@@ -708,8 +708,9 @@ guest's world values never settle locally, `WorldCommitAuthority`; since
 the same day the host's decision reaches the guest's writer, `WorldWriteDecided`) and one body profile corrected at a coherent
 cut (HP2 first slice landed 2026-12-14: the guest compares and imports its
 own body's whole continuation, `BodyContinuation`; HP3's publication
-identity landed the same day, `BodyContinuation::revision`; HP3's native
-time advance is next); then admit moving-surface dependencies, dated control assignment and
+identity and a bounded catch-up instead of relabeling landed the same
+day, `BodyContinuation::revision`, `catch_up_own_ticks`; HP3's first-tick
+baseline, admission status and correction dispositions are next); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
 transport, and does not promote networking or Smash polish in product order.

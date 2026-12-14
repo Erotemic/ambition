@@ -93,6 +93,10 @@ struct HostEvents {
     /// no fixed step: the host rewinds for the late inputs and publishes
     /// again at the tick it last published.
     late_inputs: Option<(i32, i32)>,
+    /// From this frame on, the guest's messages take this many frames more
+    /// to reach the host: its inputs arrive later than its lead allows, and
+    /// the host's reports raise the lead.
+    slower_up_from: Option<(i32, i32)>,
 }
 
 /// With `module`, both Apps load it and Bob carries its status.
@@ -158,9 +162,10 @@ fn run_with(
         }
         // The link: what each App sent this frame leaves now and arrives
         // `LATENCY` frames on.
+        let slower = events.slower_up_from.filter(|(from, _)| frame >= *from).map_or(0, |(_, extra)| extra);
         let due = match events.late_inputs {
             Some((from, until)) if (from..until).contains(&frame) => until - 1,
-            _ => frame + LATENCY,
+            _ => frame + LATENCY + slower,
         };
         for (channel, message) in guest.world_mut().resource_mut::<ClientMessages>().drain_sent() {
             up.push_back((due, channel, message));
@@ -204,6 +209,7 @@ fn run_with(
         largest_correction: stats.largest_correction,
         corrected_in_place: since(stats.corrected_in_place, settled.corrected_in_place),
         republished: since(stats.republished, settled.republished),
+        caught_up: since(stats.caught_up, settled.caught_up),
         last_difference: stats.last_difference,
         jumps: since(stats.jumps, settled.jumps),
     };
@@ -423,4 +429,26 @@ fn a_guest_admits_a_host_revision_of_a_tick_it_compared() {
     assert!(s.republished > 0, "the guest compared no second publication of a tick: {s:?}");
     assert_eq!(s.not_corrected, 0, "a difference could not replay: {s:?}");
     assert!(agree(&revised.on_host, &revised.on_guest), "the guest ended elsewhere than the host: {:?} against {:?}", revised.on_guest, revised.on_host);
+}
+
+/// HP3: a guest whose lead grows runs the ticks it skips. Bob walks right
+/// and holds it. From frame 100 the guest's messages take four frames more
+/// to reach the host, so its inputs arrive later than its lead allows, and
+/// the host's reports raise the lead. The guest then wants a tick ahead of
+/// the one it would run next. It runs the missing ticks with Bob's held
+/// walk and sends that input stamped with each. Every continuation the host
+/// publishes after is the guest's prediction for its tick, so nothing is
+/// corrected. A guest that relabeled its state with the wanted tick would
+/// hold Bob where the skipped ticks would have walked him from.
+#[test]
+fn a_guest_runs_the_ticks_its_lead_skips() {
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    let walks: fn(i32) -> ControlFrame = |_| ControlFrame { axis_x: 1.0, ..Default::default() };
+    let slower = run_with(still, walks, true, None, HostEvents { slower_up_from: Some((100, 4)), ..Default::default() });
+    report("Bob walks, the link slows, predicting", &slower);
+    let s = &slower.settled;
+    assert!(s.jumps > 0 && s.caught_up > 0, "premise: the guest's lead did not grow, or it ran no tick to catch up: {s:?}");
+    assert!(s.compared > 30, "the guest compared too few continuations: {s:?}");
+    assert_eq!(s.corrected + s.not_corrected, 0, "a continuation differed after the lead grew: {s:?}");
+    assert!(agree(&slower.on_host, &slower.on_guest), "the guest ended elsewhere than the host: {:?} against {:?}", slower.on_guest, slower.on_host);
 }

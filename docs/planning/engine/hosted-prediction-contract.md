@@ -505,10 +505,37 @@ where the host ends. Under the tick-only rule the second publication was
 dropped. The guest then waited for the next tick's publication to repair the
 difference.
 
+### Native time catch-up landed (2026-12-14)
+
+A predicting guest that falls behind its estimate no longer relabels its
+state.
+
+- **What runs.** `predict_own_tick` records the ticks owed, at most
+  `CATCH_UP_BUDGET` (8) a frame. `catch_up_own_ticks` runs them after the
+  frame's own tick, through the ordinary step (`run_one_tick`).
+- **Their input.** Each owed tick drives the seat with the held levels of
+  the last input, with no new press. That input is sent to the host stamped
+  with the tick. The seats' controls are put back after, so the next
+  frame's devices find them as this frame left them.
+- **A larger gap.** It closes over several frames.
+
+The witness is `a_guest_runs_the_ticks_its_lead_skips`. Bob walks and holds
+it. From frame 100 the guest's messages take four frames more to reach the
+host, and the host's margin reports raise the guest's lead. After settling:
+one catch-up, 150 continuations compared, none corrected, and the run ends
+where the host ends. Relabeling would leave Bob where the skipped ticks
+would have walked him from.
+
+Measured cost: before the lead first settles, the catch-up ticks' inputs
+reach the host late, so the host rewinds and the guest corrects more often.
+Over a whole run with Alice still, the guest corrected 6 times (largest 10.7
+units), against 1 before; after settling, 0 in both. The no-touch,
+strike, hit, revision and HP1 witnesses still pass.
+
 Still open in HP3:
 
-- **Native time.** A jump still sets `SimTick` and labels the old state
-  with the new tick. No missing step runs, and no continuation is adopted.
+- **The first predicted tick.** It still takes the wanted tick by
+  relabeling. A real start cut needs an adopted baseline.
 - **Admission status.** There is no admission status that outlives the
   subject.
 - **Correction dispositions.** A received correction has no explicit

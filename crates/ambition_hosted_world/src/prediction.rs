@@ -21,10 +21,12 @@
 //! not write the guest's own body outside a correction.
 //!
 //! The guest's tick follows its estimate of the host tick plus its run-ahead
-//! ([`crate::input_clock`]): on its first predicted tick it takes that tick,
-//! and after it it jumps ahead when it falls behind (the host predicts the
-//! ticks it skipped, and the next correction replays them). A guest whose
-//! lead shrinks stays ahead: its inputs arrive earlier than they need to.
+//! ([`crate::input_clock`]): on its first predicted tick it takes that tick.
+//! After it, a guest that falls behind runs the missing ticks
+//! ([`catch_up_own_ticks`], HP3), at most [`CATCH_UP_BUDGET`] a frame, each
+//! with the held levels of its last input and no new press. It does not
+//! relabel its state with a tick that did not run. A guest whose lead
+//! shrinks stays ahead: its inputs arrive earlier than they need to.
 //!
 //! The measurements are in
 //! `docs/planning/engine/hosted-world-networking-experiment.md`.
@@ -40,6 +42,11 @@ use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomIns
 use ambition_time::SimTick;
 
 use crate::room_rollback::{self, Clock, REWIND_HORIZON};
+
+/// The most ticks a predicting guest runs in one frame to catch up with its
+/// estimate, beyond the frame's own tick. A larger gap closes over several
+/// frames.
+pub const CATCH_UP_BUDGET: u64 = 8;
 use crate::{BodyContinuation, BodyRow, GuestInput, HostTick, InputFromSeat, LifeRow, LocalSeat};
 
 /// On a guest: predict its own body, and correct it by replaying its room
@@ -75,8 +82,10 @@ pub struct GuestPredictionStats {
     /// Of the compared, the ones that revised a tick already compared (a
     /// host rewind with no fixed step after it, HP3).
     pub republished: u32,
-    /// Times the guest's tick jumped ahead to its estimate.
+    /// Times the guest's tick fell behind its estimate (after its first
+    /// tick), and the ticks it ran to catch up.
     pub jumps: u32,
+    pub caught_up: u32,
 }
 
 /// A predicting guest's record: its own inputs and its room's saves, by tick.
@@ -94,6 +103,12 @@ pub(crate) struct GuestPrediction {
     after: BTreeMap<u64, (BodyRow, Continuation)>,
     /// While a correction replays: inputs come from the record.
     replaying: bool,
+    /// Ticks this frame owes to catch up with the estimate, and the estimate
+    /// their inputs are sampled against.
+    owed: u64,
+    owed_estimate: u64,
+    /// While those ticks run: inputs are the held levels of the record.
+    catching_up: bool,
     /// The newest publication compared (`BodyContinuation::revision`), and
     /// its tick.
     compared: Option<(u64, u64)>,
@@ -143,7 +158,17 @@ pub(crate) fn predict_own_tick(world: &mut World) {
     }
     let from = world.get_resource::<InputFromSeat>().map_or(seat, |from| from.0);
     let mut tick = world.resource::<SimTick>().0 + 1;
-    if prediction.replaying {
+    if prediction.catching_up {
+        // A tick the frame owes: the held levels of the last input, sent
+        // stamped with this tick as the host will run it.
+        let held = prediction.input_for(tick);
+        ambition_platformer2d_runtime::input_drive::drive_slot_frame(world, seat, held);
+        prediction.inputs.insert(tick, held);
+        let estimate = prediction.owed_estimate;
+        let sequence = world.resource_mut::<crate::input_clock::GuestInputClock>().sample_at(tick, estimate);
+        world.write_message(GuestInput { sequence, tick, frame: held });
+        world.resource_mut::<GuestPredictionStats>().caught_up += 1;
+    } else if prediction.replaying {
         let recorded = prediction.input_for(tick);
         if let Some(mut latches) = world.get_resource_mut::<SlotControlLatches>() {
             latches.reset(seat);
@@ -160,15 +185,17 @@ pub(crate) fn predict_own_tick(world: &mut World) {
         let step = world.resource::<Time<Fixed>>().timestep();
         let (estimate, wanted) = world.resource_mut::<crate::input_clock::GuestInputClock>().wanted(host, elapsed, step);
         // The first predicted tick takes the wanted tick whichever way it
-        // lies; after it the tick only jumps ahead, since a stamp the host
-        // already holds would merge into it.
+        // lies. After it the guest only catches up: a stamp the host already
+        // holds would merge into it, and a tick it did not run is run, not
+        // relabeled.
         let first = prediction.inputs.is_empty();
-        if tick < wanted || (first && tick != wanted) {
+        if first && tick != wanted {
             world.resource_mut::<SimTick>().0 = wanted.saturating_sub(1);
             tick = wanted;
-            if !first {
-                world.resource_mut::<GuestPredictionStats>().jumps += 1;
-            }
+        } else if tick < wanted {
+            prediction.owed = (wanted - tick).min(CATCH_UP_BUDGET);
+            prediction.owed_estimate = estimate;
+            world.resource_mut::<GuestPredictionStats>().jumps += 1;
         }
         // The devices' seat drives the seat the host gave this guest, and
         // nothing drives the devices' own seat (on the host it is someone
@@ -212,6 +239,38 @@ pub(crate) fn predict_own_tick(world: &mut World) {
     }
     prediction.forget_before(tick);
     world.insert_resource(prediction);
+}
+
+/// After a predicting guest's tick: run the ticks it owes to catch up with
+/// its estimate (`predict_own_tick` sets them), through the ordinary step.
+/// The seats' controls are put back after, so the next frame's devices find
+/// them as this frame left them.
+pub(crate) fn catch_up_own_ticks(world: &mut World) {
+    if !world.contains_resource::<PredictsOwnBody>() {
+        return;
+    }
+    let Some(mut prediction) = world.get_resource_mut::<GuestPrediction>() else { return };
+    let owed = std::mem::take(&mut prediction.owed);
+    if owed == 0 || prediction.replaying {
+        return;
+    }
+    prediction.catching_up = true;
+    let latches = world.get_resource::<SlotControlLatches>().copied();
+    let raw = world.get_resource::<SeatRawFrames>().copied();
+    let slots = world.get_resource::<ambition_characters::control::SlotControls>().copied();
+    for _ in 0..owed {
+        room_rollback::run_one_tick(world);
+    }
+    if let Some(latches) = latches {
+        world.insert_resource(latches);
+    }
+    if let Some(raw) = raw {
+        world.insert_resource(raw);
+    }
+    if let Some(slots) = slots {
+        world.insert_resource(slots);
+    }
+    world.resource_mut::<GuestPrediction>().catching_up = false;
 }
 
 /// Whether two rows of one body agree, to the float noise of the wire.

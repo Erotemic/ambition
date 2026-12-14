@@ -366,6 +366,9 @@ impl Plugin for HostedWorldPlugin {
                         .before(ambition_platformer2d_shared_tangle::schedule::SimClockHead),
                 );
                 app.add_systems(PreUpdate, prediction::reconcile_own_body.after(apply_body_rows).after(apply_life_rows));
+                // The ticks a guest owes to catch up with its estimate run
+                // after its own, before its inputs for them are sent (HP3).
+                app.add_systems(PostUpdate, prediction::catch_up_own_ticks.before(ClientSystems::Send));
                 // A predicting guest's simulation names the primary seat its
                 // subject each tick, as the host's does; its view follows its
                 // own seat again after the ticks.

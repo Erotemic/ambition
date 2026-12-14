@@ -399,6 +399,7 @@ impl Plugin for HostedWorldPlugin {
                 // A seat's possession, after a correction's replay restored
                 // the seats with the room (HP5).
                 app.add_systems(PreUpdate, possession_rows::adopt_seat_possessions.after(prediction::reconcile_own_body));
+                app.add_systems(PreUpdate, possession_rows::decide_own_possession_on_the_host);
                 // The ticks a guest owes to catch up with its estimate run
                 // after its own, before its inputs for them are sent (HP3).
                 app.add_systems(PostUpdate, prediction::catch_up_own_ticks.before(ClientSystems::Send));

@@ -737,7 +737,9 @@ guest takes out at birth a body it mints for a spawner it does not predict,
 and builds the host's copy from its recipe; a foreign rider: a lift's
 occupancy by a body the guest does not predict is a forecast taken at each
 import of the host's word; next: a capability outside the
-rows, own-seat possession witness, a proposal the host refuses); then admit moving-surface dependencies, dated control assignment and
+rows, a proposal the host refuses); own-seat possession: a predicting
+guest's own seat's possession is the host's decision, admitted from its row
+(2026-12-14); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
 transport, and does not promote networking or Smash polish in product order.

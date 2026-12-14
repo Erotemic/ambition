@@ -30,6 +30,14 @@ impl Plugin for PossessionPlugin {
     }
 }
 
+/// The seats whose possession another App decides (HP5,
+/// `docs/planning/engine/hosted-prediction-contract.md`): a predicting
+/// guest's own seat, which its host owns. The trigger proposes nothing for
+/// them, neither a possession nor a release. Their decision is admitted
+/// through [`crate::control::authority::admit_possession`] when it arrives.
+#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+pub struct PossessionDecidedElsewhere(pub std::collections::BTreeSet<PlayerSlot>);
+
 /// One participant's possession and gesture state.
 /// Timers and input edges rewind with the possession decision.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -219,6 +227,7 @@ pub fn possession_trigger_system(
         ),
     >,
     actor_aabbs: Query<&CenteredAabb>,
+    elsewhere: Option<Res<PossessionDecidedElsewhere>>,
 ) {
     let occupied: std::collections::BTreeSet<Entity> = states
         .iter()
@@ -227,6 +236,9 @@ pub fn possession_trigger_system(
     let mut proposals = Vec::new();
     for raw_slot in 0..ambition_characters::control::SlotControls::MAX_SLOTS {
         let slot = PlayerSlot(raw_slot as u8);
+        if elsewhere.as_ref().is_some_and(|elsewhere| elsewhere.0.contains(&slot)) {
+            continue;
+        }
         let old = *states.get(slot);
         let driven = crate::control::body_driving_seat(&drivers, slot);
         let home = if old.home.is_some() {

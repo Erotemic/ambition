@@ -1269,12 +1269,38 @@ guest holds each shot once, and each is one the host fired. With the
 change, the predicting guest's shots by frame match the sleeping guest's
 (10 built from recipes, 15 withheld).
 
-Still open in HP5:
+### Own-seat possession landed (2026-12-14)
 
-- **Own-seat possession on a predicting guest.** The guest's own seat's
-  row is not admitted; the guest predicts its own possession, and the
-  transition is not admitted at a cut. The subject binding is not
-  witnessed.
+Bob, as his seat's home body, holds Down+Interact beside Carl until he
+possesses him, then presses it again to release him. Measured before the
+change, with a predicting guest:
+
+- **The possession.** The guest predicted it 5 frames before the host's,
+  then the host's row of the former assignment took it back for 8 frames.
+- **The release.** The predicted release left a correction the guest
+  could not replay, then corrections with about 106 px of error.
+
+The plan's first supported handoff applies: the guest does not predict
+the transition; it re-anchors at the admitted assignment.
+
+- **The trigger.** `PossessionDecidedElsewhere` names the seats whose
+  possession another App decides. The native trigger proposes nothing for
+  them: no possession and no release. A predicting guest names its own
+  seat (`decide_own_possession_on_the_host`).
+- **The admission.** `adopt_seat_possessions` admits the guest's own
+  seat's row as it admits any other seat's, each frame and at each
+  correction's cut. The prediction follows the body the seat drives, from
+  the host's continuation of that body.
+
+The witness is `a_guest_takes_its_own_seats_possession_from_the_host`, run
+with a sleeping and with a predicting guest. The guest takes the possession
+and the release after the host does, once each. While Bob possesses Carl,
+seat 1 drives Carl and not Bob on both Apps; at the end it drives Bob
+again. The predicting guest makes no correction it cannot replay, and no
+correction moves the body. Each handoff costs at most one correction, on
+`actor.control`, as the new subject's first compare.
+
+Still open in HP5:
 - **A dated cut.** The row has no tick of its own. It is admitted live
   and at each correction's cut, from the latest row, which arrives in the
   same host update as the latest continuation.

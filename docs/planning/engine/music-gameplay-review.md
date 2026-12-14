@@ -420,6 +420,16 @@ delays now moves the music with the brute's arrival, with no Rust edit.
 The owner's unit test is
 `reinforcements_arrive_when_the_delayed_mobs_have_spawned`; no native
 music capture was taken. The typed script selection below remains open.
+Two owner questions come first (found 2026-12-14). The per-room request
+store, `NarrativeMusicRequest`, belongs to `ambition_conversation`, which
+the runtime links only under its `dialogue` feature, so a script port's
+adapter there would exist only in dialogue builds. And the cue catalog
+that admission would validate a state against
+(`AdaptiveMusicCatalogRegistry`) is initialized only by presentation
+crates: a headless host could not refuse an unknown state as a windowed
+one does, and a script that branches on the reply would differ between
+them. Move the request store below both, and prepare the cue names
+headlessly from the pack, before adding the port.
 
 This is a bounded authoring direction after source ownership, with a
 current hidden dependency and a separate script capability.

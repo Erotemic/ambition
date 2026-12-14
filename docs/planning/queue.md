@@ -710,8 +710,10 @@ cut (HP2 first slice landed 2026-12-14: the guest compares and imports its
 own body's whole continuation, `BodyContinuation`; HP3's publication
 identity and a bounded catch-up instead of relabeling landed the same
 day, `BodyContinuation::revision`, `catch_up_own_ticks`, and the first
-predicted tick starts from the host's continuation; HP3's admission status
-and correction dispositions are next); then admit moving-surface dependencies, dated control assignment and
+predicted tick starts from the host's continuation; HP4's first slice the
+same day: a platform's phase travels with the body, `declare_body_environment`;
+a rider-sent lift's run travels the same way; HP3's admission status and
+correction dispositions and HP4's clock law are next); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
 transport, and does not promote networking or Smash polish in product order.

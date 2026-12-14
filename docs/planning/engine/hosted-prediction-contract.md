@@ -656,6 +656,57 @@ or navigation campaign before the two platform laws are established.
 path, and accidental guest execution of autonomous owners outside the
 supported unit. Rebuild derived collision state through the existing owner.
 
+### First slice landed (2026-12-14): an autonomous platform's phase
+
+The platform owner declares its row a body's environment.
+`declare_body_environment("root.moving_platform_set")` sits beside the
+row's registration in
+[`rooms/rollback.rs`](../../../crates/ambition_platformer2d_world/src/rooms/rollback.rs).
+
+- **The host's side.** It sends the body's room-root environment
+  (`RoomSnapshotRows::continuation_of(ContinuationUnit::Environment, ..)`) in
+  `BodyContinuation::environment`, at the body's tick and revision. One
+  publication names the body and the trajectory it reads.
+- **The guest's side.** It records its own environment with each tick's
+  continuation and compares both. A correction admits both before the
+  restore, then imports the body onto the own body and the environment onto
+  its own room's root. The start cut imports both.
+- **What it leaves alone.** The root's other rows are not taken. `RoomPace`
+  in particular keeps its own meaning (the clock law below).
+
+The witness is `a_guest_takes_its_platforms_phase_with_its_body`.
+
+- **Setup.** Both Apps lay the same sweeping platform under Bob. The host
+  runs it 30 ticks ahead before the guest connects; the fixture asserts the
+  phases differ at entry.
+- **While he rides.** The guest's start takes the host's phase, and while
+  the platform carries Bob, every compare agrees.
+- **Through a correction.** A no-knockback hit forces one correction while
+  he rides. The whole run corrects exactly that once.
+- **What it does not check.** It does not compare positions at the end: the
+  guest runs ahead by its lead, and a carried body moves.
+- **No control run.** It was not run with the environment import disabled
+  (no poison runs). That a phase 30 ticks off would differ rests on the
+  sweep reversing at a different tick on each App; it is not measured here.
+
+Still open in HP4:
+
+- **Several bodies.** The body and its environment are one unit per own
+  body. With two predicting bodies in one room, each would import the room
+  environment.
+- **The rider-triggered lift.** Witnessed the same day by
+  `a_guest_takes_the_lift_its_body_sends`. Bob's weight sends the lift, and
+  the lift carries him up, parks and returns. The host's lift is 20 ticks
+  ahead when the guest connects. The guest's start takes the lift's stage
+  and height, and every compare agrees through its run. A no-knockback hit
+  while he rides is the run's one correction; the replay carries the lift
+  and Bob on together. The loop is closed on each App by its own body (the
+  guest's predicted Bob drives the guest's lift). The foreign-rider case,
+  where another body rides the guest's lift, is not witnessed.
+- **The clock law.** Room pace with several rooms on the host and one on
+  the guest is not admitted.
+- **Platforms outside the predicted room** run locally.
+
 ## HP5 — separate native provenance from control assignment
 
 `SpawnRow.seat` currently copies the current driver once and also selects

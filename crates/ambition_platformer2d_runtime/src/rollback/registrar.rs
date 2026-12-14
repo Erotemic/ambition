@@ -68,6 +68,11 @@ impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
         self
     }
 
+    fn declare_body_environment(&mut self, name: &'static str) -> &mut Self {
+        super::room_snapshot::record_body_environment(self.app, name);
+        self
+    }
+
     fn rollback_component_canonical<T>(&mut self, owner: &'static str, name: &'static str) -> &mut Self
     where
         T: Component<Mutability = Mutable> + SnapshotState,

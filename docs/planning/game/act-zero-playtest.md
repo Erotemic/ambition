@@ -107,8 +107,14 @@ In progress (2026-12-14), each still waiting for a person's play:
   (`generators/intro/make_specs.py`) places, 17 hold coins and 1 holds a
   key (the crown key), and there was nothing in Hobford to buy with coins. Tuppence, the
   Hobford trader, now sells health cells (10 coins) and quarry bombs (6
-  coins). Dev check: `tuppence_sells_a_health_cell_for_coins`. The chest
-  placements are not yet reviewed one by one.
+  coins). Dev check: `tuppence_sells_a_health_cell_for_coins`. Each Act
+  Zero chest was captured at play scale (the yard's locked case, the
+  meadow's crow's nest, the woods' magpie's hoard, the votive bowl, the
+  watch's lamp fund, the king's grave goods, the crown key casket, the
+  bone choir's two, the cistern warden's box): each reads as a chest on a
+  plinth, ledge or shrine with its label. The crow's nest's bough (and the
+  lane oak's, with its coin) stopped short of the trunk; both now reach
+  it. The coin amounts are unchanged.
 
 ACT0-CAST (2026-12-14): the residents wear the looks the
 renderer authored for them (renderer commit `e74265ee`), now published and

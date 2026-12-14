@@ -111,6 +111,9 @@ where
         OWNER,
         "root.moving_platform_set",
     );
+    // A body stands on and is carried by these platforms: a guest predicting
+    // a body in the room takes their phase and cursor with it (HP4).
+    registrar.declare_body_environment("root.moving_platform_set");
     // Each kept world is keyed by the change ticks of its room's parts, and a
     // restore writes them: a rewind finds no walls of the abandoned branch.
     registrar.declare_rollback_derived_resource::<crate::collision::ComposedSolids>(

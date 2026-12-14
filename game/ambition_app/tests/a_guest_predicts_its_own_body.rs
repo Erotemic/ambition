@@ -97,6 +97,10 @@ struct HostEvents {
     /// to reach the host: its inputs arrive later than its lead allows, and
     /// the host's reports raise the lead.
     slower_up_from: Option<(i32, i32)>,
+    /// Both Apps lay this platform with Bob on it ([`lay_a_platform_under_bob`]),
+    /// and the host runs this many ticks before the guest connects: its
+    /// platform is further along than the guest's own.
+    platform: Option<(fn() -> ambition_platformer2d::world::platforms::MovingPlatformState, u32)>,
 }
 
 /// With `module`, both Apps load it and Bob carries its status.
@@ -116,6 +120,15 @@ fn run_with(
                 .entity_mut(body)
                 .insert(ambition_platformer2d::combat::extension::status::BodyStatuses(vec![status.into()]));
         }
+    }
+    if let Some((platform, head_start)) = events.platform {
+        for sim in [&mut host, &mut guest] {
+            lay_a_platform_under_bob(sim, platform());
+        }
+        for _ in 0..head_start {
+            host.app_mut().update();
+        }
+        assert_ne!(platform_pos(&mut host), platform_pos(&mut guest), "premise: the host's platform is no further along than the guest's");
     }
     host.world_mut().insert_resource(ambition_hosted_world::RewindsGuestRooms);
     if predicts {
@@ -225,6 +238,59 @@ fn bob_entity(sim: &mut Platformer2dSimHarness) -> bevy::prelude::Entity {
         .find(|(_, driver)| driver.0 == BOB)
         .map(|(body, _)| body)
         .expect("Bob stands")
+}
+
+/// The test platform's id, where it starts and its size.
+const PLATFORM_ID: &str = "hp4_platform";
+const PLATFORM_AT: (f32, f32) = (580.0, 260.0);
+const PLATFORM_SIZE: (f32, f32) = (96.0, 16.0);
+
+/// A platform that sweeps 120 left of where it starts and back, at 60.
+fn a_sweep() -> ambition_platformer2d::world::platforms::MovingPlatformState {
+    use ambition_platformer2d::engine_core::Vec2;
+    let ((x, y), (w, h)) = (PLATFORM_AT, PLATFORM_SIZE);
+    ambition_platformer2d::world::platforms::MovingPlatformState::from_sweep(PLATFORM_ID, "Sweep", Vec2::new(x, y), Vec2::new(w, h), -120.0, 60.0)
+}
+
+/// A lift that rises 150 at 60 once a body rides it, and parks there.
+fn a_lift() -> ambition_platformer2d::world::platforms::MovingPlatformState {
+    use ambition_platformer2d::engine_core::Vec2;
+    let ((x, y), (w, h)) = (PLATFORM_AT, PLATFORM_SIZE);
+    ambition_platformer2d::world::platforms::MovingPlatformState::lift(PLATFORM_ID, "Lift", Vec2::new(x, y), Vec2::new(w, h), -150.0, 60.0)
+}
+
+/// Lay `platform` in Bob's room, put Bob above it and let him land on it.
+fn lay_a_platform_under_bob(sim: &mut Platformer2dSimHarness, platform: ambition_platformer2d::world::platforms::MovingPlatformState) {
+    use ambition_platformer2d::engine_core::Vec2;
+    use ambition_platformer2d::world::collision::MovingPlatformSet;
+    {
+        let world = sim.world_mut();
+        let mut rooms = world.query::<&mut MovingPlatformSet>();
+        for mut set in rooms.iter_mut(world) {
+            set.0.push(platform.clone());
+        }
+    }
+    let (x, y) = PLATFORM_AT;
+    crate::two_players_two_live_rooms::put_bob_at(sim, Vec2::new(x + 10.0, y - 40.0));
+    for _ in 0..30 {
+        sim.app_mut().update();
+    }
+}
+
+/// The test platform as `sim` has it.
+fn platform_of(sim: &mut Platformer2dSimHarness) -> ambition_platformer2d::world::platforms::MovingPlatformState {
+    use ambition_platformer2d::world::collision::MovingPlatformSet;
+    let world = sim.world_mut();
+    let mut rooms = world.query::<&MovingPlatformSet>();
+    rooms
+        .iter(world)
+        .find_map(|set| set.0.iter().find(|platform| platform.id == PLATFORM_ID).cloned())
+        .expect("the room keeps the platform")
+}
+
+fn platform_pos(sim: &mut Platformer2dSimHarness) -> (f32, f32) {
+    let pos = platform_of(sim).pos;
+    (pos.x, pos.y)
 }
 
 /// What the hit deals.
@@ -455,4 +521,62 @@ fn a_guest_runs_the_ticks_its_lead_skips() {
     // walk not even the run's first compares differ.
     assert_eq!(slower.stats.corrected + slower.stats.not_corrected, 0, "a continuation differed in the whole run: {:?}", slower.stats);
     assert!(agree(&slower.on_host, &slower.on_guest), "the guest ended elsewhere than the host: {:?} against {:?}", slower.on_guest, slower.on_host);
+}
+
+/// HP4: Bob rides a platform the host moved before the guest joined. Both
+/// Apps lay the same sweeping platform under him, and the host runs it
+/// ahead before the guest connects, so the guest's own platform is behind.
+/// The guest's start takes the platform's phase with Bob's continuation,
+/// and every compare after it agrees while he is carried. A hit with no
+/// knockback then forces one correction while he rides: the replay starts
+/// from the host's platform as well as his body, and the compares after it
+/// agree again.
+#[test]
+fn a_guest_takes_its_platforms_phase_with_its_body() {
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    let mut riding = run_with(
+        still,
+        still,
+        true,
+        None,
+        HostEvents { platform: Some((a_sweep, 30)), struck_at: Some(DRIVEN), ..Default::default() },
+    );
+    report("Bob rides a platform, struck on the host", &riding);
+    let carried = (riding.on_host[0] - (PLATFORM_AT.0 + 10.0)).abs();
+    assert!(carried > 1.0, "premise: the platform did not carry Bob: {:?}", riding.on_host);
+    let s = riding.stats;
+    assert_eq!(s.not_corrected, 0, "a difference could not replay: {s:?}");
+    assert_eq!(s.corrected, 1, "the guest corrected more than the hit: the platform's phase differed: {s:?}");
+    assert!(riding.settled.compared > 30, "the guest compared too few continuations: {:?}", riding.settled);
+    // The guest runs ahead of the host by its lead, and a carried Bob moves,
+    // so the two are not compared at the end: each compare above was at one
+    // tick on both.
+    assert_ne!(platform_pos(&mut riding.host), platform_pos(&mut riding.guest), "premise: the guest's platform is not ahead of the host's");
+}
+
+/// HP4: a lift Bob's weight sends. The body's support starts the lift, and
+/// the lift then carries the body: one feedback loop. Both Apps lay the lift
+/// and Bob lands on it, and the host's lift is further along when the guest
+/// connects. The guest's start takes the lift's stage and height with Bob's
+/// continuation, and every compare after it agrees through the lift's run
+/// (up, parked, back). A hit with no knockback while he rides forces the
+/// run's one correction; the replay carries the lift and Bob on together.
+#[test]
+fn a_guest_takes_the_lift_its_body_sends() {
+    use ambition_platformer2d::world::platforms::LiftStage;
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    let mut riding = run_with(
+        still,
+        still,
+        true,
+        None,
+        HostEvents { platform: Some((a_lift, 20)), struck_at: Some(40), ..Default::default() },
+    );
+    report("Bob rides a lift, struck on the host", &riding);
+    let s = riding.stats;
+    assert_ne!(platform_of(&mut riding.host).lift_stage(), Some(LiftStage::Resting), "premise: Bob's weight did not send the lift");
+    assert!(riding.on_host[1] < PLATFORM_AT.1 - 40.0, "premise: the lift did not carry Bob up: {:?}", riding.on_host);
+    assert_eq!(s.not_corrected, 0, "a difference could not replay: {s:?}");
+    assert_eq!(s.corrected, 1, "the guest corrected more than the hit: the lift's run differed: {s:?}");
+    assert!(riding.settled.compared > 30, "the guest compared too few continuations: {:?}", riding.settled);
 }

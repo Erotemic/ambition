@@ -5165,9 +5165,11 @@
             ),
         ),
         "npc_hobford_cricket": (
-            // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_wizard_of_odds`.
+            // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`):
+            // the adventurers' young wizard, in her own look
+            // (`data/townsfolk/hobford_cricket.chargen.yaml`).
             display_name: "Cricket",
-            manifest: "sprites/full/wizard_of_odds_spritesheet.ron",
+            manifest: "sprites/full/hobford_cricket_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(67.0),

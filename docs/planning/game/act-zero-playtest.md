@@ -110,14 +110,17 @@ In progress (2026-12-14), each still waiting for a person's play:
   coins). Dev check: `tuppence_sells_a_health_cell_for_coins`. The chest
   placements are not yet reviewed one by one.
 
-ACT0-CAST (2026-12-14, four of five): the residents wear the looks the
+ACT0-CAST (2026-12-14): the residents wear the looks the
 renderer authored for them (renderer commit `e74265ee`), now published and
 named in the catalog: Gherkin `hobford_gherkin` (a friendly goblin, no
 blade), Eli `barrow_boy` (a small ghost boy), Duckworth
 `hobford_duckworth`, Widdershins `hobford_widdershins` (the badger in a top
 hat). Captured at play scale on the street and the moor; Gherkin and
 Widdershins still strike back (`hobfords_residents_defend_themselves_when_struck`).
-Cricket still wears the Wizard of Odds: no look is authored for Cricket.
+Cricket, who wore the reused Wizard of Odds, has her own chargen look
+(renderer `f87dc079`, `data/townsfolk/hobford_cricket.chargen.yaml`): the
+adventurers' young wizard in a short green robe, a pointed hat and boots.
+All five were captured at play scale (Cricket and Duckworth in the inn).
 
 Civilian defense (the handoff's "each resident can defend themselves",
 2026-12-14): the Hobford and valley residents have a provoked mind

@@ -89,8 +89,10 @@ keeps it), and a journey on a dead occurrence ends `Gone`.
 record with no live body. Where the traveler is comes from
 `whereabouts_of`: its row, else its authored feet. A leg is fixed when it
 starts (`DormantLeg`): the room, the hop the route takes out of it, the two
-points, and the estimate (the straight walk at the body's top speed, times
-1.5, plus two seconds). The route search runs once a leg, not each tick.
+points, and the estimate (the straight walk at the traveler's pace, times
+1.5, plus two seconds). The pace is the one its brain walks to a far place
+(a roamer's trot, `Brain::travel_pace`), at most the body's top speed: a
+traveler is not faster unseen than seen. The route search runs once a leg, not each tick.
 Only a gameplay tick counts. The row moves at half the leg and at its end;
 a leg does not shorten when it is read again. At the end:
 
@@ -106,6 +108,10 @@ a leg does not shorten when it is read again. At the end:
   set, and the record goes.
 
 No dormant step runs while a room replays alone (`RoomReplay`).
+
+`DormantJourneyPace` (1 in play) divides each new leg's length: a test that
+waits for an unseen traveler sets more, and the rooms, rows and admissions
+are the same. It is not a rule of the game, and it is not saved.
 
 **Observation handoff.** A room the traveler is in builds the body at its
 row. `resume_journeys` puts the `Journey` back on any body built with a
@@ -138,14 +144,26 @@ The authority is the Story repo's handoff. Each character is one body.
 | --- | --- | --- |
 | Alice's morning visit | `intro_wake` | Plough → workshop (`alice_at_the_workshop`), then home (`alice_back_at_the_plough`) |
 | Bob is freed | `intro_bob_freed` | tomb → Plough (`bob_back_at_the_plough`): he walks home by himself |
-| The reunion | `alice_plough`, `bob_crypt` go to the clearing talk only when Bob is back | the news passes only between people who meet |
-| Scout agrees ("I'll come.") at the Plough | `alice_clearing__home` | both to the gate clearing (`alice_at_the_gate`, `bob_at_the_gate`) |
+| The reunion | `intro_reunion` (a world scene) when Bob is back and Alice's visit is over: what one knows, the other learns (`intro_alice_told_bob`, `intro_bob_told_alice`) | the news passes only between people who meet |
+| The meeting point | `intro_cartographers_wait_at_the_gate` (a world scene) when they are together and both know, unless Scout told them together in a talk (`intro_told_together`: that talk's answer sends them) | both to the gate clearing (`alice_at_the_gate`, `bob_at_the_gate`), on Scout's way back from the Barrows |
+| Scout agrees ("I'll come.") | `alice_clearing__home`, at the gate (or at the Plough, if Scout tells them there) | both to the gate clearing, if not there |
 | The bear | `intro_bear_on_the_dial` starts only when both are at the gate | — |
 | Halfway Siding | `intro_siding_to_the_inn` | station → Lie-Down Inn (`intro_arrived_siding`, `intro_bob_at_the_inn`) |
 
+The two world scenes hold no one (`holds: Cast`, no roles): such a scene
+plays beside the room scenes, and its commands are asked from no room
+(`actor.travel_to npc_alice ...` finds her where she is). A world scene
+that holds the players still waits for every room's scene to end.
+
 Bob on the road says he is going back to the Plough (`bob_on_the_road`),
 and Scout can tell him the news there. Alice, before Bob is back, can hear
-from Scout that he is on his way.
+from Scout that he is on his way. If nobody told them, they stay at the
+Plough after the reunion, and Scout tells them there.
+
+This keeps D37's short walk (Scout goes five rooms back from the Barrows to
+the gate, not ten to the Plough and four out again) and the Story's
+physical reunion: Bob walks the ten rooms home and the two walk the four
+out, while Scout plays on.
 
 Still staged:
 
@@ -163,9 +181,11 @@ Still staged:
 3. After the raid, tell Alice at the Plough, or go to the Barrows first and
    tell Bob in his cage.
 4. Free Bob. He thanks Scout and walks out. Follow him a room or two, or
-   talk to him on the way. Go back to the Plough and wait: he comes in.
-5. Talk to Alice or Bob at the Plough. Say "I'll come.": both walk to the
-   gate clearing. Go there. The bear falls when both stand there.
+   talk to him on the way.
+5. Go back to the gate clearing. If either of them knew the news, they
+   come there together after some minutes (Bob walks home to the Plough
+   first). If not, go to the Plough and tell them; then they go to the gate.
+   Say "I'll come.": the bear falls.
 6. Dial SIDING. At Halfway Siding they walk to the Lie-Down Inn.
 7. Judge: how long the wait for Bob at the Plough feels; whether the walk
    to the gate after "I'll come." reads well; whether an enemy on Bob's way
@@ -179,8 +199,9 @@ Still staged:
 - A setback waits three seconds; three setbacks block the journey for ten
   seconds a try. A blocked journey goes on trying; a scene can send it
   again or take the body over.
-- The reunion is Bob's arrival at the Plough. If Alice is not there then
-  (she is still on her way home), the talk still treats them as met.
+- The reunion is Bob's arrival at the Plough after Alice's visit is over.
+  If Alice is not there yet (she is still on her way home), they are still
+  treated as met.
 - Alice and Bob keep the `keeps_to_its_tasks` brain: they do not fight back
   on the road.
 

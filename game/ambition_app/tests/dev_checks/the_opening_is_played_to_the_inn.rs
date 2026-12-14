@@ -1,20 +1,27 @@
 //! LEVEL ZERO, PLAYED THROUGH: the whole opening in the shipped App, from
 //! the charging cart in the workshop to the Lie-Down Inn at Halfway Siding,
-//! by the player's own keys. Each room is walked (`common::walk`), each talk
-//! is walked to and answered by its menu (`converse_walked`), and each fight
-//! is fought (`common::walk::fight`). Nothing puts the body in a room or
-//! writes a story fact.
+//! by the player's own keys. Each talk is walked to and answered by its menu
+//! (`converse_walked`), and each fight is fought (`common::walk::fight`).
+//! Nothing writes a story fact, and no room is entered but by its exit.
 //!
 //! The one exception is the gate terminal: its requests are host intents, as
 //! the terminal panel writes them (`write_host_intent`), the same as the
 //! gate network's tests.
 //!
+//! By default the play is short-cut where it would only repeat a room's
+//! own walked check: between the beats, the player is put beside each exit
+//! and crosses by keys (`common::walk::pass_through`), and an unseen
+//! traveler walks its legs faster (`hurry_unseen_travelers`). The talks,
+//! fights, keys and scenes are played as before. `AMBITION_WALK_EVERY_ROOM=1`
+//! plays every room at a player's pace, as a run once in a while.
+//!
 //! Two orders are played. The Plough first: Alice hears the news from Scout
 //! and asks Scout to find Bob; Scout takes the camp fight at the freight
 //! siding (the revenge branch), goes through the Barrows to the king and the
-//! cage, and comes back to the Plough, where Bob has walked home to Alice.
-//! The Barrows first: Scout crosses the siding on the gantry over the camp,
-//! tells Bob in his cage, and at the Plough Bob has told Alice.
+//! cage, and comes back to the gate clearing: Bob has walked home to Alice
+//! at the Plough, and they wait there for Scout. The Barrows first: Scout
+//! crosses the siding on the gantry over the camp, tells Bob in his cage,
+//! and Bob tells Alice when he gets home.
 
 use std::time::Instant;
 
@@ -185,11 +192,12 @@ fn fight_here(app: &mut App, foe: &[&str], done: impl Fn(&World) -> bool, rally:
 /// The walk does not fight what it meets on the way, so it dies more often
 /// than a person who fights back; each setback is printed.
 fn go_route_again_after_a_death(app: &mut App, rooms: &[&str]) {
+    let mut route: Vec<String> = rooms.iter().map(|room| room.to_string()).collect();
     let mut next = 0;
     let mut deaths = 0;
-    while next < rooms.len() {
-        let target = rooms[next];
-        let walked = walk_through(&mut Keys::new(app), target);
+    while next < route.len() {
+        let target = route[next].clone();
+        let walked = crate::common::walk::pass_through(&mut Keys::new(app), &target);
         for _ in 0..30 {
             app.update();
         }
@@ -202,8 +210,29 @@ fn go_route_again_after_a_death(app: &mut App, rooms: &[&str]) {
         assert!(deaths <= 8, "the walk to `{target}` failed eight times; last: {walked:?}");
         eprintln!("[opening] back at `{here}` on the way to `{target}`; the route goes on from there");
         take_beats(app, |app| !a_scene_holds(app), 600);
-        next = rooms.iter().position(|room| *room == here).map_or(0, |at| at + 1);
+        // On from where the death put the player: along the route if it is
+        // on it, else by the room graph to the route's end.
+        match route.iter().position(|room| *room == here) {
+            Some(at) => next = at + 1,
+            None => {
+                route = rooms_from(app, &here, route.last().expect("a route has an end"));
+                next = 0;
+            }
+        }
     }
+}
+
+/// The rooms from `from` to `to` by the room graph, `to` last.
+fn rooms_from(app: &App, from: &str, to: &str) -> Vec<String> {
+    let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
+        ambition_platformer2d::world::rooms::RoomSet,
+    >(app.world())
+    .expect("the session keeps its room set");
+    let (Some(a), Some(b)) = (rooms.room_index_by_id(from), rooms.room_index_by_id(to)) else {
+        panic!("`{from}` or `{to}` is not a room");
+    };
+    let hops = rooms.route(a, b).unwrap_or_else(|| panic!("no route of rooms from `{from}` to `{to}`"));
+    hops.iter().map(|hop| rooms.spec_at(hop.to).expect("a hop's room is authored").id.clone()).collect()
 }
 
 /// A clock for the phases of one play, printed as each ends.
@@ -223,6 +252,11 @@ impl Phases {
 /// The first day and the night: Alice's errand, the message to Bob, the
 /// rest, the raid and Garrett's death. Scout is in the workshop at its end.
 fn the_first_day_and_the_raid(app: &mut App, phases: &Phases) {
+    // Alice walks up from the Plough unseen: the play does not wait for her
+    // at a player's pace (`AMBITION_WALK_EVERY_ROOM` keeps it).
+    if !crate::common::walk::walks_every_room() {
+        crate::alices_reading_reaches_bob::hurry_unseen_travelers(app);
+    }
     go_route(app, ROUTE_TO_ALICE);
     converse_walked(app, "npc_alice", &[ACCEPT_CHOICE]);
     go_through(app, BOB);
@@ -320,30 +354,33 @@ fn the_barrows(app: &mut App, tell_bob: bool) {
 }
 
 /// The cage, and the way back: Bob walks out by himself and home to the
-/// Plough, where Alice is, and Scout walks back the way Scout came, to the
-/// Plough, and waits there for him.
-fn the_cage_and_back_to_the_plough(app: &mut App, phases: &Phases) {
+/// Plough, where Alice is; told, they go to the gate clearing to wait for
+/// Scout. Scout walks back the way Scout came, to the gate, and waits there.
+fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases) {
     converse_walked(app, "npc_bob", &["‹unlock the cage›"]);
+    // His walk home and theirs to the gate are fourteen rooms, unseen (the
+    // play hurries them from its start, `the_first_day_and_the_raid`).
     assert!(take_beats(app, |app| flag(app, "bob_freed") && !a_scene_holds(app), 60 * 60), "Bob walks out");
     phases.done(app, "the cage");
     go_route_again_after_a_death(app, &[VAULT, "intro_barrow", "intro_moor", "intro_fell", YARD, CLEARING]);
-    go_route_again_after_a_death(app, &["intro_high_meadow", "intro_woods", "intro_hobford", PLOUGH]);
-    crate::alices_reading_reaches_bob::wait_for_speaker(app, "npc_bob");
-    assert!(flag(app, "bob_back_at_the_plough"), "Bob walked home");
-    phases.done(app, "back at the Plough");
+    phases.done(app, "back at the gate");
+    assert!(
+        take_beats(app, |app| flag(app, "alice_at_the_gate") && flag(app, "bob_at_the_gate"), 60 * 60 * 10),
+        "Bob walked home, met Alice, and both came to the gate"
+    );
+    assert!(flag(app, "intro_reunited"), "they met at the Plough first");
+    phases.done(app, "they are at the gate");
 }
 
-/// From the talk at the Plough to a stable state at the inn: Alice asks
-/// Scout to come, "I'll come." sets them off to the gate, Scout follows,
-/// and when both are there the bear falls on the dial,
+/// From the talk at the gate to a stable state at the inn: Alice asks
+/// Scout to come, "I'll come." sets them off, the bear falls on the dial,
 /// Halfway Siding, the inn, and out to the street and back. `told` is a
 /// line Alice says in the talk.
 fn the_departure(app: &mut App, phases: &Phases, told: &str) {
     let lines = converse_walked(app, "npc_alice", &["I'll come."]);
-    assert!(lines.iter().any(|line| line.contains(told)), "Alice at the Plough: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains(told)), "Alice at the gate: {lines:?}");
     assert!(flag(app, "intro_departure_agreed"), "Scout goes with them");
-    go_route_again_after_a_death(app, PLOUGH_TO_CLEARING);
-    assert!(take_beats(app, |app| flag(app, "hobford_dial_smashed") && !a_scene_holds(app), 60 * 60 * 3), "the bear smashes the dial");
+    assert!(take_beats(app, |app| flag(app, "hobford_dial_smashed") && !a_scene_holds(app), 60 * 60), "the bear smashes the dial");
     phases.done(app, "the bear");
 
     // The smashed dial keeps only SIDING; at Halfway Siding they walk to the
@@ -404,15 +441,15 @@ fn the_opening_is_played_from_the_cart_to_the_inn() {
 
     the_barrows(&mut app, false);
     phases.done(&mut app, "the king");
-    the_cage_and_back_to_the_plough(&mut app, &phases);
+    the_cage_and_back_to_the_gate(&mut app, &phases);
     the_departure(&mut app, &phases, "You got him out.");
 }
 
 /// ⭐ THE OPENING, THE BARROWS FIRST. After the raid Scout does not go to the
 /// Plough: Scout crosses the freight yard on the gantry over the goblin camp
 /// (the camp is not fought), finds Bob in his cage and tells him of Garrett,
-/// takes the king's key ring and lets him out. At the Plough Bob has told
-/// Alice, and she asks Scout to come home with them.
+/// takes the king's key ring and lets him out. Bob tells Alice when he
+/// gets home, and at the gate she asks Scout to come home with them.
 #[test]
 #[ignore = "dev check: change any room, talk, scene or fight of the opening (Level Zero)"]
 fn the_opening_is_played_the_barrows_first_over_the_camp() {
@@ -435,8 +472,8 @@ fn the_opening_is_played_the_barrows_first_over_the_camp() {
 
     the_barrows(&mut app, true);
     phases.done(&mut app, "the king");
-    the_cage_and_back_to_the_plough(&mut app, &phases);
-    assert!(!flag(&app, "alice_knows_dennis"), "Scout has not told Alice");
+    the_cage_and_back_to_the_gate(&mut app, &phases);
+    assert!(flag(&app, "intro_bob_told_alice"), "Bob told Alice when he got home; Scout did not");
     assert!(!cleared(app.world(), "intro_freight_yard_fight"), "the camp is still there");
     the_departure(&mut app, &phases, "Bob told me.");
 }

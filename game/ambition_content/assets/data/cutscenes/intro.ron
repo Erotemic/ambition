@@ -112,11 +112,13 @@
             Branch(condition: "world.flag_set bob_knows_dennis", then: [
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
                     text: "I'd better get back to Alice. She'll be at the Plough."),
+                Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
+                    text: "We'll wait for you at the gate."),
             ], otherwise: [
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
                     text: "Alice will be wondering where I've got to. I'll be at the Plough."),
             ]),
-            Command(line: "actor.travel_to @bob hobford_plough bob_lodging keeps_to_its_tasks bob_back_at_the_plough"),
+            Command(line: "actor.travel_to @bob hobford_plough bob_lodging goes_on_its_way bob_back_at_the_plough"),
             WaitFor(condition: "actor.gone @bob or actor.walk_failed @bob or actor.departure_refused @bob",
                 seconds_at_most: 15.0),
             SetFlag(id: "bob_freed", on: true),
@@ -124,8 +126,42 @@
         seen_flag: Some("intro_bob_freed_seen"),
     ),
     (
+        id: "intro_reunion",
+        // Bob comes in at the Plough, where Alice is: they meet there, with
+        // or without Scout. What one of them knows, the other learns, and
+        // the talks later say who told whom.
+        starts_when: Some("world.flag_set bob_back_at_the_plough and world.flag_set alice_left_workshop"),
+        holds: Cast,
+        beats: [
+            Branch(condition: "world.flag_set alice_knows_dennis and not world.flag_set bob_knows_dennis", then: [
+                SetFlag(id: "bob_knows_dennis", on: true),
+                SetFlag(id: "intro_alice_told_bob", on: true),
+            ]),
+            Branch(condition: "world.flag_set bob_knows_dennis and not world.flag_set alice_knows_dennis", then: [
+                SetFlag(id: "alice_knows_dennis", on: true),
+                SetFlag(id: "intro_bob_told_alice", on: true),
+            ]),
+        ],
+        seen_flag: Some("intro_reunited"),
+    ),
+    (
+        id: "intro_cartographers_wait_at_the_gate",
+        // Together and informed, they go to the gate clearing to wait for
+        // Scout there, on Scout's way back from the Barrows: the meeting
+        // point (`alice_clearing`). Scout need not walk to the Plough. Not
+        // when Scout told them together in a talk (`intro_told_together`):
+        // that talk asks them about going home, and its answer sends them.
+        starts_when: Some("world.flag_set intro_reunited and world.flag_set alice_knows_dennis and world.flag_set bob_knows_dennis and not world.flag_set intro_told_together"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.travel_to npc_alice intro_gate_clearing alice_gate_wait goes_on_its_way alice_at_the_gate"),
+            Command(line: "actor.travel_to npc_bob intro_gate_clearing bob_gate_wait goes_on_its_way bob_at_the_gate"),
+        ],
+        seen_flag: Some("intro_cartographers_set_out"),
+    ),
+    (
         id: "intro_bear_on_the_dial",
-        // Alice and Bob walk from the Plough to the gate clearing to go home
+        // Alice and Bob wait at the gate clearing; Scout says "I'll come."
         // (`alice_clearing__home`). When both are there, a bear falls
         // out of the sky onto the dialer, gets up, and runs off down the
         // freight track. The dial keeps only the freight route's address
@@ -183,8 +219,8 @@
         starts_when: Some("world.flag_set intro_siding_arrival_seen"),
         roles: [("alice", FirstOf("npc_alice")), ("bob", FirstOf("npc_bob"))],
         beats: [
-            Command(line: "actor.travel_to @alice frontier_lie_down_inn alice_inn_rest keeps_to_its_tasks intro_arrived_siding"),
-            Command(line: "actor.travel_to @bob frontier_lie_down_inn bob_inn_rest keeps_to_its_tasks intro_bob_at_the_inn"),
+            Command(line: "actor.travel_to @alice frontier_lie_down_inn alice_inn_rest goes_on_its_way intro_arrived_siding"),
+            Command(line: "actor.travel_to @bob frontier_lie_down_inn bob_inn_rest goes_on_its_way intro_bob_at_the_inn"),
         ],
         seen_flag: Some("intro_siding_walk_begun"),
     ),
@@ -428,7 +464,7 @@
             ),
             // Alice lodges at the Plough and walks up by the lane: a body on
             // the way, met wherever Scout goes (`actor.travel_to`).
-            Command(line: "actor.travel_to npc_alice intro_wake_room alice_visit keeps_to_its_tasks alice_at_the_workshop"),
+            Command(line: "actor.travel_to npc_alice intro_wake_room alice_visit goes_on_its_way alice_at_the_workshop"),
             SetFlag(
                 id: "intro_started",
                 on: true,

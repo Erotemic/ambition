@@ -989,6 +989,112 @@ fn shots(sim: &mut Platformer2dSimHarness) -> Vec<(String, Option<String>, Optio
         .collect()
 }
 
+/// Alice fires on the host only, through the native projectile writer: one
+/// second of flight, leftward from beside her.
+fn alice_fires(host: &mut Platformer2dSimHarness) {
+    use ambition_platformer2d::projectiles::{ProjectileSpawnRequest, ProjectileStart};
+    let world = host.world_mut();
+    let (alice, at) = world
+        .query_filtered::<(bevy::prelude::Entity, &ambition_platformer2d::engine_core::BodyKinematics), bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+        .single(world)
+        .map(|(entity, body)| (entity, body.pos))
+        .expect("Alice has a body");
+    use bevy::ecs::system::RunSystemOnce as _;
+    world
+        .run_system_once_with(
+            |bevy::prelude::In(request), mut writer: ambition_platformer2d::projectiles::ProjectileWriter| writer.write(request),
+            ProjectileSpawnRequest::open(
+                alice,
+                ambition_platformer2d::projectiles::ProjectileSpawn {
+                    reply: None,
+                    properties: Default::default(),
+                    guard: Default::default(),
+                    origin: at + bevy::math::Vec2::new(-24.0, -40.0),
+                    dir: bevy::math::Vec2::new(-1.0, 0.0),
+                    speed: 120.0,
+                    damage: 1,
+                    max_lifetime: 1.0,
+                    half_extent: bevy::math::Vec2::new(6.0, 6.0),
+                    gravity: 0.0,
+                    visual_id: String::new(),
+                    bounces: 0,
+                    bounce_on_world_contact: false,
+                    boomerang_return_s: None,
+                    splash_half_extent: 0.0,
+                },
+                ProjectileStart::StepThisTick,
+            ),
+        )
+        .expect("the writer runs");
+}
+
+/// What [`watch_a_host_shot`] saw at each frame's end: the guest's shots'
+/// places, whether the host held its shot, and the guest's corrections.
+type HostShotFrames = Vec<(i32, Vec<bevy::math::Vec2>, bool, u32)>;
+
+thread_local! {
+    static HOST_SHOT_FRAMES: std::cell::RefCell<HostShotFrames> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn watch_a_host_shot(frame: i32, host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+    let on_guest = shots(guest).into_iter().filter_map(|shot| shot.2).collect();
+    let held = !shots(host).is_empty();
+    let corrected = guest.world().resource::<GuestPredictionStats>().corrected;
+    HOST_SHOT_FRAMES.with(|frames| frames.borrow_mut().push((frame, on_guest, held, corrected)));
+}
+
+/// HP5: an occupant across a correction. Alice fires on the host only at
+/// frame 100, and the host strikes Bob soon after. The predicting guest
+/// builds Alice's shot from its recipe at its own tick of arrival, which is
+/// later than the cut the strike's correction restores. Measured before the
+/// change: the restore despawned the shot with its transport, and the guest
+/// lost it for the rest of its flight.
+///
+/// A body built from the host's word after the save is not in the guest's
+/// history: the restore leaves it and the replay hides it. From its build
+/// until the host's shot ends, the guest holds one shot, and its flight
+/// never runs back. At the end, neither App holds a shot or a transport.
+#[test]
+fn a_guest_keeps_a_host_shot_through_a_correction_from_before_it() {
+    fn spent(host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+        assert!(shots(host).is_empty(), "premise: the host's shot is still in flight");
+        assert!(shots(guest).is_empty(), "the guest's shot outlived the host's: {:?}", shots(guest));
+        let world = guest.world_mut();
+        let transports = world.query::<&ambition_hosted_world::RowRecipe>().iter(world).count();
+        assert_eq!(transports, 0, "the guest still holds a transport of the host's shot");
+    }
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    for struck in [101, 105] {
+        HOST_SHOT_FRAMES.with(|frames| frames.borrow_mut().clear());
+        let events = HostEvents {
+            host_event: Some((100, alice_fires)),
+            struck_at: Some(struck),
+            watched: Some(watch_a_host_shot),
+            checked_at: Some((FRAMES, spent)),
+            ..Default::default()
+        };
+        let run = run_with(still, still, true, None, events);
+        report(&format!("Alice fires, Bob struck at {struck}"), &run);
+        assert_eq!(run.stats.corrected, 1, "premise: the strike did not correct the guest once: {:?}", run.stats);
+        assert!(run.stats.replayed > 0, "premise: the correction replayed nothing: {:?}", run.stats);
+        HOST_SHOT_FRAMES.with(|frames| {
+            let frames = frames.borrow();
+            let built = frames.iter().position(|(_, on_guest, ..)| !on_guest.is_empty()).expect("the guest never built Alice's shot");
+            let corrected_at = frames.iter().position(|(.., corrected)| *corrected > 0).expect("checked above");
+            assert!(corrected_at >= built, "premise: the correction came before the shot was built (frame {})", frames[corrected_at].0);
+            let ended = frames.iter().rposition(|(_, _, held, _)| *held).expect("premise: the host never held its shot");
+            let mut last_x = f32::INFINITY;
+            for (frame, on_guest, ..) in &frames[built..=ended] {
+                assert_eq!(on_guest.len(), 1, "at frame {frame} the guest holds {} shots (struck at {struck})", on_guest.len());
+                // Alice's shot flies left.
+                assert!(on_guest[0].x < last_x, "at frame {frame} the guest's shot ran back to {:?} from x {last_x} (struck at {struck})", on_guest[0]);
+                last_x = on_guest[0].x;
+            }
+        });
+        assert_eq!(run.guest.world().resource::<ambition_hosted_world::GuestRecipeStats>().built, 1, "the guest did not build the shot once");
+    }
+}
+
 /// What [`watch_shots`] saw of the shots on both Apps in one run.
 #[derive(Default)]
 struct ShotWatch {
@@ -1112,44 +1218,6 @@ fn a_guest_adopts_the_host_shot_it_predicted() {
 /// with a predicting guest.
 #[test]
 fn a_guest_builds_and_retires_a_host_shot_it_did_not_predict() {
-    use bevy::prelude::{Entity, With};
-
-    fn alice_fires(host: &mut Platformer2dSimHarness) {
-        use ambition_platformer2d::projectiles::{ProjectileSpawnRequest, ProjectileStart};
-        let world = host.world_mut();
-        let (alice, at) = world
-            .query_filtered::<(Entity, &ambition_platformer2d::engine_core::BodyKinematics), With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
-            .single(world)
-            .map(|(entity, body)| (entity, body.pos))
-            .expect("Alice has a body");
-        use bevy::ecs::system::RunSystemOnce as _;
-        world
-            .run_system_once_with(
-                |bevy::prelude::In(request), mut writer: ambition_platformer2d::projectiles::ProjectileWriter| writer.write(request),
-                ProjectileSpawnRequest::open(
-                    alice,
-                    ambition_platformer2d::projectiles::ProjectileSpawn {
-                        reply: None,
-                        properties: Default::default(),
-                        guard: Default::default(),
-                        origin: at + bevy::math::Vec2::new(-24.0, -40.0),
-                        dir: bevy::math::Vec2::new(-1.0, 0.0),
-                        speed: 120.0,
-                        damage: 1,
-                        max_lifetime: 1.0,
-                        half_extent: bevy::math::Vec2::new(6.0, 6.0),
-                        gravity: 0.0,
-                        visual_id: String::new(),
-                        bounces: 0,
-                        bounce_on_world_contact: false,
-                        boomerang_return_s: None,
-                        splash_half_extent: 0.0,
-                    },
-                    ProjectileStart::StepThisTick,
-                ),
-            )
-            .expect("the writer runs");
-    }
     fn in_flight(host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
         let (on_host, on_guest) = (shots(host), shots(guest));
         assert_eq!(on_host.len(), 1, "premise: the host does not hold one shot in flight: {on_host:?}");

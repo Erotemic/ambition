@@ -1113,6 +1113,35 @@ never fires lives out its prediction unless a correction's replay removes
 it), a non-subject spawner's issue on a predicting guest (it takes the
 host's rows, as its spawner does), and an occupant recreated by a correction.
 
+### A host occupant across a correction landed (2026-12-14)
+
+A predicting guest builds a host shot at its own tick of arrival. That tick
+is later than the host's birth tick, and later than the cut of a correction
+for a host word of that time. Measured with Alice's host-only shot and a
+strike on Bob two or four frames later: the correction's restore despawned
+the shot with its replicated transport, because the save before the build
+did not hold it. The guest lost the shot for the rest of its flight, and
+the host's later rows reached no entity.
+
+`replay_room` now leaves out of the restore a room member that the save does
+not hold and that was built from the host's word (`BuiltFromSpawnRow`, or
+`BuiltFromRecipe` for a recipe), and hides it through the replay with the
+other rooms. No replayed tick makes such a body again, so it stands at now
+after the replay as it did before. A host body that the save holds is
+restored and replayed as before, so it still meets the replayed subject. A
+body the guest made itself, such as Bob's own joined shot, is still
+despawned and made again by the replay.
+
+The witness is `a_guest_keeps_a_host_shot_through_a_correction_from_before_it`,
+with the strike at frames 101 and 105. The guest corrects once with a replay,
+at or after the shot's build. From the build until the host's shot ends, the
+guest holds one shot, and its flight never runs back. At the end, neither
+App holds a shot or a transport.
+
+Not proved: a host body that the save holds and that the host retired
+before the correction. The restore makes it again as a stand-in with no
+transport, which lives until its own simulation ends it.
+
 Still open in HP5:
 
 - **Own-seat possession on a predicting guest.** The guest's own seat's
@@ -1122,8 +1151,8 @@ Still open in HP5:
 - **A dated cut.** The row has no tick of its own. It is admitted live
   and at each correction's cut, from the latest row, which arrives in the
   same host update as the latest continuation.
-- **Population.** An occupant recreated by a correction, and a proposal
-  the host refuses (see the adoption control above).
+- **Population.** A host-retired body that a correction's restore makes
+  again, and a proposal the host refuses (see the sections above).
 
 ## Delivery order and efficiency
 

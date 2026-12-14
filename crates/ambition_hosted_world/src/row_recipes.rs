@@ -104,6 +104,12 @@ pub(crate) fn record_ended_here(
     ended.0.insert(id.as_str().to_owned(), tick.0);
 }
 
+/// On a guest: a body built from its recipe. A correction's replay cannot
+/// make it again, so a restore to a save before its build leaves it
+/// (`room_rollback::replay_room`).
+#[derive(Component)]
+pub(crate) struct BuiltFromRecipe;
+
 /// Marks a recipe this App refused or concluded, so it is not tried again.
 #[derive(Component)]
 pub(crate) struct RecipeRefused;
@@ -152,7 +158,11 @@ pub(crate) fn build_from_row_recipes(world: &mut World) {
         {
             let mut commands = Commands::new(&mut queue, world);
             let mut entity = commands.entity(body);
-            entity.insert((SimId::from_snapshot(recipe.sim_id), ambition_platformer2d_shared_tangle::lifecycle::RoomScopedEntity));
+            entity.insert((
+                SimId::from_snapshot(recipe.sim_id),
+                ambition_platformer2d_shared_tangle::lifecycle::RoomScopedEntity,
+                BuiltFromRecipe,
+            ));
             if let Some(session) = session {
                 session.in_room(own_room).apply_to(&mut entity);
             }

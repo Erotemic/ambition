@@ -726,9 +726,10 @@ host's admission record, `SeatAdmission`: the guest follows the subject the
 host names for its seat; HP5's population first proof: a host shot the guest
 did not predict is built from its rows, `RowRecipe`, and retired with the
 host's; the adoption control: a shot the guest predicted joins the host's
-copy, or concludes it when the guest's prediction already ended it; next: an
-admission profile, own-seat possession witness, an occupant recreated by a
-correction); then admit moving-surface dependencies, dated control assignment and
+copy, or concludes it when the guest's prediction already ended it; a host
+shot built after a correction's cut survives the correction; next: an
+admission profile, own-seat possession witness, a host-retired body a
+restore makes again); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
 transport, and does not promote networking or Smash polish in product order.

@@ -150,6 +150,12 @@ pub struct PlanRow(pub ambition_platformer2d_actor::body::life::Life);
 #[derive(Component, Clone, Copy, Debug)]
 pub struct BuiltFromSpawnRow;
 
+/// On a guest: `body` was built from the host's word (its spawn row or its
+/// recipe), not by the guest's own simulation.
+pub(crate) fn built_from_the_hosts_word(world: &World, body: Entity) -> bool {
+    world.get::<BuiltFromSpawnRow>(body).is_some() || world.get::<row_recipes::BuiltFromRecipe>(body).is_some()
+}
+
 /// The live room (its ordinal) a body is in, and the seat that drives it if
 /// any. Immutable, as replicon's filters require: a move re-inserts it.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]

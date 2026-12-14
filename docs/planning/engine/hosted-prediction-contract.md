@@ -1071,9 +1071,47 @@ a live room, on the host shot's line within the link's delay, built once
 from its recipe. At frame 200, after the host's shot ended, the guest holds
 none. The predicting guest corrects nothing.
 
-Not proved: a locally predicted shot adopted by the host's (the control in
-the plan), and an occupant recreated by a correction and then updated or
-removed.
+Not proved by this witness: a locally predicted shot adopted by the host's
+(the control in the plan, landed next), and an occupant recreated by a
+correction and then updated or removed.
+
+### The adoption control landed (2026-12-14): a shot the guest predicted
+
+Bob's own input fires a charging shot on both Apps. The guest fires it in
+its prediction, and the host fires it when the input arrives. Each mints it
+from Bob's spawn counter with one `SimId`. Measured before the change: the
+shot fired right meets the wall 9 ticks after its birth, and the guest
+(5 ticks ahead) ends it one frame before the host's copy arrives. With no
+holder to join, the guest built the copy from its recipe, and a second,
+late shot played the whole flight again.
+
+- **A proposal the guest ended.** A predicting guest records each body with
+  no character form that its own simulation built and then ended
+  (`EndedHere`, an observer on the removal of a non-`Remote` body's
+  `SimId`). A host recipe that names a recorded occurrence with no live
+  holder is not built (`GuestRecipeStats::concluded`). Its transport waits,
+  unbuilt, for the host's despawn. A record is kept for twice the rewind
+  horizon. A room restore that removes an occurrence records it too, and its
+  replay builds it again, so a live holder of the `SimId` overrides the
+  record.
+- **The subject's own issue.** A body whose `SimId` the predicted subject
+  minted (`SimId::spawned_by`) is predicted with the subject. The host's row
+  of it is older than the prediction, so `apply_body_rows` leaves it, as it
+  leaves the subject's own row. Before the change, a joined shot would have
+  been set back by the link's delay at each row.
+
+The witness is `a_guest_adopts_the_host_shot_it_predicted`. Aimed up, the
+shot bounces for its whole flight. The host's copy joins the guest's shot
+(the guest's entity takes the recipe, and nothing is built), and at every
+tick that both Apps saw the shot, it is at one place on both. Fired right,
+the guest concludes the host's copy once and builds nothing. In both cases
+the guest holds one shot at each frame's end. At the end, neither App holds
+a shot or a transport of one, and the guest corrected nothing.
+
+Not proved: a proposal the host refuses (the guest's shot that the host
+never fires lives out its prediction unless a correction's replay removes
+it), a non-subject spawner's issue on a predicting guest (it takes the
+host's rows, as its spawner does), and an occupant recreated by a correction.
 
 Still open in HP5:
 
@@ -1084,8 +1122,8 @@ Still open in HP5:
 - **A dated cut.** The row has no tick of its own. It is admitted live
   and at each correction's cut, from the latest row, which arrives in the
   same host update as the latest continuation.
-- **Population.** The predicted-shot adoption control and an occupant
-  recreated by correction (see the first proof above).
+- **Population.** An occupant recreated by a correction, and a proposal
+  the host refuses (see the adoption control above).
 
 ## Delivery order and efficiency
 

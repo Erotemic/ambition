@@ -127,12 +127,16 @@ struct HostEvents {
     observed_at: Option<i32>,
     /// Run on the host after it boots, before the guest connects.
     host_setup: Option<fn(&mut Platformer2dSimHarness)>,
+    /// Run on both Apps after they boot.
+    both_setup: Option<fn(&mut Platformer2dSimHarness)>,
     /// Before this frame's host update, run this on the host.
     host_event: Option<(i32, fn(&mut Platformer2dSimHarness))>,
     /// At the end of this frame, check the host and the guest.
     checked_at: Option<(i32, fn(&mut Platformer2dSimHarness, &mut Platformer2dSimHarness))>,
     /// A second check, at the end of a later frame.
     checked_again_at: Option<(i32, fn(&mut Platformer2dSimHarness, &mut Platformer2dSimHarness))>,
+    /// At the end of each frame, run this on the host and the guest.
+    watched: Option<fn(i32, &mut Platformer2dSimHarness, &mut Platformer2dSimHarness)>,
 }
 
 /// While present, the guest's rooms may not replay alone.
@@ -156,6 +160,10 @@ fn run_with(
                 .entity_mut(body)
                 .insert(ambition_platformer2d::combat::extension::status::BodyStatuses(vec![status.into()]));
         }
+    }
+    if let Some(setup) = events.both_setup {
+        setup(&mut host);
+        setup(&mut guest);
     }
     if let Some((platform, head_start)) = events.platform {
         for sim in [&mut host, &mut guest] {
@@ -274,6 +282,9 @@ fn run_with(
             if at == frame {
                 check(&mut host, &mut guest);
             }
+        }
+        if let Some(watch) = events.watched {
+            watch(frame, &mut host, &mut guest);
         }
         if events.observed_at == Some(frame) {
             observed = guest.world().get_resource::<GuestPredictionStats>().copied().unwrap_or_default();
@@ -961,6 +972,136 @@ fn a_guest_follows_the_body_the_host_gives_its_seat() {
     assert!((host_x - guest_x).abs() < 1e-3, "the guest's Dora ends elsewhere: {guest_x} against {host_x}");
 }
 
+/// The live shots on `sim`: their `SimId`, their owner's `SimId`, where they
+/// are, and whether they are in a live room.
+fn shots(sim: &mut Platformer2dSimHarness) -> Vec<(String, Option<String>, Option<bevy::math::Vec2>, bool)> {
+    use ambition_platformer2d::platformer::sim_id::SimId;
+    use ambition_platformer2d::projectiles::{LiveProjectile, ProjectileOwner};
+    let world = sim.world_mut();
+    let found: Vec<_> = world
+        .query_filtered::<(&SimId, Option<&ProjectileOwner>, Option<&ambition_platformer2d::engine_core::BodyKinematics>, Option<&ambition_platformer2d::platformer::lifecycle::InRoomInstance>), bevy::prelude::With<LiveProjectile>>()
+        .iter(world)
+        .map(|(id, owner, body, room)| (id.as_str().to_owned(), owner.map(|owner| owner.0), body.map(|body| body.pos), room.is_some()))
+        .collect();
+    found
+        .into_iter()
+        .map(|(id, owner, at, roomed)| (id, owner.and_then(|owner| world.get::<SimId>(owner)).map(|id| id.as_str().to_owned()), at, roomed))
+        .collect()
+}
+
+/// What [`watch_shots`] saw of the shots on both Apps in one run.
+#[derive(Default)]
+struct ShotWatch {
+    /// Each App's shot positions by the tick they were seen at.
+    host: std::collections::BTreeMap<u64, Vec<bevy::math::Vec2>>,
+    guest: std::collections::BTreeMap<u64, Vec<bevy::math::Vec2>>,
+    /// The most shots the guest held at a frame's end.
+    most_on_guest: usize,
+    /// Whether the guest's own shot took the host's recipe: replication
+    /// joined the host's entity to it.
+    joined: bool,
+}
+
+thread_local! {
+    static SHOT_WATCH: std::cell::RefCell<ShotWatch> = std::cell::RefCell::new(ShotWatch::default());
+}
+
+fn watch_shots(_: i32, host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+    let tick = |sim: &Platformer2dSimHarness| sim.world().resource::<ambition_platformer2d::time::SimTick>().0;
+    let (on_host, on_guest) = (shots(host), shots(guest));
+    let joined = {
+        let world = guest.world_mut();
+        world
+            .query_filtered::<(), (
+                bevy::prelude::With<ambition_platformer2d::projectiles::LiveProjectile>,
+                bevy::prelude::With<ambition_hosted_world::RowRecipe>,
+            )>()
+            .iter(world)
+            .next()
+            .is_some()
+    };
+    let (host_tick, guest_tick) = (tick(host), tick(guest));
+    SHOT_WATCH.with(|watch| {
+        let mut watch = watch.borrow_mut();
+        watch.host.insert(host_tick, on_host.iter().filter_map(|shot| shot.2).collect());
+        watch.guest.insert(guest_tick, on_guest.iter().filter_map(|shot| shot.2).collect());
+        watch.most_on_guest = watch.most_on_guest.max(on_guest.len());
+        watch.joined |= joined;
+    });
+}
+
+/// HP5's adoption control: a shot the predicting guest proposed. Bob carries
+/// the charging shot (both Apps), and at frame 100 his own input fires it: the
+/// guest fires it in its prediction, the host when the input arrives, and each
+/// mints it with one `SimId` (Bob's first). The guest holds one occurrence at
+/// each frame's end and never builds the host's from its recipe.
+///
+/// - Aimed up, the shot bounces for its whole second of flight. The host's
+///   copy arrives while the guest's lives, and replication joins it to the
+///   guest's shot; the host's rows of it are older than the guest's
+///   prediction and do not move it. At every tick both Apps saw the shot, it
+///   is at one place on both.
+/// - Fired right, the shot meets the wall 9 ticks after its birth, before the
+///   host's copy reaches the guest. The guest does not build the copy of an
+///   occurrence its own simulation ended (`concluded`).
+///
+/// At the end, after the host's shot ended, neither App holds a shot or a
+/// transport of one, and the guest corrected nothing.
+#[test]
+fn a_guest_adopts_the_host_shot_it_predicted() {
+    fn bob_fires(frame: i32) -> ControlFrame {
+        ControlFrame { projectile_pressed: frame == 100, projectile_held: frame == 100, projectile_released: frame == 101, ..Default::default() }
+    }
+    fn bob_fires_up(frame: i32) -> ControlFrame {
+        ControlFrame { aim_y: if (98..102).contains(&frame) { -1.0 } else { 0.0 }, ..bob_fires(frame) }
+    }
+    fn bob_charges(sim: &mut Platformer2dSimHarness) {
+        let body = bob_entity(sim);
+        sim.world_mut().entity_mut(body).insert((
+            ambition_platformer2d::characters::brain::ChargesProjectiles,
+            ambition_platformer2d::projectiles::PlayerProjectileState::default(),
+        ));
+        sim.rebase_rollback_history().expect("the rollback history rebases over Bob's charge");
+    }
+    fn spent(host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+        assert!(shots(host).is_empty(), "premise: the host's shot is still in flight");
+        assert!(shots(guest).is_empty(), "the guest's shot outlived the host's: {:?}", shots(guest));
+        let world = guest.world_mut();
+        let transports = world.query::<&ambition_hosted_world::RowRecipe>().iter(world).count();
+        assert_eq!(transports, 0, "the guest still holds a transport of the host's shot");
+    }
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    for (name, input, joins) in [("up", bob_fires_up as fn(i32) -> ControlFrame, true), ("right", bob_fires, false)] {
+        SHOT_WATCH.with(|watch| *watch.borrow_mut() = ShotWatch::default());
+        let events = HostEvents { both_setup: Some(bob_charges), watched: Some(watch_shots), checked_at: Some((FRAMES, spent)), ..Default::default() };
+        let run = run_with(still, input, true, None, events);
+        report(&format!("Bob fires {name}"), &run);
+        let recipes = *run.guest.world().resource::<ambition_hosted_world::GuestRecipeStats>();
+        SHOT_WATCH.with(|watch| {
+            let watch = watch.borrow();
+            let seen_on_host = watch.host.values().filter(|shots| !shots.is_empty()).count();
+            assert!(seen_on_host > 0, "premise ({name}): the host never held Bob's shot");
+            assert_eq!(watch.most_on_guest, 1, "the guest held {} shots at once ({name})", watch.most_on_guest);
+            assert_eq!(watch.joined, joins, "the host's copy joined the guest's shot: {} ({name})", watch.joined);
+            let both: Vec<_> = watch
+                .host
+                .iter()
+                .filter_map(|(tick, on_host)| Some((tick, on_host, watch.guest.get(tick)?)))
+                .filter(|(_, on_host, on_guest)| !on_host.is_empty() && !on_guest.is_empty())
+                .collect();
+            if joins {
+                assert!(!both.is_empty(), "premise ({name}): no tick saw the shot on both Apps");
+            }
+            for (tick, on_host, on_guest) in both {
+                assert!((on_host[0] - on_guest[0]).length() < 1e-3, "at tick {tick} the guest's shot is at {:?}, the host's at {:?} ({name})", on_guest[0], on_host[0]);
+            }
+        });
+        assert_eq!(recipes.built, 0, "the guest built a shot it predicted from the host's recipe ({name})");
+        assert_eq!(recipes.concluded, u32::from(!joins), "the guest's conclusions of the host's copy ({name}): {recipes:?}");
+        assert_eq!(run.stats.corrected, 0, "the guest corrected ({name}): {:?}", run.stats);
+    }
+}
+
 /// HP5's population proof: a real host shot the guest did not predict. At
 /// frame 100 Alice fires on the host only, through the native projectile
 /// writer (one second of flight). The guest builds the shot from the host's
@@ -971,8 +1112,6 @@ fn a_guest_follows_the_body_the_host_gives_its_seat() {
 /// with a predicting guest.
 #[test]
 fn a_guest_builds_and_retires_a_host_shot_it_did_not_predict() {
-    use ambition_platformer2d::platformer::sim_id::SimId;
-    use ambition_platformer2d::projectiles::{LiveProjectile, ProjectileOwner};
     use bevy::prelude::{Entity, With};
 
     fn alice_fires(host: &mut Platformer2dSimHarness) {
@@ -1010,18 +1149,6 @@ fn a_guest_builds_and_retires_a_host_shot_it_did_not_predict() {
                 ),
             )
             .expect("the writer runs");
-    }
-    fn shots(sim: &mut Platformer2dSimHarness) -> Vec<(String, Option<String>, Option<bevy::math::Vec2>, bool)> {
-        let world = sim.world_mut();
-        let found: Vec<_> = world
-            .query_filtered::<(&SimId, Option<&ProjectileOwner>, Option<&ambition_platformer2d::engine_core::BodyKinematics>, Option<&ambition_platformer2d::platformer::lifecycle::InRoomInstance>), With<LiveProjectile>>()
-            .iter(world)
-            .map(|(id, owner, body, room)| (id.as_str().to_owned(), owner.map(|owner| owner.0), body.map(|body| body.pos), room.is_some()))
-            .collect();
-        found
-            .into_iter()
-            .map(|(id, owner, at, roomed)| (id, owner.and_then(|owner| world.get::<SimId>(owner)).map(|id| id.as_str().to_owned()), at, roomed))
-            .collect()
     }
     fn in_flight(host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
         let (on_host, on_guest) = (shots(host), shots(guest));

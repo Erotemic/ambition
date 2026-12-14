@@ -227,8 +227,29 @@ The new clips can first run through the **existing sampled sheet and part-flipbo
 
 ### CLIP1 — Carry the beat through the existing clip request
 
-**State:** PLANNED from source `34b4ab0b7f4f`, 2026-11-22.
-Renderer source: `2b52adb65a3235c6b1f4f9fc4954ee31cc7b2bb8`.
+**State:** BUILT (reconciled 2026-12-14). Planned from source
+`34b4ab0b7f4f`, 2026-11-22; renderer source
+`2b52adb65a3235c6b1f4f9fc4954ee31cc7b2bb8`. Steps 1–6 are built (receipts
+below). Step 2's tech/getup half consumes ACT3's recovery episode since
+2026-12-14.
+
+*Live charge and pin fallbacks (2026-12-14).* `capture_scene` on the
+Smash route with `AMBITION_CLIP_TRACE=1`, 960 × 540, Medium profile:
+- Pointed Polygon's CPU seat held a down smash on ticks 187–188. Its
+  request was the `windup` pin, then `smash_charge`, then the base
+  `smash_down` on its phase. The sheet has no `windup` row, so the
+  charge row drew. On tick 189 the charge ended and the pin stayed. The
+  base row drew at frame 2 on its own phase (0.056, 0.111, 0.167 over the
+  three ticks), with no cursor reset.
+- Sanic's seat 0, flicked and held forward, drew `smash_charge` for the
+  whole hold. Its CPU's unresolved `windup` pin drew the base jab through
+  the `slash` alias, on the jab's phase.
+- No shipped fighter has a held charge without a charge row. The fighter
+  motion vocabulary
+  (`tools/ambition_sprite2d_renderer/.../data/fighter_motion_vocabulary.yaml`)
+  makes `smash_charge` a baseline that each current fighter covers, and
+  both sheets above resolved it. That fallback keeps the unit probe
+  below as its only evidence.
 The archive has no generated visual payload. These are source findings,
 not a review of the currently published pictures.
 
@@ -284,8 +305,8 @@ landmark table then took the animator's own rule (`body_landmarks`): a pose
 row by its pose, a row that is no pose as its rig authored, else held.
 Probed: the Admiral's `tumble` and both his and Scout's `dizzy` landmark
 clips loop as the art does, and Scout's `tumble` holds, as his rig says.
-The getup episode (ACT3) and the remaining transition and binding work
-stay open.
+The getup episode landed 2026-12-14 (ACT3); the transition and binding
+work is in the receipts below.
 
 **Built (2026-12-05), published loop rules:** the sheet and part publisher
 copies the authored rule to both products. Named and semantic rows use the
@@ -347,7 +368,7 @@ animation graph.
 | [`CharacterAnimator::request_clip`](../../../crates/ambition_sprite_sheet/src/character/animator.rs) | Selecting the same resolved row preserves its cursor, even for a launch (a new hit restarts it since 2026-11-29) |
 | [`ClipRequest::ahead_of`, `with_pin`](../../../crates/ambition_sim_view/src/anim_index.rs) | Charge fallback discards the base time/mask; pin handling repairs base time but can apply the pin's mask when its row is absent |
 | [Landing overlay](../../../crates/ambition_platformer2d_runtime/src/movement_fx.rs), [Scout motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/player_robot_v3_motion.py) | Soft/hard landing holds last 160/340 ms; the selected authored clips last 492/760 ms (the picture runs to the row's end since 2026-11-29) |
-| [Getup facts](../../../crates/ambition_platformer2d_core/src/movement/facts.rs), [Admiral motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/_pirate_admiral_fighter.py) | The 300 ms invulnerability selects recovery art; authored getup/getup roll last 504/406 ms |
+| [Getup facts](../../../crates/ambition_platformer2d_core/src/movement/facts.rs), [Admiral motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/_pirate_admiral_fighter.py) | The recovery episode (`BodyMotionFacts::getup`) selects the recovery art, not the invulnerability (since 2026-12-14); authored getup/getup roll last 504/406 ms |
 | [Sheet row](../../../crates/ambition_sprite_sheet/src/lib.rs), [landmark clip](../../../crates/ambition_sprite_sheet/src/character/landmarks_published.rs), [part publisher](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/authoring/part_flipbook.py) | Published rules take precedence over the body-rig and semantic defaults (2026-12-05). |
 | [Rig presentation](../../../crates/ambition_render/src/rendering/actors/rigged.rs), [animation adapter](../../../crates/ambition_render/src/rendering/actors/animation.rs) | Blend/follow-through use raw render delta; the animation uses entity presentation time (both use entity presentation time since 2026-11-29) |
 

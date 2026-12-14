@@ -350,9 +350,10 @@ Deleted: the grant and use writes into `BagUsesInRooms`, and with them the
 retraction tests (`a_rewound_room_puts_back_the_cell_its_replay_does_not_use`,
 `a_rewound_room_takes_back_the_grant_its_conversation_gave` and their ignored
 controls). Those tests modelled an island rewind without the island policy.
-A merchant's deal still writes `BagUsesInRooms` and keeps its retractor:
-the deal's wallet side is in the room's snapshot, and moving it to the
-committed road is a later packet.
+A merchant's deal took the committed road on 2026-12-14 (CW3, below).
+`BagUsesInRooms` and its retractor now serve only a world object's
+consumption (`inventory::apply`, the inventory leg of breaking a
+destructible).
 
 Witness: `a_room_rewinds_alone::the_shared_bag_decides_each_cell_once_its_tick_is_confirmed`.
 It runs on a hosted host that rewinds guest rooms, with Alice in the hub and
@@ -743,6 +744,43 @@ a press in a room that rewinds alone holds `BossCleared` for its target
 the room's own held row, and an unconfirmed press goes with the rewind.
 The cut-rope re-fight drops each placement's still-held row
 (`drop_value`) when it puts the boss back, as the checkpoint restore does.
+
+**Merchant deals, done 2026-12-14.** A deal is the item owner's
+`InventoryExchange`: items the shared bag gives up and receives, and coins
+the body's wallet pays and receives. Under one rollback authority it is made
+on its tick, as before. From a room that rewinds alone it is a proposal on
+the committed bag (`committed_bag::admit_exchange`,
+`BagOperation::Exchange`), decided like a cell use:
+- **The proposal** changes neither the wallet nor the bag, and a rewind of
+  the room drops it.
+- **The decision**, on the live tick that confirms the proposal's tick,
+  checks the bag's side against the bag plus the grants of every open
+  exchange. It takes the costs, or refuses with the exchange's own code
+  (`insufficient_items`, `stack_full`).
+- **The disposition** is the body's room's, at that cut. The wallet pays
+  and receives, or the allocation is unused when the body is gone or cannot
+  pay. A replay of the cut disposes again from the restored wallet. The
+  coins are recorded for the checkpoint at the room's write, which a rewind
+  takes back and the replay records again.
+- **The settlement**: a used exchange's grants enter the bag, and an unused
+  one's costs go back. So no room reads a purchase that a rewind could take
+  back, and two rooms cannot sell one item.
+
+Removed: the deal's writes into `BagUsesInRooms`, and the deal's own room
+dating (`narrative_write`). Witnesses: four `committed_bag` unit tests
+(a purchase paid at its cut and received at settlement, two sales of one
+item, a purchase the wallet can no longer pay, and the stack room an open
+purchase keeps) and case 10 of
+`a_room_rewinds_alone::the_shared_bag_decides_each_cell_once_its_tick_is_confirmed`:
+on the hosted host, Bob buys a cell while his room is predicted, and his late
+input rewinds the room across the cut. The wallet paid 10 once, before and
+after the replay, there was one decision, and one cell entered the bag at
+settlement. Not moved: a world object's consumption, whose object side and
+bag side commit together and answer the consume-contact port at once; it
+needs a deferred answer before its bag side can be held. Its one customer,
+`switch_lab`'s toll barrier (`consume_self` with `pay_coins`), pays coins
+only: the body's wallet, inside its room's snapshot, so it never touches
+the shared bag. Move it when a consumption takes or gives items.
 
 Migrate flags and quest transitions, encounter/boss world rewards, occurrence
 disposition and the relevant save projections one invariant at a time.

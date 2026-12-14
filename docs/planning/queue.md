@@ -143,10 +143,13 @@ OBS decision-freshness and music continuation-use corrections. W1/W2, the
 landed L1/L2 work and the base renderer-free simulation cut remain in place;
 their owners retain the receipts and measurement limits.
 
-**Observed:** execution and forecast still make different contextual move
-choices (the forecast's sampling coordinate was corrected 2026-12-01).
-A required body action can name no selected executor; a held world post
-can report terminal success before destination admission. Mechanism doors
+**Observed (each since landed):** execution and forecast made different
+contextual move choices (one selector since 2026-12-02, ACT1's acceptance
+run 2026-12-14; the forecast's sampling coordinate was corrected
+2026-12-01). A required body action could name no selected executor
+([linked 2026-11-30](engine/extension-domain-contracts.md#link-body-techniques-to-installed-execution));
+a held world post could report terminal success before destination
+admission ([fixed 2026-11-30](engine/addressed-behavior-inbox.md#finish-the-world-post-admission-result)). Mechanism doors
 gained close-if-clear 2026-12-02 (W4): a switch's toggle, a script's
 `set_door` request and a mechanism created with a shut door. These are source findings at existing
 native boundaries. The [architecture owner](engine/architecture.md#structural-direction-from-the-2026-11-21-review)
@@ -531,9 +534,14 @@ G1–G6 work.
    ACT2's shared action interval, recorded CPU/human-seat hitlag witness and
    dilated reaction producer (2026-12-01) are landed, with its native
    acceptance (2026-12-04). Preserve live sustain separately from cadence/flow, room
-   freeze policy and distinct expiry/input clocks. ACT3 floor choreography
-   remains a later Smash customer.
-   **Next: [ACT1 contextual resolution](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending).**
+   freeze policy and distinct expiry/input clocks. ACT3 has no open item
+   (2026-12-14).
+   [ACT1 contextual resolution](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending)
+   is done, and its [acceptance](engine/body-action-execution.md#acceptance)
+   ran 2026-12-14 (`a_hit_interrupts_a_move_and_a_press_waits_for_the_lock`):
+   a real hit ends the move, an expired press starts nothing, a live one
+   starts one move when the lock or landing lag ends, and an autocancelled
+   landing pays no lag. Not run: Smash's stricter hitstun policy.
    `MoveRequest::select` and `continuation` (2026-12-02) are the one
    request selector the trigger and the attack/grab forecast share,
    including running stance, smash fallback and string continuation; the
@@ -1071,10 +1079,13 @@ crossings with immediate Ambition and Smash customers.
 and rig presentation for the selected picture, with renderer-authored
 visual bindings. Design: [expressive poses, Phase 3](demos/smash-expressive-fighter-poses.md#phase-3---improve-continuity-and-body-weight-polish).
 
-**Next action:** [CLIP1/CLIP2](demos/smash-expressive-fighter-poses.md#clip1--carry-the-beat-through-the-existing-clip-request):
-carry occurrence, semantic beat and owner time through
-complete candidates in the existing clip request; align pose-modifier
-clocks (the landing and ceiling-tech art is bound, CLIP2). In parallel,
+**Next action:** none selected. [CLIP1/CLIP2](demos/smash-expressive-fighter-poses.md#clip1--carry-the-beat-through-the-existing-clip-request)
+are built (reconciled 2026-12-14): occurrence, semantic beat and owner
+time travel in complete candidates; pose modifiers run on the pose's
+clock; the landing and ceiling-tech art is bound. The live charge and
+missing-pin fallbacks were observed 2026-12-14; no shipped fighter lacks a
+charge row. CLIP3's geometry half waits for a published Alice sheet with
+Hash's per-frame track. History:
 [CLIP3](demos/smash-expressive-fighter-poses.md#clip3--preserve-source-motion-under-ruleset-retiming)
 retains the landed map from selected move time to the authored source beat.
 Repeated recoil restarts its row, Scout's landing plays its own row to its
@@ -2213,8 +2224,15 @@ session's world through its provider's declared reader; Mary-O's world and
 Sanic's three acts reload in their running sessions. See the
 [fast iteration](engine/fast-iteration-implementation.md) receipt.
 
-**Next action:** wasmi's per-call cost, the largest loaded-road cost M1
-measured. A 128 KiB module stack, instance reuse from the starting image and
+**Next action:** none selected (2026-12-14). The wasm road is the
+developer's: a module file loads only when `AMBITION_EXTENSION_MODULES`
+names it (`load_developer_modules`), and shipped play runs modules native.
+A call is 15.4k fuel idle and about 19 µs; each remaining guest stage is
+2.4k fuel or less, and splitting the entry frame gained nothing
+(2026-12-14, [evidence](engine/extension-iteration-evidence.md)). Reopen it
+when a module file's cost per frame in a real room is measured over the
+frame budget. History: wasmi's per-call cost was the largest loaded-road
+cost M1 measured. A 128 KiB module stack, instance reuse from the starting image and
 the guest's module table built into that image (`amb_prepare`) took a
 sentry call from about 89 to 28 µs (2026-11-28; native is 0.8 µs, Rhai
 10.6 µs). Since 2026-11-29 the restore copies back only the 4 KiB chunks a

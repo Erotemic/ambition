@@ -460,11 +460,12 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
             "resource.held_quest_events",
             crate::effect_bus::retract_held_quest_events,
         );
-        // What a merchant's deal took from or added to the bag: a rewound
-        // room puts back what it took after the tick it was saved at, and
-        // takes out what it added (ISL-2d). Cell grants and uses from a room
-        // that rewinds alone are proposals the committed bag decides once
-        // their tick is confirmed (CW2); a rewound room drops its own.
+        // What a world object's consumption took from or added to the bag:
+        // a rewound room puts back what it took after the tick it was saved
+        // at, and takes out what it added (ISL-2d). Cell grants and uses and
+        // merchant deals from a room that rewinds alone are proposals the
+        // committed bag decides once their tick is confirmed (CW2, CW3); a
+        // rewound room drops its own.
         app.init_resource::<ambition_platformer2d_items::committed_bag::HeldBagOperations>();
         ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
             app,

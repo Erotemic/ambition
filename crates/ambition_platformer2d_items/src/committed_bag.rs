@@ -33,12 +33,24 @@
 //!   recorded disposition settles once: an unused cell goes back to the bag,
 //!   a used one is consumed. Nothing is refunded before that, and an open
 //!   allocation never expires.
+//! - **An exchange is allocated the same way (CW3).** A merchant's deal is
+//!   an [`InventoryExchange`]: items the bag gives up and receives, coins the
+//!   body's wallet pays and receives. At its decision the bag takes the costs
+//!   and checks that the grants will fit, counting the grants of every open
+//!   exchange; either refusal is the exchange's own code. The body's room
+//!   then does the wallet's side at the cut (its disposition): paid and
+//!   received, or unused when the body is gone or cannot pay. At settlement
+//!   a used exchange's grants enter the bag, and an unused one's costs go
+//!   back. So the bag gives nothing that a rewind can take back, and no room
+//!   reads a grant before the body that paid for it is final.
 //!
 //! The owner page is `docs/planning/engine/causal-world-commit.md` (CW2 and
 //! its follow-up).
 
 use bevy::prelude::*;
 
+use ambition_characters::actor::BodyWallet;
+use ambition_items::transaction::InventoryExchange;
 use ambition_items::{Item, OwnedItems};
 use ambition_platformer2d_core::ConfirmedFrameBoundary;
 use ambition_platformer2d_shared_tangle::lifecycle::{
@@ -61,6 +73,10 @@ pub enum BagOperation {
     /// occurrence, one lifetime: a body built again at the same placement is
     /// another recipient.
     Use { item: Item, body: ObjectOccurrence },
+    /// The body `body` agreed to `exchange` (a merchant's deal): the bag's
+    /// items and the body's wallet. `retention` is how its record survives a
+    /// checkpoint restore.
+    Exchange { exchange: InventoryExchange, body: ObjectOccurrence, retention: crate::pickup::BagChangeRetention },
 }
 
 /// How the bag took one request.
@@ -92,8 +108,9 @@ pub struct BagDecision {
     pub tick: u64,
     pub id: ProposalId,
     pub operation: BagOperation,
-    /// A decision: `granted`, `allocated`, or the refusals `bag_empty` and
-    /// `settlement_full`. A settlement: `consumed` or `returned`.
+    /// A decision: `granted`, `allocated`, or the refusals `bag_empty`,
+    /// `settlement_full` and an exchange's own (`insufficient_items`,
+    /// `stack_full`, ...). A settlement: `consumed` or `returned`.
     pub outcome: &'static str,
 }
 
@@ -116,15 +133,37 @@ enum Disposition {
     Unused,
 }
 
-/// One cell the bag gave a body, disposed of in its room at `cut`.
+/// What the bag set aside for a body at a decision.
+#[derive(Clone, Debug)]
+enum Allocation {
+    /// One cell, taken from the bag.
+    Cell(Item),
+    /// An exchange whose costs were taken from the bag; its grants enter the
+    /// bag when it settles used.
+    Exchange { exchange: InventoryExchange, retention: crate::pickup::BagChangeRetention },
+}
+
+/// What the bag set aside for a body, disposed of in its room at `cut`.
 #[derive(Clone, Debug)]
 struct Allocated {
     id: ProposalId,
     cut: u64,
     body: ObjectOccurrence,
-    item: Item,
+    allocation: Allocation,
     disposition: Disposition,
     settled: bool,
+}
+
+impl Allocated {
+    /// The operation this allocation answers, for its settlement's record.
+    fn operation(&self) -> BagOperation {
+        match &self.allocation {
+            Allocation::Cell(item) => BagOperation::Use { item: *item, body: self.body },
+            Allocation::Exchange { exchange, retention } => {
+                BagOperation::Exchange { exchange: exchange.clone(), body: self.body, retention: retention.clone() }
+            }
+        }
+    }
 }
 
 /// Proposals from rooms that rewind alone, waiting for their tick to be
@@ -211,6 +250,26 @@ pub fn admit_use(world: &mut World, body: Entity, item: Item) -> BagAdmission {
         Ok(None) => BagAdmission::Immediate,
         Ok(Some(room)) => match ensure_object_occurrence(world, body) {
             Some(occurrence) => hold(world, room, BagOperation::Use { item, body: occurrence }),
+            None => BagAdmission::Refused("no_identity"),
+        },
+    }
+}
+
+/// Admit `body`'s `exchange` (a merchant's deal). An immediate exchange is
+/// the caller's to apply, to the bag and the body's wallet together.
+pub fn admit_exchange(
+    world: &mut World,
+    body: Entity,
+    exchange: &InventoryExchange,
+    retention: crate::pickup::BagChangeRetention,
+) -> BagAdmission {
+    match authority(world, Some(body)) {
+        Err(why) => BagAdmission::Refused(why),
+        Ok(None) => BagAdmission::Immediate,
+        Ok(Some(room)) => match ensure_object_occurrence(world, body) {
+            Some(occurrence) => {
+                hold(world, room, BagOperation::Exchange { exchange: exchange.clone(), body: occurrence, retention })
+            }
             None => BagAdmission::Refused("no_identity"),
         },
     }
@@ -334,18 +393,66 @@ fn decide(world: &mut World, now: u64, row: &Proposed) -> &'static str {
             if world.resource_mut::<OwnedItems>().take(*item, 1) == 0 {
                 return "bag_empty";
             }
-            let mut allocated =
-                Allocated { id: row.id, cut: now, body: *body, item: *item, disposition: Disposition::Unused, settled: false };
-            allocated.disposition = dispose(world, &allocated);
-            world.resource_mut::<HeldBagOperations>().allocated.push(allocated);
+            allocate(world, row.id, now, *body, Allocation::Cell(*item));
+            "allocated"
+        }
+        BagOperation::Exchange { exchange, body, retention } => {
+            if world.resource::<HeldBagOperations>().allocated.len() >= MAX_ALLOCATIONS {
+                return "settlement_full";
+            }
+            // The bag's side, against the bag as it will be once every open
+            // exchange's grants have entered it. The wallet's side is the
+            // body's room's, at the cut.
+            let bag_side = InventoryExchange { costs: exchange.costs.clone(), grants: exchange.grants.clone(), ..Default::default() };
+            let mut ahead = world.resource::<OwnedItems>().clone();
+            let catalog = ambition_items::item_catalog(world);
+            for open in world.resource::<HeldBagOperations>().allocated.iter().filter(|row| !row.settled) {
+                if let Allocation::Exchange { exchange, .. } = &open.allocation {
+                    for grant in &exchange.grants {
+                        ahead.grant(catalog, grant.item, grant.count);
+                    }
+                }
+            }
+            if let Err(refusal) = bag_side.check(catalog, &ahead, None) {
+                return refusal.code();
+            }
+            for cost in &exchange.costs {
+                world.resource_mut::<OwnedItems>().take(cost.item, cost.count);
+                record_bag_change(world, cost.item, 0, cost.count, retention);
+            }
+            allocate(world, row.id, now, *body, Allocation::Exchange { exchange: exchange.clone(), retention: retention.clone() });
             "allocated"
         }
     }
 }
 
-/// The body's room disposes of one allocation at its cut: the effect, for a
-/// body the cell does something for; otherwise the cell stays unused. The
-/// body is the occurrence that asked, still in the proposing room.
+/// Keep a committed change of the bag for the checkpoint's record. It is
+/// final, so it names no room a rewind could take it back with.
+fn record_bag_change(world: &mut World, item: Item, gained: u32, gave: u32, retention: &crate::pickup::BagChangeRetention) {
+    if let Some(mut since) = world.get_resource_mut::<crate::pickup::BagChangesSinceCheckpoint>() {
+        since.record(crate::pickup::BagChange {
+            item: Some(item),
+            gained,
+            gave,
+            payer: None,
+            coins: 0,
+            written: None,
+            retention: retention.clone(),
+        });
+    }
+}
+
+/// Keep what the bag set aside, disposed of in the body's room now.
+fn allocate(world: &mut World, id: ProposalId, cut: u64, body: ObjectOccurrence, allocation: Allocation) {
+    let mut allocated = Allocated { id, cut, body, allocation, disposition: Disposition::Unused, settled: false };
+    allocated.disposition = dispose(world, &allocated);
+    world.resource_mut::<HeldBagOperations>().allocated.push(allocated);
+}
+
+/// The body's room disposes of one allocation at its cut: a cell's effect,
+/// for a body the cell does something for; an exchange's wallet side, for a
+/// body that can pay. Otherwise the allocation stays unused. The body is the
+/// occurrence that asked, still in the proposing room.
 fn dispose(world: &mut World, allocated: &Allocated) -> Disposition {
     let room = allocated.id.written.room;
     let body = world
@@ -353,13 +460,49 @@ fn dispose(world: &mut World, allocated: &Allocated) -> Disposition {
         .iter(world)
         .find(|(_, id, at)| **id == allocated.body && at.0 == room)
         .map(|(body, ..)| body);
-    match body {
-        Some(body) if cell_takes_effect(world, body, allocated.item) => {
-            apply_cell_effect(world, body, allocated.item);
+    let Some(body) = body else { return Disposition::Unused };
+    match &allocated.allocation {
+        Allocation::Cell(item) if cell_takes_effect(world, body, *item) => {
+            apply_cell_effect(world, body, *item);
+            Disposition::Used
+        }
+        Allocation::Exchange { exchange, retention } if settle_wallet(world, body, exchange) => {
+            // The coins are the room's act at the cut: a rewind of the room
+            // takes this record back, and its replay disposes again.
+            let coins = exchange.receive_coins as i32 - exchange.pay_coins as i32;
+            let payer = world.get::<ambition_platformer2d_shared_tangle::sim_id::SimId>(body).cloned();
+            if let Some(mut since) = world.get_resource_mut::<crate::pickup::BagChangesSinceCheckpoint>() {
+                since.record(crate::pickup::BagChange {
+                    item: None,
+                    gained: 0,
+                    gave: 0,
+                    payer,
+                    coins,
+                    written: Some(RoomWrite { room, tick: allocated.cut }),
+                    retention: retention.clone(),
+                });
+            }
             Disposition::Used
         }
         _ => Disposition::Unused,
     }
+}
+
+/// The wallet's side of `exchange` on `body`: pay, then receive. False, with
+/// the wallet unchanged, when the body has no wallet, cannot pay, or the
+/// payout would overflow.
+fn settle_wallet(world: &mut World, body: Entity, exchange: &InventoryExchange) -> bool {
+    let (Ok(pay), Ok(receive)) = (i32::try_from(exchange.pay_coins), i32::try_from(exchange.receive_coins)) else {
+        return false;
+    };
+    let Some(mut wallet) = world.get_mut::<BodyWallet>(body) else { return false };
+    let mut purse = *wallet;
+    if !purse.try_spend(pay) || purse.balance.checked_add(receive).is_none() {
+        return false;
+    }
+    purse.add(receive);
+    *wallet = purse;
+    true
 }
 
 /// Settle each open allocation whose cut is confirmed, by the disposition
@@ -376,20 +519,35 @@ fn settle_confirmed(world: &mut World) {
             store.allocated[at].settled = true;
             store.allocated[at].clone()
         };
-        let outcome = match row.disposition {
-            Disposition::Used => "consumed",
-            Disposition::Unused => {
-                world.resource_mut::<OwnedItems>().put_back(row.item, 1);
+        let outcome = match (&row.allocation, row.disposition) {
+            (Allocation::Cell(_), Disposition::Used) => "consumed",
+            (Allocation::Cell(item), Disposition::Unused) => {
+                world.resource_mut::<OwnedItems>().put_back(*item, 1);
+                "returned"
+            }
+            // The decision kept room for these grants against every other
+            // open exchange. A gain from another road (a pickup) can still
+            // fill a stack first; the bag then holds what fits.
+            (Allocation::Exchange { exchange, retention }, Disposition::Used) => {
+                for grant in &exchange.grants {
+                    world.resource_scope(|world, mut bag: Mut<OwnedItems>| {
+                        bag.grant(ambition_items::item_catalog(world), grant.item, grant.count);
+                    });
+                    record_bag_change(world, grant.item, grant.count, 0, retention);
+                }
+                "consumed"
+            }
+            (Allocation::Exchange { exchange, retention }, Disposition::Unused) => {
+                for cost in &exchange.costs {
+                    world.resource_mut::<OwnedItems>().put_back(cost.item, cost.count);
+                    record_bag_change(world, cost.item, cost.count, 0, retention);
+                }
                 "returned"
             }
         };
         info!(target: "crate::committed_bag", "allocation {:?} -> {outcome}", row.id);
-        world.resource_mut::<HeldBagOperations>().decided.push(BagDecision {
-            tick: now,
-            id: row.id,
-            operation: BagOperation::Use { item: row.item, body: row.body },
-            outcome,
-        });
+        let operation = row.operation();
+        world.resource_mut::<HeldBagOperations>().decided.push(BagDecision { tick: now, id: row.id, operation, outcome });
     }
 }
 
@@ -527,6 +685,106 @@ mod retirement_tests {
         confirm(&mut rebuilt, 12);
         assert_eq!(outcomes(&rebuilt), vec!["allocated", "returned"]);
         assert_eq!(heals(&rebuilt), 0, "the cell reached a later occurrence of the same placement");
+    }
+
+    /// CW3: a deal from a room that rewinds alone. `buys` pays `price` for
+    /// one `item`; a sale gives one `item` for `price`.
+    fn deal(item: &str, price: u32, buys: bool) -> InventoryExchange {
+        let one = vec![ambition_items::transaction::ItemAmount { item: ambition_items::test_item(item), count: 1 }];
+        if buys {
+            InventoryExchange { grants: one, pay_coins: price, ..Default::default() }
+        } else {
+            InventoryExchange { costs: one, receive_coins: price, ..Default::default() }
+        }
+    }
+
+    fn propose(world: &mut World, body: Entity, exchange: InventoryExchange) {
+        let admitted = admit_exchange(world, body, &exchange, crate::pickup::BagChangeRetention::NarrativeFacts);
+        assert_eq!(admitted, BagAdmission::Held, "premise: a room that rewinds alone proposes its deal");
+    }
+
+    fn balance(world: &World, body: Entity) -> i32 {
+        world.get::<BodyWallet>(body).expect("the fixture body has a wallet").balance
+    }
+
+    fn count(world: &World, item: &str) -> u32 {
+        world.resource::<OwnedItems>().count(ambition_items::test_item(item))
+    }
+
+    /// CW3: a purchase changes nothing while it is proposed. At its decision
+    /// the body's room pays; the bag receives the item only when the cut is
+    /// confirmed, so no room reads a gain a rewind could take back.
+    #[test]
+    fn a_purchase_pays_at_its_cut_and_the_bag_receives_at_settlement() {
+        let mut world = world();
+        let bob = body(&mut world, "bob", LAB);
+        world.entity_mut(bob).insert(BodyWallet { balance: 30 });
+        propose(&mut world, bob, deal("manacell", 10, true));
+        settle_bag_operations(&mut world);
+        assert_eq!((balance(&world, bob), count(&world, "manacell")), (30, 0), "a proposal changed the wallet or the bag");
+
+        // Decided on tick 12, while tick 12 itself is not yet confirmed.
+        world.resource_mut::<ambition_time::SimTick>().0 = 12;
+        *world.resource_mut::<ConfirmedFrameBoundary>() = ConfirmedFrameBoundary { current: 12, confirmed: 11, session: 0 };
+        settle_bag_operations(&mut world);
+        assert_eq!(outcomes(&world), vec!["allocated"]);
+        assert_eq!((balance(&world, bob), count(&world, "manacell")), (20, 0), "the room did not pay at the cut, or the bag gained early");
+
+        confirm(&mut world, 13);
+        assert_eq!(outcomes(&world), vec!["allocated", "consumed"]);
+        assert_eq!((balance(&world, bob), count(&world, "manacell")), (20, 1));
+    }
+
+    /// CW3: two rooms sell the bag's one item on one tick. The bag decides in
+    /// order: the first sale takes it and its body is paid; the second is
+    /// refused by the exchange's own code, and its body is paid nothing.
+    #[test]
+    fn two_sales_of_one_item_are_decided_once() {
+        let mut world = world();
+        world.resource_mut::<OwnedItems>().put_back(ambition_items::test_item("manacell"), 1);
+        let bob = body(&mut world, "bob", LAB);
+        let alice = body(&mut world, "alice", HUB);
+        for body in [bob, alice] {
+            world.entity_mut(body).insert(BodyWallet { balance: 0 });
+            propose(&mut world, body, deal("manacell", 4, false));
+        }
+        confirm(&mut world, 12);
+        assert_eq!(outcomes(&world), vec!["allocated", "insufficient_items", "consumed"]);
+        assert_eq!((balance(&world, bob), balance(&world, alice), count(&world, "manacell")), (4, 0, 0));
+    }
+
+    /// CW3: a purchase whose body can no longer pay at the cut is unused.
+    /// Nothing enters the bag and the wallet keeps what it holds.
+    #[test]
+    fn a_purchase_the_wallet_cannot_pay_at_the_cut_is_returned() {
+        let mut world = world();
+        let bob = body(&mut world, "bob", LAB);
+        world.entity_mut(bob).insert(BodyWallet { balance: 30 });
+        propose(&mut world, bob, deal("manacell", 10, true));
+        world.get_mut::<BodyWallet>(bob).unwrap().balance = 5;
+        confirm(&mut world, 12);
+        assert_eq!(outcomes(&world), vec!["allocated", "returned"]);
+        assert_eq!((balance(&world, bob), count(&world, "manacell")), (5, 0));
+    }
+
+    /// CW3: the bag keeps room for every open exchange's grants. The Portal
+    /// Gun stacks to one, so a second purchase decided before the first
+    /// settles is refused, though the bag is still empty.
+    #[test]
+    fn an_open_purchase_keeps_its_room_in_the_stack() {
+        let mut world = world();
+        let bob = body(&mut world, "bob", LAB);
+        let alice = body(&mut world, "alice", HUB);
+        for body in [bob, alice] {
+            world.entity_mut(body).insert(BodyWallet { balance: 30 });
+            propose(&mut world, body, deal("portalgun", 10, true));
+        }
+        world.resource_mut::<ambition_time::SimTick>().0 = 12;
+        *world.resource_mut::<ConfirmedFrameBoundary>() = ConfirmedFrameBoundary { current: 12, confirmed: 11, session: 0 };
+        settle_bag_operations(&mut world);
+        assert_eq!(outcomes(&world), vec!["allocated", "stack_full"]);
+        confirm(&mut world, 13);
+        assert_eq!((balance(&world, bob), balance(&world, alice), count(&world, "portalgun")), (20, 30, 1));
     }
 
     /// CW2: a decision row retires after the rewind horizon, and no tick a

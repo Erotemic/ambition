@@ -396,7 +396,9 @@ fn a_projects_starting_bag_is_its_data() {
         .expect("the example project loads");
     let sim = example.sim(options()).expect("the example builds");
     let bag = sim.world().resource::<OwnedItems>();
-    assert!(bag.has(ambition_platformer2d::items::test_item("fireball")) && !bag.has(ambition_platformer2d::items::test_item("lantern")), "control: no list, the game's starting bag");
+    // The game's own bag starts with a lantern too (`items.ron`), so the
+    // Fireball is what tells the two bags apart.
+    assert!(bag.has(ambition_platformer2d::items::test_item("fireball")), "control: no list, the game's starting bag");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

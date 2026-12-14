@@ -15,7 +15,7 @@
   in vec2 v_st; in float v_z;
   uniform sampler2D tex; uniform vec2 repeat; uniform bool flip; uniform vec4 clip;
   uniform vec3 tint; uniform float opacity; uniform vec3 fog_color; uniform vec2 fog; // distance, max
-  uniform int mode; uniform vec2 depth_range; uniform vec3 mark;
+  uniform int mode; uniform vec2 depth_range; uniform vec3 mark; uniform vec4 card_haze; uniform bool own_haze;
   out vec4 color;
   vec3 ramp(float t){ return mix(vec3(0.22,0.44,0.60), vec3(0.98,0.75,0.29), t); }
   void main(){
@@ -27,7 +27,10 @@
     float a=texel.a*opacity; if(a<=0.0) discard;
     // The composer works in sRGB values: multiply, then blend toward fog.
     vec3 rgb=texel.rgb*tint;
-    float f=clamp(-v_z/fog.x,0.0,fog.y); rgb=mix(rgb,fog_color,f);
+    // A room's card carries its own haze (as the game draws it); a study's
+    // cards take the scene's fog at their depth.
+    if(own_haze) rgb=mix(rgb,card_haze.rgb,card_haze.a);
+    else { float f=clamp(-v_z/fog.x,0.0,fog.y); rgb=mix(rgb,fog_color,f); }
     if(mode==1){ float t=clamp((v_z-depth_range.x)/max(depth_range.y-depth_range.x,1e-3),0.0,1.0); rgb=mix(rgb,ramp(t),0.75); }
     if(mark.r>=0.0) rgb=mix(rgb,mark,0.3);
     color=vec4(rgb*a,a);
@@ -86,6 +89,7 @@
     resetCamera(){ if(this.authored){ this.cam={...this.authored,target:[...this.authored.target]}; this.draw(); } }
     setMode(depth){ this.mode=depth?1:0; this.draw(); }
     setShowUnsupported(on){ this.showUnsupported=on; this.draw(); }
+    setShowOverlay(on){ this.showOverlay=on; this.draw(); }
     select(id){ this.selected=id; this.draw(); }
     // Camera basis as the composer's Camera.project: back, right, up.
     basis(){
@@ -151,6 +155,7 @@
         const clip=c.clip||[0,0,1,1]; gl.uniform4f(U('clip'),...clip);
         const tint=hex(c.tint); gl.uniform3f(U('tint'),tint[0]*ambient[0],tint[1]*ambient[1],tint[2]*ambient[2]);
         gl.uniform1f(U('opacity'),c.opacity);
+        gl.uniform1i(U('own_haze'),c.haze?1:0); if(c.haze) gl.uniform4f(U('card_haze'),...c.haze);
         const flag=this.showUnsupported&&this.flags.get(c.id);
         // Only a floating card is tinted; a loose one is outlined (overlay).
         gl.uniform3fv(U('mark'),flag&&flag.kind==='floating'?[0.95,0.15,0.15]:[-1,-1,-1]);
@@ -168,6 +173,11 @@
         const c=this.geo.cards.find(x=>x.id===u.id); if(!c) continue;
         const rgba=u.kind==='floating'?[1,.2,.2,1]:[1,.65,.15,1];
         loop(c.corners,rgba,gl.LINE_LOOP); loop([u.foot],rgba,gl.POINTS);
+      }
+      // A room's bounds, collision and doors, on its play plane.
+      if(this.showOverlay!==false) for(const o of this.geo.overlay||[]){
+        const [x,y,w,h]=o.rect; const rgba={room:[1,.86,.2,1],Solid:[.3,.85,1,.9],OneWayPlatform:[.4,1,.5,.9],LoadingZone:[1,.4,1,1]}[o.kind]||[1,1,1,1];
+        loop([[x,y,0],[x+w,y,0],[x+w,y-h,0],[x,y-h,0]],rgba,gl.LINE_LOOP);
       }
       const s=this.geo.cards.find(x=>x.id===this.selected); if(s) loop(s.corners,[1,.86,.46,1],gl.LINE_LOOP);
     }

@@ -40,6 +40,7 @@ CONTRACT = {
         'new': {'name': 'my_scene', 'settings': {'camera': {'target': [0, 0], 'view_height': 600}}},
         'edit': {'document': '<document returned by open/new/edit, or use name to read disk>', 'operations': [{'op': 'place', 'id': 'floor', 'target': 'noodle_sanctuary_pasta_foundation', 'pos': [0, -250, 0]}, {'op': 'place', 'id': 'column', 'target': 'noodle_sanctuary_rigatoni_column', 'pos': [0, 0, 0]}, {'op': 'snap', 'id': 'column', 'support': 'floor'}]},
         'geometry': {'name': 'noodle_temple_sanctuary', 'known': ['texture keys the caller holds']},
+        'room_geometry': {'world': 'fantasy', 'room': 'intro_hobford', 'known': ['texture keys the caller holds']},
         'render': {'name': 'noodle_temple_sanctuary', 'resolution': [960, 540], 'yaw': 0, 'pitch': 0, 'time_ms': 0, 'hide': [], 'bands': [], 'density': 1},
         'save': {'name': 'my_scene', 'revision': None, 'document': '<edited document>'},
     },
@@ -586,6 +587,124 @@ def geometry(repo, doc, known=()):
     }
 
 
+ROOM_TABLE = 'tools/ambition_editor/scenes/room_scenery.json'
+
+
+def scenery_rows(repo):
+    """The rooms the scenery transfer dresses: room id -> its row."""
+    path = Path(repo) / ROOM_TABLE
+    if not path.is_file():
+        return {}
+    return {row['room']: row for row in json.loads(path.read_text()).get('rooms', [])}
+
+
+def rooms_using(repo, recipe):
+    """`[{world, room}]` of the rooms whose scenery comes from `recipe`."""
+    return [{'world': Path(row['world']).stem, 'room': room}
+            for room, row in scenery_rows(repo).items() if row.get('recipe') == recipe]
+
+
+def _world_path(repo, world):
+    """The LDtk file of world `world` (its stem)."""
+    if not NAME.fullmatch(world):
+        raise ValueError(f'Invalid world name {world!r}')
+    for root in ('game/ambition_map_assets', 'game'):
+        found = sorted((Path(repo) / root).rglob(f'worlds/{world}.ldtk'))
+        if found:
+            return found[0]
+    raise ValueError(f'No world {world!r}')
+
+
+def _rgb(text, default=(1.0, 1.0, 1.0)):
+    if not text or not str(text).startswith('#') or len(str(text)) != 7:
+        return list(default)
+    n = int(str(text)[1:], 16)
+    return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]
+
+
+def room_geometry(repo, world, room_id, known=()):
+    """What the browser draws for a room's scenery as the game places it: the
+    room's `SceneryCard`s at their room-space corners (scene coordinates:
+    x right, y up, z toward the camera; room y is down), each card's own haze,
+    and an overlay of the room's bounds, collision and doors. Read-only: a
+    room's cards are written by `scenery apply` from its study."""
+    document = json.loads(_world_path(repo, world).read_text())
+    level = next((l for l in document.get('levels', []) if l.get('identifier') == room_id), None)
+    if level is None:
+        raise ValueError(f'No room {room_id!r} in {world}')
+    load = shared_assets(repo)
+    cards, textures, skipped, overlay = [], {}, [], []
+    W, H = level['pxWid'], level['pxHei']
+    overlay.append({'kind': 'room', 'rect': [0, 0, W, H]})
+    for layer in level.get('layerInstances') or []:
+        if layer.get('__type') == 'IntGrid' and layer.get('__identifier', '').lower() == 'collision':
+            # Collision cells, as row runs.
+            g, cw = layer['__gridSize'], layer['__cWid']
+            csv = layer.get('intGridCsv') or []
+            for r in range(layer['__cHei']):
+                c = 0
+                while c < cw:
+                    if csv[r * cw + c]:
+                        start = c
+                        while c < cw and csv[r * cw + c]:
+                            c += 1
+                        overlay.append({'kind': 'Solid', 'rect': [start * g, r * g, (c - start) * g, g]})
+                    c += 1
+        for e in layer.get('entityInstances') or []:
+            name = e.get('__identifier')
+            (x, y), w, h = e['px'], e.get('width', 0), e.get('height', 0)
+            f = {fi['__identifier']: fi.get('__value') for fi in e.get('fieldInstances') or []}
+            if name in ('Solid', 'OneWayPlatform', 'LoadingZone'):
+                overlay.append({'kind': name, 'rect': [x, y, w, h], 'name': f.get('name') or f.get('id')})
+            if name != 'SceneryCard':
+                continue
+            try:
+                info = asset(repo, f['kind'])
+                defaults = info['defaults']
+                card = Card(id=f.get('id') or e.get('iid'), target=f['kind'], pos=(0, 0, 0), module=defaults.get('module'),
+                            category=defaults.get('category', 'props'), row='idle', frame=int(f.get('frame') or 0))
+                frame = load(card)
+            except (ValueError, KeyError, ImportError, AttributeError) as error:
+                skipped.append({'id': f.get('id'), 'error': str(error)})
+                continue
+            if f.get('box'):
+                x, y, w, h = (float(v) for v in str(f['box']).split(','))
+            depth = float(f.get('depth') or 0)
+            plane = f.get('plane') or 'xy'
+
+            def point(u, v):
+                if plane == 'xz':
+                    return [x + u * w, -y, depth - (1 - v) * h]
+                if plane == 'zy':
+                    return [x, -(y + v * h), depth + u * w]
+                return [x + u * w, -(y + v * h), depth]
+
+            key = f"{f['kind']}|idle|{int(f.get('frame') or 0)}"
+            if key not in known and key not in textures:
+                textures[key] = png_data(frame.image)
+            haze = _rgb(f.get('haze_color'), (0, 0, 0)) + [float(f.get('haze') or 0)]
+            cards.append({
+                'id': f.get('id'), 'band': 'room', 'paint': int(f.get('paint') or 0), 'plane': plane,
+                'corners': [point(0, 0), point(1, 0), point(1, 1), point(0, 1)],
+                'texture': key, 'repeat': [int(f.get('repeat_x') or 1), int(f.get('repeat_y') or 1)],
+                'flip': bool(f.get('flip_x')),
+                'clip': [float(v) for v in str(f['clip']).split(',')] if f.get('clip') else None,
+                'tint': f.get('tint') or '#ffffff', 'opacity': float(f.get('opacity') if f.get('opacity') is not None else 1),
+                'haze': haze, 'skirt': float(f.get('skirt') or 0),
+            })
+    row = scenery_rows(repo).get(room_id) or {}
+    return {
+        'room': room_id, 'world': world, 'study': row.get('recipe'),
+        'camera': {'target': [W / 2, -H / 2], 'view_height': min(H, 1000), 'fov': 22, 'yaw': 0, 'pitch': 0,
+                   'projection': 'perspective', 'near': 1},
+        'resolution': [1600, 900], 'background': [level.get('__bgColor') or '#2b2f36'] * 2,
+        'fog': {'color': '#000000', 'distance': 1e9, 'max': 0}, 'ambient': [1, 1, 1],
+        'cards': cards, 'textures': textures, 'skipped': skipped, 'solids': 0,
+        'overlay': [dict(o, rect=[o['rect'][0], -o['rect'][1], o['rect'][2], o['rect'][3]]) for o in overlay],
+        'unsupported': [],
+    }
+
+
 class Conflict(ValueError): pass
 
 
@@ -613,7 +732,11 @@ def request(repo, data, *, out=None):
     if action=='geometry':
         base=read(repo,data['name']) if 'document' not in data else {'document':data['document']}
         return geometry(repo,base['document'],set(data.get('known',())))
-    if action=='open': return read(repo,data['name'])
+    if action=='room_geometry':
+        return room_geometry(repo,data['world'],data['room'],set(data.get('known',())))
+    if action=='open':
+        opened=read(repo,data['name'])
+        return opened|{'rooms':rooms_using(repo,data['name'])}
     if action=='new': return new(repo,data['name'],data.get('settings',{}))
     if action in ('edit','render'):
         base=read(repo,data['name']) if 'document' not in data else {'document':data['document']}

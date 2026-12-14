@@ -514,6 +514,11 @@ def world_files(pack: Path) -> list[Path]:
 def worlds(ctx: dict) -> list[dict]:
     repo, out, pack = ctx["repo"], ctx["out"], ctx["pack"]
     items = []
+    table = repo / "tools/ambition_editor/scenes/room_scenery.json"
+    try:
+        scenery = {row["room"]: row for row in json.loads(table.read_text()).get("rooms", [])} if table.is_file() else {}
+    except (OSError, ValueError, KeyError):
+        scenery = {}
     for path in world_files(pack):
         item = _item("world", path.stem)
         if not path.is_file():
@@ -530,6 +535,10 @@ def worlds(ctx: dict) -> list[dict]:
             item["reasons"].append(f"The world file does not read: {error}")
             rooms = []
         item["details"]["rooms"] = rooms
+        for room in rooms:  # the Scene Composer study that dresses the room, from the scenery transfer's table
+            row = scenery.get(room["id"])
+            if row and Path(row.get("world", "")).stem == path.stem:
+                room["scenery_recipe"] = row.get("recipe")
         try:
             item["preview"] = _world_previews(ctx, path, rooms)
         except Exception as error:  # noqa: BLE001 - previews are optional; the rooms still list
@@ -560,6 +569,8 @@ def _read_ldtk_rooms(path: Path) -> list[dict]:
             cursor += (width if document["worldLayout"] == "LinearHorizontal" else height) + 64
         rooms.append({"id": level.get("identifier"), "size": [width, height], "at": [x, y], "depth": level.get("worldDepth", 0),
                       "_breakable_placements": breakable_sounds.placements(level),
+                      "scenery_cards": sum(e.get("__identifier") == "SceneryCard" for layer in level.get("layerInstances") or []
+                                           for e in layer.get("entityInstances") or []),
                       **{k: v for k, v in fields.items() if v not in (None, "")}})
     return rooms
 

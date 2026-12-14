@@ -71,7 +71,11 @@ python scripts/asset_inspector.py scene render noodle_temple_cistern --out .agen
 ```
 
 Open **Scene Composer** in the inspector, or link a scene directly:
-`scene.html?scene=NAME`. Choose a saved scene, then Open. The browser draws
+`scene.html?scene=NAME`. A study lists the rooms it dresses.
+`scene.html?room=WORLD/ROOM` shows a room's scenery as the game places it,
+read from the room's SceneryCards (`room_geometry`), with the room's collision
+outlined; it is read-only, since `scenery.sh apply` writes it. A world's map in
+the inspector links to both. Choose a saved scene, then Open. The browser draws
 the scene itself (WebGL) from the server's `geometry`: each card's world
 corners and frame, sent once per frame. Orbit (drag empty space or
 Alt-drag), pan (Shift- or right-drag) and zoom (wheel) cost no round trip;

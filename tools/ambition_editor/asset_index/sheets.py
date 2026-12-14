@@ -65,7 +65,7 @@ class SidecarCache:
     parsing the large sheet YAML is most of a rebuild otherwise. A reader's
     result must be plain JSON data. With no `path`, nothing is kept."""
 
-    VERSION = 5  # 5: actor sidecars expose an art label
+    VERSION = 6  # 6: world rooms count their scenery cards
 
     def __init__(self, path: Path | None) -> None:
         self.path = path

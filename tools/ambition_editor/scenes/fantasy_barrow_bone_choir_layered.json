@@ -59,9 +59,9 @@
     },
     {
       "pos": [
-        255,
-        -195,
-        -50
+        268.875,
+        -195.0,
+        -203
       ],
       "radius": 160,
       "strength": 0.55,
@@ -69,9 +69,9 @@
     },
     {
       "pos": [
-        1120,
-        -195,
-        -50
+        1120.24,
+        -195.0,
+        -513
       ],
       "radius": 160,
       "strength": 0.55,
@@ -79,9 +79,9 @@
     },
     {
       "pos": [
-        1730,
-        -195,
-        -50
+        1685.885,
+        -195.0,
+        -203
       ],
       "radius": 160,
       "strength": 0.55,
@@ -1241,7 +1241,10 @@
         -215
       ],
       "scale": 0.8,
-      "paint": 4
+      "paint": 4,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 7
     },
     {
       "id": "choir-sconce-1",
@@ -1259,7 +1262,10 @@
         -525
       ],
       "scale": 0.8,
-      "paint": 4
+      "paint": 4,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 5
     },
     {
       "id": "choir-sconce-2",
@@ -1277,7 +1283,10 @@
         -215
       ],
       "scale": 0.8,
-      "paint": 4
+      "paint": 4,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 5
     },
     {
       "id": "geology-foundation",

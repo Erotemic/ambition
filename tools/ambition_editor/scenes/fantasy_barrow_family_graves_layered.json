@@ -29,9 +29,9 @@
   "card_lights": [
     {
       "pos": [
-        265,
-        -207,
-        -375
+        265.0,
+        -219.72,
+        -398
       ],
       "radius": 180,
       "color": "#efb674",
@@ -39,9 +39,9 @@
     },
     {
       "pos": [
-        730,
-        -214,
-        -375
+        730.0,
+        -226.72,
+        -398
       ],
       "radius": 180,
       "color": "#efb674",
@@ -49,9 +49,9 @@
     },
     {
       "pos": [
-        1200,
-        -207,
-        -375
+        1700.0,
+        -224.72,
+        -398
       ],
       "radius": 180,
       "color": "#efb674",
@@ -59,19 +59,9 @@
     },
     {
       "pos": [
-        1700,
-        -212,
-        -375
-      ],
-      "radius": 180,
-      "color": "#efb674",
-      "strength": 0.65
-    },
-    {
-      "pos": [
-        2160,
-        -210,
-        -375
+        2160.0,
+        -222.72,
+        -398
       ],
       "radius": 180,
       "color": "#efb674",
@@ -80,8 +70,8 @@
     {
       "pos": [
         274.974,
-        -267,
-        -58
+        -259.3,
+        -66
       ],
       "radius": 170,
       "color": "#f7bd78",
@@ -90,8 +80,8 @@
     {
       "pos": [
         994.974,
-        -267,
-        -58
+        -259.3,
+        -66
       ],
       "radius": 170,
       "color": "#f7bd78",
@@ -100,8 +90,8 @@
     {
       "pos": [
         1714.974,
-        -267,
-        -58
+        -259.3,
+        -66
       ],
       "radius": 170,
       "color": "#f7bd78",
@@ -1051,7 +1041,10 @@
         -410
       ],
       "scale": 0.72,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 4
     },
     {
       "id": "deep-votive-1",
@@ -1069,7 +1062,10 @@
         -410
       ],
       "scale": 0.72,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 6
     },
     {
       "id": "deep-votive-3",
@@ -1087,7 +1083,10 @@
         -410
       ],
       "scale": 0.72,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 0
     },
     {
       "id": "deep-votive-4",
@@ -1105,7 +1104,10 @@
         -410
       ],
       "scale": 0.72,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 2
     },
     {
       "id": "near-footing",
@@ -1767,7 +1769,10 @@
         -78
       ],
       "scale": 0.78,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 1
     },
     {
       "id": "near-votive-1",
@@ -1785,7 +1790,10 @@
         -78
       ],
       "scale": 0.78,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 6
     },
     {
       "id": "near-votive-2",
@@ -1803,7 +1811,10 @@
         -78
       ],
       "scale": 0.78,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 11
     },
     {
       "id": "foreground-masonry-0",
@@ -2784,6 +2795,28 @@
         0.7849218750000002,
         0.580625
       ]
+    },
+    {
+      "id": "v9-grit",
+      "target": "fantasy_barrow_falling_grit",
+      "module": "fantasy_barrow_atmosphere",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "ambient-motion-v9",
+      "pos": [
+        833.65,
+        -176.1,
+        -154
+      ],
+      "scale": 0.85,
+      "paint": 1,
+      "opacity": 0.85,
+      "loop_frames": 32,
+      "frame_ms": 180,
+      "frame": 11
     }
   ],
   "supports": [

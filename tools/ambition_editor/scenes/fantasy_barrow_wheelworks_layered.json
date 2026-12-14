@@ -79,8 +79,8 @@
     },
     {
       "pos": [
-        385,
-        -215,
+        385.0,
+        -215.3,
         -50
       ],
       "radius": 170,
@@ -89,8 +89,8 @@
     },
     {
       "pos": [
-        800,
-        -215,
+        800.0,
+        -215.3,
         -50
       ],
       "radius": 170,
@@ -99,8 +99,8 @@
     },
     {
       "pos": [
-        1215,
-        -215,
+        1215.0,
+        -215.3,
         -50
       ],
       "radius": 170,
@@ -109,8 +109,8 @@
     },
     {
       "pos": [
-        1630,
-        -215,
+        1630.0,
+        -215.3,
         -50
       ],
       "radius": 170,
@@ -1940,7 +1940,10 @@
         -62
       ],
       "scale": 0.78,
-      "paint": 4
+      "paint": 4,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 5
     },
     {
       "id": "service-sconce-1",
@@ -1958,7 +1961,10 @@
         -62
       ],
       "scale": 0.78,
-      "paint": 4
+      "paint": 4,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 2
     },
     {
       "id": "service-sconce-2",
@@ -1976,7 +1982,10 @@
         -62
       ],
       "scale": 0.78,
-      "paint": 4
+      "paint": 4,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 6
     },
     {
       "id": "service-sconce-3",
@@ -1994,7 +2003,10 @@
         -62
       ],
       "scale": 0.78,
-      "paint": 4
+      "paint": 4,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 2
     },
     {
       "id": "geology-foundation",
@@ -2167,6 +2179,28 @@
         1.0
       ],
       "tint": "#888b80"
+    },
+    {
+      "id": "v9-grit",
+      "target": "fantasy_barrow_falling_grit",
+      "module": "fantasy_barrow_atmosphere",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "ambient-motion-v9",
+      "pos": [
+        835.0,
+        -331.0,
+        -62
+      ],
+      "scale": 0.85,
+      "paint": 1,
+      "opacity": 0.85,
+      "loop_frames": 32,
+      "frame_ms": 180,
+      "frame": 4
     }
   ],
   "supports": [

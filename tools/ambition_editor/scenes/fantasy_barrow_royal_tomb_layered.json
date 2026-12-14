@@ -29,9 +29,9 @@
   "card_lights": [
     {
       "pos": [
-        265,
-        -205,
-        -375
+        265.0,
+        -217.72,
+        -398
       ],
       "radius": 180,
       "color": "#efb674",
@@ -39,9 +39,9 @@
     },
     {
       "pos": [
-        570,
-        -227,
-        -375
+        570.0,
+        -239.72,
+        -398
       ],
       "radius": 180,
       "color": "#efb674",
@@ -49,9 +49,9 @@
     },
     {
       "pos": [
-        1160,
-        -224,
-        -375
+        1160.0,
+        -236.72,
+        -398
       ],
       "radius": 180,
       "color": "#efb674",
@@ -59,9 +59,9 @@
     },
     {
       "pos": [
-        1440,
-        -207,
-        -375
+        1440.0,
+        -219.72,
+        -398
       ],
       "radius": 180,
       "color": "#efb674",
@@ -70,8 +70,8 @@
     {
       "pos": [
         225.566,
-        -292,
-        -58
+        -284.3,
+        -66
       ],
       "radius": 170,
       "color": "#f7bd78",
@@ -80,8 +80,8 @@
     {
       "pos": [
         656.376,
-        -291,
-        -58
+        -283.3,
+        -66
       ],
       "radius": 170,
       "color": "#f7bd78",
@@ -90,8 +90,8 @@
     {
       "pos": [
         1073.624,
-        -291,
-        -58
+        -283.3,
+        -66
       ],
       "radius": 170,
       "color": "#f7bd78",
@@ -99,9 +99,9 @@
     },
     {
       "pos": [
-        1449,
-        -292,
-        -58
+        1449.0,
+        -284.3,
+        -66
       ],
       "radius": 170,
       "color": "#f7bd78",
@@ -1096,7 +1096,10 @@
         -410
       ],
       "scale": 0.72,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 7
     },
     {
       "id": "deep-votive-1",
@@ -1114,7 +1117,10 @@
         -410
       ],
       "scale": 0.72,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 8
     },
     {
       "id": "deep-votive-2",
@@ -1132,7 +1138,10 @@
         -410
       ],
       "scale": 0.72,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 1
     },
     {
       "id": "deep-votive-3",
@@ -1150,7 +1159,10 @@
         -410
       ],
       "scale": 0.72,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 11
     },
     {
       "id": "near-footing",
@@ -1636,7 +1648,10 @@
         -78
       ],
       "scale": 0.78,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 0
     },
     {
       "id": "near-votive-1",
@@ -1654,7 +1669,10 @@
         -78
       ],
       "scale": 0.78,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 10
     },
     {
       "id": "near-votive-2",
@@ -1672,7 +1690,10 @@
         -78
       ],
       "scale": 0.78,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 2
     },
     {
       "id": "near-votive-3",
@@ -1690,7 +1711,10 @@
         -78
       ],
       "scale": 0.78,
-      "paint": 3
+      "paint": 3,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 4
     },
     {
       "id": "foreground-masonry-0",

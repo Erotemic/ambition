@@ -59,8 +59,8 @@
     },
     {
       "pos": [
-        275,
-        -217,
+        275.0,
+        -214.3,
         -50
       ],
       "radius": 165,
@@ -69,8 +69,8 @@
     },
     {
       "pos": [
-        1045,
-        -217,
+        1045.0,
+        -214.3,
         -50
       ],
       "radius": 165,
@@ -1215,7 +1215,10 @@
         -62
       ],
       "scale": 0.78,
-      "paint": 4
+      "paint": 4,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 9
     },
     {
       "id": "watch-sconce-1",
@@ -1233,7 +1236,10 @@
         -62
       ],
       "scale": 0.78,
-      "paint": 4
+      "paint": 4,
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 10
     },
     {
       "id": "geology-foundation",

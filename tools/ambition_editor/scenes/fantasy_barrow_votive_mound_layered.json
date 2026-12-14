@@ -69,9 +69,9 @@
     },
     {
       "pos": [
-        140,
-        -213,
-        -200
+        140.0,
+        -194.56,
+        -203
       ],
       "radius": 180,
       "strength": 0.5,
@@ -79,9 +79,9 @@
     },
     {
       "pos": [
-        525,
-        -213,
-        -200
+        525.0,
+        -194.56,
+        -203
       ],
       "radius": 180,
       "strength": 0.5,
@@ -89,19 +89,9 @@
     },
     {
       "pos": [
-        910,
-        -213,
-        -200
-      ],
-      "radius": 180,
-      "strength": 0.5,
-      "color": "#f5bf7d"
-    },
-    {
-      "pos": [
-        1295,
-        -213,
-        -200
+        1295.0,
+        -194.56,
+        -203
       ],
       "radius": 180,
       "strength": 0.5,
@@ -1016,7 +1006,10 @@
       ],
       "scale": 0.98,
       "paint": 1,
-      "tint": "#c1b29a"
+      "tint": "#c1b29a",
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 4
     },
     {
       "id": "offering-bay-1",
@@ -1035,7 +1028,10 @@
       ],
       "scale": 0.98,
       "paint": 1,
-      "tint": "#c1b29a"
+      "tint": "#c1b29a",
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 7
     },
     {
       "id": "offering-bay-3",
@@ -1054,7 +1050,10 @@
       ],
       "scale": 0.98,
       "paint": 1,
-      "tint": "#c1b29a"
+      "tint": "#c1b29a",
+      "loop_frames": 12,
+      "frame_ms": 110,
+      "frame": 8
     },
     {
       "id": "votive-arch-0",
@@ -1373,6 +1372,28 @@
         1.0
       ],
       "tint": "#888b80"
+    },
+    {
+      "id": "v9-grit",
+      "target": "fantasy_barrow_falling_grit",
+      "module": "fantasy_barrow_atmosphere",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "ambient-motion-v9",
+      "pos": [
+        1080.5,
+        -281.42,
+        -62
+      ],
+      "scale": 0.85,
+      "paint": 1,
+      "opacity": 0.85,
+      "loop_frames": 32,
+      "frame_ms": 180,
+      "frame": 21
     }
   ],
   "supports": [

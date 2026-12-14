@@ -1938,6 +1938,10 @@
     "fantasy_barrow_shale_shelf": (over: Cast),
     "fantasy_barrow_fault_shelf": (over: Cast),
     "fantasy_barrow_wet_shelf": (over: Cast),
+    // Small Barrows ambient flipbooks. No gameplay props.
+    "fantasy_barrow_cistern_flow": (backdrop: true),
+    "fantasy_barrow_seep_drip": (backdrop: true),
+    "fantasy_barrow_falling_grit": (backdrop: true),
     "barrow_arch": (),
     "barrow_sarcophagus": (),
     "barrow_royal_canopy": (),

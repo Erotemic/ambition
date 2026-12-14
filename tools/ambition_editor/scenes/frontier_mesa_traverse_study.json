@@ -265,7 +265,8 @@
         0
       ],
       "scale": 1.0,
-      "paint": 2
+      "paint": 2,
+      "tint": "#f7dfcb"
     },
     {
       "id": "ledge-scrub-0-0",
@@ -334,7 +335,8 @@
         0
       ],
       "scale": 1.0,
-      "paint": 2
+      "paint": 2,
+      "tint": "#ffe5c9"
     },
     {
       "id": "route-2",
@@ -352,7 +354,8 @@
         0
       ],
       "scale": 1.0,
-      "paint": 2
+      "paint": 2,
+      "tint": "#ead1bd"
     },
     {
       "id": "ledge-scrub-2-0",
@@ -632,6 +635,132 @@
       ],
       "scale": 0.65,
       "tint": "#8d8171"
+    },
+    {
+      "id": "face-shelf-scrub-0-0",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        -991.0,
+        -207.0,
+        2
+      ],
+      "scale": 0.24,
+      "paint": 4
+    },
+    {
+      "id": "face-shelf-scrub-0-4",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        -665.0,
+        -139.0,
+        2
+      ],
+      "scale": 0.295,
+      "paint": 4
+    },
+    {
+      "id": "face-shelf-scrub-0-7",
+      "target": "frontier_layer_yucca",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        -592.0,
+        26.0,
+        2
+      ],
+      "scale": 0.295,
+      "paint": 4
+    },
+    {
+      "id": "face-shelf-scrub-2-0",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        585.0,
+        -172.0,
+        2
+      ],
+      "scale": 0.24,
+      "paint": 4
+    },
+    {
+      "id": "face-shelf-scrub-2-5",
+      "target": "frontier_layer_yucca",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        1180.0,
+        -97.0,
+        2
+      ],
+      "scale": 0.35,
+      "paint": 4
+    },
+    {
+      "id": "face-shelf-scrub-2-9",
+      "target": "frontier_layer_yucca",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        961.0,
+        153.0,
+        2
+      ],
+      "scale": 0.24,
+      "paint": 4
+    },
+    {
+      "id": "face-shelf-scrub-2-12",
+      "target": "frontier_layer_sage",
+      "module": "frontier_landscape_layers",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "ledge-vegetation",
+      "pos": [
+        1139.0,
+        289.0,
+        2
+      ],
+      "scale": 0.24,
+      "paint": 4
     }
   ],
   "supports": [],

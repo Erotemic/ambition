@@ -13,7 +13,7 @@ from .paths import replace_generated_file
 
 WEB = Path(__file__).resolve().parents[1] / "web"
 FILES = ("index.html", "catalog-loader.js", "app.js", "app.css", "inventory.js", "characters.js", "table_sort.js", "recency.js", "reviews.js", "items.js", "edits.js",
-         "preflight.html")
+         "preflight.html", "scene.html", "scene.js", "scene.css")
 
 
 def copy(out: Path, preflight_context: dict | None = None) -> None:

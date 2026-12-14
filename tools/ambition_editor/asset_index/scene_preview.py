@@ -1,7 +1,7 @@
 """Offline spatial scene preview. Not a simulation or runtime scene importer.
 
-Coordinates: X right, Y up, Z toward the reference camera. Cards remain
-parallel to XY. Spatial props have camera-independent textured faces.
+Coordinates: X right, Y up, Z toward the reference camera. Cards use
+world-aligned planes. Spatial props have camera-independent textured faces.
 Both use the same per-pixel depth and alpha composition.
 """
 from __future__ import annotations
@@ -65,6 +65,15 @@ class Camera:
         return xy, depth
 
 
+# Texture-local right and up axes in world space. On a horizontal surface,
+# the top of the texture is farther from the reference camera.
+CARD_AXES = {
+    'xy': ((1,0,0),(0,1,0)),
+    'xz': ((1,0,0),(0,0,-1)),
+    'zy': ((0,0,1),(0,1,0)),
+}
+
+
 @dataclass(frozen=True)
 class Card:
     id: str
@@ -82,8 +91,15 @@ class Card:
     opacity: float = 1
     tint: str = '#ffffff'
     flip: bool = False
+    repeat: tuple[int, int] = (1, 1)
+    loop_frames: int | None = None
+    frame_ms: int = 120
+    clip_rect: tuple[float,float,float,float] | None = None
+    plane: str = 'xy'
 
     def __post_init__(self):
+        if self.plane not in CARD_AXES:
+            raise ValueError(f'{self.id}: plane must be xy, xz or zy')
         if not self.id or bool(self.target) == bool(self.image):
             raise ValueError('Card needs an ID and exactly one of target or image')
         if len(self.pos) != 3 or len(self.anchor) != 2:
@@ -94,15 +110,39 @@ class Card:
             raise ValueError(f'{self.id}: invalid scale, opacity or anchor')
         if type(self.frame) is not int or self.frame < 0 or type(self.paint) is not int:
             raise ValueError(f'{self.id}: invalid frame or paint order')
+        if len(self.repeat)!=2 or any(type(n) is not int or not 1<=n<=32 for n in self.repeat):
+            raise ValueError(f'{self.id}: repeat requires two integers in [1,32]')
+        if self.clip_rect is not None:
+            if len(self.clip_rect)!=4 or not all(math.isfinite(v) for v in self.clip_rect):
+                raise ValueError(f'{self.id}: clip_rect requires four normalized coordinates')
+            x0,y0,x1,y1=self.clip_rect
+            if not (0<=x0<x1<=1 and 0<=y0<y1<=1):
+                raise ValueError(f'{self.id}: clip_rect must be a nonempty normalized rectangle')
+        if type(self.frame_ms) is not int or self.frame_ms<=0:
+            raise ValueError(f'{self.id}: frame_ms must be a positive integer')
+        if self.loop_frames is not None and (self.image or type(self.loop_frames) is not int or not 1<=self.loop_frames<=256 or self.frame>=self.loop_frames):
+            raise ValueError(f'{self.id}: invalid loop frame count or start frame')
+
+    def at_time(self, time_ms):
+        if self.loop_frames is None:
+            return self
+        return replace(self,frame=(self.frame+time_ms//self.frame_ms)%self.loop_frames)
+
+    def clip_pixels(self, size):
+        """Visible raster rectangle after repeat and flip; logical frame is unchanged."""
+        if self.clip_rect is None: return (0,0,*size)
+        w,h=size;x0,y0,x1,y1=self.clip_rect
+        return round(x0*w),round(y0*h),round(x1*w),round(y1*h)
 
     def corners(self, size):
         w, h = (d * self.scale for d in size)
-        x, y, z = self.pos
         ax, ay = self.anchor
         if self.flip:
             ax = 1-ax
-        left, top = x - ax*w, y + ay*h
-        return [(left, top, z), (left+w, top, z), (left+w, top-h, z), (left, top-h, z)]
+        right, up = CARD_AXES[self.plane]
+        return [tuple(p+u*r+v*t for p,r,t in zip(self.pos,right,up))
+                for u,v in ((-ax*w,ay*h),((1-ax)*w,ay*h),
+                            ((1-ax)*w,(ay-1)*h),(-ax*w,(ay-1)*h))]
 
 
 @dataclass(frozen=True)
@@ -173,7 +213,13 @@ class Scene:
 
 
 def load_scene(path: Path) -> Scene:
-    data = json.loads(path.read_text())
+    return parse_scene(json.loads(path.read_text()))
+
+
+def parse_scene(document: dict) -> Scene:
+    # Support relationships are authoring metadata; render uses settled coordinates.
+    data = dict(document)
+    data.pop('supports', None)
     version = data.pop('version')
     if version not in (1, 2) or (version == 1 and 'solids' in data):
         raise ValueError('Unsupported scene version')
@@ -232,6 +278,9 @@ class Assets:
             if not module or not module.isidentifier() or category not in ('props', 'characters'):
                 raise ValueError(f'{target}: source mode requires an explicit authoring module')
             mod = importlib.import_module(f'ambition_sprite2d_renderer.targets.{category}.{module}')
+            if category == 'props' and hasattr(mod, 'source_frame'):
+                image,size=mod.source_frame(target,row,index,self.source_density)
+                return Frame(image,f'source:{category}/{module}/{target}:{row}[{index}]@{self.source_density}x',size)
             if category == 'props' and row == 'idle' and index == 0 and hasattr(mod, 'ART'):
                 spec = mod.ART[target]
                 if self.source_density > 1 and hasattr(spec, 'preview_frame'):
@@ -264,6 +313,13 @@ class Assets:
         # The part table reader expects its sidecar beside the manifest. All
         # full-tier runtime members in a normal bundle share that directory.
         sheet = PublishedFrames(path, target, manifest, {}, resolve_page=lambda name: members[Path(name).name])
+        # V13 scenery recipes can still request any of their former eight
+        # frames after the sway IDs have been republished as static props.
+        if (category == 'props' and module == 'noodle_ambient_loops'
+                and target.startswith('noodle_sway_') and row == 'idle'
+                and row in sheet.rows and sheet.rows[row]['frame_count'] == 1
+                and 0 <= index < 8):
+            index = 0
         if row not in sheet.rows or index >= sheet.rows[row]['frame_count']:
             raise ValueError(f'{target}: missing {row}[{index}]')
         return Frame(sheet.frame_at(row, index).convert('RGBA'), f'published:{key}/{target}:{row}[{index}]')
@@ -313,7 +369,7 @@ class Result:
 
 
 def _card_lighting(rgb, scene, placement, logical_size):
-    """Apply ambient and finite-radius light to a card in its own XY plane.
+    """Apply ambient and finite-radius light in the card plane.
 
     This is a color study in RGB, not a physical lighting or shadow solver.
     Compute the field before projection, so turning the camera cannot move
@@ -323,12 +379,16 @@ def _card_lighting(rgb, scene, placement, logical_size):
         return rgb
     w,h=rgb.size
     lw,lh=logical_size
-    left,top,z=placement.corners(logical_size)[0]
+    origin=np.asarray(placement.corners(logical_size)[0])
+    right,up=map(np.asarray,CARD_AXES[placement.plane])
+    normal=np.cross(right,up)
+    left,top,z=map(float,(origin@right,origin@up,origin@normal))
     xx=left+(np.arange(w,dtype=np.float32)+.5)*placement.scale*lw/w
     yy=top-(np.arange(h,dtype=np.float32)+.5)*placement.scale*lh/h
     field=np.broadcast_to(np.asarray(scene.card_ambient,dtype=np.float32),(h,w,3)).copy()
     for source in scene.card_lights:
-        x,y,lz=source.pos
+        pos=np.asarray(source.pos)
+        x,y,lz=map(float,(pos@right,pos@up,pos@normal))
         dz=z-lz
         if abs(dz)>=source.radius:
             continue
@@ -352,7 +412,21 @@ def _appearance(image, scene, placement, z, light=1, *, logical_size=None):
         rgb = _card_lighting(rgb,scene,placement,logical_size or image.size)
     if light != 1:
         rgb = rgb.point(lambda a: round(a*light))
-    if fog:
+    if isinstance(placement,Card) and placement.plane != 'xy':
+        # The depth varies along one texture axis. Use the world Z of each
+        # texel, rather than the depth of the placement anchor.
+        right,up=CARD_AXES[placement.plane]
+        w,h=image.size; lw,lh=logical_size or image.size
+        origin_z=placement.corners((lw,lh))[0][2]
+        if right[2]:
+            zs=origin_z+right[2]*(np.arange(w)[None,:]+.5)*placement.scale*lw/w
+        else:
+            zs=origin_z-up[2]*(np.arange(h)[:,None]+.5)*placement.scale*lh/h
+        fog_field=np.clip(-zs/scene.fog_distance,0,scene.fog_max)
+        if np.any(fog_field):
+            mask=Image.fromarray(np.broadcast_to(np.rint(fog_field*255).astype(np.uint8),(h,w)).copy())
+            rgb=Image.composite(Image.new('RGB',image.size,_color(scene.fog_color)),rgb,mask)
+    elif fog:
         rgb = Image.blend(rgb, Image.new('RGB', image.size, _color(scene.fog_color)), fog)
     image = rgb.convert('RGBA'); image.putalpha(alpha)
     return image, fog
@@ -526,9 +600,11 @@ def _compose(scene, fragments):
     return Image.fromarray(canvas),pick,eye
 
 
-def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only=(), hide=(), bands=()) -> Result:
+def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only=(), hide=(), bands=(), time_ms=0) -> Result:
     """Project cards and solid faces into one depth-aware compositor."""
-    objects=(*scene.cards,*scene.solids)
+    if type(time_ms) is not int or time_ms<0:
+        raise ValueError('time_ms must be a nonnegative integer')
+    objects=(*(card.at_time(time_ms) for card in scene.cards),*scene.solids)
     if (set(only)|set(hide))-{c.id for c in objects}:
         raise ValueError('Unknown card ID in selection')
     if set(bands)-{c.band for c in objects}:
@@ -546,13 +622,27 @@ def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only
         try:
             if isinstance(obj,Card):
                 frame=load(obj); image=frame.image.convert('RGBA')
+                logical_size=frame.logical_size or image.size
+                if tuple(obj.repeat)!=(1,1):
+                    nx,ny=obj.repeat; w,h=image.size
+                    if w*h*nx*ny>32_000_000:
+                        raise ValueError('Repeated raster exceeds 32 million pixels')
+                    tiled=Image.new('RGBA',(w*nx,h*ny))
+                    for iy in range(ny):
+                        for ix in range(nx): tiled.paste(image,(ix*w,iy*h))
+                    image=tiled
+                    logical_size=(logical_size[0]*nx,logical_size[1]*ny)
                 if obj.flip:
                     image=image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-                logical_size=frame.logical_size or image.size
+                if obj.clip_rect is not None:
+                    # Alpha clipping, not scaling: preserve anchors and tile seams.
+                    box=obj.clip_pixels(image.size)
+                    clipped=Image.new('RGBA',image.size)
+                    clipped.paste(image.crop(box),box[:2]);image=clipped
                 image,fog=_appearance(image,scene,obj,obj.pos[2],logical_size=logical_size)
                 f,quad,depth=_fragment(scene.camera,size,obj.corners(logical_size),image,number,obj.paint)
                 if f is not None: fragments.append(f)
-                row.update(target=obj.target,image=obj.image,source=frame.provenance,
+                row.update(target=obj.target,image=obj.image,source=frame.provenance,frame=obj.frame,repeat=list(obj.repeat),plane=obj.plane,
                            frame_size=list(logical_size),raster_size=list(image.size),screen_quad=quad.round(2).tolist(),
                            camera_depth=depth.round(2).tolist(),fog=round(fog,3),
                            projected_opaque_pixels=int((f.rgba[...,3]>=128).sum()) if f is not None else 0)
@@ -599,7 +689,7 @@ def render(scene: Scene, load: Callable[[Card], Frame], *, load_model=None, only
     depth_rgb=np.rint(np.array((55,113,153))+t[...,None]*np.array((200,79,-80))).astype(np.uint8)
     depth_rgb[~mask]=(22,33,40)
     encoded=np.stack((pick&255,(pick>>8)&255,(pick>>16)&255),axis=-1).astype(np.uint8)
-    report=dict(version=3,resolution=list(size),camera=scene.camera.__dict__,
+    report=dict(version=3,time_ms=time_ms,resolution=list(size),camera=scene.camera.__dict__,
                 card_ambient=list(scene.card_ambient),card_lights=[light.__dict__ for light in scene.card_lights],
                 camera_depth_range=[near,far],cards=rows,solids=solid_rows,
                 pick_encoding='R + 256*G + 65536*B; zero is background; top alpha >=128; lookup cards or solids')
@@ -625,6 +715,10 @@ def main(argv=None):
     parser.add_argument('--pitch', type=float)
     parser.add_argument('--projection', choices=('perspective','orthographic'))
     parser.add_argument('--source-density',type=int,choices=(1,2,3),default=1,help='Repaint supported source cards at a higher density')
+    parser.add_argument('--time-ms',type=int,default=0,help='Sample animated cards at this elapsed time')
+    parser.add_argument('--loop-ms',type=int,help='Additionally render a looping GIF of this duration')
+    parser.add_argument('--step-ms',type=int,default=120,help='GIF sampling interval in milliseconds')
+    parser.add_argument('--size',type=int,nargs=2,metavar=('WIDTH','HEIGHT'),help='Override preview resolution')
     parser.add_argument('--no-card-lighting', action='store_true', help='Disable preview-only card illumination')
     parser.add_argument('--only', action='append', default=[])
     parser.add_argument('--hide', action='append', default=[])
@@ -636,9 +730,19 @@ def main(argv=None):
         scene = replace(scene, camera=replace(scene.camera, **overrides))
         if args.no_card_lighting:
             scene=replace(scene,card_ambient=(1.,1.,1.),card_lights=())
-        result = render(scene, Assets(args.repo.resolve(), args.scene.resolve().parent,args.assets,args.source_density),
-                        only=args.only, hide=args.hide, bands=args.band)
+        if args.size:
+            scene=replace(scene,resolution=tuple(args.size))
+        assets=Assets(args.repo.resolve(),args.scene.resolve().parent,args.assets,args.source_density)
+        selection=dict(only=args.only,hide=args.hide,bands=args.band)
+        if args.loop_ms is not None and (args.loop_ms<=0 or args.step_ms<=0 or args.step_ms%10 or args.loop_ms%args.step_ms or args.loop_ms//args.step_ms>120):
+            raise ValueError('GIF needs 1-120 complete steps in multiples of 10 ms')
+        result=render(scene,assets,time_ms=args.time_ms,**selection)
         write(result,args.out)
+        if args.loop_ms is not None:
+            images=[result.image.convert('RGB')]
+            for t in range(args.step_ms,args.loop_ms,args.step_ms):
+                images.append(render(scene,assets,time_ms=args.time_ms+t,**selection).image.convert('RGB'))
+            images[0].save(args.out/'loop.gif',save_all=True,append_images=images[1:],duration=args.step_ms,loop=0,disposal=2)
     except (OSError, ValueError, KeyError, TypeError, ImportError, np.linalg.LinAlgError) as e:
         parser.exit(2, f'scene-preview: {e}\n')
     print(f'{len(result.report["cards"])} cards, {len(result.report["solids"])} solids: {args.out / "scene.png"}')

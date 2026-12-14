@@ -364,6 +364,7 @@ mod tests {
             flip_y: false,
             draw: Default::default(),
             draw_order: None,
+            scenery_depth: None,
         }
     }
 

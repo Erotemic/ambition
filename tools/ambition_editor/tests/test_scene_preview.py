@@ -91,6 +91,21 @@ def test_anchor_and_flip():
     assert replace(c,flip=True).corners((20,10))[0]==(-29,17,3)
 
 
+@pytest.mark.parametrize('projection',['orthographic','perspective'])
+def test_perpendicular_card_depth(projection):
+    front=card('front','red',scale=2)
+    side=card('side','blue',scale=2,plane='zy')
+    assert side.corners((20,20))==[(0,20,-20),(0,20,20),(0,-20,20),(0,-20,-20)]
+    floor=replace(side,plane='xz')
+    assert floor.corners((20,20))==[(-20,0,-20),(20,0,-20),(20,0,20),(-20,0,20)]
+    camera=Camera(view_height=100,yaw=30,projection=projection)
+    result=render(scene(front,side,camera=camera),solid)
+    assert decode(result,(44,50))==2
+    assert decode(result,(56,50))==1
+    straight=replace(camera,yaw=0,projection='orthographic')
+    assert render(scene(front,side,camera=straight),solid).report['cards'][1]['projected_opaque_pixels']==0
+
+
 def test_inverse_warp_keeps_quadrants_and_clips():
     im=Image.new('RGBA',(20,20),'red')
     ImageDraw.Draw(im).rectangle((10,0,19,19),fill='blue')

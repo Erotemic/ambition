@@ -68,6 +68,7 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
     """`landing` is the page's path relative to `repo`; `/` redirects to it."""
     lock = threading.Lock()
     gif_lock = threading.Lock()
+    scene_lock = threading.Lock()
     started = _code_stamp()
     from . import preflight
 
@@ -230,13 +231,24 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                 origin = self.headers.get("Origin")
                 if origin and origin != "http://" + self.headers.get("Host", ""):
                     return self.reply(403, {"error": "Open the inspector from this local server."})
+                path = urlsplit(self.path).path
+                limit = 524288 if path == "/api/scene-authoring" else 65536
                 length = int(self.headers.get("Content-Length", "0"))
-                if not 0 < length <= 65536 or self.headers.get_content_type() != "application/json":
-                    return self.reply(400, {"error": "Send a JSON request of at most 64 KiB."})
+                if not 0 < length <= limit or self.headers.get_content_type() != "application/json":
+                    return self.reply(400, {"error": f"Send a JSON request of at most {limit // 1024} KiB."})
                 data = json.loads(self.rfile.read(length))
                 if not isinstance(data, dict):
                     raise ValueError("Send a JSON object.")
-                path = urlsplit(self.path).path
+                if path == "/api/scene-authoring":
+                    from . import scene_authoring
+                    try:
+                        with scene_lock:
+                            result = scene_authoring.request(repo, data)
+                        return self.reply(200, result)
+                    except scene_authoring.Conflict as error:
+                        return self.reply(409, {"error": str(error)})
+                    except (ValueError, OSError, TypeError, KeyError, IndexError, ImportError, AttributeError) as error:
+                        return self.reply(400, {"error": str(error)})
                 with lock:
                     if path in edits:
                         return self.reply(200, edits[path](repo, pack, data, save=True))

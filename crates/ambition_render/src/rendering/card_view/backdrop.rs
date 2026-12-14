@@ -6,8 +6,7 @@ use bevy::{camera::visibility::RenderLayers, prelude::*};
 
 use super::{
     card_camera_transform, orbit::CardViewOrbit, CardMeshes, CardPaintDepth, CardProjection, CardScope,
-    scenery_paint_depth, CardViewMode, CardViewSettings, TextureQuad, BODY_ORDER_RANGE, CARD_BODY_STEP,
-    PLAY_PLANE_Z,
+    physical_paint, CardViewMode, CardViewSettings, TextureQuad, PLAY_PLANE_Z,
 };
 use crate::rendering::{
     camera::coverage::{GameplayOutputs, OutputFootprint},
@@ -272,7 +271,10 @@ pub(super) fn realize(
         let material = cache.parallax_material(source, &drawn, image_size, &mut materials);
         let card_place = Transform::from_translation(quad.center().extend(z)).with_scale(quad.size().extend(1.0));
         let scope = CardScope::Backdrop(source);
-        let paint = CardPaintDepth(scenery_paint_depth(layer.z, BODY_ORDER_RANGE + CARD_BODY_STEP));
+        // The card paints at the physical depth it is placed at, so it keeps
+        // its place in the shared order of cards; the layer classification
+        // only breaks ties between panels at one depth.
+        let paint = physical_paint(z, layer.z);
         if let Some((mut old_mesh, mut old_material, mut transform, mut global, mut old_scope, mut old_paint, mut visible)) =
             by_source.get(&source).and_then(|card| cards.get_mut(*card).ok())
         {

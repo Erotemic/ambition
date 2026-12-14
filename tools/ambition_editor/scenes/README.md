@@ -237,3 +237,233 @@ PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
 ```
 
 These are authored preview placements, not runtime level edits.
+
+### V12: Short liquid flipbooks, tile repetition and time sampling
+
+The `noodle_spring_gallery_fizz.json` recipe builds on the V11 cavern. Dry
+scenery, the route, lantern lights and mean waterline elevations are unchanged.
+It replaces the static water cards and foam/bubble decorations with animated
+flat cards. `noodle_soda_loop_study.json` shows the same pieces in isolation.
+
+`noodle_liquid_loops.py` follows `super_mary_o_construction.py`'s castle lava:
+a fixed-canvas wave cap sits above a separately repeatable body. The foam is
+another transparent cap-sized card, on the same plane with higher paint order.
+All three repeat every 128 logical pixels horizontally. The 32-pixel cap has a
+mean waterline at row 18; its bottom pixel row exactly matches the top and
+bottom rows of the 64-pixel body. Body tiles can be stacked without a seam.
+The five new targets publish eight-frame looping `idle` rows at 120 ms/frame
+(960 ms total). The 428,032 logical RGBA texels across all 40 frames are about
+1.63 MiB before packing, tiering and compression. Repeating the lake does not
+increase the sprite-sheet texel budget. The material palette and wave painter
+can be reused for additional liquids; no fluid solver or collision changes.
+
+The preview supports `repeat: [nx, ny]` (default `[1,1]`, each count 1–32),
+which repeats the image at native logical scale before projection, and optional
+`loop_frames` and `frame_ms` fields. `frame` is the starting phase offset.
+`--time-ms` samples a deterministic elapsed time; no wall clock or game state
+is involved. A source prop module may expose `source_frame(target,row,index,
+density) -> (RGBA image, logical_size)`. Published mode still reads the exact
+selected sheet. `--loop-ms` writes an optional `loop.gif` in the output folder;
+choose a duration that is a common multiple of the card loop periods, and a
+step in multiples of 10 ms. Preview timing is specified in the recipe, not
+inferred from the published animation metadata. The new recipe uses the same
+clock as the authored sheets. Repeated images are rasterized into one preview
+card; this is not a statement about runtime batching.
+
+```sh
+scene=tools/ambition_editor/scenes/noodle_spring_gallery_fizz.json
+python -m asset_index.scene_preview "$scene" --assets source --source-density 2 --time-ms 360 --out .agent/scene_previews/fizz_phase3
+python -m asset_index.scene_preview "$scene" --assets source --yaw 18 --pitch 8 --size 960 540 --loop-ms 960 --step-ms 120 --out .agent/scene_previews/fizz_loop
+python -m asset_index.scene_preview tools/ambition_editor/scenes/noodle_soda_loop_study.json --assets source --source-density 2 --loop-ms 960 --step-ms 120 --out .agent/scene_previews/fizz_study
+```
+
+Runtime placement: the three horizontally repeating targets register
+`repeat_width: Some(128.0)`. Use the existing Structure prop draw mode and
+128-world-unit period (at nominal scale), align the cap's bottom with the
+body's top, place foam at the cap with matching size and X origin, and order
+foam after cap. Stack separate body rows where a deeper pool is needed.
+Keep cap/foam on the same idle clock. Plumes and foam patches are ordinary
+nonrepeating props. The existing prop animator plays `idle` rows. The gallery
+has independent preview phase offsets for variety; these are not new runtime
+placement fields. Tiled cap/body have deliberately occupied frame edges, so
+publication's generic clipped-edge diagnostic can report them. Do not shrink
+or trim these frames to silence it: the exact edge rows are construction seams.
+Runtime level placement, actual animation playback, and GPU cost are not yet
+verified. Static cascades and terrace architecture remain unchanged.
+
+### V14: Ambient liquids, stationary vegetation (supersedes V13)
+
+`noodle_spring_gallery_ambient.json` retains the V12 positions, scales,
+depths and lighting. Two cascades and the central terrace select animated
+replacements. All twelve formerly swaying gallery cards are restored exactly
+to the static V12 willow, curtain, tangle and drapery cards. There are 87
+cards, of which 14 animate. Water animation is unchanged from V13. The
+architecture study similarly uses static foliage. No continuous plant motion.
+
+`noodle_ambient_loops` shares the V12 128x32 wave cap and 128x64 body seam for
+broth, butter, oil, lava and water. It provides ten liquid tiles, two vertical
+falling sheets, broth steam and four animated soda structures (17 targets).
+Liquid and fountain idle loops are 8 frames at 120 ms/frame; butter, oil and
+steam use 240 ms. Common preview period: 1920 ms. The eight former V13 sway IDs are retained for compatibility with existing
+room placements, but each now publishes exactly one static idle frame of
+its original elevation. Republish all eight to replace the old animated
+atlases. Existing scene recipes that request old frame indices can still
+resolve the static image. No catalog registration or room is deleted.
+
+```sh
+scene=tools/ambition_editor/scenes/noodle_spring_gallery_ambient.json
+PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview "$scene" \
+    --assets source --yaw 18 --pitch 8 --size 960 540 \
+    --loop-ms 1920 --step-ms 120 --out .agent/scene_previews/ambient_loop
+```
+
+Vertical sheets may be manually stacked at 128-unit intervals at nominal
+scale; runtime repeat_width is horizontal only. Keep matched clocks and
+cap/body registration. The ambient material and architecture studies show
+the retained animations. Actual runtime placement, playback and GPU cost
+remain untested. No physics, collision or runtime level changes.
+
+## Fantasy uplands and meadows (V1)
+
+`fantasy_mountain_layered.json` and `fantasy_meadow_layered.json` use the
+same 17-target `fantasy_upland_layers` kit. Snow ranges, exposed rock,
+rolling slopes, firs, cloud banks, grass and flowers have separate depth
+placements. The meadow has a lower mountain horizon and an earth walk
+face. The mountain has a slate walk face. The foreground plants share the
+depth of their supporting banks. Keep the central walk line clear.
+
+The shared `_flat_scenery_art.py` helper supplies the same logical frames
+and dense preview path as the Noodle kit. These recipes are offline
+studies. The walk faces are visual props, not collision geometry. The
+existing room themes and LDtk placements do not change.
+
+```bash
+for landscape in mountain meadow; do
+    scene="tools/ambition_editor/scenes/fantasy_${landscape}_layered.json"
+    PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
+        "$scene" --assets source --source-density 2 \
+        --out ".agent/scene_previews/fantasy_${landscape}_front"
+    PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
+        "$scene" --assets source --source-density 2 --yaw 18 --pitch 8 \
+        --out ".agent/scene_previews/fantasy_${landscape}_oblique"
+done
+```
+
+### Fantasy uplands V2: meadow, foothills, mountain pass
+
+The 32-target shared upland kit preserves all 17 V1 target IDs and their
+logical frames. Fifteen additional elevations provide horn and saddle
+snow ranges, rock escarpments, long meadow ridges, swales, knolls, mixed
+alpine shoulders, three plant-verge families, heather, low scrub, scree,
+broken slabs and near framing crags. Existing range faces have shared
+rib boundaries, irregular snow fields, exposed gullies and talus details;
+meadow silhouettes have tapered ends and localized broken color patches.
+Plants have varied heights, cluster widths and rooted bases. All art is
+frontal and independently reusable; no cast shadows or camera-relative
+projection are baked into the target.
+
+The three authored recipes demonstrate a visual transition, not a runtime
+biome generator. They deliberately share mountain targets, vegetation,
+scenery placement semantics, camera and Scout's walk line. As relief
+increases, place more and nearer ranges, increase the overlap of exposed
+rock and alpine shoulders, and exchange dense flowers for shorter grass,
+heather, firs and scree. Maintain clear silhouettes on the playable plane.
+Avoid hard switching the entire palette or replacing every layer at once.
+
+| Recipe | Main composition | Cards |
+| --- | --- | ---: |
+| `fantasy_meadow_layered.json` | Open grassland; distant snowy horizon; mixed flowering verges and soil foreground | 36 |
+| `fantasy_foothills_layered.json` | Grass slopes shared with the meadow; alpine shoulders, exposed slate, firs and scree | 39 |
+| `fantasy_mountain_layered.json` | Close high ranges, broken cliff shelves, scattered alpine plants and foreground crags | 41 |
+
+The same world-space scenery cards can be composed at differing depth
+bands; the prop-sheet entries establish their default runtime drawing
+roles, not a restriction on preview depths. Real room integration must
+still choose appropriate placement roles, anchors and collision geometry.
+These recipes do not modify playable rooms, physics or the renderer.
+
+```bash
+for landscape in meadow foothills mountain; do
+    scene="tools/ambition_editor/scenes/fantasy_${landscape}_layered.json"
+    PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
+        "$scene" --assets source --source-density 2 \
+        --out ".agent/scene_previews/fantasy_${landscape}_front"
+    PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
+        "$scene" --assets source --source-density 2 --yaw 18 --pitch 8 \
+        --out ".agent/scene_previews/fantasy_${landscape}_oblique"
+done
+```
+
+### Fantasy uplands V3: Hobford valley
+
+V3 retains the existing meadow, foothills and mountain-pass recipes and
+expands the kit with nine flat scenery targets (41 total). The valley wall,
+shoulder, bench, weathered spur and floor share a tapered landform painter
+with grass and exposed rock coverage. Deciduous trees, copses, damp meadow
+verges and short turf fringes are separate cards. The mountain recipe reuses
+these landforms as weathered shoulders and rock exposures, not as a separate
+biome palette.
+
+| Recipe | Composition |
+| --- | --- |
+| `fantasy_meadow_layered.json` | Open meadow with distant high ranges |
+| `fantasy_valley_meadow_layered.json` | Open valley floor enclosed by descending green walls; a reference for Hobford's outskirts |
+| `fantasy_foothills_layered.json` | Open intermediate grassy and rocky slopes |
+| `fantasy_valley_approach_layered.json` | Narrower valley opening with exposed spurs and benches |
+| `fantasy_mountain_layered.json` | High ranges, rocky slopes and slate foreground |
+
+The valley studies are not a specification of Hobford's exact geography or
+settlement placements. Vary the relative height, overlap, rock exposure,
+vegetation and distance of the same cards to suit the actual room geometry.
+Keep the walk crown aligned with authored platforms and keep character
+silhouettes readable. Existing collision and LDtk data are unchanged.
+
+```bash
+for landscape in meadow valley_meadow foothills valley_approach mountain; do
+    scene="tools/ambition_editor/scenes/fantasy_${landscape}_layered.json"
+    PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
+        "$scene" --assets source --source-density 2 \
+        --out ".agent/scene_previews/fantasy_${landscape}_front"
+done
+```
+
+### Fantasy woodland: meadow edge, light woods and deep forest
+
+The woodland kit contains 27 reusable flat scenery targets. Trees share the
+existing landscape branch and foliage painters, with an optional crown
+spread parameter. The default spread preserves the existing landscape art.
+The kit includes complete trees and stands, individual overhead boughs,
+shrubs, ferns, flowers, fungi, deadwood, roots, and forest floor elevations.
+Spreading and leaning oaks, a pale-barked beech and a mixed-age stand
+add distinct silhouettes. The new variants retain the shared branch
+and foliage painter; the previous 20 targets remain unchanged.
+The light and deep woods add another far woodland layer and staggered
+individual tree depths rather than transparent foreground foliage.
+
+The three recipes use the same camera and play-plane walking height as the
+uplands studies. The meadow edge retains the distant ranges and meadow
+vegetation. Light woods increase the number of tree layers while keeping
+openings between crowns. Deep forest adds nearer crowns, taller trees,
+and more understory. Use placement depth and fog color for recession.
+Tree roots and foreground plants align with the terrain silhouettes.
+Three new planted verges (meadow, woodland and bracken) paint the foliage
+from the same ground crown as the supporting bank. Use separate depths to
+cover most of the exposed foreground soil while leaving Scout's feet and
+the walking surface visible. The meadow also has continuous distant land
+under its far tree stands. These are composition studies, not new LDtk
+rooms or collision shapes.
+
+Hobford and Hobford Woods automatic terrain decor now uses only small
+grass, litter and moss chips. Larger recognizable objects belong to
+explicit scenery or interactive placements. The existing terrain scatter
+still selects open top edges; a ceiling top is not distinguished from a
+floor by this rule.
+
+```bash
+for landscape in meadow_edge light_woods deep_forest; do
+    scene="tools/ambition_editor/scenes/fantasy_${landscape}_layered.json"
+    PYTHONPATH=tools/ambition_editor python -m asset_index.scene_preview \
+        "$scene" --assets source --source-density 2 \
+        --out ".agent/scene_previews/fantasy_${landscape}_front"
+done
+```

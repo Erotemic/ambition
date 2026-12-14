@@ -509,6 +509,7 @@ pub(super) fn convert_prop(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
         flip_y: field_bool(entity, "flip_y").unwrap_or(false),
         draw,
         draw_order: None,
+        scenery_depth: field_f32(entity, "scenery_depth"),
     };
     let grounding = super::PropGrounding::parse(field_text(entity, "support_surface"), field_text(entity, "support_base"))?;
     if !field_bool(entity, "breakable").unwrap_or(false) {

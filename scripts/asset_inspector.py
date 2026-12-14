@@ -23,6 +23,7 @@ def _has_dependencies() -> bool:
     try:
         import PIL  # noqa: F401
         import yaml  # noqa: F401
+        import numpy  # noqa: F401 -- scene composition
     except ImportError:
         return False
     return True
@@ -36,7 +37,7 @@ def main() -> int:
         )
         python = done.stdout.strip()
         if not python:
-            print("asset_inspector: needs Pillow and PyYAML, and found no sprite renderer interpreter", file=sys.stderr)
+            print("asset_inspector: needs Pillow, PyYAML and NumPy, and found no sprite renderer interpreter", file=sys.stderr)
             return 2
         env = dict(os.environ, ART_INSPECTOR_REEXEC="1")
         return subprocess.call([python, __file__, *sys.argv[1:]], env=env)

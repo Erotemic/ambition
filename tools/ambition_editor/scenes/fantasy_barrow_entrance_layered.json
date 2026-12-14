@@ -1,0 +1,474 @@
+{
+  "version": 1,
+  "camera": {
+    "target": [
+      1740,
+      -490
+    ],
+    "view_height": 520,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "resolution": [
+    1440,
+    810
+  ],
+  "background": [
+    "#8eabb4",
+    "#c2c5a0"
+  ],
+  "fog_color": "#b1b5a5",
+  "fog_distance": 1800,
+  "fog_max": 0.65,
+  "card_ambient": [
+    1,
+    1,
+    1
+  ],
+  "card_lights": [],
+  "cards": [
+    {
+      "id": "moor-distant-0",
+      "target": "fantasy_upland_snow_massif",
+      "module": "fantasy_upland_layers",
+      "pos": [
+        900,
+        -970,
+        -1400
+      ],
+      "scale": 1.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "mountains"
+    },
+    {
+      "id": "moor-distant-1",
+      "target": "fantasy_upland_snow_saddle",
+      "module": "fantasy_upland_layers",
+      "pos": [
+        2550,
+        -920,
+        -1200
+      ],
+      "scale": 1.6,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "mountains"
+    },
+    {
+      "id": "moor-distant-2",
+      "target": "fantasy_upland_rocky_ridge",
+      "module": "fantasy_upland_layers",
+      "pos": [
+        1100,
+        -780,
+        -640
+      ],
+      "scale": 1.65,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "mountains"
+    },
+    {
+      "id": "moor-distant-3",
+      "target": "fantasy_upland_valley_wall",
+      "module": "fantasy_upland_layers",
+      "pos": [
+        2350,
+        -750,
+        -570
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "mountains"
+    },
+    {
+      "id": "moor-bank-0",
+      "target": "fantasy_barrow_moor_ridge",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1200,
+        -850,
+        -420
+      ],
+      "scale": 1.7,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "moor-land"
+    },
+    {
+      "id": "moor-stones-0",
+      "target": "fantasy_barrow_standing_stones",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1240,
+        -604.48,
+        -420
+      ],
+      "scale": 0.83,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "moor-land",
+      "paint": 1
+    },
+    {
+      "id": "moor-bank-1",
+      "target": "fantasy_barrow_moor_ridge",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        2400,
+        -830,
+        -360
+      ],
+      "scale": 1.55,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "moor-land"
+    },
+    {
+      "id": "moor-stones-1",
+      "target": "fantasy_barrow_standing_stones",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        2440,
+        -607.58,
+        -360
+      ],
+      "scale": 0.83,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "moor-land",
+      "paint": 1
+    },
+    {
+      "id": "moor-bank-2",
+      "target": "fantasy_barrow_moor_ridge",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1650,
+        -775,
+        -165
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "moor-land"
+    },
+    {
+      "id": "moor-stones-2",
+      "target": "fantasy_barrow_standing_stones",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1690,
+        -599.1,
+        -165
+      ],
+      "scale": 1.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "moor-land",
+      "paint": 1
+    },
+    {
+      "id": "moor-bank-3",
+      "target": "fantasy_barrow_moor_ridge",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        2450,
+        -755,
+        -145
+      ],
+      "scale": 1.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "moor-land"
+    },
+    {
+      "id": "moor-stones-3",
+      "target": "fantasy_barrow_standing_stones",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        2490,
+        -645.8,
+        -145
+      ],
+      "scale": 1.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "moor-land",
+      "paint": 1
+    },
+    {
+      "id": "entrance-hillside",
+      "target": "fantasy_barrow_entrance_hillside",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1380,
+        -432,
+        -8
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "moor-land",
+      "paint": 0
+    },
+    {
+      "id": "moor-ground-profile",
+      "target": "fantasy_barrow_moor_ground_profile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1152,
+        -544,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "paint": 0
+    },
+    {
+      "id": "row-knoll",
+      "target": "fantasy_barrow_moor_ground_tile",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1296,
+        -592,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "reference-geometry",
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        1.0,
+        0.75
+      ],
+      "paint": 5,
+      "tint": "#ffffff"
+    },
+    {
+      "id": "original-1232-592-hill_standing_stone",
+      "target": "hill_standing_stone",
+      "module": "hill_village_props",
+      "pos": [
+        1256.0,
+        -640,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "existing-fixtures",
+      "paint": 20
+    },
+    {
+      "id": "original-1328-544-hill_standing_stone",
+      "target": "hill_standing_stone",
+      "module": "hill_village_props",
+      "pos": [
+        1352.0,
+        -592,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "existing-fixtures",
+      "paint": 20
+    },
+    {
+      "id": "embedded-entrance-reference",
+      "target": "fantasy_barrow_embedded_portal",
+      "module": "fantasy_country_props",
+      "pos": [
+        1576.0,
+        -640,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "existing-fixtures",
+      "paint": 20
+    },
+    {
+      "id": "scout",
+      "target": "player_robot_v3",
+      "module": "player_robot_v3",
+      "pos": [
+        1460,
+        -640,
+        0
+      ],
+      "scale": 0.55,
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "band": "play-plane",
+      "category": "characters",
+      "paint": 50
+    },
+    {
+      "id": "moor-foreground-0",
+      "target": "fantasy_barrow_moor_verge",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1240,
+        -759,
+        78
+      ],
+      "scale": 1.18,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "tint": "#a9a996"
+    },
+    {
+      "id": "moor-foreground-1",
+      "target": "fantasy_barrow_moor_verge",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1860,
+        -774,
+        94
+      ],
+      "scale": 1.18,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "tint": "#a9a996"
+    },
+    {
+      "id": "moor-foreground-2",
+      "target": "fantasy_barrow_moor_verge",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        2470,
+        -765,
+        75
+      ],
+      "scale": 1.18,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "tint": "#a9a996"
+    },
+    {
+      "id": "moor-foreground-3",
+      "target": "fantasy_barrow_moor_verge",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        1600,
+        -819,
+        178
+      ],
+      "scale": 1.18,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "tint": "#a9a996"
+    },
+    {
+      "id": "moor-foreground-4",
+      "target": "fantasy_barrow_moor_verge",
+      "module": "fantasy_barrow_layers",
+      "pos": [
+        2250,
+        -839,
+        180
+      ],
+      "scale": 1.18,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "tint": "#a9a996"
+    }
+  ],
+  "supports": [
+    {
+      "child": "moor-stones-0",
+      "support": "moor-bank-0",
+      "hanging": false,
+      "overlap": 3,
+      "root_band": 12
+    },
+    {
+      "child": "moor-stones-1",
+      "support": "moor-bank-1",
+      "hanging": false,
+      "overlap": 3,
+      "root_band": 12
+    },
+    {
+      "child": "moor-stones-2",
+      "support": "moor-bank-2",
+      "hanging": false,
+      "overlap": 3,
+      "root_band": 12
+    },
+    {
+      "child": "moor-stones-3",
+      "support": "moor-bank-3",
+      "hanging": false,
+      "overlap": 3,
+      "root_band": 12
+    }
+  ]
+}

@@ -36,11 +36,63 @@ pub fn create_breakables<Initialization: RuntimeInitialization>(
     objects: &[RuntimeBreakable<Initialization>],
     limits: BreakableCreationLimits,
 ) -> Result<Vec<CreatedBreakable>, String> {
-    use ae::AabbExt as _;
-    if objects.is_empty() || objects.len() > limits.max_breakables as usize {
+    if objects.is_empty() {
         return Err("The breakable count exceeds the room's batch bound.".into());
     }
     let context = RuntimeConstruction::prepare(world, caller, objects.len())?;
+    let mut planned = plan_breakables(world, &context, 0, objects, limits)?;
+    let rows = std::mem::take(&mut planned.rows);
+    let receipt = context.commit(world, rows, &planned.names, &planned.states(), |_, _| {})?;
+    Ok(planned.created(&receipt))
+}
+
+/// A checked breakable batch: its rows and its keys. A batch that also
+/// builds other objects commits these rows with its own in one
+/// `RuntimeConstruction::commit`.
+pub struct PlannedBreakables<'a, Initialization> {
+    pub rows: Vec<ActorConstructionRequest>,
+    /// Each breakable key and the identity it was given.
+    pub names: BTreeMap<String, SimId>,
+    objects: &'a [RuntimeBreakable<Initialization>],
+}
+
+impl<'a, Initialization> PlannedBreakables<'a, Initialization> {
+    /// Each root's initialization, by identity.
+    pub fn states(&self) -> BTreeMap<SimId, &'a Initialization> {
+        self.objects
+            .iter()
+            .map(|object| (self.names[object.key.as_str()].clone(), &object.initialization))
+            .collect()
+    }
+
+    /// The created roots, in request order.
+    pub fn created(&self, receipt: &ambition_platformer2d_shared_tangle::construction::ConstructionReceipt) -> Vec<CreatedBreakable> {
+        self.objects
+            .iter()
+            .map(|object| {
+                let id = self.names[object.key.as_str()].clone();
+                let entity = receipt
+                    .entity(&id)
+                    .expect("the complete batch committed every root");
+                CreatedBreakable { key: object.key.clone(), id, entity }
+            })
+            .collect()
+    }
+}
+
+/// Check `objects` and plan their rows under `context`, with identities from
+/// the context's `first`th onward (one per object). Nothing is built.
+pub fn plan_breakables<'a, Initialization: RuntimeInitialization>(
+    world: &mut World,
+    context: &RuntimeConstruction,
+    first: usize,
+    objects: &'a [RuntimeBreakable<Initialization>],
+    limits: BreakableCreationLimits,
+) -> Result<PlannedBreakables<'a, Initialization>, String> {
+    use ae::AabbExt as _;
+    if objects.len() > limits.max_breakables as usize {
+        return Err("The breakable count exceeds the room's batch bound.".into());
+    }
     let mut material_state = SystemState::<RulesOf<FractureMaterials>>::new(world);
     let material_rules = material_state.get(world).map_err(|error| error.to_string())?;
     let materials = material_rules.in_live_room(Some(context.room()));
@@ -103,6 +155,7 @@ pub fn create_breakables<Initialization: RuntimeInitialization>(
         .get_resource::<ambition_platformer2d_construction::placements::PlacementLoweringRegistry>()
         .ok_or("The breakable placement capability is not installed.")?;
     for (index, object) in objects.iter().enumerate() {
+        let index = first + index;
         let id = context.id(index);
         let mut record = PlacementRecord::new(
             id.as_str(),
@@ -124,22 +177,10 @@ pub fn create_breakables<Initialization: RuntimeInitialization>(
             relations: Vec::new(),
         });
     }
-    let ids: Vec<_> = rows.iter().map(|row| row.sim_id.clone()).collect();
-    let states: BTreeMap<_, _> = ids.iter().cloned().zip(objects.iter().map(|object| &object.initialization)).collect();
-    let names = objects.iter().zip(&ids).map(|(object, id)| (object.key.clone(), id.clone())).collect();
-    let receipt = context.commit(world, rows, &names, &states, |_, _| {})?;
-    Ok(objects
+    let names = objects
         .iter()
-        .zip(ids)
-        .map(|(object, id)| {
-            let entity = receipt
-                .entity(&id)
-                .expect("the complete batch committed every root");
-            CreatedBreakable {
-                key: object.key.clone(),
-                id,
-                entity,
-            }
-        })
-        .collect())
+        .zip(&rows)
+        .map(|(object, row)| (object.key.clone(), row.sim_id.clone()))
+        .collect();
+    Ok(PlannedBreakables { rows, names, objects })
 }

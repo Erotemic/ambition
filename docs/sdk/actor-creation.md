@@ -122,6 +122,9 @@ NPC wallets or durable dynamic actors.
 
 The portable request is `ambition.world.create_actors@5`.
 
+To build actors together with props and connect them by local key, use
+`create_objects` ([object behaviors](object-behaviors.md#connect-objects-at-construction)).
+
 ## Placement, allegiance and relations
 
 `at` and `half_extents` describe the placement box in world units, with +Y down.

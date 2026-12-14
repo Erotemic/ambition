@@ -82,7 +82,46 @@ impl Port for CreateActorsPort {
 }
 ambition_extension_sdk::script_port!(CreateActorsPort);
 
-/// Retire an object this caller created (`create_actors`, `create_breakables`):
+/// Create actors and props in one checked batch: every object is built, or
+/// none is. A behavior binding's `#{local: key}` reference may name any
+/// object of the batch, actor or prop, so objects that work together are
+/// connected before they are published.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CreateObjects {
+    pub reply: ReplyTo,
+    pub actors: Vec<ActorNode>,
+    pub props: Vec<crate::breakables::BreakableNode>,
+    pub links: Vec<ActorLink>,
+}
+ambition_extension_sdk::port_record! {
+    CreateObjects {
+        /// Report completed construction or refusal to this entry. The
+        /// subjects are the actors, then the props, in request order.
+        reply: ReplyTo,
+        /// Actors, as `create_actors` takes them.
+        actors: Vec<ActorNode> = Vec::new(),
+        /// Breakable props, as `create_breakables` takes them.
+        props: Vec<crate::breakables::BreakableNode> = Vec::new(),
+        /// Native relations between actor keys in this batch.
+        links: Vec<ActorLink> = Vec::new(),
+    }
+}
+pub const CREATE_OBJECTS_DOMAIN: &str = "world.create_objects";
+pub struct CreateObjectsPort;
+impl Port for CreateObjectsPort {
+    const KEY: PortKey = PortKey::new("ambition.world.create_objects", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = CreateObjects;
+    fn action(value: &Self::Value) -> Option<ambition_extension_sdk::action::ActionSubmission<'_>> {
+        Some(ambition_extension_sdk::action::ActionSubmission::encoded::<Self>(value, CREATE_OBJECTS_DOMAIN, &value.reply))
+    }
+    fn encode(value: &Self::Value, out: &mut Vec<u8>) { ambition_extension_sdk::structure::put(value, out); }
+    fn decode(reader: &mut WireReader<'_>) -> Result<Self::Value, WireError> { ambition_extension_sdk::structure::read(reader) }
+}
+ambition_extension_sdk::script_port!(CreateObjectsPort);
+
+/// Retire an object this caller created (`create_actors`, `create_breakables`,
+/// `create_objects`):
 /// its owner takes it out of the world. Only the creator may: the object's
 /// provenance names the caller as its parent. The answer is terminal
 /// `creation_retired`, or a refusal (`unknown_object`, `not_your_creation`).

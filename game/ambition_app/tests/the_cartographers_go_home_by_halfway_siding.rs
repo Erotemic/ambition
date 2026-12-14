@@ -123,13 +123,25 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     assert!(saw_the_bear, "a bear came down into the clearing");
     assert!(flag(&app, "intro_bear_fight_begun"), "the bear goes for Scout");
     let before = scout_health(&mut app);
-    for _ in 0..60 * 15 {
+    let mut track = Vec::new();
+    for frame in 0..60 * 15 {
         app.update();
+        if frame % 60 == 0 {
+            use ambition_platformer2d::engine_core::BodyKinematics;
+            let scout = app.world().get::<BodyKinematics>(body).map(|kin| kin.pos.x.round());
+            let world = app.world_mut();
+            let bear = world
+                .query::<(&CharacterForm, &BodyKinematics, Option<&ambition_platformer2d::combat::components::ActorAggression>)>()
+                .iter(world)
+                .find(|(worn, ..)| worn.id() == "npc_bear_mauler")
+                .map(|(_, kin, aggression)| (kin.pos.round(), aggression.map(|a| (a.mode, a.target))));
+            track.push(format!("{}s scout {scout:?} bear {bear:?}", frame / 60));
+        }
         if scout_health(&mut app) < before {
             break;
         }
     }
-    assert!(scout_health(&mut app) < before, "the bear's swipe hurts Scout ({before} before)");
+    assert!(scout_health(&mut app) < before, "the bear's swipe hurts Scout ({before} before): {track:#?}");
     assert!(!flag(&app, "hobford_dial_smashed"), "the bear does not run before it is hurt");
     {
         let world = app.world_mut();

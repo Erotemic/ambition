@@ -33,9 +33,9 @@ ring, and Bob in a cell in the king's gaol. Freed, Bob walks home to the
 Plough by himself, ten rooms, while Scout plays on. He meets Alice there;
 what one of them knows, the other learns. Together and informed, they walk
 to the gate clearing to wait for Scout, on Scout's way back. There Alice
-asks Scout to come home with them; as they set off, a bear falls onto the
-dialer and goes for Scout. Hurt to half its health, it runs off down the
-freight track. The dial keeps only the freight route's address (SIDING), so they
+asks Scout to come home with them; as they set off, a bear falls into the
+precinct and goes for Scout. Hurt to half its health, it runs off down the
+freight track and smashes the dialer on its way. The dial keeps only the freight route's address (SIDING), so they
 come out at Halfway Siding and walk, gate-sick, to the Lie-Down Inn.
 
 Both orders work: the Barrows first (Bob hears the news from Scout and

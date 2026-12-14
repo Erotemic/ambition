@@ -80,9 +80,11 @@ In progress (2026-12-14), each still waiting for a person's play:
 - ACT0-GATE: the office and the barrier are 320 west, so the Gate
   Authority's precinct (barrier to the freight track) is flat and about 990
   wide. A wire fence with the Authority's notice, a floodlight and the
-  ring's power cabinet mark it. The bear now fights: it lands on the dial,
-  goes for Scout (heavy swipes, 3 damage, 16 health) and runs off down the
-  freight track at half health (`intro_bear_runs`). Alice and Bob do not
+  ring's power cabinet mark it. The bear now fights: it lands in the
+  precinct just past the barrier, goes for Scout (heavy swipes, 3 damage,
+  armored while it rears, 16 health) and runs off down the freight track
+  at half health, over the dial (`intro_bear_runs`). Landed on the dial,
+  530 from Scout at the talk, it did not come for Scout: it stood still. Alice and Bob do not
   join in (their health is 4, and a death keeps): a provisional choice.
   The barrier still stands across the road, and its lever is on the road's
   side, so the way to the Barrows stays open.

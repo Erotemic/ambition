@@ -4,7 +4,9 @@
         // The bear that falls out of the sky onto the Hobford dial
         // (`intro_bear_on_the_dial`): it rears with a paw up (the first frames
         // of its `swipe` row, held), then swipes across in front of it with
-        // a heavy step, and needs a moment to recover: the opening.
+        // a heavy step, and needs a moment to recover: the opening. Strikes do
+        // not stop a swipe once it rears (its armor): Scout gets out of the
+        // way, then hits it while it recovers.
         (
             id: "npc_bear_mauler",
             contracts: (moveset: Some((
@@ -16,6 +18,7 @@
                     duration_s: 1.5,
                     windows: [
                         (start_s: 0.0, end_s: 0.62, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.2, end_s: 0.78, tag: Armor, volumes: [], motion_scale: 0.0),
                         (start_s: 0.62, end_s: 0.78, tag: Active, motion_scale: 0.0, volumes: [(
                             shape: Rect(offset: (62.0, 4.0), half_extents: (18.0, 16.0)),
                             damage: 3, knockback: 230.0, knockback_growth: Some(0.0),

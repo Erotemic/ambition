@@ -284,8 +284,8 @@ from the capital's city composition (`capital_wards.py`): each district at
 its own play plane, its roofs, decks, stairs and ladders from
 `western_capital_urban_routes.json`, and each building's street door a real
 entrance to a lobby of its own (`western_capital_street_entrances.json`).
-Terrace Market has a door down to the Lower Wards. The East Ward and the
-Rail Workers' Terrace have no way in yet.
+Terrace Market has a door down to the Lower Wards, the salvage yard one up
+to the East Ward, and the Waterworks one up to the Rail Workers' Terrace.
 
 The Frontier room generator reads the capital layout from `capital.py`.
 The city uses a room-space skyline card behind the station, market

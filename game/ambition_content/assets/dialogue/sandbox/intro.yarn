@@ -1002,6 +1002,9 @@ Tuppence: Hello! Are you looking for anything in particular?
 -> What do you sell?
     Tuppence: Oil, boots, batteries, kitchen things. I've got some lamps coming in on the next delivery. You don't have to fill them with anything.
     Tuppence: I've put one in my own kitchen. It's wonderful.
+-> Can I buy something?
+    Tuppence: Of course. You'll want cells, by the look of you. They fit most things with a plug.
+    <<jump valley_trader_counter>>
 -> How long have you been in business?
     Tuppence: Years. I used to get my stock off carts from the other end of the valley. I never thought I'd need a second storeroom.
     Tuppence: Now Gherkin's growing carrots for a customer I haven't even met. Imagine that.
@@ -1010,6 +1013,21 @@ Tuppence: Hello! Are you looking for anything in particular?
     Tuppence: If you've bought something from me that doesn't work, bring it back here first. Kit can sometimes put it right.
 -> Did the goblins come in here?
     Tuppence: Some with a handcart? The big one asked if I had any Authority equipment. I told him I didn't stock what he was after. Didn't like the look of him.
+-> ‹go›
+===
+
+title: valley_trader_counter
+---
+<<present_speaker "npc_valley_trader">>
+Tuppence: What can I get you?
+-> A health cell, 10 coins. <<if can_buy("healthcell", 10)>>
+    <<buy_item "healthcell" 10>>
+    Tuppence: There you are. Fully charged.
+    <<jump valley_trader_counter>>
+-> A bomb, 6 coins. <<if can_buy("bomb", 6)>>
+    <<buy_item "bomb" 6>>
+    Tuppence: Quarry powder. Don't light it indoors.
+    <<jump valley_trader_counter>>
 -> ‹go›
 ===
 

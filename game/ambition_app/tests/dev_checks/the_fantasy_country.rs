@@ -674,3 +674,59 @@ fn hobfords_residents_defend_themselves_when_struck() {
     }
     assert!(failed.is_empty(), "residents who do not defend themselves: {failed:?} of {residents:?}");
 }
+
+/// The coins in Act Zero's chests buy something: Tuppence, Hobford's trader,
+/// sells health cells and bombs. Scout walks to her, asks to buy, and buys a
+/// cell with 16 coins; the purse pays 10 and the bag holds one more.
+#[test]
+#[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
+fn tuppence_sells_a_health_cell_for_coins() {
+    use crate::alices_reading_reaches_bob::{dialog_active, npc, tap};
+    use crate::common::world::{a_session_in, choose, go_to, settle};
+    use ambition_platformer2d::characters::actor::BodyWallet;
+    use ambition_platformer2d::platformer::markers::PrimaryPlayer;
+    use bevy::prelude::{KeyCode, With};
+
+    let mut app = a_session_in("intro_hobford");
+    let purse = |app: &mut bevy::prelude::App| {
+        let world = app.world_mut();
+        let mut q = world.query_filtered::<&mut BodyWallet, With<PrimaryPlayer>>();
+        q.single_mut(world).expect("the player has a purse").balance
+    };
+    {
+        let world = app.world_mut();
+        let mut q = world.query_filtered::<&mut BodyWallet, With<PrimaryPlayer>>();
+        q.single_mut(world).expect("the player has a purse").balance = 16;
+    }
+    let cells = |app: &bevy::prelude::App| {
+        let world = app.world();
+        let cell = world.resource::<ItemCatalog>().item_by_dialog_id("healthcell").expect("the health cell");
+        world.resource::<OwnedItems>().count(cell)
+    };
+    let cells_before = cells(&app);
+    let at = {
+        let body = npc(&mut app, "npc_valley_trader");
+        app.world().get::<BodyKinematics>(body).expect("Tuppence stands on the street").pos
+    };
+    go_to(&mut app, at, "npc_valley_trader");
+    tap(&mut app, KeyCode::KeyF);
+    for _ in 0..30 {
+        if dialog_active(&app) {
+            break;
+        }
+        app.update();
+    }
+    assert!(dialog_active(&app), "Interact beside Tuppence did not open her talk");
+    choose(&mut app, "Can I buy something?");
+    choose(&mut app, "A health cell, 10 coins.");
+    choose(&mut app, "‹go›");
+    for _ in 0..20 {
+        if !dialog_active(&app) {
+            break;
+        }
+        tap(&mut app, KeyCode::Space);
+    }
+    settle(&mut app);
+    assert_eq!(purse(&mut app), 6, "the purse pays 10 of its 16 coins");
+    assert_eq!(cells(&app), cells_before + 1, "the bag holds one more health cell");
+}

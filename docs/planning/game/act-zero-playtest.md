@@ -88,6 +88,19 @@ In progress (2026-12-14), each still waiting for a person's play:
   join in (their health is 4, and a death keeps): a provisional choice.
   The barrier still stands across the road, and its lever is on the road's
   side, so the way to the Barrows stays open.
+- ACT0-WOODS (the canopy only): the canopy ledges were planks in the sky.
+  They are now the rangers' high walk: decks on posts (Supports), like the
+  goblins' lookout beside them. The posts in the gully stand in the brook.
+  Collision did not change. The published art has no forest boughs yet
+  (`fantasy_forest_*` is not in the art publication); when it is, branches
+  can replace some decks. The ground plane, the landings and the camera
+  are not yet reviewed.
+- ACT0-CHESTS (first step): of the 18 chests the intro generator
+  (`generators/intro/make_specs.py`) places, 17 hold coins and 1 holds a
+  key (the crown key), and there was nothing in Hobford to buy with coins. Tuppence, the
+  Hobford trader, now sells health cells (10 coins) and quarry bombs (6
+  coins). Dev check: `tuppence_sells_a_health_cell_for_coins`. The chest
+  placements are not yet reviewed one by one.
 
 Civilian defense (the handoff's "each resident can defend themselves",
 2026-12-14): the Hobford and valley residents have a provoked mind

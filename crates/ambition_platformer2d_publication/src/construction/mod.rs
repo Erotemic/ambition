@@ -1434,20 +1434,8 @@ impl bevy::prelude::Plugin for RoomConstructionPlugin {
             "placement.interactable.v1",
             static_features::lower_interactable_placement,
         );
-        app.register_placement_interpreter(
-            ambition_entity_catalog::placements::PlacementKind::Pickup,
-            "ambition_platformer2d_publication",
-            "RoomConstructionPlugin",
-            "placement.pickup.v1",
-            ambition_platformer2d_items::construction::lower_pickup_placement,
-        );
-        app.register_placement_interpreter(
-            ambition_entity_catalog::placements::PlacementKind::Chest,
-            "ambition_platformer2d_publication",
-            "RoomConstructionPlugin",
-            "placement.chest.v1",
-            ambition_platformer2d_items::construction::lower_chest_placement,
-        );
+        // Pickups and chests are the item domain's: `ItemPickupSimulationPlugin`
+        // registers their interpreters.
         app.register_placement_interpreter(
             ambition_entity_catalog::placements::PlacementKind::Breakable,
             "ambition_platformer2d_publication",

@@ -195,7 +195,7 @@ product priorities unchanged for other agents.
 | --- | --- |
 | Logical room identity, address resolver, room graph, generated definition lifetime | ADDRESSABLE-WORLDS owns the necessary migration. |
 | Room construction/transition/prefetch/restore | ADDRESSABLE-WORLDS owns the destination-resolution changes only. Existing domain operations and authorization remain authoritative. |
-| Persistent placement origin lookup, A7 custody | ADDRESSABLE-WORLDS owns removal of finite-world lookup. [A7](../queue.md#a7--make-item-occurrence-authority-explicit-where-it-carries-a-real-invariant) and [item continuity](item-recipes-and-live-continuity.md) own inventory, recipe, disposition and custody policy. Preserve their accepted operations. |
+| Persistent placement origin lookup, A7 custody | ADDRESSABLE-WORLDS owns removal of finite-world lookup. [A7](item-custody-and-accounting.md#open-work) and [item continuity](item-recipes-and-live-continuity.md) own inventory, recipe, disposition and custody policy. Preserve their accepted operations. |
 | Test selector, agent discovery, model evaluation, general feedback infrastructure | SEMANTIC-AUTHORABILITY owns its SA0–SA2/SA5 work. Use current infrastructure and add focused hotel/world witnesses; do not replace shared tooling. |
 | Native customer composition, actor decomposition | SEMANTIC-AUTHORABILITY selects SA3–SA7 with existing owners. Do not select the in-flight room resolver or provenance seam as a separate migration. Do not extend hotel work into actors, inventory presentation, general scripts or unrelated architecture. |
 | Rollback/network authority, assets and unrelated product work | Existing owners. Adapt identity and readiness to the world contract; no broad rewrite. |

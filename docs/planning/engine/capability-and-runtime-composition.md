@@ -568,6 +568,14 @@ them. So the order is by column, not by row:
    the frozen catalog (content identity, room loading, staged actors, live
    presence and the provider's generation).
 
+   Placement interpreters follow the same rule (2026-12-14): the item
+   domain's plugin registers the pickup and chest interpreters, so the
+   publication crate depends on the item crate only for its fixtures. A
+   composition that leaves the item domain out refuses a room that places a
+   pickup (`PlacementLoweringError`), as it refuses any unknown kind.
+   Breakables still have no plugin of their own; the runtime installs their
+   systems and the publication registers their interpreter.
+
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to
 `ambition_platformer2d_interaction::switches` (the feature, the activation

@@ -47,6 +47,24 @@ pub struct ItemPickupSimulationPlugin;
 
 impl Plugin for ItemPickupSimulationPlugin {
     fn build(&self, app: &mut App) {
+        // A room's authored pickups and chests are lowered by this domain.
+        {
+            use ambition_platformer2d_world::placements::PlacementLoweringAppExt;
+            app.register_placement_interpreter(
+                ambition_entity_catalog::placements::PlacementKind::Pickup,
+                "ambition_platformer2d_items",
+                "ItemPickupSimulationPlugin",
+                "placement.pickup.v1",
+                crate::construction::lower_pickup_placement,
+            );
+            app.register_placement_interpreter(
+                ambition_entity_catalog::placements::PlacementKind::Chest,
+                "ambition_platformer2d_items",
+                "ItemPickupSimulationPlugin",
+                "placement.chest.v1",
+                crate::construction::lower_chest_placement,
+            );
+        }
         let sim = app.sim_schedule();
         // The inter-variant chain, and nothing else. All three variants are
         // nested in `PlayerSimulation` by their owners.

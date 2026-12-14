@@ -656,7 +656,7 @@
         {
           "kind": "Name",
           "name": "place",
-          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+          "summary": "a name in the journey's room: a sign, a placement, a prop or a zone"
         },
         {
           "kind": "Name",
@@ -1594,7 +1594,7 @@
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "71eb394f4497dc2c",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "2506c1f2a51d9721",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "f73d98d0b806367c",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "c0f6a9d97548185d",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",

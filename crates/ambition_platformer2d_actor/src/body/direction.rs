@@ -318,6 +318,11 @@ const PLACE: ParamSpec = ParamSpec {
     kind: ParamKind::Name,
     summary: "a name in the body's room: a sign, a placement, a prop or a zone",
 };
+const DESTINATION_PLACE: ParamSpec = ParamSpec {
+    name: "place",
+    kind: ParamKind::Name,
+    summary: "a name in the journey's room: a sign, a placement, a prop or a zone",
+};
 const DESTINATION_ROOM: ParamSpec = ParamSpec {
     name: "room",
     kind: ParamKind::Name,
@@ -578,7 +583,7 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             summary: "send each body of a character in the asking room on a journey to a named place in a room, \
                 which can be another room: it walks and crosses rooms with its own movement, goes on while its \
                 room is not live, and its arrival writes the fact (`-` for none)",
-            params: &[CHARACTER, DESTINATION_ROOM, PLACE, BRAIN, ARRIVAL_FACT],
+            params: &[CHARACTER, DESTINATION_ROOM, DESTINATION_PLACE, BRAIN, ARRIVAL_FACT],
         },
         travel_to,
     );

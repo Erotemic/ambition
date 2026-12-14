@@ -209,7 +209,7 @@ send each body of a character in the asking room on a journey to a named place i
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<room>` (Name): the authored id of the room the journey goes to
-- `<place>` (Name): a name in the body's room: a sign, a placement, a prop or a zone
+- `<place>` (Name): a name in the journey's room: a sign, a placement, a prop or a zone
 - `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
 - `<fact>` (Name): the world flag the arrival sets, or `-` for none
 

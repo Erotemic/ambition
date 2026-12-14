@@ -5156,7 +5156,7 @@
       ],
       "band": "urban-railings",
       "pos": [
-        -3222.5,
+        -3296.5,
         -1531.1,
         0.0
       ],
@@ -7006,6 +7006,785 @@
       "scale": 1,
       "paint": 10,
       "plane": "xy"
+    },
+    {
+      "id": "arcade-street-0",
+      "target": "frontier_arcade_retaining_1025",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-street",
+      "pos": [
+        -3512,
+        -3402.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 3,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-street-1",
+      "target": "frontier_arcade_retaining_1400",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-street",
+      "pos": [
+        -2487,
+        -3402.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 3,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-street-2",
+      "target": "frontier_arcade_retaining_1175",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-street",
+      "pos": [
+        -1087,
+        -3402.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 3,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-grocer",
+      "target": "frontier_arcade_grocer",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "walkable-frontage",
+      "pos": [
+        -3450,
+        -2864.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-clothier",
+      "target": "frontier_arcade_clothier",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "walkable-frontage",
+      "pos": [
+        -3000,
+        -2864.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-lodging",
+      "target": "frontier_arcade_lodging",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "walkable-frontage",
+      "pos": [
+        -2150,
+        -2632.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-masonry_house",
+      "target": "frontier_arcade_masonry_house",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "walkable-frontage",
+      "pos": [
+        -1560,
+        -2632.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-metal_shop",
+      "target": "frontier_arcade_metal_shop",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "walkable-frontage",
+      "pos": [
+        -810,
+        -2864.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-corner_store",
+      "target": "frontier_arcade_corner_store",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "walkable-frontage",
+      "pos": [
+        -350,
+        -2864.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-rear-wall",
+      "target": "frontier_arcade_recess",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-recess",
+      "pos": [
+        -2434,
+        -3075.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 2,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-gateway",
+      "target": "frontier_arcade_gateway",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-gateway",
+      "pos": [
+        -2487,
+        -2894.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 5,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-lodging-balcony",
+      "target": "frontier_arcade_deck_590",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-decks",
+      "pos": [
+        -2147,
+        -2888.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-lodging-balcony-rail",
+      "target": "frontier_arcade_rail_590",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-railings",
+      "pos": [
+        -2147,
+        -2806.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-lodging-fire-escape",
+      "target": "frontier_arcade_stair_360_up",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-stairs",
+      "pos": [
+        -2147,
+        -2574.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-service-alley-stair",
+      "target": "frontier_arcade_stair_270_down",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-stairs",
+      "pos": [
+        -1082,
+        -2574.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-roof-rail-grocer-left",
+      "target": "frontier_arcade_rail_180",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-railings",
+      "pos": [
+        -3412,
+        -2806.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-roof-rail-grocer-right",
+      "target": "frontier_arcade_rail_140",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-railings",
+      "pos": [
+        -3142,
+        -2806.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-roof-rail-clothier",
+      "target": "frontier_arcade_rail_480",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-railings",
+      "pos": [
+        -2977,
+        -2806.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-roof-rail-gateway",
+      "target": "frontier_arcade_rail_340",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-railings",
+      "pos": [
+        -2487,
+        -2806.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-roof-rail-lodging",
+      "target": "frontier_arcade_rail_180",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-railings",
+      "pos": [
+        -1782,
+        -2574.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-roof-rail-masonry",
+      "target": "frontier_arcade_rail_420",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-railings",
+      "pos": [
+        -1522,
+        -2574.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-roof-rail-metal",
+      "target": "frontier_arcade_rail_360",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-railings",
+      "pos": [
+        -787,
+        -2806.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-roof-rail-corner",
+      "target": "frontier_arcade_rail_360",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-railings",
+      "pos": [
+        -317,
+        -2806.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-desert-ladder",
+      "target": "frontier_arcade_ladder_492p3",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-ladders",
+      "pos": [
+        -3512,
+        -3408.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-west-roof-ladder",
+      "target": "frontier_arcade_ladder_514",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-ladders",
+      "pos": [
+        -3452,
+        -2894.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-east-roof-ladder",
+      "target": "frontier_arcade_ladder_514",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-ladders",
+      "pos": [
+        -397,
+        -2894.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-mid-landing",
+      "target": "frontier_arcade_deck_240",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-decks",
+      "pos": [
+        -3227,
+        -2251.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-mid-landing-rail",
+      "target": "frontier_arcade_rail_140",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-railings",
+      "pos": [
+        -3132,
+        -2169.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 8,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-to-landing",
+      "target": "frontier_arcade_ladder_637",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-ladders",
+      "pos": [
+        -3192,
+        -2257.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-to-west-ward",
+      "target": "frontier_arcade_ladder_638",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-ladders",
+      "pos": [
+        -3192,
+        -1619.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 9,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-trade-sign-grocer",
+      "target": "frontier_arcade_sign_0",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-signs",
+      "pos": [
+        -3430,
+        -3113.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-trade-sign-clothier",
+      "target": "frontier_arcade_sign_1",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-signs",
+      "pos": [
+        -2980,
+        -3113.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-trade-sign-metal_shop",
+      "target": "frontier_arcade_sign_2",
+      "module": "frontier_capital_arcade",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-signs",
+      "pos": [
+        -790,
+        -3113.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-planter-0",
+      "target": "frontier_life_planter_0",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-details",
+      "pos": [
+        -3060,
+        -3326.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-planter-1",
+      "target": "frontier_life_planter_1",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-details",
+      "pos": [
+        -1200,
+        -3326.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-planter-2",
+      "target": "frontier_life_planter_0",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-details",
+      "pos": [
+        -90,
+        -3326.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 7,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-alley-lamp",
+      "target": "frontier_capital_layer_street_lamp",
+      "module": "frontier_capital_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-details",
+      "pos": [
+        -989,
+        -3272.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-alley-laundry",
+      "target": "frontier_urban_laundry_240",
+      "module": "frontier_capital_urban_routes",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-details",
+      "pos": [
+        -1067,
+        -3055.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-alley-pipe",
+      "target": "frontier_life_pipe_420",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-details",
+      "pos": [
+        -1067,
+        -2940.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 4,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-lodging-tank",
+      "target": "frontier_life_water_tank",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-details",
+      "pos": [
+        -2050,
+        -2437.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 6,
+      "plane": "xy"
+    },
+    {
+      "id": "arcade-balcony-flowers",
+      "target": "frontier_life_balcony_greenery_1",
+      "module": "frontier_capital_street_life",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "arcade-details",
+      "pos": [
+        -1665,
+        -2873.1,
+        0
+      ],
+      "scale": 1,
+      "paint": 10,
+      "plane": "xy"
     }
   ],
   "supports": [
@@ -7846,6 +8625,72 @@
     {
       "child": "rail-workers-shade",
       "support": "rail-workers-street-0",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "arcade-grocer",
+      "support": "arcade-street-0",
+      "overlap": 0,
+      "root_band": 12.0
+    },
+    {
+      "child": "arcade-clothier",
+      "support": "arcade-street-0",
+      "overlap": 0,
+      "root_band": 12.0
+    },
+    {
+      "child": "arcade-lodging",
+      "support": "arcade-street-1",
+      "overlap": 0,
+      "root_band": 12.0
+    },
+    {
+      "child": "arcade-masonry_house",
+      "support": "arcade-street-1",
+      "overlap": 0,
+      "root_band": 12.0
+    },
+    {
+      "child": "arcade-metal_shop",
+      "support": "arcade-street-2",
+      "overlap": 0,
+      "root_band": 12.0
+    },
+    {
+      "child": "arcade-corner_store",
+      "support": "arcade-street-2",
+      "overlap": 0,
+      "root_band": 12.0
+    },
+    {
+      "child": "arcade-gateway",
+      "support": "arcade-street-1",
+      "overlap": 0,
+      "root_band": 12.0
+    },
+    {
+      "child": "arcade-planter-0",
+      "support": "arcade-street-0",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "arcade-planter-1",
+      "support": "arcade-street-1",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "arcade-planter-2",
+      "support": "arcade-street-2",
+      "overlap": 3,
+      "root_band": 12.0
+    },
+    {
+      "child": "arcade-lodging-tank",
+      "support": "arcade-lodging",
       "overlap": 3,
       "root_band": 12.0
     }

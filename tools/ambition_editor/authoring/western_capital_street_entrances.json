@@ -367,6 +367,90 @@
       "opening_height": 216,
       "interior_template": "capital_generic_lobby",
       "runtime_status": "not_integrated"
+    },
+    {
+      "id": "arcade-grocer.street",
+      "card": "arcade-grocer",
+      "target": "frontier_arcade_grocer",
+      "threshold": [
+        -3210.0,
+        -3420.1,
+        0
+      ],
+      "opening_width": 112.0,
+      "opening_height": 216,
+      "interior_template": "capital_generic_lobby",
+      "runtime_status": "not_integrated"
+    },
+    {
+      "id": "arcade-clothier.street",
+      "card": "arcade-clothier",
+      "target": "frontier_arcade_clothier",
+      "threshold": [
+        -2730.0,
+        -3420.1,
+        0
+      ],
+      "opening_width": 112.0,
+      "opening_height": 216,
+      "interior_template": "capital_generic_lobby",
+      "runtime_status": "not_integrated"
+    },
+    {
+      "id": "arcade-lodging.street",
+      "card": "arcade-lodging",
+      "target": "frontier_arcade_lodging",
+      "threshold": [
+        -1840.0,
+        -3420.1,
+        0
+      ],
+      "opening_width": 112.0,
+      "opening_height": 216,
+      "interior_template": "capital_generic_lobby",
+      "runtime_status": "not_integrated"
+    },
+    {
+      "id": "arcade-masonry_house.street",
+      "card": "arcade-masonry_house",
+      "target": "frontier_arcade_masonry_house",
+      "threshold": [
+        -1310.0,
+        -3420.1,
+        0
+      ],
+      "opening_width": 112.0,
+      "opening_height": 216,
+      "interior_template": "capital_generic_lobby",
+      "runtime_status": "not_integrated"
+    },
+    {
+      "id": "arcade-metal_shop.street",
+      "card": "arcade-metal_shop",
+      "target": "frontier_arcade_metal_shop",
+      "threshold": [
+        -565.0,
+        -3420.1,
+        0
+      ],
+      "opening_width": 112.0,
+      "opening_height": 216,
+      "interior_template": "capital_generic_lobby",
+      "runtime_status": "not_integrated"
+    },
+    {
+      "id": "arcade-corner_store.street",
+      "card": "arcade-corner_store",
+      "target": "frontier_arcade_corner_store",
+      "threshold": [
+        -140.0,
+        -3420.1,
+        0
+      ],
+      "opening_width": 112.0,
+      "opening_height": 216,
+      "interior_template": "capital_generic_lobby",
+      "runtime_status": "not_integrated"
     }
   ]
 }

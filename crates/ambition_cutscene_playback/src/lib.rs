@@ -285,14 +285,19 @@ fn find_cast(
 
 /// Bind each late role ([`RoleCast::binds_late`]) of each playing cutscene
 /// that is not bound yet and can be found now. A bound role is never bound
-/// again. (sim, before the cutscene's beats are read)
+/// again. (sim, before the cutscene's beats are read) A room replay binds
+/// only the replayed room's cutscenes, as their ticker plays only them.
 pub fn bind_late_roles(
     mut active: ResMut<ActiveCutscene>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
     bodies: Query<CastBody>,
     objects: Query<CastObject>,
 ) {
     for cutscene in active.iter_mut() {
+        if replay.as_ref().is_some_and(|replay| !replay.allows(cutscene.room.map(LiveRoomInstance::from_ordinal))) {
+            continue;
+        }
         let script = cutscene.runtime.script.clone();
         for (role, cast) in script.roles.iter().filter(|(_, cast)| cast.binds_late()) {
             if cutscene.role(role).is_some() {

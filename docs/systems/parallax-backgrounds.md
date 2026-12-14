@@ -121,8 +121,9 @@ room, its world file, the composition and the room point of the
 composition's origin. Run:
 
 ```sh
-scripts/regen/scenery.sh plan --room ROOM    # what the room receives, and why a card is left out
+scripts/regen/scenery.sh plan --room ROOM    # what the room receives, why a card is left out, and its cost
 scripts/regen/scenery.sh apply --room ROOM   # replace the room's SceneryCards
+scripts/regen/scenery.sh check               # rooms whose cards are not what apply writes now (exit 1)
 ```
 
 `apply` changes only the room's `SceneryCard` entities and, when the row
@@ -160,7 +161,10 @@ plane, so a slope raises its near ground and leaves the distance in place.
 `fit` also recedes the play-plane art and keeps the foreground below the
 walk line unless the row says otherwise.
 
-`apply` reads each world file once and writes it once.
+`apply` reads each world file once and writes it once. `plan` gives each
+room's cost: cards, the draws the card view makes of them, the cards with an
+opaque interior and the boxes' overdraw at the room's centre. Run `check`
+after a study or its art changes: it names the rooms to apply again.
 
 The haze is a blend of sRGB values, as the composer draws it. A room that
 lights itself (`darkness`) does not apply the composition's `card_ambient`

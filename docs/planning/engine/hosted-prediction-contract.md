@@ -694,9 +694,15 @@ Still open in HP4:
 - **Several bodies.** The body and its environment are one unit per own
   body. With two predicting bodies in one room, each would import the room
   environment.
-- **The rider-triggered lift.** The feedback loop, where the body's support
-  changes `LiftStage`, is not witnessed. The lift's state is in the same
-  row, so it travels.
+- **The rider-triggered lift.** Witnessed the same day by
+  `a_guest_takes_the_lift_its_body_sends`. Bob's weight sends the lift, and
+  the lift carries him up, parks and returns. The host's lift is 20 ticks
+  ahead when the guest connects. The guest's start takes the lift's stage
+  and height, and every compare agrees through its run. A no-knockback hit
+  while he rides is the run's one correction; the replay carries the lift
+  and Bob on together. The loop is closed on each App by its own body (the
+  guest's predicted Bob drives the guest's lift). The foreign-rider case,
+  where another body rides the guest's lift, is not witnessed.
 - **The clock law.** Room pace with several rooms on the host and one on
   the guest is not admitted.
 - **Platforms outside the predicted room** run locally.

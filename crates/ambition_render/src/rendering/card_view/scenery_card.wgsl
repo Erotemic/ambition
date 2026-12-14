@@ -25,7 +25,17 @@ fn to_linear(c: vec3<f32>) -> vec3<f32> {
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let texel = textureSample(card_texture, card_sampler, in.uv);
-    let art = to_srgb(texel.rgb * tint.rgb);
-    let rgb = to_linear(mix(art, haze.rgb, haze.a));
+    // A card's quad covers the bounding box of its art: its clear texels
+    // blend nothing, and most of a large card can be clear.
+    if texel.a <= 0.0 {
+        discard;
+    }
+    let lit = texel.rgb * tint.rgb;
+    // `haze` is uniform over the draw: a card without haze skips the two
+    // sRGB conversions, which a fragment otherwise pays three powers for.
+    if haze.a <= 0.0 {
+        return vec4<f32>(lit, texel.a * tint.a);
+    }
+    let rgb = to_linear(mix(to_srgb(lit), haze.rgb, haze.a));
     return vec4<f32>(rgb, texel.a * tint.a);
 }

@@ -147,6 +147,20 @@ composition's play-plane art (its paths, mesas and dressing) behind the
 play plane instead of leaving it out. `light_from_composition` lowers the
 room's `darkness` to the composition's declared light; it never raises it.
 A card that no view from inside the room can see is not carried.
+`include_bands`, `exclude_bands` and `only_bands` choose bands; `only_bands`
+takes a background alone (a district whose frontages must be real doors).
+
+A generic composition, one not made for the room, takes `fit` instead of an
+origin. Its reference actor stands on the room's main floor (the commonest
+walkable floor that is not the room's bottom) at the room's centre, or at
+`fit.x`, `fit.walk` and `fit.floor`. Mirrored copies cover the room's
+width. With `fit.follow_floor` each copy stands on the floor under it, and
+the lift fades with depth to none at `follow_depth` (500) behind the play
+plane, so a slope raises its near ground and leaves the distance in place.
+`fit` also recedes the play-plane art and keeps the foreground below the
+walk line unless the row says otherwise.
+
+`apply` reads each world file once and writes it once.
 
 The haze is a blend of sRGB values, as the composer draws it. A room that
 lights itself (`darkness`) does not apply the composition's `card_ambient`
@@ -156,6 +170,31 @@ A row's `backdrop` names the base theme of the room's sky. The tool writes
 the room's recipe to `data/scenery_backdrops.json` in the content library:
 the base's sky as one card behind the deepest card, and none of the base's
 painted layers, which the composition replaces.
+
+### Cost
+
+A card is drawn again only when it, its visibility, its idle frame or its
+sheet changes; a still card costs no per-frame work. The pieces of a
+repeated card are one mesh, and a run of still, coplanar cards adjacent in
+paint order that differ only in place (a composition's mirrored copies) is
+one `SceneryBatch`, drawn once. The 2D view's copy of the cards exists only
+while the 2D view draws the room. The shader skips clear texels and, for a
+card without haze, the sRGB round trip.
+
+Measured 2026-12-14, release `capture_scene`, 960x540, perspective, on the
+agent VM's software renderer (not a GPU):
+
+| Room | cards | draws before / after | scenery systems before / after | frame, scenery off / before / after |
+|---|---|---|---|---|
+| `noodly_cistern` | 184 | 714 / 125 | 417 / 25 µs | 13.7 / 24.5 / 21.3 ms |
+| `fantasy_reedwater` | 153 | 153 / 51 | 215 / 16 µs | 12.5 / 22.2 / 20.8 ms |
+| `intro_gate_clearing` | 132 | 132 / 34 | 180 / 14 µs | 11.7 / 17.6 / 18.0 ms |
+
+What remains scales with pixels, as rasterized in software (Cistern adds
+3.0 ms at a quarter of the pixels, 8 ms at full size): the cards' boxes
+cover the view 4 to 10 times over at the room's centre, most of it deeper
+than 300 units. A GPU fills that far faster; a phone is the place to
+measure it.
 
 The Sandbox room `perspective_layering_exhibit` remains the small layering
 exhibit. Its towers are `Prop`s with the older `scenery_depth` field, which

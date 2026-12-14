@@ -14,8 +14,8 @@ use ambition_platformer2d_shared_tangle::camera_layers::CARD_VIEW_LAYER;
 use ambition_sprite_sheet::game_assets::GameAssets;
 
 use super::scenery_material::{SceneryCardMaterial, SceneryCardMaterials};
-use super::{CardMeshes, CardPaintDepth, CardScope, TextureQuad};
-use crate::rendering::spatial_scenery::{drawn_pieces, SpatialSceneryCard};
+use super::{mesh_for_quads, CardMeshes, CardPaintDepth, CardScope, TextureQuad};
+use crate::rendering::spatial_scenery::{drawn_pieces, CardShown, DrawnPiece, RealizedCard, SceneryBatch, SceneryBatched, SpatialSceneryCard};
 
 /// How near the play plane a card must be to paint in the band of the room's
 /// scenery props, in room units.
@@ -28,7 +28,7 @@ pub(super) struct SceneryCardQuad;
 #[allow(clippy::too_many_arguments)]
 pub(super) fn realize_spatial_scenery(
     mut commands: Commands,
-    cards: Query<(Entity, &SpatialSceneryCard, &InheritedVisibility)>,
+    cards: Query<(Entity, Ref<SpatialSceneryCard>, Ref<InheritedVisibility>, Option<&SceneryBatch>, Has<SceneryBatched>)>,
     assets: Option<Res<GameAssets>>,
     images: Res<Assets<Image>>,
     layouts: Res<Assets<TextureAtlasLayout>>,
@@ -42,46 +42,74 @@ pub(super) fn realize_spatial_scenery(
             &mut CardPaintDepth, &mut Visibility),
         With<SceneryCardQuad>,
     >,
-    mut by_card: Local<HashMap<Entity, Vec<Entity>>>,
+    mut by_card: Local<HashMap<Entity, RealizedCard>>,
+    mut merged: Local<HashMap<Entity, Handle<Mesh>>>,
 ) {
-    by_card.retain(|card, pieces| {
+    by_card.retain(|card, realized| {
         let kept = cards.contains(*card);
         if !kept {
-            for piece in pieces.drain(..) {
+            for piece in realized.pieces.drain(..) {
                 commands.entity(piece).try_despawn();
             }
         }
         kept
     });
+    merged.retain(|card, _| by_card.contains_key(card));
     let elapsed = time.map_or(0.0, |time| time.elapsed_secs());
     looks.next_frame();
-    for (entity, card, visibility) in &cards {
-        let drawn = visibility.get().then(|| {
-            let asset = assets.as_deref()?.characters.prop_asset_for_kind(&card.spec.kind)?;
-            drawn_pieces(&card.spec, asset, &layouts, &images, elapsed)
-        }).flatten().unwrap_or_default();
+    // A reloaded sheet can move every frame of its pages.
+    let reloaded = assets.as_ref().is_some_and(|assets| assets.is_changed());
+    for (entity, card, visibility, batch, batched) in &cards {
+        if batched {
+            // Its batch's lead draws it.
+            continue;
+        }
+        let realized = by_card.entry(entity).or_default();
+        let shown = CardShown::now(&card.spec, visibility.get(), assets.as_deref(), elapsed);
+        // A still card keeps its quads: nothing below changes until the
+        // card (or a card of its batch), its visibility, its frame or its
+        // sheet does.
+        let changed = || {
+            card.is_changed()
+                || batch.is_some_and(|batch| batch.0.iter().any(|member| cards.get(*member).is_ok_and(|(_, card, ..)| card.is_changed())))
+        };
+        if realized.shown == Some(shown) && !reloaded && !changed() {
+            continue;
+        }
+        let members: Vec<&SpatialSceneryCard> = match batch {
+            Some(batch) => batch.0.iter().filter_map(|member| cards.get(*member).ok().map(|(_, card, ..)| card.into_inner())).collect(),
+            None => vec![&*card],
+        };
+        let drawn: Option<Vec<(&SpatialSceneryCard, DrawnPiece)>> = shown.visible.then(|| {
+            let assets = assets.as_deref()?;
+            let mut drawn = Vec::new();
+            for member in &members {
+                let asset = assets.characters.prop_asset_for_kind(&member.spec.kind)?;
+                drawn.extend(drawn_pieces(&member.spec, asset, &layouts, &images, elapsed)?.into_iter().map(|piece| (*member, piece)));
+            }
+            Some(drawn)
+        }).flatten();
+        // Until its page loads, a card is drawn again each frame.
+        realized.shown = (drawn.is_some() || !shown.visible).then_some(shown);
+        let drawn = drawn.unwrap_or_default();
         let [r, g, b] = card.spec.tint;
         let tint = LinearRgba::from(Color::srgb(r, g, b)).to_vec4().with_w(card.spec.opacity);
         let [hr, hg, hb, amount] = card.spec.haze;
         let haze = Vec4::new(hr, hg, hb, amount);
         let rotation = card.plane_rotation();
-        let pieces = by_card.entry(entity).or_default();
-        for (index, piece) in drawn.iter().enumerate() {
-            let center = card.render_point(piece.on_card.center().x, piece.on_card.center().y);
-            let size = Vec2::new(
-                card.render_point(piece.on_card.min.x, 0.0).distance(card.render_point(piece.on_card.max.x, 0.0)),
-                card.render_point(0.0, piece.on_card.min.y).distance(card.render_point(0.0, piece.on_card.max.y)),
-            );
-            let place = Transform { translation: center, rotation, scale: size.extend(1.0) };
-            let mesh = cache.quad(TextureQuad {
-                rect: piece.texels, page: piece.page_size, size: Vec2::ONE, anchor: Vec2::ZERO,
-                flip: [piece.flip_x, false],
-            }, &mut meshes);
-            let material = looks.get(&piece.image, tint, haze, &mut materials);
+        let draws = card_draws(&drawn, rotation, merged.get(&entity), &mut cache, &mut meshes);
+        if let [_, _, ..] = drawn.as_slice() {
+            merged.insert(entity, draws[0].1.clone());
+        }
+        let pieces = &mut realized.pieces;
+        let count = draws.len();
+        for (index, (place, mesh, image)) in draws.into_iter().enumerate() {
+            let material = looks.get(&image, tint, haze, &mut materials);
             // The physical depth alone orders cards that stand apart; the
             // source's `DrawTie` keeps the authored order of coplanar ones.
             // A card on the play plane is the room's scenery there: behind
             // the cast and in front of the terrain, as a scenery prop is.
+            let center = place.translation;
             let paint = CardPaintDepth(if center.z.abs() < PLAY_PLANE_CARD { super::SCENERY_DEPTH } else { center.z });
             match pieces.get(index).and_then(|quad| quads.get_mut(*quad).ok()) {
                 Some((mut old_mesh, mut old_material, mut transform, mut global, mut old_paint, mut shown)) => {
@@ -118,9 +146,131 @@ pub(super) fn realize_spatial_scenery(
                 }
             }
         }
-        for quad in pieces.iter().skip(drawn.len()) {
+        for quad in pieces.iter().skip(count) {
             if let Ok((.., mut shown)) = quads.get_mut(*quad) {
                 shown.set_if_neq(Visibility::Hidden);
+            }
+        }
+    }
+}
+
+/// The quads that draw a card's pieces, or a batch's: `(place, mesh, page)`.
+///
+/// One piece is one shared unit quad, placed and scaled. The pieces of a
+/// repeated or clipped card, or of a batch, share a page, a depth and a look,
+/// so they are one mesh in the frame of the first card, drawn once: a tiled
+/// wall of forty courses is one draw, not forty. `merged` is the mesh of a
+/// former drawing, rewritten in place when the drawing changes.
+fn card_draws(
+    drawn: &[(&SpatialSceneryCard, DrawnPiece)],
+    rotation: Quat,
+    merged: Option<&Handle<Mesh>>,
+    cache: &mut CardMeshes,
+    meshes: &mut Assets<Mesh>,
+) -> Vec<(Transform, Handle<Mesh>, Handle<Image>)> {
+    // A piece's centre and size in render units.
+    let measure = |card: &SpatialSceneryCard, piece: &DrawnPiece| {
+        let r = piece.on_card;
+        let along = |a: Vec2, b: Vec2| card.render_point(a.x, a.y).distance(card.render_point(b.x, b.y));
+        let size = Vec2::new(along(Vec2::new(r.min.x, 0.0), Vec2::new(r.max.x, 0.0)), along(Vec2::new(0.0, r.min.y), Vec2::new(0.0, r.max.y)));
+        (card.render_point(r.center().x, r.center().y), size)
+    };
+    let quad = |piece: &DrawnPiece, size: Vec2| TextureQuad {
+        rect: piece.texels, page: piece.page_size, size, anchor: Vec2::ZERO, flip: [piece.flip_x, false],
+    };
+    match drawn {
+        [] => Vec::new(),
+        [(card, piece)] => {
+            let (center, size) = measure(card, piece);
+            let place = Transform { translation: center, rotation, scale: size.extend(1.0) };
+            vec![(place, cache.quad(quad(piece, Vec2::ONE), meshes), piece.image.clone())]
+        }
+        [(first, piece), ..] => {
+            let place = Transform { translation: first.render_point(0.5, 0.5), rotation, scale: Vec3::ONE };
+            // Every piece lies in the plane of the first: one depth, one plane.
+            let local = place.compute_affine().inverse();
+            let mesh = mesh_for_quads(drawn.iter().map(|(card, piece)| {
+                let (center, size) = measure(card, piece);
+                (quad(piece, size), local.transform_point3(center).truncate())
+            }));
+            let handle = match merged.filter(|handle| meshes.contains(*handle)) {
+                Some(handle) => {
+                    if let Some(mut old) = meshes.get_mut(handle) {
+                        *old = mesh;
+                    }
+                    handle.clone()
+                }
+                None => meshes.add(mesh),
+            };
+            vec![(place, handle, piece.image.clone())]
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ambition_platformer2d_world::rooms::{SceneryCardSpec, SceneryPlane};
+    use bevy::mesh::VertexAttributeValues::Float32x3;
+
+    fn card(x: f32, y: f32, plane: SceneryPlane, repeat: [u32; 2]) -> SpatialSceneryCard {
+        SpatialSceneryCard {
+            spec: SceneryCardSpec {
+                id: "c".into(), kind: "k".into(), plane,
+                min: ambition_platformer2d_core::Vec2::new(x, y),
+                size: ambition_platformer2d_core::Vec2::new(300.0, 100.0), depth: -250.0, flip_x: false, paint: 0,
+                tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip: None, frame: 0, animated: false,
+            },
+            room_size: Vec2::new(1200.0, 600.0),
+        }
+    }
+
+    fn pieces(card: &SpatialSceneryCard) -> Vec<DrawnPiece> {
+        card.spec.pieces().into_iter().map(|piece| {
+            let [x0, y0, x1, y1] = piece.on_card;
+            DrawnPiece {
+                on_card: Rect::new(x0, y0, x1, y1),
+                texels: Rect::new(0.0, 0.0, 16.0, 16.0),
+                flip_x: false,
+                image: Handle::default(),
+                page_size: Vec2::splat(16.0),
+            }
+        }).collect()
+    }
+
+    /// One merged draw of a repeated card and of a batch (coplanar cards)
+    /// puts every corner of every piece where the card's own room-space place
+    /// puts it.
+    #[test]
+    fn a_merged_draw_keeps_every_piece_in_place() {
+        for plane in [SceneryPlane::Xy, SceneryPlane::Xz, SceneryPlane::Zy] {
+            // Apart within the plane: along x for a picture or a floor, along
+            // y for a wall.
+            let (a, b) = match plane {
+                SceneryPlane::Zy => (card(-100.0, 40.0, plane, [3, 2]), card(-100.0, 300.0, plane, [1, 1])),
+                _ => (card(-100.0, 40.0, plane, [3, 2]), card(500.0, 40.0, plane, [1, 1])),
+            };
+            let drawn: Vec<(&SpatialSceneryCard, DrawnPiece)> = [&a, &b]
+                .into_iter()
+                .flat_map(|card| pieces(card).into_iter().map(move |piece| (card, piece)))
+                .collect();
+            let mut meshes = Assets::<Mesh>::default();
+            let draws = card_draws(&drawn, a.plane_rotation(), None, &mut CardMeshes::default(), &mut meshes);
+            assert_eq!(draws.len(), 1);
+            let (place, mesh, _) = &draws[0];
+            let Some(Float32x3(positions)) = meshes.get(mesh).unwrap().attribute(Mesh::ATTRIBUTE_POSITION) else {
+                panic!("missing positions")
+            };
+            assert_eq!(positions.len(), 4 * drawn.len());
+            for ((card, piece), corners) in drawn.iter().zip(positions.chunks(4)) {
+                let r = piece.on_card;
+                // Quad corners run bottom left, bottom right, top right, top left.
+                let wanted = [(r.min.x, r.max.y), (r.max.x, r.max.y), (r.max.x, r.min.y), (r.min.x, r.min.y)];
+                for (corner, (u, v)) in corners.iter().zip(wanted) {
+                    let got = place.transform_point(Vec3::from_array(*corner));
+                    let expected = card.render_point(u, v);
+                    assert!(got.distance(expected) < 1e-2, "{plane:?}: {got} != {expected}");
+                }
             }
         }
     }

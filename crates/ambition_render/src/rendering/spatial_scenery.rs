@@ -51,14 +51,30 @@ impl SpatialSceneryCard {
 
 /// Spawn the cards of `spec.scenery`. Cards at one depth keep the authored
 /// paint order, then the authored order, through their [`DrawTie`].
+///
+/// A run of still cards adjacent in that order that differ only in place
+/// (the mirrored copies of a composition across a wide room) is one
+/// [`SceneryBatch`]: the card view draws it once.
 pub fn spawn_room_scenery(commands: &mut Commands, session_scope: SessionSpawnScope, spec: &RoomSpec) {
     let mut ranked: Vec<usize> = (0..spec.scenery.len()).collect();
     ranked.sort_by_key(|&index| (spec.scenery[index].paint, index));
     let room_size = Vec2::new(spec.world.size.x, spec.world.size.y);
+    let mut run: Vec<(Entity, usize)> = Vec::new();
+    let close = |commands: &mut Commands, run: &mut Vec<(Entity, usize)>| {
+        if let [(lead, _), rest @ ..] = run.as_slice() {
+            if !rest.is_empty() {
+                for (member, _) in rest {
+                    commands.entity(*member).insert(SceneryBatched);
+                }
+                commands.entity(*lead).insert(SceneryBatch(run.iter().map(|(entity, _)| *entity).collect()));
+            }
+        }
+        run.clear();
+    };
     for (rank, index) in ranked.into_iter().enumerate() {
         let card = SpatialSceneryCard { spec: spec.scenery[index].clone(), room_size };
         let center = card.render_point(0.5, 0.5);
-        let _entity = commands.spawn_session_scoped(
+        let entity = commands.spawn_session_scoped(
             session_scope,
             (
                 Transform::from_translation(center),
@@ -69,8 +85,44 @@ pub fn spawn_room_scenery(commands: &mut Commands, session_scope: SessionSpawnSc
             ),
         ).id();
         #[cfg(feature = "portal_render")]
-        commands.entity(_entity).insert(ambition_portal2d_presentation::PortalFixedScenery);
+        commands.entity(entity).insert(ambition_portal2d_presentation::PortalFixedScenery);
+        if !run.first().is_some_and(|&(_, lead)| batches_with(&spec.scenery[lead], &spec.scenery[index])) {
+            close(commands, &mut run);
+        }
+        run.push((entity, index));
     }
+    close(commands, &mut run);
+}
+
+/// The cards of a batch, its lead first: still cards that differ only in
+/// place, adjacent in paint order. The lead's view draws them all.
+#[derive(Component, Clone, Debug)]
+pub struct SceneryBatch(pub Vec<Entity>);
+
+/// A card its batch's lead draws.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct SceneryBatched;
+
+/// Whether `card` draws with `lead` in one batch: the same still frame of
+/// the same sheet, in the same plane and look, at the same depth and paint.
+/// A floor (`xz`) or a wall (`zy`) is one plane only at one height or one x.
+fn batches_with(lead: &SceneryCardSpec, card: &SceneryCardSpec) -> bool {
+    let coplanar = match lead.plane {
+        SceneryPlane::Xy => true,
+        SceneryPlane::Xz => lead.min.y == card.min.y,
+        SceneryPlane::Zy => lead.min.x == card.min.x,
+    };
+    coplanar
+        && !lead.animated
+        && !card.animated
+        && lead.kind == card.kind
+        && lead.frame == card.frame
+        && lead.plane == card.plane
+        && lead.depth == card.depth
+        && lead.paint == card.paint
+        && lead.tint == card.tint
+        && lead.opacity == card.opacity
+        && lead.haze == card.haze
 }
 
 /// The z band of the 2D view for a card at `depth`: behind the room's blocks
@@ -101,7 +153,11 @@ pub(super) fn place_scenery_in_plane_view(
         &mut Transform,
         Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
     )>,
+    plane: PlaneViewDrawn,
 ) {
+    if !plane.drawn() {
+        return;
+    }
     for (card, mut transform, stamp) in &mut cards {
         let Some(sight) = sights.sight_for(None, stamp) else { continue };
         let eye = HeadOnEye::new(sight.center, sight.size.y);
@@ -117,6 +173,44 @@ pub(super) fn place_scenery_in_plane_view(
         };
         let place = place.unwrap_or_else(|| Transform::from_translation(center.with_z(plane_z(center.z))).with_scale(Vec3::ZERO));
         transform.set_if_neq(place);
+    }
+}
+
+/// What a view last drew of a card: its pieces, and the state they show.
+/// A card is drawn again only when that state changes, so a still card
+/// costs nothing per frame.
+#[derive(Default)]
+pub(super) struct RealizedCard {
+    pub pieces: Vec<Entity>,
+    pub shown: Option<CardShown>,
+}
+
+/// The state a card's drawing depends on: whether it is shown, and the
+/// frame of its idle row (only an animated card's frame changes).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) struct CardShown {
+    pub visible: bool,
+    pub frame: usize,
+}
+
+impl CardShown {
+    pub(super) fn now(
+        card: &SceneryCardSpec,
+        visible: bool,
+        assets: Option<&ambition_sprite_sheet::game_assets::GameAssets>,
+        elapsed: f32,
+    ) -> Self {
+        let frame = if visible && card.animated {
+            assets
+                .and_then(|assets| assets.characters.prop_asset_for_kind(&card.kind))
+                .map_or(usize::MAX, |asset| {
+                    let spec = &asset.spec;
+                    shown_frame(card, spec, spec.slot_for_anim(ambition_sprite_sheet::character::CharacterAnim::Idle), elapsed)
+                })
+        } else {
+            card.frame as usize
+        };
+        Self { visible, frame }
     }
 }
 
@@ -216,26 +310,47 @@ pub struct SceneryPlanePiece;
 #[allow(clippy::too_many_arguments)]
 pub(super) fn realize_plane_scenery(
     mut commands: Commands,
-    cards: Query<(Entity, &SpatialSceneryCard, &DrawTie)>,
+    cards: Query<(Entity, Ref<SpatialSceneryCard>, &DrawTie)>,
     assets: Option<Res<ambition_sprite_sheet::game_assets::GameAssets>>,
     images: Option<Res<Assets<Image>>>,
     layouts: Option<Res<Assets<TextureAtlasLayout>>>,
     time: Option<Res<Time>>,
+    plane: PlaneViewDrawn,
     mut sprites: Query<(&mut Sprite, &mut Transform, &mut Visibility), (With<SceneryPlanePiece>, Without<SpatialSceneryCard>)>,
-    mut by_card: Local<std::collections::HashMap<Entity, Vec<Entity>>>,
+    mut by_card: Local<std::collections::HashMap<Entity, RealizedCard>>,
 ) {
     // A host without a renderer (a headless test app) draws no card.
     let (Some(images), Some(layouts)) = (images, layouts) else { return };
+    if !plane.drawn() {
+        // The card view replaces the 2D view: its pieces would be drawn by
+        // no camera and kept up to date for nothing.
+        for (_, realized) in by_card.drain() {
+            for piece in realized.pieces {
+                commands.entity(piece).try_despawn();
+            }
+        }
+        return;
+    }
     by_card.retain(|card, _| cards.contains(*card));
     let elapsed = time.map_or(0.0, |time| time.elapsed_secs());
+    // A reloaded sheet can move every frame of its pages.
+    let reloaded = assets.as_ref().is_some_and(|assets| assets.is_changed());
     for (entity, card, tie) in &cards {
-        let drawn = (card.spec.plane == SceneryPlane::Xy).then(|| {
+        let realized = by_card.entry(entity).or_default();
+        let shown = CardShown::now(&card.spec, card.spec.plane == SceneryPlane::Xy, assets.as_deref(), elapsed);
+        if realized.shown == Some(shown) && !card.is_changed() && !reloaded {
+            continue;
+        }
+        let drawn = shown.visible.then(|| {
             let asset = assets.as_deref()?.characters.prop_asset_for_kind(&card.spec.kind)?;
             drawn_pieces(&card.spec, asset, &layouts, &images, elapsed)
-        }).flatten().unwrap_or_default();
+        }).flatten();
+        // Until its page loads, a card is drawn again each frame.
+        realized.shown = (drawn.is_some() || !shown.visible).then_some(shown);
+        let drawn = drawn.unwrap_or_default();
         let color = card_color(&card.spec);
         let size = card.spec.size;
-        let pieces = by_card.entry(entity).or_default();
+        let pieces = &mut realized.pieces;
         for (index, piece) in drawn.iter().enumerate() {
             let center = piece.on_card.center();
             let local = Transform::from_xyz((center.x - 0.5) * size.x, (0.5 - center.y) * size.y, 0.0);
@@ -275,6 +390,28 @@ pub(super) fn realize_plane_scenery(
                 shown.set_if_neq(Visibility::Hidden);
             }
         }
+    }
+}
+
+/// Whether the 2D view draws the room: not when the card view replaces it,
+/// unless the developer tools ask for the 2D placeholders.
+#[derive(bevy::ecs::system::SystemParam)]
+pub(super) struct PlaneViewDrawn<'w> {
+    #[cfg(feature = "card_view")]
+    cards: Option<Res<'w, super::card_view::CardViewSettings>>,
+    #[cfg(feature = "card_view")]
+    tools: Option<Res<'w, ambition_dev_tools::dev_tools::DeveloperTools>>,
+    #[cfg(not(feature = "card_view"))]
+    _unused: std::marker::PhantomData<&'w ()>,
+}
+
+impl PlaneViewDrawn<'_> {
+    pub(super) fn drawn(&self) -> bool {
+        #[cfg(feature = "card_view")]
+        return self.cards.as_ref().is_none_or(|cards| !cards.mode.replaces_plane())
+            || self.tools.as_ref().is_some_and(|tools| tools.placeholder_sprites);
+        #[cfg(not(feature = "card_view"))]
+        true
     }
 }
 

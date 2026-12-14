@@ -471,6 +471,26 @@ pub trait RollbackRegistrar {
         self
     }
 
+    /// The cloned component row `name` (registered already) holds entity
+    /// references, and its value has a canonical encoding besides
+    /// (`SnapshotState`, which writes each `Entity` as its bits). A hosted
+    /// guest's continuation then carries the row, with each reference written
+    /// as the referenced body's stable identity and resolved to the guest's
+    /// own body of that identity on import. Without the declaration the row is
+    /// held back from the continuation.
+    ///
+    /// A declaration about a row, not requested state, so a registrar that
+    /// keeps no continuation can ignore it.
+    fn declare_portable_references<T>(&mut self, _name: &'static str) -> &mut Self
+    where
+        T: bevy_ecs::component::Component<Mutability = bevy_ecs::component::Mutable>
+            + Clone
+            + bevy_ecs::entity::MapEntities
+            + SnapshotState,
+    {
+        self
+    }
+
     fn declare_rollback_derived_resource<T>(
         &mut self,
         _owner: &'static str,

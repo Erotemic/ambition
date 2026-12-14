@@ -296,13 +296,20 @@ fn platform_pos(sim: &mut Platformer2dSimHarness) -> (f32, f32) {
 /// What the hit deals.
 const STRIKE_DAMAGE: i32 = 1;
 
-/// Deliver, on `host`, a hit on Bob that launches nothing: damage, no
-/// knockback, no attacker, written as a strike writes one. Bob is an actor
+/// Deliver, on `host`, a hit on Bob that launches nothing: damage and no
+/// knockback, from Alice, written as a strike writes one. Bob is an actor
 /// body driven by a seat, so the actor hit road resolves it in this frame's
 /// simulation: an accepted hit of the host's history only.
 fn strike_bob(host: &mut Platformer2dSimHarness) {
     use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
     let body = bob_entity(host);
+    let alice = {
+        let world = host.world_mut();
+        world
+            .query_filtered::<bevy::prelude::Entity, bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
+            .iter(world)
+            .next()
+    };
     let volume = host.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(body).expect("Bob stands").aabb();
     host.world_mut().write_message(HitEvent {
         status: None,
@@ -314,7 +321,7 @@ fn strike_bob(host: &mut Platformer2dSimHarness) {
         volume: volume.into(),
         damage: STRIKE_DAMAGE,
         source: HitSource::Contact,
-        attacker: None,
+        attacker: alice,
         room: None,
         target: HitTarget::Body(body),
         mode: HitMode::Knockback,
@@ -438,10 +445,11 @@ fn a_predicting_guest_settles_no_world_write_its_script_asks_for() {
 
 
 /// HP2: an accepted hit that launches nothing still changes how Bob
-/// continues. The host delivers a hit with no knockback to Bob (a puppy slug
-/// driven by the guest's seat) while he stands still. It is accepted (his
-/// struck count rises) and it provokes him: his driver's policy, and with it
-/// his crawl pace, change. His place, velocity and facing stay as they were,
+/// continues. The host delivers a hit with no knockback from Alice to Bob (a
+/// puppy slug driven by the guest's seat) while he stands still. It is
+/// accepted (his struck count rises) and it provokes him: his driver's
+/// policy, and with it his crawl pace, change, and he holds a grudge against
+/// Alice. His place, velocity and facing stay as they were,
 /// so a compare of his row alone finds no difference. The predicting guest
 /// compares his whole continuation, corrects it by a replay, and ends with
 /// the host's continuation of him.
@@ -474,6 +482,18 @@ fn a_guest_takes_from_the_host_a_hit_that_moved_nothing() {
     };
     assert_ne!(policy(&mut calm.host), policy(&mut struck.host), "premise: the hit did not provoke Bob on the host");
     assert_eq!(policy(&mut struck.guest), policy(&mut struck.host), "the guest's Bob is not provoked as the host's is");
+    // The provocation's grudge names Alice. Each App holds its own Alice, so
+    // the guest's Bob holds his grudge against the guest's Alice: the body
+    // of the same identity.
+    let grudge = |sim: &mut Platformer2dSimHarness| {
+        let body = bob_entity(sim);
+        let world = sim.world();
+        let against = world.get::<ambition_platformer2d::combat::components::ActorAggression>(body)?.grudge?.body()?;
+        world.get::<ambition_platformer2d::platformer::sim_id::SimId>(against).cloned()
+    };
+    let (on_host, on_guest) = (grudge(&mut struck.host), grudge(&mut struck.guest));
+    assert!(on_host.is_some(), "premise: the hit gave the host's Bob no grudge against a body");
+    assert_eq!(on_guest, on_host, "the guest's Bob holds no grudge against the body the host's does");
 }
 
 /// HP3: the host can publish a tick again. Bob's inputs across one of his

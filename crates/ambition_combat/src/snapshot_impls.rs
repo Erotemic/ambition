@@ -4,7 +4,7 @@
 //! variant does not renumber existing wire values.
 
 use ambition_platformer2d_core::snapshot::{
-    put_bool, put_f32, put_i32, put_str, put_u32, put_u8, put_vec2, Reader, SnapshotCursor,
+    put_bool, put_f32, put_i32, put_str, put_u32, put_u64, put_u8, put_vec2, Reader, SnapshotCursor,
     SnapshotResolve, SnapshotState,
 };
 use ambition_platformer2d_core::{snapshot_pod, snapshot_unit_enum};
@@ -469,5 +469,67 @@ impl SnapshotState for crate::actor_tuning::ActorPolicy {
     }
     fn decode(reader: &mut ambition_platformer2d_core::snapshot::Reader<'_>) -> Option<Self> {
         Some(Self(SnapshotState::decode(reader)?))
+    }
+}
+
+/// An entity reference by its bits. A snapshot never stores this row through
+/// it; a portable continuation (`record_portable_row`) does, after it has
+/// replaced each reference with a placeholder it resolves on import.
+fn put_entity(out: &mut Vec<u8>, entity: bevy::prelude::Entity) {
+    put_u64(out, entity.to_bits());
+}
+
+fn read_entity(reader: &mut Reader<'_>) -> Option<bevy::prelude::Entity> {
+    bevy::prelude::Entity::try_from_bits(reader.u64()?)
+}
+
+/// Whole, so a hosted guest's continuation carries a provocation's grudge
+/// (HP2). The references are entities, written as their bits.
+impl SnapshotState for crate::components::ActorAggression {
+    fn encode(&self, out: &mut Vec<u8>) {
+        use crate::components::{AggressionMode, Grudge};
+        let Self { mode, target, strikes, grudge } = self;
+        match mode {
+            AggressionMode::Passive => put_u8(out, 0),
+            AggressionMode::RetaliatesWhenHit { strike_threshold } => {
+                put_u8(out, 1);
+                put_u8(out, *strike_threshold);
+            }
+            AggressionMode::Hostile => put_u8(out, 2),
+        }
+        put_bool(out, target.is_some());
+        if let Some(target) = target {
+            put_entity(out, *target);
+        }
+        put_i32(out, *strikes);
+        match grudge {
+            None => put_u8(out, 0),
+            Some(Grudge::Body(body)) => {
+                put_u8(out, 1);
+                put_entity(out, *body);
+            }
+            Some(Grudge::Faction(faction)) => {
+                put_u8(out, 2);
+                faction.encode(out);
+            }
+        }
+    }
+    fn decode(reader: &mut ambition_platformer2d_core::snapshot::Reader<'_>) -> Option<Self> {
+        use crate::components::{AggressionMode, Grudge};
+        let mode = match reader.u8()? {
+            0 => AggressionMode::Passive,
+            1 => AggressionMode::RetaliatesWhenHit { strike_threshold: reader.u8()? },
+            2 => AggressionMode::Hostile,
+            _ => return None,
+        };
+        let target = if reader.bool()? { Some(read_entity(reader)?) } else { None };
+        let strikes = reader.i32()?;
+        let grudge = match reader.u8()? {
+            0 => None,
+            1 => Some(Grudge::Body(read_entity(reader)?)),
+            2 => Some(Grudge::Faction(SnapshotState::decode(reader)?)),
+            _ => return None,
+        };
+        Some(Self { mode, target, strikes, grudge })
     }
 }

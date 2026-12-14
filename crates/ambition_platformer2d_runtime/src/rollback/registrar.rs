@@ -73,6 +73,14 @@ impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
         self
     }
 
+    fn declare_portable_references<T>(&mut self, name: &'static str) -> &mut Self
+    where
+        T: Component<Mutability = Mutable> + Clone + bevy::ecs::entity::MapEntities + SnapshotState,
+    {
+        super::room_snapshot::record_portable_row::<T>(self.app, name);
+        self
+    }
+
     fn rollback_component_canonical<T>(&mut self, owner: &'static str, name: &'static str) -> &mut Self
     where
         T: Component<Mutability = Mutable> + SnapshotState,

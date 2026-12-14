@@ -350,6 +350,9 @@ Not covered by this slice:
   continuation:
   - `actor.brain`, the brain a provocation installs. It does not run while
     a seat drives the body (HP5's assignment question).
+  - `actor.target`, the brain's target (a cloned row with an entity
+    reference). It could be declared portable like `actor.aggression` once
+    a customer reads it under a seat.
   - `actor.body_reaction_clock`, the presentation clock of a reaction.
   - `actor.held_control_frame`, input-interpreter state.
   - `body.death_beat`.
@@ -476,6 +479,32 @@ checks the conservative boundary without requiring prediction of that change.
 Keep stable-lead turn latency as the control. Remove direct tick relabeling
 of unadvanced state and the tick-only rejection of revised publications.
 No transport replacement or new timing benchmark campaign is required.
+
+**Entity references, the same day.** Naming Alice as the hit's attacker
+gives Bob a grudge against her. The grudge is held in `ActorAggression`, a
+cloned row with `Entity` handles. Without it, the guest imported Bob hostile
+with no grudge, he calmed again on the next tick, and the guest corrected on
+every compare after the hit (57 times, all on `actor.disposition`).
+
+- **The declaration.** An owner now declares a cloned row portable
+  (`declare_portable_references`). The row needs a canonical encoding that
+  writes each `Entity` as its bits, besides its existing `MapEntities`.
+- **What crosses.** The continuation writes each reference as the
+  referenced body's `SimId`, through the row's own `MapEntities`, and
+  resolves it to the importing App's body of that identity. A reference
+  this App cannot resolve refuses the continuation, and nothing is written.
+- **The first customer.** `ActorAggression`. With it the struck run corrects
+  once.
+- **The checks.** The witness asserts that the guest's Bob holds his grudge
+  against the guest's own Alice (the same `SimId`). The runtime unit test
+  `a_portable_reference_lands_on_the_body_of_the_same_identity` covers
+  resolution and refusal.
+- **Unchanged.** A snapshot still stores the row by clone, so the rollback
+  schema is unchanged.
+
+Not met: the witness's "declared nonzero hitlag". The hit deals the slug no
+damage (health stays 2 of 2), so the freeze it would earn is zero, and the
+freeze half of the witness is not exercised.
 
 ### Publication identity landed (2026-12-14)
 

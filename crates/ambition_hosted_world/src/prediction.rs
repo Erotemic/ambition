@@ -274,8 +274,8 @@ fn adopt_the_hosts_start(world: &mut World, seat: PlayerSlot) -> Option<BodyCont
 }
 
 /// Whether this App can import a body's continuation and its environment.
-fn admits_both(rows: &RoomSnapshotRows, own: &Continuation, environment: &Continuation) -> bool {
-    rows.admits(own).is_ok() && rows.admits_as(ContinuationUnit::Environment, environment).is_ok()
+fn admits_both(world: &World, rows: &RoomSnapshotRows, own: &Continuation, environment: &Continuation) -> bool {
+    rows.admits(world, own).is_ok() && rows.admits_as(ContinuationUnit::Environment, world, environment).is_ok()
 }
 
 /// Put a body's continuation on `body` and its environment on the root of
@@ -289,7 +289,7 @@ fn import_body_and_environment(
     environment: &Continuation,
 ) -> bool {
     let root = room.and_then(|room| crate::continuation::room_root(world, room));
-    if !admits_both(rows, own, environment) || (root.is_none() && !environment.rows.is_empty()) {
+    if !admits_both(world, rows, own, environment) || (root.is_none() && !environment.rows.is_empty()) {
         return false;
     }
     let imported = rows.import_continuation(world, body, own).is_ok();
@@ -384,7 +384,7 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
     let (difference, admitted) = match world.get_resource::<RoomSnapshotRows>() {
         Some(rows) => (
             rows.differing_row(&continuation, &predicted).or_else(|| rows.differing_row(&environment, &predicted_environment)),
-            admits_both(rows, &continuation, &environment),
+            admits_both(world, rows, &continuation, &environment),
         ),
         None => (None, false),
     };

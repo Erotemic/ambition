@@ -193,6 +193,13 @@ hides the parts of deeper cards and the sky behind it before they are
 shaded. It discards any texel that is not opaque, so a stale interior (art
 republished without a new `apply`) only hides less.
 
+A still card also carries its `cover`: rectangles of its frame, on a
+32-cell grid grown one cell, whose union holds all of its art. The card view
+draws only those, so the clear part of a large card is never rasterized.
+Unlike `core`, a stale cover can cut art: run `scenery check` after
+republishing a study's art. The haze uses polynomial sRGB transfer
+functions, within 2.5 of 255 of the exact blend.
+
 Measured 2026-12-14, release `capture_scene`, 960x540, perspective, on the
 agent VM's software renderer (not a GPU):
 
@@ -205,6 +212,11 @@ agent VM's software renderer (not a GPU):
 Opaque interiors then gave (same setup): Cistern 21.3 to 20.9 ms,
 Reedwater 20.8 to 20.9 ms, Gate Clearing 18.0 to 17.2 ms, High Meadow 14.8
 to 13.4 ms, with pictures identical.
+
+Covers then took Cistern to 20.3 ms (the others within noise), and the
+approximate sRGB transfer functions took Cistern to 18.3 ms, Reedwater to
+18.9 ms, Gate Clearing to 16.4 ms and High Meadow to 13.3 ms: the exact
+`pow` forms had cost 1.4 to 2.6 ms.
 
 What remains scales with pixels, as rasterized in software (Cistern adds
 3.0 ms at a quarter of the pixels, 8 ms at full size): the cards' boxes

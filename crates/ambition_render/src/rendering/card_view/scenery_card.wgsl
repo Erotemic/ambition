@@ -11,16 +11,21 @@
 @group(#{MATERIAL_BIND_GROUP}) @binding(2) var card_texture: texture_2d<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(3) var card_sampler: sampler;
 
+// The sRGB transfer functions, approximated: the exact forms cost three
+// `pow`s a channel, paid twice by every hazed fragment of every layer.
+// A hazed colour comes out within 2.5 of 255 of the exact blend at worst
+// (measured over [0, 1]), and much closer over most of the range.
 fn to_srgb(c: vec3<f32>) -> vec3<f32> {
-    let low = c * 12.92;
-    let high = 1.055 * pow(max(c, vec3<f32>(0.0)), vec3<f32>(1.0 / 2.4)) - 0.055;
-    return select(high, low, c <= vec3<f32>(0.0031308));
+    let x = max(c, vec3<f32>(0.0));
+    let s1 = sqrt(x);
+    let s2 = sqrt(s1);
+    let s3 = sqrt(s2);
+    return max(0.662002687 * s1 + 0.684122060 * s2 - 0.323583601 * s3 - 0.0225411470 * x, vec3<f32>(0.0));
 }
 
 fn to_linear(c: vec3<f32>) -> vec3<f32> {
-    let low = c / 12.92;
-    let high = pow((max(c, vec3<f32>(0.0)) + 0.055) / 1.055, vec3<f32>(2.4));
-    return select(high, low, c <= vec3<f32>(0.04045));
+    let s = max(c, vec3<f32>(0.0));
+    return s * (s * (s * 0.305306011 + 0.682171111) + 0.012522878);
 }
 
 @fragment

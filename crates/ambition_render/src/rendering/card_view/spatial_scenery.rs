@@ -108,7 +108,16 @@ pub(super) fn realize_spatial_scenery(
             let mut drawn = Vec::new();
             for member in &members {
                 let asset = assets.characters.prop_asset_for_kind(&member.spec.kind)?;
-                drawn.extend(drawn_pieces(&member.spec, asset, &layouts, &images, elapsed, None)?.into_iter().map(|piece| (*member, piece)));
+                // Only the parts of the frame with art: the clear part of a
+                // large card is never rasterized. A cover is of one frame, so
+                // a looping card draws whole.
+                if member.spec.cover.is_empty() || member.spec.animated {
+                    drawn.extend(drawn_pieces(&member.spec, asset, &layouts, &images, elapsed, None)?.into_iter().map(|piece| (*member, piece)));
+                } else {
+                    for rect in &member.spec.cover {
+                        drawn.extend(drawn_pieces(&member.spec, asset, &layouts, &images, elapsed, Some(*rect))?.into_iter().map(|piece| (*member, piece)));
+                    }
+                }
             }
             Some(drawn)
         }).flatten();
@@ -299,7 +308,7 @@ mod tests {
                 id: "c".into(), kind: "k".into(), plane,
                 min: ambition_platformer2d_core::Vec2::new(x, y),
                 size: ambition_platformer2d_core::Vec2::new(300.0, 100.0), depth: -250.0, flip_x: false, paint: 0,
-                tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip: None, core: Vec::new(), frame: 0, animated: false,
+                tint: [1.0; 3], opacity: 1.0, haze: [0.0; 4], repeat, clip: None, core: Vec::new(), cover: Vec::new(), frame: 0, animated: false,
             },
             room_size: Vec2::new(1200.0, 600.0),
         }

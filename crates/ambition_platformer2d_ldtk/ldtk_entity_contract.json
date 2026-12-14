@@ -151,6 +151,16 @@
           ]
         },
         {
+          "name": "cover",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "sample": "0.1,0.5,0.9,1;0.3,0.2,0.7,0.5",
+          "note": "Rectangles x0,y0,x1,y1 (normalized, y down) whose union holds all of the frame's art, separated by ';': the renderer draws only these.",
+          "patterns": [
+            "^\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?(\\s*,\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?){3}(\\s*;\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?(\\s*,\\s*-?[0-9]+(\\.[0-9]*)?([eE][-+]?[0-9]+)?){3})*\\s*$"
+          ]
+        },
+        {
           "name": "box",
           "presence": "optional",
           "on_invalid": "refused",

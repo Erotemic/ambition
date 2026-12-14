@@ -18,9 +18,9 @@
     "#202b2e",
     "#263436"
   ],
-  "fog_color": "#253538",
-  "fog_distance": 1900,
-  "fog_max": 0.32,
+  "fog_color": "#23383c",
+  "fog_distance": 1300,
+  "fog_max": 0.43,
   "card_ambient": [
     0.99,
     1.0,
@@ -46,6 +46,16 @@
       "radius": 155,
       "strength": 0.67,
       "color": "#efbd80"
+    },
+    {
+      "pos": [
+        1000,
+        -170,
+        -230
+      ],
+      "radius": 390,
+      "strength": 0.29,
+      "color": "#b9ded8"
     }
   ],
   "cards": [
@@ -67,7 +77,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#4e646b"
+      "tint": "#71969b"
     },
     {
       "id": "deep-face-1",
@@ -87,7 +97,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#4e646b"
+      "tint": "#71969b"
     },
     {
       "id": "deep-face-2",
@@ -107,7 +117,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#4e646b"
+      "tint": "#71969b"
     },
     {
       "id": "deep-face-3",
@@ -127,7 +137,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#4e646b"
+      "tint": "#71969b"
     },
     {
       "id": "deep-face-4",
@@ -147,7 +157,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#4e646b"
+      "tint": "#71969b"
     },
     {
       "id": "wall-0",
@@ -167,7 +177,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#648f91"
+      "tint": "#8eacaf"
     },
     {
       "id": "wall-1",
@@ -187,7 +197,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#648f91"
+      "tint": "#8eacaf"
     },
     {
       "id": "wall-2",
@@ -207,7 +217,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#648f91"
+      "tint": "#8eacaf"
     },
     {
       "id": "wall-3",
@@ -227,7 +237,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#648f91"
+      "tint": "#8eacaf"
     },
     {
       "id": "wall-4",
@@ -247,7 +257,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#648f91"
+      "tint": "#8eacaf"
     },
     {
       "id": "fissure-0",
@@ -267,7 +277,7 @@
       "band": "recess-rims",
       "paint": 0,
       "flip": false,
-      "tint": "#b8c4bd"
+      "tint": "#ced5c7"
     },
     {
       "id": "fissure-1",
@@ -287,7 +297,7 @@
       "band": "recess-rims",
       "paint": 0,
       "flip": true,
-      "tint": "#b8c4bd"
+      "tint": "#ced5c7"
     },
     {
       "id": "rear-shelf-0",
@@ -307,7 +317,7 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": false,
-      "tint": "#a0b1a7"
+      "tint": "#b2c5b8"
     },
     {
       "id": "calcite-foot-0",
@@ -347,7 +357,7 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": true,
-      "tint": "#a0b1a7"
+      "tint": "#b2c5b8"
     },
     {
       "id": "rock-pier-1",
@@ -407,7 +417,7 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": false,
-      "tint": "#a0b1a7"
+      "tint": "#b2c5b8"
     },
     {
       "id": "calcite-foot-2",
@@ -447,7 +457,7 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": true,
-      "tint": "#a0b1a7"
+      "tint": "#b2c5b8"
     },
     {
       "id": "rock-pier-3",
@@ -507,7 +517,7 @@
       "band": "rear-roof",
       "paint": 0,
       "flip": false,
-      "tint": "#8e9c99"
+      "tint": "#a7b8b6"
     },
     {
       "id": "hanging-0",
@@ -547,7 +557,7 @@
       "band": "rear-roof",
       "paint": 0,
       "flip": true,
-      "tint": "#8e9c99"
+      "tint": "#a7b8b6"
     },
     {
       "id": "hanging-1",
@@ -587,7 +597,7 @@
       "band": "rear-roof",
       "paint": 0,
       "flip": false,
-      "tint": "#8e9c99"
+      "tint": "#a7b8b6"
     },
     {
       "id": "hanging-2",
@@ -627,7 +637,7 @@
       "band": "rear-roof",
       "paint": 0,
       "flip": true,
-      "tint": "#8e9c99"
+      "tint": "#a7b8b6"
     },
     {
       "id": "hanging-3",
@@ -1127,7 +1137,7 @@
       ],
       "band": "deep-recess",
       "paint": 0,
-      "tint": "#5c7773"
+      "tint": "#a0bab9"
     },
     {
       "id": "deep-column-1",
@@ -1146,7 +1156,7 @@
       ],
       "band": "deep-recess",
       "paint": 1,
-      "tint": "#809c9f"
+      "tint": "#bdcfc6"
     },
     {
       "id": "far-spire-footing",
@@ -1156,7 +1166,7 @@
       "pos": [
         980,
         -677,
-        -490
+        -375
       ],
       "scale": 1.18,
       "band": "deep-recess",
@@ -1165,7 +1175,7 @@
         1
       ],
       "paint": 0,
-      "tint": "#647e80"
+      "tint": "#a4bfc1"
     },
     {
       "id": "far-spires",
@@ -1175,7 +1185,7 @@
       "pos": [
         1010,
         -562.42,
-        -490
+        -375
       ],
       "scale": 1.14,
       "band": "deep-recess",
@@ -1184,7 +1194,7 @@
         1
       ],
       "paint": 1,
-      "tint": "#819ba4"
+      "tint": "#a4bfc1"
     }
   ],
   "supports": [

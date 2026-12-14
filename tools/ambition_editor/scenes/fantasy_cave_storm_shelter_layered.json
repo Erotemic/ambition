@@ -18,9 +18,9 @@
     "#292c2e",
     "#343632"
   ],
-  "fog_color": "#363b38",
-  "fog_distance": 1900,
-  "fog_max": 0.32,
+  "fog_color": "#303f40",
+  "fog_distance": 1300,
+  "fog_max": 0.43,
   "card_ambient": [
     1.0,
     0.98,
@@ -56,6 +56,16 @@
       "radius": 155,
       "strength": 0.67,
       "color": "#efbd80"
+    },
+    {
+      "pos": [
+        330,
+        -105,
+        -230
+      ],
+      "radius": 390,
+      "strength": 0.29,
+      "color": "#f2d8ad"
     }
   ],
   "cards": [
@@ -77,7 +87,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#586166"
+      "tint": "#71969b"
     },
     {
       "id": "deep-face-1",
@@ -97,7 +107,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#586166"
+      "tint": "#71969b"
     },
     {
       "id": "deep-face-2",
@@ -117,7 +127,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#586166"
+      "tint": "#71969b"
     },
     {
       "id": "deep-face-3",
@@ -137,7 +147,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#586166"
+      "tint": "#71969b"
     },
     {
       "id": "wall-0",
@@ -157,7 +167,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#789199"
+      "tint": "#8eacaf"
     },
     {
       "id": "wall-1",
@@ -177,7 +187,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#789199"
+      "tint": "#8eacaf"
     },
     {
       "id": "wall-2",
@@ -197,7 +207,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": false,
-      "tint": "#789199"
+      "tint": "#8eacaf"
     },
     {
       "id": "wall-3",
@@ -217,7 +227,7 @@
       "band": "far-geology",
       "paint": 0,
       "flip": true,
-      "tint": "#789199"
+      "tint": "#8eacaf"
     },
     {
       "id": "fissure-0",
@@ -237,7 +247,7 @@
       "band": "recess-rims",
       "paint": 0,
       "flip": false,
-      "tint": "#e0cbb0"
+      "tint": "#f5dfbd"
     },
     {
       "id": "fissure-1",
@@ -257,7 +267,7 @@
       "band": "recess-rims",
       "paint": 0,
       "flip": true,
-      "tint": "#c7bca6"
+      "tint": "#f5dfbd"
     },
     {
       "id": "rear-shelf-0",
@@ -277,7 +287,7 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": false,
-      "tint": "#b9b3a0"
+      "tint": "#d2c5a7"
     },
     {
       "id": "rock-pier-0",
@@ -317,7 +327,7 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": true,
-      "tint": "#b9b3a0"
+      "tint": "#d2c5a7"
     },
     {
       "id": "rear-shelf-2",
@@ -337,7 +347,7 @@
       "band": "rear-shelves",
       "paint": 0,
       "flip": false,
-      "tint": "#b9b3a0"
+      "tint": "#d2c5a7"
     },
     {
       "id": "rock-pier-2",
@@ -377,7 +387,7 @@
       "band": "rear-roof",
       "paint": 0,
       "flip": false,
-      "tint": "#b0aaa0"
+      "tint": "#c4bca7"
     },
     {
       "id": "hanging-0",
@@ -417,7 +427,7 @@
       "band": "rear-roof",
       "paint": 0,
       "flip": true,
-      "tint": "#b0aaa0"
+      "tint": "#c4bca7"
     },
     {
       "id": "hanging-1",
@@ -457,7 +467,7 @@
       "band": "rear-roof",
       "paint": 0,
       "flip": false,
-      "tint": "#b0aaa0"
+      "tint": "#c4bca7"
     },
     {
       "id": "hanging-2",
@@ -926,7 +936,7 @@
       ],
       "band": "deep-recess",
       "paint": 0,
-      "tint": "#777f74"
+      "tint": "#a0bab9"
     },
     {
       "id": "deep-column-0",
@@ -945,7 +955,7 @@
       ],
       "band": "deep-recess",
       "paint": 1,
-      "tint": "#9aafb2"
+      "tint": "#bdcfc6"
     },
     {
       "id": "far-spire-footing",
@@ -955,7 +965,7 @@
       "pos": [
         310,
         -560,
-        -490
+        -375
       ],
       "scale": 1.18,
       "band": "deep-recess",
@@ -964,7 +974,7 @@
         1
       ],
       "paint": 0,
-      "tint": "#647e80"
+      "tint": "#a4bfc1"
     },
     {
       "id": "far-spires",
@@ -974,7 +984,7 @@
       "pos": [
         340,
         -425.67,
-        -490
+        -375
       ],
       "scale": 0.95,
       "band": "deep-recess",
@@ -983,7 +993,7 @@
         1
       ],
       "paint": 1,
-      "tint": "#819ba4"
+      "tint": "#a4bfc1"
     }
   ],
   "supports": [

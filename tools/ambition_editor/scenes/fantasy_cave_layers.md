@@ -71,3 +71,18 @@ a runtime light assignment.
 Keep the animated streams separate from the stationary stone. Use depth
 placement rather than baked perspective, and keep all original play-plane
 reference geometry intact.
+
+## V5 surface finish and depth treatment
+
+The existing rock painters use material grain at logical resolution. Granite
+has large worn cleavage faces and small mineral inclusions. Slate has thin,
+interrupted laminae. Limestone has vertical mineral runnels. The stone finish
+changes color near the existing contour and does not change its alpha mask.
+Moss follows the opaque crown in broken mats. The reference terrain tiles
+use periodic grain and interrupted joints. The waterfall frames retain
+their source and receiving heights and add water filaments and impact foam.
+The scene studies use a cool distant color and a broad preview light on the
+nearer rock. These are preview colors, not new runtime lights. All existing
+asset IDs, support relations, and reference geometry remain. Move the rear
+spire and shelf pairs in front of the opaque rear wall. This makes them
+visible through the nearer vault openings.

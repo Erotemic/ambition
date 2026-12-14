@@ -3927,6 +3927,12 @@ pub const ATTACK_SWIM_VERB: &str = "attack_swim";
 /// attack answers the same press with its ordinary attack, so the press
 /// starts one move either way.
 pub const ATTACK_GETUP_VERB: &str = "attack_getup";
+/// The verb a body's ledge attack binds to: the move a body starts when its
+/// movement step took the attack press on a ledge hang as the way up (the
+/// step's `LedgeGetupAttack`, ACT3). The kernel owns the lift and its
+/// intangibility; combat admits this move like any other. A moveset that binds
+/// no ledge attack answers the same press with its ordinary attack.
+pub const ATTACK_LEDGE_VERB: &str = "attack_ledge";
 /// Strong directional attacks use the same authored verb machinery under the
 /// distinct `smash` base. A moveset that authors no smash verb falls back to its
 /// ordinary attack repertoire.

@@ -117,6 +117,15 @@ where
         "a live room's impact hold expiry and eased clock scale",
         room_pace_checksum,
     );
+    // The scale a room's pace eases toward (HP4). A host's clock control
+    // writes it each tick from the requested clock scale; a guest admits it
+    // with the room's pace from the host's word. The eased pace above is the
+    // state a rewind restores.
+    registrar.declare_rollback_derived_component::<ambition_platformer2d_shared_tangle::lifecycle::RoomPaceTarget>(
+        OWNER,
+        "derived.room_pace_target",
+        "the clock control rewrites it each tick from the requested clock scale; a guest admits it from the host",
+    );
     registrar.rollback_resource_clone_checksum::<crate::events::PendingPlayerHitEvents>(
         OWNER,
         "resource.pending_player_hit_events",

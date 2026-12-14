@@ -17,6 +17,8 @@ pub enum MovementOp {
     LedgeClimbFinish,
     LedgeDrop,
     LedgeRoll,
+    /// Took the attack press on a hang as the way up. The kernel publishes
+    /// the option; combat answers it with the body's ledge attack.
     LedgeGetupAttack,
     SwimStroke,
     Dash,

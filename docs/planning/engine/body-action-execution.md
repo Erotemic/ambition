@@ -1319,10 +1319,36 @@ way). Not run: a match capture through ordinary input, where a real
 knockdown's step reaches the trigger. That path is the one the running
 attack and the locomotion escapes read.
 
-**Remaining.** Capture during a recovery has no stated policy yet. The
-ledge's getup attack still relies on combat reading the press on its own;
-its `MovementOp::Slash` has no consumer, though its comment says the swing
-goes through it.
+### The ledge attack's handoff landed (2026-12-14)
+
+The kernel took an attack press on a hang as the ledge attack
+(`MovementOp::LedgeGetupAttack`) and also pushed `MovementOp::Slash`, which
+nothing consumed. Combat read the press on its own and started a move
+chosen by its direction from the hang. It also started moves from any press
+during the hang or the lift, while the kernel pinned or carried the body.
+
+- **The request.** `MoveRequest::getup` is the way out the step took
+  (`GetupFrom::Floor` or `GetupFrom::Ledge`). A ledge attack selects the
+  body's `attack_ledge` move (`ATTACK_LEDGE_VERB`). A moveset that binds
+  none answers with its ordinary attack. The forecast asks the same request
+  while the body hangs (`GetupFrom::of_lie`).
+- **The gate.** While the body has a ledge engagement
+  (`BodyMotionFacts::ledge`), combat starts no move, except on the tick the
+  step took the press as the ledge attack.
+- **The kernel.** The ledge attack no longer pushes `MovementOp::Slash`;
+  the swing is combat's move. Its intangible half stays the kernel's.
+- **Content.** Smash duelist A (and B through its borrow) authors a ledge
+  attack: one forward volume onto the stage, startup inside the lift's
+  intangible half, recovery open.
+
+Witnesses: `a_getup_press_selects_the_getup_attack` (the ledge selection),
+`the_trigger_starts_the_getup_attack_the_step_selected` (the ledge attack
+starts the ledge move; a press on a hang or during a lift starts nothing),
+and the app test `a_ledge_attack_starts_one_move` (Alice on a real ledge in
+the sandbox, through the real step and trigger). No control was run on the
+code before the change.
+
+**Remaining.** Capture during a recovery has no stated policy yet.
 
 ### Acceptance and selection
 

@@ -652,8 +652,9 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         // than an inheritance now — see `LEDGE_GETUP_ATTACK_INVULN`.
         axis_state.ledge_invuln_timer = super::LEDGE_GETUP_ATTACK_INVULN;
         axis_state.ledge_grab = Some(state);
+        // Combat answers this op with the body's ledge attack
+        // (`attack_ledge`). The kernel owns only the lift.
         events.operations.push(MovementOp::LedgeGetupAttack);
-        events.operations.push(MovementOp::Slash);
         return true;
     }
     if want_climb {

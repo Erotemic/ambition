@@ -437,11 +437,10 @@ pub fn emit_movement_fx(
                 vfx.write(VfxMessage::Dust { pos, facing });
             }
             ae::MovementOp::LedgeGetupAttack => {
-                // The engine pairs this op with MovementOp::Slash on
-                // the same frame, so the slash SFX/VFX (and the
-                // attack hitbox) fire through the normal slash path.
-                // Here we only add the lift-up dust so the swing
-                // reads as "coming off the ledge," not "in mid-air."
+                // Combat starts the swing for this op (the body's
+                // ledge attack), and its move sends the strike's own
+                // SFX/VFX. Here we only add the lift-up dust so the
+                // swing reads as "coming off the ledge," not "in mid-air."
                 // TODO: when a dedicated getup-attack sprite lands,
                 // route a distinct VFX/SFX here too.
                 vfx.write(VfxMessage::Dust { pos, facing });

@@ -628,11 +628,72 @@ The witness is `a_correction_the_guest_cannot_replay_yet_waits_for_its_replay`.
   guest would start again each time. Such a link needs the unavailable
   state below.
 
+### The unavailable state landed (2026-12-14)
+
+A guest replays only within its history, the rewind horizon (60 ticks).
+
+- **The gap policy.** When the host's newest publication names a tick at
+  least a horizon older than the guest's own tick, prediction becomes
+  unavailable (`GuestPrediction::suspended`). The guest drops its saves and
+  notes and does not predict. Its seat's input goes by the ordinary adapter
+  (`send_local_input`), on the one input clock. The host's body, life and
+  plan rows draw its own body, as for a sleeping guest.
+- **Coming back.** Once a publication is at most half the horizon old, the
+  next tick starts again from the host's word, as the first tick does
+  (`resumed`). The half is the hysteresis, so a link near the limit does not
+  start again on every frame.
+- **Before.** Each such publication was older than every note, so the guest
+  started again from it on almost every frame and put its body back a
+  horizon each time.
+
+The witness is `a_guest_whose_host_word_outlives_its_history_stops_predicting`.
+From frame 60 the host's messages take 70 frames more to reach the guest.
+Prediction is suspended once and never starts again from the stale word
+(`reanchored` 0), and the host's Bob walks on with the guest's inputs. Not
+witnessed: coming back (a link that speeds up again delivers its messages
+out of order in this fixture).
+
+### The host's admission record landed (2026-12-14)
+
+The host keeps one record per guest seat on its own replicated entity, so
+it outlives any body (`SeatAdmission`, in
+[`admission.rs`](../../../crates/ambition_hosted_world/src/admission.rs)).
+
+- **What it names.** The body the seat drives (its `SimId`), that body's
+  live room, a segment and the host tick the segment began on. The segment
+  rises when the subject or its room changes, and does not fall back.
+- **What the guest does.** At the head of its predicted tick the guest
+  compares the record with the body its own seat drives. When the segment
+  broke, or when the host has run the tick of the guest's own change of
+  subject and still names another body, the named body becomes the seat's
+  through the control owner. A possession row for the seat explains it
+  (`admit_possession`); otherwise the seat was given the body outright
+  (`admit_driver`, new in
+  [`authority.rs`](../../../crates/ambition_platformer2d_actor/src/control/authority.rs)).
+  The prediction then starts again from that body's continuation. While the
+  named body has not reached the guest, it does not predict and its input
+  goes by the ordinary adapter. `GuestPredictionStats::admitted` counts these.
+- **What it does not carry yet.** A supported profile or interpretation
+  revision, and capability, content or population breaks. The room is in
+  the record but the guest does not act on it: its own crossing logic
+  follows the room.
+
+The witness is `a_guest_follows_the_body_the_host_gives_its_seat`. Only the
+host stages Dora, a puppy slug; the guest builds her from her spawn row. At
+frame 100 the host's seat 1 drives Dora instead of Bob. The guest takes her
+once (`admitted` 1), seat 1 drives exactly one body on each App, nothing is
+left uncorrected, and the two Apps end with Dora at the same place.
+
+Found, not fixed: moving `DrivingParticipant` by hand mid-run (the
+fixture's handover) gives a body that takes no stick from the seat, on both
+Apps alike. A body driven from its staging (Bob) takes it. The handover is
+not a native operation; possession, the native one, files a claim and
+resets control edges too. The test does not ask Dora to walk.
+
 Still open in HP3:
 
-- **Admission status.** There is no admission status that outlives the
-  subject, and no unavailable state: prediction that cannot keep a baseline
-  does not suspend to the observation path.
+- **Admission profile.** The record names no supported profile and breaks
+  for no capability, content or population change.
 - **Input hand-over.** Sending does not pass from prediction to the
   ordinary adapter when prediction is suspended.
 
@@ -975,6 +1036,45 @@ with a sleeping and with a predicting guest.
   its cached foe position made false differences (58 corrections on
   `actor.target`).
 
+### Population first proof (2026-12-14): a host shot the guest did not predict
+
+The host replicates every body that carries `SimId` and `BodyKinematics`,
+but a spawn row needs a `CharacterForm`, so a guest got a bare entity for a
+shot and built nothing.
+
+- **The recipe.** A body with no character form is built from its rows.
+  Every row a shot carries has a canonical codec (the live marker,
+  gameplay, kinematics, credit, allegiance, kind, visual), the codecs a room
+  restore recreates it through. The host puts, once, the body's
+  continuation at its first publication on it (`RowRecipe`, in
+  [`row_recipes.rs`](../../../crates/ambition_hosted_world/src/row_recipes.rs)).
+  The module names no projectile type.
+- **The guest's construction.** It imports the recipe onto the replicated
+  entity through the rows' codecs, then gives the bindings a continuation
+  leaves out: the recipe's `SimId`, `RoomScopedEntity`, and its session and
+  its own seat's room. A recipe with a row this App does not know is
+  refused (`GuestRecipeStats::refused`); one whose value does not decode
+  yet, such as a reference to a body not here yet, is tried again.
+- **The owner.** `ProjectileOwner` is now portable
+  (`declare_portable_references`): it crosses by the owner's `SimId`. A
+  snapshot still clones the row; the codec-shape baseline is re-recorded and
+  the peer bytes are unchanged.
+- **Adoption and retirement.** A guest that predicted the body holds it
+  already (replication joins it by `SimId`), so the recipe is not imported.
+  The host's despawn retires the occupant with its entity.
+
+The witness is `a_guest_builds_and_retires_a_host_shot_it_did_not_predict`,
+with a sleeping and with a predicting guest. At frame 100 Alice fires on the
+host only, through the native projectile writer. At frame 120 the guest
+holds one live shot with the host's `SimId`, owned by Alice by identity, in
+a live room, on the host shot's line within the link's delay, built once
+from its recipe. At frame 200, after the host's shot ended, the guest holds
+none. The predicting guest corrects nothing.
+
+Not proved: a locally predicted shot adopted by the host's (the control in
+the plan), and an occupant recreated by a correction and then updated or
+removed.
+
 Still open in HP5:
 
 - **Own-seat possession on a predicting guest.** The guest's own seat's
@@ -984,8 +1084,8 @@ Still open in HP5:
 - **A dated cut.** The row has no tick of its own. It is admitted live
   and at each correction's cut, from the latest row, which arrives in the
   same host update as the latest continuation.
-- **Population.** A projectile and an occupant recreated by correction are
-  not started.
+- **Population.** The predicted-shot adoption control and an occupant
+  recreated by correction (see the first proof above).
 
 ## Delivery order and efficiency
 

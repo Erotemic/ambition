@@ -1454,10 +1454,10 @@
       "band": "foreground",
       "pos": [
         -110,
-        -657,
+        -629,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#939389",
       "flip": false
@@ -1474,10 +1474,10 @@
       "band": "foreground",
       "pos": [
         350,
-        -657,
+        -629,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#939389",
       "flip": true
@@ -1494,10 +1494,10 @@
       "band": "foreground",
       "pos": [
         810,
-        -657,
+        -629,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#939389",
       "flip": false
@@ -1514,10 +1514,10 @@
       "band": "foreground",
       "pos": [
         1270,
-        -657,
+        -629,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#939389",
       "flip": true
@@ -1534,10 +1534,10 @@
       "band": "foreground",
       "pos": [
         1730,
-        -657,
+        -629,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#939389",
       "flip": false
@@ -1554,10 +1554,10 @@
       "band": "foreground",
       "pos": [
         2190,
-        -657,
+        -629,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#939389",
       "flip": true
@@ -2113,8 +2113,8 @@
       "band": "rear-geology-v7",
       "pos": [
         850,
-        -555.6,
-        -215
+        -562.6,
+        -475.0
       ],
       "scale": 1.18,
       "tint": "#c2bdb0",
@@ -2138,6 +2138,35 @@
       "scale": 1.0,
       "tint": "#8c8a7d",
       "paint": -1
+    },
+    {
+      "id": "v8-rift-footing",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-geology-v7",
+      "pos": [
+        -256,
+        -534,
+        -475.0
+      ],
+      "scale": 1,
+      "paint": 0,
+      "repeat": [
+        19,
+        3
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.9736842105263158,
+        1.0
+      ],
+      "tint": "#888b80"
     }
   ],
   "supports": [
@@ -2226,18 +2255,18 @@
       "root_band": 12
     },
     {
-      "child": "geology-rift",
-      "support": "middle-footing",
-      "hanging": false,
-      "overlap": 5,
-      "root_band": 12
-    },
-    {
       "child": "geology-ceiling",
       "support": "near-header",
       "hanging": true,
       "overlap": 5,
       "root_band": 12
+    },
+    {
+      "child": "geology-rift",
+      "support": "v8-rift-footing",
+      "overlap": 5,
+      "root_band": 12,
+      "hanging": false
     }
   ]
 }

@@ -856,10 +856,10 @@
       "band": "foreground",
       "pos": [
         -110,
-        -609,
+        -581,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#777d71",
       "flip": false
@@ -876,10 +876,10 @@
       "band": "foreground",
       "pos": [
         350,
-        -609,
+        -581,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#939389",
       "flip": true
@@ -896,10 +896,10 @@
       "band": "foreground",
       "pos": [
         810,
-        -609,
+        -581,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#777d71",
       "flip": false
@@ -916,10 +916,10 @@
       "band": "foreground",
       "pos": [
         1270,
-        -609,
+        -581,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#777d71",
       "flip": true
@@ -936,10 +936,10 @@
       "band": "foreground",
       "pos": [
         1730,
-        -609,
+        -581,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#939389",
       "flip": false
@@ -1310,8 +1310,8 @@
       ],
       "band": "reliquary-header",
       "pos": [
-        25,
-        -137,
+        88.75,
+        -119.5,
         -62
       ],
       "scale": 1,
@@ -1329,8 +1329,8 @@
       ],
       "band": "reliquary-header",
       "pos": [
-        550,
-        -137,
+        571.25,
+        -119.5,
         -62
       ],
       "scale": 1,
@@ -1348,8 +1348,8 @@
       ],
       "band": "reliquary-header",
       "pos": [
-        1075,
-        -137,
+        1053.75,
+        -119.5,
         -62
       ],
       "scale": 1,
@@ -1367,8 +1367,8 @@
       ],
       "band": "reliquary-header",
       "pos": [
-        1600,
-        -137,
+        1536.25,
+        -119.5,
         -62
       ],
       "scale": 1,
@@ -1441,6 +1441,93 @@
       "scale": 0.91,
       "tint": "#b9b7ab",
       "paint": 1
+    },
+    {
+      "id": "v8-join-relic-arch-0",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "masonry-joins-v8",
+      "pos": [
+        -256,
+        -92,
+        -215
+      ],
+      "scale": 1,
+      "paint": 0,
+      "repeat": [
+        4,
+        2
+      ],
+      "clip_rect": [
+        0.23031249999999998,
+        0.3359375,
+        0.82828125,
+        0.60375
+      ],
+      "tint": "#a0a69a"
+    },
+    {
+      "id": "v8-join-relic-arch-2",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "masonry-joins-v8",
+      "pos": [
+        768,
+        -92,
+        -215
+      ],
+      "scale": 1,
+      "paint": 0,
+      "repeat": [
+        3,
+        2
+      ],
+      "clip_rect": [
+        0.1664583333333335,
+        0.3359375,
+        0.9637500000000004,
+        0.60375
+      ],
+      "tint": "#a0a69a"
+    },
+    {
+      "id": "v8-join-relic-arch-4",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "masonry-joins-v8",
+      "pos": [
+        1536,
+        -92,
+        -215
+      ],
+      "scale": 1,
+      "paint": 0,
+      "repeat": [
+        3,
+        2
+      ],
+      "clip_rect": [
+        0.08052083333333293,
+        0.3359375,
+        0.8778124999999998,
+        0.60375
+      ],
+      "tint": "#a0a69a"
     }
   ],
   "supports": [

@@ -1502,7 +1502,7 @@
       ],
       "band": "near-vault",
       "pos": [
-        110,
+        120.77,
         -103,
         -78
       ],
@@ -1520,7 +1520,7 @@
       ],
       "band": "near-vault",
       "pos": [
-        590,
+        593.59,
         -103,
         -78
       ],
@@ -1538,7 +1538,7 @@
       ],
       "band": "near-vault",
       "pos": [
-        1070,
+        1066.41,
         -103,
         -78
       ],
@@ -1556,7 +1556,7 @@
       ],
       "band": "near-vault",
       "pos": [
-        1550,
+        1539.23,
         -103,
         -78
       ],
@@ -1704,10 +1704,10 @@
       "band": "foreground",
       "pos": [
         160,
-        -538,
+        -528,
         112
       ],
-      "scale": 1.0,
+      "scale": 1.025,
       "tint": "#8c8d80",
       "flip": false
     },
@@ -1723,10 +1723,10 @@
       "band": "foreground",
       "pos": [
         305,
-        -582,
+        -572,
         185
       ],
-      "scale": 0.97,
+      "scale": 0.9942,
       "tint": "#8c8d80",
       "flip": true
     },
@@ -1780,10 +1780,10 @@
       "band": "foreground",
       "pos": [
         710,
-        -538,
+        -528,
         112
       ],
-      "scale": 1.0,
+      "scale": 1.025,
       "tint": "#939389",
       "flip": true
     },
@@ -1799,10 +1799,10 @@
       "band": "foreground",
       "pos": [
         855,
-        -582,
+        -572,
         185
       ],
-      "scale": 0.97,
+      "scale": 0.9942,
       "tint": "#8c8d80",
       "flip": false
     },
@@ -1856,10 +1856,10 @@
       "band": "foreground",
       "pos": [
         1260,
-        -538,
+        -528,
         112
       ],
-      "scale": 1.0,
+      "scale": 1.025,
       "tint": "#8c8d80",
       "flip": false
     },
@@ -1875,10 +1875,10 @@
       "band": "foreground",
       "pos": [
         1405,
-        -582,
+        -572,
         185
       ],
-      "scale": 0.97,
+      "scale": 0.9942,
       "tint": "#8c8d80",
       "flip": true
     },
@@ -1932,10 +1932,10 @@
       "band": "foreground",
       "pos": [
         1810,
-        -538,
+        -528,
         112
       ],
-      "scale": 1.0,
+      "scale": 1.025,
       "tint": "#8c8d80",
       "flip": true
     },
@@ -1951,10 +1951,10 @@
       "band": "foreground",
       "pos": [
         1955,
-        -582,
+        -572,
         185
       ],
-      "scale": 0.97,
+      "scale": 0.9942,
       "tint": "#8c8d80",
       "flip": false
     },
@@ -2180,6 +2180,122 @@
       "scale": 0.94,
       "tint": "#b9b7ab",
       "paint": 1
+    },
+    {
+      "id": "v8-join-middle-arch-0",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "masonry-joins-v8",
+      "pos": [
+        -128,
+        -30,
+        -245
+      ],
+      "scale": 1,
+      "repeat": [
+        3,
+        2
+      ],
+      "paint": 0,
+      "tint": "#9b9a8d",
+      "clip_rect": [
+        0.04260416666666663,
+        0.4765625,
+        0.8323958333333333,
+        0.9393749999999998
+      ]
+    },
+    {
+      "id": "v8-join-middle-arch-1",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "masonry-joins-v8",
+      "pos": [
+        128,
+        -30,
+        -245
+      ],
+      "scale": 1,
+      "repeat": [
+        4,
+        2
+      ],
+      "paint": 0,
+      "tint": "#9b9a8d",
+      "clip_rect": [
+        0.17593749999999997,
+        0.4765625,
+        0.9060937499999999,
+        0.9521874999999995
+      ]
+    },
+    {
+      "id": "v8-join-middle-arch-2",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "masonry-joins-v8",
+      "pos": [
+        512,
+        -30,
+        -245
+      ],
+      "scale": 1,
+      "repeat": [
+        5,
+        2
+      ],
+      "paint": 0,
+      "tint": "#9b9a8d",
+      "clip_rect": [
+        0.18706249999999985,
+        0.4765625,
+        0.8379375,
+        0.765625
+      ]
+    },
+    {
+      "id": "v8-join-middle-arch-3",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "masonry-joins-v8",
+      "pos": [
+        1152,
+        -30,
+        -245
+      ],
+      "scale": 1,
+      "repeat": [
+        3,
+        2
+      ],
+      "paint": 0,
+      "tint": "#9b9a8d",
+      "clip_rect": [
+        0.029583333333333073,
+        0.4765625,
+        0.8193749999999996,
+        0.9393749999999998
+      ]
     }
   ],
   "supports": [

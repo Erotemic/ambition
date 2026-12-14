@@ -201,3 +201,19 @@ These remain offline room studies, not runtime placements. Integrate
 through the spatial placement workflow when available, preserving existing
 mechanisms and the gameplay plane. Do not export reference bands as new
 scenery. The natural rifts are background recesses, not additional exits.
+
+## V8: visual alignment pass
+
+The nine interior recipes reuse the V7 flat XY art. Masonry joins extend
+from the existing header tile grid to the visible upper edge of intact
+piers and arcade spandrels. Broken arch openings remain open. Frieze
+spacing follows the opaque width of the full panel; gaps in damaged
+fragments remain intentional. Wall sconces mount on opaque masonry or
+rock at the same depth. The geological rifts sit behind the memorial
+layer and have their own support plane. Foreground shelves overlap more
+strongly where the reference walk edges and fixtures remain visible.
+
+This is a scene composition change, not a change to the level layout.
+Do not export the reference geometry or existing fixture cards as new
+scenery. No sprite publication, physics, room generation, story, or
+runtime placement code changes are necessary when updating from V7.

@@ -846,10 +846,10 @@
       "band": "foreground",
       "pos": [
         -110,
-        -561,
+        -533,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#939389",
       "flip": false
@@ -866,10 +866,10 @@
       "band": "foreground",
       "pos": [
         350,
-        -561,
+        -533,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#777d71",
       "flip": true
@@ -886,10 +886,10 @@
       "band": "foreground",
       "pos": [
         810,
-        -561,
+        -533,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#939389",
       "flip": false
@@ -906,10 +906,10 @@
       "band": "foreground",
       "pos": [
         1270,
-        -561,
+        -533,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#939389",
       "flip": true
@@ -926,10 +926,10 @@
       "band": "foreground",
       "pos": [
         1730,
-        -561,
+        -533,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#777d71",
       "flip": false
@@ -946,10 +946,10 @@
       "band": "foreground",
       "pos": [
         2190,
-        -561,
+        -533,
         105
       ],
-      "scale": 1.05,
+      "scale": 1.113,
       "paint": 0,
       "tint": "#939389",
       "flip": true
@@ -1236,9 +1236,9 @@
       ],
       "band": "choir-light",
       "pos": [
-        255,
+        268.875,
         -247,
-        -62
+        -215
       ],
       "scale": 0.8,
       "paint": 4
@@ -1254,9 +1254,9 @@
       ],
       "band": "choir-light",
       "pos": [
-        1120,
+        1120.24,
         -247,
-        -62
+        -525
       ],
       "scale": 0.8,
       "paint": 4
@@ -1272,9 +1272,9 @@
       ],
       "band": "choir-light",
       "pos": [
-        1730,
+        1685.885,
         -247,
-        -62
+        -215
       ],
       "scale": 0.8,
       "paint": 4
@@ -1377,8 +1377,8 @@
       "band": "rear-geology-v7",
       "pos": [
         1160,
-        -457.2,
-        -215
+        -464.2,
+        -475.0
       ],
       "scale": 1.06,
       "tint": "#c2bdb0",
@@ -1402,6 +1402,35 @@
       "scale": 0.76,
       "tint": "#8c8a7d",
       "paint": -1
+    },
+    {
+      "id": "v8-rift-footing",
+      "target": "fantasy_barrow_rubble_tile",
+      "module": "fantasy_barrow_layers",
+      "category": "props",
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-geology-v7",
+      "pos": [
+        -256,
+        -438,
+        -475.0
+      ],
+      "scale": 1,
+      "paint": 0,
+      "repeat": [
+        19,
+        3
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.9736842105263158,
+        1.0
+      ],
+      "tint": "#888b80"
     }
   ],
   "supports": [
@@ -1518,18 +1547,18 @@
       "root_band": 12
     },
     {
-      "child": "geology-rift",
-      "support": "middle-footing",
-      "hanging": false,
-      "overlap": 5,
-      "root_band": 12
-    },
-    {
       "child": "geology-ceiling",
       "support": "near-header",
       "hanging": true,
       "overlap": 5,
       "root_band": 12
+    },
+    {
+      "child": "geology-rift",
+      "support": "v8-rift-footing",
+      "overlap": 5,
+      "root_band": 12,
+      "hanging": false
     }
   ]
 }

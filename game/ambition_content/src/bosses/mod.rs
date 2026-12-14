@@ -430,7 +430,7 @@ impl Plugin for AmbitionBossContentPlugin {
             // before the save mirrors run.
             spawn_cut_rope_victory_npc
                 .run_if(cut_rope::a_release_waits_or_an_arena_is_live)
-                .in_set(ambition_boss_encounter::ContentEncounterVictorySet),
+                .in_set(ambition_platformer2d_shared_tangle::schedule::ProgressionSet::EncounterVictory),
         );
 
         // The duel on the giant's back: after his conductor chose (its record

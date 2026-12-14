@@ -307,6 +307,18 @@
             tactics: (notice_s: 0.42, backs_out_of_melee_gap: true),
             ranged_volley: Some((windup_s: 0.60, firing_s: 0.18, recovery_s: 0.90)),
         ),
+        // The bear that falls on the Hobford dial, set on Scout: slow,
+        // heavy swipes with a long gap after each.
+        "bear_mauler_brute": (
+            template: MeleeBrute,
+            aggro_radius: 640.0,
+            attack_range: 76.0,
+            patrol_effort: 0.3,
+            chase_effort: 0.75,
+            attack_cooldown_s: 1.1,
+            shares_sightings: false,
+            tactics: (notice_s: 0.4, backs_out_of_melee_gap: true),
+        ),
         "minotaur_defender": (
             template: MeleeBrute,
             aggro_radius: 340.0,
@@ -1487,6 +1499,11 @@
             move_style: WalkHeavy,
         ),
         "cave_bear_maul": (
+            move_style: WalkHeavy,
+        ),
+        // The bear that falls on the Hobford dial: a heavy swipe
+        // (`movesets/fantasy_wildlife.ron`).
+        "bear_mauler_swipe": (
             move_style: WalkHeavy,
         ),
         "viking_raider_chop": (
@@ -5685,9 +5702,18 @@
             // that changing it is now one number.
             standing_height: Some(72.6),
             composition: None,
+            // It falls out of the sky onto the Hobford dial and fights Scout
+            // until it is hurt enough to run (`intro_bear_on_the_dial`): the
+            // scene provokes it (`actor.fight`). Its placement stands it still
+            // until then.
             default_brain: "stand_still",
-            default_action_set: "peaceful",
-            tags: ["boss", "placeholder_brain"],
+            default_action_set: "bear_mauler_swipe",
+            locomotion: Some((run_speed: 120.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            provoked_profile: Some("bear_mauler_brute"),
+            max_health: Some(16),
+            mass: Some(8.0),
+            tags: ["boss", "bear"],
         barks: (
             on_hit: ["GRRAAUGH!", "GRR!", "RAAAR!"],
             provoked: ["GRRRR!"],

@@ -1,5 +1,5 @@
-//! The Barrow King keeps Bob in a cage in the royal tomb, the morning after
-//! the raid. Scout takes the king's key ring, opens the cage, and Bob walks
+//! The Barrow King keeps Bob in a cell in his gaol, the morning after the
+//! raid. Scout takes the king's key ring, opens the cell, and Bob walks
 //! out by himself and walks home to the Plough, where Alice waits. Scout
 //! tells Alice that Garrett is dead, Bob hears it beside her, and Alice asks
 //! Scout to come home with them.
@@ -17,7 +17,7 @@ use bevy::prelude::{App, KeyCode};
 use crate::alices_reading_reaches_bob::{a_scene_holds, converse, flag, tap, the_shipped_session};
 use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
 
-const TOMB: &str = "intro_barrow_royal_tomb";
+const GAOL: &str = "intro_barrow_gaol";
 const PLOUGH: &str = "hobford_plough";
 const CLEARING: &str = "intro_gate_clearing";
 const CRYPT_KEY: &str = "barrowcryptkey";
@@ -36,7 +36,7 @@ fn give(app: &mut App, dialog_id: &str) {
 }
 
 /// What the rescue scene starts (`intro_bob_freed`): Bob walks from the
-/// tomb to the Plough, where Alice is.
+/// gaol to the Plough, where Alice is.
 fn bob_walks_home(app: &mut App) {
     use crate::alices_reading_reaches_bob::run_line;
     crate::alices_reading_reaches_bob::hurry_unseen_travelers(app);
@@ -53,10 +53,10 @@ fn stands(app: &mut App, id: &str) -> Option<f32> {
         .map(|(_, kin)| kin.pos.x)
 }
 
-/// ⭐ BOB WALKS OUT OF THE CAGE, AND THE NEWS GOES BETWEEN THEM. The cage
-/// opens only for the key, Bob leaves through the tomb's west edge (he walks
+/// ⭐ BOB WALKS OUT OF THE CELL, AND THE NEWS GOES BETWEEN THEM. The cell
+/// opens only for the key, Bob leaves through the gaol's door (he walks
 /// there: he is not removed where he stands), and he is not built again in
-/// the tomb: he walks home to the Plough, where Alice waits. There Scout's
+/// the gaol: he walks home to the Plough, where Alice waits. There Scout's
 /// news reaches them together; then both walk to the gate to wait for Scout,
 /// and there Scout agrees to go with them.
 #[test]
@@ -67,16 +67,16 @@ fn the_cartographer_walks_home_and_hears_the_news_at_the_plough() {
     // her lodging), Garrett is dead, and Scout lifted the barrier on the way.
     set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "hobford_barrier_lifted"]);
     crate::alices_reading_reaches_bob::hurry_unseen_travelers(&mut app);
-    cross(&mut app, body, PlayerSlot(0), TOMB);
-    let caged_at = stands(&mut app, "npc_bob").expect("Bob is in the royal tomb after the raid");
+    cross(&mut app, body, PlayerSlot(0), GAOL);
+    let caged_at = stands(&mut app, "npc_bob").expect("Bob is in the king's gaol after the raid");
 
     let lines = converse(&mut app, "npc_bob", &["Why did he lock you up?"]);
-    assert!(lines.iter().any(|line| line.contains("He took exception to that.")), "Bob explains the cage: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains("He took exception to that.")), "Bob explains the cell: {lines:?}");
     assert!(!lines.iter().any(|line| line.contains("cryptographer")), "The joke belongs to Bob after the rescue: {lines:?}");
-    assert!(!flag(&app, "bob_cage_unlocked"), "control: without the key, the talk does not open the cage");
+    assert!(!flag(&app, "bob_cage_unlocked"), "control: without the key, the talk does not open the cell");
 
     give(&mut app, CRYPT_KEY);
-    converse(&mut app, "npc_bob", &["‹unlock the cage›"]);
+    converse(&mut app, "npc_bob", &["‹unlock the cell›"]);
     let mut westmost = caged_at;
     let mut rescue_lines = Vec::new();
     for frame in 0..1800 {
@@ -104,16 +104,16 @@ fn the_cartographer_walks_home_and_hears_the_news_at_the_plough() {
     assert!(rescue_lines.windows(2).any(|lines| {
         lines[0].starts_with("Some cartographer I am.")
             && lines[1] == "I suppose that makes me a cryptographer."
-    }), "Bob makes the joke himself after the cage opens: {rescue_lines:?}");
+    }), "Bob makes the joke himself after the cell opens: {rescue_lines:?}");
     assert!(rescue_lines.iter().any(|line| line.contains("I'll be at the inn.")),
         "Bob gives a meeting place, not a departure promise, before he hears the news: {rescue_lines:?}");
     assert!(!flag(&app, "bob_knows_dennis"), "The rescue does not tell Bob the news");
     assert!(flag(&app, "bob_freed"), "the rescue scene records that Bob is free");
-    assert!(westmost < 64.0, "Bob walks to the tomb's west edge (from {caged_at}, got to {westmost})");
-    assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is gone from the tomb");
+    assert!(westmost < 160.0, "Bob walks to the gaol's door (from {caged_at}, got to {westmost})");
+    assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is gone from the gaol");
 
-    cross(&mut app, body, PlayerSlot(0), TOMB);
-    assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is not built in the tomb again");
+    cross(&mut app, body, PlayerSlot(0), GAOL);
+    assert_eq!(stands(&mut app, "npc_bob"), None, "Bob is not built in the gaol again");
 
     // Bob walks home (`actor.travel_to`); Scout waits for him at the Plough.
     cross(&mut app, body, PlayerSlot(0), PLOUGH);
@@ -158,16 +158,16 @@ fn bob_can_hear_the_news_with_the_key_in_hand() {
     let mut app = the_shipped_session();
     let body = primary_body(&mut app);
     set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
-    cross(&mut app, body, PlayerSlot(0), TOMB);
+    cross(&mut app, body, PlayerSlot(0), GAOL);
     give(&mut app, CRYPT_KEY);
     let lines = converse(&mut app, "npc_bob", &["Garrett is dead.", "Raiders. In the night."]);
     assert!(lines.iter().any(|line| line.contains("I need to see Alice.")), "Bob hears the news: {lines:?}");
     assert!(flag(&app, "bob_knows_dennis"));
     assert!(flag(&app, "bob_met_in_crypt"));
-    assert!(!flag(&app, "bob_cage_unlocked"), "The news does not open the cage");
+    assert!(!flag(&app, "bob_cage_unlocked"), "The news does not open the cell");
     assert!(!flag(&app, "alice_knows_dennis"), "Alice has not heard the news yet");
     assert!(!flag(&app, "intro_departure_agreed"));
-    converse(&mut app, "npc_bob", &["‹unlock the cage›"]);
+    converse(&mut app, "npc_bob", &["‹unlock the cell›"]);
     assert!(flag(&app, "bob_cage_unlocked"));
 }
 
@@ -262,17 +262,17 @@ fn alice_only_offers_the_found_bob_report_after_meeting_him() {
     let body = primary_body(&mut app);
     set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
     cross(&mut app, body, PlayerSlot(0), PLOUGH);
-    let claim = "I found him. The Barrow King has him in a cage.";
+    let claim = "I found him. The Barrow King has him locked in a cell.";
     converse_without_options(&mut app, "npc_alice", &["Garrett is dead.", "I'll find him."], &[claim]);
     assert!(!flag(&app, "bob_met_in_crypt"));
     assert!(flag(&app, "alice_knows_dennis"));
-    cross(&mut app, body, PlayerSlot(0), TOMB);
+    cross(&mut app, body, PlayerSlot(0), GAOL);
     converse(&mut app, "npc_bob", &["I'll get the key."]);
     assert!(flag(&app, "bob_met_in_crypt"));
     assert!(!flag(&app, "bob_cage_unlocked"));
     cross(&mut app, body, PlayerSlot(0), PLOUGH);
     let lines = converse(&mut app, "npc_alice", &[claim]);
-    assert!(lines.iter().any(|line| line.contains("In a cage?")), "Alice learns Bob's whereabouts: {lines:?}");
+    assert!(lines.iter().any(|line| line.contains("In a cell?")), "Alice learns Bob's whereabouts: {lines:?}");
 }
 
 

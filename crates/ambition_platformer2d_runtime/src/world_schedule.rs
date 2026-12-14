@@ -6,9 +6,6 @@ use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt;
 use ambition_platformer2d_shared_tangle::schedule::ActorDecisionSet;
 use ambition_platformer2d_actor::body::*;
 use ambition_platformer2d_actor::body;
-use ambition_boss_encounter::ecs::{
-    drive_boss_animators, project_boss_attack_state_from_move, update_ecs_bosses,
-};
 use ambition_combat::hazards::{advance_hazards, apply_hazard_contacts};
 use ambition_breakables::{refresh_breakable_damageable_volumes, update_ecs_breakables};
 use ambition_platformer2d_items::chests::open_ecs_chests;
@@ -582,17 +579,11 @@ pub fn register_damage_facing_volume_publication(app: &mut bevy::prelude::App) {
     // `Playback`, where `BossAttackState`'s active fields and
     // `BossAnimationFrameSample` are settled, and before `Resolve`, which reads
     // them. Publishing here is what lets the consumers stop asking.
+    // A domain that states an input of this sample (the boss domain states a
+    // boss's hurt parts) orders before `DamageFacingVolumesPublished`.
     app.add_systems(
         sim,
-        (
-            // Only named bosses state their parts, before the publication
-            // reads them.
-            ambition_boss_encounter::ecs::state_boss_reception_facts
-                .run_if(any_with_component::<ambition_characters::brain::BossAttackState>)
-                .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
-            refresh_body_damageable_volumes,
-        )
-            .chain()
+        refresh_body_damageable_volumes
             .in_set(ambition_combat::components::DamageFacingVolumesPublished)
             .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::Combat,
             )
@@ -765,10 +756,10 @@ impl Plugin for WorldPrepSchedulePlugin {
         app.add_systems(
             sim,
             (
-                ambition_boss_encounter::ecs::state_boss_reception_facts
-                    .run_if(any_with_component::<ambition_characters::brain::BossAttackState>)
-                    .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
-                refresh_body_damageable_volumes,
+                // A domain that states an input of this sample (a boss's hurt
+                // parts) orders before `WorldPrepVolumesPublished`.
+                refresh_body_damageable_volumes
+                    .in_set(ambition_combat::components::WorldPrepVolumesPublished),
                 refresh_breakable_damageable_volumes,
                 rebuild_feature_ecs_world_overlay
                     .in_set(ambition_platformer2d_shared_tangle::schedule::FeatureWorldOverlaySet),
@@ -783,55 +774,8 @@ impl Plugin for WorldPrepSchedulePlugin {
                 .chain()
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep),
         );
-        app.add_systems(
-            sim,
-            update_ecs_bosses
-                .run_if(any_with_component::<ambition_combat::components::BossPhase>)
-                .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(
-                    ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters,
-                ))
-                .in_set(ambition_platformer2d_shared_tangle::schedule::WorldPrepSet::AfterIntegrate),
-        );
-        // R1.3: the SIM owns the boss animation frame + writes the geometry sample
-        // (retiring the render→sim write-back in `animate_bosses`). Runs after the
-        // `BossAttackState` projection so it picks this frame's anim, and before the
-        // renderer's presentation `animate_bosses` (a later schedule), which mirrors
-        // the sim-driven frame into its draw-only animator.
-        app.add_systems(
-            sim,
-            drive_boss_animators
-                .run_if(any_with_component::<ambition_sprite_sheet::boss::BossAnimFrame>)
-                .in_set(ambition_platformer2d_shared_tangle::capability::CapabilitySet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters,
-                    ),
-                )
-                .after(project_boss_attack_state_from_move)
-                // ⛔ IT WRITES AN INPUT OF THE DAMAGE-FACING PUBLICATION. The
-                // frame sample decides which hurtbox row a boss exposes, and
-                // `state_boss_reception_facts` reads it in `Combat`; an
-                // `.after` on the projection alone leaves this free to run after
-                // the publication and hand it last frame's row.
-                .before(ambition_combat::components::DamageFacingVolumesPublished)
-                // ⛔ ITS CAPABILITY IS A RESOURCE, SO THE GUARD IS A RESOURCE
-                // CONDITION. It takes `Res<BossCatalog>`, whose sole production
-                // initializer is `BossEncounterSimulationPlugin`; a host that
-                // omits that plugin must SKIP this system, not fail parameter
-                // validation. A session gate cannot say that — it answers
-                // "is this session authorized", which is a different question
-                // and is true in hosts that have no catalog.
-                .run_if(bevy::ecs::schedule::common_conditions::resource_exists::<
-                    ambition_boss_encounter::BossCatalog,
-                >,
-                )
-                // ⛔⛤ **AND THE SET IS THE GATE, NEVER `WorldPrep`.** This system
-                // also runs `.after(project_boss_attack_state_from_move)`, which
-                // is `.in_set(CombatSet::Playback)` — LATER in the sim schedule
-                // than `WorldPrep`. Naming that phase orders this system both
-                // before and after Playback: a dependency cycle, which the fixed
-                // loop retries forever while allocating.
-                // `GameplaySimulationRoot` carries `simulation_authorized` and
-                // pins no position.
-                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplaySimulationRoot),
-        );
+        // The boss domain's tick and animator install themselves
+        // (`ambition_boss_encounter::BossEncounterSimulationPlugin`).
         // ── The SECOND publication of every body's damageable volumes ──
         //
         // Same function, same rule, later phase. The `WorldPrep` copy above feeds the pogo
@@ -925,6 +869,14 @@ mod actor_decision_phase_tests {
         // The player schedule installs the causal observers.
         #[cfg(feature = "causal")]
         app.add_plugins(crate::player_schedule::PlayerSchedulePlugin);
+        app
+    }
+
+    /// The composed schedule with the boss domain, which installs its own
+    /// systems into the runtime's sets.
+    fn composed_app_with_bosses() -> App {
+        let mut app = composed_app();
+        app.add_plugins(ambition_boss_encounter::BossEncounterSimulationPlugin);
         app
     }
 
@@ -1167,7 +1119,7 @@ mod actor_decision_phase_tests {
             GameplaySimulationRoot, Platformer2dSimulationPhase,
         };
 
-        let mut app = composed_app();
+        let mut app = composed_app_with_bosses();
         let sim = app.sim_schedule();
         let schedules = app.world().resource::<Schedules>();
         let graph = schedules.get(sim).expect("sim schedule must exist").graph();
@@ -1194,11 +1146,12 @@ mod actor_decision_phase_tests {
     fn the_boss_steps_are_in_the_boss_capability() {
         use ambition_platformer2d_shared_tangle::capability::{Capability, CapabilitySet};
 
-        let mut app = composed_app();
+        let mut app = composed_app_with_bosses();
         let sim = app.sim_schedule();
         let schedules = app.world().resource::<Schedules>();
         let graph = schedules.get(sim).expect("sim schedule must exist").graph();
-        for leaf in ["update_ecs_bosses", "drive_boss_animators",
+        for leaf in ["update_ecs_bosses", "drive_boss_animators", "trigger_boss_attack_moves",
+            "project_boss_attack_state_from_move", "state_boss_pattern_situations", "publish_boss_attack_intents",
         ] {
             assert_membership(graph, leaf, CapabilitySet(Capability::BossEncounters));
         }

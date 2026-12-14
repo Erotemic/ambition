@@ -634,35 +634,10 @@ impl Plugin for RoomReplaySchedulePlugin {
             )
                 .chain(),
         );
-        // The generic boss road's half of an admitted replay: every boss
-        // family's defeat since the last checkpoint, in the replay's live room,
-        // is retracted (BOSS-REPLAY-RETRACTION, Q56). A host can omit the
-        // boss plugin, so the state and the message this system uses are also
-        // registered here (registration is idempotent).
-        app.init_resource::<ambition_combat::defeats_since_checkpoint::BossDefeatsSinceCheckpoint>()
-            .add_message::<ambition_combat::defeats_since_checkpoint::BossDefeatRetracted>()
-            .add_systems(
-            sim,
-            ambition_boss_encounter::retract_boss_defeats_on_replay
-                .run_if(ambition_combat::events::a_replay_is_admitted)
-                .in_set(ambition_combat::defeats_since_checkpoint::BossDefeatRetraction)
-                .in_set(ambition_platformer2d_shared_tangle::lifecycle::ContentRoomReplayResetSet),
-        );
-        // The room of a checkpoint restore is built before that retraction
-        // runs, from the save it will leave: a boss it takes back is built
-        // alive. A New Game's save is wiped by the session.
-        ambition_platformer2d_construction::register_commit_fact_source(
-            app,
-            "resource.boss_defeats_since_checkpoint",
-            |world, moment, facts| {
-                if let ambition_platformer2d_construction::CommitMoment::AfterTheRestore(replay) = moment {
-                    facts.edit_save(|save| {
-                        ambition_boss_encounter::retract_in_a_copy_what_a_restore_retracts(world, replay, save);
-                    });
-                }
-            },
-        );
-        // THE SAME TWO, FOR A CHECKPOINT RESTORE, run by its publication
+        // A domain's half of an admitted replay joins
+        // `ContentRoomReplayResetSet` (the boss domain retracts the defeats
+        // since the checkpoint there, Q56).
+        // THE SAME, FOR A CHECKPOINT RESTORE, run by its publication
         // (`ambition_combat::events::RestoreConsequences`). The schedule and its
         // order are declared here, beside the replay transaction they mirror.
         use ambition_combat::events::{RestoreConsequenceSet, RestoreConsequences};
@@ -679,12 +654,7 @@ impl Plugin for RoomReplaySchedulePlugin {
         );
         app.add_systems(
             RestoreConsequences,
-            (
-                return_the_replay_subject_to_spawn.in_set(RestoreConsequenceSet::Subject),
-                ambition_boss_encounter::retract_boss_defeats_on_replay
-                    .in_set(ambition_combat::defeats_since_checkpoint::BossDefeatRetraction)
-                    .in_set(RestoreConsequenceSet::ReplayContent),
-            ),
+            return_the_replay_subject_to_spawn.in_set(RestoreConsequenceSet::Subject),
         );
     }
 }

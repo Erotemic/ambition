@@ -549,6 +549,25 @@ them. So the order is by column, not by row:
    ambition_platformer2d_actor -e normal -i ambition_boss_encounter` prints
    nothing.
 
+   The runtime's schedule followed (2026-12-14): the boss body's tick, its
+   strike trigger, its strike read-model projection, its animator and its
+   reception facts are installed by `BossEncounterSimulationPlugin`, which
+   orders them against the common systems and the public sets
+   (`CombatSet::Trigger`/`Playback`, `WorldPrepSet::AfterIntegrate`,
+   `WorldPrepVolumesPublished`, `DamageFacingVolumesPublished`). The new
+   `WorldPrepVolumesPublished` names the first publication of damageable
+   volumes, as `DamageFacingVolumesPublished` names the second. A game's
+   two progression slots, which the boss crate defined and the runtime
+   anchored, are the chain's own `ProgressionSet::EncounterVictory` and
+   `ProgressionSet::QuestReward`. The replay retraction of boss defeats, its
+   checkpoint-restore twin and the commit fact that builds a retracted boss
+   alive are the boss plugin's too. What the
+   runtime still names of the boss domain: the plugins and their profile
+   switch, the rows, the extension ports (their install order is the
+   lowering order), the conducted facing, the fall rescue's filter, and
+   the frozen catalog (content identity, room loading, staged actors, live
+   presence and the provider's generation).
+
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to
 `ambition_platformer2d_interaction::switches` (the feature, the activation

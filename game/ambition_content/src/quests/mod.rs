@@ -30,8 +30,8 @@ impl Plugin for AmbitionQuestContentPlugin {
 
         // Content quest progression, de-woven from the app's Progression chain
         // onto engine slots (E-track): the completion-reward grant hangs on the
-        // labeled `ContentQuestRewardSet` (host-anchored after the engine's quest
-        // advance pump, before room metadata sync); the quest-registry populate
+        // `ProgressionSet::QuestReward` slot (after the engine's quest advance
+        // pump, before room metadata sync); the quest-registry populate
         // rides the Progression set with its own `initialized` short-circuit.
         // The engine quest EVENT PUMP (push/apply) stays engine-side.
         use ambition_platformer2d::runtime::ScopedSystemsAppExt as _;
@@ -39,7 +39,7 @@ impl Plugin for AmbitionQuestContentPlugin {
             sim,
             crate::AMBITION_RULES,
             crate::quest::grant_quest_completion_rewards
-                .in_set(ambition_boss_encounter::ContentQuestRewardSet),
+                .in_set(ambition_platformer2d_shared_tangle::schedule::ProgressionSet::QuestReward),
         );
         app.add_scoped_systems(
             sim,

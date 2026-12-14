@@ -330,9 +330,18 @@ fn the_moor_spearman_attacks_an_idle_player() {
 fn the_small_mounds_link_the_moor_and_the_burial_vaults() {
     let mut sim = fixed_60hz_room_sim("intro_moor");
     sim.step_n(base(), 30);
+    // The King's Barrow is the one way in: the mounds' doors are barred
+    // (`door_locks.ron`) until the king falls, then they are shortcuts.
+    {
+        let mut pad = Pad::new(&mut sim);
+        walk_through(&mut pad, "intro_barrow_cairnfield").expect("along the burial road");
+        assert!(walk_through(&mut pad, "intro_barrow_votive").is_err(), "the votive mound is barred before the king falls");
+    }
+    sim.world_mut().resource_mut::<AmbitionGameSave>()
+        .data_mut().set_boss("intro_barrow_king_vigil", PersistedEncounterState::Cleared);
+    sim.step_n(base(), 60);
     let mut pad = Pad::new(&mut sim);
     for room in [
-        "intro_barrow_cairnfield",
         "intro_barrow_votive",
         "intro_barrow_cairnfield",
         "intro_barrow_watch_crypt",

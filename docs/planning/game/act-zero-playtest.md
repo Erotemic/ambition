@@ -66,6 +66,27 @@ navigation campaign in mind and coordinate edits to shared room content.
 | ACT0-FROG-HIT | Frogs currently do not visibly react when struck (maintainer report). The peaceful-hit stimulus now reads an explicit `barks.on_hit` pool even without a conversation payload; the wild frog authors `Ribbit!`. Verify contact, flash and physical reaction separately from water rendering, on dry ground and in water. No new damage or retaliation behavior. |
 | ACT0-CAST | Gherkin: friendly goblin look, not pink-eyed hostile one. Eli: small Barrow Boy ghost, not merchant. Duckworth: distinct from Richard Duckling. Widdershins: keep badger, add top hat. Cricket: reused Wizard of Odds is unaudited, revisit. Inspect sprite renderer source and generated manifests. Author or select appropriate assets, verify at play scale and retain actor abilities/defensive behavior. Do not assign another arbitrary placeholder to close the issue. |
 
+In progress (2026-12-14), each still waiting for a person's play:
+
+- ACT0-CONFINEMENT: Bob is in a barred cell in the king's gaol
+  (`intro_barrow_gaol`), an interior whose door is in the tally vault past
+  the crown seal: a room before the king, not his arena. The key is still
+  the king's (with his grave goods); with it, Bob's talk opens the cell, he
+  thanks Scout, makes the joke and walks out by the door and home. The
+  checkpoint of the rescue is the gaol.
+- ACT0-BARROW-ACCESS: the King's Barrow on the moor is the one way in. The
+  cairnfield's two mound doors (votive, watch) are barred from both sides
+  (`door_locks.ron`) until the king falls; then they are shortcuts.
+- ACT0-GATE: the office and the barrier are 320 west, so the Gate
+  Authority's precinct (barrier to the freight track) is flat and about 990
+  wide. A wire fence with the Authority's notice, a floodlight and the
+  ring's power cabinet mark it. The bear now fights: it lands on the dial,
+  goes for Scout (heavy swipes, 3 damage, 16 health) and runs off down the
+  freight track at half health (`intro_bear_runs`). Alice and Bob do not
+  join in (their health is 4, and a death keeps): a provisional choice.
+  The barrier still stands across the road, and its lever is on the road's
+  side, so the way to the Barrows stays open.
+
 Done (2026-12-14): ACT0-DIALOGUE (the dying direction, the faerie and Eli
 lines, the claim about Bob, HQ; Eli now speaks as a small ghost, not a
 seller) and ACT0-INN-NAME (the inn's sign reads The Drover's Rest; the

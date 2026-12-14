@@ -54,9 +54,9 @@ a demo).
 **Seams worth knowing.**
 
 * The `Progression` phase chain that drives the per-frame boss tick is registered
-  by `ambition_platformer2d_runtime`, not here. This crate owns the CONTENT SLOTS
-  in that chain — `ContentEncounterVictorySet`, `ContentQuestRewardSet` — so a named game can interleave without the engine chain
-  ever naming a content system.
+  by `ambition_platformer2d_runtime`, not here. This crate's systems join its
+  public slots (`ProgressionSet::BossAdvance`, `BossHazards`) and the common
+  phases; the game's content slots in that chain are `ProgressionSet` variants.
 * A boss takes damage through the common body arm (`apply_actor_hit`); this
   crate states the boss's reception in the body's vocabularies
   (`ecs::reception::state_boss_reception_facts`) and owns the death edge

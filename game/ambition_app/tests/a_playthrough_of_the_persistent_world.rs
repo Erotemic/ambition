@@ -197,9 +197,18 @@ pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
 
 /// Walk to the barrier's lever and press Interact until its flag is set.
 pub(crate) fn pull_the_barrier_lever(app: &mut App) {
-    // The lever is on the road's side of the boom (x 1504, 24 wide), on the
-    // hilltop road (y 672).
-    crate::common::world::go_to(app, ae::Vec2::new(1516.0, 672.0 - 24.0), "the barrier lever");
+    // The lever is on the road's side of the boom. Found in the live room,
+    // not written here: the gate's precinct moved it once already.
+    let lever = {
+        let world = app.world_mut();
+        world
+            .query::<(&ambition_platformer2d::combat::components::FeatureId, &ae::geometry::CenteredAabb)>()
+            .iter(world)
+            .find(|(id, _)| id.as_str() == "hobford_barrier_lever")
+            .map(|(_, aabb)| aabb.center)
+            .expect("the clearing has the barrier lever")
+    };
+    crate::common::world::go_to(app, lever, "the barrier lever");
     for _ in 0..12 {
         if flag(app, BARRIER_FLAG) {
             break;

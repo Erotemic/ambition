@@ -14,7 +14,7 @@ use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInsta
 use crate::common::{base, fixed_60hz_room_options, walk_through_the_door_to};
 
 pub(crate) const ROOM: &str = "switch_lab";
-const HUB: &str = "central_hub_complex";
+pub(crate) const HUB: &str = "central_hub_complex";
 const BOB: &str = "ow1_bob";
 
 /// The live rooms, by instance, and the id of the room each instantiates.

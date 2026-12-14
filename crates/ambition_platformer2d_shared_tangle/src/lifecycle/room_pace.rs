@@ -58,6 +58,67 @@ pub fn rooms_keep_their_own_clocks(live_roots: usize) -> bool {
     live_roots > 1
 }
 
+/// This App's room paces come from another App (HP4's clock law,
+/// `docs/planning/engine/hosted-prediction-contract.md`). A guest that
+/// predicts its own body holds one live room while its host can hold
+/// several, so the two Apps would read one room's pace with different
+/// meanings. With this resource each room's pace is its own clock, whatever
+/// the number of live rooms: the shared clock runs at 1 and nothing here
+/// eases a room's scale or freezes the shared clock for an impact. The pace
+/// is written by [`admit_room_pace`]; a hold this App's own simulation
+/// starts still holds the room.
+#[derive(Resource, Clone, Copy, Debug, Default)]
+pub struct AdmittedRoomPaces;
+
+/// Whether each room's pace is its own clock: its paces are admitted from
+/// another App, or more than one room is live.
+fn own_clocks(admitted: bool, live_roots: usize) -> bool {
+    admitted || rooms_keep_their_own_clocks(live_roots)
+}
+
+/// The pace of the room whose root is `root` in the meaning that does not
+/// depend on the number of live rooms (HP4's clock law): the tick its hold
+/// ends on and the scale its bodies run at, as a room that keeps its own
+/// clock carries them. Another App applies it with [`admit_room_pace`].
+///
+/// With several live rooms (or admitted paces) the room's own pace is that
+/// meaning already; the shared clock's scale is a factor on it (a paused
+/// world is paused in every room). With one live room the shared clock
+/// carries the room's slow-down, so the scale is the shared clock's. A shared
+/// clock that the room's own hold stops is not a slow-down: the hold carries
+/// the stop, and the scale is 1.
+///
+/// The shared clock at the end of a tick is the next tick's, and the impact
+/// freeze is read against the tick that set it, so it stops one tick more
+/// than the room's hold. The hold given here covers that tick too.
+pub fn effective_room_pace(world: &mut World, root: Entity) -> RoomPace {
+    let own = world.get::<RoomPace>(root).copied().unwrap_or_default();
+    let shared = world.get_resource::<ambition_time::ClockState>().map_or(1.0, |clock| clock.time_scale);
+    let live_roots = world
+        .query_filtered::<(), (
+            With<crate::lifecycle::RoomInstanceRoot>,
+            bevy::ecs::query::Allow<bevy::ecs::entity_disabling::Disabled>,
+        )>()
+        .iter(world)
+        .count();
+    if own_clocks(world.contains_resource::<AdmittedRoomPaces>(), live_roots) {
+        return RoomPace { held_until: own.held_until, clock_scale: own.clock_scale * shared };
+    }
+    let now = world.get_resource::<ambition_time::SimTick>().map_or(0, |tick| tick.0);
+    if shared == 0.0 && own.held_until > now {
+        return RoomPace { held_until: own.held_until.max(now + 2), clock_scale: 1.0 };
+    }
+    RoomPace { held_until: own.held_until, clock_scale: shared }
+}
+
+/// Put `pace`, in [`effective_room_pace`]'s meaning, on the room whose root
+/// is `root`. It is that room's clock under [`AdmittedRoomPaces`].
+pub fn admit_room_pace(world: &mut World, root: Entity, pace: RoomPace) {
+    if world.get::<RoomPace>(root) != Some(&pace) {
+        world.entity_mut(root).insert(pace);
+    }
+}
+
 /// The live rooms' roots, to hold a room: the writer's half of [`RoomPace`].
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct RoomHolds<'w, 's> {
@@ -125,6 +186,7 @@ pub struct RoomFreeze<'w, 's> {
     >,
     tick: Option<Res<'w, ambition_time::SimTick>>,
     live: crate::lifecycle::LiveRooms<'w, 's>,
+    admitted: Option<Res<'w, AdmittedRoomPaces>>,
 }
 
 impl RoomFreeze<'_, '_> {
@@ -139,7 +201,7 @@ impl RoomFreeze<'_, '_> {
         let pace = pace.at(*tick);
         // A hold is the same stop on either clock; a scale is the shared
         // clock's while one room is live.
-        if pace == 0.0 || rooms_keep_their_own_clocks(self.roots.iter().count()) {
+        if pace == 0.0 || own_clocks(self.admitted.is_some(), self.roots.iter().count()) {
             pace
         } else {
             1.0
@@ -168,7 +230,7 @@ impl RoomFreeze<'_, '_> {
     /// only when a live room has a hold or uses its own clock scale.
     pub fn for_bodies(&self) -> impl Fn(Entity) -> f32 + Sync + '_ {
         let has_local_pace = self.tick.as_deref().is_some_and(|tick| {
-            let separate = rooms_keep_their_own_clocks(self.roots.iter().count());
+            let separate = own_clocks(self.admitted.is_some(), self.roots.iter().count());
             self.paces.iter().any(|(_, pace)| {
                 let scale = pace.at(*tick);
                 scale == 0.0 || (separate && scale != 1.0)

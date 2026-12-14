@@ -712,8 +712,12 @@ identity and a bounded catch-up instead of relabeling landed the same
 day, `BodyContinuation::revision`, `catch_up_own_ticks`, and the first
 predicted tick starts from the host's continuation; HP4's first slice the
 same day: a platform's phase travels with the body, `declare_body_environment`;
-a rider-sent lift's run travels the same way; HP3's admission status and
-correction dispositions and HP4's clock law are next); then admit moving-surface dependencies, dated control assignment and
+a rider-sent lift's run travels the same way; HP4's clock law the same day:
+a room's pace crosses in one meaning whatever the number of live rooms,
+`effective_room_pace`, `AdmittedRoomPaces`; HP3's correction dispositions
+the same day: a publication that cannot replay yet waits unconsumed, and one
+whose tick no save holds starts the prediction again; HP3's admission status
+and unavailable state are next); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
 transport, and does not promote networking or Smash polish in product order.

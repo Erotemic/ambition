@@ -582,12 +582,57 @@ either.
   non-body state (platforms, HP4) are the guest's own. Only the body's
   continuation and the tick are the host's.
 
+### Correction dispositions landed (2026-12-14)
+
+Each newer publication now has a disposition before it is consumed
+(`reconcile_own_body`, in
+[`prediction.rs`](../../../crates/ambition_hosted_world/src/prediction.rs)).
+
+- **Agrees.** It is consumed.
+- **Applies.** It differs and a save holds its tick: the guest replays from
+  it, as before.
+- **Waits.** It differs and cannot replay yet: a crossing is under way, a
+  room replay refusal holds (such as a match), or this App cannot import it
+  yet (`admits`). It is not consumed and the saves stay. The guest compares
+  it again next frame. `GuestPredictionStats::waited` counts it once.
+- **Superseded.** A newer publication replaces a waiting one
+  (`superseded`). The newer one carries the same history to a later tick.
+- **Needs a baseline.** It differs and no save holds its tick, or it is
+  older than every note of the current run. The prediction starts again
+  from the host's latest continuation, as it first started (`reanchored`).
+  The inputs already sent stay, and a tick run again is run and sent with
+  the input the host holds for it.
+- **Not yet run.** A publication of a tick the guest has not run yet waits
+  for that tick, as before.
+
+`not_corrected` now counts the differences that could not replay when
+compared: the ones that waited and the ones that started again.
+
+The witness is `a_correction_the_guest_cannot_replay_yet_waits_for_its_replay`.
+
+- **Setup.** Alice strikes Bob on the host at frame 100. From frame 95 to
+  140 the guest's rooms may not replay alone: the test registers a room
+  replay refusal. From frame 125 to 170 nothing the host sends reaches the
+  guest.
+- **Result.** The hit's publications arrive during the refusal. 25 waited,
+  and 24 of them were superseded by a newer one. When the refusal ends, the
+  waiting one applies with no newer publication: by frame 160 the guest has
+  corrected once. The whole run corrects once, and the two Apps end with
+  Bob at the same place.
+- **The old rule.** Consumed on arrival, the publication would leave Bob
+  uncorrected until the link opens at frame 170. This was not run as a
+  control (no poison runs).
+- **Not witnessed.** A re-anchor needs a save that is gone while the room is
+  the same, or a publication older than the guest's notes. A link slower
+  than the rewind horizon (60 ticks) does that on every frame, and the
+  guest would start again each time. Such a link needs the unavailable
+  state below.
+
 Still open in HP3:
 
 - **Admission status.** There is no admission status that outlives the
-  subject.
-- **Correction dispositions.** A received correction has no explicit
-  disposition (applied, waiting, superseded, needing a new baseline).
+  subject, and no unavailable state: prediction that cannot keep a baseline
+  does not suspend to the observation path.
 - **Input hand-over.** Sending does not pass from prediction to the
   ordinary adapter when prediction is suspended.
 
@@ -732,9 +777,60 @@ Still open in HP4:
   and Bob on together. The loop is closed on each App by its own body (the
   guest's predicted Bob drives the guest's lift). The foreign-rider case,
   where another body rides the guest's lift, is not witnessed.
-- **The clock law.** Room pace with several rooms on the host and one on
-  the guest is not admitted.
+- **The clock law.** Landed the same day; see below.
 - **Platforms outside the predicted room** run locally.
+
+### The clock law landed (2026-12-14)
+
+A room's pace (its impact hold and its slow-down) now crosses the link in
+one meaning, whatever the number of rooms each App holds.
+
+- **The meaning.** The time owner states a room's pace as a room that keeps
+  its own clock carries it: the tick its hold ends on and the scale its
+  bodies run at (`effective_room_pace`, in
+  [`room_pace.rs`](../../../crates/ambition_platformer2d_shared_tangle/src/lifecycle/room_pace.rs)).
+  With several live rooms that is the root's `RoomPace`, times the shared
+  clock's scale. With one live room the shared clock carries the slow-down,
+  so the scale is the shared clock's. A shared clock that the room's hold
+  stops gives scale 1, and the hold covers the one extra tick the shared
+  impact freeze stops.
+- **The host's side.** `BodyContinuation::pace` carries that value with the
+  body's rows and its platform rows, at the same tick and revision.
+- **The guest's side.** From its start cut the guest holds
+  `AdmittedRoomPaces`: each room's pace is its own clock, as on a host of
+  several rooms. Its time owner asks the shared clock for 1, eases no room
+  and does not freeze the shared clock for an impact. The guest compares the
+  pace with its own each tick (`room.pace` names a difference). It takes the
+  pace at its start and with each correction, through `admit_room_pace`.
+  A hold that its own simulation starts still holds its room.
+- **What is not copied.** The raw `RoomPace` row is not an environment row.
+
+Two witnesses run with Alice in the hub and Bob in `switch_lab` on the
+host, two live rooms, and the guest holding Bob's room alone. Bob walks.
+
+- **A hold.** `a_guest_takes_its_rooms_hold_from_a_host_of_two_rooms`: from
+  frame 100 the host holds Bob's room for 20 ticks. The run corrects once
+  (0.67 units), and the two Apps end with Bob at the same place.
+- **A slow-down.** `a_guest_runs_its_room_at_the_pace_a_host_of_two_rooms_gives_it`:
+  from frame 100 the host runs Bob's room at half pace, with the rooms' ramp
+  set to 0 so nothing eases it back. The run corrects once (0.33 units).
+- **The cause.** Both are fixture writes on the host's root: they stand for
+  a connect's hold and for the first player's bullet time in that room. The
+  slug takes no damage from a hit, so a real hit earns no hold.
+- **No control run.** The tests were not run with the pace left out (no
+  poison runs). Before this change the guest's one room read a scale only
+  from its shared clock, which the host's room scale never reached.
+
+Still open in the clock law:
+
+- **A host of one room.** Its shared clock also slows owners that read the
+  shared `dt` alone, such as the platforms. On the guest those owners run
+  at the shared clock's 1, as they do in a room of a host with several
+  rooms. With one room on the host, a slow-down can then differ in the
+  platform rows. This case is not witnessed.
+- **A ramp.** The scale eases over wall time. The guest holds the last pace
+  it was sent until the next correction, so each step of a ramp can
+  correct.
 
 ## HP5 — separate native provenance from control assignment
 

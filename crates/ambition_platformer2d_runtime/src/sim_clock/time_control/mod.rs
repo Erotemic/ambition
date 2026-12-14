@@ -65,7 +65,19 @@ pub fn emit_primary_observer_time_intent(
         Option<Res<ambition_time::WorldTime>>,
         Option<ResMut<ClockState>>,
     ),
+    admitted: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::AdmittedRoomPaces>>,
 ) {
+    // Room paces another App admits are each room's clock: nothing here
+    // eases them, and the shared clock runs at 1 (HP4's clock law).
+    if admitted.is_some() {
+        writer.write(ClockScaleRequest {
+            domain: ClockDomain::SimClock,
+            scale: 1.0,
+            requester: ClockRequester::Engine,
+            reason: "admitted_room_pace",
+        });
+        return;
+    }
     let wall_dt = world_time.as_deref().map_or(0.0, ambition_time::WorldTime::wall_dt);
     let now = tick.as_deref().map(|tick| tick.0);
     let one_room = !ambition_platformer2d_shared_tangle::lifecycle::rooms_keep_their_own_clocks(live_rooms.iter().count());

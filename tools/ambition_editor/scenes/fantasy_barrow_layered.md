@@ -46,3 +46,20 @@ fantasy_barrow_family_graves_layered --out .agent/scene_previews/barrows`
 (or substitute one of the other scene names). Continue with the Watch
 Mound, Votive Mound, and connecting vaults after establishing the visual
 language. Do not prescribe Bob's final confinement location in scenery art.
+
+## V3 burial interiors
+
+The V2 entrance is unchanged. The family graves and Royal Tomb retain all
+V2 reference geometry, existing fixtures and Scout positions. The new
+`fantasy_barrow_vaults.py` library adds frontal round, broad and ceremonial
+arcades with truly transparent openings, sealed loculi, carved stone
+memorials, candle recesses and narrow pier sconces, friezes and broken
+foreground masonry. Rear wall monuments occupy Z=-410, the intermediate
+arcade Z=-245, and near vaults Z=-78; foreground masonry and rock edges
+occupy independent positive depths. No baked perspective or solid meshes
+are used. Use the explicit support relationships for floor contacts and
+wall-mounted details at the same physical depth as their wall or jamb.
+Candle light is a preview-only spatial light, not a baked projected glow.
+All architecture added here is scenery: it must not add collision or
+compete with the original room's interactive graves and routes. The
+reference geometry and fixtures are not additional export placements.

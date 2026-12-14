@@ -126,6 +126,9 @@ Native host code uses `breakables::creation::{create_breakables,
 RuntimeBreakable, BreakableCreationLimits}`. Both reach the same checked
 placement constructor.
 
+To build props together with actors and connect them by local key, use
+`create_objects` ([object behaviors](object-behaviors.md#connect-objects-at-construction)).
+
 ## Evidence and local cost
 
 The loaded `scripted_breakable_creation` fixture composes two room props with an

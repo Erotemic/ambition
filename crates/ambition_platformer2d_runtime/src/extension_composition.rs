@@ -108,6 +108,7 @@ pub fn install_ports(app: &mut App) {
     crate::world_values::install(app);
     crate::actor_creation::install(app);
     crate::breakable_creation::install(app);
+    crate::object_creation::install(app);
     crate::mechanism_creation::install(app);
     crate::contact_consumption::install(app);
     ambition_platformer2d_items::inventory::install(app);
@@ -461,6 +462,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_world_port::behavior::ObjectCallResultPort>("object_call_result")
         .add::<ambition_world_port::creation::CreateActorsPort>("create_actors")
         .add::<ambition_world_port::breakables::CreateBreakablesPort>("create_breakables")
+        .add::<ambition_world_port::creation::CreateObjectsPort>("create_objects")
         .add::<ambition_world_port::mechanisms::CreateMechanismPort>("create_mechanism")
         .add::<ambition_world_port::mechanisms::SetDoorPort>("set_door")
         .add::<ambition_extension_sdk::action::ActionResultPort>("action_result")

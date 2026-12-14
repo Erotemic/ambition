@@ -82,28 +82,11 @@ fn lower<L: LowersIn>(world: &mut World, mut rules: Local<Option<CreationRules>>
             world, submitted.state_scope, &submitted.entry, &request);
         if !dispatch.execute { continue; }
         let limits = rules.get(world).ok().and_then(|rules| rules.of(submitted.scope).copied()).unwrap_or_default();
-        let result = prepare_state(world, &submitted.entry, &request, limits).and_then(|states| {
-            let inherit = world.get::<ambition_characters::actor::ActorFaction>(submitted.scope)
-                .copied().unwrap_or(ambition_characters::actor::ActorFaction::Neutral);
+        let result = prepare_state(world, &submitted.entry, &request.actors, limits).and_then(|states| {
             let bindings = crate::object_behaviors::prepare_creation(world, submitted.scope,
                 &request.actors.iter().map(|actor| actor.bindings.as_slice()).collect::<Vec<_>>())?;
-            let actors = request.actors.iter().zip(states).zip(bindings).map(|((actor, states), bindings)| RuntimeActor {
-                key: actor.key.clone(), character: actor.character.clone(),
-                aabb: ambition_platformer2d_core::Aabb::new(actor.at.into(), actor.half_extents.into()),
-                faction: faction(actor.allegiance, inherit), face_left: actor.face_left,
-                starting_wallet: actor.starting_wallet, holds: actor.holds.clone(),
-                initialization: {
-                    let mut records = BodyRecords::default();
-                    for (key, shape, record) in states { records.put(key, shape, record); }
-                    ComposedInitialization {root: records, owned: bindings}
-                },
-            }).collect::<Vec<_>>();
-            let links = request.links.iter().map(|link| RuntimeLink {
-                from: link.from.clone(), to: link.to.clone(), relation: match link.kind {
-                    ActorLinkKind::Grudge => ambition_platformer2d_construction::ActorRelation::Grudge,
-                    ActorLinkKind::Mount => ambition_platformer2d_construction::ActorRelation::Mount,
-                },
-            }).collect::<Vec<_>>();
+            let actors = runtime_actors(world, submitted.scope, &request.actors, states, bindings);
+            let links = runtime_links(&request.links);
             let created = ambition_platformer2d_construction::runtime::create_actors(world,
                 submitted.scope, &actors, &links, limits)?;
             Ok(created.into_iter().map(|actor|
@@ -119,14 +102,47 @@ fn lower<L: LowersIn>(world: &mut World, mut rules: Local<Option<CreationRules>>
     }
 }
 
-fn prepare_state(world: &World, entry: &str, request: &CreateActors, limits: ActorCreationLimits)
+/// A requested actor's root state and private behavior instances.
+pub(crate) type ActorInitialization = ComposedInitialization<BodyRecords, crate::object_behaviors::BehaviorInitialization>;
+
+/// The native actors `nodes` ask for, with their prepared state and bindings.
+pub(crate) fn runtime_actors(world: &World, caller: Entity, nodes: &[ActorNode],
+    states: Vec<Vec<crate::record_seeds::PreparedSeed>>,
+    bindings: Vec<Vec<crate::object_behaviors::PreparedBehaviorState>>) -> Vec<RuntimeActor<ActorInitialization>> {
+    let inherit = world.get::<ambition_characters::actor::ActorFaction>(caller)
+        .copied().unwrap_or(ambition_characters::actor::ActorFaction::Neutral);
+    nodes.iter().zip(states).zip(bindings).map(|((actor, states), bindings)| RuntimeActor {
+        key: actor.key.clone(), character: actor.character.clone(),
+        aabb: ambition_platformer2d_core::Aabb::new(actor.at.into(), actor.half_extents.into()),
+        faction: faction(actor.allegiance, inherit), face_left: actor.face_left,
+        starting_wallet: actor.starting_wallet, holds: actor.holds.clone(),
+        initialization: {
+            let mut records = BodyRecords::default();
+            for (key, shape, record) in states { records.put(key, shape, record); }
+            ComposedInitialization {root: records, owned: bindings}
+        },
+    }).collect()
+}
+
+/// The native relations `links` ask for.
+pub(crate) fn runtime_links(links: &[ActorLink]) -> Vec<RuntimeLink> {
+    links.iter().map(|link| RuntimeLink {
+        from: link.from.clone(), to: link.to.clone(), relation: match link.kind {
+            ActorLinkKind::Grudge => ambition_platformer2d_construction::ActorRelation::Grudge,
+            ActorLinkKind::Mount => ambition_platformer2d_construction::ActorRelation::Mount,
+        },
+    }).collect()
+}
+
+/// Check each actor's box and prepare its declared state records.
+pub(crate) fn prepare_state(world: &World, entry: &str, actors: &[ActorNode], limits: ActorCreationLimits)
     -> Result<Vec<Vec<crate::record_seeds::PreparedSeed>>, String> {
-    if request.actors.len() > limits.max_actors as usize { return Err("Too many requested actors.".into()); }
+    if actors.len() > limits.max_actors as usize { return Err("Too many requested actors.".into()); }
     let admitted = &world.resource::<AdmittedExtensions>().0;
     let entry = admitted.entries.iter().find(|active| active.path == entry).ok_or("The source entry is no longer installed.")?;
     // The byte bound covers the whole request, not each actor.
     let mut bytes = 0usize;
-    request.actors.iter().map(|actor| {
+    actors.iter().map(|actor| {
         if actor.at.iter().chain(&actor.half_extents).any(|n| !n.is_finite())
             || actor.half_extents.iter().any(|n| *n <= 0.0) {
             return Err(format!("Actor {} has an invalid placement box.", actor.key));

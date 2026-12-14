@@ -994,6 +994,17 @@ Port `ambition.world.create_breakables@5`, request: `this.requests.push(request(
 | `reply` | { request: integer (u32), selector: text } | required |  |
 | `objects` | list of { key: text, label: text or (), at: [x, y], size: [x, y], health: integer (i32), collision: one of: none \| solid \| one_way, trigger: one of: hit \| stand \| either, respawn_after: number or (), pogo_refresh: bool, look: text or (), material: text or (), fracture: one of: automatic \| authored_cuts \| authored_presentation \| particles_only \| sever \| sever_parts or (), progress: one of: none \| cracks \| depletion, reward: one of: none \| currency \| health \| item, reward_amount: integer (i32), reward_item: text or (), reward_trigger: one of: hit \| stand \| either, break_banner: bool, bindings: list of { key: text, methods: list of { name: text, entry: text }, subscriptions: list of { key: text, source: text, method: text }, references: table of text to one of: an object reference \| #{local: "node_key"}, params: schema-selected data, state: list of { schema: text, value: schema-selected data } } } | required |  |
 
+## `create_objects`
+
+Port `ambition.world.create_objects@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `reply` | { request: integer (u32), selector: text } | required | Report completed construction or refusal to this entry. The subjects are the actors, then the props, in request order. |
+| `actors` | list of { key: text, character: text, at: [x, y], half_extents: [x, y], allegiance: one of: inherit \| player \| enemy \| npc \| boss \| neutral, face_left: bool, starting_wallet: integer (i32) or (), holds: list of text, state: list of { schema: text, value: schema-selected data }, bindings: list of { key: text, methods: list of { name: text, entry: text }, subscriptions: list of { key: text, source: text, method: text }, references: table of text to one of: an object reference \| #{local: "node_key"}, params: schema-selected data, state: list of { schema: text, value: schema-selected data } } } | `[]` | Actors, as `create_actors` takes them. |
+| `props` | list of { key: text, label: text or (), at: [x, y], size: [x, y], health: integer (i32), collision: one of: none \| solid \| one_way, trigger: one of: hit \| stand \| either, respawn_after: number or (), pogo_refresh: bool, look: text or (), material: text or (), fracture: one of: automatic \| authored_cuts \| authored_presentation \| particles_only \| sever \| sever_parts or (), progress: one of: none \| cracks \| depletion, reward: one of: none \| currency \| health \| item, reward_amount: integer (i32), reward_item: text or (), reward_trigger: one of: hit \| stand \| either, break_banner: bool, bindings: list of { key: text, methods: list of { name: text, entry: text }, subscriptions: list of { key: text, source: text, method: text }, references: table of text to one of: an object reference \| #{local: "node_key"}, params: schema-selected data, state: list of { schema: text, value: schema-selected data } } } | `[]` | Breakable props, as `create_breakables` takes them. |
+| `links` | list of { from: text, to: text, kind: one of: grudge \| mount } | `[]` | Native relations between actor keys in this batch. |
+
 ## `create_mechanism`
 
 Port `ambition.world.create_mechanism@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.

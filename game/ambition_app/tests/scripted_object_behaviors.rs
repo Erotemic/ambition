@@ -1286,3 +1286,110 @@ fn a_subscribed_method_hears_its_pickup_taken_once_and_by_whom() {
     sim.rollback_health().unwrap();
     let _ = std::fs::remove_file(path);
 }
+
+const MIXED_SOURCE: &str = r#"
+fn declare() {
+    #{provider: "objects_probe", key: "mixed", schemas: [
+        #{key: "factory", fields: [
+            #{tag: 1, name: "sent", kind: "bool"}, #{tag: 2, name: "created", kind: "u32"},
+            #{tag: 3, name: "refused", kind: "u32"}, #{tag: 4, name: "completed", kind: "u32"},
+            #{tag: 5, name: "objects", kind: "seq 2 object"}
+        ]},
+        #{key: "instance", fields: [
+            #{tag: 1, name: "called", kind: "u32"}, #{tag: 2, name: "peers", kind: "seq 1 object"}
+        ]}
+    ], entries: [
+        #{key: "build", phase: "technique_execution", trigger: #{port: "status_tick", selector: "objects_probe.start"},
+          writes: ["factory"], requests: ["create_objects"], limit: 2},
+        #{key: "created", phase: "actor_think", trigger: #{port: "action_result", selector: "created"},
+          writes: ["factory"], requests: ["call_object"], limit: 2},
+        #{key: "done", phase: "actor_think", trigger: #{port: "action_result", selector: "done"}, writes: ["factory"]},
+        #{key: "work", phase: "actor_think", trigger: #{port: "object_method", selector: "use"},
+          reads: ["behavior"], writes: ["instance"], requests: ["complete_object_call"], limit: 1},
+        #{key: "ack", phase: "actor_think", trigger: #{port: "action_result", selector: "ack"}}
+    ]}
+}
+fn logic(peer) {
+    [#{key: "logic", references: #{peer: #{local: peer}}, methods: [#{name: "use", entry: "objects_probe::mixed/work"}],
+        state: [#{schema: "instance", value: #{called: 0, peers: []}}]}]
+}
+fn build() {
+    if this.state.factory.sent { return; }
+    this.state.factory.sent = true;
+    let p = this.trigger.position;
+    let actor = #{key: "keeper", character: "practice_sandbag", at: [p[0] + 800.0, p[1] - 500.0], bindings: logic("crate")};
+    let prop = #{key: "crate", at: [p[0] + 900.0, p[1] - 500.0], size: [12.0, 12.0], collision: "none", bindings: logic("keeper")};
+    let broken = prop;
+    broken.bindings[0].methods[0].entry = "objects_probe::mixed/missing";
+    this.requests.push(request("create_objects", #{reply: #{request: 1, selector: "objects_probe::mixed/created"}, actors: [actor], props: [broken]}));
+    this.requests.push(request("create_objects", #{reply: #{request: 2, selector: "objects_probe::mixed/created"}, actors: [actor], props: [prop]}));
+}
+fn created() {
+    if !this.trigger.terminal { return; }
+    if this.trigger.stage == "rejected" { this.state.factory.refused += 1; return; }
+    if this.trigger.stage != "applied" { throw "unexpected creation outcome"; }
+    this.state.factory.created += 1;
+    for index in [0, 1] {
+        let object = this.trigger.subjects[index].object;
+        this.state.factory.objects.push(object);
+        this.requests.push(request("call_object", #{reply: #{request: index, selector: "objects_probe::mixed/done"},
+            target: object, binding: "logic", method: "use"}));
+    }
+}
+fn work() {
+    this.state.instance.called += 1;
+    this.state.instance.peers.push(this.observe.behavior.references.peer);
+    this.requests.push(request("complete_object_call", #{reply: #{request: 1, selector: "objects_probe::mixed/ack"},
+        sequence: this.trigger.sequence, accepted: true, code: "used"}));
+}
+fn done() {
+    if !this.trigger.terminal { return; }
+    if this.trigger.stage != "completed" { throw "published behavior could not complete"; }
+    this.state.factory.completed += 1;
+}
+fn ack() { if this.trigger.terminal && this.trigger.stage != "applied" { throw "completion refused"; } }
+"#;
+
+/// One `create_objects` batch builds an actor and a prop whose bindings name
+/// each other by local key; a batch with one bad prop builds neither and
+/// spends no identity.
+#[test]
+fn a_mixed_batch_connects_an_actor_and_a_prop_by_local_key_or_builds_neither() {
+    use ambition_platformer2d::platformer::{lifecycle::*, sim_id::SimIdCounter};
+    let (mut sim, subjects, path) = prepared(MIXED_SOURCE, "mixed");
+    let counters = subjects.map(|body| sim.world().get::<SimIdCounter>(body).unwrap().0);
+    sim.step_n(AgentAction::default(), 48);
+    let factory = SchemaKey::new("objects_probe", "factory", 1);
+    let private = SchemaKey::new("objects_probe", "instance", 1);
+    let mut pairs = Vec::new();
+    for (index, body) in subjects.into_iter().enumerate() {
+        let record = sim.world().get::<BodyRecords>(body).and_then(|records| records.get(&factory).cloned())
+            .unwrap_or_else(|| panic!("factory state was not committed: {:?}", sim.world().resource::<ExtensionFaults>()));
+        for (field, expected) in [(1, 1), (2, 1), (3, 2)] {
+            assert_eq!(record.get(FieldRef(field)).unwrap(), &Value::U32(expected),
+                "field {field}: {record:?}; faults: {:?}", sim.world().resource::<ExtensionFaults>());
+        }
+        let Value::Seq(objects) = record.get(FieldRef(4)).unwrap() else { panic!("object references"); };
+        let [Value::Object(actor), Value::Object(prop)] = objects.as_slice() else { panic!("an actor and a prop: {objects:?}"); };
+        pairs.push((*actor, *prop));
+        assert_eq!(sim.world().get::<SimIdCounter>(body).unwrap().0, counters[index] + 2,
+            "only the built batch spends identities");
+    }
+    let world = sim.world_mut();
+    let mut peers = std::collections::BTreeMap::new();
+    for (owner, records) in world.query::<(&ObjectScopeOwner, &BodyRecords)>().iter(world) {
+        let Some(record) = records.get(&private) else { continue };
+        assert_eq!(record.get(FieldRef(0)).unwrap(), &Value::U32(1));
+        let Value::Seq(seen) = record.get(FieldRef(1)).unwrap() else { panic!("peers") };
+        let [Value::Object(peer)] = seen.as_slice() else { panic!("one peer: {seen:?}") };
+        peers.insert(owner.0, *peer);
+    }
+    assert_eq!(peers.len(), 4, "each controller's actor and prop answered once");
+    for (actor, prop) in pairs {
+        assert_eq!(peers[&actor], prop, "the actor's peer is the prop of its batch");
+        assert_eq!(peers[&prop], actor, "the prop's peer is the actor of its batch");
+    }
+    assert_eq!(sim.world().resource::<ExtensionFaults>().total, 0);
+    sim.rollback_health().unwrap();
+    let _ = std::fs::remove_file(path);
+}

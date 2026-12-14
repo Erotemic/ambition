@@ -201,7 +201,7 @@ Typed native journals keep ticket ownership and explicit call completion.
 The loaded `requests_and_native_outcomes_share_one_private_receiver_budget_through_replay`
 guard checks their shared budget. The existing Rhai and WASM witnesses cover
 native outcomes, private state, faults, cancellation and replay. Additional
-native sources, mixed factory batches and confirmed delivery remain
+native sources and confirmed delivery remain
 open under the [delivery evaluation](addressed-behavior-inbox.md).
 
 ### Local construction reference receipt
@@ -253,7 +253,9 @@ Keep the full capability program open while these contracts lack evidence:
   remain locators. Runtime references must not survive the durable save road.
 - Actor and prop factories now resolve local references between their own
   declared roots before publication. Mixed actor/prop construction batches
-  remain open. Composed relations and independent instances must not require
+  are one request since 2026-12-14 (`create_objects`: one reserved identity
+  range, one commit, local references across both kinds; witness
+  `a_mixed_batch_connects_an_actor_and_a_prop_by_local_key_or_builds_neither`). Composed relations and independent instances must not require
   game-specific Rust.
 - Methods and event handlers need the appropriate native read cuts. Directed
   calls currently run in `actor_think`; technique and reaction phases remain
@@ -272,7 +274,8 @@ Typed references, subject payloads and private behavior bindings are implemented
 Directed calls and actor/prop bindings at birth have loaded replay witnesses.
 Typed local references within actor and prop factory batches have loaded Rhai
 and WASM witnesses. Runtime birth subscriptions have a cross-object witness.
-Mixed construction batches, general discovery, live subscription replacement,
+Mixed construction batches are one request (2026-12-14). General discovery,
+live subscription replacement,
 other native sources and cross-room message causality during
 independent room replay remain open. Consumers checked 2026-12-13: no
 shipped script or example creates props (`create_breakables` appears only

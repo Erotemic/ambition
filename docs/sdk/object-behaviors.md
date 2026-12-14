@@ -159,6 +159,26 @@ admission does not read another object's speculative state. Native operations
 check liveness and scope when they use the address. Target retirement leaves a
 stale reference; native operations refuse that lifetime.
 
+To connect an actor and a prop, build them in one `create_objects` request.
+It takes `actors` (as `create_actors` takes them), `props` (as
+`create_breakables` takes its `objects`) and `links`. A key is unique across
+both kinds, and a `#{local: ..}` reference may name either:
+
+```rhai
+let keeper = #{key: "keeper", character: "practice_sandbag", at: [200.0, 100.0],
+    bindings: [#{key: "logic", references: #{crate: #{local: "crate"}},
+        methods: [#{name: "use", entry: "example::keeper/use"}]}]};
+let crate = #{key: "crate", at: [260.0, 100.0], size: [12.0, 12.0],
+    bindings: [#{key: "logic", references: #{keeper: #{local: "keeper"}},
+        methods: [#{name: "use", entry: "example::crate/use"}]}]};
+this.requests.push(request("create_objects", #{reply: #{request: 1, selector: "example::keeper/built"},
+    actors: [keeper], props: [crate]}));
+```
+
+The whole batch is built, or none of it: a refusal of one object refuses the
+others and spends no identity. The reply `objects_created` names the actors,
+then the props, in request order; a refusal is `object_creation_refused`.
+
 `attach_behaviors` can use live references. It has no factory namespace, so a
 local name in that request is refused. References must belong to the receiver's
 session. Their names are unique, nonempty and at most 64 bytes. Local node keys
@@ -272,7 +292,7 @@ snapshots. Native birth subscriptions also start a relay/worker interaction,
 retain handler quarantine and run native fact handlers and workers through Rhai
 or actual WASM with
 GGRS replay. Authored signals are admitted whole or refused
-([reactive mechanisms](reactive-mechanisms.md#send-a-signal)). General discovery, mixed actor/prop batches,
+([reactive mechanisms](reactive-mechanisms.md#send-a-signal)). General discovery,
 live subscription replacement and other native event families remain open.
 Message causality under independent room replay also remains open; refusing a
 foreign speculative write does not implement confirmed transport.

@@ -26,6 +26,7 @@ pub mod behavior_events;
 pub mod world_posts;
 pub mod world_values;
 mod breakable_creation;
+mod object_creation;
 mod mechanism_creation;
 mod contact_consumption;
 pub mod form_change;

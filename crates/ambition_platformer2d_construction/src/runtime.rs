@@ -101,13 +101,74 @@ pub fn create_actors<Initialization: RuntimeInitialization>(
     links: &[RuntimeLink],
     limits: ActorCreationLimits,
 ) -> Result<Vec<CreatedActor>, String> {
-    if actors.is_empty()
-        || actors.len() > limits.max_actors as usize
-        || links.len() > limits.max_links as usize
-    {
+    if actors.is_empty() {
         return Err("The actor or relation count exceeds this room's creation bounds.".into());
     }
     let context = RuntimeConstruction::prepare(world, caller, actors.len())?;
+    let mut planned = plan_actors(world, &context, 0, actors, links, limits)?;
+    let rows = std::mem::take(&mut planned.rows);
+    let receipt = context.commit(world, rows, &planned.names, &planned.states(),
+        |id, root| planned.decorate(id, root))?;
+    Ok(planned.created(&receipt))
+}
+
+/// A checked actor batch: its rows, its keys and what each root adds at
+/// commit. A batch that also builds other objects commits these rows with
+/// its own in one [`RuntimeConstruction::commit`].
+pub struct PlannedActors<'a, Initialization> {
+    pub rows: Vec<ActorConstructionRequest>,
+    /// Each actor key and the identity it was given.
+    pub names: BTreeMap<String, SimId>,
+    initializers: BTreeMap<SimId, Ordered<'a, Initialization>>,
+}
+
+impl<'a, Initialization> PlannedActors<'a, Initialization> {
+    /// Each root's initialization, by identity.
+    pub fn states(&self) -> BTreeMap<SimId, &'a Initialization> {
+        self.initializers.iter().map(|(id, actor)| (id.clone(), &actor.actor.initialization)).collect()
+    }
+
+    /// What an actor root carries beyond its row: the runtime marker, its
+    /// starting wallet and its held statuses. Nothing for another root.
+    pub fn decorate(&self, id: &SimId, root: &mut RootScope<'_, '_, '_>) {
+        let Some(Ordered { actor, .. }) = self.initializers.get(id) else { return };
+        root.insert(ambition_combat::components::RuntimeStagedActor);
+        if let Some(balance) = actor.starting_wallet {
+            root.insert(ambition_characters::actor::BodyWallet { balance });
+        }
+        if !actor.holds.is_empty() {
+            let mut holds = actor.holds.clone();
+            holds.sort();
+            holds.dedup();
+            root.insert(ambition_combat::extension::status::BodyStatuses(holds));
+        }
+    }
+
+    /// The created roots, in request order.
+    pub fn created(&self, receipt: &ConstructionReceipt) -> Vec<CreatedActor> {
+        let mut actors: Vec<_> = self.initializers.values().collect();
+        actors.sort_by_key(|actor| actor.order);
+        actors.into_iter().map(|actor| {
+            let id = self.names[actor.actor.key.as_str()].clone();
+            let entity = receipt.entity(&id).expect("the complete plan committed its root");
+            CreatedActor { key: actor.actor.key.clone(), id, entity }
+        }).collect()
+    }
+}
+
+/// Check `actors` and plan their rows under `context`, with identities from
+/// the context's `first`th onward (one per actor). Nothing is built.
+pub fn plan_actors<'a, Initialization: RuntimeInitialization>(
+    world: &mut World,
+    context: &RuntimeConstruction,
+    first: usize,
+    actors: &'a [RuntimeActor<Initialization>],
+    links: &[RuntimeLink],
+    limits: ActorCreationLimits,
+) -> Result<PlannedActors<'a, Initialization>, String> {
+    if actors.len() > limits.max_actors as usize || links.len() > limits.max_links as usize {
+        return Err("The actor or relation count exceeds this room's creation bounds.".into());
+    }
     let owner = context.session;
     let room = context.room;
     let mut keys = BTreeSet::new();
@@ -150,6 +211,7 @@ pub fn create_actors<Initialization: RuntimeInitialization>(
     let mut rows = Vec::new();
     let mut ids = BTreeMap::new();
     for (index, actor) in actors.iter().enumerate() {
+        let index = first + index;
         let id = context.id(index);
         ids.insert(actor.key.clone(), id.clone());
         let mut spec = ambition_platformer2d_world::rooms::EnemySpawnSpec::new(
@@ -240,28 +302,18 @@ pub fn create_actors<Initialization: RuntimeInitialization>(
     crate::preflight_planned_bodies(&rows, Some(&cast), &catalog).map_err(|e| e.to_string())?;
     crate::preflight_actor_relations(&rows, Some(&cast))
         .map_err(|e| e.to_string())?;
-    let initializers: BTreeMap<_, _> = actors.iter().map(|actor| (ids[actor.key.as_str()].clone(), actor)).collect();
-    let states = initializers.iter().map(|(id, actor)| (id.clone(), &actor.initialization)).collect();
-    let receipt = context.commit(world, rows, &ids, &states, |id, root| {
-        root.insert(ambition_combat::components::RuntimeStagedActor);
-        if let Some(actor) = initializers.get(id) {
-            if let Some(balance) = actor.starting_wallet {
-                root.insert(ambition_characters::actor::BodyWallet {balance});
-            }
-            if !actor.holds.is_empty() {
-                let mut holds = actor.holds.clone();
-                holds.sort();
-                holds.dedup();
-                root.insert(ambition_combat::extension::status::BodyStatuses(holds));
-            }
-        }
-    })?;
-    let created = actors.iter().map(|actor| {
-        let id = ids[actor.key.as_str()].clone();
-        let entity = receipt.entity(&id).expect("the complete plan committed its root");
-        CreatedActor {key: actor.key.clone(), id, entity}
-    }).collect();
-    Ok(created)
+    let initializers = actors
+        .iter()
+        .enumerate()
+        .map(|(order, actor)| (ids[actor.key.as_str()].clone(), Ordered { order, actor }))
+        .collect();
+    Ok(PlannedActors { rows, names: ids, initializers })
+}
+
+/// An actor of a planned batch and its place in the request.
+struct Ordered<'a, Initialization> {
+    order: usize,
+    actor: &'a RuntimeActor<Initialization>,
 }
 
 /// Who a runtime construction batch is built for.

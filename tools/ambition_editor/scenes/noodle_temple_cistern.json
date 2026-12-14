@@ -257,25 +257,6 @@
       "paint": 1
     },
     {
-      "id": "rear-mosaic-3",
-      "target": "noodle_sanctuary_mosaic_panel",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        960,
-        -71.06,
-        -360
-      ],
-      "scale": 1.04,
-      "paint": 1,
-      "tint": "#748b87"
-    },
-    {
       "id": "middle-foundation-0",
       "target": "noodle_sanctuary_pasta_foundation",
       "module": "noodle_temple_sanctuary",
@@ -421,7 +402,7 @@
         -190
       ],
       "scale": 1.31,
-      "tint": "#9fa58a",
+      "tint": "#839786",
       "paint": 1
     },
     {
@@ -1888,7 +1869,7 @@
         -190
       ],
       "scale": 0.93,
-      "tint": "#aaa78a",
+      "tint": "#849b87",
       "paint": 1
     },
     {
@@ -1907,7 +1888,7 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#878e77",
+      "tint": "#788b7e",
       "paint": 2
     },
     {
@@ -1926,27 +1907,8 @@
         -190
       ],
       "scale": 1.06,
-      "tint": "#878e77",
+      "tint": "#778d7e",
       "paint": 2
-    },
-    {
-      "id": "rear-window-east",
-      "target": "noodle_sanctuary_colander_window",
-      "module": "noodle_temple_sanctuary",
-      "category": "props",
-      "anchor": [
-        0.5,
-        1
-      ],
-      "band": "rear-architecture",
-      "pos": [
-        960,
-        221,
-        -360
-      ],
-      "scale": 0.52,
-      "tint": "#9eb2a5",
-      "paint": 3
     },
     {
       "id": "cavern-vault-deep",
@@ -2069,11 +2031,11 @@
       ],
       "band": "cavern-shoulders",
       "pos": [
-        912,
-        950,
-        -105
+        970,
+        940,
+        -95
       ],
-      "scale": 1.55,
+      "scale": 1.6,
       "flip": true,
       "tint": "#8f9276"
     },
@@ -2106,11 +2068,11 @@
       ],
       "band": "cavern-shoulders",
       "pos": [
-        875,
-        904,
+        945,
+        895,
         -70
       ],
-      "scale": 1.25,
+      "scale": 1.16,
       "flip": true,
       "tint": "#969981"
     },
@@ -2280,6 +2242,464 @@
       "scale": 0.33,
       "paint": -1,
       "tint": "#b1c8b9"
+    },
+    {
+      "id": "west-upper-recess",
+      "target": "noodle_sanctuary_mosaic_panel",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-west-devotional",
+      "pos": [
+        -685,
+        358,
+        -315
+      ],
+      "scale": 1.03,
+      "tint": "#718e81",
+      "paint": 0
+    },
+    {
+      "id": "west-upper-pilaster-left",
+      "target": "noodle_temple_farfalle_pilaster",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-west-devotional",
+      "pos": [
+        -853,
+        355,
+        -310
+      ],
+      "scale": 1.35,
+      "tint": "#7e9784",
+      "paint": 1
+    },
+    {
+      "id": "west-upper-pilaster-right",
+      "target": "noodle_temple_farfalle_pilaster",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-west-devotional",
+      "pos": [
+        -518,
+        355,
+        -310
+      ],
+      "scale": 1.35,
+      "tint": "#7e9784",
+      "paint": 1
+    },
+    {
+      "id": "west-chapel-back",
+      "target": "noodle_sanctuary_mosaic_panel",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-west-devotional",
+      "pos": [
+        -660,
+        -73,
+        -267
+      ],
+      "scale": 0.84,
+      "tint": "#81968a",
+      "paint": 0
+    },
+    {
+      "id": "west-chapel-relief",
+      "target": "noodle_sanctuary_deity_relief",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-west-devotional",
+      "pos": [
+        -660,
+        37,
+        -264
+      ],
+      "scale": 0.71,
+      "tint": "#b1ab85",
+      "paint": 2
+    },
+    {
+      "id": "west-chapel-altar",
+      "target": "noodle_sanctuary_altar",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-west-devotional",
+      "pos": [
+        -660,
+        -70,
+        -230
+      ],
+      "scale": 0.76,
+      "tint": "#b0af8b",
+      "paint": 3
+    },
+    {
+      "id": "west-chapel-votives",
+      "target": "noodle_sanctuary_votives",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-west-devotional",
+      "pos": [
+        -660,
+        -6.92,
+        -230
+      ],
+      "scale": 0.68,
+      "tint": "#d2c7a1",
+      "paint": 4
+    },
+    {
+      "id": "west-chapel-banner-left",
+      "target": "noodle_sanctuary_banner",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "story-west-devotional",
+      "pos": [
+        -810,
+        298,
+        -249
+      ],
+      "scale": 0.64,
+      "tint": "#9cab96",
+      "paint": 2
+    },
+    {
+      "id": "west-chapel-banner-right",
+      "target": "noodle_sanctuary_banner",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "story-west-devotional",
+      "pos": [
+        -510,
+        298,
+        -249
+      ],
+      "scale": 0.64,
+      "tint": "#9cab96",
+      "paint": 2
+    },
+    {
+      "id": "west-chapel-colander",
+      "target": "noodly_ceremonial_colander",
+      "module": "noodle_incidental_props",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-west-devotional",
+      "pos": [
+        -740,
+        4.4,
+        -230
+      ],
+      "scale": 0.52,
+      "tint": "#a2a38a",
+      "paint": 4
+    },
+    {
+      "id": "west-chapel-votive-stone",
+      "target": "noodly_votive_stone",
+      "module": "noodle_incidental_props",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-west-devotional",
+      "pos": [
+        -580,
+        4.12,
+        -230
+      ],
+      "scale": 0.56,
+      "tint": "#9da694",
+      "paint": 4
+    },
+    {
+      "id": "central-service-platform",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-central-maintenance",
+      "pos": [
+        16,
+        302,
+        -245
+      ],
+      "scale": 0.78,
+      "tint": "#7e8c7d",
+      "paint": 0
+    },
+    {
+      "id": "central-service-winch",
+      "target": "noodle_dungeon_noodle_coil_winch",
+      "module": "noodle_dungeon",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-central-maintenance",
+      "pos": [
+        -95,
+        420.52,
+        -245
+      ],
+      "scale": 0.82,
+      "tint": "#9a9b82",
+      "paint": 1
+    },
+    {
+      "id": "central-service-basket",
+      "target": "noodle_dungeon_boiling_basket_empty",
+      "module": "noodle_dungeon",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-central-maintenance",
+      "pos": [
+        30,
+        420.34,
+        -245
+      ],
+      "scale": 0.78,
+      "tint": "#a7a48d",
+      "paint": 1
+    },
+    {
+      "id": "central-service-spool",
+      "target": "noodle_dungeon_spooling_drum_empty",
+      "module": "noodle_dungeon",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-central-maintenance",
+      "pos": [
+        116,
+        421.8,
+        -245
+      ],
+      "scale": 0.58,
+      "tint": "#939a89",
+      "paint": 1
+    },
+    {
+      "id": "central-service-backing",
+      "target": "noodle_sanctuary_mosaic_panel",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-central-maintenance",
+      "pos": [
+        5,
+        412,
+        -320
+      ],
+      "scale": 0.79,
+      "tint": "#647e7b",
+      "paint": 0
+    },
+    {
+      "id": "central-service-hatch",
+      "target": "noodle_foodworks_inspection_hatch_open",
+      "module": "noodle_foodworks",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-central-maintenance",
+      "pos": [
+        8,
+        514,
+        -317
+      ],
+      "scale": 0.7,
+      "tint": "#83958c",
+      "paint": 1
+    },
+    {
+      "id": "east-buried-rear-bank",
+      "target": "noodle_karst_macaroni_thicket",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-east-karst",
+      "pos": [
+        885,
+        -94,
+        -385
+      ],
+      "scale": 1.18,
+      "tint": "#799389",
+      "paint": 2
+    },
+    {
+      "id": "east-buried-shells",
+      "target": "noodle_karst_tortellini_bank",
+      "module": "noodle_pasta_tangles",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-east-karst",
+      "pos": [
+        745,
+        -100,
+        -285
+      ],
+      "scale": 0.97,
+      "tint": "#8a9d86",
+      "paint": 2
+    },
+    {
+      "id": "east-buried-fusilli",
+      "target": "noodle_karst_fusilli_spires",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-east-karst",
+      "pos": [
+        884,
+        -77,
+        -261
+      ],
+      "scale": 0.96,
+      "tint": "#94a18a",
+      "paint": 3
+    },
+    {
+      "id": "east-fallen-rigatoni",
+      "target": "noodle_terrain_rigatoni_cavern_broken",
+      "module": "noodle_temple_terrain",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "story-east-karst",
+      "pos": [
+        730,
+        -70,
+        -213
+      ],
+      "scale": 0.66,
+      "tint": "#879883",
+      "paint": 4,
+      "flip": true
+    },
+    {
+      "id": "east-hanging-knot",
+      "target": "noodle_karst_hanging_knot",
+      "module": "noodle_pasta_tangles",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "story-east-karst",
+      "pos": [
+        850,
+        850,
+        -270
+      ],
+      "scale": 1.2,
+      "tint": "#82978a",
+      "paint": 2
+    },
+    {
+      "id": "east-hanging-ribbons",
+      "target": "noodle_karst_braided_fringe",
+      "module": "noodle_pasta_tangles",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "story-east-karst",
+      "pos": [
+        760,
+        853,
+        -255
+      ],
+      "scale": 0.85,
+      "tint": "#8c9c89",
+      "paint": 3
+    },
+    {
+      "id": "east-intruding-ledge",
+      "target": "noodle_karst_sheet_overhang",
+      "module": "noodle_pasta_karst",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "story-east-karst",
+      "pos": [
+        945,
+        890,
+        -240
+      ],
+      "scale": 1.18,
+      "tint": "#899c8a",
+      "paint": 2,
+      "flip": true
     }
   ],
   "supports": [
@@ -2319,11 +2739,6 @@
       "root_band": 12
     },
     {
-      "child": "rear-mosaic-3",
-      "support": "rear-foundation-3",
-      "root_band": 8
-    },
-    {
       "child": "middle-column-0",
       "support": "middle-foundation-0",
       "root_band": 8
@@ -2352,6 +2767,42 @@
       "child": "middle-arch-2",
       "support": "middle-foundation-2",
       "root_band": 12
+    },
+    {
+      "child": "west-chapel-votives",
+      "support": "west-chapel-altar",
+      "root_band": 8,
+      "overlap": 1
+    },
+    {
+      "child": "west-chapel-colander",
+      "support": "west-chapel-altar",
+      "root_band": 8,
+      "overlap": 1
+    },
+    {
+      "child": "west-chapel-votive-stone",
+      "support": "west-chapel-altar",
+      "root_band": 8,
+      "overlap": 1
+    },
+    {
+      "child": "central-service-winch",
+      "support": "central-service-platform",
+      "root_band": 8,
+      "overlap": 1
+    },
+    {
+      "child": "central-service-basket",
+      "support": "central-service-platform",
+      "root_band": 8,
+      "overlap": 1
+    },
+    {
+      "child": "central-service-spool",
+      "support": "central-service-platform",
+      "root_band": 8,
+      "overlap": 1
     }
   ],
   "background": [
@@ -2413,9 +2864,9 @@
         315,
         -152
       ],
-      "radius": 245,
-      "color": "#ffcc7a",
-      "strength": 0.95
+      "radius": 190,
+      "color": "#dfcb8d",
+      "strength": 0.53
     },
     {
       "pos": [
@@ -2456,6 +2907,36 @@
       "radius": 175,
       "color": "#91e0dd",
       "strength": 0.44
+    },
+    {
+      "pos": [
+        -660,
+        100,
+        -196
+      ],
+      "radius": 180,
+      "color": "#f9c777",
+      "strength": 0.7
+    },
+    {
+      "pos": [
+        -588,
+        506,
+        -125
+      ],
+      "radius": 175,
+      "color": "#b6d79c",
+      "strength": 0.34
+    },
+    {
+      "pos": [
+        -32,
+        500,
+        -207
+      ],
+      "radius": 180,
+      "color": "#e7b77b",
+      "strength": 0.4
     }
   ]
 }

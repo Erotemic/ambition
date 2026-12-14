@@ -131,6 +131,11 @@ NOT_PER_ATTEMPT = {
     "PresentationProbeState": "dev probe",
     "RollbackProofState": "dev probe",
     "SceneCaptureConfig": "capture-tool CLI config, read once at startup",
+    "PendingGeneration": (
+        "dev reload: one content reload's transaction (its route, request and "
+        "load ids, and the shared-row products its gate admitted), held until "
+        "the router commits or refuses it; a death does not change the pack"
+    ),
     "StagedWorldCandidate": "dev reload: the world a provider read from disk, held for one frame until the reload applies it",
     "DeviceLayouts": "the input devices the bindings menu has seen and their layouts; host input state, not the attempt's",
     "FrameTiming": "capture-tool frame times for one run; a capture has no attempt",

@@ -1089,6 +1089,11 @@ def backdrop_recipe(row: dict, entities: list[dict], room_size: tuple[float, flo
     extent = [round(room_size[0] + COVER_VIEW[0] * grow), round(room_size[1] + COVER_VIEW[1] * grow)]
     layers = {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}
     layers.update(backdrop.get("layers") or {})
+    if backdrop.get("sky_at_infinity"):
+        # The sky (and what is painted in it, a planet) at infinity: drawn
+        # from the view, without a place in the room, so it keeps its place
+        # and size on screen as a moon does.
+        return {"base": backdrop["base"], "layers": layers, "at_infinity": ["sky"]}
     return {
         "base": backdrop["base"],
         "layers": layers,

@@ -339,15 +339,20 @@
    "recipe": "frontier_halfway_siding_layered",
    "fit": true,
    "backdrop": {
-    "base": "frontier_siding"
+    "base": "frontier_siding",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "exclude_bands": [
-    "town",
-    "street",
+    "back-street",
+    "preview-room-labels",
     "rail",
     "rail-support",
-    "back-street",
-    "preview-room-labels"
+    "sky",
+    "street",
+    "town"
    ]
   },
   {
@@ -356,15 +361,20 @@
    "recipe": "frontier_mesa_top_town_study",
    "fit": true,
    "backdrop": {
-    "base": "frontier_siding"
+    "base": "frontier_siding",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "exclude_bands": [
-    "town",
-    "street",
+    "back-street",
+    "preview-room-labels",
     "rail",
     "rail-support",
-    "back-street",
-    "preview-room-labels"
+    "sky",
+    "street",
+    "town"
    ]
   },
   {
@@ -375,9 +385,13 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
-   }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_belt_cinder_reach",
@@ -387,9 +401,13 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
-   }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_belt_glass_flats",
@@ -399,9 +417,13 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
-   }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_belt_sage_basin",
@@ -411,9 +433,13 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
-   }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_belt_siding_platform",
@@ -425,9 +451,13 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
-   }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "fantasy_mountain_shelter",
@@ -501,8 +531,9 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "only_bands": [
     "basin",
@@ -522,10 +553,12 @@
     "midcity-terraces",
     "rail-belt-outer",
     "rear-terraces",
-    "sky",
     "terrain"
    ],
-   "drop_play_plane": true
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_capital_terminus",
@@ -539,8 +572,9 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "only_bands": [
     "basin",
@@ -560,10 +594,12 @@
     "midcity-terraces",
     "rail-belt-outer",
     "rear-terraces",
-    "sky",
     "terrain"
    ],
-   "drop_play_plane": true
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_capital_civic",
@@ -577,8 +613,9 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "only_bands": [
     "basin",
@@ -598,10 +635,12 @@
     "midcity-terraces",
     "rail-belt-outer",
     "rear-terraces",
-    "sky",
     "terrain"
    ],
-   "drop_play_plane": true
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_capital_copper_ward",
@@ -615,8 +654,9 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "only_bands": [
     "basin",
@@ -636,10 +676,12 @@
     "midcity-terraces",
     "rail-belt-outer",
     "rear-terraces",
-    "sky",
     "terrain"
    ],
-   "drop_play_plane": true
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_capital_salvage",
@@ -653,8 +695,9 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "only_bands": [
     "basin",
@@ -674,10 +717,12 @@
     "midcity-terraces",
     "rail-belt-outer",
     "rear-terraces",
-    "sky",
     "terrain"
    ],
-   "drop_play_plane": true
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_capital_waterworks",
@@ -691,8 +736,9 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "only_bands": [
     "basin",
@@ -712,10 +758,12 @@
     "midcity-terraces",
     "rail-belt-outer",
     "rear-terraces",
-    "sky",
     "terrain"
    ],
-   "drop_play_plane": true
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_capital_heights",
@@ -729,8 +777,9 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "only_bands": [
     "basin",
@@ -750,10 +799,12 @@
     "midcity-terraces",
     "rail-belt-outer",
     "rear-terraces",
-    "sky",
     "terrain"
    ],
-   "drop_play_plane": true
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "fantasy_mountain_ascent",
@@ -783,15 +834,20 @@
    "recipe": "frontier_halfway_siding_layered",
    "fit": true,
    "backdrop": {
-    "base": "frontier_siding"
+    "base": "frontier_siding",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "exclude_bands": [
-    "town",
-    "street",
+    "back-street",
+    "preview-room-labels",
     "rail",
     "rail-support",
-    "back-street",
-    "preview-room-labels"
+    "sky",
+    "street",
+    "town"
    ]
   },
   {
@@ -867,15 +923,20 @@
    "recipe": "frontier_halfway_siding_layered",
    "fit": true,
    "backdrop": {
-    "base": "frontier_siding"
+    "base": "frontier_siding",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "exclude_bands": [
-    "town",
-    "street",
+    "back-street",
+    "preview-room-labels",
     "rail",
     "rail-support",
-    "back-street",
-    "preview-room-labels"
+    "sky",
+    "street",
+    "town"
    ]
   },
   {
@@ -884,15 +945,20 @@
    "recipe": "frontier_mesa_top_town_study",
    "fit": true,
    "backdrop": {
-    "base": "frontier"
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "exclude_bands": [
-    "town",
-    "street",
+    "back-street",
+    "preview-room-labels",
     "rail",
     "rail-support",
-    "back-street",
-    "preview-room-labels"
+    "sky",
+    "street",
+    "town"
    ]
   },
   {
@@ -901,8 +967,15 @@
    "recipe": "frontier_recessed_desert_flats_study",
    "fit": true,
    "backdrop": {
-    "base": "frontier"
-   }
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_saddle_lookout",
@@ -910,8 +983,15 @@
    "recipe": "frontier_mesa_traverse_study",
    "fit": true,
    "backdrop": {
-    "base": "frontier"
-   }
+    "base": "frontier",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_refinery",
@@ -919,8 +999,15 @@
    "recipe": "frontier_mesa_mining_route_study",
    "fit": true,
    "backdrop": {
-    "base": "frontier_refinery"
-   }
+    "base": "frontier_refinery",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_ore_corral",
@@ -928,8 +1015,15 @@
    "recipe": "frontier_mesa_mining_route_study",
    "fit": true,
    "backdrop": {
-    "base": "frontier_refinery"
-   }
+    "base": "frontier_refinery",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_siding_trestle",
@@ -939,8 +1033,15 @@
     "walk": 20
    },
    "backdrop": {
-    "base": "frontier_siding"
-   }
+    "base": "frontier_siding",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_freight_tail",
@@ -950,9 +1051,13 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
-   }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_freight_cars",
@@ -962,9 +1067,13 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
-   }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_rustler_head",
@@ -974,9 +1083,13 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
-   }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_clinker_yard",
@@ -984,8 +1097,15 @@
    "recipe": "frontier_mesa_mining_route_study",
    "fit": true,
    "backdrop": {
-    "base": "frontier_works"
-   }
+    "base": "frontier_works",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_clinker_works",
@@ -993,8 +1113,15 @@
    "recipe": "frontier_mesa_mining_route_study",
    "fit": true,
    "backdrop": {
-    "base": "frontier_works"
-   }
+    "base": "frontier_works",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_clinker_row",
@@ -1002,8 +1129,15 @@
    "recipe": "frontier_mesa_mining_route_study",
    "fit": true,
    "backdrop": {
-    "base": "frontier_works"
-   }
+    "base": "frontier_works",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_clinker_railhead",
@@ -1011,8 +1145,15 @@
    "recipe": "frontier_mesa_mining_route_study",
    "fit": true,
    "backdrop": {
-    "base": "frontier_works"
-   }
+    "base": "frontier_works",
+    "layers": {
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_belt_west_salt",
@@ -1022,9 +1163,13 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
-   }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_belt_siding_west",
@@ -1034,9 +1179,13 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
-   }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_belt_dry_dock_platform",
@@ -1048,9 +1197,13 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
-   }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_belt_east_dunes",
@@ -1060,9 +1213,13 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
-   }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_belt_outer_salt",
@@ -1072,9 +1229,13 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
-   }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
+   },
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_capital_rail_cut",
@@ -1088,8 +1249,9 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "only_bands": [
     "basin",
@@ -1109,10 +1271,12 @@
     "midcity-terraces",
     "rail-belt-outer",
     "rear-terraces",
-    "sky",
     "terrain"
    ],
-   "drop_play_plane": true
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_belt_capital_platform",
@@ -1126,8 +1290,9 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "only_bands": [
     "basin",
@@ -1147,10 +1312,12 @@
     "midcity-terraces",
     "rail-belt-outer",
     "rear-terraces",
-    "sky",
     "terrain"
    ],
-   "drop_play_plane": true
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_belt_capital_freight",
@@ -1164,8 +1331,9 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "only_bands": [
     "basin",
@@ -1185,10 +1353,12 @@
     "midcity-terraces",
     "rail-belt-outer",
     "rear-terraces",
-    "sky",
     "terrain"
    ],
-   "drop_play_plane": true
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "sky"
+   ]
   },
   {
    "room": "frontier_belt_copper_platform",
@@ -1202,8 +1372,9 @@
    "backdrop": {
     "base": "frontier",
     "layers": {
-     "sky": "frontier_open_sky"
-    }
+     "sky": "frontier_planet_sky"
+    },
+    "sky_at_infinity": true
    },
    "only_bands": [
     "basin",
@@ -1223,10 +1394,12 @@
     "midcity-terraces",
     "rail-belt-outer",
     "rear-terraces",
-    "sky",
     "terrain"
    ],
-   "drop_play_plane": true
+   "drop_play_plane": true,
+   "exclude_bands": [
+    "sky"
+   ]
   }
  ]
 }

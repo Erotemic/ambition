@@ -216,12 +216,17 @@ pub struct PresentedRoomParallax {
     max_layers: usize,
     room_shaders: bool,
     placements: [Option<BackdropPlacement>; ParallaxLayerAsset::STACK.len()],
+    /// The layers drawn at infinity: no parallax.
+    at_infinity: [bool; ParallaxLayerAsset::STACK.len()],
 }
 
 impl PresentedRoomParallax {
-    /// The depth of the room's farthest authored backdrop card, if it places one.
+    /// The depth of the room's farthest backdrop card, if it places one or
+    /// draws a layer at infinity.
     pub fn deepest_placement(&self) -> Option<f32> {
-        self.placements.iter().flatten().map(|place| place.depth).reduce(f32::max)
+        let at_infinity = self.at_infinity.iter().any(|layer| *layer)
+            .then_some(scenery::AT_INFINITY_DEPTH);
+        self.placements.iter().flatten().map(|place| place.depth).chain(at_infinity).reduce(f32::max)
     }
 
     pub fn image(&self, theme: ParallaxTheme, layer: ParallaxLayerAsset) -> Option<&Handle<Image>> {
@@ -234,6 +239,10 @@ impl PresentedRoomParallax {
     }
 
     pub fn is_stationary(&self) -> bool { self.flat }
+
+    fn at_infinity(&self, layer: ParallaxLayerAsset) -> bool {
+        ParallaxLayerAsset::STACK.iter().position(|slot| *slot == layer).is_some_and(|index| self.at_infinity[index])
+    }
 
     pub fn draws_room_shaders(&self) -> bool {
         !self.flat && self.room_shaders
@@ -380,7 +389,11 @@ fn spawn_parallax_layers(
             None => room_mirrors_its_backdrop(&world.name, backdrop.alternate.is_some()),
         };
         let visual = ParallaxLayerVisual {
-            factor: if backdrop.flat { Vec2::ZERO } else { Vec2::new(spec.factor, spec.factor_y.unwrap_or(spec.factor)) },
+            factor: if backdrop.flat || backdrop.at_infinity(spec.asset) {
+                Vec2::ZERO
+            } else {
+                Vec2::new(spec.factor, spec.factor_y.unwrap_or(spec.factor))
+            },
             z: spec.z,
             panel_scale: spec.panel_scale,
             travel: Vec2::ZERO,
@@ -509,6 +522,9 @@ pub fn present_live_room_parallax(
             room_shaders: budget.is_none_or(|q| q.shaders.draws_screen_shaders()),
             placements: std::array::from_fn(|index| {
                 assets.room_themes.backdrop_placement(theme, ParallaxLayerAsset::STACK[index])
+            }),
+            at_infinity: std::array::from_fn(|index| {
+                assets.room_themes.backdrop_at_infinity(theme, ParallaxLayerAsset::STACK[index])
             }),
         };
         let previous = presented.iter().find(|(_, stamp, _)| stamp.0 == room);

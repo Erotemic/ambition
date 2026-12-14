@@ -5,6 +5,10 @@ use bevy::prelude::*;
 use super::{FOREGROUND_PARALLAX_Z, ParallaxLayerVisual, ParallaxWrap, wrapped_scroll_x};
 use crate::rendering::camera::{perspective_eye_distance, PERSPECTIVE_NEAR, REFERENCE_FOV_DEGREES};
 
+/// The depth of a backdrop layer at infinity (no parallax): behind the deepest
+/// card any room places, and inside the card camera's far plane.
+pub(in crate::rendering) const AT_INFINITY_DEPTH: f32 = 16000.0;
+
 const DESIGN_VIEW: Vec2 = Vec2::new(568.0, 320.0);
 
 #[derive(Clone, Copy, Debug)]
@@ -56,6 +60,11 @@ impl SceneryLayout {
     }
 
     pub(in crate::rendering) fn depth_from(factor: f32, order: f32) -> f32 {
+        if factor <= 0.0 && order < FOREGROUND_PARALLAX_Z {
+            // A layer at infinity (no parallax) stands behind every card a
+            // room places, and within the card camera's far plane.
+            return AT_INFINITY_DEPTH;
+        }
         if order >= FOREGROUND_PARALLAX_Z {
             -140.0
         } else {
@@ -110,8 +119,9 @@ mod tests {
     fn legacy_factors_set_room_depth() {
         let depths = [0.0, 0.10, 0.20, 0.42, 0.60]
             .map(|factor| SceneryLayout::depth_from(factor, -18.0));
-        assert_eq!(depths[0], depths[1]);
-        assert!(depths[1..].windows(2).all(|pair| pair[0] > pair[1]));
+        // No parallax is a layer at infinity: behind every other layer.
+        assert_eq!(depths[0], AT_INFINITY_DEPTH);
+        assert!(depths.windows(2).all(|pair| pair[0] > pair[1]));
         assert!(depths[4] > 0.0);
         assert!(SceneryLayout::depth_from(1.0, FOREGROUND_PARALLAX_Z) < 0.0);
     }

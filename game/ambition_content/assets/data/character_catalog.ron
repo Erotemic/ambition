@@ -5732,6 +5732,9 @@
             // until then.
             default_brain: "stand_still",
             default_action_set: "bear_mauler_swipe",
+            // A jab does not stagger the bear; a heavier blow does. Without poise
+            // Scout's chain kept it in hitstun, and it never landed a swipe.
+            poise: Some(3),
             locomotion: Some((run_speed: 120.0, move_style: WalkHeavy)),
             abilities: Some([Walk, Attack]),
             provoked_profile: Some("bear_mauler_brute"),

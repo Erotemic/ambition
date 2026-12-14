@@ -5016,7 +5016,7 @@
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `goblin`.
             display_name: "Gherkin",
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
-            manifest: "sprites/full/goblin_spritesheet.ron",
+            manifest: "sprites/full/hobford_gherkin_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             composition: None,
@@ -5035,7 +5035,7 @@
         "npc_hobford_widdershins": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `badger`.
             display_name: "Mayor Widdershins",
-            manifest: "sprites/full/badger_spritesheet.ron",
+            manifest: "sprites/full/hobford_widdershins_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(22.0),
@@ -5148,7 +5148,7 @@
         "npc_hobford_duckworth": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_richard_duckling`.
             display_name: "Duckworth",
-            manifest: "sprites/full/richard_duckling_spritesheet.ron",
+            manifest: "sprites/full/hobford_duckworth_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(58.8),
@@ -5229,7 +5229,7 @@
         "npc_moor_eli": (
             // In the look of `npc_merchant_prototype` until ACT0-CAST.
             display_name: "Eli",
-            manifest: "sprites/full/merchant_prototype_v2_spritesheet.ron",
+            manifest: "sprites/full/barrow_boy_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(65.0),

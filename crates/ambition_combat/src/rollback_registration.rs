@@ -212,6 +212,9 @@ where
         .rollback_component_cursor::<crate::components::ActorAggression>(OWNER, "actor.aggression");
     registrar
         .rollback_map_entities::<crate::components::ActorAggression>(OWNER, "map.actor_aggression");
+    // A provocation's grudge names its attacker: a hosted guest's
+    // continuation carries the row, the attacker by its stable identity (HP2).
+    registrar.declare_portable_references::<crate::components::ActorAggression>("actor.aggression");
     registrar
         .rollback_component_canonical::<crate::targeting::MatchTeam>(OWNER, "actor.match_team");
     registrar.rollback_component_canonical::<crate::components::FighterStocks>(

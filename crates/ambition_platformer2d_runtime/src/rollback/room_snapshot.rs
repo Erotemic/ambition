@@ -20,6 +20,7 @@ use bevy::ecs::entity::{EntityHashMap, EntityMapper, MapEntities};
 use bevy::prelude::*;
 
 use ambition_platformer2d_core::snapshot::{decode_state, encode_state, SnapshotState};
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
 /// One row's values for a set of entities: `None` where an entity did not
 /// carry the component.
@@ -37,11 +38,13 @@ struct RoomRow {
     canonical: Option<CanonicalRow>,
 }
 
-/// One codec row's canonical value of one entity, and its import.
+/// One codec row's canonical value of one entity, and its import. A
+/// portable row (`record_portable_row`) writes its entity references as
+/// stable identities, so its check reads the World it would import into.
 #[derive(Clone, Copy)]
 struct CanonicalRow {
     encode: fn(&World, Entity) -> Option<Vec<u8>>,
-    decodes: fn(&[u8]) -> bool,
+    decodes: fn(&World, &[u8]) -> bool,
     import: fn(&mut World, Entity, Option<&[u8]>),
 }
 
@@ -93,7 +96,8 @@ pub enum ContinuationFault {
     /// The continuation names a row this App does not import: another
     /// composition or build wrote it.
     UnknownRow(u64),
-    /// A value its row's codec does not decode.
+    /// A value its row's codec does not decode, or whose references name a
+    /// body this App does not hold.
     Undecodable(&'static str),
     /// The entity does not live.
     NoEntity,
@@ -222,17 +226,17 @@ impl RoomSnapshotRows {
 
     /// Whether this App can import `continuation`: every row it names is a
     /// continuation row here, and every value decodes.
-    pub fn admits(&self, continuation: &Continuation) -> Result<(), ContinuationFault> {
-        self.admits_as(ContinuationUnit::Body, continuation)
+    pub fn admits(&self, world: &World, continuation: &Continuation) -> Result<(), ContinuationFault> {
+        self.admits_as(ContinuationUnit::Body, world, continuation)
     }
 
     /// Whether this App can import `continuation` as `unit`.
-    pub fn admits_as(&self, unit: ContinuationUnit, continuation: &Continuation) -> Result<(), ContinuationFault> {
+    pub fn admits_as(&self, unit: ContinuationUnit, world: &World, continuation: &Continuation) -> Result<(), ContinuationFault> {
         for (key, bytes) in &continuation.rows {
             let Some((row, canonical)) = self.continuation_rows(unit).find(|(row, _)| row_key(row.name) == *key) else {
                 return Err(ContinuationFault::UnknownRow(*key));
             };
-            if !(canonical.decodes)(bytes) {
+            if !(canonical.decodes)(world, bytes) {
                 return Err(ContinuationFault::Undecodable(row.name));
             }
         }
@@ -254,7 +258,7 @@ impl RoomSnapshotRows {
         if world.get_entity(entity).is_err() {
             return Err(ContinuationFault::NoEntity);
         }
-        self.admits_as(unit, continuation)?;
+        self.admits_as(unit, world, continuation)?;
         for (row, canonical) in self.continuation_rows(unit) {
             let key = row_key(row.name);
             let value = continuation.rows.iter().find(|(at, _)| *at == key).map(|(_, bytes)| bytes.as_slice());
@@ -398,8 +402,98 @@ fn encode_canonical<T: Component + SnapshotState>(world: &World, entity: Entity)
     world.get::<T>(entity).map(encode_state)
 }
 
-fn decodes_canonical<T: SnapshotState>(bytes: &[u8]) -> bool {
+fn decodes_canonical<T: SnapshotState>(_world: &World, bytes: &[u8]) -> bool {
     decode_state::<T>(bytes).is_some()
+}
+
+// A portable row's value: the stable identity (`SimId`) of each entity it
+// references, in the order its `MapEntities` visits them, then its canonical
+// encoding with each reference replaced by its place in that list.
+
+fn encode_portable<T: Component + Clone + MapEntities + SnapshotState>(world: &World, entity: Entity) -> Option<Vec<u8>> {
+    let mut value = world.get::<T>(entity)?.clone();
+    let mut named = Vec::<Option<String>>::new();
+    value.map_entities(&mut Naming { world, named: &mut named });
+    let mut out = Vec::new();
+    ambition_platformer2d_core::snapshot::put_u32(&mut out, named.len() as u32);
+    for name in &named {
+        ambition_platformer2d_core::snapshot::put_opt_str(&mut out, name.as_deref());
+    }
+    value.encode(&mut out);
+    Some(out)
+}
+
+/// Replaces each reference with its place in `named`, which records the
+/// referenced entity's `SimId` (`None` when it has none).
+struct Naming<'a> {
+    world: &'a World,
+    named: &'a mut Vec<Option<String>>,
+}
+
+impl EntityMapper for Naming<'_> {
+    fn get_mapped(&mut self, source: Entity) -> Entity {
+        let name = self.world.get::<SimId>(source).map(|id| id.as_str().to_owned());
+        self.named.push(name);
+        Entity::from_raw_u32(self.named.len() as u32 - 1).expect("a reference list fits an entity index")
+    }
+
+    fn set_mapped(&mut self, _source: Entity, _target: Entity) {}
+}
+
+/// A portable value's references resolved to this App's entities, and the
+/// value with placeholders. `None` when it does not decode or a reference
+/// names no body this App holds.
+fn read_portable<T: SnapshotState>(world: &World, bytes: &[u8]) -> Option<(Vec<Entity>, T)> {
+    let mut reader = ambition_platformer2d_core::snapshot::Reader::new(bytes);
+    let count = reader.u32()?;
+    let mut names = Vec::with_capacity(count as usize);
+    for _ in 0..count {
+        names.push(reader.opt_str()?.map(str::to_owned));
+    }
+    let value = T::decode(&mut reader)?;
+    reader.finish()?;
+    let mut ids = world.try_query::<(Entity, &SimId)>()?;
+    let resolved = names
+        .iter()
+        .map(|name| {
+            let name = name.as_deref()?;
+            ids.iter(world).find(|(_, id)| id.as_str() == name).map(|(entity, _)| entity)
+        })
+        .collect::<Option<Vec<Entity>>>()?;
+    Some((resolved, value))
+}
+
+fn decodes_portable<T: SnapshotState>(world: &World, bytes: &[u8]) -> bool {
+    read_portable::<T>(world, bytes).is_some()
+}
+
+/// Put back one portable value (checked by `decodes_portable`), with its
+/// references resolved, or remove the row.
+fn import_portable<T: Component + Clone + MapEntities + SnapshotState>(world: &mut World, entity: Entity, bytes: Option<&[u8]>) {
+    let value = bytes.and_then(|bytes| read_portable::<T>(world, bytes)).map(|(resolved, mut value)| {
+        value.map_entities(&mut Resolving(&resolved));
+        value
+    });
+    let Ok(mut entity) = world.get_entity_mut(entity) else { return };
+    match value {
+        Some(value) => {
+            entity.insert(value);
+        }
+        None => {
+            entity.remove::<T>();
+        }
+    }
+}
+
+/// Replaces each placeholder with the entity resolved for its place.
+struct Resolving<'a>(&'a [Entity]);
+
+impl EntityMapper for Resolving<'_> {
+    fn get_mapped(&mut self, source: Entity) -> Entity {
+        self.0[source.index_u32() as usize]
+    }
+
+    fn set_mapped(&mut self, _source: Entity, _target: Entity) {}
 }
 
 /// Put back one value (checked by `decodes_canonical`), or remove the row.
@@ -441,6 +535,20 @@ pub fn record_clone_row<T: Component<Mutability = Mutable> + Clone>(app: &mut Ap
 pub fn record_codec_row<T: Component + SnapshotState>(app: &mut App, name: &'static str) {
     let canonical = CanonicalRow { encode: encode_canonical::<T>, decodes: decodes_canonical::<T>, import: import_canonical::<T> };
     record(app, RoomRow { name, component: row_component::<T>, save: save_codec::<T>, restore: restore_codec::<T>, canonical: Some(canonical) });
+}
+
+/// Give the cloned row `name` (recorded already) a portable canonical value
+/// for a continuation: its entity references written as the referenced
+/// bodies' `SimId`, and resolved to this App's bodies of those identities on
+/// import. A snapshot keeps storing it by clone.
+pub fn record_portable_row<T: Component<Mutability = Mutable> + Clone + MapEntities + SnapshotState>(app: &mut App, name: &'static str) {
+    let mut rows = app.world_mut().get_resource_or_insert_with(RoomSnapshotRows::default);
+    let row = rows
+        .rows
+        .iter_mut()
+        .find(|row| row.name == name)
+        .unwrap_or_else(|| panic!("the portable row {name} is declared before its registration"));
+    row.canonical = Some(CanonicalRow { encode: encode_portable::<T>, decodes: decodes_portable::<T>, import: import_portable::<T> });
 }
 
 /// Record that the room-root row `name` is environment a body's motion in
@@ -630,6 +738,71 @@ mod tests {
         assert_eq!(rows.import_continuation(world, guest, &foreign), Err(ContinuationFault::UnknownRow(row_key("test.badge"))));
         assert_eq!(world.get::<Fuel>(guest), Some(&Fuel(3)), "a refused continuation wrote a value");
         assert_eq!(rows.differing_row(&foreign, &continuation), Some("test.fuel"));
+    }
+
+    #[derive(Component, Clone, Debug, PartialEq)]
+    struct Grudge(Option<Entity>);
+
+    impl MapEntities for Grudge {
+        fn map_entities<M: EntityMapper>(&mut self, mapper: &mut M) {
+            if let Some(entity) = self.0.as_mut() {
+                *entity = mapper.get_mapped(*entity);
+            }
+        }
+    }
+
+    impl SnapshotState for Grudge {
+        fn encode(&self, out: &mut Vec<u8>) {
+            ambition_platformer2d_core::snapshot::put_bool(out, self.0.is_some());
+            if let Some(entity) = self.0 {
+                out.extend_from_slice(&entity.to_bits().to_le_bytes());
+            }
+        }
+        fn decode(reader: &mut ambition_platformer2d_core::snapshot::Reader<'_>) -> Option<Self> {
+            Some(Self(if reader.bool()? { Some(Entity::try_from_bits(reader.u64()?)?) } else { None }))
+        }
+    }
+
+    /// HP2: a portable row's reference crosses Apps by the referenced
+    /// body's `SimId`. Encoded in one World, it is imported in another whose
+    /// entities differ, onto the body there with that identity. A reference
+    /// to a body the importing World does not hold refuses the continuation
+    /// and writes nothing.
+    #[test]
+    fn a_portable_reference_lands_on_the_body_of_the_same_identity() {
+        let record = |app: &mut App| {
+            record_clone_row::<Grudge>(app, "test.grudge");
+            record_portable_row::<Grudge>(app, "test.grudge");
+        };
+        let mut host = App::new();
+        record(&mut host);
+        let world = host.world_mut();
+        let alice = world.spawn(SimId::player_slot(0)).id();
+        let bob = world.spawn((SimId::player_slot(1), Grudge(Some(alice)))).id();
+        let rows = world.remove_resource::<RoomSnapshotRows>().expect("the rows are recorded");
+        let continuation = rows.continuation(world, bob);
+        assert_eq!(continuation.rows.len(), 1, "the portable row is in the continuation");
+
+        let mut guest = App::new();
+        record(&mut guest);
+        let world = guest.world_mut();
+        world.spawn_empty();
+        let alice_here = world.spawn(SimId::player_slot(0)).id();
+        let bob_here = world.spawn((SimId::player_slot(1), Grudge(None))).id();
+        assert_ne!(alice_here, alice, "premise: the two Worlds' entities differ");
+        let rows_here = world.remove_resource::<RoomSnapshotRows>().expect("the rows are recorded");
+        rows_here.import_continuation(world, bob_here, &continuation).unwrap();
+        assert_eq!(world.get::<Grudge>(bob_here), Some(&Grudge(Some(alice_here))));
+        assert_eq!(rows_here.differing_row(&continuation, &rows_here.continuation(world, bob_here)), None);
+
+        world.despawn(alice_here);
+        world.get_mut::<Grudge>(bob_here).unwrap().0 = None;
+        assert_eq!(
+            rows_here.import_continuation(world, bob_here, &continuation),
+            Err(ContinuationFault::Undecodable("test.grudge")),
+            "a reference to a body this World does not hold was imported"
+        );
+        assert_eq!(world.get::<Grudge>(bob_here), Some(&Grudge(None)), "a refused continuation wrote a value");
     }
 
     /// An entity that carried no row when saved, and carries one now, loses it.

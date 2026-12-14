@@ -2700,6 +2700,607 @@
       "tint": "#899c8a",
       "paint": 2,
       "flip": true
+    },
+    {
+      "id": "upper-rear-deck-0",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        -960,
+        328,
+        -360
+      ],
+      "scale": 0.92,
+      "tint": "#748d83",
+      "paint": 4
+    },
+    {
+      "id": "upper-rear-deck-1",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        -320,
+        328,
+        -360
+      ],
+      "scale": 0.92,
+      "tint": "#748d83",
+      "paint": 4
+    },
+    {
+      "id": "upper-rear-deck-2",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        320,
+        328,
+        -360
+      ],
+      "scale": 0.92,
+      "tint": "#748d83",
+      "paint": 4
+    },
+    {
+      "id": "upper-west-cloister-2",
+      "target": "noodle_sanctuary_monumental_arch",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        -455,
+        474.68,
+        -360
+      ],
+      "scale": 0.4,
+      "tint": "#7b9489",
+      "paint": 5
+    },
+    {
+      "id": "upper-west-rail-2",
+      "target": "noodle_temple_breadstick_railing",
+      "module": "noodle_temple_architecture",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        -455,
+        468.36,
+        -360
+      ],
+      "scale": 0.82,
+      "tint": "#768c83",
+      "paint": 5
+    },
+    {
+      "id": "upper-west-cloister-3",
+      "target": "noodle_sanctuary_monumental_arch",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        -185,
+        474.68,
+        -360
+      ],
+      "scale": 0.4,
+      "tint": "#7b9489",
+      "paint": 5
+    },
+    {
+      "id": "upper-west-rail-3",
+      "target": "noodle_temple_breadstick_railing",
+      "module": "noodle_temple_architecture",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        -185,
+        468.36,
+        -360
+      ],
+      "scale": 0.82,
+      "tint": "#768c83",
+      "paint": 5
+    },
+    {
+      "id": "upper-east-arch",
+      "target": "noodle_sanctuary_monumental_arch",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        320,
+        467.37,
+        -360
+      ],
+      "scale": 0.83,
+      "tint": "#8b9b89",
+      "paint": 5
+    },
+    {
+      "id": "upper-east-rail-0",
+      "target": "noodle_temple_breadstick_railing",
+      "module": "noodle_temple_architecture",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        125,
+        467.53,
+        -360
+      ],
+      "scale": 0.93,
+      "tint": "#7c978a",
+      "paint": 5
+    },
+    {
+      "id": "upper-east-rail-1",
+      "target": "noodle_temple_breadstick_railing",
+      "module": "noodle_temple_architecture",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        320,
+        467.53,
+        -360
+      ],
+      "scale": 0.93,
+      "tint": "#7c978a",
+      "paint": 5
+    },
+    {
+      "id": "upper-east-rail-2",
+      "target": "noodle_temple_breadstick_railing",
+      "module": "noodle_temple_architecture",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        515,
+        467.53,
+        -360
+      ],
+      "scale": 0.93,
+      "tint": "#7c978a",
+      "paint": 5
+    },
+    {
+      "id": "upper-west-end-arch",
+      "target": "noodle_sanctuary_monumental_arch",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        -960,
+        469.24,
+        -360
+      ],
+      "scale": 0.72,
+      "tint": "#718d83",
+      "paint": 5
+    },
+    {
+      "id": "upper-west-end-rail",
+      "target": "noodle_temple_breadstick_railing",
+      "module": "noodle_temple_architecture",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        -960,
+        464.08,
+        -360
+      ],
+      "scale": 1.45,
+      "tint": "#748a80",
+      "paint": 5
+    },
+    {
+      "id": "high-hall-pier-base-0",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        -590,
+        -255,
+        -660
+      ],
+      "scale": 0.73,
+      "tint": "#577b79",
+      "paint": 0
+    },
+    {
+      "id": "high-hall-pier-lower-0",
+      "target": "noodle_sanctuary_rigatoni_column",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        -590,
+        -144.27,
+        -660
+      ],
+      "scale": 1.52,
+      "tint": "#577b79",
+      "paint": 1
+    },
+    {
+      "id": "high-hall-pier-upper-0",
+      "target": "noodle_sanctuary_rigatoni_column",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        -590,
+        449.93,
+        -660
+      ],
+      "scale": 0.6,
+      "tint": "#5b817d",
+      "paint": 2
+    },
+    {
+      "id": "high-hall-pier-base-1",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        590,
+        -255,
+        -660
+      ],
+      "scale": 0.73,
+      "tint": "#577b79",
+      "paint": 0
+    },
+    {
+      "id": "high-hall-pier-lower-1",
+      "target": "noodle_sanctuary_rigatoni_column",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        590,
+        -144.27,
+        -660
+      ],
+      "scale": 1.52,
+      "tint": "#577b79",
+      "paint": 1
+    },
+    {
+      "id": "high-hall-pier-upper-1",
+      "target": "noodle_sanctuary_rigatoni_column",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        590,
+        449.93,
+        -660
+      ],
+      "scale": 0.6,
+      "tint": "#5b817d",
+      "paint": 2
+    },
+    {
+      "id": "high-hall-support-arch",
+      "target": "noodle_sanctuary_monumental_arch",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        0,
+        -158,
+        -660
+      ],
+      "scale": 1.65,
+      "tint": "#5a7b76",
+      "paint": 1
+    },
+    {
+      "id": "high-crossing-deck-0",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        -440,
+        650,
+        -660
+      ],
+      "scale": 0.65,
+      "tint": "#60857f",
+      "paint": 2
+    },
+    {
+      "id": "high-crossing-arch-0",
+      "target": "noodle_sanctuary_monumental_arch",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        -440,
+        747.31,
+        -660
+      ],
+      "scale": 0.62,
+      "tint": "#658b85",
+      "paint": 3
+    },
+    {
+      "id": "high-crossing-rail-0",
+      "target": "noodle_temple_breadstick_railing",
+      "module": "noodle_temple_architecture",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        -440,
+        742.85,
+        -660
+      ],
+      "scale": 1.0,
+      "tint": "#5f817c",
+      "paint": 3,
+      "repeat": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "high-crossing-deck-1",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        0,
+        650,
+        -660
+      ],
+      "scale": 0.65,
+      "tint": "#60857f",
+      "paint": 2
+    },
+    {
+      "id": "high-crossing-arch-1",
+      "target": "noodle_sanctuary_monumental_arch",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        0,
+        747.31,
+        -660
+      ],
+      "scale": 0.62,
+      "tint": "#658b85",
+      "paint": 3
+    },
+    {
+      "id": "high-crossing-rail-1",
+      "target": "noodle_temple_breadstick_railing",
+      "module": "noodle_temple_architecture",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        0,
+        742.85,
+        -660
+      ],
+      "scale": 1.0,
+      "tint": "#5f817c",
+      "paint": 3,
+      "repeat": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "high-crossing-deck-2",
+      "target": "noodle_sanctuary_pasta_foundation",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        440,
+        650,
+        -660
+      ],
+      "scale": 0.65,
+      "tint": "#60857f",
+      "paint": 2
+    },
+    {
+      "id": "high-crossing-arch-2",
+      "target": "noodle_sanctuary_monumental_arch",
+      "module": "noodle_temple_sanctuary",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        440,
+        747.31,
+        -660
+      ],
+      "scale": 0.62,
+      "tint": "#658b85",
+      "paint": 3
+    },
+    {
+      "id": "high-crossing-rail-2",
+      "target": "noodle_temple_breadstick_railing",
+      "module": "noodle_temple_architecture",
+      "category": "props",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "upper-distant-hall",
+      "pos": [
+        440,
+        742.85,
+        -660
+      ],
+      "scale": 1.0,
+      "tint": "#5f817c",
+      "paint": 3,
+      "repeat": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "upper-gallery-lamp-0",
+      "target": "noodle_temple_wall_lantern",
+      "module": "noodle_temple_architecture",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        -455,
+        660.84,
+        -360
+      ],
+      "scale": 0.52,
+      "tint": "#a0aa91",
+      "paint": 4
+    },
+    {
+      "id": "upper-gallery-lamp-1",
+      "target": "noodle_temple_wall_lantern",
+      "module": "noodle_temple_architecture",
+      "category": "props",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "upper-rear-gallery",
+      "pos": [
+        320,
+        841.44,
+        -360
+      ],
+      "scale": 0.52,
+      "tint": "#a0aa91",
+      "paint": 4
     }
   ],
   "supports": [
@@ -2803,6 +3404,140 @@
       "support": "central-service-platform",
       "root_band": 8,
       "overlap": 1
+    },
+    {
+      "child": "upper-west-cloister-2",
+      "support": "upper-rear-deck-1",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "upper-west-rail-2",
+      "support": "upper-rear-deck-1",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "upper-west-cloister-3",
+      "support": "upper-rear-deck-1",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "upper-west-rail-3",
+      "support": "upper-rear-deck-1",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "upper-east-arch",
+      "support": "upper-rear-deck-2",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "upper-east-rail-0",
+      "support": "upper-rear-deck-2",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "upper-east-rail-1",
+      "support": "upper-rear-deck-2",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "upper-east-rail-2",
+      "support": "upper-rear-deck-2",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "upper-west-end-arch",
+      "support": "upper-rear-deck-0",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "upper-west-end-rail",
+      "support": "upper-rear-deck-0",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "high-hall-pier-lower-0",
+      "support": "high-hall-pier-base-0",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "high-hall-pier-upper-0",
+      "support": "high-hall-pier-lower-0",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "high-hall-pier-lower-1",
+      "support": "high-hall-pier-base-1",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "high-hall-pier-upper-1",
+      "support": "high-hall-pier-lower-1",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "high-crossing-arch-0",
+      "support": "high-crossing-deck-0",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "high-crossing-rail-0",
+      "support": "high-crossing-deck-0",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "high-crossing-arch-1",
+      "support": "high-crossing-deck-1",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "high-crossing-rail-1",
+      "support": "high-crossing-deck-1",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "high-crossing-arch-2",
+      "support": "high-crossing-deck-2",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "high-crossing-rail-2",
+      "support": "high-crossing-deck-2",
+      "root_band": 8,
+      "overlap": 2
+    },
+    {
+      "child": "upper-gallery-lamp-0",
+      "support": "upper-west-cloister-2",
+      "root_band": 8,
+      "overlap": 2,
+      "hanging": true
+    },
+    {
+      "child": "upper-gallery-lamp-1",
+      "support": "upper-east-arch",
+      "root_band": 8,
+      "overlap": 2,
+      "hanging": true
     }
   ],
   "background": [
@@ -2937,6 +3672,26 @@
       "radius": 180,
       "color": "#e7b77b",
       "strength": 0.4
+    },
+    {
+      "pos": [
+        -455,
+        620,
+        -330
+      ],
+      "radius": 150,
+      "color": "#f2cc91",
+      "strength": 0.37
+    },
+    {
+      "pos": [
+        320,
+        805,
+        -332
+      ],
+      "radius": 160,
+      "color": "#e5c78b",
+      "strength": 0.36
     }
   ]
 }

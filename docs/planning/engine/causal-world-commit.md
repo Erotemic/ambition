@@ -777,7 +777,10 @@ input rewinds the room across the cut. The wallet paid 10 once, before and
 after the replay, there was one decision, and one cell entered the bag at
 settlement. Not moved: a world object's consumption, whose object side and
 bag side commit together and answer the consume-contact port at once; it
-needs a deferred answer before its bag side can be held.
+needs a deferred answer before its bag side can be held. Its one customer,
+`switch_lab`'s toll barrier (`consume_self` with `pay_coins`), pays coins
+only: the body's wallet, inside its room's snapshot, so it never touches
+the shared bag. Move it when a consumption takes or gives items.
 
 Migrate flags and quest transitions, encounter/boss world rewards, occurrence
 disposition and the relevant save projections one invariant at a time.

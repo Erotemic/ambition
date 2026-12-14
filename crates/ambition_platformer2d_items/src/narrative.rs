@@ -21,20 +21,6 @@ use ambition_characters::actor::BodyWallet;
 use ambition_characters::control::{DrivingParticipant, PlayerSlot};
 use ambition_items::{shop::ShopTransactionRequested, ItemGrantRequested, OwnedItems};
 
-/// The room a narrative request is the act of, and the tick: its seat's
-/// body's room (ISL-2d). `None` when no seat is named, or its body is in no
-/// room, or there is no log to keep it in.
-fn narrative_write(
-    participant: Option<PlayerSlot>,
-    drivers: &Query<(Entity, &DrivingParticipant)>,
-    rooms: &Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
-    tick: Option<&ambition_time::SimTick>,
-) -> Option<ambition_platformer2d_shared_tangle::lifecycle::RoomWrite> {
-    let body = driven_body(participant?, drivers)?;
-    let room = rooms.get(body).ok()?.0;
-    Some(ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick?.0 })
-}
-
 /// Grant what a conversation gave. (sim)
 ///
 /// Under one rollback authority the grant enters the bag on its tick. A
@@ -91,36 +77,49 @@ pub fn apply_item_grants(
 ///
 /// The wallet is the one of the seat whose conversation it is (its input
 /// owner): a price quoted in a text box is quoted to the person reading it.
-/// A request that names no seat is the primary player's. What the bag gains
-/// or gives up is dated in that body's room (ISL-2d); the wallet is on the
-/// body, so a rewind of its room puts the wallet back with it.
+/// A request that names no seat is the primary player's ([`shop_payer`]).
+///
+/// Under one rollback authority the deal changes the bag and the wallet on
+/// its tick. A body in a room that rewinds alone proposes it to the
+/// committed bag instead ([`crate::committed_bag`], CW3): the bag takes its
+/// side once the tick is confirmed, the body's room pays or is paid at that
+/// cut, and a rewind of the room drops a proposal its replay does not make
+/// again. A deal the bag refuses at admission is not made.
 pub fn apply_shop_transactions(
-    mut requests: ReplayMessageReader<ShopTransactionRequested>,
-    mut owned: ResMut<OwnedItems>,
-    mut wallets: Query<&mut BodyWallet>,
-    primary: Query<Entity, (With<BodyWallet>, With<ambition_platformer2d_shared_tangle::markers::PrimaryPlayer>)>,
-    items: ambition_items::ItemCatalogRead,
-    (drivers, rooms, tick, mut log, mut since, ids): (
-        Query<(Entity, &DrivingParticipant)>,
-        Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
-        Option<Res<ambition_time::SimTick>>,
-        Option<ResMut<BagUsesInRooms>>,
-        Option<ResMut<crate::pickup::BagChangesSinceCheckpoint>>,
-        Query<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
-    ),
+    world: &mut World,
+    requests: &mut bevy::ecs::system::SystemState<ReplayMessageReader<ShopTransactionRequested>>,
 ) {
-    for request in requests.read() {
-        let payer = payer_among(
-            request.participant,
-            drivers.iter().map(|(body, driver)| (body, driver.0)),
-            primary.iter(),
-        );
-        let Some(mut wallet) = payer.and_then(|payer| wallets.get_mut(payer).ok()) else {
+    let Ok(mut reader) = requests.get_mut(world) else { return; };
+    let requests: Vec<ShopTransactionRequested> = reader.read().cloned().collect();
+    for request in requests {
+        let Some(payer) = shop_payer(world, request.participant).filter(|payer| world.get::<BodyWallet>(*payer).is_some()) else {
             continue;
         };
         // The item owner's exchange is the whole law (A7), and its receipt
         // names what changed: no before/after reconstruction here.
-        let outcome = request.apply(&mut wallet, &mut owned, items.get());
+        let exchange = match request.exchange() {
+            Ok(exchange) => exchange,
+            Err(refusal) => {
+                info!(target: "crate::narrative", "{:?} {:?} @ {} refused: {refusal:?}", request.side, request.item, request.price);
+                continue;
+            }
+        };
+        let retention = crate::pickup::minted_horizon::BagChangeRetention::NarrativeFacts;
+        match crate::committed_bag::admit_exchange(world, payer, &exchange, retention.clone()) {
+            crate::committed_bag::BagAdmission::Immediate => {}
+            crate::committed_bag::BagAdmission::Held => {
+                info!(target: "crate::narrative", "{:?} {:?} @ {} proposed to the committed bag", request.side, request.item, request.price);
+                continue;
+            }
+            crate::committed_bag::BagAdmission::Refused(why) => {
+                warn!(target: "crate::narrative", "{:?} {:?} @ {} was refused ({why})", request.side, request.item, request.price);
+                continue;
+            }
+        }
+        let mut wallet = *world.get::<BodyWallet>(payer).expect("the payer was found with a wallet");
+        let outcome = world.resource_scope(|world, mut owned: Mut<OwnedItems>| {
+            request.apply(&mut wallet, &mut owned, ambition_items::item_catalog(world))
+        });
         info!(
             target: "crate::narrative",
             "{:?} {:?} @ {} -> {outcome:?} (balance now {})",
@@ -129,37 +128,36 @@ pub fn apply_shop_transactions(
         let Ok(applied) = outcome else {
             continue;
         };
-        let written = narrative_write(request.participant, &drivers, &rooms, tick.as_deref());
-        for change in &applied.items {
-            if let Some(since) = since.as_deref_mut() {
+        *world.get_mut::<BodyWallet>(payer).expect("the payer keeps its wallet") = wallet;
+        let tick = world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0);
+        let written = world
+            .get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(payer)
+            .zip(tick)
+            .map(|(room, tick)| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room: room.0, tick });
+        let payer = world.get::<ambition_platformer2d_shared_tangle::sim_id::SimId>(payer).cloned();
+        if let Some(mut since) = world.get_resource_mut::<crate::pickup::BagChangesSinceCheckpoint>() {
+            for change in &applied.items {
                 since.record(crate::pickup::BagChange {
                     item: Some(change.item),
                     gained: change.added,
                     gave: change.removed,
-                    payer: payer.and_then(|payer| ids.get(payer).ok()).cloned(),
+                    payer: payer.clone(),
                     coins: applied.coins,
                     written,
-                    retention: crate::pickup::minted_horizon::BagChangeRetention::NarrativeFacts,
+                    retention: retention.clone(),
                 });
-            }
-            if let (Some(written), Some(log)) = (written, log.as_deref_mut()) {
-                if change.added > 0 {
-                    log.record_gain(written, change.item, change.added);
-                }
-                for _ in 0..change.removed {
-                    log.record(written, change.item);
-                }
             }
         }
     }
 }
 
-/// What a merchant's deal took from the shared bag, with the room and the
-/// tick (ISL-2d): a rewind of that room puts it back, since the deal's other
-/// side is in the room's snapshot, and its replay deals again. And what a
-/// purchase added, which the rewind takes back. Cell grants and uses do not
-/// write here: in a room that rewinds alone they take the committed road
-/// ([`crate::committed_bag`]). Kept within the rewind horizon
+/// What a world object's consumption took from or added to the shared bag
+/// (`inventory::apply`, the inventory leg of breaking a destructible), with
+/// the room and the tick (ISL-2d): a rewind of that room puts back what it
+/// took and takes back what it added, since the object's side is in the
+/// room's snapshot, and its replay consumes again. Cell grants and uses and
+/// merchant deals do not write here: in a room that rewinds alone they take
+/// the committed road ([`crate::committed_bag`]). Kept within the rewind horizon
 /// ([`ambition_platformer2d_shared_tangle::lifecycle::ROOM_REWIND_HORIZON_TICKS`]).
 ///
 /// Rollback state with a real value: a use writes it on a tick.
@@ -551,10 +549,10 @@ mod tests {
         );
     }
 
-    /// A sale in Bob's conversation pays Bob's wallet, not Player 1's; and
-    /// with the rooms logged, the bag's changes are dated in his room, so a
-    /// rewind of it takes back the purchase and puts back the sold item
-    /// (ISL-2d).
+    /// A sale in Bob's conversation pays Bob's wallet, not Player 1's. (Under
+    /// one rollback authority the deal is made on its tick; a room that
+    /// rewinds alone proposes it to the committed bag, which
+    /// `committed_bag`'s tests cover.)
     #[test]
     fn a_merchant_deals_with_the_seat_whose_conversation_it_is() {
         use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
@@ -565,7 +563,6 @@ mod tests {
         let mut owned = OwnedItems::default();
         owned.grant(ambition_items::test_item_catalog(), ambition_items::test_item("manacell"), 1);
         app.insert_resource(owned);
-        app.init_resource::<BagUsesInRooms>();
         app.add_message::<ShopTransactionRequested>();
         app.add_systems(Update, apply_shop_transactions);
         let alice = app
@@ -610,11 +607,6 @@ mod tests {
         assert_eq!(shop_offer(world, bob, ShopSide::Buy, ambition_items::test_item("healthcell"), 25), Err(ExchangeRefusal::InsufficientFunds));
         assert_eq!(shop_offer(world, alice, ShopSide::Buy, ambition_items::test_item("healthcell"), 25), Ok(()), "Alice's own purse answers her offer");
         assert_eq!(app.world().get::<BodyWallet>(bob).map(|wallet| wallet.balance), Some(24), "an offer changed the purse");
-
-        let mut log = app.world_mut().resource_mut::<BagUsesInRooms>();
-        assert!(log.retract_room_spends(alices, 6).is_empty() && log.retract_room_gains(alices, 6).is_empty(), "Alice's room took Bob's deal back");
-        assert_eq!(log.retract_room_spends(bobs, 6), [(ambition_items::test_item("manacell"), 1)], "Bob's room did not put back the item he sold");
-        assert_eq!(log.retract_room_gains(bobs, 6), [(ambition_items::test_item("healthcell"), 1)], "Bob's room did not take back what he bought");
     }
 
     #[test]

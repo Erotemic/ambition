@@ -1281,6 +1281,43 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     both(&mut host, 3);
     assert_eq!(&outcomes(&host)[decided..], ["allocated", "returned"], "a settled allocation does not settle again");
     assert_eq!((cells(&host), hp(&host, bob)), (1, Some(1)), "the cell came back once and healed no one");
+
+    // 10. CW3: Bob buys a cell from a merchant while his room is predicted.
+    //     The deal is decided once its tick is confirmed: his room pays at
+    //     the cut, and the bag receives the cell only at settlement. His late
+    //     input rewinds his room across the cut; the replay pays again from
+    //     the restored wallet, and the deal settles once.
+    use ambition_platformer2d::characters::actor::BodyWallet;
+    use ambition_platformer2d::item::shop::{ShopSide, ShopTransactionRequested};
+    let bob = body(&mut host, 1);
+    host.world_mut().entity_mut(bob).insert(BodyWallet { balance: 30 });
+    let purse = |host: &Platformer2dSimHarness| host.world().get::<BodyWallet>(bob).map(|wallet| wallet.balance);
+    both(&mut host, 2);
+    let (decided, before) = (outcomes(&host).len(), cells(&host));
+    let alices_gap = next(&host);
+    host.world_mut().write_message(ShopTransactionRequested {
+        participant: Some(PlayerSlot(1)),
+        item: ambition_platformer2d::items::test_item("healthcell"),
+        price: 10,
+        side: ShopSide::Buy,
+    });
+    only(&mut host, 1, 2);
+    assert_eq!((held(&host), purse(&host), cells(&host)), (1, Some(30), before), "a proposed deal changes neither the wallet nor the bag");
+    let bobs_gap = next(&host);
+    for _ in 0..4 {
+        host.app_mut().update();
+    }
+    let now = next(&host);
+    for tick in alices_gap..=now {
+        send(&mut host, 0, tick, quiet());
+    }
+    host.app_mut().update();
+    assert_eq!(&outcomes(&host)[decided..], ["allocated"], "the deal is decided while Bob's room is predicted");
+    assert_eq!((purse(&host), cells(&host)), (Some(20), before), "his room pays at the cut; the bag has not received yet");
+    late(&mut host, 1, bobs_gap);
+    both(&mut host, 3);
+    assert_eq!(&outcomes(&host)[decided..], ["allocated", "consumed"], "the replay decides nothing again; the deal settles once");
+    assert_eq!((purse(&host), cells(&host)), (Some(20), before + 1), "one payment, in the replay as before it; one cell received");
 }
 
 /// Not a shipped flag: the world sets no flag of this name.

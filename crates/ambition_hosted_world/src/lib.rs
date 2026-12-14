@@ -213,13 +213,6 @@ pub struct GuestInput {
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostTick(pub u64);
 
-/// The host tick a guest-driven body's rows were written at, on that body, so
-/// a guest that predicts its own body ([`PredictsOwnBody`]) compares the rows
-/// with its prediction for that tick. On the body itself, so it arrives with
-/// the rows it dates.
-#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct RowTick(pub u64);
-
 /// From the host to its guests: the world's decision on a held world-value
 /// write (HP1), named by the writer's `SimId`, the entry and its request
 /// number, which the guest's run of the same writer shares. A guest settles
@@ -299,7 +292,7 @@ impl Plugin for HostedWorldPlugin {
             .replicate::<RoomNamed>()
             .replicate::<PlanRow>()
             .replicate::<HostTick>()
-            .replicate::<RowTick>()
+            .replicate::<BodyContinuation>()
             .add_client_message::<GuestInput>(Channel::Ordered)
             .add_client_message::<GuestRoom>(Channel::Ordered)
             .add_server_message::<SeatAssigned>(Channel::Ordered)
@@ -353,7 +346,7 @@ impl Plugin for HostedWorldPlugin {
                         name_body_rooms,
                         place_guests,
                         write_host_tick,
-                        write_row_ticks,
+                        continuation::write_body_continuations,
                     )
                         .before(ServerSystems::Send),
                 );
@@ -1210,15 +1203,28 @@ fn write_plan_rows(
     }
 }
 
+/// The seat whose body this guest predicts, if it predicts one: the host's
+/// rows do not write that body outside its correction
+/// (`prediction::reconcile_own_body`).
+fn predicted_seat(predicts: Option<Res<PredictsOwnBody>>, seat: Option<Res<LocalSeat>>) -> Option<PlayerSlot> {
+    seat.filter(|_| predicts.is_some()).map(|seat| seat.0)
+}
+
 /// Put each received plan row on the guest's body as its life.
 fn apply_plan_rows(
     mut commands: Commands,
     mut lives: Query<
-        (Entity, &PlanRow, Option<&mut ambition_platformer2d_actor::body::life::Life>),
+        (Entity, &PlanRow, Option<&mut ambition_platformer2d_actor::body::life::Life>, Option<&DrivingParticipant>),
         Or<(Changed<PlanRow>, Added<ambition_platformer2d_actor::body::life::Life>)>,
     >,
+    predicts: Option<Res<PredictsOwnBody>>,
+    seat: Option<Res<LocalSeat>>,
 ) {
-    for (entity, row, life) in &mut lives {
+    let own = predicted_seat(predicts, seat);
+    for (entity, row, life, driver) in &mut lives {
+        if own.is_some() && driver.map(|driver| driver.0) == own {
+            continue;
+        }
         match life {
             Some(mut life) => {
                 if *life != row.0 {
@@ -1234,9 +1240,18 @@ fn apply_plan_rows(
 
 /// Put each received life row on the guest's body.
 fn apply_life_rows(
-    mut bodies: Query<(&LifeRow, &mut BodyHealth, Option<&mut DeathBeat>), Or<(Changed<LifeRow>, Added<BodyHealth>)>>,
+    mut bodies: Query<
+        (&LifeRow, &mut BodyHealth, Option<&mut DeathBeat>, Option<&DrivingParticipant>),
+        Or<(Changed<LifeRow>, Added<BodyHealth>)>,
+    >,
+    predicts: Option<Res<PredictsOwnBody>>,
+    seat: Option<Res<LocalSeat>>,
 ) {
-    for (row, mut health, beat) in &mut bodies {
+    let own = predicted_seat(predicts, seat);
+    for (row, mut health, beat, driver) in &mut bodies {
+        if own.is_some() && driver.map(|driver| driver.0) == own {
+            continue;
+        }
         row.write_into(&mut health, beat.map(|beat| beat.into_inner()));
     }
 }
@@ -1248,7 +1263,7 @@ fn apply_body_rows(
     predicts: Option<Res<PredictsOwnBody>>,
     seat: Option<Res<LocalSeat>>,
 ) {
-    let own = seat.filter(|_| predicts.is_some()).map(|seat| seat.0);
+    let own = predicted_seat(predicts, seat);
     for (row, mut body, driver) in &mut bodies {
         if own.is_some() && driver.map(|driver| driver.0) == own {
             continue;
@@ -1257,34 +1272,12 @@ fn apply_body_rows(
     }
 }
 
-/// Date each body a guest's seat drives with the tick its rows were written
-/// at ([`RowTick`]).
-fn write_row_ticks(
-    mut commands: Commands,
-    tick: Option<Res<ambition_time::SimTick>>,
-    guests: Query<&GuestSeat>,
-    mut bodies: Query<(Entity, &DrivingParticipant, Option<&mut RowTick>), With<Replicated>>,
-) {
-    let Some(tick) = tick else { return };
-    for (body, driver, row) in &mut bodies {
-        if !guests.iter().any(|seat| seat.0 == driver.0) {
-            continue;
-        }
-        match row {
-            Some(mut row) => {
-                row.set_if_neq(RowTick(tick.0));
-            }
-            None => {
-                commands.entity(body).insert(RowTick(tick.0));
-            }
-        }
-    }
-}
-
 pub mod room_rollback;
+mod continuation;
 mod input_clock;
 mod input_history;
 mod prediction;
+pub use continuation::BodyContinuation;
 pub use prediction::{GuestPredictionStats, PredictsOwnBody};
 pub use room_rollback::{RewindsGuestRooms, RoomRollbackStats, REWIND_HORIZON};
 

@@ -1861,7 +1861,7 @@ mod tests {
         let _ = runtime.tick(0.0, false);
         runtime.begin_skip();
         assert_eq!(runtime.presentation(), CutscenePresentation::default(), "a skipped scene shows nothing");
-        let mut step = |runtime: &mut CutsceneRuntime, heard: &mut Vec<String>, dt: f32, answer: &str| {
+        let step = |runtime: &mut CutsceneRuntime, heard: &mut Vec<String>, dt: f32, answer: &str| {
             answer_commands(runtime, heard);
             runtime.tick_asking(dt, false, |condition| condition == answer)
         };

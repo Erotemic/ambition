@@ -1641,3 +1641,200 @@ mod armor_policy_codec_tests {
         assert_eq!(decode_state::<ArmorPolicy>(&[7]), None);
     }
 }
+
+// The driver's policy (`ActorPolicy` in `ambition_combat`). It changes at
+// runtime (a provocation installs another), and a body's next steps read it:
+// a crawler's pace is its policy's patrol effort. So it is continuation state
+// and has a canonical value (HP2). Every type below is destructured whole, so
+// a field added to one does not compile until its encoding is written.
+
+snapshot_unit_enum!(crate::brain::CharacterBrainTemplate {
+    StandStill = 0,
+    TurnToVisitors = 1,
+    Wanderer = 2,
+    MeleeBrute = 3,
+    Skirmisher = 4,
+    Sniper = 5,
+    ChargeCrash = 6,
+    Smash = 7,
+    Aerial = 8,
+    Fighter = 9,
+});
+
+snapshot_unit_enum!(crate::brain::CounterVerb { Melee = 0, Special = 1 });
+
+fn put_option<T: SnapshotState>(out: &mut Vec<u8>, value: &Option<T>) {
+    put_bool(out, value.is_some());
+    if let Some(value) = value {
+        value.encode(out);
+    }
+}
+
+fn read_option<T: SnapshotState>(reader: &mut Reader<'_>) -> Option<Option<T>> {
+    Some(if reader.bool()? { Some(T::decode(reader)?) } else { None })
+}
+
+impl SnapshotState for crate::brain::VolleyAim {
+    fn encode(&self, out: &mut Vec<u8>) {
+        match self {
+            Self::Target => put_u8(out, 0),
+            Self::Level { height_tolerance_px } => {
+                put_u8(out, 1);
+                put_f32(out, *height_tolerance_px);
+            }
+        }
+    }
+    fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        match reader.u8()? {
+            0 => Some(Self::Target),
+            1 => Some(Self::Level { height_tolerance_px: reader.f32()? }),
+            _ => None,
+        }
+    }
+}
+
+impl SnapshotState for crate::brain::RangedVolley {
+    fn encode(&self, out: &mut Vec<u8>) {
+        let Self { windup_s, firing_s, recovery_s, aim } = self;
+        put_f32(out, *windup_s);
+        put_f32(out, *firing_s);
+        put_f32(out, *recovery_s);
+        aim.encode(out);
+    }
+    fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        Some(Self {
+            windup_s: reader.f32()?,
+            firing_s: reader.f32()?,
+            recovery_s: reader.f32()?,
+            aim: SnapshotState::decode(reader)?,
+        })
+    }
+}
+
+impl SnapshotState for crate::brain::Footsies {
+    fn encode(&self, out: &mut Vec<u8>) {
+        let Self { hold_px, wait_s } = self;
+        put_f32(out, *hold_px);
+        put_f32(out, *wait_s);
+    }
+    fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        Some(Self { hold_px: reader.f32()?, wait_s: reader.f32()? })
+    }
+}
+
+impl SnapshotState for crate::brain::Counter {
+    fn encode(&self, out: &mut Vec<u8>) {
+        let Self { after_s, with } = self;
+        put_f32(out, *after_s);
+        with.encode(out);
+    }
+    fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        Some(Self { after_s: reader.f32()?, with: SnapshotState::decode(reader)? })
+    }
+}
+
+impl SnapshotState for crate::brain::MeleeTactics {
+    fn encode(&self, out: &mut Vec<u8>) {
+        let Self {
+            lurk_px,
+            waits_its_turn,
+            backs_out_of_melee_gap,
+            footsies,
+            flinch_back_s,
+            counter,
+            fades,
+            notice_s,
+            dive_tell_s,
+            ceiling_drop_px,
+        } = self;
+        put_f32(out, *lurk_px);
+        put_bool(out, *waits_its_turn);
+        put_bool(out, *backs_out_of_melee_gap);
+        put_option(out, footsies);
+        put_f32(out, *flinch_back_s);
+        put_option(out, counter);
+        put_bool(out, *fades);
+        put_f32(out, *notice_s);
+        put_f32(out, *dive_tell_s);
+        put_f32(out, *ceiling_drop_px);
+    }
+    fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        Some(Self {
+            lurk_px: reader.f32()?,
+            waits_its_turn: reader.bool()?,
+            backs_out_of_melee_gap: reader.bool()?,
+            footsies: read_option(reader)?,
+            flinch_back_s: reader.f32()?,
+            counter: read_option(reader)?,
+            fades: reader.bool()?,
+            notice_s: reader.f32()?,
+            dive_tell_s: reader.f32()?,
+            ceiling_drop_px: reader.f32()?,
+        })
+    }
+}
+
+impl SnapshotState for crate::brain::BrainProfile {
+    fn encode(&self, out: &mut Vec<u8>) {
+        let Self {
+            template,
+            aggro_radius,
+            attack_range,
+            turns_at_walls,
+            turns_at_ledges,
+            patrol_effort,
+            chase_effort,
+            navigates,
+            fighter_level,
+            smash_heavy,
+            smash_sprint_to_close,
+            smash_duelist,
+            provoke_forced_brute_min_aggro,
+            attack_cooldown_s,
+            ranged_volley,
+            shares_sightings,
+            retreat_after_swing_s,
+            tactics,
+        } = self;
+        template.encode(out);
+        put_f32(out, *aggro_radius);
+        put_f32(out, *attack_range);
+        put_bool(out, *turns_at_walls);
+        put_bool(out, *turns_at_ledges);
+        put_f32(out, *patrol_effort);
+        put_f32(out, *chase_effort);
+        put_bool(out, *navigates);
+        put_u8(out, *fighter_level);
+        put_bool(out, *smash_heavy);
+        put_bool(out, *smash_sprint_to_close);
+        put_bool(out, *smash_duelist);
+        provoke_forced_brute_min_aggro.encode(out);
+        put_f32(out, *attack_cooldown_s);
+        put_option(out, ranged_volley);
+        put_bool(out, *shares_sightings);
+        put_f32(out, *retreat_after_swing_s);
+        tactics.encode(out);
+    }
+    fn decode(reader: &mut Reader<'_>) -> Option<Self> {
+        Some(Self {
+            template: SnapshotState::decode(reader)?,
+            aggro_radius: reader.f32()?,
+            attack_range: reader.f32()?,
+            turns_at_walls: reader.bool()?,
+            turns_at_ledges: reader.bool()?,
+            patrol_effort: reader.f32()?,
+            chase_effort: reader.f32()?,
+            navigates: reader.bool()?,
+            fighter_level: reader.u8()?,
+            smash_heavy: reader.bool()?,
+            smash_sprint_to_close: reader.bool()?,
+            smash_duelist: reader.bool()?,
+            provoke_forced_brute_min_aggro: SnapshotState::decode(reader)?,
+            attack_cooldown_s: reader.f32()?,
+            ranged_volley: read_option(reader)?,
+            shares_sightings: reader.bool()?,
+            retreat_after_swing_s: reader.f32()?,
+            tactics: SnapshotState::decode(reader)?,
+        })
+    }
+}

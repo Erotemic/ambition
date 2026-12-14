@@ -30,6 +30,9 @@ where
     registrar.rollback_component_clone_probed::<crate::body::Launched>(OWNER, "body.launched", |launched| launched.probe());
     registrar.rollback_component_canonical::<crate::lifecycle::ObjectScopeOwner>(OWNER, "objects.scope_owner");
     registrar.rollback_component_canonical::<crate::lifecycle::ObjectOccurrence>(OWNER, "objects.occurrence");
+    // An occurrence's identity, its scope owner and its session are this
+    // App's binding of the object, not how it continues (HP2).
+    registrar.declare_subject_binding("objects.scope_owner").declare_subject_binding("objects.occurrence");
     registrar.rollback_component_canonical::<crate::lifecycle::ObjectOccurrenceSequence>(OWNER, "objects.occurrence_sequence");
     registrar.require_rollback::<crate::lifecycle::ObjectOccurrence>(OWNER, "entity:object_occurrence");
     // Every live claim, shadowed ones included: restoring only a winner would
@@ -181,6 +184,7 @@ where
         },
     );
     registrar.rollback_component_canonical::<crate::sim_id::SimId>(OWNER, "entity.sim_id");
+    registrar.declare_subject_binding("entity.sim_id");
     registrar.rollback_component_canonical::<ambition_platformer2d_core::BodyKinematics>(OWNER, "body.kinematics");
     registrar
         .rollback_component_canonical::<crate::sim_id::SimIdCounter>(OWNER, "body.sim_id_counter");
@@ -197,10 +201,12 @@ where
          the construction lane, excluding the host-local content epoch and session stamps",
         crate::construction::TransactionId::peer_stable_checksum,
     );
+    registrar.declare_subject_binding("component.construction_transaction_id");
     registrar.rollback_component_canonical::<crate::construction::SpawnOrigin>(
         OWNER,
         "entity.spawn_origin",
     );
+    registrar.declare_subject_binding("entity.spawn_origin");
     registrar
         .rollback_component_clone::<crate::lifecycle::RoomVisual>(OWNER, "lifecycle.room_visual");
     registrar.rollback_component_clone::<crate::lifecycle::PlayerVisual>(
@@ -257,6 +263,7 @@ where
     );
     registrar
         .rollback_component_canonical::<crate::lifecycle::RoomScopedEntity>(OWNER, "scope.room");
+    registrar.declare_subject_binding("scope.room");
     // A body an undertaking moved: its whereabouts are kept when it is away.
     registrar.rollback_component_clone_probed::<crate::lifecycle::KeepsItsWhereabouts>(
         OWNER,
@@ -277,11 +284,14 @@ where
         OWNER,
         "scope.room_instance",
     );
+    // A live room instance is a number local to this App.
+    registrar.declare_subject_binding("scope.room_instance");
     // The mode owner is anchored, so a rewind can re-create it. The marker must
     // come back with it, or the mode sweep cannot find the owner when the mode
     // ends. The mode name is authored, so it is the same on every peer.
     registrar
         .rollback_component_canonical::<crate::lifecycle::ModeScopedEntity>(OWNER, "scope.mode");
+    registrar.declare_subject_binding("scope.mode");
     // ⛔ SNAPSHOTTED BUT NOT CHECKSUMMED. The value is a host-local activation
     // count, so two peers with different session histories would disagree about
     // a mechanically identical world if it entered the peer checksum. It still

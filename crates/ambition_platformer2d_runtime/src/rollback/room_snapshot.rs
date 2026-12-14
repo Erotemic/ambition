@@ -31,6 +31,18 @@ struct RoomRow {
     component: fn(&World) -> Option<ComponentId>,
     save: fn(&World, &[Entity]) -> Slice,
     restore: fn(&mut World, &[Entity], &Slice),
+    /// The row's canonical bytes, for a row stored through its codec. A
+    /// cloned row has none: its value can hold `Entity` handles or authored
+    /// definitions, which are local to one App.
+    canonical: Option<CanonicalRow>,
+}
+
+/// One codec row's canonical value of one entity, and its import.
+#[derive(Clone, Copy)]
+struct CanonicalRow {
+    encode: fn(&World, Entity) -> Option<Vec<u8>>,
+    decodes: fn(&[u8]) -> bool,
+    import: fn(&mut World, Entity, Option<&[u8]>),
 }
 
 /// One registered entity-mapping row: rewrite the references a component
@@ -46,6 +58,38 @@ struct MapRow {
 pub struct RoomSnapshotRows {
     rows: Vec<RoomRow>,
     maps: Vec<MapRow>,
+    /// Rows that bind an entity to its occurrence and its App (see
+    /// [`record_subject_binding`]).
+    bindings: Vec<&'static str>,
+}
+
+/// One entity's continuation: the canonical value of every codec row it
+/// carries, except the rows that bind it to its occurrence and its App. Each
+/// value is keyed by its row's name ([`row_key`]), in registration order.
+///
+/// It is the state the entity's next steps read, in a form another App of
+/// the same build can import onto its own occurrence of the entity. A cloned
+/// row is not in it (see [`RoomSnapshotRows::held_back`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Continuation {
+    pub rows: Vec<(u64, Vec<u8>)>,
+}
+
+/// Why a continuation was not imported. Nothing was written.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ContinuationFault {
+    /// The continuation names a row this App does not import: another
+    /// composition or build wrote it.
+    UnknownRow(u64),
+    /// A value its row's codec does not decode.
+    Undecodable(&'static str),
+    /// The entity does not live.
+    NoEntity,
+}
+
+/// The key of a row's values in a [`Continuation`].
+pub fn row_key(name: &str) -> u64 {
+    ambition_platformer2d_core::snapshot::checksum_bytes(name.as_bytes())
 }
 
 /// What a restore did to the entities, beside putting values back.
@@ -115,6 +159,75 @@ impl RoomSnapshotRows {
             .filter(|(_, row)| (row.component)(world).is_some_and(|id| present.contains(&id)))
             .map(|(index, _)| index)
             .collect()
+    }
+
+    /// The rows a continuation holds: codec rows that are not bindings.
+    fn continuation_rows(&self) -> impl Iterator<Item = (&RoomRow, CanonicalRow)> {
+        self.rows
+            .iter()
+            .filter(|row| !self.bindings.contains(&row.name))
+            .filter_map(|row| row.canonical.map(|canonical| (row, canonical)))
+    }
+
+    /// `entity`'s continuation.
+    pub fn continuation(&self, world: &World, entity: Entity) -> Continuation {
+        let rows = self
+            .continuation_rows()
+            .filter_map(|(row, canonical)| (canonical.encode)(world, entity).map(|bytes| (row_key(row.name), bytes)))
+            .collect();
+        Continuation { rows }
+    }
+
+    /// The rows `entity` carries that its continuation does not hold: cloned
+    /// rows, and the rows that bind it to its occurrence and its App.
+    pub fn held_back(&self, world: &World, entity: Entity) -> Vec<&'static str> {
+        let carried = self.carried(world, &[entity]);
+        let held: BTreeSet<&'static str> = self.continuation_rows().map(|(row, _)| row.name).collect();
+        carried.into_iter().filter(|name| !held.contains(name)).collect()
+    }
+
+    /// The name of the first row whose value differs between two
+    /// continuations (one holds it and the other does not, or the values
+    /// differ), or `None` when they are the same.
+    pub fn differing_row(&self, a: &Continuation, b: &Continuation) -> Option<&'static str> {
+        let value = |continuation: &Continuation, key: u64| {
+            continuation.rows.iter().find(|(at, _)| *at == key).map(|(_, bytes)| bytes.clone())
+        };
+        self.continuation_rows()
+            .map(|(row, _)| row.name)
+            .find(|name| value(a, row_key(name)) != value(b, row_key(name)))
+    }
+
+    /// Whether this App can import `continuation`: every row it names is a
+    /// continuation row here, and every value decodes.
+    pub fn admits(&self, continuation: &Continuation) -> Result<(), ContinuationFault> {
+        for (key, bytes) in &continuation.rows {
+            let Some((row, canonical)) = self.continuation_rows().find(|(row, _)| row_key(row.name) == *key) else {
+                return Err(ContinuationFault::UnknownRow(*key));
+            };
+            if !(canonical.decodes)(bytes) {
+                return Err(ContinuationFault::Undecodable(row.name));
+            }
+        }
+        Ok(())
+    }
+
+    /// Put `continuation` on `entity`: each row it holds is decoded and
+    /// inserted, and each continuation row it does not hold is removed from
+    /// the entity. Every value is checked ([`Self::admits`]) before any is
+    /// written, so a refused continuation writes nothing. Rows outside the
+    /// continuation (cloned rows and bindings) stay as they are.
+    pub fn import_continuation(&self, world: &mut World, entity: Entity, continuation: &Continuation) -> Result<(), ContinuationFault> {
+        if world.get_entity(entity).is_err() {
+            return Err(ContinuationFault::NoEntity);
+        }
+        self.admits(continuation)?;
+        for (row, canonical) in self.continuation_rows() {
+            let key = row_key(row.name);
+            let value = continuation.rows.iter().find(|(at, _)| *at == key).map(|(_, bytes)| bytes.as_slice());
+            (canonical.import)(world, entity, value);
+        }
+        Ok(())
     }
 
     /// Save the rows `entities` carry.
@@ -248,6 +361,27 @@ fn restore_codec<T: Component + SnapshotState>(world: &mut World, entities: &[En
     }
 }
 
+fn encode_canonical<T: Component + SnapshotState>(world: &World, entity: Entity) -> Option<Vec<u8>> {
+    world.get::<T>(entity).map(encode_state)
+}
+
+fn decodes_canonical<T: SnapshotState>(bytes: &[u8]) -> bool {
+    decode_state::<T>(bytes).is_some()
+}
+
+/// Put back one value (checked by `decodes_canonical`), or remove the row.
+fn import_canonical<T: Component + SnapshotState>(world: &mut World, entity: Entity, bytes: Option<&[u8]>) {
+    let Ok(mut entity) = world.get_entity_mut(entity) else { return };
+    match bytes.and_then(decode_state::<T>) {
+        Some(value) => {
+            entity.insert(value);
+        }
+        None => {
+            entity.remove::<T>();
+        }
+    }
+}
+
 /// Keep `row` unless a row of that name is already kept: a declaration can
 /// reach the registrar from two plugins.
 fn record(app: &mut App, row: RoomRow) {
@@ -267,12 +401,25 @@ pub fn record_map_row<T: Component<Mutability = Mutable> + MapEntities>(app: &mu
 
 /// Record a cloned component row.
 pub fn record_clone_row<T: Component<Mutability = Mutable> + Clone>(app: &mut App, name: &'static str) {
-    record(app, RoomRow { name, component: row_component::<T>, save: save_clone::<T>, restore: restore_clone::<T> });
+    record(app, RoomRow { name, component: row_component::<T>, save: save_clone::<T>, restore: restore_clone::<T>, canonical: None });
 }
 
 /// Record a row stored through its canonical codec.
 pub fn record_codec_row<T: Component + SnapshotState>(app: &mut App, name: &'static str) {
-    record(app, RoomRow { name, component: row_component::<T>, save: save_codec::<T>, restore: restore_codec::<T> });
+    let canonical = CanonicalRow { encode: encode_canonical::<T>, decodes: decodes_canonical::<T>, import: import_canonical::<T> };
+    record(app, RoomRow { name, component: row_component::<T>, save: save_codec::<T>, restore: restore_codec::<T>, canonical: Some(canonical) });
+}
+
+/// Record that the row `name` binds its entity to its occurrence and its App
+/// (an identity, a local room instance, a host-local stamp) rather than
+/// holding how the entity continues. Its value is kept by a room snapshot as
+/// before; a [`Continuation`] does not carry or compare it, since another
+/// App binds its own occurrence of the entity.
+pub fn record_subject_binding(app: &mut App, name: &'static str) {
+    let mut rows = app.world_mut().get_resource_or_insert_with(RoomSnapshotRows::default);
+    if !rows.bindings.contains(&name) {
+        rows.bindings.push(name);
+    }
 }
 
 #[cfg(test)]
@@ -379,6 +526,67 @@ mod tests {
         assert_eq!(saved, target, "the report names the saved entity");
         assert_eq!(world.get::<Points>(pointer), Some(&Points(second)), "the third restore names a dead entity");
         assert_eq!(world.get::<Charge>(second), Some(&Charge(4)));
+    }
+
+    #[derive(Component, Clone, Debug, PartialEq)]
+    struct Fuel(u32);
+
+    impl SnapshotState for Fuel {
+        fn encode(&self, out: &mut Vec<u8>) {
+            ambition_platformer2d_core::snapshot::put_u32(out, self.0);
+        }
+        fn decode(reader: &mut ambition_platformer2d_core::snapshot::Reader<'_>) -> Option<Self> {
+            Some(Self(reader.u32()?))
+        }
+    }
+
+    #[derive(Component, Clone, Debug, PartialEq)]
+    struct Badge(u32);
+
+    impl SnapshotState for Badge {
+        fn encode(&self, out: &mut Vec<u8>) {
+            ambition_platformer2d_core::snapshot::put_u32(out, self.0);
+        }
+        fn decode(reader: &mut ambition_platformer2d_core::snapshot::Reader<'_>) -> Option<Self> {
+            Some(Self(reader.u32()?))
+        }
+    }
+
+    /// HP2: a continuation holds the codec rows and not the cloned rows or
+    /// the bindings. Imported, it puts its values on another entity, takes
+    /// away a continuation row it does not hold, and leaves the cloned row
+    /// and the binding alone; one naming a row this App does not import
+    /// writes nothing.
+    #[test]
+    fn a_continuation_carries_codec_rows_and_not_bindings() {
+        let mut app = App::new();
+        record_codec_row::<Fuel>(&mut app, "test.fuel");
+        record_codec_row::<Badge>(&mut app, "test.badge");
+        record_subject_binding(&mut app, "test.badge");
+        record_clone_row::<Charge>(&mut app, "test.charge");
+        let world = app.world_mut();
+        let host = world.spawn((Fuel(3), Badge(1), Charge(9))).id();
+        let guest = world.spawn((Badge(2), Charge(4))).id();
+        let other = world.spawn((Fuel(8), Badge(5))).id();
+        let rows = world.remove_resource::<RoomSnapshotRows>().expect("the rows are recorded");
+
+        let continuation = rows.continuation(world, host);
+        assert_eq!(continuation.rows, vec![(row_key("test.fuel"), vec![3, 0, 0, 0])]);
+        assert_eq!(rows.held_back(world, host), vec!["test.badge", "test.charge"]);
+
+        rows.import_continuation(world, guest, &continuation).unwrap();
+        assert_eq!(world.get::<Fuel>(guest), Some(&Fuel(3)));
+        assert_eq!(world.get::<Badge>(guest), Some(&Badge(2)), "the binding was imported");
+        assert_eq!(world.get::<Charge>(guest), Some(&Charge(4)), "a cloned row was imported");
+        assert_eq!(rows.differing_row(&continuation, &rows.continuation(world, guest)), None);
+
+        rows.import_continuation(world, other, &Continuation::default()).unwrap();
+        assert_eq!(world.get::<Fuel>(other), None, "a row the continuation does not hold stayed");
+
+        let foreign = Continuation { rows: vec![(row_key("test.fuel"), vec![1, 0, 0, 0]), (row_key("test.badge"), vec![7, 0, 0, 0])] };
+        assert_eq!(rows.import_continuation(world, guest, &foreign), Err(ContinuationFault::UnknownRow(row_key("test.badge"))));
+        assert_eq!(world.get::<Fuel>(guest), Some(&Fuel(3)), "a refused continuation wrote a value");
+        assert_eq!(rows.differing_row(&foreign, &continuation), Some("test.fuel"));
     }
 
     /// An entity that carried no row when saved, and carries one now, loses it.

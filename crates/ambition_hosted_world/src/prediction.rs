@@ -8,15 +8,17 @@
 //! start (`RoomSnapshotRows`, with the clock, as the host's room rollback
 //! does) and notes where its own body ended the tick before.
 //!
-//! The host stamps the guest's own body with the tick its rows were written
-//! at ([`RowTick`]). When that body arrives somewhere other than where the
-//! guest predicted it for that tick (another body hit it, or an input
+//! The host sends the guest's own body's continuation with each tick
+//! ([`BodyContinuation`]): the canonical value of every row the body's next
+//! steps read, dated with the host tick (HP2). When it differs from the
+//! guest's own continuation of that tick (another body hit it, or an input
 //! arrived late), the guest puts its room back to the save after that tick,
-//! writes every body it is sent as the host had it, and replays its own
-//! inputs since: the replay is the host's room rewind
-//! (`room_rollback::replay_room`) run on the guest. The other bodies are the
-//! host's, written when their rows arrive and moved by the guest's own
-//! simulation between.
+//! imports the continuation onto its own body, writes every other body it is
+//! sent as the host had it, and replays its own inputs since: the replay is
+//! the host's room rewind (`room_rollback::replay_room`) run on the guest.
+//! The other bodies are the host's, written when their rows arrive and moved
+//! by the guest's own simulation between. The host's body and life rows do
+//! not write the guest's own body outside a correction.
 //!
 //! The guest's tick follows its estimate of the host tick plus its run-ahead
 //! ([`crate::input_clock`]): on its first predicted tick it takes that tick,
@@ -33,12 +35,12 @@ use bevy::prelude::*;
 
 use ambition_characters::control::{DrivingParticipant, PlayerSlot, SeatRawFrames, SlotControlLatches};
 use ambition_platformer2d_core::{BodyKinematics, ControlFrame};
-use ambition_platformer2d_runtime::rollback::room_snapshot::{RoomSnapshot, RoomSnapshotRows};
+use ambition_platformer2d_runtime::rollback::room_snapshot::{Continuation, RoomSnapshot, RoomSnapshotRows};
 use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
 use ambition_time::SimTick;
 
 use crate::room_rollback::{self, Clock, REWIND_HORIZON};
-use crate::{BodyRow, GuestInput, HostTick, InputFromSeat, LifeRow, LocalSeat, RowTick};
+use crate::{BodyContinuation, BodyRow, GuestInput, HostTick, InputFromSeat, LifeRow, LocalSeat};
 
 /// On a guest: predict its own body, and correct it by replaying its room
 /// from the host's word (see the module docs). Without it a guest's
@@ -50,18 +52,26 @@ pub struct PredictsOwnBody;
 /// What a predicting guest did, for a caller to read.
 #[derive(Resource, Clone, Copy, Debug, Default, PartialEq)]
 pub struct GuestPredictionStats {
-    /// The host's rows of the guest's own body compared with its prediction.
+    /// The host's continuations of the guest's own body compared with its
+    /// prediction.
     pub compared: u32,
     /// Of those, the ones that differed and were corrected by a replay.
     pub corrected: u32,
     /// Ticks re-simulated by those replays.
     pub replayed: u32,
     /// Ones that differed and could not replay (no save of that tick, a
-    /// crossing under way, or a refusal such as a match).
+    /// crossing under way, a refusal such as a match, or a continuation this
+    /// App cannot import).
     pub not_corrected: u32,
-    /// The sum and the largest of the differences (world units, its place).
+    /// The sum and the largest of the differences in the body's place (world
+    /// units). A difference in another row counts zero here.
     pub correction_sum: f32,
     pub largest_correction: f32,
+    /// Of the corrections, the ones where the body's place, velocity and
+    /// facing agreed: only another row of its continuation differed.
+    pub corrected_in_place: u32,
+    /// The first differing row of the latest difference.
+    pub last_difference: Option<&'static str>,
     /// Times the guest's tick jumped ahead to its estimate.
     pub jumps: u32,
 }
@@ -77,8 +87,8 @@ pub(crate) struct GuestPrediction {
     inputs: BTreeMap<u64, ControlFrame>,
     /// The own room at the start of each tick.
     saved: BTreeMap<u64, (RoomSnapshot, Clock)>,
-    /// The own body at the end of each tick.
-    after: BTreeMap<u64, BodyRow>,
+    /// The own body at the end of each tick: its row, and its continuation.
+    after: BTreeMap<u64, (BodyRow, Continuation)>,
     /// While a correction replays: inputs come from the record.
     replaying: bool,
     /// The newest host tick whose rows were compared.
@@ -177,8 +187,8 @@ pub(crate) fn predict_own_tick(world: &mut World) {
         world.write_message(GuestInput { sequence, tick, frame: given });
     }
     if let Some((body, room)) = own_body(world, seat) {
-        if let Some(kinematics) = world.get::<BodyKinematics>(body) {
-            prediction.after.insert(tick - 1, BodyRow::of(kinematics));
+        if let (Some(kinematics), Some(rows)) = (world.get::<BodyKinematics>(body), world.get_resource::<RoomSnapshotRows>()) {
+            prediction.after.insert(tick - 1, (BodyRow::of(kinematics), rows.continuation(world, body)));
         }
         if prediction.room != room {
             prediction.saved.clear();
@@ -210,27 +220,29 @@ fn agree(a: &BodyRow, b: &BodyRow) -> bool {
         && a.facing == b.facing
 }
 
-/// After the host's rows are applied: compare the own body's row with the
-/// prediction for the tick it was written at, and on a difference put the
-/// room back to the end of that tick, write every body as the host has it
-/// and replay the own inputs since.
+/// After the host's rows are applied: compare the own body's continuation
+/// with the prediction for the tick it was taken at, and on a difference put
+/// the room back to the end of that tick, import the continuation onto the
+/// own body, write every other body as the host has it and replay the own
+/// inputs since.
 pub(crate) fn reconcile_own_body(world: &mut World) {
     if !world.contains_resource::<PredictsOwnBody>() {
         return;
     }
     let Some(seat) = world.get_resource::<LocalSeat>().map(|seat| seat.0) else { return };
     let Some((body, Some(room))) = own_body(world, seat) else { return };
-    let (Some(row), Some(at)) = (world.get::<BodyRow>(body).copied(), world.get::<RowTick>(body).map(|at| at.0)) else {
-        return;
-    };
+    let Some(sent) = world.get::<BodyContinuation>(body).cloned() else { return };
+    let at = sent.tick;
+    // The correction is held here, outside the population a restore can
+    // replace, and is put on the body that stands for the own body after it.
+    let continuation = sent.continuation();
     let Some(mut prediction) = world.get_resource_mut::<GuestPrediction>() else { return };
     if at <= prediction.compared_through || prediction.room != Some(room) {
         return;
     }
-    let Some(predicted) = prediction.after.get(&at).copied() else { return };
+    let Some((predicted_row, predicted)) = prediction.after.get(&at).cloned() else { return };
     prediction.compared_through = at;
-    let error = Vec2::from_array(row.pos).distance(Vec2::from_array(predicted.pos));
-    let agrees = agree(&row, &predicted);
+    let agrees = continuation == predicted;
     let saved = if agrees {
         None
     } else {
@@ -240,28 +252,45 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
             prediction.after.retain(|tick, _| *tick <= at);
         })
     };
-    let mut stats = world.resource_mut::<GuestPredictionStats>();
-    stats.compared += 1;
+    world.resource_mut::<GuestPredictionStats>().compared += 1;
     if agrees {
         return;
     }
-    let refused = room_rollback::a_crossing_is_under_way(world)
-        || ambition_platformer2d_shared_tangle::lifecycle::room_replay_refusal(world).is_some()
-        || !world.contains_resource::<RoomSnapshotRows>();
+    let (difference, admitted) = match world.get_resource::<RoomSnapshotRows>() {
+        Some(rows) => (rows.differing_row(&continuation, &predicted), rows.admits(&continuation).is_ok()),
+        None => (None, false),
+    };
+    world.resource_mut::<GuestPredictionStats>().last_difference = difference;
+    let refused = !admitted
+        || room_rollback::a_crossing_is_under_way(world)
+        || ambition_platformer2d_shared_tangle::lifecycle::room_replay_refusal(world).is_some();
     let Some((mut snapshot, clock)) = saved.filter(|_| !refused) else {
         world.resource_mut::<GuestPredictionStats>().not_corrected += 1;
         return;
     };
+    let host_row = world.get::<BodyRow>(body).copied().unwrap_or(predicted_row);
+    let error = Vec2::from_array(host_row.pos).distance(Vec2::from_array(predicted_row.pos));
+    let in_place = agree(&host_row, &predicted_row);
     let now = world.resource::<SimTick>().0;
     let replaying = |world: &mut World, on: bool| world.resource_mut::<GuestPrediction>().replaying = on;
     let ticks = room_rollback::replay_room(world, room, &mut snapshot, clock, at + 1, now, replaying, |world| {
-        // Every body the host sends, as the host had it at `at`.
-        let mut sent = world.query::<(&BodyRow, &mut BodyKinematics, Option<&LifeRow>, Option<&mut ambition_characters::actor::BodyHealth>)>();
-        for (row, mut kinematics, life, health) in sent.iter_mut(world) {
+        let own = own_body(world, seat).map(|(body, _)| body);
+        // Every other body the host sends, as the host had it at `at`.
+        let mut sent = world.query::<(Entity, &BodyRow, &mut BodyKinematics, Option<&LifeRow>, Option<&mut ambition_characters::actor::BodyHealth>)>();
+        for (entity, row, mut kinematics, life, health) in sent.iter_mut(world) {
+            if Some(entity) == own {
+                continue;
+            }
             row.write_into(&mut kinematics);
             if let (Some(life), Some(mut health)) = (life, health) {
                 life.write_into(&mut health, None);
             }
+        }
+        if let Some(own) = own {
+            world.resource_scope::<RoomSnapshotRows, _>(|world, rows| {
+                rows.import_continuation(world, own, &continuation)
+                    .expect("the continuation was admitted before the restore");
+            });
         }
     });
     let mut stats = world.resource_mut::<GuestPredictionStats>();
@@ -269,4 +298,7 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
     stats.replayed += ticks;
     stats.correction_sum += error;
     stats.largest_correction = stats.largest_correction.max(error);
+    if in_place {
+        stats.corrected_in_place += 1;
+    }
 }

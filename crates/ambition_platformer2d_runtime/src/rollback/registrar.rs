@@ -63,6 +63,11 @@ impl<'a> SchemaRollbackRegistrar<'a> {
 }
 
 impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
+    fn declare_subject_binding(&mut self, name: &'static str) -> &mut Self {
+        super::room_snapshot::record_subject_binding(self.app, name);
+        self
+    }
+
     fn rollback_component_canonical<T>(&mut self, owner: &'static str, name: &'static str) -> &mut Self
     where
         T: Component<Mutability = Mutable> + SnapshotState,

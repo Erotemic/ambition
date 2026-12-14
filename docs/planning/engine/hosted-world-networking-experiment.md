@@ -1028,11 +1028,13 @@ still sleeps once connected.
   the clock) and notes where its own body ended the tick before.
 - The host dates each body a guest's seat drives with `RowTick`, the tick
   its rows were written at. The date rides on the body, so it arrives with
-  the rows it dates.
+  the rows it dates. (Replaced 2026-12-14 by the dated continuation, HP2 in
+  [the prediction contract](hosted-prediction-contract.md).)
 - When the guest's own body's row differs from the prediction for that
   tick, the guest restores the save after that tick. It writes every body
   it is sent as the host had it (place, motion, health) and replays its own
-  inputs since. The replay is the host's room replay
+  inputs since. (Since 2026-12-14 the guest compares and imports its own
+  body's whole continuation instead; see HP2.) The replay is the host's room replay
   (`room_rollback::replay_room`, factored out of the host's rewind for
   this), so it hides other rooms, retracts the room's world writes and
   presents nothing.

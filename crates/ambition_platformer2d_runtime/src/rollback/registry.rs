@@ -520,7 +520,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 598 -> 599: A floor recovery is an episode of the axis maneuver state
 // (`floor_recovery`, `floor_recoveries`, ACT3), and the traversal tuning
 // carries its policy (`floor_recovery`).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 599;
+// 599 -> 600: The driver's policy (`actor.policy`) is a canonical codec row,
+// not a probed clone: a hosted guest imports it with its body's continuation
+// (HP2).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 600;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

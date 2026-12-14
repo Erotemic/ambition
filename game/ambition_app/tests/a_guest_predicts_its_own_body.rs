@@ -76,11 +76,19 @@ struct Run {
 }
 
 fn run(alice: fn(i32) -> ControlFrame, predicts: bool) -> Run {
-    run_with(alice, bobs, predicts, None)
+    run_with(alice, bobs, predicts, None, None)
 }
 
-/// With `module`, both Apps load it and Bob carries its status.
-fn run_with(alice: fn(i32) -> ControlFrame, bob_input: fn(i32) -> ControlFrame, predicts: bool, module: Option<(&std::path::Path, &str)>) -> Run {
+/// With `module`, both Apps load it and Bob carries its status. With
+/// `struck_at`, the host stages a hit on Bob before that frame's update (see
+/// [`strike_bob`]); the guest cannot predict it.
+fn run_with(
+    alice: fn(i32) -> ControlFrame,
+    bob_input: fn(i32) -> ControlFrame,
+    predicts: bool,
+    module: Option<(&std::path::Path, &str)>,
+    struck_at: Option<i32>,
+) -> Run {
     let mut host = booted(HostedRole::Host, module.map(|(path, _)| path));
     let mut guest = booted(HostedRole::Guest, module.map(|(path, _)| path));
     if let Some((_, status)) = module {
@@ -117,6 +125,9 @@ fn run_with(alice: fn(i32) -> ControlFrame, bob_input: fn(i32) -> ControlFrame, 
         guest.drive_seat(BOB.0, input);
         guest.app_mut().update();
         host.drive_seat(0, alice(frame));
+        if struck_at == Some(frame) {
+            strike_bob(&mut host);
+        }
         host.app_mut().update();
         // The link: what each App sent this frame leaves now and arrives
         // `LATENCY` frames on.
@@ -160,6 +171,8 @@ fn run_with(alice: fn(i32) -> ControlFrame, bob_input: fn(i32) -> ControlFrame, 
         not_corrected: since(stats.not_corrected, settled.not_corrected),
         correction_sum: stats.correction_sum - settled.correction_sum,
         largest_correction: stats.largest_correction,
+        corrected_in_place: since(stats.corrected_in_place, settled.corrected_in_place),
+        last_difference: stats.last_difference,
         jumps: since(stats.jumps, settled.jumps),
     };
     let (on_host, on_guest) = (bob(&mut host), bob(&mut guest));
@@ -174,6 +187,37 @@ fn bob_entity(sim: &mut Platformer2dSimHarness) -> bevy::prelude::Entity {
         .find(|(_, driver)| driver.0 == BOB)
         .map(|(body, _)| body)
         .expect("Bob stands")
+}
+
+/// What the hit deals.
+const STRIKE_DAMAGE: i32 = 1;
+
+/// Deliver, on `host`, a hit on Bob that launches nothing: damage, no
+/// knockback, no attacker, written as a strike writes one. Bob is an actor
+/// body driven by a seat, so the actor hit road resolves it in this frame's
+/// simulation: an accepted hit of the host's history only.
+fn strike_bob(host: &mut Platformer2dSimHarness) {
+    use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
+    let body = bob_entity(host);
+    let volume = host.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(body).expect("Bob stands").aabb();
+    host.world_mut().write_message(HitEvent {
+        status: None,
+        origin: None,
+        properties: Default::default(),
+        contact: None,
+        pieces: Vec::new(),
+        strike_sfx: None,
+        volume: volume.into(),
+        damage: STRIKE_DAMAGE,
+        source: HitSource::Contact,
+        attacker: None,
+        room: None,
+        target: HitTarget::Body(body),
+        mode: HitMode::Knockback,
+        knockback: None,
+        ignored_targets: Vec::new(),
+        attacker_move_instance: None,
+    });
 }
 
 fn report(name: &str, run: &Run) {
@@ -253,7 +297,7 @@ fn a_predicting_guest_settles_no_world_write_its_script_asks_for() {
     let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
     // Bob walks right for a second, across the line, then stands.
     let walks: fn(i32) -> ControlFrame = |frame| ControlFrame { axis_x: if frame <= 60 { 1.0 } else { 0.0 }, ..Default::default() };
-    let mut predicted = run_with(still, walks, true, Some((&path, "world_island_probe.go")));
+    let mut predicted = run_with(still, walks, true, Some((&path, "world_island_probe.go")), None);
     let crossings = |sim: &Platformer2dSimHarness| {
         world_values(sim.world()).values.into_iter().find(|row| row.key == "crossings").map(|row| row.value)
     };
@@ -286,4 +330,44 @@ fn a_predicting_guest_settles_no_world_write_its_script_asks_for() {
         0,
         "each held write took the host's decision"
     );
+}
+
+
+/// HP2: an accepted hit that launches nothing still changes how Bob
+/// continues. The host delivers a hit with no knockback to Bob (a puppy slug
+/// driven by the guest's seat) while he stands still. It is accepted (his
+/// struck count rises) and it provokes him: his driver's policy, and with it
+/// his crawl pace, change. His place, velocity and facing stay as they were,
+/// so a compare of his row alone finds no difference. The predicting guest
+/// compares his whole continuation, corrects it by a replay, and ends with
+/// the host's continuation of him.
+#[test]
+fn a_guest_takes_from_the_host_a_hit_that_moved_nothing() {
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    let mut calm = run_with(still, still, true, None, None);
+    let mut struck = run_with(still, still, true, None, Some(DRIVEN));
+    report("Bob still, struck on the host", &struck);
+    let struck_count = |sim: &mut Platformer2dSimHarness| {
+        let body = bob_entity(sim);
+        sim.world().get::<ambition_platformer2d::characters::actor::BodyCombat>(body).expect("Bob fights").struck_occurrence
+    };
+    assert!(struck_count(&mut struck.host) > struck_count(&mut calm.host), "premise: the host did not accept the hit on Bob");
+    assert!(agree(&struck.on_host, &calm.on_host), "premise: the hit moved Bob: {:?} against {:?}", struck.on_host, calm.on_host);
+    let s = &struck.settled;
+    assert!(s.corrected_in_place > 0, "no correction while Bob's row agreed: the hit was not corrected from his continuation: {s:?}");
+    assert_eq!(s.not_corrected, 0, "a difference could not replay: {s:?}");
+    // One correction, not one a tick: every continuation compared after it
+    // (the guest runs ahead of the host, so the two are compared tick by
+    // tick, not at the end) is the one the guest predicted for that tick.
+    assert_eq!(s.corrected, 1, "the guest kept correcting Bob after the hit: {s:?}");
+    let policy = |sim: &mut Platformer2dSimHarness| {
+        let body = bob_entity(sim);
+        let world = sim.world();
+        (
+            world.get::<ambition_platformer2d::actor::ActorPolicy>(body).copied(),
+            world.get::<ambition_platformer2d::combat::components::ActorDisposition>(body).copied(),
+        )
+    };
+    assert_ne!(policy(&mut calm.host), policy(&mut struck.host), "premise: the hit did not provoke Bob on the host");
+    assert_eq!(policy(&mut struck.guest), policy(&mut struck.host), "the guest's Bob is not provoked as the host's is");
 }

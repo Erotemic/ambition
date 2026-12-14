@@ -221,6 +221,11 @@ pub enum ProgressionSet {
     /// `update_encounter_progress`. Everything that DECIDES what the encounter
     /// is this frame.
     BossAdvance,
+    /// Encounters reduce this tick's commands and participant liveness to
+    /// their phases, and publish which encounters are cleared. The encounter
+    /// domain's reducer runs here; its effect adapters order after its
+    /// `EncounterLifecycleSet`.
+    Encounters,
     /// What the advanced encounter then DOES: falling hazards, encounter
     /// scripts, death payloads, and the phase-transition feedback that closes
     /// the boss group.

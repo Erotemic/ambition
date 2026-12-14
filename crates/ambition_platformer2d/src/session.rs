@@ -20,8 +20,7 @@ pub use ambition_persistence::save::AmbitionGameSave;
 pub use ambition_persistence::save_data::AmbitionGameSaveData;
 pub use ambition_platformer2d_runtime::{
     ContentDiagnostic, ContentEpoch, ContentFingerprint, ContentFingerprintSchemaVersion,
-    PeerContentIdentity, PlatformerSessionCatalogs, PlatformerSessionRequests,
-    PlatformerSessionWorld, PreparedContent, PreparedContentIdentity, PreparedPlatformerSource,
+    PeerContentIdentity, PlatformerSessionCatalogs, PlatformerSessionWorld, PreparedContent, PreparedContentIdentity, PreparedPlatformerSource,
     SnapshotSchemaFingerprint,
 };
 /// A level that is done leaves for its next room: ask the mode owner's

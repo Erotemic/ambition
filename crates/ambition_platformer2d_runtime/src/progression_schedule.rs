@@ -48,6 +48,7 @@ impl Plugin for ProgressionSchedulePlugin {
             sim,
             (
                 ProgressionSet::BossAdvance,
+                ProgressionSet::Encounters,
                 ProgressionSet::BossHazards,
                 ProgressionSet::Quest,
                 ProgressionSet::WorldSync,
@@ -144,17 +145,12 @@ impl Plugin for ProgressionSchedulePlugin {
         // a set with no members here, which reads exactly like a live edge. Its
         // set keeps its name for any composition that wants to order against it —
         // in `Update`. See `DevToolsSimPlugin`.
-        // The generic encounter lifecycle reducer (E8 — a DOMAIN set, its
-        // system lives in `EncounterRegistryPlugin`): runs after the boss wrap
-        // + participant-liveness refresh (`update_encounter_progress`) so this
-        // frame's commands and liveness reduce this frame; the wave/boss
-        // EFFECT adapters order themselves `.after(EncounterLifecycleSet)`.
-        app.configure_sets(
-            sim,
-            ambition_encounter::EncounterLifecycleSet
-                .after(ProgressionSet::BossAdvance)
-                .before(ProgressionSet::BossHazards),
-        );
+        // The generic encounter lifecycle reducer runs in
+        // `ProgressionSet::Encounters`, which the chain above places after the
+        // boss wrap and participant-liveness refresh, so this frame's commands
+        // and liveness reduce this frame. `EncounterRegistryPlugin` puts its
+        // reducer there; the wave/boss effect adapters order themselves
+        // `.after(EncounterLifecycleSet)`.
 
         // Anchor the content slots into the engine chain at their exact former
         // positions. Content plugins register `.in_set(the slot)`; ordering is

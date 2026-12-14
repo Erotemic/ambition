@@ -625,9 +625,12 @@ G1–G6 work.
     boss rows are erased from construction (2026-12-07), and the actor kernel
     no longer depends on the boss crate, nor reaches it through the item
     crate (2026-12-14: the pattern tick and the defeat ledger moved below
-    it). **Next:** the runtime's installation of the encounter vocabulary
-    (its registry plugin, release quarantine and session music request).
-    Read each domain's sites with
+    it). The runtime no longer orders the encounter reducer or puts the
+    encounter music request in the session bundle (2026-12-14). **Next:**
+    the boss domain's installation out of the runtime (its plugins, rows,
+    schedule slots and the session's frozen catalog); the encounter
+    vocabulary's installation and release quarantine follow it. Read each
+    domain's sites with
     `python3 scripts/measure/measure_core_domain_edges.py --domain <crate> --sites`
     before cutting; the owner page has the table of answers.
 

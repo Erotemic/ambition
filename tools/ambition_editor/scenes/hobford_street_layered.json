@@ -4,672 +4,1532 @@
     1440,
     810
   ],
-  "camera": {
-    "target": [
-      0,
-      0
-    ],
-    "view_height": 560
-  },
   "background": [
     "#85b9d5",
     "#e4eac9"
   ],
   "fog_color": "#d2dfd5",
-  "fog_distance": 2300,
-  "fog_max": 0.69,
+  "fog_distance": 2200,
+  "fog_max": 0.71,
+  "camera": {
+    "target": [
+      965,
+      160
+    ],
+    "view_height": 640,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
   "cards": [
     {
-      "id": "sky-0",
-      "module": "fantasy_upland_layers",
+      "id": "cloud-0",
       "target": "fantasy_upland_cloud_long",
+      "module": "fantasy_upland_layers",
+      "category": "props",
       "pos": [
-        -770.0,
-        340.0,
-        -2050.0
+        -600,
+        760,
+        -2250
       ],
-      "scale": 1.6,
+      "scale": 2.4,
+      "anchor": [
+        0.5,
+        1
+      ],
       "band": "sky",
-      "opacity": 0.78
+      "paint": 0,
+      "opacity": 0.77
     },
     {
-      "id": "sky-1",
-      "module": "fantasy_upland_layers",
+      "id": "cloud-1",
       "target": "fantasy_upland_cloud_small",
+      "module": "fantasy_upland_layers",
+      "category": "props",
       "pos": [
-        65.0,
-        465.0,
-        -2100.0
+        800,
+        1050,
+        -2260
       ],
-      "scale": 1.1,
+      "scale": 2.2,
+      "anchor": [
+        0.5,
+        1
+      ],
       "band": "sky",
-      "opacity": 0.74
+      "paint": 0,
+      "opacity": 0.77
     },
     {
-      "id": "sky-2",
-      "module": "fantasy_upland_layers",
+      "id": "cloud-2",
       "target": "fantasy_upland_cloud_long",
+      "module": "fantasy_upland_layers",
+      "category": "props",
       "pos": [
-        910.0,
-        380.0,
-        -2080.0
+        2400,
+        860,
+        -2270
       ],
-      "scale": 1.4,
+      "scale": 2.7,
+      "anchor": [
+        0.5,
+        1
+      ],
       "band": "sky",
-      "flip": true,
-      "opacity": 0.7
+      "paint": 0,
+      "opacity": 0.77
     },
     {
-      "id": "range-0",
+      "id": "cloud-3",
+      "target": "fantasy_upland_cloud_small",
       "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_snow_massif",
+      "category": "props",
       "pos": [
-        -850.0,
-        -520.0,
-        -1880.0
+        3600,
+        990,
+        -2280
       ],
-      "scale": 1.95,
-      "band": "range",
-      "tint": "#d5e5ed"
+      "scale": 2.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sky",
+      "paint": 0,
+      "opacity": 0.77
     },
     {
-      "id": "range-1",
-      "module": "fantasy_upland_layers",
+      "id": "mountain-0",
       "target": "fantasy_upland_snow_saddle",
+      "module": "fantasy_upland_layers",
+      "category": "props",
       "pos": [
-        620.0,
-        -495.0,
-        -1770.0
+        -1150,
+        -430,
+        -1980
       ],
-      "scale": 1.93,
-      "band": "range",
-      "tint": "#dce8e7"
+      "scale": 2.4,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "distant-range",
+      "paint": 0,
+      "tint": "#dfe9e3"
     },
     {
-      "id": "range-2",
+      "id": "mountain-1",
+      "target": "fantasy_upland_snow_massif",
       "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_snow_horn",
+      "category": "props",
       "pos": [
-        -460.0,
-        -485.0,
-        -1130.0
+        300,
+        -390,
+        -1880
       ],
-      "scale": 1.35,
-      "band": "range",
-      "tint": "#e4ece8"
+      "scale": 2.65,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "distant-range",
+      "paint": 0,
+      "tint": "#dfe9e3"
     },
     {
-      "id": "range-3",
-      "module": "fantasy_upland_layers",
+      "id": "mountain-2",
       "target": "fantasy_upland_snow_spires",
+      "module": "fantasy_upland_layers",
+      "category": "props",
       "pos": [
-        540.0,
-        -480.0,
-        -1110.0
+        1800,
+        -420,
+        -1850
       ],
-      "scale": 1.34,
-      "band": "range",
-      "tint": "#e5eee4"
+      "scale": 2.55,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "distant-range",
+      "paint": 0,
+      "tint": "#dfe9e3"
     },
     {
-      "id": "landform-0",
+      "id": "mountain-3",
+      "target": "fantasy_upland_snow_horn",
       "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_rocky_ridge",
+      "category": "props",
       "pos": [
-        -750.0,
-        -485.0,
-        -650.0
+        3250,
+        -445,
+        -1760
       ],
-      "scale": 1.43,
-      "band": "landform",
-      "tint": "#cad8bd"
+      "scale": 2.25,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "distant-range",
+      "paint": 0,
+      "tint": "#dfe9e3"
     },
     {
-      "id": "landform-1",
+      "id": "mountain-4",
+      "target": "fantasy_upland_snow_massif",
       "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_rock_escarpment",
+      "category": "props",
       "pos": [
-        760.0,
-        -510.0,
-        -680.0
+        4500,
+        -480,
+        -1840
       ],
-      "scale": 1.36,
-      "band": "landform",
-      "tint": "#d2d8ba",
-      "flip": true
+      "scale": 2.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "distant-range",
+      "paint": 0,
+      "tint": "#dfe9e3"
     },
     {
-      "id": "landform-2",
+      "id": "valley-0",
+      "target": "fantasy_upland_valley_wall",
       "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_meadow_long",
+      "category": "props",
       "pos": [
-        -90.0,
-        -390.0,
-        -480.0
+        -650,
+        -400,
+        -960
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "valley-walls",
+      "paint": 0,
+      "flip": false,
+      "tint": "#e0e8c6"
+    },
+    {
+      "id": "valley-1",
+      "target": "fantasy_upland_valley_wall",
+      "module": "fantasy_upland_layers",
+      "category": "props",
+      "pos": [
+        3300,
+        -440,
+        -950
+      ],
+      "scale": 2.2,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "valley-walls",
+      "paint": 0,
+      "flip": true,
+      "tint": "#e0e8c6"
+    },
+    {
+      "id": "valley-2",
+      "target": "fantasy_upland_valley_shoulder",
+      "module": "fantasy_upland_layers",
+      "category": "props",
+      "pos": [
+        100,
+        -360,
+        -740
+      ],
+      "scale": 1.9,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "valley-walls",
+      "paint": 0,
+      "flip": false,
+      "tint": "#e0e8c6"
+    },
+    {
+      "id": "valley-3",
+      "target": "fantasy_upland_valley_shoulder",
+      "module": "fantasy_upland_layers",
+      "category": "props",
+      "pos": [
+        2250,
+        -380,
+        -720
       ],
       "scale": 2.05,
-      "band": "landform",
-      "tint": "#eff3c9"
-    },
-    {
-      "id": "landform-3",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_meadow_rolling",
-      "pos": [
-        -625.0,
-        -326.0,
-        -335.0
-      ],
-      "scale": 1.7,
-      "band": "landform",
-      "tint": "#e1eac0"
-    },
-    {
-      "id": "landform-4",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_meadow_swale",
-      "pos": [
-        635.0,
-        -332.0,
-        -310.0
-      ],
-      "scale": 1.74,
-      "band": "landform",
-      "tint": "#e2ebc1"
-    },
-    {
-      "id": "landform-5",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_meadow_shoulder",
-      "pos": [
-        225.0,
-        -281.0,
-        -212.0
-      ],
-      "scale": 1.45,
-      "band": "landform",
-      "tint": "#e4eabd",
-      "flip": true
-    },
-    {
-      "id": "landform-6",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_meadow_long",
-      "pos": [
-        -480.0,
-        -270.0,
-        -112.0
-      ],
-      "scale": 1.43,
-      "band": "landform"
-    },
-    {
-      "id": "landform-7",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_meadow_knoll",
-      "pos": [
-        520.0,
-        -282.0,
-        -92.0
-      ],
-      "scale": 1.63,
-      "band": "landform",
-      "tint": "#e2eabd"
-    },
-    {
-      "id": "rear-detail-0",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_valley_copse",
-      "pos": [
-        -740,
-        -135,
-        -360
-      ],
-      "scale": 0.54,
-      "band": "rear-detail",
-      "tint": "#d5e3c8"
-    },
-    {
-      "id": "rear-detail-1",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_fir_grove",
-      "pos": [
-        -530.0,
-        -146.0,
-        -82.0
-      ],
-      "scale": 0.65,
-      "band": "rear-detail"
-    },
-    {
-      "id": "rear-detail-2",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_valley_tree",
-      "pos": [
-        700.0,
-        -142.0,
-        -245.0
-      ],
-      "scale": 0.57,
-      "band": "rear-detail",
-      "tint": "#d7e2c8"
-    },
-    {
-      "id": "rear-detail-3",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_low_scrub",
-      "pos": [
-        -322.0,
-        -164.0,
-        -55.0
-      ],
-      "scale": 0.62,
-      "band": "rear-detail"
-    },
-    {
-      "id": "rear-detail-4",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_low_scrub",
-      "pos": [
-        395.0,
-        -169.0,
-        -58.0
-      ],
-      "scale": 0.49,
-      "band": "rear-detail",
-      "flip": true
-    },
-    {
-      "id": "rear-detail-5",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_broken_slabs",
-      "pos": [
-        615.0,
-        -171.0,
-        -54.0
-      ],
-      "scale": 0.45,
-      "band": "rear-detail",
-      "tint": "#cdd8b5"
-    },
-    {
-      "id": "walk-surface",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_meadow_walk",
-      "pos": [
-        0,
-        -109,
-        0
-      ],
-      "scale": 1.31,
-      "band": "play-plane",
       "anchor": [
         0.5,
-        0
-      ]
-    },
-    {
-      "id": "path-0",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_mixed_verge",
-      "pos": [
-        -454,
-        -152.4,
-        0
+        1
       ],
-      "scale": 0.84,
-      "band": "path-dressing",
-      "paint": -1,
-      "flip": false
-    },
-    {
-      "id": "path-1",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_wildflower_verge",
-      "pos": [
-        -300,
-        -150.4,
-        0
-      ],
-      "scale": 0.64,
-      "band": "path-dressing",
-      "paint": -1,
-      "flip": true
-    },
-    {
-      "id": "path-2",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_seedhead_verge",
-      "pos": [
-        -201,
-        -148.5,
-        0
-      ],
-      "scale": 0.45,
-      "band": "path-dressing",
-      "paint": -1,
-      "flip": false
-    },
-    {
-      "id": "path-3",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_mixed_verge",
-      "pos": [
-        -116,
-        -147.8,
-        0
-      ],
-      "scale": 0.38,
-      "band": "path-dressing",
-      "paint": -1,
-      "flip": true
-    },
-    {
-      "id": "path-4",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_wildflower_verge",
-      "pos": [
-        213,
-        -151.0,
-        0
-      ],
-      "scale": 0.7,
-      "band": "path-dressing",
-      "paint": -1,
-      "flip": false
-    },
-    {
-      "id": "path-5",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_seedhead_verge",
-      "pos": [
-        350,
-        -149.1,
-        0
-      ],
-      "scale": 0.51,
-      "band": "path-dressing",
-      "paint": -1,
-      "flip": true
-    },
-    {
-      "id": "path-6",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_mixed_verge",
-      "pos": [
-        449,
-        -151.5,
-        0
-      ],
-      "scale": 0.75,
-      "band": "path-dressing",
-      "paint": -1,
-      "flip": false
-    },
-    {
-      "id": "left-foreground-bank",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_meadow_bank",
-      "pos": [
-        -510,
-        -138,
-        155
-      ],
-      "scale": 1.15,
-      "band": "foreground-earth",
-      "anchor": [
-        0.5,
-        0
-      ],
-      "tint": "#e7eac0",
-      "paint": 2
-    },
-    {
-      "id": "right-foreground-bank",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_meadow_bank",
-      "pos": [
-        515,
-        -153,
-        135
-      ],
-      "scale": 1.1,
-      "band": "foreground-earth",
-      "anchor": [
-        0.5,
-        0
-      ],
+      "band": "valley-walls",
+      "paint": 0,
       "flip": true,
-      "tint": "#e7eac0",
-      "paint": 2
+      "tint": "#e0e8c6"
     },
     {
-      "id": "left-front-plants",
+      "id": "valley-4",
+      "target": "fantasy_upland_meadow_long",
       "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_mixed_verge",
+      "category": "props",
       "pos": [
-        -420,
-        -202.2,
-        155
+        1250,
+        -435,
+        -630
       ],
-      "scale": 0.92,
-      "band": "foreground-vegetation",
-      "paint": 3
+      "scale": 3.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "valley-walls",
+      "paint": 0,
+      "flip": false,
+      "tint": "#e0e8c6"
     },
     {
-      "id": "left-front-seedheads",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_seedhead_verge",
+      "id": "rear-floor",
+      "target": "fantasy_forest_woodland_floor",
+      "module": "fantasy_forest_layers",
+      "category": "props",
       "pos": [
-        -320,
-        -204.6,
-        155
+        1200,
+        -678.6,
+        -480
       ],
-      "scale": 0.66,
-      "band": "foreground-vegetation",
-      "paint": 3,
-      "flip": true
+      "scale": 3.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-land",
+      "paint": 0,
+      "tint": "#c9d9b7"
     },
     {
-      "id": "right-front-plants",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_wildflower_verge",
+      "id": "rear-tree-0",
+      "target": "fantasy_forest_irregular_stand",
+      "module": "fantasy_forest_layers",
+      "category": "props",
       "pos": [
-        370,
-        -219.2,
-        135
+        -800,
+        78.0,
+        -480
       ],
-      "scale": 0.82,
-      "band": "foreground-vegetation",
-      "paint": 3
+      "scale": 0.78,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-wood",
+      "paint": 1
     },
     {
-      "id": "right-front-scrub",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_low_scrub",
-      "pos": [
-        495,
-        -217.4,
-        135
-      ],
-      "scale": 0.84,
-      "band": "foreground-vegetation",
-      "paint": 3
-    },
-    {
-      "id": "short-turf-0",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_turf_fringe",
-      "pos": [
-        -425,
-        -152,
-        0
-      ],
-      "scale": 0.82,
-      "band": "path-dressing",
-      "paint": -1
-    },
-    {
-      "id": "short-turf-1",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_turf_fringe",
+      "id": "rear-tree-1",
+      "target": "fantasy_forest_edge_stand",
+      "module": "fantasy_forest_layers",
+      "category": "props",
       "pos": [
         -140,
-        -152,
-        0
+        82.8,
+        -480
       ],
-      "scale": 0.66,
-      "band": "path-dressing",
-      "flip": true,
-      "paint": -1
+      "scale": 0.73,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-wood",
+      "paint": 1
     },
     {
-      "id": "short-turf-2",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_turf_fringe",
+      "id": "rear-tree-2",
+      "target": "fantasy_forest_beech",
+      "module": "fantasy_forest_layers",
+      "category": "props",
       "pos": [
-        170,
-        -152,
-        0
+        450,
+        112.2,
+        -480
       ],
-      "scale": 0.74,
-      "band": "path-dressing",
-      "paint": -1
+      "scale": 0.5,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-wood",
+      "paint": 1
     },
     {
-      "id": "short-turf-3",
-      "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_turf_fringe",
+      "id": "rear-tree-3",
+      "target": "fantasy_forest_young_tree",
+      "module": "fantasy_forest_layers",
+      "category": "props",
       "pos": [
-        440,
-        -152,
-        0
+        740,
+        145.0,
+        -480
       ],
-      "scale": 0.86,
-      "band": "path-dressing",
-      "flip": true,
-      "paint": -1
+      "scale": 0.47,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-wood",
+      "paint": 1
     },
     {
-      "id": "street-upper-oak",
-      "target": "hill_meadow_oak",
+      "id": "rear-tree-4",
+      "target": "fantasy_forest_edge_stand",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        1550,
+        127.6,
+        -480
+      ],
+      "scale": 0.58,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-wood",
+      "paint": 1
+    },
+    {
+      "id": "rear-tree-5",
+      "target": "fantasy_forest_irregular_stand",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        2350,
+        70.6,
+        -480
+      ],
+      "scale": 0.77,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-wood",
+      "paint": 1
+    },
+    {
+      "id": "rear-tree-6",
+      "target": "fantasy_forest_deep_stand",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        3000,
+        68.6,
+        -480
+      ],
+      "scale": 0.87,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "rear-wood",
+      "paint": 1
+    },
+    {
+      "id": "orchard-floor",
+      "target": "fantasy_forest_woodland_floor",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        1200,
+        -535.2,
+        -125
+      ],
+      "scale": 2.6,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "settlement-land",
+      "paint": 0,
+      "tint": "#dbe4cb"
+    },
+    {
+      "id": "orchard-tree-0",
+      "target": "fantasy_forest_spreading_oak",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        -130,
+        -19.71,
+        -125
+      ],
+      "scale": 0.73,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "orchard",
+      "paint": 1
+    },
+    {
+      "id": "orchard-tree-1",
+      "target": "fantasy_forest_young_tree",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        140,
+        -7.7,
+        -125
+      ],
+      "scale": 0.41,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "orchard",
+      "paint": 1
+    },
+    {
+      "id": "orchard-tree-2",
+      "target": "fantasy_forest_beech",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        650,
+        0.1,
+        -125
+      ],
+      "scale": 0.41,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "orchard",
+      "paint": 1
+    },
+    {
+      "id": "orchard-tree-3",
+      "target": "fantasy_forest_oak",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        710,
+        3.98,
+        -125
+      ],
+      "scale": 0.56,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "orchard",
+      "paint": 1
+    },
+    {
+      "id": "orchard-tree-4",
+      "target": "fantasy_forest_leaning_oak",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        2340,
+        -24.1,
+        -125
+      ],
+      "scale": 0.58,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "orchard",
+      "paint": 1
+    },
+    {
+      "id": "orchard-tree-5",
+      "target": "fantasy_forest_spreading_oak",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        2610,
+        -17.11,
+        -125
+      ],
+      "scale": 0.73,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "orchard",
+      "paint": 1
+    },
+    {
+      "id": "orchard-shrub-0",
+      "target": "fantasy_forest_hazel",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        -100,
+        -20.76,
+        -125
+      ],
+      "scale": 0.72,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "orchard",
+      "paint": 1
+    },
+    {
+      "id": "orchard-shrub-1",
+      "target": "fantasy_forest_hazel",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        140,
+        -15.43,
+        -125
+      ],
+      "scale": 0.53,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "orchard",
+      "paint": 1
+    },
+    {
+      "id": "orchard-shrub-2",
+      "target": "fantasy_forest_bramble",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        610,
+        -15.53,
+        -125
+      ],
+      "scale": 0.57,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "orchard",
+      "paint": 1
+    },
+    {
+      "id": "orchard-shrub-3",
+      "target": "fantasy_forest_hazel",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        760,
+        4.41,
+        -125
+      ],
+      "scale": 0.53,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "orchard",
+      "paint": 1
+    },
+    {
+      "id": "orchard-shrub-4",
+      "target": "fantasy_forest_hazel",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        2370,
+        -30.2,
+        -125
+      ],
+      "scale": 0.65,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "orchard",
+      "paint": 1
+    },
+    {
+      "id": "orchard-shrub-5",
+      "target": "fantasy_forest_bramble",
+      "module": "fantasy_forest_layers",
+      "category": "props",
+      "pos": [
+        2570,
+        -24.8,
+        -125
+      ],
+      "scale": 0.72,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "orchard",
+      "paint": 1
+    },
+    {
+      "id": "street-ground",
+      "target": "fantasy_hobford_lane_ground",
+      "module": "fantasy_hobford_layers",
+      "category": "props",
+      "pos": [
+        1200.0,
+        16.0,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "play-ground",
+      "paint": -20
+    },
+    {
+      "id": "hill_village_terrace_bank",
+      "target": "hill_village_terrace_bank",
       "module": "hill_village_props",
+      "category": "props",
       "pos": [
-        215,
-        -88,
-        -300
+        1100,
+        504,
+        0
       ],
-      "scale": 0.45
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-architecture",
+      "paint": 1
     },
     {
-      "id": "street-upper-cottage",
-      "target": "hill_village_upper_cottage",
+      "id": "hill_village_terrace_wall_0",
+      "target": "hill_village_terrace_wall_0",
       "module": "hill_village_props",
+      "category": "props",
       "pos": [
-        340,
-        -92,
-        -330
+        1100,
+        312,
+        0
       ],
-      "scale": 0.42
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-architecture",
+      "paint": 2
     },
     {
-      "id": "street-cottage",
+      "id": "hill_village_terrace_wall_1",
+      "target": "hill_village_terrace_wall_1",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        1440,
+        312,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-architecture",
+      "paint": 3
+    },
+    {
+      "id": "hill_village_terrace_wall_2",
+      "target": "hill_village_terrace_wall_2",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        1740,
+        312,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-architecture",
+      "paint": 4
+    },
+    {
+      "id": "hill_village_terrace_wall_3",
+      "target": "hill_village_terrace_wall_3",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        2040,
+        312,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-architecture",
+      "paint": 5
+    },
+    {
+      "id": "hill_village_cottage",
       "target": "hill_village_cottage",
       "module": "hill_village_props",
-      "pos": [
-        -390,
-        -143,
-        -110
-      ],
-      "scale": 0.72
-    },
-    {
-      "id": "street-smithy",
-      "target": "hill_village_smithy",
-      "module": "hill_village_props",
-      "pos": [
-        -110,
-        -143,
-        -58
-      ],
-      "scale": 0.82
-    },
-    {
-      "id": "street-well",
-      "target": "hill_village_well",
-      "module": "hill_village_props",
-      "pos": [
-        138,
-        -143,
-        -28
-      ],
-      "scale": 0.88
-    },
-    {
-      "id": "street-inn",
-      "target": "hill_village_inn",
-      "module": "hill_village_props",
-      "pos": [
-        372,
-        -143,
-        -98
-      ],
-      "scale": 0.78
-    },
-    {
-      "id": "street-board",
-      "target": "hill_village_notice_board",
-      "module": "hill_village_props",
-      "pos": [
-        555,
-        -143,
-        -45
-      ],
-      "scale": 0.52
-    },
-    {
-      "id": "street-fingerpost",
-      "target": "hill_fingerpost",
-      "module": "hill_village_props",
+      "category": "props",
       "pos": [
         240,
-        -143,
-        -10
+        212,
+        0
       ],
-      "scale": 0.78
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-architecture",
+      "paint": 6
     },
     {
-      "id": "street-wall-left",
-      "target": "hill_meadow_wall",
+      "id": "hill_village_smithy",
+      "target": "hill_village_smithy",
       "module": "hill_village_props",
+      "category": "props",
       "pos": [
-        -250,
-        -143,
-        -12
+        840,
+        242,
+        0
       ],
-      "scale": 0.58
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-architecture",
+      "paint": 7
     },
     {
-      "id": "street-wall-right",
-      "target": "hill_meadow_wall",
+      "id": "hill_village_inn",
+      "target": "hill_village_inn",
       "module": "hill_village_props",
+      "category": "props",
       "pos": [
+        1440,
+        212,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-architecture",
+      "paint": 8
+    },
+    {
+      "id": "hill_village_well",
+      "target": "hill_village_well",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        1236,
+        142,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-architecture",
+      "paint": 9
+    },
+    {
+      "id": "hill_village_notice_board",
+      "target": "hill_village_notice_board",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        1840,
+        232,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-architecture",
+      "paint": 10
+    },
+    {
+      "id": "hill_village_upper_cottage",
+      "target": "hill_village_upper_cottage",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        1220,
+        524,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-architecture",
+      "paint": 11
+    },
+    {
+      "id": "hill_village_guild_hall",
+      "target": "hill_village_guild_hall",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        1440,
+        764,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-architecture",
+      "paint": 12
+    },
+    {
+      "id": "hill_village_watch_tower",
+      "target": "hill_village_watch_tower",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        2010,
+        924,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-architecture",
+      "paint": 13
+    },
+    {
+      "id": "fixture-21",
+      "target": "hill_roof_satellite_dish",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        1373,
+        502,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-fixtures",
+      "paint": 26
+    },
+    {
+      "id": "fixture-22",
+      "target": "hill_wild_grass_tuft",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        114.0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-fixtures",
+      "paint": 26
+    },
+    {
+      "id": "fixture-23",
+      "target": "hill_wild_grass_tuft",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        180.0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-fixtures",
+      "paint": 26
+    },
+    {
+      "id": "fixture-24",
+      "target": "hill_wild_grass_tuft",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        2217.0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-fixtures",
+      "paint": 26
+    },
+    {
+      "id": "fixture-25",
+      "target": "hill_wild_grass_tuft",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        2322.0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-fixtures",
+      "paint": 26
+    },
+    {
+      "id": "fixture-26",
+      "target": "hill_oil_crate",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        976.0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-fixtures",
+      "paint": 26
+    },
+    {
+      "id": "fixture-27",
+      "target": "hill_oil_crate",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        1008.0,
+        0,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-fixtures",
+      "paint": 26
+    },
+    {
+      "id": "fixture-28",
+      "target": "hill_battery_crate",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        992.0,
+        32,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-fixtures",
+      "paint": 26
+    },
+    {
+      "id": "fixture-39",
+      "target": "hill_wild_grass_tuft",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        1202.0,
+        304,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-fixtures",
+      "paint": 26
+    },
+    {
+      "id": "fixture-42",
+      "target": "hill_wild_grass_tuft",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        2282.0,
+        304,
+        0
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-fixtures",
+      "paint": 26
+    },
+    {
+      "id": "hobford_cottage_entry",
+      "target": "hill_cottage_green_door",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        470.0,
+        1,
+        0
+      ],
+      "scale": 1.2857142857142858,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-doors",
+      "paint": 30
+    },
+    {
+      "id": "hobford_gate_goods_entry",
+      "target": "hill_guild_oak_door",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        974.0,
+        1,
+        0
+      ],
+      "scale": 1.04,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-doors",
+      "paint": 30
+    },
+    {
+      "id": "hobford_plough_entry",
+      "target": "hill_inn_red_door",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        1570.0,
+        1,
+        0
+      ],
+      "scale": 1.3,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-doors",
+      "paint": 30
+    },
+    {
+      "id": "hobford_weather_house_entry",
+      "target": "hill_cottage_blue_door",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        1399.0,
         305,
-        -143,
-        -10
+        0
       ],
-      "scale": 0.58
+      "scale": 1.3333333333333333,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-doors",
+      "paint": 30
     },
     {
-      "id": "street-crates",
-      "target": "hill_freight_crates",
+      "id": "hobford_guild_reception_entry",
+      "target": "hill_guild_oak_door",
       "module": "hill_village_props",
+      "category": "props",
       "pos": [
-        -205,
-        -143,
-        -5
+        1680.0,
+        305,
+        0
       ],
-      "scale": 0.58
+      "scale": 1.04,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-doors",
+      "paint": 30
+    },
+    {
+      "id": "hobford_watch_house_entry",
+      "target": "hill_guild_oak_door",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        2140.0,
+        305,
+        0
+      ],
+      "scale": 1.04,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-doors",
+      "paint": 30
+    },
+    {
+      "id": "hobford_to_guild",
+      "target": "hill_guild_oak_door",
+      "module": "hill_village_props",
+      "category": "props",
+      "pos": [
+        1600.0,
+        529,
+        0
+      ],
+      "scale": 1.0277777777777777,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "room-doors",
+      "paint": 30
+    },
+    {
+      "id": "front-border-0",
+      "target": "fantasy_hobford_rural_verge",
+      "module": "fantasy_hobford_layers",
+      "category": "props",
+      "pos": [
+        -240,
+        -150.45,
+        94
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "front-border-1",
+      "target": "fantasy_hobford_rural_verge",
+      "module": "fantasy_hobford_layers",
+      "category": "props",
+      "pos": [
+        630,
+        -153.45,
+        100
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "front-border-2",
+      "target": "fantasy_hobford_hedgerow",
+      "module": "fantasy_hobford_layers",
+      "category": "props",
+      "pos": [
+        1540,
+        -199.15,
+        110
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "front-border-3",
+      "target": "fantasy_hobford_hedgerow",
+      "module": "fantasy_hobford_layers",
+      "category": "props",
+      "pos": [
+        2490,
+        -197.15,
+        104
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "front-border-4",
+      "target": "fantasy_hobford_rural_verge",
+      "module": "fantasy_hobford_layers",
+      "category": "props",
+      "pos": [
+        3370,
+        -151.45,
+        94
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "near-border-0",
+      "target": "fantasy_hobford_rural_verge",
+      "module": "fantasy_hobford_layers",
+      "category": "props",
+      "pos": [
+        -300,
+        -197.76,
+        190
+      ],
+      "scale": 1.12,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0,
+      "flip": false
+    },
+    {
+      "id": "near-border-1",
+      "target": "fantasy_hobford_hedgerow",
+      "module": "fantasy_hobford_layers",
+      "category": "props",
+      "pos": [
+        730,
+        -248.32,
+        188
+      ],
+      "scale": 1.12,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "near-border-2",
+      "target": "fantasy_hobford_rural_verge",
+      "module": "fantasy_hobford_layers",
+      "category": "props",
+      "pos": [
+        1750,
+        -200.76,
+        202
+      ],
+      "scale": 1.12,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0,
+      "flip": false
+    },
+    {
+      "id": "near-border-3",
+      "target": "fantasy_hobford_hedgerow",
+      "module": "fantasy_hobford_layers",
+      "category": "props",
+      "pos": [
+        2780,
+        -244.32,
+        194
+      ],
+      "scale": 1.12,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "scout",
+      "target": "player_robot_v3",
+      "module": "player_robot_v3",
+      "category": "characters",
+      "pos": [
+        735,
+        -0.0,
+        0
+      ],
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "scale": 0.55,
+      "band": "play-plane",
+      "paint": 50
+    }
+  ],
+  "supports": [
+    {
+      "child": "rear-tree-0",
+      "support": "rear-floor",
+      "overlap": 3,
+      "root_band": 10
+    },
+    {
+      "child": "rear-tree-1",
+      "support": "rear-floor",
+      "overlap": 3,
+      "root_band": 10
+    },
+    {
+      "child": "rear-tree-2",
+      "support": "rear-floor",
+      "overlap": 3,
+      "root_band": 10
+    },
+    {
+      "child": "rear-tree-3",
+      "support": "rear-floor",
+      "overlap": 3,
+      "root_band": 10
+    },
+    {
+      "child": "rear-tree-4",
+      "support": "rear-floor",
+      "overlap": 3,
+      "root_band": 10
+    },
+    {
+      "child": "rear-tree-5",
+      "support": "rear-floor",
+      "overlap": 3,
+      "root_band": 10
+    },
+    {
+      "child": "rear-tree-6",
+      "support": "rear-floor",
+      "overlap": 3,
+      "root_band": 10
+    },
+    {
+      "child": "orchard-tree-0",
+      "support": "orchard-floor",
+      "overlap": 2.5,
+      "root_band": 10
+    },
+    {
+      "child": "orchard-tree-1",
+      "support": "orchard-floor",
+      "overlap": 2.5,
+      "root_band": 10
+    },
+    {
+      "child": "orchard-tree-2",
+      "support": "orchard-floor",
+      "overlap": 2.5,
+      "root_band": 10
+    },
+    {
+      "child": "orchard-tree-3",
+      "support": "orchard-floor",
+      "overlap": 2.5,
+      "root_band": 10
+    },
+    {
+      "child": "orchard-tree-4",
+      "support": "orchard-floor",
+      "overlap": 2.5,
+      "root_band": 10
+    },
+    {
+      "child": "orchard-tree-5",
+      "support": "orchard-floor",
+      "overlap": 2.5,
+      "root_band": 10
+    },
+    {
+      "child": "orchard-shrub-0",
+      "support": "orchard-floor",
+      "overlap": 2,
+      "root_band": 10
+    },
+    {
+      "child": "orchard-shrub-1",
+      "support": "orchard-floor",
+      "overlap": 2,
+      "root_band": 10
+    },
+    {
+      "child": "orchard-shrub-2",
+      "support": "orchard-floor",
+      "overlap": 2,
+      "root_band": 10
+    },
+    {
+      "child": "orchard-shrub-3",
+      "support": "orchard-floor",
+      "overlap": 2,
+      "root_band": 10
+    },
+    {
+      "child": "orchard-shrub-4",
+      "support": "orchard-floor",
+      "overlap": 2,
+      "root_band": 10
+    },
+    {
+      "child": "orchard-shrub-5",
+      "support": "orchard-floor",
+      "overlap": 2,
+      "root_band": 10
     }
   ]
 }

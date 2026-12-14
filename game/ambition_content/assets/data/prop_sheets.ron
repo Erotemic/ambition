@@ -1784,6 +1784,10 @@
     // The Guild's secret room behind the kitchens (Evil).
     "castle_guild_room": (),
     // Level 1's hill village and its country (`fantasy.ldtk`).
+    // Independent Hobford town scenery; the room geometry is unchanged.
+    "fantasy_hobford_lane_ground": (),
+    "fantasy_hobford_hedgerow": (over: Cast),
+    "fantasy_hobford_rural_verge": (over: Cast),
     "hill_village_cottage": (),
     "hill_wild_grass_tuft": (),
     "severable_hay_sign": (),

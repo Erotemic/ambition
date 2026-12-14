@@ -119,6 +119,32 @@ pub fn admit_possession(
     true
 }
 
+/// Admit a seat's driven body that another App's authority assigned
+/// outright, with no possession behind it (HP3/HP5): `body` drives as
+/// `slot`, and no other body does. A seat with an active possession record
+/// is the possession's to project ([`admit_possession`]); this leaves it.
+/// Returns whether anything changed.
+pub fn admit_driver(world: &mut World, slot: ambition_characters::control::PlayerSlot, body: Entity) -> bool {
+    if world.resource::<PossessionState>().get(slot).home.is_some() {
+        return false;
+    }
+    let others: Vec<Entity> = world
+        .query::<(Entity, &DrivingParticipant)>()
+        .iter(world)
+        .filter(|(other, driver)| *other != body && driver.0 == slot)
+        .map(|(other, _)| other)
+        .collect();
+    let already = others.is_empty() && world.get::<DrivingParticipant>(body).is_some_and(|driver| driver.0 == slot);
+    if already {
+        return false;
+    }
+    for other in others {
+        world.entity_mut(other).remove::<DrivingParticipant>();
+    }
+    world.entity_mut(body).insert(DrivingParticipant(slot));
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

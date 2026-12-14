@@ -102,6 +102,10 @@ pub struct GuestPredictionStats {
     /// older than the rewind horizon, and times it started again after.
     pub suspended: u32,
     pub resumed: u32,
+    /// Times the guest took the host's subject for its seat
+    /// (`SeatAdmission`): at a break of the host's segment, or when the host
+    /// contradicted the guest's own prediction of its subject.
+    pub admitted: u32,
 }
 
 /// A predicting guest's record: its own inputs and its room's saves, by tick.
@@ -143,6 +147,12 @@ pub(crate) struct GuestPrediction {
     /// host's rows draw its own body. It starts again from the host's word
     /// once the word is at most half the horizon old.
     suspended: bool,
+    /// The host's segment for this seat the record follows (`SeatAdmission`).
+    segment: Option<u64>,
+    /// The tick the guest's own simulation changed its subject on. The host
+    /// contradicts that change once its admission, taken at or after this
+    /// tick, still names another body.
+    subject_since: u64,
 }
 
 impl GuestPrediction {
@@ -232,6 +242,10 @@ pub(crate) fn predict_own_tick(world: &mut World) {
         let elapsed = world.resource::<Time<Real>>().elapsed();
         let step = world.resource::<Time<Fixed>>().timestep();
         let (estimate, wanted) = world.resource_mut::<crate::input_clock::GuestInputClock>().wanted(host, elapsed, step);
+        if !follow_the_hosts_admission(world, seat, &mut prediction) {
+            world.insert_resource(prediction);
+            return;
+        }
         // The first predicted tick starts from the host's word: the own
         // body takes the continuation the host last published of it, at
         // that tick, and the guest runs on from there (HP3's start cut).
@@ -303,6 +317,7 @@ pub(crate) fn predict_own_tick(world: &mut World) {
                 prediction.saved.clear();
                 prediction.after.clear();
                 prediction.reanchor = true;
+                prediction.subject_since = tick;
             }
             prediction.subject = Some(body);
         }
@@ -319,6 +334,36 @@ pub(crate) fn predict_own_tick(world: &mut World) {
     }
     prediction.forget_before(tick);
     world.insert_resource(prediction);
+}
+
+/// Follow the host's admission of this seat (HP3). When the host's segment
+/// broke, or the host has run the tick of the guest's own change of subject
+/// and still names another body, the named body becomes the seat's through
+/// the control owner, and the prediction starts again from it. False while
+/// that body has not reached this App: the guest does not predict, and its
+/// seat's input goes by the ordinary adapter.
+fn follow_the_hosts_admission(world: &mut World, seat: PlayerSlot, prediction: &mut GuestPrediction) -> bool {
+    let Some(admission) = crate::admission::admission_of(world, seat) else { return true };
+    let Some(named) = admission.subject.clone() else {
+        prediction.segment = Some(admission.segment);
+        return true;
+    };
+    let own = own_body(world, seat).and_then(|(body, _)| world.get::<ambition_platformer2d_shared_tangle::sim_id::SimId>(body).map(|id| id.as_str().to_owned()));
+    let broken = prediction.segment != Some(admission.segment);
+    let host = world.query::<&HostTick>().iter(world).next().map_or(0, |tick| tick.0);
+    let contradicted = host >= prediction.subject_since;
+    if own.as_deref() != Some(named.as_str()) && (broken || contradicted) {
+        let Some(subject) = crate::admission::body_named(world, &named) else { return false };
+        crate::admission::admit_subject(world, seat, subject);
+        world.resource_mut::<GuestPredictionStats>().admitted += 1;
+        prediction.saved.clear();
+        prediction.after.clear();
+        prediction.waiting = None;
+        prediction.reanchor = true;
+        prediction.subject = Some(subject);
+    }
+    prediction.segment = Some(admission.segment);
+    true
 }
 
 /// The host's latest continuation of the own body, imported onto it: the

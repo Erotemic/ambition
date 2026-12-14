@@ -721,8 +721,10 @@ same day: a host seat's possession reaches a guest's control owner,
 `SeatPossessionRow`, `admit_possession`, and a spawn row builds a body by its
 construction, not its current driver; a correction admits the seats'
 possession at its cut; HP3's unavailable state the same day: word older than
-the guest's history suspends prediction to the observation path; next: HP3's
-host-owned admission status, own-seat possession, population); then admit moving-surface dependencies, dated control assignment and
+the guest's history suspends prediction to the observation path; and the
+host's admission record, `SeatAdmission`: the guest follows the subject the
+host names for its seat; next: an admission profile, own-seat possession
+witness, population); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
 transport, and does not promote networking or Smash polish in product order.

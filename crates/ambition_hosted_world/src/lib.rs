@@ -300,6 +300,7 @@ impl Plugin for HostedWorldPlugin {
             .replicate::<HostTick>()
             .replicate::<BodyContinuation>()
             .replicate::<possession_rows::SeatPossessionRow>()
+            .replicate::<admission::SeatAdmission>()
             .add_client_message::<GuestInput>(Channel::Ordered)
             .add_client_message::<GuestRoom>(Channel::Ordered)
             .add_server_message::<SeatAssigned>(Channel::Ordered)
@@ -355,6 +356,7 @@ impl Plugin for HostedWorldPlugin {
                         write_host_tick,
                         continuation::write_body_continuations,
                         possession_rows::write_seat_possessions,
+                        admission::write_seat_admissions,
                     )
                         .before(ServerSystems::Send),
                 );
@@ -1324,12 +1326,14 @@ fn apply_body_rows(
 }
 
 pub mod room_rollback;
+mod admission;
 mod continuation;
 mod possession_rows;
 mod input_clock;
 mod input_history;
 mod prediction;
 pub use continuation::{BodyContinuation, Environment, RoomPaceRow};
+pub use admission::SeatAdmission;
 pub use possession_rows::SeatPossessionRow;
 pub use prediction::{GuestPredictionStats, PredictsOwnBody};
 pub use room_rollback::{RewindsGuestRooms, RoomRollbackStats, REWIND_HORIZON};

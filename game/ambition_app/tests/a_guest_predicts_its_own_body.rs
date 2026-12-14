@@ -127,6 +127,8 @@ struct HostEvents {
     observed_at: Option<i32>,
     /// Run on the host after it boots, before the guest connects.
     host_setup: Option<fn(&mut Platformer2dSimHarness)>,
+    /// Before this frame's host update, run this on the host.
+    host_event: Option<(i32, fn(&mut Platformer2dSimHarness))>,
     /// At the end of this frame, check the host and the guest.
     checked_at: Option<(i32, fn(&mut Platformer2dSimHarness, &mut Platformer2dSimHarness))>,
 }
@@ -206,6 +208,9 @@ fn run_with(
         host.drive_seat(0, alice(frame));
         if events.struck_at == Some(frame) {
             strike_bob(&mut host);
+        }
+        if let Some((_, event)) = events.host_event.filter(|(at, _)| *at == frame) {
+            event(&mut host);
         }
         if let Some((_, hold, scale)) = events.paced.filter(|(at, ..)| *at == frame) {
             pace_bobs_room(&mut host, hold, scale);
@@ -287,6 +292,7 @@ fn run_with(
         caught_up: since(stats.caught_up, settled.caught_up),
         last_difference: stats.last_difference,
         jumps: since(stats.jumps, settled.jumps),
+        admitted: since(stats.admitted, settled.admitted),
         suspended: since(stats.suspended, settled.suspended),
         resumed: since(stats.resumed, settled.resumed),
         waited: since(stats.waited, settled.waited),
@@ -883,4 +889,70 @@ fn a_guest_whose_host_word_outlives_its_history_stops_predicting() {
     assert_eq!(after.resumed, 0, "premise: the word became recent again: {after:?}");
     let host_bob = bob(&mut slow.host);
     assert!(host_bob[0] > 700.0, "the guest's inputs stopped reaching the host: Bob at {host_bob:?}");
+}
+
+/// HP3's admission record: the host gives Bob's seat to another body. Only
+/// the host stages Dora, a puppy slug left of Bob; the guest builds her from
+/// her spawn row. At frame 100 the host's seat 1 drives Dora instead of Bob
+/// (an assignment with no possession behind it). The host's record of the
+/// seat breaks its segment; the guest takes Dora as its seat's body once and
+/// starts its prediction again from her continuation. Moving the driver by
+/// hand is a fixture write, not a native operation: on both Apps the given
+/// body takes no stick from the seat, so the test does not ask her to walk.
+#[test]
+fn a_guest_follows_the_body_the_host_gives_its_seat() {
+    use ambition_platformer2d::characters::control::DrivingParticipant;
+    use ambition_platformer2d::combat::components::FeatureId;
+    use bevy::prelude::Entity;
+
+    const DORA: &str = "hp3_dora";
+    fn dora(sim: &mut Platformer2dSimHarness) -> Option<Entity> {
+        let world = sim.world_mut();
+        world.query::<(Entity, &FeatureId)>().iter(world).find(|(_, id)| id.0 == DORA).map(|(body, _)| body)
+    }
+    fn x_of(sim: &Platformer2dSimHarness, body: Entity) -> f32 {
+        sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(body).expect("a body").pos.x
+    }
+    fn stage_dora(host: &mut Platformer2dSimHarness) {
+        let at = bob(host);
+        host.spawn_enemy_character_at(
+            DORA,
+            "Dora",
+            (at[0] - 50.0, at[1]),
+            (12.0, 16.0),
+            ambition_platformer2d::entity_catalog::placements::CharacterBrain::Passive,
+            "npc_puppy_slug",
+        );
+        for _ in 0..8 {
+            host.step(crate::common::base());
+        }
+        assert!(dora(host).is_some(), "setup: Dora reached the host's world");
+    }
+    fn give_the_seat_to_dora(host: &mut Platformer2dSimHarness) {
+        let (bob, dora) = (bob_entity(host), dora(host).expect("Dora stands"));
+        let world = host.world_mut();
+        world.entity_mut(bob).remove::<DrivingParticipant>();
+        world.entity_mut(dora).insert(DrivingParticipant(BOB));
+    }
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    let walks: fn(i32) -> ControlFrame = |_| ControlFrame { axis_x: 1.0, ..Default::default() };
+    let events = HostEvents { host_setup: Some(stage_dora), host_event: Some((100, give_the_seat_to_dora)), ..Default::default() };
+    let mut given = run_with(still, walks, true, None, events);
+    let stats = given.stats;
+    println!("[predict] the host gives Bob's seat to Dora: {stats:?}");
+    for (app, sim) in [("host", &mut given.host), ("guest", &mut given.guest)] {
+        let dora = dora(sim).unwrap_or_else(|| panic!("the {app} holds no Dora"));
+        let driver = sim.world().get::<DrivingParticipant>(dora).map(|driver| driver.0);
+        assert_eq!(driver, Some(BOB), "on the {app}, seat 1 does not drive Dora");
+        let drivers = {
+            let world = sim.world_mut();
+            world.query::<&DrivingParticipant>().iter(world).filter(|driver| driver.0 == BOB).count()
+        };
+        assert_eq!(drivers, 1, "on the {app}, seat 1 drives more than one body");
+    }
+    assert_eq!(stats.admitted, 1, "the guest did not take the host's subject once: {stats:?}");
+    assert_eq!(stats.not_corrected, 0, "a correction could not replay: {stats:?}");
+    let (on_host, on_guest) = (dora(&mut given.host).expect("Dora"), dora(&mut given.guest).expect("Dora"));
+    let (host_x, guest_x) = (x_of(&given.host, on_host), x_of(&given.guest, on_guest));
+    assert!((host_x - guest_x).abs() < 1e-3, "the guest's Dora ends elsewhere: {guest_x} against {host_x}");
 }

@@ -653,11 +653,47 @@ Prediction is suspended once and never starts again from the stale word
 witnessed: coming back (a link that speeds up again delivers its messages
 out of order in this fixture).
 
+### The host's admission record landed (2026-12-14)
+
+The host keeps one record per guest seat on its own replicated entity, so
+it outlives any body (`SeatAdmission`, in
+[`admission.rs`](../../../crates/ambition_hosted_world/src/admission.rs)).
+
+- **What it names.** The body the seat drives (its `SimId`), that body's
+  live room, a segment and the host tick the segment began on. The segment
+  rises when the subject or its room changes, and does not fall back.
+- **What the guest does.** At the head of its predicted tick the guest
+  compares the record with the body its own seat drives. When the segment
+  broke, or when the host has run the tick of the guest's own change of
+  subject and still names another body, the named body becomes the seat's
+  through the control owner. A possession row for the seat explains it
+  (`admit_possession`); otherwise the seat was given the body outright
+  (`admit_driver`, new in
+  [`authority.rs`](../../../crates/ambition_platformer2d_actor/src/control/authority.rs)).
+  The prediction then starts again from that body's continuation. While the
+  named body has not reached the guest, it does not predict and its input
+  goes by the ordinary adapter. `GuestPredictionStats::admitted` counts these.
+- **What it does not carry yet.** A supported profile or interpretation
+  revision, and capability, content or population breaks. The room is in
+  the record but the guest does not act on it: its own crossing logic
+  follows the room.
+
+The witness is `a_guest_follows_the_body_the_host_gives_its_seat`. Only the
+host stages Dora, a puppy slug; the guest builds her from her spawn row. At
+frame 100 the host's seat 1 drives Dora instead of Bob. The guest takes her
+once (`admitted` 1), seat 1 drives exactly one body on each App, nothing is
+left uncorrected, and the two Apps end with Dora at the same place.
+
+Found, not fixed: moving `DrivingParticipant` by hand mid-run (the
+fixture's handover) gives a body that takes no stick from the seat, on both
+Apps alike. A body driven from its staging (Bob) takes it. The handover is
+not a native operation; possession, the native one, files a claim and
+resets control edges too. The test does not ask Dora to walk.
+
 Still open in HP3:
 
-- **Admission status.** There is no admission status that outlives the
-  subject on the host. The unavailable state above is the guest's own
-  verdict from the age of the host's word.
+- **Admission profile.** The record names no supported profile and breaks
+  for no capability, content or population change.
 - **Input hand-over.** Sending does not pass from prediction to the
   ordinary adapter when prediction is suspended.
 

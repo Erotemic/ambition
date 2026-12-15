@@ -2295,17 +2295,17 @@ mod install_tests {
         update
             .initialize(app.world_mut())
             .expect("the Update schedule initializes");
-        // Sixteen: the eleven registered systems plus the five
+        // Seventeen: the twelve registered systems plus the five
         // `apply_deferred` sync points Bevy inserts between chained members.
         // They cannot be filtered out, because without the `debug` feature
         // every system name is a placeholder. If Bevy changes its sync-point
         // policy, update this count.
         assert_eq!(
             update.systems_len(),
-            16,
+            17,
             "the FX pipeline lost a stage in the carve: 3 request systems + \
-             vfx_spawn_messages + the view captions + 6 ageing systems, plus 5 \
-             Bevy sync points"
+             vfx_spawn_messages + the view captions + the overheard lines + 6 \
+             ageing systems, plus 5 Bevy sync points"
         );
     }
 

@@ -5922,27 +5922,26 @@
         ),
         hall_dialogue_id: Some("hall_npc_eve"),
         ),
-        // Scout recoloured (Jon, 2026-12-15): his own sheet, its hue turned by
-        // the renderer (`color_shift`). Looks of Scout; `smash_skin` lets Smash
-        // offer them.
+        // Scout recoloured (Jon, 2026-12-15): his art with its hue turned,
+        // published as art of its own (`recolored_looks.py`), so his match
+        // body and his portrait are both in the new colours. Looks of Scout;
+        // `smash_skin` lets Smash offer them.
         "player_robot_v3_ember": (
             display_name: "Scout (Ember)",
-            manifest: "sprites/full/player_robot_v3_spritesheet.ron",
+            manifest: "sprites/full/player_robot_v3_ember_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             form_of: Some("player_robot_v3"),
             generation: Some((lineage: "player_robot_v3", era: "recolor_ember")),
-            color_shift: Some((hue_degrees: 120.0)),
             tags: ["smash_skin"],
         ),
         "player_robot_v3_verdant": (
             display_name: "Scout (Verdant)",
-            manifest: "sprites/full/player_robot_v3_spritesheet.ron",
+            manifest: "sprites/full/player_robot_v3_verdant_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             form_of: Some("player_robot_v3"),
             generation: Some((lineage: "player_robot_v3", era: "recolor_verdant")),
-            color_shift: Some((hue_degrees: 210.0, saturation: 0.9)),
             tags: ["smash_skin"],
         ),
         // Concealment changes the visual look, not the body or the move set.

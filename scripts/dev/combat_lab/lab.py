@@ -225,7 +225,7 @@ class Lab:
             self.moves_by_form={form:move_list(moves_path,owner,strike_sheet=strike,
                                     special_sheet='mallory_chaos_vfx',borrow=True)
                                 for form,(owner,strike) in adapter.FORMS.items()}
-            effects=[v[1] for v in adapter.FORMS.values()]+['mallory_chaos_vfx']
+            effects=[v[1] for v in adapter.FORMS.values()]+['mallory_chaos_vfx','mallory_probability_vfx']
             for form,target in self.targets.items():
                 self.rows[form]=set(target.ROWS)|{r+'~mirrored' for r in target.ROWS}
         else:

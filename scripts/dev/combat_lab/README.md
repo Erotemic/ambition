@@ -48,3 +48,28 @@ python scripts/dev/combat_lab/lab.py --fighter mallory --form mallory_malice --r
 ```
 
 The form selector displays each form's own move IDs and its direct same-file borrowed moves, including the authored home-game damage overrides. This is not Smash damage-scale or verb routing resolution. The default Fia adapter remains unchanged. Mallory uses the actual CharGen targets and strike/special frame producers, with a shared-view rig cache and aura toggle. Geometry placement, fixed origin and detached FX remain authoring approximations. Restart the lab after source edits.
+
+## Mallory probability-effect candidates
+
+The Mallory draft effect picker also includes `mallory_probability_vfx` rows.
+Place a gather, launch, split, impact, or redirect on a move's timeline, and
+export the draft exactly as with the original effects. The existing move
+files are unchanged. The field and ward loops appear for one preview cycle
+in this picker; it does not simulate a persistent field, reflect a shot, or
+select a release tier from a charge clock.
+
+For independent visual review of the real generator at fixed scale:
+
+```sh
+python scripts/dev/combat_lab/probability_review.py --out /tmp/mallory-probability.png
+python scripts/dev/combat_lab/probability_review.py --kind travel --tier 5 --out /tmp/seed.gif
+python scripts/dev/combat_lab/probability_review.py --kind split --out /tmp/split.gif
+python scripts/dev/combat_lab/probability_review.py --kind field_loop --out /tmp/field.gif
+python scripts/dev/combat_lab/probability_review.py --kind ward_loop --out /tmp/ward.gif
+```
+
+Use `--form malice` or `--form heart`, `--background '#d8d7cd'`, `--zoom 1`,
+`--anchors`, and `--speed 0.5` to review color, scale, origin and movement.
+The projectile review uses a fixed authored origin, not a simulated flight
+or collision box. The art has five tiers; the gameplay charge fraction will
+be continuous. See `docs/planning/engine/mallory-probability-techniques.md`.

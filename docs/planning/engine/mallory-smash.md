@@ -55,3 +55,12 @@ Mallory uses the shared `strike_keys` choreography seam for earlier anticipation
 Review all three forms in `python scripts/dev/combat_lab/lab.py --fighter mallory`, with the native pose, aura toggle, authored volume overlay and actual detached-effect art. The lab supports the direct Mallory borrow contract and displays home-game damage, not Smash-scale damage. Use this to tune effects and poses without sprite publication. Existing Fia review remains available by default.
 
 The next runtime step remains the independent field clock, charge-strength-aware release, world-locked trails and screen-color refraction. Do not mistake authored phase banks for a continuous simulation; the current field travels with the actor and uses move-relative time.
+
+## Probability-special preparation (after `77525f8245a5`)
+
+New visual candidates and the executable authoring review tool are available.
+See [Mallory probability techniques](mallory-probability-techniques.md) for
+exact art IDs, a content-first projectile implementation path, bounded native
+branching and the interception/field alternatives. Current combat rules are
+unchanged until the next playable pass; do not treat the candidate art as
+already implementing those mechanics.

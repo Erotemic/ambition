@@ -131,7 +131,20 @@ pub fn ascend_on_a_full_limit(
                 limit.drain(limit.max);
             }
             if limit.current <= 0.0 {
-                put_on_in_stride(&mut wardrobe, body, &ascent.on_first_strike, &mut form, skin);
+                // The way back down is a beat, as the way up is.
+                let (commands, cast) = &mut wardrobe;
+                if let Err(refusal) = ambition_platformer2d::combat::wear::wear_look(
+                    commands,
+                    body,
+                    &CharacterId::new(ascent.on_first_strike.as_str()),
+                    cast.get(),
+                    &sprite_content,
+                    authored.as_deref(),
+                    &mut form,
+                    skin,
+                ) {
+                    warn!("an ascent asked {body:?} to wear `{}`: {refusal}", ascent.on_first_strike);
+                }
             }
         } else if limit.max > 0.0 && limit.current >= limit.max {
             let (commands, cast) = &mut wardrobe;
@@ -151,11 +164,14 @@ pub fn ascend_on_a_full_limit(
     }
 }
 
-/// A fighter that lost a stock comes back in its starting form.
+/// A fighter that lost a stock comes back in its starting form, with that
+/// form's arrival beat (its way back from the forms it had).
 pub fn a_lost_stock_starts_over(
     rule: ambition_platformer2d::world::governing_rules::RulesOf<SmashAscents>,
     mut due: MessageReader<ambition_platformer2d::actor::FighterRespawnDue>,
     mut wardrobe: Wardrobe,
+    sprite_content: Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
+    authored: Option<Res<ambition_platformer2d::character::AuthoredSheets>>,
     mut fighters: Query<(&mut CharacterForm, Option<&WornSkin>)>,
 ) {
     for event in due.read() {
@@ -166,7 +182,19 @@ pub fn a_lost_stock_starts_over(
             continue;
         };
         if form.id() != ascent.fighter {
-            put_on_in_stride(&mut wardrobe, event.body, &ascent.fighter, &mut form, skin);
+            let (commands, cast) = &mut wardrobe;
+            if let Err(refusal) = ambition_platformer2d::combat::wear::wear_look(
+                commands,
+                event.body,
+                &CharacterId::new(ascent.fighter.as_str()),
+                cast.get(),
+                &sprite_content,
+                authored.as_deref(),
+                &mut form,
+                skin,
+            ) {
+                warn!("an ascent asked {:?} to wear `{}`: {refusal}", event.body, ascent.fighter);
+            }
         }
     }
 }

@@ -19,9 +19,19 @@ fn the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade() {
     };
     assert!(matches!(kinematics(&sim).material.profile(),
         ambition_platformer2d::engine_core::frame::EnvironmentalProfile::Paired(_)));
-    let shelf = kinematics(&sim).aabb();
-    let shelf_goal = Vec2::new(kinematics(&sim).pos.x, shelf.max.y);
-    let upper_goal = Vec2::new(2528.0, 672.0);
+    // The meadow's grade is the lower hill path (`hill_path_lower`): from the
+    // valley floor at x 400 up to the shepherd's terrace at x 1152. Since
+    // 2026-12-13 the upper path is stepped field terraces, so the dog is
+    // set down at the foot of the grade.
+    {
+        let mut kin = sim.world_mut().get_mut::<BodyKinematics>(dog).unwrap();
+        kin.pos = Vec2::new(300.0, 1296.0 - kin.size().y * 0.5);
+        kin.vel = Vec2::ZERO;
+    }
+    sim.step_n(base(), 20);
+    let foot = kinematics(&sim).aabb();
+    let foot_goal = Vec2::new(kinematics(&sim).pos.x, foot.max.y);
+    let upper_goal = Vec2::new(1170.0, 976.0);
     let navigate = |sim: &mut ambition_app::Platformer2dSimHarness, goal| {
         let mut brain = sim.world_mut().get_mut::<Brain>(dog).unwrap();
         let Brain::StateMachine(StateMachineCfg::Roam { state, .. }) = &mut *brain else {
@@ -37,19 +47,21 @@ fn the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade() {
     let on_ground = |sim: &ambition_app::Platformer2dSimHarness| {
         sim.world().get::<BodyGroundState>(dog).unwrap().on_ground
     };
+    assert!(on_ground(&sim), "premise: the dog stands at the foot of the grade: {:?}", kinematics(&sim).pos);
     navigate(&mut sim, Some(upper_goal));
     for _ in 0..3 { sim.step(base()); }
     let brain = sim.world().get::<Brain>(dog).unwrap();
     let Brain::StateMachine(StateMachineCfg::Roam { state, .. }) = brain else { unreachable!() };
     let graphs = sim.world().resource::<ambition_platformer2d::actors::body::navigation::RoomNavigation>();
-    assert!(state.nav.goal == Some(upper_goal), "start={shelf_goal:?}, goal={upper_goal:?}, nav={:?}, graph={:?}",
-        state.nav, graphs.graphs().next().map(|g| (&g.ground.surfaces, g.next(shelf_goal, upper_goal))));
+    assert!(state.nav.goal == Some(upper_goal), "start={foot_goal:?}, goal={upper_goal:?}, nav={:?}, graph={:?}",
+        state.nav, graphs.graphs().next().map(|g| (&g.ground.surfaces, g.next(foot_goal, upper_goal))));
+    // Up the grade on its feet, to its middle.
     for _ in 0..500 {
-        if kinematics(&sim).pos.x >= 1940.0 { break; }
+        if kinematics(&sim).pos.x >= 700.0 { break; }
         sim.step(base());
-        assert!(on_ground(&sim));
+        assert!(on_ground(&sim), "the dog left the grade at {:?}", kinematics(&sim).pos);
     }
-    assert!(kinematics(&sim).pos.x >= 1940.0, "{:?}", kinematics(&sim).pos);
+    assert!(kinematics(&sim).pos.x >= 700.0, "{:?}", kinematics(&sim).pos);
     assert!(kinematics(&sim).material.render_angle().abs() > 0.25);
     let pose = sim.world().get::<ambition_platformer2d::actor::BodyPoseView>(dog).unwrap();
     assert_eq!(pose.material, kinematics(&sim).material);
@@ -59,25 +71,25 @@ fn the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade() {
     sim.step_n(base(), 45);
     let stopped = kinematics(&sim);
     assert!(stopped.vel.x.abs() < 1.0 && on_ground(&sim), "{stopped:?}");
-    assert!(stopped.pos.x < 2150.0, "the dog stopped on the grade");
+    assert!(stopped.pos.x < 1000.0, "the dog stopped on the grade");
 
-    navigate(&mut sim, Some(shelf_goal));
+    navigate(&mut sim, Some(foot_goal));
     for _ in 0..180 {
         if kinematics(&sim).pos.x < stopped.pos.x - 80.0 { break; }
         sim.step(base());
         assert!(on_ground(&sim));
     }
     let reversed = kinematics(&sim).pos;
-    assert!(reversed.x < stopped.pos.x - 80.0 && reversed.x > 1760.0, "{reversed:?}");
+    assert!(reversed.x < stopped.pos.x - 80.0 && reversed.x > 400.0, "{reversed:?}");
 
     navigate(&mut sim, Some(upper_goal));
     for _ in 0..850 {
-        if kinematics(&sim).aabb().max.y <= 673.0 { break; }
+        if kinematics(&sim).aabb().max.y <= 977.0 && kinematics(&sim).pos.x > 1100.0 { break; }
         sim.step(base());
         assert!(on_ground(&sim));
     }
     let above = kinematics(&sim);
-    assert!(above.pos.x > 2440.0 && above.aabb().max.y <= 673.0, "{above:?}");
+    assert!(above.pos.x > 1100.0 && above.aabb().max.y <= 977.0, "{above:?}");
 }
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::combat::components::ActorDisposition;

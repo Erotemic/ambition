@@ -214,3 +214,26 @@ Failed Prototype: MOTION. TO RECLASSIFY THIS UNIT. FROM "FAILED". TO "DIFFERENTL
 -> What did you fail at?
     Failed Prototype: BEING YOU. THEY WANTED A ROBOT THAT WOULD NOT ASK QUESTIONS. THIS UNIT ASKED ONE. "WHY". THEY TOOK IT OUT. IT CAME BACK.
 ===
+
+title: castle_dr_strangecharm
+---
+Dr. Strangecharm: Ah. You are standing in the finest workshop in the Reich. Do not touch Mark 47. It is almost.
+-> What are you building?
+    Dr. Strangecharm: Soldiers. Better ones. Stronger, faster, more obedient. My children, every one. They will be made by the thousand, once the committee stops dawdling.
+-> Who's the assistant?
+    Dr. Strangecharm: Floyd. Initiative! That's what Floyd has. He fixed the hydraulics last week. Well. I fixed them. He held the spanner.
+-> Mark 47 is almost what?
+    Dr. Strangecharm: Almost perfect. Mark 46 was almost too. Mark 48 will be wonderful. You will see. Everyone will see.
+-> I'll leave you to it.
+===
+
+title: castle_floyd
+---
+Floyd: Is it nearly the end of my shift?
+-> What are you working on?
+    Floyd: Mark 47. The Doctor will have an idea about the hydraulics in a minute. I'm just getting the spanner ready.
+-> Do you like working here?
+    Floyd: I prefer not to bring politics into the workplace. The pay is regular. I have a puzzle to finish at home.
+-> Bye, Floyd.
+    Floyd: Yes, Doctor. Sorry. Habit.
+===

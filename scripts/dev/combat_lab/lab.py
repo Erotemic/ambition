@@ -237,7 +237,7 @@ class Lab:
             buff_moves=moves_path.with_name('oiler_buff.ron')
             self.moves_by_form={form:move_list(moves_path if form=='oiler' else buff_moves, 'npc_'+form,
                     strike_sheet=form+'_strike_fx',special_sheet=form+'_vfx') for form in self.forms}
-            effects=[form+suffix for form in self.forms for suffix in ('_strike_fx','_vfx')]+['generic_exotic_fx']
+            effects=[form+suffix for form in self.forms for suffix in ('_strike_fx','_vfx')]+['generic_exotic_fx','oiler_cast_vfx']
             shared={'oiler_buff_vfx/steam_vent':'generic_exotic_fx/steam_vent',
                     'oiler_buff_vfx/pressure_vent':'oiler_vfx/pressure_vent'}
             for move in self.moves_by_form['oiler_buff']:

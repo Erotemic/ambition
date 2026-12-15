@@ -6770,7 +6770,19 @@ Triped: Two legs is a balancing act. Four is a table. Three is correct.
 
 title: hall_squelch
 ---
-Squelch: *he blinks, and his ears flop down*
+Squelch: *they straighten a paper sash. It says AMBASSADOR in crayon.*
+Squelch: Squelch. Of Magic. Ambassador. Mostly I hand out lemonade.
+-> Ambassador for whom?
+    Squelch: Everyone who came through the gate and was nice about it. And the grotesques. Nobody else wanted the job.
+-> Show me how you grow.
+    <<transform "squelch_stage2">>
+    Squelch: *their ears are gone. The ruff is new. They look very serious about it.*
+-> Further.
+    <<transform "squelch_stage3">>
+    Squelch: *something vast and black and quiet. The eyes are still Squelch's.*
+-> Come back.
+    <<transform "squelch">>
+    Squelch: *ears flop down again* Squelch.
 ===
 
 title: hall_chupacabra
@@ -7214,4 +7226,148 @@ Trek: Search and rescue unit ready.
     <<pet>>
 -> Say hello.
     Trek: Acknowledged.
+===
+title: hall_belle_bloom
+---
+Belle Bloom: *ding* Oh! Sorry. Every time I nod I ring.
+-> Do the bells mean anything?
+    Belle Bloom: They mean I nodded. Seven bells, seven notes, and none of them in tune with the others.
+-> Show me how you grow.
+    <<transform "belle_bloom_stage2">>
+    Belle Bloom: *nine bells now, and a crown of flowers* I stoop less, too.
+-> And then?
+    <<transform "belle_bloom_stage3">>
+    Belle Bloom: *a great coral blossom, ringing like a belfry* Mind your ears.
+-> Come back.
+    <<transform "belle_bloom">>
+    Belle Bloom: There. That's the size that fits through doors.
+===
+title: hall_fan_belly
+---
+Fan Belly: HOO HOO! Hello! That was hello.
+-> Why so loud?
+    Fan Belly: The fan carries it. I whisper and it comes out a fanfare.
+-> Show me how you grow.
+    <<transform "fan_belly_stage2">>
+    Fan Belly: *the fan sweeps back into a crest* The whispering got worse.
+-> And then?
+    <<transform "fan_belly_stage3">>
+    Fan Belly: *a vast scarlet crown* Now the whole valley hears me sneeze.
+-> Come back.
+    <<transform "fan_belly">>
+    Fan Belly: There. That's the size that fits through doors.
+===
+title: hall_helmfoot
+---
+Helmfoot: *rattle* Mind the visor. It sticks.
+-> Why the sock?
+    Helmfoot: It was there when I hatched. I keep it. You would too.
+-> Show me how you grow.
+    <<transform "helmfoot_stage2">>
+    Helmfoot: *a peaked helmet, brass at the visor; the sock has become a buckled shoe*
+-> And then?
+    <<transform "helmfoot_stage3">>
+    Helmfoot: *a fortress of steel, a boot on a chain* Still keep the sock. It is in here somewhere.
+-> Come back.
+    <<transform "helmfoot">>
+    Helmfoot: There. That's the size that fits through doors.
+===
+title: hall_nettle_cap
+---
+Nettle Cap: Hello. Don't pat the hood. It stings. It doesn't mean to.
+-> What's in the pouch?
+    Nettle Cap: Seeds. I plant them where people sit down too long. They get up eventually.
+-> Show me how you grow.
+    <<transform "nettle_cap_stage2">>
+    Nettle Cap: *a peaked nettle crown and a long ragged mantle*
+-> And then?
+    <<transform "nettle_cap_stage3">>
+    Nettle Cap: *thorns, catkins, a mantle heavy with seed pods* I am mostly hedge now.
+-> Come back.
+    <<transform "nettle_cap">>
+    Nettle Cap: There. That's the size that fits through doors.
+===
+title: hall_clack
+---
+Clack: *clack clack* Hello! I'm all mouth. You noticed.
+-> How do you eat?
+    Clack: Carefully. I'm also the plate.
+-> What do you do all day?
+    Clack: Talk. Then I practise listening. Listening is the hard part when you are a mouth.
+===
+title: hall_snoot
+---
+Snoot: *the nose uncurls and points at you* You had toast this morning.
+-> How can you tell?
+    Snoot: The nose. It reaches, it holds, it lets go. And it knows things.
+-> Can it pick things up?
+    Snoot: It picks things up. I put them down again. People get funny about their keys.
+===
+title: hall_teacup
+---
+Teacup: Mind the saucer. It's ticklish.
+-> Are you full of tea?
+    Teacup: Always about two thirds. It sloshes when I walk, so I walk slowly.
+-> Who's the teapot?
+    Teacup: Family. We don't talk about who poured whom.
+===
+title: hall_teapot
+---
+Teapot: Steeping. One moment. Do not rush a pot.
+-> What are you steeping?
+    Teapot: Something with starflower in it. Mary-O likes it after a long fight.
+-> Is the cup yours?
+    Teapot: The cup is its own. We take tea together on the square.
+===
+title: hall_rindle
+---
+Rindle: *gone, back again, gone* Hi! Is that a ring? Is it yours? Not for long! Joking. Mostly.
+-> Why do you take rings?
+    Rindle: So nobody has them. Rings are for keeping. I keep them away. That's keeping.
+-> Show me the storm.
+    <<transform "storm_rindle">>
+    Rindle: *crackling* FASTER!
+-> Calm down.
+    <<transform "rindle">>
+    Rindle: Fine. Fast, not faster.
+===
+title: hall_avecicicic
+---
+Avecicicic: Fast! Fast fast. Which way is the fast way?
+-> Who drew you?
+    Avecicicic: Somebody in a hurry. It shows. I like it.
+-> Get charged.
+    <<transform "charged_avecicicic">>
+    Avecicicic: *bzzzt* FASTER FAST!
+-> Unplug.
+    <<transform "avecicicic">>
+    Avecicicic: Normal fast. Good fast.
+===
+title: hall_void_wyvern
+---
+Void Wyvern: *its mask glows, and the hall goes a shade greyer*
+===
+title: hall_amoeboid_elder
+---
+Amoeboid Elder: I have divided many times. I remember all of me.
+===
+title: hall_amoeboid_divider
+---
+Amoeboid Divider: Give me a moment. I am about to be two of us.
+===
+title: hall_amoeboid_daughter
+---
+Amoeboid Daughter: I was half of somebody this morning.
+===
+title: hall_amoeboid_technician
+---
+Amoeboid Technician: Hold this. No, with the other pseudopod.
+===
+title: hall_npc_dr_strangecharm
+---
+Dr. Strangecharm: Ah. A visitor. You have come to see my children? No? You have come to see me. Even better.
+-> What do you make?
+    Dr. Strangecharm: Soldiers. Better ones. Stronger, faster, more obedient. Mostly more obedient.
+-> Who's Floyd?
+    Dr. Strangecharm: My technician. Initiative! That's what Floyd has. I wish my other staff would learn from him.
 ===

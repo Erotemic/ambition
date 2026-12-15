@@ -288,12 +288,24 @@ npc_magical_celeste
 npc_magical_lumen
 npc_magical_wanda
 will_o_the_wisp
+squelch
+belle_bloom
+fan_belly
+helmfoot
+nettle_cap
+clack
+snoot
+teacup
+teapot
+rindle
+avecicicic
 
 [The Void's fighters (the Unlit)]
 void_pointed_polygon
 void_pugnacious_polygon
 void_projectile_polygon
 npc_void_star
+void_wyvern
 
 [Eureka, the institute town]
 npc_eureka_teodora
@@ -380,6 +392,7 @@ npc_evil_bellows
 npc_evil_crumb
 npc_evil_prentice
 npc_floyd
+npc_dr_strangecharm
 
 [The primeval trail's people]
 npc_primeval_brandvold
@@ -584,6 +597,10 @@ brain_alien
 brain_alien_psychic
 amoeboid
 amoeboid_sentinel
+amoeboid_elder
+amoeboid_divider
+amoeboid_technician
+amoeboid_daughter
 npc_lacuna_alien
 npc_riffle_alien
 npc_shiverstack
@@ -698,7 +715,6 @@ ink_wisp
 origami_bird
 brush_knight
 living_statue
-squelch
 bookworm
 red_herring
 paper_tiger

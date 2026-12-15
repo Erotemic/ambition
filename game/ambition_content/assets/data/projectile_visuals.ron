@@ -5,6 +5,16 @@
 // effect at expiry (`None`: the generic impact). An edit here is drawn at the
 // next start, and after a content reload, with no Rust build.
 {
+    // Art prepared for the seeker module. The moving entity must opt in to
+    // this visual; its existing trail_vfx remains a separate world-space cue.
+    "oiler_cog": (
+        source: Sheet(target: "oiler_cog", animation: "travel", animate: true),
+        size: FixedWidth(38.4),
+        rotation: VelocityAligned,
+        debug_tint: (0.85, 0.60, 0.24, 1.0),
+        label: "Oiler brass cog",
+        expiry_vfx: None,
+    ),
     "card_shark_playing_card": (
         source: Sheet(target: "card_shark_playing_card", animation: "travel", animate: true),
         size: FixedWidth(13.0),

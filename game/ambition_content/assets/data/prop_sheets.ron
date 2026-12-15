@@ -1712,6 +1712,8 @@
     "dell_stool_tall": (),
     "dell_mushrooms": (),
     "dell_mailbox": (),
+    // Squelch's lemonade-stand embassy in the gate garden (`magical_embassy_props.py`).
+    "garden_squelch_embassy": (),
     "toadstool_parlour": (),
     "toadstool_door": (),
     "toadstool_hearth": (),

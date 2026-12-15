@@ -235,3 +235,112 @@ Theodore Toad: Mm? Ah. You're the robot from the gate. Shoes off. Well. Feet off
 -> I'll leave you to your nap.
     Theodore Toad: Kind of you. Close the door on your way out. The stars get in.
 ===
+
+title: magical_squelch_embassy
+---
+Squelch: *they straighten a paper sash that says AMBASSADOR* Squelch! Welcome to Magic. Lemonade?
+-> Ambassador for whom?
+    Squelch: Magic. The grotesques. Anybody who comes through the gate and wipes their feet. Nobody gave me the job. Nobody said no, either.
+-> Why lemonade?
+    Squelch: You can't argue with someone while they're giving you lemonade. I read that. I think I read that.
+-> What does an ambassador do?
+    Squelch: Says hello first. Writes down who is nice. Mary-O says I'm not allowed to sign treaties yet, so I sign the cups.
+-> Is this an embassy?
+    Squelch: It's a lemonade stand that is also an embassy. The sign says so. Signs are official.
+-> Thanks, Squelch.
+    Squelch: *squelch* Come back with news!
+===
+
+title: magical_belle_bloom
+---
+Belle Bloom: *ding* Oh! Sorry. Every time I nod I ring.
+-> It's nice up here.
+    Belle Bloom: The stars are closer. They hum, if you stand still. I ring back.
+-> Do you know the others in town?
+    Belle Bloom: Fan Belly does the shouting. Helmfoot does the rattling. I do the ringing. We are a band, if nobody looks closely.
+-> Bye.
+    Belle Bloom: *ding*
+===
+
+title: magical_fan_belly
+---
+Fan Belly: HOO HOO! Hello! Sorry. That was hello.
+-> You're loud.
+    Fan Belly: The fan carries it. I whisper and it comes out a fanfare. The baker lets me call the loaves when they're ready.
+-> Do you know Squelch?
+    Fan Belly: The ambassador! Squelch asked me to be the embassy's bell. I said I'm more of a horn. We're still talking about it.
+-> Bye.
+===
+
+title: magical_helmfoot
+---
+Helmfoot: *rattle* Mind the visor. It sticks.
+-> Why the sock?
+    Helmfoot: It was there when I hatched. People ask to buy it. It is not for sale.
+-> What do you do in the square?
+    Helmfoot: Stand by the well. Nobody falls in while I'm watching. I watch very loudly.
+-> Bye.
+===
+
+title: magical_teapot
+---
+Teapot: Steeping. One moment. Do not rush a pot.
+-> What's brewing?
+    Teapot: Starflower. Mary-O takes it after a long fight. The baker takes it before a long day.
+-> Where can I sit?
+    Teapot: The square is the seat. We are the table service.
+-> Bye.
+===
+
+title: magical_teacup
+---
+Teacup: Mind the saucer. It's ticklish.
+-> Can I have some tea?
+    Teacup: You can have a look at some tea. I'm still full.
+-> Bye.
+===
+
+title: magical_nettle_cap
+---
+Nettle Cap: Hello. Don't pat the hood. It stings. It doesn't mean to.
+-> What are you doing on the road?
+    Nettle Cap: Planting. Seeds go where people sit down too long. The dune road has a lot of tired walkers.
+-> Bye.
+===
+
+title: magical_clack
+---
+Clack: *clack clack* Hello! I'm all mouth. You noticed.
+-> Where are you going?
+    Clack: Town, slowly. I stop to talk to everyone. Then I practise listening. Listening is the hard part.
+-> Seen a little blue thing go by?
+    Clack: Twice. Once each way. It took the swallow's ring and then the swallow. Then it gave the swallow back.
+-> Bye.
+===
+
+title: magical_rindle
+---
+Rindle: *gone, back again* Hi! Is that a ring? Not yours for long. Joking. Mostly.
+-> Why do you take rings?
+    Rindle: So nobody has them. Rings are for keeping. I keep them away. That's still keeping.
+-> Give them back.
+    Rindle: Catch me first! You won't. Nobody does. Bye!
+===
+
+title: magical_snoot
+---
+Snoot: *the nose uncurls and points at the pond* Frog. Toad. Lily pads. Tea at four.
+-> You can smell all that?
+    Snoot: And the kettle. Theo always lets it boil over.
+-> What's the nose for?
+    Snoot: Reaching. Holding. Letting go. I'm practising the letting go.
+-> Bye.
+===
+
+title: magical_avecicicic
+---
+Avecicicic: Fast! Fast fast. Which way is the fast way?
+-> That way.
+    Avecicicic: Thank you! *does not move* I'm saving it for later.
+-> Bye.
+===

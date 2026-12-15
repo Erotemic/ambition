@@ -239,3 +239,80 @@ His existing view changes and asymmetric face bindings are unchanged.
 - Polish the remaining caster aerials and brawler throws after this pass.
 
 No move timing, hit volume, damage, or world physics changes are part of V2.
+
+## V3: front-oblique combat and casting presentation (2026-12-14)
+
+Three-quarter is the default for walking, most caster attacks, casting and
+standing defensive motions. Running, dashing, horizontal aerials, and other
+committed side-on movements retain profile art. Buff Oiler retains his
+profile kicks, traveling specials and explicit front-facing smash poses;
+his guard-based attacks and non-traveling specials favor three-quarter.
+Turnaround now passes between the two three-quarter views via the front.
+Fast movement still uses the same turnaround row if the runtime requests it;
+context-dependent run turns are a possible later improvement. This is a
+visual policy, not a change to movement vectors, hitboxes or move clocks.
+
+The source and generated rigs are updated together. The refresh script solves
+IK against the selected view's skeleton instead of reusing absolute targets
+from the side view. Both anatomical facings are retained. The Cog Toss windup
+now presents the hand away from the face. Existing explicit front poses and
+profile moves remain available. No general change to other characters yet;
+apply the same principle where it benefits their authored choreography.
+
+New visual targets:
+
+- `oiler_cog`: 16-frame held and travel loops, identical solid brass gear
+  diameter and a transparent bore. `projectile_visuals.ron` registers the
+  candidate travel look at `FixedWidth(38.4)` (64px cell, 30px gear diameter;
+  approximately the seeker's 18-unit collision diameter). The module entity
+  does not yet consume this visual. `cog_spin` is still a separate trail.
+- `oiler_cast_vfx`: centered hand-origin `euler_trace` (unit-vector half turn),
+  `pressure_gather`, `governor_gather`, `cog_impact`, and two finite Max Power
+  pressure effects. The gather loops are presentation, not charge-level logic.
+- The buff destination `transform` row now records its compression and steam
+  release as a transient part, synchronized with the existing clothes tear.
+  Retain the existing body scale, tear, return morph, row timing and form wear.
+  Do not spawn a duplicate pressure burst in a future runtime integration.
+
+Use `python scripts/dev/combat_lab/oiler_choreography.py --kind all --out-dir
+/tmp/oiler-review` (or `--kind cog`, `--left`, `--hold-ms 400`, `--board-only`).
+This is a staged visual review. It evaluates each selected rig, including foot
+plant offset and actual palm locations, then paints the draft effects on a
+fixed scale. The launch/impact demo is not native seeker steering; the charge
+hold is staged. Existing remote-target cues are shown at their authored
+world offsets. New cast effects also appear in Combat Lab's draft picker.
+
+### Runtime integration jobs (remaining; no Rust changes in V3)
+
+1. **Persistent seeker look.** `ambition_demo_smash_modules/src/seeker.rs`
+   `shot_of` issues a `ModuleEntitySpawn` of kind `smash.seeker_shot`, and the
+   module tick moves it. Do not replace this with a different ballistic
+   projectile merely to gain art. Extend the shared module-entity presentation
+   boundary (if it lacks a visual binding) to accept a content-selected visual
+   ID and draw an animated look on the existing entity. Bind Oiler's seeker to
+   `oiler_cog`; keep radius, offset, speed, lock, turn rate, credit and lifetime.
+   Inspect actual renderer support for the `projectile_visuals` contract before
+   choosing the bridge. Follow the existing entity on every tick; remove the
+   look on hit, expiry, reset or despawn. The trail and impact are distinct
+   transient cues. No hardcoded Oiler branch in the general renderer.
+2. **Action-scoped cast presentation.** Use evaluated palm/tool sockets for the
+   initial cog, pressure/gauge, unit-circle tracing and governor constructions.
+   Account for the resolved view, authored alternate facing, per-frame IK and
+   published crop. Static catalog sockets are not equivalent to animated hands.
+   The cue must use independent presentation time while a charge pose is held,
+   with intensity driven by actual charge fraction. Stop or detach on accepted
+   release, interruption, transformation, death or reset. Do not infer the hit
+   from visual location. Keep Euler's Identity at (80,-10) and Pressure Burst
+   at its authored remote target; existing remote effects and hit windows are
+   preserved. Do not draw two copies of the same held construction.
+3. **Continuous recovery exhaust.** Attach the sustained oil stream below the
+   moving Oiler for the actual launch window, using existing action timing and
+   the V1 downward stream art. World-locked startup/impact residue stays at its
+   respective source. Avoid repeated impulse or collision from the visuals.
+4. **Direction-aware turns and art review.** If a context-specific turnaround
+   row is useful, choose the oblique-to-oblique or profile-to-profile turn from
+   the movement/animation state. Do not make three-quarter a universal forced
+   view. Play both forms in Smash and Ambition, checking contact, readable
+   charge, release location, asymmetric eye and effect cleanup. Use focused
+   checks directly supporting the playable implementation, not a broad suite
+   or a playtest gate. No mechanics rebalance is requested by this art pass.

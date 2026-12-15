@@ -701,7 +701,8 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
         // put back the guest's own record of that tick, which can predate an
         // admitted change. Without it the replay ran the former assignment
         // and saved it again, tick by tick, for the next replay to start from.
-        crate::possession_rows::adopt_seat_possessions(world);
+        // A row dated after the cut is not the host's word for it.
+        crate::possession_rows::adopt_seat_possessions_at(world, Some(at));
     });
     let mut stats = world.resource_mut::<GuestPredictionStats>();
     stats.corrected += 1;

@@ -1299,10 +1299,14 @@ again. The predicting guest makes no correction it cannot replay, and no
 correction moves the body. Each handoff costs at most one correction, on
 `actor.control`, as the new subject's first compare.
 
-Still open in HP5:
-- **A dated cut.** The row has no tick of its own. It is admitted live
-  and at each correction's cut, from the latest row, which arrives in the
-  same host update as the latest continuation.
+**The dated cut, landed 2026-12-14.** `SeatPossessionRow::since` is the
+host tick its assignment took effect on, kept until the assignment changes.
+A correction's cut admits only a row dated at or before the cut
+(`adopt_seat_possessions_at`); for a newer row, the restored record of that
+tick stands, and the live admission after the replay takes the newer row.
+Today the continuation a correction applies arrives in the same host
+update as the newest row, so the two agree. The date keeps that true if
+they ever arrive apart. The possession witnesses (17 tests) pass unchanged.
 
 ### A proposal the host refuses landed (2026-12-14)
 

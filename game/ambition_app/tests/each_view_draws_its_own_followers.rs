@@ -41,23 +41,36 @@ fn sight_centers(app: &App) -> Vec<(Entity, Vec2)> {
     sights.sights().map(|sight| (sight.view, sight.center)).collect()
 }
 
-/// Each drawn follower, as (its kind, the view it is drawn for, where it is).
-fn drawn(app: &mut App) -> Vec<(&'static str, Entity, Vec2)> {
+/// Each drawn follower: its kind, the view it is drawn for, where it is, the
+/// source it copies (itself for the first view's), and whether it is a
+/// scenery card in front of the play plane.
+struct Drawn {
+    kind: &'static str,
+    view: Entity,
+    at: Vec2,
+    source: Entity,
+    in_front: bool,
+}
+
+fn drawn(app: &mut App) -> Vec<Drawn> {
     use ambition_platformer2d::render::rendering::ambient_motes::AmbientMote;
-    use ambition_platformer2d::render::rendering::{ParallaxLayerVisual, TiledParallax};
+    use ambition_platformer2d::render::rendering::{ParallaxLayerVisual, SceneryLayout, TiledParallax, ViewCopy};
     let world = app.world_mut();
     let mut query = world.query::<(
+        Entity,
         &PresentedForView,
         &Transform,
         &InheritedVisibility,
         Has<ParallaxLayerVisual>,
         Has<AmbientMote>,
         Has<TiledParallax>,
+        Option<&SceneryLayout>,
+        Option<&ViewCopy>,
     )>();
     query
         .iter(world)
-        .filter(|(.., shown, _, _, _)| shown.get())
-        .filter_map(|(key, transform, _, parallax, mote, tiled)| {
+        .filter(|(_, _, _, shown, ..)| shown.get())
+        .filter_map(|(entity, key, transform, _, parallax, mote, tiled, layout, copy)| {
             let kind = if tiled {
                 "TiledParallax"
             } else if parallax {
@@ -67,7 +80,13 @@ fn drawn(app: &mut App) -> Vec<(&'static str, Entity, Vec2)> {
             } else {
                 return None;
             };
-            Some((kind, key.0, transform.translation.truncate()))
+            Some(Drawn {
+                kind,
+                view: key.0,
+                at: transform.translation.truncate(),
+                source: copy.map_or(entity, |copy| copy.source),
+                in_front: layout.is_some_and(|layout| layout.depth() < 0.0),
+            })
         })
         .collect()
 }
@@ -120,18 +139,34 @@ fn a_split_draws_each_follower_for_each_view_against_its_own_camera() {
     for kind in KINDS {
         for (view, _) in &centers {
             assert!(
-                drawn.iter().any(|(drawn_kind, drawn_view, _)| *drawn_kind == kind && drawn_view == view),
+                drawn.iter().any(|drawing| drawing.kind == kind && drawing.view == *view),
                 "the view {view:?} shows no {kind}"
             );
         }
     }
+    // A scenery card in front of the play plane moves past faster than the
+    // play, so each eye sees it across the room's middle from itself: it is
+    // not near its camera. Its copy for each view must still be seen from
+    // that view's own eye, so the two views draw it in different places.
     let strays: Vec<_> = drawn
         .iter()
-        .filter(|(_, view, at)| {
-            let own = centers.iter().find(|(center_view, _)| center_view == view).map(|(_, center)| at.distance(*center));
-            let other = centers.iter().find(|(center_view, _)| center_view != view).map(|(_, center)| at.distance(*center));
+        .filter(|drawing| !drawing.in_front)
+        .filter(|drawing| {
+            let own = centers.iter().find(|(view, _)| *view == drawing.view).map(|(_, center)| drawing.at.distance(*center));
+            let other = centers.iter().find(|(view, _)| *view != drawing.view).map(|(_, center)| drawing.at.distance(*center));
             own.zip(other).is_none_or(|(own, other)| own >= other)
         })
+        .map(|drawing| (drawing.kind, drawing.view, drawing.at))
         .collect();
     assert!(strays.is_empty(), "drawn nearer the other view's camera than their own (cameras {centers:?}): {strays:#?}");
+    let in_front: Vec<_> = drawn.iter().filter(|drawing| drawing.in_front).collect();
+    for drawing in &in_front {
+        let views: Vec<_> = in_front.iter().filter(|other| other.source == drawing.source).collect();
+        assert_eq!(views.len(), 2, "a card in front of the play is drawn once for each view: {:?}", drawing.source);
+        assert!(
+            views[0].at.distance(views[1].at) > 1.0,
+            "both views draw the card in front of the play at {:?}: one eye places both",
+            drawing.at
+        );
+    }
 }

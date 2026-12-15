@@ -132,3 +132,110 @@ See the [Oiler take](../../../dev/ambition_dev_measurements/summaries/smash-fq4-
 5. Live play: the match test (`smash_change_form`), the clamp end to end,
    frame data and knockback measured (`ko_envelope`), the CPU's use of
    down-B.
+
+## Visual quality pass (2026-12-14)
+
+The caster uses hot brass and chalk constructions with pressure and oil.
+The brawler uses compression fronts, steam and fragments with the original
+mathematical curves. He has no standing magic aura. The wireframe solid is
+still the same icosahedron, with shaded faces that split at release. The log
+spiral keeps its curve and tick marks. Both strike sheets keep their logical
+frame size and clock. The changed detached rows keep their names, frame
+counts, durations and sound families.
+
+The oil-recovery tell is now a swell at the feet. The repeated stream points
+down in body coordinates. The event offset and scale place the outlet near
+the feet at the catalog size. The impact row also serves throws and remains a
+separate splash. The event clocks and upward impulse are unchanged. Check
+placement on actual stages. This visual fix does not make the three detached
+streams one continuous jet.
+
+The Combat Lab (`scripts/dev/combat_lab/lab.py --fighter oiler`) reads both
+move files, both forms' SVG rigs, and the effect generators. It does not
+simulate a seeker, a captured target, charge holds, or world movement.
+
+### Remaining playable work
+
+1. **Continuous oil recovery.** Extend the action-scoped presentation seam in
+   `docs/planning/engine/remaining-gameplay-and-authoring-work.md` (Oil Geyser),
+   not a second Oiler-only clock. Preserve the accepted action use, owner,
+   body frame and room. Emit the stream from the current feet and keep a short
+   world-space tail at prior positions. Start at the accepted upward impulse.
+   Stop on completion, interruption or room departure. Let detached droplets
+   finish. Clip or dissipate the visible column at terrain; do not change the
+   recovery impulse or add damaging volumes. Use the existing loop sound
+   work so sound and stream stop together. Keep the finite repeated Vfx events
+   as the playable fallback until continuous presentation replaces them.
+2. **Pressure and charge.** Use the existing move-charge and smash-charge
+   clocks to drive the gauge, inward steam and release intensity from the
+   accepted charge fraction. Keep hit timings and damage in the move
+   contracts. A held visual must not expire on a one-shot clock. Use
+   `pressure_gauge_charge`, `impulse_series`, `impulse_release` and
+   `steam_burst`. Add absorbed-hit feedback for `armor_hiss` at the existing
+   armor-resolution/presentation boundary.
+3. **Cog Toss flight.** Review the `smash.seeker` moving body and its
+   `cog_spin` trail in the game. A trail mark is not the projectile sprite.
+   If the moving body needs its own rotating cog, bind the visual through the
+   shared projectile presentation contract. Keep the steering, lifetime and
+   damage unchanged.
+4. **Caster motion.** Refine poses against the active windows in the direct
+   SVG source and build scripts. Start with the slide-rule thrust, Euler
+   rotation and ranged casting. Then review transformation arrivals and the
+   brawler's throws. Make each construction follow the solving hand or tool.
+
+Use short native playthroughs of both forms in Smash and Ambition to tune
+placement, rhythm and readability. Do not add a fixed-content regression
+suite or require a maintainer playtest before further progress. Use focused
+render checks for this art cut.
+
+
+## Combat motion pass V2 (2026-12-14)
+
+The caster now has separate gestures for the slide rule, overhead steam vent,
+low oil sweep, three smashes, Cog Toss, Pressure Burst, Oil Geyser, and Max
+Power. The forward smash traces the circle ahead of the body. The up smash
+works the governor overhead. The down smash directs oil to both sides. The
+Pressure Burst has a distinct hold pose at its `move_charge.hold_at_s`, a
+valve-opening gesture, and recoil when the remote burst starts. Cog Toss
+uses the `smash.seeker` event as its flick time. The Oil Geyser starts with a
+crouch, lifts its legs at the active window, and ends in an airborne pose.
+Max Power builds pressure before the existing destination transformation.
+
+The sprite-renderer source `scripts/oiler_caster_motion.py` reads the current
+move file for the active windows, release events and charge hold. The other
+rows still use their existing animation sources. To update these clips in
+place, run `uv run python scripts/refresh_oiler_combat_motion.py` from the
+sprite-renderer checkout inside Ambition. This updates the selected clips
+in the existing rig documents without changing the art or skeleton. The
+full normal-rig builder also uses the new authoring source on a fresh build.
+The sprite frame counts and runtime move contracts do not change. A sprite
+frame can cover two short active windows: the later contact pose wins.
+
+Buff Oiler has a deeper pressure-punch load, stronger straight-line extension,
+recoil, and deeper crouch before Boiler Uppercut. Both ground and airborne
+pressure punches use the same authored arm action, with their own leg poses.
+His existing view changes and asymmetric face bindings are unchanged.
+
+### Next work and compile boundary
+
+- Keep the caster's math gestures readable in gameplay. The current fixed
+  target VFX do not follow the solving hand. Use an actor socket for the
+  gathering part of each construction, then detach at the accepted event.
+  The remote target of Euler's Identity and Pressure Burst does not move
+  with the hand; do not bring the hit volumes closer to the body.
+- The caster's shared `smash_charge` row still exists. Evaluate per-move
+  charge poses using the existing freeze-in-windup mechanism used by Buff
+  Oiler. Check that the correct charge gesture is shown in each form.
+- Give the `smash.seeker` a rotating cog body, separate from its existing
+  `cog_spin` trail, if native review shows a generic or missing projectile
+  image. Keep the direct-SVG body propless and use a socket for a held cog.
+- Implement continuous geyser exhaust and pressure feedback through the
+  action-scoped presentation plan above. The body-local Combat Lab cannot
+  show the actual ascent, a held-charge duration, projectile steering, or
+  a captured opponent; it does not substitute for native play.
+- Keep the existing destination transformation and cloth morph. Add
+  synchronized steam, valve sound, and release shockwave to the transformation
+  through presentation cues, not through a second transformation mechanic.
+- Polish the remaining caster aerials and brawler throws after this pass.
+
+No move timing, hit volume, damage, or world physics changes are part of V2.

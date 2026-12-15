@@ -5835,7 +5835,7 @@
         "npc_eve": (
             display_name: "Eve",
             cast: (importance: Primary),
-            manifest: "sprites/full/eve_spritesheet.ron",
+            manifest: "sprites/full/eve_sculpted_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             // 168 cm.
@@ -5851,6 +5851,15 @@
             hall: ["Oh, another message.", "They've encrypted this one as well."],
         ),
         hall_dialogue_id: Some("hall_npc_eve"),
+        ),
+        // Concealment changes the visual look, not the body or the move set.
+        "npc_eve_camouflage": (
+            display_name: "Eve (Concealed)",
+            manifest: "sprites/full/eve_sculpted_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_eve"),
+            generation: Some((lineage: "eve", era: "optical_camouflage_v1")),
         ),
         "npc_raid_enforcer": (
             display_name: "Raid Enforcer",

@@ -700,7 +700,7 @@ fn a_ledge_snap_cannot_put_the_body_through_an_open_portal() {
             &world, &mut clusters, &mut axis.state, InputState::default(),
             crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events,
             aperture.map(|links| MotionAdmission { span: Default::default(),
-                links, first: None, budget: PieceBudget::COMPOSED }),
+                links, first: None, budget: PieceBudget::COMPOSED }), None,
         );
         assert_eq!(latched, aperture.is_none());
     }
@@ -1830,6 +1830,9 @@ fn catching_the_ledge_restores_the_air_budget_and_dropping_off_keeps_it() {
         try_start_ledge_grab_scratch(&world, &mut scratch, InputState::default(), &mut events),
         "expected the ledge grab to latch"
     );
+    // The catch is paid on the hang's first tick (after combat's same-tick
+    // arbitration of a contested edge).
+    let _ = tick_active_ledge_grab_scratch(&mut scratch, InputState::default(), 1.0 / 60.0, TestTuning::default(), &mut events);
     assert_eq!(
         scratch.jump.air_jumps_available, authored,
         "the catch itself did not give the jump back"
@@ -1990,8 +1993,11 @@ fn each_regrab_before_landing_earns_less_and_the_seventh_is_refused() {
         let mut events = crate::movement::FrameEvents::default();
         try_start_ledge_grab_scratch(&world, &mut scratch, InputState::default(), &mut events)
             .then(|| {
+                let window = (scratch.axis().ledge_invuln_timer * 1000.0).round() / 1000.0;
+                // The count is paid on the hang's first tick.
+                let _ = tick_active_ledge_grab_scratch(&mut scratch, InputState::default(), 1.0 / 60.0, TestTuning::default(), &mut events);
                 assert_eq!(scratch.axis().ledge_grabs, grabs_before + 1, "the grab is counted");
-                (scratch.axis().ledge_invuln_timer * 1000.0).round() / 1000.0
+                window
             })
     };
     assert_eq!(
@@ -2188,7 +2194,7 @@ fn a_rulesets_ledge_rules_decide_the_catch() {
         let mut events = crate::movement::FrameEvents::default();
         let latched = try_start_ledge_grab_clusters_in_frame(
             &world, &mut clusters, &mut axis.state, InputState::default(),
-            crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None,
+            crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None, None,
         );
         (latched, axis.state.ledge_invuln_timer, axis.state.ledge_vulnerable_timer)
     };
@@ -2216,7 +2222,7 @@ fn a_released_ledge_is_locked_out_until_the_body_leaves_it() {
         let mut events = crate::movement::FrameEvents::default();
         try_start_ledge_grab_clusters_in_frame(
             &world, &mut clusters, &mut axis.state, InputState::default(),
-            crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None,
+            crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None, None,
         )
     };
     let rules = crate::LedgeRules { same_ledge_lockout: true, release_cooldown: 0.0, ..crate::LedgeRules::LEGACY };
@@ -2257,4 +2263,87 @@ fn a_moves_ledge_gate_overrides_the_catch_while_it_plays() {
     assert!(attempt(rising, gate(crate::LedgeCatchGate::Snap, 0.0), &mut events));
     assert!(!attempt(Vec2::Y * 150.0, gate(crate::LedgeCatchGate::Refuse, 0.0), &mut events));
     assert!(!attempt(rising, gate(crate::LedgeCatchGate::Snap, 0.9), &mut events), "holding down still descends");
+}
+
+/// A direct mantle climbs a caught ledge with no input; the hang that is not
+/// a mantle waits, and a mantle still lets the stick drop off instead.
+#[test]
+fn a_mantle_climbs_with_no_input_unless_the_stick_drops() {
+    let contact = LedgeContact {
+        wall_normal_x: -1.0,
+        anchor: Vec2::new(86.0, 110.0),
+        climb_target: Vec2::new(115.0, 77.0),
+    };
+    let run = |mantle: bool, input: InputState| {
+        let mut scratch = make_hanging_player(contact);
+        let mut events = crate::movement::FrameEvents::default();
+        let mut tuning = TestTuning::default();
+        tuning.base.ledge.mantle = mantle;
+        for _ in 0..8 {
+            let _ = tick_active_ledge_grab_scratch(&mut scratch, input, 0.016, tuning, &mut events);
+        }
+        scratch.axis().ledge_grab.map(|state| state.climbing)
+    };
+    assert_eq!(run(true, InputState::default()), Some(true));
+    assert_eq!(run(false, InputState::default()), Some(false));
+    assert_eq!(run(true, InputState::with_axes(0.0, 0.9)), None, "down drops off the mantle");
+}
+
+/// A fall fast enough to carry the head past a lip's whole reach band in one
+/// tick still catches it: the lip is found along the leg travelled.
+#[test]
+fn a_fall_that_crosses_a_lip_between_samples_still_catches_it() {
+    use crate::movement::MotionModel;
+    let world = world_with(vec![Block::solid("ledge", Vec2::new(100.0, 100.0), Vec2::new(200.0, 400.0))]);
+    let attempt = |swept_from: Option<Vec2>| {
+        let mut scratch = scratch_at(Vec2::new(86.0, 260.0));
+        scratch.abilities.abilities.ledge_grab = true;
+        scratch.kinematics.vel = Vec2::Y * 3000.0;
+        let (model, mut clusters) = scratch.parts();
+        let MotionModel::AxisSwept(axis) = model else { unreachable!() };
+        let mut events = crate::movement::FrameEvents::default();
+        try_start_ledge_grab_clusters_in_frame(
+            &world, &mut clusters, &mut axis.state, InputState::default(),
+            crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None, swept_from,
+        )
+    };
+    assert!(!attempt(None), "from its end sample alone the lip is out of reach");
+    assert!(attempt(Some(Vec2::new(86.0, 40.0))), "the leg crossed it");
+}
+
+/// The ruleset's reach band decides what is in reach, and a catch under
+/// rules that refresh nothing still answers the spent recovery.
+#[test]
+fn the_rulesets_reach_and_refresh_decide_the_catch() {
+    use crate::movement::MotionModel;
+    let world = world_with(vec![Block::solid("ledge", Vec2::new(100.0, 100.0), Vec2::new(200.0, 200.0))]);
+    let catch = |rules: crate::LedgeRules| {
+        let mut scratch = scratch_at(Vec2::new(86.0, 110.0));
+        scratch.abilities.abilities.ledge_grab = true;
+        scratch.kinematics.vel = Vec2::Y * 150.0;
+        scratch.jump.air_jumps_available = 0;
+        scratch.jump.post_recovery_helpless = true;
+        let latched = {
+            let (model, mut clusters) = scratch.parts();
+            let MotionModel::AxisSwept(axis) = model else { unreachable!() };
+            axis.params.abilities.ledge = rules;
+            let mut events = crate::movement::FrameEvents::default();
+            let frame = crate::MotionFrame::from_direction(Vec2::Y, 0.0);
+            let latched = try_start_ledge_grab_clusters_in_frame(
+                &world, &mut clusters, &mut axis.state, InputState::default(),
+                frame, &axis.params, &mut events, None, None,
+            );
+            // The catch is paid on the hang's first tick.
+            tick_active_ledge_grab_clusters_in_frame(
+                &mut clusters, &mut axis.state, InputState::default(), 1.0 / 60.0, frame, axis.params, &mut events,
+            );
+            latched
+        };
+        (latched, scratch.jump.air_jumps_available, scratch.jump.post_recovery_helpless)
+    };
+    let legacy = crate::LedgeRules::LEGACY;
+    assert!(catch(legacy).0);
+    assert!(!catch(crate::LedgeRules { reach_up: 0.0, reach_down: 0.0, ..legacy }).0, "no band, no catch");
+    let (latched, jumps, helpless) = catch(crate::LedgeRules { refresh_on_catch: false, ..legacy });
+    assert!(latched && jumps == 0 && !helpless);
 }

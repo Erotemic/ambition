@@ -253,7 +253,7 @@
                                 (start_s: 0.3, end_s: 0.66, tag: Recovery, motion_scale: 0.45),
                             ],
                             events: [
-                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
+                                (at_s: 0.0, kind: Vfx(effect: "void_compression_gather", at: (4.0, 6.0), scale: 0.65, sfx: Some("player.attack.charge"), follows: true)),
                                 (at_s: 0.2333, kind: Vfx(effect: "void_compression_burst", at: (24.0, 5.0), scale: 1.1, sfx: Some("vfx.explosion.classic_burst"))),
                             ],
                         ),

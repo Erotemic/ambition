@@ -877,6 +877,7 @@ fn update_body_simulation_inner(
         state.tech_press_timer = 0.0;
     }
 
+    let travel_from = clusters.kinematics.pos;
     integration::integrate_velocity_clusters(
         world,
         clusters,
@@ -904,6 +905,7 @@ fn update_body_simulation_inner(
         &tuning,
         &mut events,
         admission,
+        Some(travel_from),
     );
 
     (events, SimPhaseReach::Completed)

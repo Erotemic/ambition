@@ -1949,6 +1949,10 @@ pub struct MoveGates {
     /// ([`MoveLedgeCatch`]). Default: the ruleset's.
     #[serde(default, skip_serializing_if = "MoveLedgeCatch::is_rules")]
     pub ledge_catch: MoveLedgeCatch,
+    /// When in the move [`Self::ledge_catch`] holds: seconds from its start,
+    /// `(from, until)`. `None`, the default: the whole move.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ledge_catch_window: Option<(f32, f32)>,
     /// The way home this move offers, when its frame data cannot say. See
     /// [`AuthoredRecoveryRoute`]; `None` leaves the answer to the frame data,
     /// which is where every burst still comes from.

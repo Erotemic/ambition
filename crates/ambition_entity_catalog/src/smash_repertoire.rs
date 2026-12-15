@@ -42,6 +42,7 @@ const GROUNDED: MoveGates = MoveGates {
     // before the edge slid off, and the dash attack was carried off from 60.
     stops_at_ledge: true,
     ledge_catch: MoveLedgeCatch::Rules,
+    ledge_catch_window: None,
     recovery_route: None,
     when_refused: None,
 };
@@ -63,6 +64,7 @@ const AIRBORNE: MoveGates = MoveGates {
     // In the air there is no floor to stop at.
     stops_at_ledge: false,
     ledge_catch: MoveLedgeCatch::Rules,
+    ledge_catch_window: None,
     recovery_route: None,
     when_refused: None,
 };
@@ -82,6 +84,7 @@ const EITHER: MoveGates = MoveGates {
     // Nor a ledge rule: a special that leaves its floor is authored to.
     stops_at_ledge: false,
     ledge_catch: MoveLedgeCatch::Rules,
+    ledge_catch_window: None,
     recovery_route: None,
     when_refused: None,
 };
@@ -375,6 +378,7 @@ impl SmashRepertoire {
                 stops_at_ledge,
                 // The move's own: only the move knows it snaps to an edge.
                 ledge_catch: _,
+                ledge_catch_window: _,
                 recovery: _,
                 // The move's own, like `recovery`: `call_the_shark` sets it.
                 forbidden_while_held: _,
@@ -428,6 +432,7 @@ mod tests {
                 roots_steering: false,
                 stops_at_ledge: false,
                 ledge_catch: MoveLedgeCatch::Rules,
+                ledge_catch_window: None,
                 recovery_route: None,
                 // Move-owned fields, neutral here (see `GROUNDED`).
                 recovery: RecoveryUse::None,

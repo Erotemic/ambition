@@ -501,11 +501,11 @@
                             ],
                             events: [
                                 (at_s: 0.22, kind: Impulse(local: (0.0, -780.0), mode: Set)),
-                                (at_s: 0.06, kind: Vfx(effect: "oil_geyser_emerge")),
+                                (at_s: 0.06, kind: Vfx(effect: "oil_geyser_emerge", at: (0.0, 32.0), scale: 1.1)),
                                 // The `.loop` cue is named: the derived cue would miss the bank.
-                                (at_s: 0.22, kind: Vfx(effect: "oil_geyser_stream", sfx: Some("vfx.oiler.oil_geyser_stream.loop"))),
-                                (at_s: 0.44, kind: Vfx(effect: "oil_geyser_stream")),
-                                (at_s: 0.66, kind: Vfx(effect: "oil_geyser_stream")),
+                                (at_s: 0.22, kind: Vfx(effect: "oil_geyser_stream", at: (0.0, 84.0), scale: 2.8, sfx: Some("vfx.oiler.oil_geyser_stream.loop"))),
+                                (at_s: 0.44, kind: Vfx(effect: "oil_geyser_stream", at: (0.0, 84.0), scale: 2.8)),
+                                (at_s: 0.66, kind: Vfx(effect: "oil_geyser_stream", at: (0.0, 84.0), scale: 2.8)),
                                 (at_s: 0.88, kind: Vfx(effect: "oil_geyser_impact")),
                             ],
                             gates: (recovery: SpendAndFreefall),

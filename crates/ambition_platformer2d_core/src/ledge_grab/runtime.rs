@@ -499,6 +499,10 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         return false;
     }
 
+    // The hang's first tick: the catch held, so it is paid for.
+    if state.elapsed == 0.0 && dt > 0.0 {
+        grant_the_catch(clusters, axis_state, &tuning);
+    }
     state.elapsed += dt;
     let facing = clusters.kinematics.material.project_facing(into_platform_axis(state.contact), frame.side());
     if facing != 0.0 {
@@ -565,6 +569,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
     let input_into_platform = local_stick.x * into_platform_axis(state.contact) > 0.4;
     let input_away_from_platform = local_stick.x * away_from_platform_axis(state.contact) > 0.4;
     let climb_unlocked = state.elapsed >= LEDGE_MIN_CLIMB_DELAY;
+    let rules = tuning.abilities.ledge;
 
     let want_roll = climb_unlocked && input.shield_held && clusters.abilities.abilities.shield;
     let want_ledge_release =
@@ -583,7 +588,9 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         && !want_getup_attack
         && (input_up
             || input.interact_pressed
-            || (state.elapsed >= LEDGE_TOWARD_CLIMB_DELAY && input_into_platform));
+            || (rules.climb_on_toward && state.elapsed >= LEDGE_TOWARD_CLIMB_DELAY && input_into_platform)
+            // A direct mantle climbs with no input, unless the stick asks to drop.
+            || (rules.mantle && !input_down && !input_away_from_platform));
     let want_drop = !want_roll
         && !want_ledge_jump
         && !want_getup_attack
@@ -599,7 +606,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         axis_state.wall_clinging = false;
         axis_state.wall_climbing = false;
         clusters.wall.on_wall = false;
-        axis_state.ledge_invuln_timer = LEDGE_ROLL_TIME + 0.10;
+        axis_state.ledge_invuln_timer = (LEDGE_ROLL_TIME + 0.10) * rules.getup_protection;
         axis_state.ledge_grab = Some(state);
         events.operations.push(MovementOp::LedgeRoll);
         return true;
@@ -653,7 +660,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         clusters.wall.on_wall = false;
         // ⚠ the whole attack is intangible, and that is a decision rather
         // than an inheritance now — see `LEDGE_GETUP_ATTACK_INVULN`.
-        axis_state.ledge_invuln_timer = super::LEDGE_GETUP_ATTACK_INVULN;
+        axis_state.ledge_invuln_timer = super::LEDGE_GETUP_ATTACK_INVULN * rules.getup_protection;
         axis_state.ledge_grab = Some(state);
         // Combat answers this op with the body's ledge attack
         // (`attack_ledge`). The kernel owns only the lift.
@@ -753,6 +760,35 @@ fn locked_out(ledge: &crate::body_clusters::BodyLedgeState, contact: LedgeContac
             <= LEDGE_LATCH_TOL
 }
 
+/// What a catch gives, paid on the hang's first tick: one more catch on the
+/// budget, and (as the ruleset says) the body's aerial resources back. A
+/// body that lost the edge in combat's same-tick arbitration (Hog, Trump)
+/// never hangs a tick and receives neither (ledge-interaction.md §3.4).
+fn grant_the_catch(
+    clusters: &mut crate::body_clusters::BodyClustersMut<'_>,
+    axis_state: &mut crate::movement::AxisManeuverState,
+    tuning: &AxisSweptParams,
+) {
+    let rules = tuning.abilities.ledge;
+    axis_state.ledge_grabs = axis_state.ledge_grabs.saturating_add(1);
+    if rules.refresh_on_catch {
+        crate::body_clusters::refresh_movement_resources_clusters(
+            clusters.abilities,
+            clusters.dash,
+            clusters.jump,
+            clusters.dodge,
+            tuning.locomotion.air_jumps,
+            // Hanging on the lip IS the re-seating: it answers for the
+            // recovery outright.
+            crate::body_clusters::RecoveryRefresh::Answered,
+        );
+    } else {
+        // A ruleset that refills nothing on a catch still seats the body: a
+        // spent recovery is answered, and the body is no longer helpless.
+        clusters.jump.post_recovery_helpless = false;
+    }
+}
+
 /// The body is descending on purpose: its committed platform drop is still
 /// in its grace, or the stick is held down past the rules'
 /// [`descend_suppress`](super::LedgeRules::descend_suppress) (local frame:
@@ -771,12 +807,13 @@ fn requested_wall_normal_clusters(
     axis_state: &crate::movement::AxisManeuverState,
     ground: &crate::body_clusters::BodyGroundState,
     input: InputState,
+    intent_deadzone: f32,
 ) -> Option<f32> {
     if axis_state.wall_clinging && wall.wall_normal_x.abs() >= 0.5 {
         return Some(wall.wall_normal_x);
     }
     let local_stick = input.local_axis();
-    if !ground.on_ground && local_stick.x.abs() > LEDGE_GRAB_INTENT_DEADZONE {
+    if !ground.on_ground && local_stick.x.abs() > intent_deadzone {
         return Some(-local_stick.x.signum());
     }
     None
@@ -915,12 +952,16 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     tuning: &AxisSweptParams,
     events: &mut crate::movement::FrameEvents,
     admission: Option<crate::frame::thread::MotionAdmission<'_>>,
+    // Where the body began this tick's travel, when the travel is one
+    // straight leg with no portal in it: a fast fall that crossed a lip
+    // between samples still catches it (L3).
+    swept_from: Option<Vec2>,
 ) -> bool {
     // A same-ledge lockout lasts until the body lands or leaves the lip's
     // reach (a body whose head is farther from the lip than its whole reach
     // band plus its height can no longer catch it).
     if clusters.ledge.released_side != 0.0 {
-        let reach = LedgeReach::of(clusters.kinematics.material);
+        let reach = LedgeReach::of_rules(tuning.abilities.ledge, clusters.kinematics.material);
         let span = reach.up + reach.down + reach.horizontal + clusters.kinematics.size().max_element();
         if clusters.ground.on_ground || clusters.kinematics.pos.distance(clusters.ledge.released_lip) > span {
             clusters.ledge.released_side = 0.0;
@@ -968,10 +1009,10 @@ pub fn try_start_ledge_grab_clusters_in_frame(
         )
         .is_some()
     };
-    let reach = LedgeReach::of(clusters.kinematics.material);
+    let reach = LedgeReach::of_rules(tuning.abilities.ledge, clusters.kinematics.material);
     let mut contact: Option<LedgeContact> = None;
     if let Some(wall_normal) =
-        requested_wall_normal_clusters(clusters.wall, axis_state, clusters.ground, input)
+        requested_wall_normal_clusters(clusters.wall, axis_state, clusters.ground, input, rules.grab_intent_deadzone)
     {
         if !landing() {
             contact = probe_ledge_grab_in_frame(
@@ -1013,6 +1054,37 @@ pub fn try_start_ledge_grab_clusters_in_frame(
                 let (pb, db, fb) = rank(b);
                 pa.cmp(&pb).then(da.total_cmp(&db)).then(fa.cmp(&fb))
             });
+    }
+    // THE SWEEP: a fast fall can carry the head past a lip's whole reach
+    // band between two samples (58 units: at 20 fps, a fall of 1,160 u/s),
+    // so the lip it crossed is looked for along the leg it travelled, the
+    // earliest first. Only a leg along gravity with no portal in reach: a
+    // bent, collision-resolved leg is not a straight path, and a portal's
+    // leg is not one chart.
+    if contact.is_none()
+        && (snap || (rules.fall_snap && clusters.kinematics.vel.dot(frame.down()) > reach.fall_snap_speed))
+        && admission.is_none_or(|admission| admission.links.is_empty())
+        && !landing()
+    {
+        if let Some(from) = swept_from {
+            let to = clusters.kinematics.pos;
+            let leg = to - from;
+            let along = leg.dot(frame.down());
+            let across = leg.dot(frame.side()).abs();
+            let band = reach.up + reach.down;
+            if along > band * 0.5 && across <= along * 0.25 {
+                let size = clusters.kinematics.size();
+                let steps = (along / (band * 0.5)).ceil().min(32.0) as usize;
+                contact = (1..steps).find_map(|n| {
+                    let at = from + leg * (n as f32 / steps as f32);
+                    [-1.0_f32, 1.0_f32]
+                        .into_iter()
+                        .filter_map(|normal| probe_ledge_grab_in_frame(at, size, normal, world, frame.down(), reach))
+                        .filter(|c| !locked_out(&*clusters.ledge, *c, size * 0.5, frame.down()))
+                        .min_by(|a, b| a.anchor.distance_squared(at).total_cmp(&b.anchor.distance_squared(at)))
+                });
+            }
+        }
     }
     let Some(contact) = contact else {
         return false;
@@ -1075,7 +1147,6 @@ pub fn try_start_ledge_grab_clusters_in_frame(
             axis_state.ledge_invuln_timer = earned;
         }
     }
-    axis_state.ledge_grabs = axis_state.ledge_grabs.saturating_add(1);
     // ⭐⭐ AND IT DOES NOT START YET. A sliver of exposure at the catch is what
     // makes contesting a ledge possible at all — without it the edge is an
     // unconditional safe point and the recovery is decided entirely off-stage.
@@ -1092,18 +1163,14 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     // DROPPED off it to reposition fell with nothing, having just touched the
     // thing that was supposed to have restored it.
     //
-    // ⇒ one site, at the latch. The exits that used to refresh no longer need
-    // to: nothing between the grab and the exit can spend any of it.
-    crate::body_clusters::refresh_movement_resources_clusters(
-        clusters.abilities,
-        clusters.dash,
-        clusters.jump,
-        clusters.dodge,
-        tuning.locomotion.air_jumps,
-        // Catching the lip IS the re-seating — the whole reason this call moved
-        // to the latch. It answers for the recovery outright.
-        crate::body_clusters::RecoveryRefresh::Answered,
-    );
+    // ⇒ one site, the hang's first tick (`grant_the_catch`, a tick after this
+    // latch so combat's same-tick arbitration can refuse it first). The exits
+    // that used to refresh no longer need to: nothing between the grab and the
+    // exit can spend any of it.
+    // The catch's GRANTS (the count, and the refill of the body's aerial
+    // resources) are paid on the hang's first tick (`grant_the_catch`), not
+    // here: combat arbitrates a contested edge after this latch, in this same
+    // tick, and a body that loses it there must not keep what the edge gave.
     events.operations.push(MovementOp::LedgeGrab);
     true
 }

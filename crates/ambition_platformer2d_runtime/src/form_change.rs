@@ -45,7 +45,7 @@ pub fn lower_form_changes(
     mut worn: Query<(&mut CharacterForm, Option<&WornSkin>)>,
 ) {
     for submitted in outbox.drain::<ChangeFormPort>(&TECHNIQUE_EXECUTION) {
-        let wanted = submitted.value.character;
+        let mut wanted = submitted.value.character;
         let Ok((mut form, skin)) = worn.get_mut(submitted.scope) else {
             warn!(
                 "extension entry {} asked {:?} to wear `{wanted}`, and it wears no character",
@@ -53,6 +53,19 @@ pub fn lower_form_changes(
             );
             continue;
         };
+        if submitted.value.toggle_skin {
+            // A skin toggle must not change the body or its kit. Use the same
+            // wear operation as an explicit skin change or removal.
+            let owned_skin = cast.get().and_then(|cast| cast.get(&wanted))
+                .is_some_and(|look| look.skin_of.as_ref() == Some(form.character()));
+            if !owned_skin {
+                warn!("extension entry {} asked to toggle `{wanted}`, which is not a skin of `{}`", submitted.entry, form.id());
+                continue;
+            }
+            if skin.is_some_and(|skin| skin.id() == wanted.as_str()) {
+                wanted = form.id().to_owned();
+            }
+        }
         let same_character = character_of(cast.get(), form.id()) == character_of(cast.get(), &wanted);
         if !same_character {
             warn!(

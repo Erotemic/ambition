@@ -292,12 +292,6 @@ links to.
   recovery episodes; shared Ambition/Smash corrections.
 - [`engine/ledge-interaction.md`](engine/ledge-interaction.md) — proposed
   data-driven ledge grabs, repeated-grab penalties and recovery.
-- [`engine/actor-power-presentation.md`](engine/actor-power-presentation.md)
-  — actor power presentation, with Mallory as the pilot.
-- [`engine/mallory-smash.md`](engine/mallory-smash.md) — Mallory's first
-  platform-fighting kit.
-- [`engine/optical-camouflage.md`](engine/optical-camouflage.md) — Eve's
-  innate optical camouflage, the pilot.
 - [`engine/combat-reception-and-injury.md`](engine/combat-reception-and-injury.md) —
   completed native reaction/credit slices, remaining per-hit finalization,
   and the distinct struck surface and health recipient in GNU's limb injury.
@@ -397,6 +391,8 @@ links to.
   ordered scene-color sources, silhouette-masked refraction, and the Eve pilot.
 - [`engine/optical-camouflage.md`](engine/optical-camouflage.md) —
   Eve's toggleable prismatic transparency and concealment presentation.
+- [`engine/eve-combat-presentation.md`](engine/eve-combat-presentation.md) —
+  prismatic combat art, native trails, contact effects and concealment integration.
 - [`engine/procedural-fracture-and-breakable-props.md`](engine/procedural-fracture-and-breakable-props.md)
   — pilot for breakable props, shared debris motion, and optional rewards.
 - [`engine/breakable-feel-and-severing.md`](engine/breakable-feel-and-severing.md)

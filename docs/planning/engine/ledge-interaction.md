@@ -1,9 +1,9 @@
 # Data-driven ledge interaction and recovery
 
-**Status:** proposed implementation plan, 2026-12-14. The maintainer has
-identified the traversal defects and endorsed configurable repeated-grab
-penalties. Specific values, the final Adventure protection policy and exact
-Smash parity remain to be settled through implementation and play.
+**Status:** implemented 2026-12-14 (L1 to L5; each phase's **Landed** note
+says what and what is left), not yet played. The values, the final
+Adventure protection policy and exact Smash parity are still to be settled
+in play (§8); every one of them is data now.
 **Owner:** platformer movement kernel, with existing combat, authoring and
 navigation owners at their respective boundaries.
 **Related:** [unified movement kernel](unified-movement-kernel.md),
@@ -425,8 +425,13 @@ bodies play as before. Authored: Adventure in
 Smash in `ambition_demo_smash/.../match_rules.ron` (the legacy rules,
 spelled out). Editable in the tuning inspector (budget, hang, cooldown,
 protection on/off). Wire: `GGRS_ROLLBACK_SCHEMA_VERSION` 600 -> 601.
-Still module constants: reach bands, getup durations, roll overshoot,
-intent dead zones (L3/L4 move what they need).
+Later the same day (wire 603 -> 604): the catch reach band
+(`reach_up/down/out`, canonical units, scaled once by the body), the falling
+snap's speed, the grab-intent dead zone and `refresh_on_catch` (off: a
+catch answers a spent recovery and refills nothing). The inspector edits the
+reach band and snap speed too. Still the engine's: the precise band (the
+momentum reward's), getup durations, roll overshoot and the getup stick's
+dead zone; no ruleset has asked for them.
 
 ### L3 — Sweep, stable features and selection
 
@@ -447,9 +452,16 @@ magnetic assistance and deterministic choice among nearby features.
 
 **Partly landed (2026-12-14).** The falling snap ranks both sides (precise
 reach first, then the shorter snap, then the side the body faces) instead
-of taking whichever side the loop tried first. Not yet: swept discovery
-along the admitted movement interval, canonical feature identity for
-custody, and the normal/assisted band retune.
+of taking whichever side the loop tried first. **Swept discovery:** the
+kernel passes the tick's start position (`swept_from`); a fast fall whose end
+sample is past a lip's whole reach band (58 units: at 20 fps, a fall of
+1,160 u/s) probes back along the leg and catches the earliest lip it
+crossed. Only a leg along gravity (sideways at most a quarter of the fall),
+with no portal link in the admission, and not a landing. Identity: a lip is
+its coordinate and side, matched within `LEDGE_LATCH_TOL`, which the carry,
+the release lockout and the latch already share; a persistent feature key
+waits for a custody customer that needs one. Not yet: the normal/assisted
+band retune (play first).
 
 ### L4 — Release, getup and repeated-grab policies
 
@@ -471,9 +483,18 @@ reach of a catch until the body has left its reach or lands
 (`BodyLedgeState::released_lip`/`released_side`); other lips catch once
 `release_cooldown` runs. Adventure: lockout on, cooldown 0.1 s. Smash:
 lockout off (the legacy global 0.25 s). Catch protection, the budget and
-the hang limit were already independent (L2). Wire: 601 -> 602. Not yet:
-separate repeat schedules for catch duration and getup protection, reset
-masks beyond land/hit, direct catch-to-climb.
+the hang limit were already independent (L2). Wire: 601 -> 602.
+**Getups (wire 602 -> 603):** `climb_on_toward` (the held-toward climb,
+on), `mantle` (a direct catch-to-climb with no input unless the stick drops;
+off in both games) and `getup_protection` (a scale on the getup roll's and
+attack's windows, 1.0). Explicit roll, jump, attack and release keep
+priority over the mantle. **Contested catches:** a catch's grants (the budget
+count and the resource refill) are paid on the hang's first tick
+(`grant_the_catch`), not at the latch. `resolve_ledge_trumps` runs after
+the kernel in the latch's own tick, so a body that loses the edge there
+(Hog's newcomer, Trump's displaced holder this tick) never hangs a tick and
+gets neither; its catch protection was already cleared by the knock-off. Not yet: repeat schedules for catch duration,
+reset events beyond land/hit (no customer has asked).
 
 ### L5 — Targeted parity and ability overrides
 
@@ -494,9 +515,13 @@ follow-ups, not prerequisites to a playable ledge fix.
 `stops_at_ledge`; it is per-tick input, not snapshotted state. `Refuse`: no
 catch. `Snap`: a lip in reach catches with no input at any speed. Neither
 overrides the deliberate-descent veto, the catch budget or a release
-lockout. Pilot: Scout's teleport recovery (`phase_shift`) snaps. Not yet:
-authored phase windows within a move (the gate holds for the whole move),
-tether catches, damage/airtime-dependent modifiers.
+lockout. `gates.ledge_catch_window: Some((from, until))` holds the gate
+for that part of the move only (seconds from its start; absent, the whole
+move). Pilot: Scout's teleport recovery (`phase_shift`) snaps from its
+arrival (0.14 s) to its end, so pressing it beside a ledge still
+teleports. Not yet: tether catches (no tether recovery in the current
+roster's data), damage- or airtime-dependent modifiers (no ruleset asks;
+§8 keeps exact Ultimate parity a later decision).
 
 ## 7. Verification and handoff
 

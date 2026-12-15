@@ -511,6 +511,12 @@ pub fn body_state_clip(
     if facts.spot_dodging {
         return Some(&["spot_dodge", "crouch", "roll", "idle"]);
     }
+    // The ground roll, travel and endlag as one picture: the row is timed to
+    // the roll (`dodge_roll_progress`), so the body comes out of the roll as
+    // the roll ends rather than snapping upright. A back roll has its own row.
+    if facts.dodge_roll_progress.is_some() && facts.ledge.is_none() {
+        return Some(if facts.dodge_roll_back { &["roll_back", "roll", "idle"] } else { &["roll", "idle"] });
+    }
     // THE PERFECT SHIELD, and it is a REFINEMENT of the block — the same
     // shape as `spot_dodge` refining the roll above. `pick_body_anim` answers
     // every guarding body with one `Block`, so a guard merely held and a guard

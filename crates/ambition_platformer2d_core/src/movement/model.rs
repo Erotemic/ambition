@@ -306,6 +306,10 @@ pub struct AxisManeuverState {
     /// `0.0` for the spot dodge, which covers no distance and has nothing to
     /// shed.
     pub dodge_roll_push: f32,
+    /// The ground roll in progress runs away from the body's facing: a back
+    /// roll. Kept through the endlag, after the push above is shed, so the
+    /// picture of the roll's end knows which roll it ends.
+    pub dodge_roll_back: bool,
     /// How many times this trip through the floor game has been PINNED by a
     /// weak hit — the jab lock's budget
     /// ([`crate::TraversalAbilityTuning::jab_lock_limit`]).
@@ -538,6 +542,7 @@ impl Default for AxisManeuverState {
             dodge_roll_timer: 0.0,
             evade_invuln_timer: 0.0,
             dodge_roll_push: 0.0,
+            dodge_roll_back: false,
             jab_locks: 0,
             initial_dash_timer: 0.0,
             initial_dash_dir: 0.0,

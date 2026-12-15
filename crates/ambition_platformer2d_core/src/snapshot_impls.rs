@@ -278,6 +278,8 @@ snapshot_unit_enum!(crate::movement::MovementOp {
 // cluster keeps only the re-grab lockout.
 snapshot_pod!(crate::body_clusters::BodyLedgeState {
     release_cooldown: f32,
+    released_lip: vec2,
+    released_side: f32,
 }, exact);
 
 impl SnapshotState for crate::body_clusters::SweepSample {

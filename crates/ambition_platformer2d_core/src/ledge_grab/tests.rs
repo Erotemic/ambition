@@ -2200,3 +2200,40 @@ fn a_rulesets_ledge_rules_decide_the_catch() {
     assert!(!catch(legacy, 6).0, "the legacy budget refuses a seventh catch");
     assert!(catch(crate::LedgeRules { max_grabs: None, ..legacy }, 200).0);
 }
+
+/// Under a same-ledge lockout, the lip a body let go of catches nothing until
+/// the body has left its reach; without one, only the cooldown holds it.
+#[test]
+fn a_released_ledge_is_locked_out_until_the_body_leaves_it() {
+    use crate::movement::MotionModel;
+    let world = world_with(vec![Block::solid("ledge", Vec2::new(100.0, 100.0), Vec2::new(200.0, 200.0))]);
+    let attempt = |scratch: &mut BodyClusterScratch, rules: crate::LedgeRules| {
+        scratch.kinematics.vel = Vec2::Y * 150.0;
+        let (model, mut clusters) = scratch.parts();
+        let MotionModel::AxisSwept(axis) = model else { unreachable!() };
+        axis.params.abilities.ledge = rules;
+        axis.state.ledge_grab = None;
+        let mut events = crate::movement::FrameEvents::default();
+        try_start_ledge_grab_clusters_in_frame(
+            &world, &mut clusters, &mut axis.state, InputState::default(),
+            crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None,
+        )
+    };
+    let rules = crate::LedgeRules { same_ledge_lockout: true, release_cooldown: 0.0, ..crate::LedgeRules::LEGACY };
+    let mut scratch = scratch_at(Vec2::new(86.0, 110.0));
+    scratch.abilities.abilities.ledge_grab = true;
+    assert!(attempt(&mut scratch, rules));
+    let contact = scratch.axis().ledge_grab.unwrap().contact;
+    // Let go of it, as a drop does.
+    let half = scratch.kinematics.size() * 0.5;
+    scratch.ledge.released_lip = super::runtime::Ledge::lip_of_for_tests(contact, half, Vec2::Y);
+    scratch.ledge.released_side = contact.wall_normal_x.signum();
+    scratch.kinematics.pos = Vec2::new(86.0, 110.0);
+    assert!(!attempt(&mut scratch, rules), "the released lip is held out");
+    // Far below it, the lockout lifts.
+    scratch.kinematics.pos = Vec2::new(86.0, 400.0);
+    attempt(&mut scratch, rules);
+    assert_eq!(scratch.ledge.released_side, 0.0);
+    scratch.kinematics.pos = Vec2::new(86.0, 110.0);
+    assert!(attempt(&mut scratch, rules));
+}

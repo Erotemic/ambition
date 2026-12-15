@@ -910,6 +910,12 @@ pub fn mirror_side(facing: f32, unmirrored: bool) -> f32 {
 #[derive(bevy_ecs::component::Component, Clone, Copy, Debug, Default, PartialEq)]
 pub struct BodyLedgeState {
     pub release_cooldown: f32,
+    /// The lip this body last let go of, under a same-ledge lockout
+    /// ([`crate::LedgeRules::same_ledge_lockout`]): that lip catches nothing
+    /// until the body has left its reach (or lands). `released_side == 0.0`
+    /// is no lockout; otherwise it is the side the body hung on.
+    pub released_lip: crate::Vec2,
+    pub released_side: f32,
 }
 
 /// Re-grab lockout applied when a hit knocks the player off a ledge, so they

@@ -527,7 +527,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // catch budget, hang limit, release cooldown, catch protection, falling
 // snap, descent threshold; ledge-interaction.md L2). The codec-shape checker
 // cannot see it: an `axis_fields!` list names no primitive.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 601;
+// 601 -> 602: A body's ledge state keeps the lip it let go of under a
+// same-ledge lockout (`released_lip`, `released_side`), and the ledge rules
+// carry the lockout switch (`same_ledge_lockout`; ledge-interaction.md L4).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 602;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

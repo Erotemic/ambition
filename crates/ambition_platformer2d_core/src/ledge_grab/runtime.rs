@@ -288,6 +288,11 @@ impl Ledge {
 
     /// The lip a contact was made on, from where it hangs a body of `half`
     /// (the inverse of [`Self::hang_centre`]).
+    #[cfg(test)]
+    pub(crate) fn lip_of_for_tests(contact: LedgeContact, half: Vec2, gravity_dir: Vec2) -> Vec2 {
+        Self::lip_of(contact, half, crate::AccelerationFrame::new(gravity_dir))
+    }
+
     fn lip_of(contact: LedgeContact, half: Vec2, frame: crate::AccelerationFrame) -> Vec2 {
         let side = contact.wall_normal_x.signum();
         point_from_frame_coords(
@@ -515,7 +520,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         axis_state.wall_climbing = false;
         clusters.wall.on_wall = false;
         axis_state.ledge_grab = None;
-        clusters.ledge.release_cooldown = tuning.abilities.ledge.release_cooldown;
+        let_go_of(clusters, state.contact, tuning.abilities.ledge, frame);
         events.operations.push(MovementOp::LedgeDrop);
         return true;
     }
@@ -606,7 +611,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         clusters.wall.on_wall = false;
         clusters.ground.on_ground = false;
         axis_state.ledge_grab = None;
-        clusters.ledge.release_cooldown = tuning.abilities.ledge.release_cooldown;
+        let_go_of(clusters, state.contact, tuning.abilities.ledge, frame);
         clusters.kinematics.vel =
             launch_away_from_feet(frame, tuning, away_x, tuning.locomotion.wall_jump_x);
         events.operations.push(MovementOp::LedgeJump);
@@ -619,7 +624,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         clusters.wall.on_wall = false;
         clusters.ground.on_ground = false;
         axis_state.ledge_grab = None;
-        clusters.ledge.release_cooldown = tuning.abilities.ledge.release_cooldown;
+        let_go_of(clusters, state.contact, tuning.abilities.ledge, frame);
         let mut launch =
             launch_away_from_feet(frame, tuning, into_x, tuning.locomotion.jump_speed * 0.35);
         launch += ledge_boost_for_state_in_frame(state, frame, &tuning);
@@ -632,7 +637,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         axis_state.wall_climbing = false;
         clusters.wall.on_wall = false;
         axis_state.ledge_grab = None;
-        clusters.ledge.release_cooldown = tuning.abilities.ledge.release_cooldown;
+        let_go_of(clusters, state.contact, tuning.abilities.ledge, frame);
         events.operations.push(MovementOp::LedgeDrop);
         return true;
     }
@@ -722,6 +727,32 @@ pub fn classify_ledge_grab_in_frame(
 /// Pick a side-face normal to probe for a ledge: the active wall-cling normal
 /// first (engagement from the axis maneuver state, face from the shared wall
 /// contact), else a local side-axis press while airborne.
+/// A body lets go of the ledge of `contact`: the release cooldown for every
+/// lip, and under a same-ledge lockout that lip is held out of reach of a
+/// catch until the body has left it.
+fn let_go_of(
+    clusters: &mut crate::body_clusters::BodyClustersMut<'_>,
+    contact: LedgeContact,
+    rules: super::LedgeRules,
+    frame: crate::MotionFrame,
+) {
+    clusters.ledge.release_cooldown = rules.release_cooldown;
+    if rules.same_ledge_lockout {
+        let half = clusters.kinematics.size() * 0.5;
+        clusters.ledge.released_lip =
+            Ledge::lip_of(contact, half, crate::AccelerationFrame::new(frame.down()));
+        clusters.ledge.released_side = contact.wall_normal_x.signum();
+    }
+}
+
+/// `contact` is the lip a same-ledge lockout holds out of reach.
+fn locked_out(ledge: &crate::body_clusters::BodyLedgeState, contact: LedgeContact, half: Vec2, gravity_dir: Vec2) -> bool {
+    ledge.released_side != 0.0
+        && contact.wall_normal_x.signum() == ledge.released_side
+        && Ledge::lip_of(contact, half, crate::AccelerationFrame::new(gravity_dir)).distance(ledge.released_lip)
+            <= LEDGE_LATCH_TOL
+}
+
 /// The body is descending on purpose: its committed platform drop is still
 /// in its grace, or the stick is held down past the rules'
 /// [`descend_suppress`](super::LedgeRules::descend_suppress) (local frame:
@@ -885,6 +916,16 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     events: &mut crate::movement::FrameEvents,
     admission: Option<crate::frame::thread::MotionAdmission<'_>>,
 ) -> bool {
+    // A same-ledge lockout lasts until the body lands or leaves the lip's
+    // reach (a body whose head is farther from the lip than its whole reach
+    // band plus its height can no longer catch it).
+    if clusters.ledge.released_side != 0.0 {
+        let reach = LedgeReach::of(clusters.kinematics.material);
+        let span = reach.up + reach.down + reach.horizontal + clusters.kinematics.size().max_element();
+        if clusters.ground.on_ground || clusters.kinematics.pos.distance(clusters.ledge.released_lip) > span {
+            clusters.ledge.released_side = 0.0;
+        }
+    }
     if !clusters.abilities.abilities.ledge_grab
         || axis_state.ledge_grab.is_some()
         || clusters.ground.on_ground
@@ -938,7 +979,8 @@ pub fn try_start_ledge_grab_clusters_in_frame(
                 world,
                 frame.down(),
                 reach,
-            );
+            )
+            .filter(|c| !locked_out(&*clusters.ledge, *c, clusters.kinematics.size() * 0.5, frame.down()));
         }
     }
     if contact.is_none()
@@ -958,6 +1000,7 @@ pub fn try_start_ledge_grab_clusters_in_frame(
             .filter_map(|trial_normal| {
                 probe_ledge_grab_in_frame(pos, size, trial_normal, world, frame.down(), reach)
             })
+            .filter(|c| !locked_out(&*clusters.ledge, *c, size * 0.5, frame.down()))
             .min_by(|a, b| {
                 let rank = |c: &LedgeContact| {
                     let precise = classify_ledge_grab_in_frame(pos, size, *c, frame.down()).is_precise();

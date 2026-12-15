@@ -445,6 +445,12 @@ later contact readers. Do not build a second physics pipeline.
 **Result:** forgiving catches when reach is genuinely crossed, with less
 magnetic assistance and deterministic choice among nearby features.
 
+**Partly landed (2026-12-14).** The falling snap ranks both sides (precise
+reach first, then the shorter snap, then the side the body faces) instead
+of taking whichever side the loop tried first. Not yet: swept discovery
+along the admitted movement interval, canonical feature identity for
+custody, and the normal/assisted band retune.
+
 ### L4 — Release, getup and repeated-grab policies
 
 Upgrade global voluntary-release cooldown to the selected feature/scope and
@@ -458,6 +464,16 @@ profile asks for it. Existing roll, attack, jump and drop remain first-class.
 **Result:** Adventure can disable catch protection without disabling penalties
 or all ledge actions; Smash can author repeated-catch limits and defense;
 voluntary release is not an involuntary recapture loop.
+
+**Partly landed (2026-12-14), not yet played.** `LedgeRules::same_ledge_lockout`:
+letting go (drop, ledge jump, release, hang limit) holds THAT lip out of
+reach of a catch until the body has left its reach or lands
+(`BodyLedgeState::released_lip`/`released_side`); other lips catch once
+`release_cooldown` runs. Adventure: lockout on, cooldown 0.1 s. Smash:
+lockout off (the legacy global 0.25 s). Catch protection, the budget and
+the hang limit were already independent (L2). Wire: 601 -> 602. Not yet:
+separate repeat schedules for catch duration and getup protection, reset
+masks beyond land/hit, direct catch-to-climb.
 
 ### L5 — Targeted parity and ability overrides
 

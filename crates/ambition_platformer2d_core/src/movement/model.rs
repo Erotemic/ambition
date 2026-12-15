@@ -1296,6 +1296,7 @@ mod ledge_knock_off_tests {
         axis.state.ledge_grab = Some(hanging());
         let mut ledge = BodyLedgeState {
             release_cooldown: 0.0,
+            ..Default::default()
         };
         assert!(
             knock_off_ledge(&mut model, &mut ledge),

@@ -276,6 +276,7 @@
             )),
             fall_snap: true,
             descend_suppress: Some(0.35),
+            same_ledge_lockout: false,
         ),
     )),
     // The default fighter: the body every fighter plays on unless its own

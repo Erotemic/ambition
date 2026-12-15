@@ -558,6 +558,11 @@ pub struct LedgeRules {
     /// either path. `None`: holding down never refuses a catch (a committed
     /// platform drop still does).
     pub descend_suppress: Option<f32>,
+    /// Letting go of a ledge locks out THAT lip until the body has left its
+    /// reach or lands, so a voluntary release is not an involuntary
+    /// recapture; any other lip may catch once [`Self::release_cooldown`]
+    /// has run. Off: only the cooldown, for every lip alike.
+    pub same_ledge_lockout: bool,
 }
 
 /// A catch's protection, earned by time off a ledge and worn down by
@@ -622,6 +627,7 @@ impl LedgeRules {
         catch_protection: Some(LedgeCatchProtection::LEGACY),
         fall_snap: true,
         descend_suppress: Some(LEDGE_DESCEND_SUPPRESS),
+        same_ledge_lockout: false,
     };
 
     /// A platform fighter's match: the legacy rules, which are the genre's.

@@ -86,6 +86,101 @@ pub fn arrival_feet(arrival: ae::Vec2) -> f32 {
     arrival.y + PLAYER_HALF_H
 }
 
+/// Grow each edge exit along its room edge over the open span it sits in, so
+/// a room whose whole side is open is crossed at any height, not only through
+/// a doorway-shaped zone.
+///
+/// A side seam (a tall zone at the left or right edge) grows up and down, a
+/// top or bottom seam (a wide zone) left and right, each until terrain or
+/// another loading zone, never past the room. A zone only grows. Its arrival
+/// keeps the crossing's height (`edge_crossing_arrival`), so a grown zone
+/// lands a body where it crossed.
+pub fn stitch_edge_zones(zones: &mut [LoadingZone], world: &ae::World) {
+    const STEP: f32 = 4.0;
+    const PROBE: ae::Vec2 = ae::Vec2::new(8.0, 8.0);
+    let others: Vec<ae::Aabb> = zones.iter().map(|zone| zone.aabb).collect();
+    for (index, zone) in zones.iter_mut().enumerate() {
+        if zone.activation != LoadingZoneActivation::EdgeExit {
+            continue;
+        }
+        let aabb = zone.aabb;
+        let (w, h) = (aabb.right() - aabb.left(), aabb.bottom() - aabb.top());
+        let side = h >= w;
+        let at_edge = if side {
+            aabb.left() <= WALL + 1.0 || aabb.right() >= world.size.x - WALL - 1.0
+        } else {
+            aabb.top() <= WALL + 1.0 || aabb.bottom() >= world.size.y - WALL - 1.0
+        };
+        if !at_edge {
+            continue;
+        }
+        let blocked = |point: ae::Vec2| {
+            !body_clear(world, point, PROBE * 0.5, None)
+                || others.iter().enumerate().any(|(other, bounds)| {
+                    other != index && bounds.strict_intersects(ae::Aabb::new(point, PROBE * 0.5))
+                })
+        };
+        let mut grown = aabb;
+        if side {
+            let x = aabb.center().x;
+            let mut top = aabb.top();
+            while top - STEP >= 0.0 && !blocked(ae::Vec2::new(x, top - STEP * 0.5 - PROBE.y * 0.5)) {
+                top -= STEP;
+            }
+            let mut bottom = aabb.bottom();
+            while bottom + STEP <= world.size.y && !blocked(ae::Vec2::new(x, bottom + STEP * 0.5 + PROBE.y * 0.5)) {
+                bottom += STEP;
+            }
+            grown.min.y = grown.min.y.min(top);
+            grown.max.y = grown.max.y.max(bottom);
+        } else {
+            let y = aabb.center().y;
+            let mut left = aabb.left();
+            while left - STEP >= 0.0 && !blocked(ae::Vec2::new(left - STEP * 0.5 - PROBE.x * 0.5, y)) {
+                left -= STEP;
+            }
+            let mut right = aabb.right();
+            while right + STEP <= world.size.x && !blocked(ae::Vec2::new(right + STEP * 0.5 + PROBE.x * 0.5, y)) {
+                right += STEP;
+            }
+            grown.min.x = grown.min.x.min(left);
+            grown.max.x = grown.max.x.max(right);
+        }
+        zone.aabb = grown;
+    }
+}
+
+/// Where a body crossing the edge exit `near` arrives through the far edge
+/// exit `far`, keeping the crossing's place along the seam: for a side seam,
+/// the body's feet as high above the far zone's bottom as they were above the
+/// near zone's; for a top or bottom seam, the same offset from the zone's
+/// left. The depth into the room is the far zone's edge arrival. `None` when
+/// the two zones are not the same kind of seam.
+pub fn edge_crossing_arrival(
+    world: &ae::World,
+    near: &LoadingZone,
+    far: &LoadingZone,
+    body: ae::Aabb,
+) -> Option<ae::Vec2> {
+    let side = |aabb: ae::Aabb| aabb.bottom() - aabb.top() >= aabb.right() - aabb.left();
+    if near.activation != LoadingZoneActivation::EdgeExit
+        || far.activation != LoadingZoneActivation::EdgeExit
+        || side(near.aabb) != side(far.aabb)
+    {
+        return None;
+    }
+    let base = edge_arrival(world, far.aabb);
+    if side(near.aabb) {
+        let above = (near.aabb.bottom() - body.bottom()).max(0.0);
+        let feet = (far.aabb.bottom() - above).clamp(far.aabb.top() + 2.0 * PLAYER_HALF_H, far.aabb.bottom());
+        Some(ae::Vec2::new(base.x, feet - PLAYER_HALF_H - SPAWN_MARGIN))
+    } else {
+        let along = (body.center().x - near.aabb.left()).max(0.0);
+        let x = (far.aabb.left() + along).clamp(far.aabb.left() + PLAYER_HALF_W, far.aabb.right() - PLAYER_HALF_W);
+        Some(ae::Vec2::new(x, base.y))
+    }
+}
+
 /// Whether a body of `size` centred at `center` fits whole in `world`, as a
 /// spawn point must. There is no search.
 pub fn body_fits(world: &ae::World, center: ae::Vec2, size: ae::Vec2) -> bool {

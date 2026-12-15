@@ -543,6 +543,17 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             }
             if !available { continue; }
         }
+        // An edge crossing keeps its place along the seam: a body that walks
+        // out high on an open side comes in high on the other.
+        let mut zone = zone;
+        if let (Some(far), crate::lifecycle_commit::RoomArrival::At(_)) = (zone.far.as_ref(), &zone.arrival) {
+            let target = rooms.rooms().room_index_by_id(&zone.target_room).and_then(|index| rooms.rooms().definition(index));
+            if let Some(at) = target.and_then(|target| {
+                ambition_platformer2d_world::rooms::edge_crossing_arrival(&target.spec().world, &zone.zone, far, kin.aabb())
+            }) {
+                zone.arrival = crate::lifecycle_commit::RoomArrival::At(at);
+            }
+        }
         let mut crossing = crate::lifecycle_commit::RoomTransitionIntent {
             disposition: Default::default(), source_zone: Some(zone.zone.id.clone()),
             initiator: crate::lifecycle_commit::RoomBodyTransfer {

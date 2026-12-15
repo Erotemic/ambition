@@ -562,6 +562,8 @@ impl LdtkProject {
         if !errors.is_empty() {
             return Err(errors);
         }
+        // An edge exit spans the open run of its room edge.
+        ambition_platformer2d_world::rooms::stitch_edge_zones(&mut loading_zones, &world);
 
         Ok(RoomSpec {
             id: area_id.to_string(),

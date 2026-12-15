@@ -1628,7 +1628,17 @@ shared value preparation are sufficient until source proves otherwise.
    and wielded art. Room fixtures prepare their static or animated crops
    and keep one clock for the liquid atlas. The ladder and held-art tests
    draw the cards without plane sprites. Some other scenery still takes
-   its image and crop from plane sprites.
+   its image and crop from plane sprites. *Census 2026-12-15:* the card
+   scenery realizer logs each such card once per name after 120 frames
+   (`ambition_render::card_plane_fallback` at debug). Thirteen rooms
+   captured in perspective with that log on (`capture_scene ROOM player
+   --warmup 180 --renderer perspective`: the hub, Hobford Lane, the Works,
+   the hotel ballroom, the painters' plaza, the catacombs, Eureka's quad,
+   Castle Godwin's great hall, Blink Run, Drain Alley, the boss stage,
+   Automaton Life, the hazard basement) logged none. The captures show
+   scenery drawn as cards. The census covers visible scenery in those
+   rooms once settled; a fallback in another room, or only during an
+   asset change, would not show.
    Whole-group composition uses private plane cameras. An admitted card
    window uses a private 3D camera at capture depth one. The plane rig
    supplies its chart and target image. The comparison view draws both

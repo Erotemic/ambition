@@ -2707,11 +2707,16 @@ def main() -> int:
     # ⛔ The sentinel's own lockfile is a PREREQUISITE of these two contracts and
     # of nothing else, so its staleness is reported as one RED and the remaining
     # 37 contracts still get verdicts. See `SentinelLockfileStale`.
+    # A stale lockfile is the footprint contract's verdict: the footprint was
+    # not measured, so it prints no `ok` of its own (an unmeasured `ok` was the
+    # 53rd line of a 52-contract run, 2026-12-15).
+    stale = False
     try:
         grown = capability_footprint_violations(root)
         left = capability_footprint_departures(root)
     except SentinelLockfileStale as stale_lock:
         broken += 1
+        stale = True
         print("  RED  capability-footprint-sentinel-lockfile-is-stale")
         for line in str(stale_lock).splitlines():
             print(f"       {line}")
@@ -2727,7 +2732,9 @@ def main() -> int:
         )
         for crate in left:
             print(f"       LEFT   {crate} is no longer in the consumer's closure")
-    if not grown:
+    if stale:
+        pass
+    elif not grown:
         footprint = json.loads((root / CAPABILITY_FOOTPRINT_BASELINE).read_text())
         print(
             f"  ok   capability-footprint-may-not-grow  "

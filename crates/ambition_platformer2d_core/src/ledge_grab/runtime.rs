@@ -509,15 +509,13 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
     // genre forces you OFF the ledge, it does not put you on the stage, and a
     // drop that did not arm the re-grab lockout would re-latch on the next frame
     // and the limit would do nothing at all.
-    if !state.climbing
-        && super::LEDGE_HANG_MAX_TIME > 0.0
-        && state.elapsed >= super::LEDGE_HANG_MAX_TIME
-    {
+    let hang_limit = tuning.abilities.ledge.hang_limit;
+    if !state.climbing && hang_limit > 0.0 && state.elapsed >= hang_limit {
         axis_state.wall_clinging = false;
         axis_state.wall_climbing = false;
         clusters.wall.on_wall = false;
         axis_state.ledge_grab = None;
-        clusters.ledge.release_cooldown = LEDGE_REGRAB_COOLDOWN;
+        clusters.ledge.release_cooldown = tuning.abilities.ledge.release_cooldown;
         events.operations.push(MovementOp::LedgeDrop);
         return true;
     }
@@ -608,7 +606,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         clusters.wall.on_wall = false;
         clusters.ground.on_ground = false;
         axis_state.ledge_grab = None;
-        clusters.ledge.release_cooldown = LEDGE_REGRAB_COOLDOWN;
+        clusters.ledge.release_cooldown = tuning.abilities.ledge.release_cooldown;
         clusters.kinematics.vel =
             launch_away_from_feet(frame, tuning, away_x, tuning.locomotion.wall_jump_x);
         events.operations.push(MovementOp::LedgeJump);
@@ -621,7 +619,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         clusters.wall.on_wall = false;
         clusters.ground.on_ground = false;
         axis_state.ledge_grab = None;
-        clusters.ledge.release_cooldown = LEDGE_REGRAB_COOLDOWN;
+        clusters.ledge.release_cooldown = tuning.abilities.ledge.release_cooldown;
         let mut launch =
             launch_away_from_feet(frame, tuning, into_x, tuning.locomotion.jump_speed * 0.35);
         launch += ledge_boost_for_state_in_frame(state, frame, &tuning);
@@ -634,7 +632,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         axis_state.wall_climbing = false;
         clusters.wall.on_wall = false;
         axis_state.ledge_grab = None;
-        clusters.ledge.release_cooldown = LEDGE_REGRAB_COOLDOWN;
+        clusters.ledge.release_cooldown = tuning.abilities.ledge.release_cooldown;
         events.operations.push(MovementOp::LedgeDrop);
         return true;
     }
@@ -725,11 +723,16 @@ pub fn classify_ledge_grab_in_frame(
 /// first (engagement from the axis maneuver state, face from the shared wall
 /// contact), else a local side-axis press while airborne.
 /// The body is descending on purpose: its committed platform drop is still
-/// in its grace, or the stick is held down past
-/// [`LEDGE_DESCEND_SUPPRESS`](super::LEDGE_DESCEND_SUPPRESS) (local frame:
+/// in its grace, or the stick is held down past the rules'
+/// [`descend_suppress`](super::LedgeRules::descend_suppress) (local frame:
 /// `+y` is toward the feet).
-fn deliberate_descent(axis_state: &crate::movement::AxisManeuverState, input: InputState) -> bool {
-    axis_state.drop_through_timer > 0.0 || input.local_axis().y > super::LEDGE_DESCEND_SUPPRESS
+fn deliberate_descent(
+    axis_state: &crate::movement::AxisManeuverState,
+    input: InputState,
+    rules: super::LedgeRules,
+) -> bool {
+    axis_state.drop_through_timer > 0.0
+        || rules.descend_suppress.is_some_and(|threshold| input.local_axis().y > threshold)
 }
 
 fn requested_wall_normal_clusters(
@@ -893,7 +896,8 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     }
     // The regrab limit: a body that grabbed this many times since it landed
     // or was hit falls past the edge.
-    if axis_state.ledge_grabs >= super::LEDGE_GRABS_PER_AIRTIME {
+    let rules = tuning.abilities.ledge;
+    if rules.grabs_exhausted(axis_state.ledge_grabs) {
         return false;
     }
 
@@ -902,7 +906,7 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     // falling snap), wall contact included. Without it a drop through a
     // one-way beside a lip caught the lip, sometimes again on the way down.
     // Releasing down restores catching once the drop's grace has run out.
-    if deliberate_descent(axis_state, input) {
+    if deliberate_descent(axis_state, input, rules) {
         return false;
     }
     // A body whose feet are in resting contact with a support is walking or
@@ -937,23 +941,34 @@ pub fn try_start_ledge_grab_clusters_in_frame(
             );
         }
     }
-    if contact.is_none() && clusters.kinematics.vel.dot(frame.down()) > reach.fall_snap_speed && !landing() {
-        // Smash-style auto-snap during a falling recovery: try BOTH
-        // sides and snap to whichever has a grabbable lip in the chin
-        // band.
-        for trial_normal in [-1.0_f32, 1.0_f32] {
-            if let Some(found) = probe_ledge_grab_in_frame(
-                clusters.kinematics.pos,
-                clusters.kinematics.size(),
-                trial_normal,
-                world,
-                frame.down(),
-                reach,
-            ) {
-                contact = Some(found);
-                break;
-            }
-        }
+    if contact.is_none()
+        && rules.fall_snap
+        && clusters.kinematics.vel.dot(frame.down()) > reach.fall_snap_speed
+        && !landing()
+    {
+        // Smash-style auto-snap during a falling recovery: try BOTH sides
+        // and RANK what they offer, never taking the first side the loop
+        // happened to try. A lip in precise reach beats an assisted one,
+        // then the shorter snap, then the side facing (a stable tie-break).
+        let pos = clusters.kinematics.pos;
+        let size = clusters.kinematics.size();
+        let facing = clusters.kinematics.facing;
+        contact = [-1.0_f32, 1.0_f32]
+            .into_iter()
+            .filter_map(|trial_normal| {
+                probe_ledge_grab_in_frame(pos, size, trial_normal, world, frame.down(), reach)
+            })
+            .min_by(|a, b| {
+                let rank = |c: &LedgeContact| {
+                    let precise = classify_ledge_grab_in_frame(pos, size, *c, frame.down()).is_precise();
+                    // Facing the lip: the body reaches toward the platform.
+                    let faces = into_platform_axis(*c) * facing > 0.0;
+                    (!precise, c.anchor.distance_squared(pos), !faces)
+                };
+                let (pa, da, fa) = rank(a);
+                let (pb, db, fb) = rank(b);
+                pa.cmp(&pb).then(da.total_cmp(&db)).then(fa.cmp(&fb))
+            });
     }
     let Some(contact) = contact else {
         return false;
@@ -1005,18 +1020,24 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     // gets all of it and one that drops and instantly re-catches gets the floor.
     // A flat grant made the edge a free reset you could hold forever.
     // Each regrab before the body lands or is hit earns less of the window.
-    let earned = super::ledge_grab_invuln_earned(axis_state.time_off_ledge)
-        * super::ledge_regrab_invuln_scale(axis_state.ledge_grabs);
-    axis_state.ledge_grabs = axis_state.ledge_grabs.saturating_add(1);
-    if axis_state.ledge_invuln_timer < earned {
-        axis_state.ledge_invuln_timer = earned;
+    //
+    // A ruleset whose catch grants nothing (`LedgeRules::catch_protection:
+    // None`, an exploration game's) skips both clocks: no latent grant
+    // survives into the damage facts. Getup roll and attack keep their own.
+    let protection = rules.catch_protection;
+    if let Some(protection) = protection {
+        let earned = protection.earned(axis_state.time_off_ledge, axis_state.ledge_grabs);
+        if axis_state.ledge_invuln_timer < earned {
+            axis_state.ledge_invuln_timer = earned;
+        }
     }
+    axis_state.ledge_grabs = axis_state.ledge_grabs.saturating_add(1);
     // ⭐⭐ AND IT DOES NOT START YET. A sliver of exposure at the catch is what
     // makes contesting a ledge possible at all — without it the edge is an
     // unconditional safe point and the recovery is decided entirely off-stage.
     // See `LEDGE_GRAB_VULNERABLE_TIME`; the earned window above is HELD, not
     // spent, while this runs.
-    axis_state.ledge_vulnerable_timer = super::LEDGE_GRAB_VULNERABLE_TIME;
+    axis_state.ledge_vulnerable_timer = protection.map_or(0.0, |protection| protection.exposure);
     axis_state.time_off_ledge = 0.0;
     // CATCHING THE LEDGE IS THE RESET, and it happens HERE rather than at each
     // way out of the hang. The genre's rule is that the edge gives you your

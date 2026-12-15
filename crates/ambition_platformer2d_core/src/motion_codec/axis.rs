@@ -320,6 +320,26 @@ axis_fields!(crate::TraversalAbilityTuning {
     footstool,
     floor_recovery,
     ledge_momentum,
+    ledge,
+});
+
+axis_fields!(crate::LedgeRules {
+    max_grabs,
+    hang_limit,
+    release_cooldown,
+    catch_protection,
+    fall_snap,
+    descend_suppress,
+});
+
+axis_fields!(crate::LedgeCatchProtection {
+    min,
+    max,
+    full_after,
+    second,
+    third,
+    later,
+    exposure,
 });
 
 axis_fields!(crate::ShieldTuning {

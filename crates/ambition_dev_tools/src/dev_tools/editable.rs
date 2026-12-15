@@ -370,6 +370,18 @@ pub struct EditableMovementTuning {
     /// was carried. 1.0 = full momentum roughly halves the duration.
     /// 0.0 disables the speedup.
     pub ledge_boost_getup_speedup_gain: f32,
+    /// The ledge rules ([`ae::LedgeRules`]), carried whole; the unsettled
+    /// ones are edited below.
+    #[reflect(ignore)]
+    pub ledge: ae::LedgeRules,
+    /// Catches before landing or a hit; `0` is unlimited.
+    pub ledge_max_grabs: u8,
+    /// Seconds a body may hang; `0.0` is no limit.
+    pub ledge_hang_limit: f32,
+    /// Seconds after letting go before any ledge catches again.
+    pub ledge_release_cooldown: f32,
+    /// A catch grants its earned protection (off: none).
+    pub ledge_catch_protection: bool,
 }
 
 impl EditableMovementTuning {
@@ -506,6 +518,15 @@ impl EditableMovementTuning {
                 y_cap: self.ledge_boost_y_cap,
                 getup_speedup_gain: self.ledge_boost_getup_speedup_gain,
             },
+            ledge: ae::LedgeRules {
+                max_grabs: (self.ledge_max_grabs > 0).then_some(self.ledge_max_grabs),
+                hang_limit: self.ledge_hang_limit,
+                release_cooldown: self.ledge_release_cooldown,
+                catch_protection: self.ledge_catch_protection.then(|| {
+                    self.ledge.catch_protection.unwrap_or(ae::LedgeCatchProtection::LEGACY)
+                }),
+                ..self.ledge
+            },
         }
     }
 }
@@ -618,6 +639,11 @@ impl From<ae::MovementTuning> for EditableMovementTuning {
             ledge_boost_x_cap: value.ledge_momentum.x_cap,
             ledge_boost_y_cap: value.ledge_momentum.y_cap,
             ledge_boost_getup_speedup_gain: value.ledge_momentum.getup_speedup_gain,
+            ledge: value.ledge,
+            ledge_max_grabs: value.ledge.max_grabs.unwrap_or(0),
+            ledge_hang_limit: value.ledge.hang_limit,
+            ledge_release_cooldown: value.ledge.release_cooldown,
+            ledge_catch_protection: value.ledge.catch_protection.is_some(),
         }
     }
 }

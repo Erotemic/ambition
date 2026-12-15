@@ -765,8 +765,11 @@ fn update_body_simulation_inner(
         // Time NOT spent hanging, which is what the next grab's intangibility is bought
         // with.
         if state.ledge_grab.is_none() {
-            state.time_off_ledge =
-                (state.time_off_ledge + dt).min(crate::ledge_grab::LEDGE_INVULN_FULL_AIRTIME);
+            let full = tuning.abilities.ledge.catch_protection.map_or(
+                crate::ledge_grab::LEDGE_INVULN_FULL_AIRTIME,
+                |protection| protection.full_after.max(crate::ledge_grab::LEDGE_INVULN_FULL_AIRTIME),
+            );
+            state.time_off_ledge = (state.time_off_ledge + dt).min(full);
         }
         if clusters.ground.on_ground {
             state.coyote_timer = tuning.locomotion.coyote_time;

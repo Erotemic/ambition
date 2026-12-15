@@ -413,6 +413,21 @@ and codec/snapshot registration, including canonical scale.
 
 **Result:** working data knobs in both customers, not just structs/defaults.
 
+**Landed (2026-12-14), not yet played.** `LedgeRules` (`ledge_grab/mod.rs`)
+on `MovementTuning::ledge` / `TraversalAbilityTuning::ledge`, overridden per
+match by `MatchBody::ledge` (the existing `over` precedence):
+`max_grabs` (`None` unlimited), `hang_limit` (`0.0` none),
+`release_cooldown`, `catch_protection` (`None` grants nothing; otherwise the
+earned window, its regrab scales and its exposure), `fall_snap`,
+`descend_suppress`. `LedgeRules::LEGACY` is the default, so unauthored
+bodies play as before. Authored: Adventure in
+`ambition/platformer_defaults.ron` (no catch protection, no hang limit),
+Smash in `ambition_demo_smash/.../match_rules.ron` (the legacy rules,
+spelled out). Editable in the tuning inspector (budget, hang, cooldown,
+protection on/off). Wire: `GGRS_ROLLBACK_SCHEMA_VERSION` 600 -> 601.
+Still module constants: reach bands, getup durations, roll overshoot,
+intent dead zones (L3/L4 move what they need).
+
 ### L3 — Sweep, stable features and selection
 
 Use actual accepted travel to find lip intersections; respect local gravity,

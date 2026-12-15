@@ -2168,3 +2168,35 @@ fn a_body_on_its_feet_does_not_catch_the_lip_it_walks_toward() {
         assert_eq!(latched, expect);
     }
 }
+
+/// The ruleset's ledge rules decide what a catch grants and how many there
+/// are: a catch under rules with no protection grants none (no latent window,
+/// no exposure clock), and an unlimited budget never refuses one.
+#[test]
+fn a_rulesets_ledge_rules_decide_the_catch() {
+    use crate::movement::MotionModel;
+    let world = world_with(vec![Block::solid("ledge", Vec2::new(100.0, 100.0), Vec2::new(200.0, 200.0))]);
+    let catch = |rules: crate::LedgeRules, grabs_before: u8| {
+        let mut scratch = scratch_at(Vec2::new(86.0, 110.0));
+        scratch.abilities.abilities.ledge_grab = true;
+        scratch.kinematics.vel = Vec2::Y * 150.0;
+        let (model, mut clusters) = scratch.parts();
+        let MotionModel::AxisSwept(axis) = model else { unreachable!() };
+        axis.params.abilities.ledge = rules;
+        axis.state.ledge_grabs = grabs_before;
+        axis.state.time_off_ledge = 10.0;
+        let mut events = crate::movement::FrameEvents::default();
+        let latched = try_start_ledge_grab_clusters_in_frame(
+            &world, &mut clusters, &mut axis.state, InputState::default(),
+            crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None,
+        );
+        (latched, axis.state.ledge_invuln_timer, axis.state.ledge_vulnerable_timer)
+    };
+    let legacy = crate::LedgeRules::LEGACY;
+    let (latched, invuln, exposed) = catch(legacy, 0);
+    assert!(latched && invuln > 0.0 && exposed > 0.0);
+    let unprotected = crate::LedgeRules { catch_protection: None, ..legacy };
+    assert_eq!(catch(unprotected, 0), (true, 0.0, 0.0));
+    assert!(!catch(legacy, 6).0, "the legacy budget refuses a seventh catch");
+    assert!(catch(crate::LedgeRules { max_grabs: None, ..legacy }, 200).0);
+}

@@ -256,6 +256,27 @@
             wall_tech: (seconds: 0.15, invulnerable: 0.3, speed: 300.0, jump_exit_after: Some(0.0)),
             ceiling_tech: (seconds: 0.1, invulnerable: 0.3, speed: 120.0, jump_exit_after: Some(0.0)),
         ),
+        // The ledge (ledge-interaction.md §5): the genre's rules, as the
+        // engine had them. Six catches before landing or a hit, a 5 s hang,
+        // a catch's protection earned by time off the ledge (0.10 to 0.50 s
+        // over 1.2 s), worn to 0.8, 0.5 and then nothing by regrabs, after
+        // two frames of exposure. Holding down falls past a ledge.
+        ledge: (
+            max_grabs: Some(6),
+            hang_limit: 5.0,
+            release_cooldown: 0.25,
+            catch_protection: Some((
+                min: 0.10,
+                max: 0.50,
+                full_after: 1.2,
+                second: 0.8,
+                third: 0.5,
+                later: 0.0,
+                exposure: 0.0333,
+            )),
+            fall_snap: true,
+            descend_suppress: Some(0.35),
+        ),
     )),
     // The default fighter: the body every fighter plays on unless its own
     // `smash_fighter` facet states differences (layered over this) or its

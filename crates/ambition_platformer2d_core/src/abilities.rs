@@ -1404,6 +1404,14 @@ pub struct MatchBody {
     /// as the floor game is. Absent, the platform fighter's.
     #[serde(default)]
     pub floor_recovery: crate::movement::knockdown::FloorRecoveryTuning,
+    /// This mode's ledge rules ([`crate::LedgeRules`]): a match's, as the
+    /// floor game is. Absent, the platform fighter's.
+    #[serde(default = "platform_fighter_ledge")]
+    pub ledge: crate::LedgeRules,
+}
+
+fn platform_fighter_ledge() -> crate::LedgeRules {
+    crate::LedgeRules::PLATFORM_FIGHTER
 }
 
 impl MatchBody {
@@ -1445,6 +1453,7 @@ impl MatchBody {
             shield: self.shield,
             footstool: self.footstool,
             floor_recovery: self.floor_recovery,
+            ledge: self.ledge,
             crouch_speed_frac: self.crouch_speed_frac,
             initial_dash_time: self.initial_dash_time,
             dash_deflection: self.dash_deflection,
@@ -1515,6 +1524,7 @@ mod tests {
             shield: crate::ShieldTuning::PLATFORM_FIGHTER,
             footstool: crate::FootstoolTuning::PLATFORM_FIGHTER,
             floor_recovery: crate::movement::knockdown::FloorRecoveryTuning::PLATFORM_FIGHTER,
+            ledge: crate::LedgeRules::PLATFORM_FIGHTER,
             crouch_speed_frac: 1.0,
             initial_dash_time: 0.0,
             dash_deflection: 0.5,

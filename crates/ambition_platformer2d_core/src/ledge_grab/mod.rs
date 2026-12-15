@@ -105,10 +105,7 @@ pub const LEDGE_INVULN_MIN_TIME: f32 = 0.10;
 /// a long recovery still gets 0.5s, starting two frames later. Letting both
 /// clocks run would quietly shorten every window by the vulnerability.
 ///
-/// ⚠ a module constant like every other ledge number here, for the reason
-/// [`LEDGE_HANG_LIMIT`] states: the whole ledge vocabulary is expressed this way
-/// and a lone authored field would be the odd one out. Only a body with the
-/// `ledge_grab` ability can reach it at all.
+/// The legacy value of [`LedgeCatchProtection::exposure`].
 pub const LEDGE_GRAB_VULNERABLE_TIME: f32 = 2.0 / 60.0;
 
 /// What this grab's intangibility is worth, given how long the body has been
@@ -155,11 +152,8 @@ pub fn ledge_regrab_invuln_scale(grabs_before: u8) -> f32 {
 /// knob. The value is Ultimate's lower bound, so a camper at any percent is
 /// treated as the game treats its most punishable one.
 ///
-/// ⚠ a module constant like every other ledge number here, deliberately, rather
-/// than a per-character tuning field: the whole ledge vocabulary is expressed
-/// this way and a lone authored field would be the odd one out. Promote it to
-/// [`crate::AxisSweptParams`] when a second ruleset wants a different hang —
-/// that is a declared wire-format change, and it should be bought by a customer.
+/// The legacy value of [`LedgeRules::hang_limit`]: a ruleset authors its own
+/// (the adventure has none, 2026-12-14).
 pub const LEDGE_HANG_MAX_TIME: f32 = 5.0;
 
 /// Cooldown blocking a fresh ledge grab right after the player
@@ -531,3 +525,116 @@ pub use runtime::*;
 
 #[cfg(test)]
 mod tests;
+
+/// A ruleset's ledge rules: what a catch grants, what a repeat costs, and how
+/// a body lets go (`docs/planning/engine/ledge-interaction.md` §4). Authored
+/// per game on the movement tuning (`MovementTuning::ledge`) and per match on
+/// [`crate::MatchBody::ledge`], so Adventure and Smash choose different rules
+/// in data. Every field is a plain number the kernel reads; no rule is keyed
+/// on a game's name.
+///
+/// [`Self::LEGACY`] is every rule as the module constants had it, and the
+/// default: a body authored before this existed plays exactly as before.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct LedgeRules {
+    /// Catches a body may make before it lands or is hit; the next is
+    /// refused. `None` is unlimited (not "none allowed").
+    pub max_grabs: Option<u8>,
+    /// Seconds a body may hang before the ledge lets go of it. `0.0` is no
+    /// limit. A committed getup always finishes.
+    pub hang_limit: f32,
+    /// Seconds after letting go (a drop, a ledge jump, the hang limit) before
+    /// any ledge catches the body again.
+    pub release_cooldown: f32,
+    /// What a catch grants against damage. `None` grants nothing: getup
+    /// roll and attack protection, dodges and respawn are untouched.
+    pub catch_protection: Option<LedgeCatchProtection>,
+    /// The falling snap: a body falling faster than its reach's snap speed
+    /// catches a lip in reach with no stick input. Off, only a body reaching
+    /// toward the lip (or clinging to its wall) catches it.
+    pub fall_snap: bool,
+    /// Stick held down past this is a deliberate descent: no catch, by
+    /// either path. `None`: holding down never refuses a catch (a committed
+    /// platform drop still does).
+    pub descend_suppress: Option<f32>,
+}
+
+/// A catch's protection, earned by time off a ledge and worn down by
+/// regrabs before the body lands or is hit (the genre's shape; the numbers
+/// are a starting point, not a claim of parity).
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct LedgeCatchProtection {
+    /// The window a catch earns however fast the body re-caught.
+    pub min: f32,
+    /// The window a catch earns after [`Self::full_after`] off a ledge.
+    pub max: f32,
+    /// Seconds off a ledge that earn [`Self::max`].
+    pub full_after: f32,
+    /// How much of the earned window the 2nd, 3rd and 4th-and-later catch
+    /// get (the first gets all of it).
+    pub second: f32,
+    pub third: f32,
+    pub later: f32,
+    /// Seconds of exposure at the catch before the window starts; the window
+    /// is held, not spent, meanwhile. What makes contesting a ledge possible.
+    pub exposure: f32,
+}
+
+impl LedgeCatchProtection {
+    pub const LEGACY: Self = Self {
+        min: LEDGE_INVULN_MIN_TIME,
+        max: LEDGE_GRAB_INVULN_TIME,
+        full_after: LEDGE_INVULN_FULL_AIRTIME,
+        second: 0.8,
+        third: 0.5,
+        later: 0.0,
+        exposure: LEDGE_GRAB_VULNERABLE_TIME,
+    };
+
+    /// The window this catch earns: by time off a ledge, then by the catches
+    /// made before it since the body landed or was hit.
+    pub fn earned(&self, time_off_ledge: f32, grabs_before: u8) -> f32 {
+        let t = if self.full_after > 0.0 { (time_off_ledge / self.full_after).clamp(0.0, 1.0) } else { 1.0 };
+        let scale = match grabs_before {
+            0 => 1.0,
+            1 => self.second,
+            2 => self.third,
+            _ => self.later,
+        };
+        (self.min + (self.max - self.min) * t) * scale
+    }
+}
+
+impl Default for LedgeCatchProtection {
+    fn default() -> Self {
+        Self::LEGACY
+    }
+}
+
+impl LedgeRules {
+    /// The rules as the module constants had them.
+    pub const LEGACY: Self = Self {
+        max_grabs: Some(LEDGE_GRABS_PER_AIRTIME),
+        hang_limit: LEDGE_HANG_MAX_TIME,
+        release_cooldown: LEDGE_REGRAB_COOLDOWN,
+        catch_protection: Some(LedgeCatchProtection::LEGACY),
+        fall_snap: true,
+        descend_suppress: Some(LEDGE_DESCEND_SUPPRESS),
+    };
+
+    /// A platform fighter's match: the legacy rules, which are the genre's.
+    pub const PLATFORM_FIGHTER: Self = Self::LEGACY;
+
+    /// The catch count refuses another catch.
+    pub fn grabs_exhausted(&self, grabs: u8) -> bool {
+        self.max_grabs.is_some_and(|max| grabs >= max)
+    }
+}
+
+impl Default for LedgeRules {
+    fn default() -> Self {
+        Self::LEGACY
+    }
+}

@@ -914,6 +914,11 @@ pub struct MovementTuning {
     /// `LedgeMomentumTuning::DEFAULT` instead of panicking on `MissingStructField`.
     #[serde(default)]
     pub ledge_momentum: LedgeMomentumTuning,
+    /// This game's ledge rules: catch protection, repeat budget, hang
+    /// limit, release and descent ([`crate::LedgeRules`]). Absent: the legacy
+    /// rules. A match overrides them with [`crate::MatchBody::ledge`].
+    #[serde(default)]
+    pub ledge: crate::LedgeRules,
 }
 
 impl AxisLocomotion {
@@ -1338,6 +1343,9 @@ pub struct TraversalAbilityTuning {
     pub parry_window_time: f32,
     #[serde(default)]
     pub ledge_momentum: LedgeMomentumTuning,
+    /// See [`MovementTuning::ledge`].
+    #[serde(default)]
+    pub ledge: crate::LedgeRules,
 }
 
 /// Shield integrity that drains while held, regenerates while down, and breaks
@@ -1855,6 +1863,7 @@ impl MovementTuning {
                 footstool: self.footstool,
                 floor_recovery: self.floor_recovery,
                 ledge_momentum: self.ledge_momentum,
+                ledge: self.ledge,
             },
             flight: FlightTuning {
                 accel: self.flight_accel,
@@ -1996,6 +2005,7 @@ pub const DEFAULT_TUNING: MovementTuning = MovementTuning {
     // fighter's policy is the default.
     floor_recovery: super::knockdown::FloorRecoveryTuning::PLATFORM_FIGHTER,
     ledge_momentum: LedgeMomentumTuning::DEFAULT,
+    ledge: crate::LedgeRules::LEGACY,
 };
 
 #[cfg(test)]

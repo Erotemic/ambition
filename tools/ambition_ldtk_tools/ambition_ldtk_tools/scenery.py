@@ -64,10 +64,12 @@ import math
 import sys
 from pathlib import Path
 
+from .ldtk.paths import default_worlds_dir
+
 REPO = Path(__file__).resolve().parents[3]
 SCENES = REPO / "tools" / "ambition_editor" / "scenes"
 TABLE = SCENES / "room_scenery.json"
-WORLDS = REPO / "game" / "ambition_map_assets" / "ambition_content" / "worlds"
+WORLDS = default_worlds_dir()
 #: The backdrop recipes of the dressed rooms, merged with `room_themes.json`.
 BACKDROPS = REPO / "game" / "ambition_content_library" / "authored" / "runtime" / "data" / "scenery_backdrops.json"
 #: The tallest view a room's sky must cover (room units at the play plane),

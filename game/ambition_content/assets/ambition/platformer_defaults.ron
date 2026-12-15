@@ -97,6 +97,20 @@
             air_guard: true,
             drop_lag: 0.18,
         ),
+        // The adventure's ledge rules (ledge-interaction.md §5). A catch
+        // grants no intangibility here: the ledge is exploration, not a
+        // fighting game's safe point (getup roll and attack keep theirs). No
+        // hang limit. The six-catch budget, the release cooldown, the falling
+        // snap and holding down to descend are the platform fighter's.
+        // Starting values: tune them in play.
+        ledge: (
+            max_grabs: Some(6),
+            hang_limit: 0.0,
+            release_cooldown: 0.25,
+            catch_protection: None,
+            fall_snap: true,
+            descend_suppress: Some(0.35),
+        ),
     ),
     // Crushing (crushing-and-obstruction-response.md, C6). Trains and
     // crushers keep their schedule (the default); a lift is a passenger car

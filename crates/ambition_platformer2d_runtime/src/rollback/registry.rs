@@ -523,7 +523,11 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 599 -> 600: The driver's policy (`actor.policy`) is a canonical codec row,
 // not a probed clone: a hosted guest imports it with its body's continuation
 // (HP2).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 600;
+// 600 -> 601: The traversal tuning carries its ledge rules (`ledge`:
+// catch budget, hang limit, release cooldown, catch protection, falling
+// snap, descent threshold; ledge-interaction.md L2). The codec-shape checker
+// cannot see it: an `axis_fields!` list names no primitive.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 601;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

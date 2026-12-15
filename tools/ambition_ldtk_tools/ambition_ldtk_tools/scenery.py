@@ -110,6 +110,13 @@ MAX_MAGNIFICATION = 4.0
 SINGLETON_BANDS = frozenset({"sky"})
 
 
+def in_the_sky(band: str | None) -> bool:
+    """A band of the sky (`sky`, `math-sky-far`, `sky-math`, `clouds`,
+    `celestial`): its cards float by design and stand on nothing."""
+    words = set((band or "").split("-"))
+    return bool(words & {"sky", "clouds", "celestial"})
+
+
 def _hex(rgb) -> str:
     return "#" + "".join(f"{max(0, min(255, round(c * 255))):02x}" for c in rgb)
 
@@ -759,6 +766,8 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
                 "fields": copy_fields,
                 # Not written: what the transfer's own checks read.
                 "_band": card.get("band"),
+                # Anchored at its top: the composer hung it (a crown, roots).
+                "_hung": float(card.get("anchor", [0.5, 1.0])[1]) <= 0.02,
             }
             by_copy[(cid, n)] = entity
             placed.append(entity)
@@ -967,7 +976,7 @@ def floating_feet(entities: list[dict], room, room_size, crowns, feet, step=(400
         f = e["fields"]
         z = float(f["depth"])
         # The sky's cards (a planet, the clouds) hang in the air by design.
-        if z >= 0 or e.get("_band") in SINGLETON_BANDS or feet(art(e)) is not None:
+        if z >= 0 or in_the_sky(e.get("_band")) or e.get("_hung") or feet(art(e)) is not None:
             continue
         spans = spans_of(e)
         if not spans or not any(spans):

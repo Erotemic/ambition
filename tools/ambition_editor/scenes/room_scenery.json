@@ -1670,6 +1670,207 @@
    "backdrop": {
     "base": "frontier_interior"
    }
+  },
+  {
+   "room": "magical_gate_garden",
+   "world": "magical.ldtk",
+   "recipe": "magical_gate_garden_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "starlight",
+    "layers": {
+     "sky": "starlight_open_sky"
+    }
+   }
+  },
+  {
+   "room": "magical_starlight_square",
+   "world": "magical.ldtk",
+   "recipe": "magical_starlight_square_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "starlight",
+    "layers": {
+     "sky": "starlight_open_sky"
+    }
+   }
+  },
+  {
+   "room": "magical_starless_hollow",
+   "world": "magical.ldtk",
+   "recipe": "magical_starless_hollow_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "starless",
+    "layers": {
+     "sky": "starless_quiet_wall"
+    }
+   }
+  },
+  {
+   "room": "magical_stardune_road",
+   "world": "magical.ldtk",
+   "recipe": "magical_stardune_road_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "stardune",
+    "layers": {
+     "sky": "stardune_morning_sky"
+    }
+   }
+  },
+  {
+   "room": "magical_starlight_heights",
+   "world": "magical.ldtk",
+   "recipe": "magical_starlight_heights_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "starlight",
+    "layers": {
+     "sky": "starlight_open_sky"
+    }
+   }
+  },
+  {
+   "room": "magical_toadstool_dell",
+   "world": "magical.ldtk",
+   "recipe": "magical_toadstool_dell_layered",
+   "origin": [
+    0,
+    0
+   ],
+   "backdrop": {
+    "base": "starlight",
+    "layers": {
+     "sky": "starlight_open_sky"
+    }
+   }
+  },
+  {
+   "room": "math_town_street",
+   "world": "math.ldtk",
+   "recipe": "math_town_euclid_street_layered",
+   "origin": [
+    0,
+    1280
+   ],
+   "exclude_bands": [
+    "ground"
+   ],
+   "backdrop": {
+    "base": "math_town",
+    "layers": {
+     "sky": "math_clear_sky"
+    }
+   }
+  },
+  {
+   "room": "math_tessellation_commons",
+   "world": "math.ldtk",
+   "recipe": "math_town_tessellation_commons_layered",
+   "origin": [
+    0,
+    560
+   ],
+   "exclude_bands": [
+    "ground"
+   ],
+   "backdrop": {
+    "base": "math_town",
+    "layers": {
+     "sky": "math_clear_sky"
+    }
+   }
+  },
+  {
+   "room": "math_counting_gardens",
+   "world": "math.ldtk",
+   "recipe": "math_town_counting_gardens_layered",
+   "origin": [
+    0,
+    560
+   ],
+   "exclude_bands": [
+    "ground"
+   ],
+   "backdrop": {
+    "base": "math_town",
+    "layers": {
+     "sky": "math_clear_sky"
+    }
+   }
+  },
+  {
+   "room": "math_fibonacci_meadow",
+   "world": "math.ldtk",
+   "recipe": "math_fibonacci_meadow_layered",
+   "origin": [
+    0,
+    704
+   ],
+   "exclude_bands": [
+    "ground",
+    "room-props"
+   ],
+   "backdrop": {
+    "base": "math_town",
+    "layers": {
+     "sky": "math_clear_sky"
+    }
+   }
+  },
+  {
+   "room": "math_fractal_woods",
+   "world": "math.ldtk",
+   "recipe": "math_fractal_woods_layered",
+   "origin": [
+    0,
+    704
+   ],
+   "exclude_bands": [
+    "ground",
+    "room-props"
+   ],
+   "backdrop": {
+    "base": "math_town",
+    "layers": {
+     "sky": "math_clear_sky"
+    }
+   }
+  },
+  {
+   "room": "math_zeno_aqueduct",
+   "world": "math.ldtk",
+   "recipe": "math_zeno_aqueduct_overview",
+   "origin": [
+    0,
+    832
+   ],
+   "exclude_bands": [
+    "ground",
+    "room-props"
+   ],
+   "backdrop": {
+    "base": "math_town",
+    "layers": {
+     "sky": "math_clear_sky"
+    }
+   }
   }
  ]
 }

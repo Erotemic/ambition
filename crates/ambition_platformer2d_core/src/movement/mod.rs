@@ -398,6 +398,38 @@ fn shed_dodge_roll_push(
     shed_side_push(kinematics, push, frame);
 }
 
+/// The roll's travel, eased: it leaves fast and glides to a stop, the same
+/// distance as the authored speed held for the window. Read as a roll rather
+/// than a slide, because the body's speed tells where the roll is in its arc.
+///
+/// The speed at `u` through the window is `speed * 4/3 * (1 - 0.75 u²)`: 4/3 of
+/// the authored speed at the start, 1/3 at the end, and its mean the authored
+/// speed. Only the roll's own push is changed, and only while the body's side
+/// speed is still exactly that push: a hit or a platform that moved the body
+/// keeps its velocity, as `shed_dodge_roll_push` keeps it.
+fn ease_dodge_roll_push(
+    kinematics: &mut crate::body_clusters::BodyKinematics,
+    state: &mut AxisManeuverState,
+    frame: MotionFrame,
+    window: f32,
+    speed: f32,
+) {
+    let push = state.dodge_roll_push;
+    if push == 0.0 || window <= 0.0 {
+        return;
+    }
+    let side = frame.side();
+    let along = kinematics.vel.dot(side);
+    if along != push {
+        return;
+    }
+    let u = (1.0 - state.dodge_roll_timer / window).clamp(0.0, 1.0);
+    let eased = push.signum() * speed * (4.0 / 3.0) * (1.0 - 0.75 * u * u);
+    kinematics.vel += side * (eased - along);
+    // Exactly the push, so the shed at the end finds it untouched.
+    state.dodge_roll_push = kinematics.vel.dot(side);
+}
+
 /// Take back `push`, the side speed a maneuver authored, when the body still
 /// moves at exactly that speed: see [`shed_dodge_roll_push`]. A floor
 /// recovery's roll ends by the same rule.
@@ -414,10 +446,11 @@ pub(super) fn shed_side_push(
     // ⛔⛤ THE TEST IS EQUALITY, NOT A BOUND, and the difference is a real bug
     // that a bound version shipped: a body rolling right and then launched
     // right at LESS than roll speed passes "same sign, no faster", and shedding
-    // would delete that launch. The roll's own push does not decay while the
-    // roll runs — gravity acts along `down`, not `side`, and nothing applies
-    // friction to it — so if the side speed is still exactly what the roll set,
-    // nothing else has touched it. Any other value means something did.
+    // would delete that launch. The roll's own push changes only by its easing
+    // (`ease_dodge_roll_push`), which keeps the push equal to the side speed it
+    // sets; gravity acts along `down`, not `side`, and nothing applies friction
+    // to it. So if the side speed is still exactly the push, nothing else has
+    // touched it. Any other value means something did.
     //
     // ⭐ THE ASYMMETRY IS DELIBERATE. Failing to shed leaves a body coasting for
     // a few frames; shedding wrongly deletes someone's knockback and reads as a
@@ -648,6 +681,9 @@ fn update_body_simulation_inner(
         // ⇒ a maneuver that ends must not reach into a shared velocity it does
         // not own. If a roll ever DOES need to shed its own push, the push has
         // to be tracked separately from whatever else moved the body.
+        if state.dodge_roll_timer > 0.0 && !state.spot_dodging {
+            ease_dodge_roll_push(clusters.kinematics, state, frame, tuning.abilities.dodge_roll_time, tuning.abilities.dodge_roll_speed);
+        }
         if state.dodge_roll_timer > 0.0 {
             state.dodge_roll_timer = dec(state.dodge_roll_timer);
             if state.dodge_roll_timer <= 0.0 && !state.spot_dodging {

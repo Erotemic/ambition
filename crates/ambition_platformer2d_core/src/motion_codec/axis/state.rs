@@ -125,6 +125,7 @@ axis_fields!(crate::AxisManeuverState {
     dodge_roll_timer,
     evade_invuln_timer,
     dodge_roll_push,
+    dodge_roll_back,
     jab_locks,
     initial_dash_timer,
     initial_dash_dir,

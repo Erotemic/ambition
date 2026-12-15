@@ -197,6 +197,12 @@ pub struct BodyMotionFacts {
     pub jump_squatting: bool,
     /// Dodge-roll i-frames are active.
     pub dodge_rolling: bool,
+    /// How far through a ground roll the body is, its travel and its endlag
+    /// drawn as one roll (`0..=1`). `None` outside a roll, and for a spot
+    /// dodge, which shares the roll's timer.
+    pub dodge_roll_progress: Option<f32>,
+    /// The roll runs away from the body's facing (a back roll).
+    pub dodge_roll_back: bool,
     /// Inside the evade's INVULNERABLE window — the staled half. Shorter than
     /// [`Self::dodge_rolling`] for a body that has been evading a lot.
     pub evade_invulnerable: bool,
@@ -419,6 +425,22 @@ impl BodyMotionFacts {
             wire_anchor: state.wire.map(|w| w.anchor),
             jump_squatting: state.jump_squat_timer > 0.0,
             dodge_rolling: state.dodge_roll_timer > 0.0,
+            dodge_roll_progress: {
+                let abilities = &axis.params.abilities;
+                let window = abilities.dodge_roll_time.max(0.0);
+                let total = window + abilities.dodge_roll_endlag.max(0.0);
+                let elapsed = if state.dodge_roll_timer > 0.0 {
+                    Some(window - state.dodge_roll_timer)
+                } else if state.dodge_roll_endlag_timer > 0.0 {
+                    Some(total - state.dodge_roll_endlag_timer)
+                } else {
+                    None
+                };
+                elapsed
+                    .filter(|_| !state.spot_dodging && total > 0.0)
+                    .map(|elapsed| (elapsed / total).clamp(0.0, 1.0))
+            },
+            dodge_roll_back: state.dodge_roll_back,
             // ⭐ THE SAFE HALF OF AN EVADE, WHICH IS SHORTER THAN THE MOVE WHEN
             // THE BODY HAS BEEN SPAMMING IT. `dodge_rolling` above is the move.
             evade_invulnerable: state.evade_invuln_timer > 0.0,

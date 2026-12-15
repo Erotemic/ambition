@@ -535,7 +535,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 603 -> 604: The ledge rules carry the catch reach band, the falling
 // snap's speed, the grab-intent dead zone and whether a catch refreshes
 // (ledge-interaction.md L2).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 604;
+// 604 -> 605: The maneuver state keeps which way a ground roll runs
+// (`dodge_roll_back`), so its endlag draws the back roll's row.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 605;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

@@ -1,0 +1,1075 @@
+{
+  "version": 1,
+  "resolution": [
+    1800,
+    560
+  ],
+  "camera": {
+    "target": [
+      1280.0,
+      -420.0
+    ],
+    "view_height": 840,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "background": [
+    "#b4a0db",
+    "#fbd5cf"
+  ],
+  "fog_color": "#ebcedf",
+  "fog_distance": 2600,
+  "fog_max": 0.4,
+  "cards": [
+    {
+      "id": "moon",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_crescent",
+      "pos": [
+        332.8,
+        155,
+        -1750
+      ],
+      "scale": 1.12,
+      "band": "sky",
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "rainbow",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_rainbow",
+      "pos": [
+        1868.8,
+        -590,
+        -1600
+      ],
+      "scale": 1.85,
+      "band": "sky",
+      "opacity": 0.76
+    },
+    {
+      "id": "stars-west",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_sky_sparks",
+      "pos": [
+        409.6,
+        -10,
+        -1800
+      ],
+      "scale": 1.7,
+      "band": "sky",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "opacity": 0.78
+    },
+    {
+      "id": "stars-east",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_sky_sparks",
+      "pos": [
+        2252.8,
+        -10,
+        -1820
+      ],
+      "scale": 1.6,
+      "band": "sky",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "flip": true,
+      "opacity": 0.65
+    },
+    {
+      "id": "cloud-west",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_cloud_ribbon_a",
+      "pos": [
+        230.39999999999998,
+        -330,
+        -1450
+      ],
+      "scale": 1.35,
+      "band": "sky",
+      "opacity": 0.8
+    },
+    {
+      "id": "cloud-east",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_cloud_ribbon_b",
+      "pos": [
+        2329.6,
+        20,
+        -1420
+      ],
+      "scale": 1.6,
+      "band": "sky",
+      "opacity": 0.78
+    },
+    {
+      "id": "cloud-center",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_cloud_ribbon_b",
+      "pos": [
+        1433.6000000000001,
+        -260,
+        -1250
+      ],
+      "scale": 1.06,
+      "band": "sky",
+      "opacity": 0.68
+    },
+    {
+      "id": "hill-0",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_hill_1",
+      "pos": [
+        -563.2,
+        -890,
+        -1160
+      ],
+      "scale": 1.85,
+      "band": "landform",
+      "flip": false
+    },
+    {
+      "id": "hill-1",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_hill_0",
+      "pos": [
+        665.6,
+        -870,
+        -1080
+      ],
+      "scale": 1.75,
+      "band": "landform",
+      "flip": true
+    },
+    {
+      "id": "hill-2",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_hill_1",
+      "pos": [
+        1868.8,
+        -850,
+        -1050
+      ],
+      "scale": 1.92,
+      "band": "landform",
+      "flip": false
+    },
+    {
+      "id": "hill-3",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_hill_2",
+      "pos": [
+        3097.6,
+        -880,
+        -1180
+      ],
+      "scale": 1.8,
+      "band": "landform",
+      "flip": true
+    },
+    {
+      "id": "hill-4",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_hill_2",
+      "pos": [
+        -332.8,
+        -780,
+        -670
+      ],
+      "scale": 1.55,
+      "band": "landform",
+      "flip": false
+    },
+    {
+      "id": "hill-5",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_hill_0",
+      "pos": [
+        742.4,
+        -770,
+        -610
+      ],
+      "scale": 1.45,
+      "band": "landform",
+      "flip": true
+    },
+    {
+      "id": "hill-6",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_hill_2",
+      "pos": [
+        1792.0,
+        -780,
+        -640
+      ],
+      "scale": 1.6,
+      "band": "landform",
+      "flip": false
+    },
+    {
+      "id": "hill-7",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_hill_0",
+      "pos": [
+        2816.0,
+        -795,
+        -660
+      ],
+      "scale": 1.55,
+      "band": "landform",
+      "flip": true
+    },
+    {
+      "id": "distant-roofs-0",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_town_roofs_2",
+      "pos": [
+        -460.79999999999995,
+        -795,
+        -890
+      ],
+      "scale": 1.3,
+      "band": "distant-town",
+      "tint": "#e5d2e4"
+    },
+    {
+      "id": "distant-roofs-1",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_town_roofs_1",
+      "pos": [
+        384.0,
+        -790,
+        -850
+      ],
+      "scale": 1.37,
+      "band": "distant-town",
+      "tint": "#e5d2e4"
+    },
+    {
+      "id": "distant-roofs-2",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_town_roofs_0",
+      "pos": [
+        1254.4,
+        -785,
+        -900
+      ],
+      "scale": 1.35,
+      "band": "distant-town",
+      "tint": "#e5d2e4"
+    },
+    {
+      "id": "distant-roofs-3",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_town_roofs_2",
+      "pos": [
+        2124.7999999999997,
+        -790,
+        -830
+      ],
+      "scale": 1.4,
+      "band": "distant-town",
+      "tint": "#e5d2e4"
+    },
+    {
+      "id": "distant-roofs-4",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_town_roofs_1",
+      "pos": [
+        2969.6,
+        -800,
+        -875
+      ],
+      "scale": 1.35,
+      "band": "distant-town",
+      "tint": "#e5d2e4"
+    },
+    {
+      "id": "inner-roofs-0",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_town_roofs_0",
+      "pos": [
+        -76.8,
+        -720,
+        -335
+      ],
+      "scale": 1.15,
+      "band": "town-roofs",
+      "tint": "#eee2eb"
+    },
+    {
+      "id": "inner-roofs-1",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_town_roofs_2",
+      "pos": [
+        665.6,
+        -720,
+        -345
+      ],
+      "scale": 1.03,
+      "band": "town-roofs",
+      "tint": "#eee2eb"
+    },
+    {
+      "id": "inner-roofs-2",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_town_roofs_1",
+      "pos": [
+        1536.0,
+        -720,
+        -330
+      ],
+      "scale": 1.07,
+      "band": "town-roofs",
+      "tint": "#eee2eb"
+    },
+    {
+      "id": "inner-roofs-3",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_town_roofs_0",
+      "pos": [
+        2508.8,
+        -715,
+        -310
+      ],
+      "scale": 1.18,
+      "band": "town-roofs",
+      "tint": "#eee2eb"
+    },
+    {
+      "id": "orchard-0",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_orchard_0",
+      "pos": [
+        -130,
+        -697,
+        -200
+      ],
+      "scale": 1.0,
+      "band": "rear-garden"
+    },
+    {
+      "id": "orchard-1",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_orchard_1",
+      "pos": [
+        780,
+        -697,
+        -170
+      ],
+      "scale": 0.76,
+      "band": "rear-garden"
+    },
+    {
+      "id": "orchard-2",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_orchard_0",
+      "pos": [
+        1395,
+        -697,
+        -190
+      ],
+      "scale": 0.83,
+      "band": "rear-garden"
+    },
+    {
+      "id": "orchard-3",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_orchard_1",
+      "pos": [
+        2410,
+        -697,
+        -190
+      ],
+      "scale": 1.0,
+      "band": "rear-garden"
+    },
+    {
+      "id": "orchard-4",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_orchard_0",
+      "pos": [
+        2740,
+        -697,
+        -185
+      ],
+      "scale": 1,
+      "band": "rear-garden"
+    },
+    {
+      "id": "hedge-0",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_hedge",
+      "pos": [
+        140,
+        -655,
+        -75
+      ],
+      "scale": 0.72,
+      "band": "rear-verge",
+      "flip": false
+    },
+    {
+      "id": "hedge-1",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_hedge",
+      "pos": [
+        360,
+        -655,
+        -82
+      ],
+      "scale": 0.78,
+      "band": "rear-verge",
+      "flip": true
+    },
+    {
+      "id": "hedge-2",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_hedge",
+      "pos": [
+        835,
+        -655,
+        -89
+      ],
+      "scale": 0.84,
+      "band": "rear-verge",
+      "flip": false
+    },
+    {
+      "id": "hedge-3",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_hedge",
+      "pos": [
+        1320,
+        -655,
+        -75
+      ],
+      "scale": 0.72,
+      "band": "rear-verge",
+      "flip": true
+    },
+    {
+      "id": "hedge-4",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_hedge",
+      "pos": [
+        1515,
+        -655,
+        -82
+      ],
+      "scale": 0.78,
+      "band": "rear-verge",
+      "flip": false
+    },
+    {
+      "id": "hedge-5",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_hedge",
+      "pos": [
+        2240,
+        -655,
+        -89
+      ],
+      "scale": 0.84,
+      "band": "rear-verge",
+      "flip": true
+    },
+    {
+      "id": "hedge-6",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_hedge",
+      "pos": [
+        2510,
+        -655,
+        -75
+      ],
+      "scale": 0.72,
+      "band": "rear-verge",
+      "flip": false
+    },
+    {
+      "id": "flowers-0",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        20,
+        -650,
+        -33
+      ],
+      "scale": 0.63,
+      "band": "rear-verge",
+      "flip": false
+    },
+    {
+      "id": "flowers-1",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        365,
+        -650,
+        -42
+      ],
+      "scale": 0.75,
+      "band": "rear-verge",
+      "flip": true
+    },
+    {
+      "id": "flowers-2",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        820,
+        -650,
+        -33
+      ],
+      "scale": 0.87,
+      "band": "rear-verge",
+      "flip": false
+    },
+    {
+      "id": "flowers-3",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        1330,
+        -650,
+        -42
+      ],
+      "scale": 0.63,
+      "band": "rear-verge",
+      "flip": true
+    },
+    {
+      "id": "flowers-4",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        1510,
+        -650,
+        -33
+      ],
+      "scale": 0.75,
+      "band": "rear-verge",
+      "flip": false
+    },
+    {
+      "id": "flowers-5",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        2290,
+        -650,
+        -42
+      ],
+      "scale": 0.87,
+      "band": "rear-verge",
+      "flip": true
+    },
+    {
+      "id": "flowers-6",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        2540,
+        -650,
+        -33
+      ],
+      "scale": 0.63,
+      "band": "rear-verge",
+      "flip": false
+    },
+    {
+      "id": "existing-square_wand_shop",
+      "target": "square_wand_shop",
+      "module": "magical_square_props",
+      "pos": [
+        410,
+        -180,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 1
+    },
+    {
+      "id": "existing-square_bakery",
+      "target": "square_bakery",
+      "module": "magical_square_props",
+      "pos": [
+        910,
+        -170,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 1
+    },
+    {
+      "id": "existing-square_well",
+      "target": "square_well",
+      "module": "magical_square_props",
+      "pos": [
+        1540,
+        -410,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 1
+    },
+    {
+      "id": "existing-square_house",
+      "target": "square_house",
+      "module": "magical_square_props",
+      "pos": [
+        1880,
+        -110,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 1
+    },
+    {
+      "id": "existing-square-beanstalk",
+      "target": "square_beanstalk",
+      "module": "magical_square_props",
+      "pos": [
+        1696,
+        0,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "existing-fixtures",
+      "paint": 1
+    },
+    {
+      "id": "existing-square_wand_shop_door",
+      "target": "square_wand_shop_door",
+      "module": "magical_square_props",
+      "pos": [
+        660,
+        -530,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-doors",
+      "paint": 2
+    },
+    {
+      "id": "existing-square_bakery_door",
+      "target": "square_bakery_door",
+      "module": "magical_square_props",
+      "pos": [
+        980,
+        -530,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-doors",
+      "paint": 2
+    },
+    {
+      "id": "existing-square_house_door",
+      "target": "square_house_door",
+      "module": "magical_square_props",
+      "pos": [
+        2014,
+        -530,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-doors",
+      "paint": 2
+    },
+    {
+      "id": "street-ground-west",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_ground_face",
+      "pos": [
+        -400,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "repeat": [
+        4,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.9765625,
+        1
+      ]
+    },
+    {
+      "id": "street-ground-east",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_ground_face",
+      "pos": [
+        1664,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "repeat": [
+        3,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.84375,
+        1
+      ]
+    },
+    {
+      "id": "well-shaft-rear",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_ground_face",
+      "pos": [
+        1580,
+        -640,
+        -36
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ],
+      "repeat": [
+        1,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.203125,
+        1
+      ],
+      "tint": "#665475"
+    },
+    {
+      "id": "scout-reference",
+      "module": "player_robot_v3",
+      "target": "player_robot_v3",
+      "category": "characters",
+      "pos": [
+        1400,
+        -640,
+        0
+      ],
+      "scale": 0.49,
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "band": "play-plane",
+      "paint": 4
+    },
+    {
+      "id": "near-bank-0",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_ground_face",
+      "pos": [
+        -300,
+        -747,
+        90
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "repeat": [
+        4,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.87890625,
+        1
+      ],
+      "tint": "#d2bfce"
+    },
+    {
+      "id": "near-flowers-0-0",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_tall_verge",
+      "pos": [
+        -195,
+        -756,
+        90
+      ],
+      "scale": 0.74,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": false
+    },
+    {
+      "id": "near-flowers-0-1",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        5,
+        -756,
+        90
+      ],
+      "scale": 0.86,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": true
+    },
+    {
+      "id": "near-flowers-0-2",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        205,
+        -756,
+        90
+      ],
+      "scale": 0.98,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": false
+    },
+    {
+      "id": "near-flowers-0-3",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_tall_verge",
+      "pos": [
+        405,
+        -756,
+        90
+      ],
+      "scale": 0.74,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": true
+    },
+    {
+      "id": "near-flowers-0-4",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        605,
+        -756,
+        90
+      ],
+      "scale": 0.86,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": false
+    },
+    {
+      "id": "near-flowers-0-5",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        805,
+        -756,
+        90
+      ],
+      "scale": 0.98,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": true
+    },
+    {
+      "id": "near-flowers-0-6",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_tall_verge",
+      "pos": [
+        1005,
+        -756,
+        90
+      ],
+      "scale": 0.74,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": false
+    },
+    {
+      "id": "near-flowers-0-7",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        1205,
+        -756,
+        90
+      ],
+      "scale": 0.86,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": true
+    },
+    {
+      "id": "near-flowers-0-8",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        1405,
+        -756,
+        90
+      ],
+      "scale": 0.98,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": false
+    },
+    {
+      "id": "near-bank-1",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_ground_face",
+      "pos": [
+        1764,
+        -747,
+        90
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "repeat": [
+        3,
+        1
+      ],
+      "clip_rect": [
+        0,
+        0,
+        0.7135416666666666,
+        1
+      ],
+      "tint": "#d2bfce"
+    },
+    {
+      "id": "near-flowers-1-0",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_tall_verge",
+      "pos": [
+        1869,
+        -756,
+        90
+      ],
+      "scale": 0.74,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": false
+    },
+    {
+      "id": "near-flowers-1-1",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        2069,
+        -756,
+        90
+      ],
+      "scale": 0.86,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": true
+    },
+    {
+      "id": "near-flowers-1-2",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        2269,
+        -756,
+        90
+      ],
+      "scale": 0.98,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": false
+    },
+    {
+      "id": "near-flowers-1-3",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_tall_verge",
+      "pos": [
+        2469,
+        -756,
+        90
+      ],
+      "scale": 0.74,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": true
+    },
+    {
+      "id": "near-flowers-1-4",
+      "module": "magical_landscape_layers",
+      "target": "magical_layer_flower_verge",
+      "pos": [
+        2669,
+        -756,
+        90
+      ],
+      "scale": 0.86,
+      "band": "foreground-bank",
+      "paint": 1,
+      "flip": false
+    }
+  ]
+}

@@ -420,6 +420,11 @@ impl ClipRequest {
             owner.occurrence = Some(u32::from(getup.occurrence));
             owner.time = Some(ClipTime::ActionSeconds(getup.elapsed));
         }
+        // A ground roll's row runs on the roll's progress, travel and endlag
+        // together, so the drawn roll ends when the roll does.
+        if let Some(progress) = facts.dodge_roll_progress.filter(|_| chain.first().is_some_and(|row| row.starts_with("roll"))) {
+            request.head_mut().time = Some(ClipTime::Phase(progress));
+        }
         if let Some(beat) = ambition_character_sprites::reaction_beat_for_clip(chain) {
             let owner = request.head_mut();
             if let Some(clock) = reaction_clock {
@@ -1509,6 +1514,33 @@ mod pin_tests {
 
     fn rows(request: &ClipRequest) -> Vec<&str> {
         request.chain().collect()
+    }
+
+    /// A ground roll is one picture across its travel and its endlag, timed
+    /// by the roll, and a back roll draws its own row.
+    #[test]
+    fn a_ground_roll_draws_its_row_on_the_rolls_progress() {
+        let request = |back| {
+            ClipRequest::from_body_state(
+                &ae::BodyMotionFacts {
+                    dodge_rolling: true,
+                    dodge_roll_progress: Some(0.4),
+                    dodge_roll_back: back,
+                    ..Default::default()
+                },
+                FighterClipFacts::default(),
+                None,
+                0,
+                None,
+            )
+            .expect("a roll draws a row")
+        };
+        let forward = request(false);
+        assert_eq!(rows(&forward)[0], "roll");
+        assert_eq!(forward.head().time, Some(ClipTime::Phase(0.4)));
+        let back = request(true);
+        assert_eq!(rows(&back)[0], "roll_back");
+        assert_eq!(back.head().time, Some(ClipTime::Phase(0.4)));
     }
 
     #[test]

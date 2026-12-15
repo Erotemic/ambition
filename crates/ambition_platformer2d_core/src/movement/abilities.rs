@@ -553,6 +553,7 @@ pub(super) fn apply_dodge(
             state.dodge_roll_timer =
                 spend_evade(state, dodge, tuning.abilities.spot_dodge_time, tuning);
             state.spot_dodging = true;
+            state.dodge_roll_back = false;
             state.phased_jump.clear();
             dodge.cooldown = tuning.abilities.dodge_roll_cooldown;
             state.buffer_burst = 0.0;
@@ -572,6 +573,7 @@ pub(super) fn apply_dodge(
         // What this roll ADDED, so its end can take back exactly that and
         // nothing a hit or a platform contributed. See `dodge_roll_push`.
         state.dodge_roll_push = dir * tuning.abilities.dodge_roll_speed;
+        state.dodge_roll_back = dir * kinematics.facing < 0.0;
         state.spot_dodging = false;
         state.phased_jump.clear();
         dodge.cooldown = tuning.abilities.dodge_roll_cooldown;

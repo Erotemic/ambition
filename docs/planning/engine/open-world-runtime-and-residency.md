@@ -26,7 +26,12 @@ and [IR1–IR4 continuity](item-recipes-and-live-continuity.md) have completed
 receipts; do not restart their extraction, exchange or storage migrations.
 
 Both reconstruction handoffs landed (item continuity 2026-11-30, OW5
-2026-12-01); their native acceptance remains:
+2026-12-01), and both native acceptances have run: the rebuilt creator's
+crossed road on 2026-12-04
+([receipt](item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)),
+and OW5's held room, its rewind and the same-occurrence rebuild on
+2026-12-11 ([receipt](#transfer-live-return-time-at-room-retirement)).
+The table keeps the gaps as the review found them:
 
 | Boundary | Current gap | Existing owner |
 | --- | --- | --- |

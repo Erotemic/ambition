@@ -6,8 +6,8 @@ interval and 6c's numeric application slice are implemented. Current hold/pose
 claims and their projections remain snapshot-resident pairs. The broader
 shared application protocol, capability multiplicity and portable detach
 remain open. The [situational capability follow-up](#withdraw-a-situational-capability-when-control-leaves-its-body)
-closed its one own-key retirement gap on 2026-12-01; its native possession
-acceptance is pending.
+closed its one own-key retirement gap on 2026-12-01, and its native
+possession acceptance ran on 2026-12-04 in Hobford Lane.
 [The queue](../queue.md) selects execution order.
 
 **Scope:** source-owned contributions, their application lifetime, and their

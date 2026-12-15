@@ -4,7 +4,7 @@
 2026-11-29. Preserve those receipts. The
 one bounded follow-up below, that a rebuilt creator must not reuse the
 sequence of an item retained after its last checkpoint, landed 2026-11-30;
-its crossed-road acceptance has not been run.
+its crossed-road acceptance ran on 2026-12-04.
 
 **Owners:** [A7 item custody](item-custody-and-accounting.md),
 [construction](construction-and-reconstitution.md), and
@@ -440,8 +440,8 @@ raised from them. A temporary unit probe (not kept): a retained child
 `creator/0`; a rebuilt creator's new counter started at 1, and an existing
 counter set to 0 stayed 0. The app tests that cover thrown and carried
 items, checkpoint restore, possession and sync-test rollback passed (67,
-2026-12-01). The crossed-road acceptance below (possess, throw, release,
-unload, rebuild, throw again) is not yet run.
+2026-12-01). The crossed-road acceptance above (possess, throw, release,
+unload, rebuild, throw again) ran on 2026-12-04.
 
 ## Delivery and limits
 

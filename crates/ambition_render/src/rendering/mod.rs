@@ -130,6 +130,7 @@ pub mod observed_geometry;
 pub mod retained_drawings;
 pub mod deferred_write_safety;
 pub mod dizzy_stars;
+pub mod character_color_shift;
 #[cfg(feature = "portal_render")]
 pub mod portal_body_demand;
 mod actor_entrance;
@@ -896,6 +897,11 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                     .after(passage_visuals::apply_passage_looks)
                     .after(actors::sync_visuals),
                 passage_visuals::declare_passage_fade_demand,
+                // A look's authored colours, and the composited image they
+                // are applied to (`character_color_shift`).
+                character_color_shift::declare_color_shift_demand
+                    .after(character_color_shift::wear_authored_color_shifts),
+                character_color_shift::wear_authored_color_shifts,
                 // A limb drawn by itself in a portal pair follows its body
                 // after the body's frame and look are chosen.
                 actors::rigged::follow_limb_twins

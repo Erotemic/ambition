@@ -8,6 +8,10 @@
 //! `impostor_unpremultiply.wgsl`): per body, after its parts are composited,
 //! in the art's own (sRGB) space.
 //!
+//! A look authors one in the character catalog (`color_shift`); the renderer
+//! puts it on the body that wears that look, and composites a part-drawn body
+//! that carries one (`ambition_render`'s `character_color_shift`).
+//!
 //! ⚠ ONLY THE PART ROAD shifts colour today. A body drawn from its baked sheet
 //! (a flipbook verdict of `Baked`, or rigged sprites not admitted) is drawn by
 //! the stock sprite material, which can tint but not turn a hue: it keeps its

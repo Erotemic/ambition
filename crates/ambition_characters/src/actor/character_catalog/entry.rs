@@ -650,6 +650,22 @@ pub struct CharacterGeneration {
     pub era: String,
 }
 
+/// A colour shift as a catalog row authors it (`color_shift`): degrees around
+/// the colour wheel, and the saturation and value multipliers (default 1).
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ColorShiftSpec {
+    pub hue_degrees: f32,
+    #[serde(default = "unit_scale")]
+    pub saturation: f32,
+    #[serde(default = "unit_scale")]
+    pub value: f32,
+}
+
+fn unit_scale() -> f32 {
+    1.0
+}
+
 /// One character entry in `character_catalog.ron`.
 #[allow(
     dead_code,
@@ -823,6 +839,12 @@ pub struct CharacterCatalogEntry {
     /// with its arms on it). `None` (the default): its idle row.
     #[serde(default)]
     pub rest_row: Option<String>,
+    /// The look drawn in other colours: its hue turned, its saturation and
+    /// brightness scaled (`ambition_sprite_sheet`'s `CharacterColorShift`).
+    /// A recoloured skin is a look of its character (`form_of`, `generation`)
+    /// that names its character's own sheet and a shift. `None`: as drawn.
+    #[serde(default)]
+    pub color_shift: Option<ColorShiftSpec>,
     /// Surface-momentum motion feel (Q21 / S2). `Some` opts this character's
     /// body into `MotionModel::SurfaceMomentum` — the surface-follower solver
     /// (slopes, loops, momentum) — whether it is spawned as an NPC or WORN by
@@ -1069,6 +1091,7 @@ impl CharacterCatalogEntry {
             authoring_description: self.authoring_description.clone(),
             derived_from: self.derived_from.clone(),
             tags: self.tags.clone(),
+            color_shift: self.color_shift,
             nameplate: carries_a_nameplate(),
             ..Self::default()
         }

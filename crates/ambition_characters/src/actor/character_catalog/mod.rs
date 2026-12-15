@@ -37,7 +37,7 @@ pub use content_schema::{
 };
 pub use entry::{
     ActionSetPreset, AxisTuningSpec, BarkSituation, BodyInsets, PetAffectionEffect, PettingSpec, BrainPreset, CharacterBarks, CharacterCues, CharacterBodyKind,
-    CastImportance, CharacterCast, CharacterCatalogData, CharacterCatalogEntry, CharacterPortraitRef,
+    CastImportance, CharacterCast, CharacterCatalogData, CharacterCatalogEntry, CharacterPortraitRef, ColorShiftSpec,
     CharacterTier, CompositionLayer, MeleePreset, MomentumParamsSpec, MoveStylePreset, PosedBodyScale,
     RangedPreset, SpecialPreset, SpriteTuningSpec,
 };

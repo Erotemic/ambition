@@ -3625,7 +3625,7 @@
         // Coal supplier for the Frontier railway.
         "npc_coal_bear": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
-            display_name: "Coal Bear",
+            display_name: "Papa Bear",
             manifest: "sprites/full/coal_bear_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -3647,7 +3647,7 @@
         // choices of the base row's conversation (form_of, entry.rs).
         "npc_coal_bear_elemental": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
-            display_name: "Coal Bear — Elemental",
+            display_name: "Papa Bear — Elemental",
             manifest: "sprites/full/coal_bear_elemental_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5024,6 +5024,8 @@
             composition: None,
             default_action_set: "striker_swipe",
             provoked_profile: Some("hobford_civilian_defender"),
+            // A body to provoke: the pool a provoked resident fights with.
+            max_health: Some(5),
             locomotion: Some((run_speed: 170.0, move_style: Walk)),
             default_brain: "patrol_peaceful",
             tags: ["intro", "hobford"],
@@ -5044,6 +5046,8 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             provoked_profile: Some("hobford_civilian_defender"),
+            // A body to provoke: the pool a provoked resident fights with.
+            max_health: Some(4),
             locomotion_preset: Some("hall_walk"),
             tags: ["intro", "hobford"],
             barks: (
@@ -5064,6 +5068,8 @@
             composition: None,
             default_action_set: "bare_hands",
             provoked_profile: Some("hobford_civilian_defender"),
+            // A body to provoke: the pool a provoked resident fights with.
+            max_health: Some(4),
             locomotion: Some((run_speed: 230.0, move_style: Walk)),
             default_brain: "patrol_peaceful",
             tags: ["intro", "hobford"],
@@ -5085,6 +5091,8 @@
             default_brain: "patrol_peaceful",
             default_action_set: "striker_swipe",
             provoked_profile: Some("hobford_civilian_defender"),
+            // A body to provoke: the pool a provoked resident fights with.
+            max_health: Some(4),
             locomotion: Some((run_speed: 106.0, move_style: Walk)),
             tags: ["intro", "hobford"],
             barks: (
@@ -5119,6 +5127,8 @@
             default_brain: "patrol_peaceful",
             default_action_set: "striker_swipe",
             provoked_profile: Some("hobford_civilian_defender"),
+            // A body to provoke: the pool a provoked resident fights with.
+            max_health: Some(4),
             locomotion_preset: Some("hall_walk"),
             tags: ["intro", "hobford"],
             barks: (
@@ -5137,6 +5147,8 @@
             standing_height: Some(47.0),
             default_action_set: "bare_hands",
             provoked_profile: Some("hobford_civilian_defender"),
+            // A body to provoke: the pool a provoked resident fights with.
+            max_health: Some(4),
             locomotion: Some((run_speed: 132.0, move_style: Walk)),
             default_brain: "patrol_peaceful",
             tags: ["intro", "hobford"],
@@ -5179,6 +5191,8 @@
             default_action_set: "bare_hands",
             provoked_profile: Some("hobford_civilian_defender"),
             locomotion_preset: Some("hall_walk"),
+            // A body to provoke: a bare-handed civilian states her pool.
+            max_health: Some(4),
             tags: ["intro", "hobford"],
             barks: (
                 idle: ["Sir Cumference, it really is just a pinch.", "I need another candle.", "I think I can get that drying spell to work."],
@@ -5259,6 +5273,8 @@
             default_brain: "patrol_peaceful",
             default_action_set: "striker_swipe",
             provoked_profile: Some("hobford_civilian_defender"),
+            // A body to provoke: the pool a provoked resident fights with.
+            max_health: Some(4),
             locomotion: Some((run_speed: 110.0, move_style: Walk)),
             tags: ["intro", "hobford"],
             barks: (
@@ -5441,7 +5457,8 @@
             default_brain: "stand_still",
             default_action_set: "bare_hands",
             attack_vfx: Some("fia_strike_fx"),
-            tags: ["story", "variant", "void", "smash_skin"],
+            // A story look; in Smash she wears it powered (`npc_fia_partial_void`).
+            tags: ["story", "variant", "void"],
             barks: (
                 idle: ["My hands are cold. They're never cold.", "That gear keeps sticking."],
                 hall: ["It starts in the hands. It always starts in the hands.", "I can feel every gear in the room. Is that normal? Don't answer."],
@@ -5451,7 +5468,7 @@
             form_of: Some("npc_fia"),
         ),
         "npc_fia_partial_void": (
-            display_name: "Fia (partial void)",
+            display_name: "Fia (powered)",
             manifest: "sprites/full/fia_partial_void_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -5463,11 +5480,12 @@
             attack_vfx: Some("fia_strike_fx"),
             tags: ["story", "variant", "void", "smash_skin"],
             barks: (
-                idle: ["It's only to the shoulders. I can stop it there.", "Everything is very clear."],
-                hall: ["I'm still me from the neck up. That's the part I'm keeping."],
+                idle: ["I'm only borrowing it.", "Everything is very clear."],
+                hall: ["It helps, when I let it. I decide how much."],
             ),
-            // Fia drawing on the void: all of her but her head has gone over,
-            // between touched and void (`<<transform>>` in `hall_npc_fia`).
+            // Touched Fia drawing on the void: her touched look with the void's
+            // field around her, fainter than her full void (Jon, 2026-12-15).
+            // Her Smash costumes are this and the full void.
             form_of: Some("npc_fia"),
         ),
         "npc_fia_void": (
@@ -21301,7 +21319,7 @@
             hall_dialogue_id: Some("hall_npc_business_solly_darity"),
         ),
         "npc_quison": (
-            display_name: "Chef Quison",
+            display_name: "Chairman Quison",
             hall_dialogue_id: Some("hall_npc_quison"),
             manifest: "sprites/full/quison_spritesheet.ron",
             tier: MainHall,
@@ -21309,10 +21327,12 @@
             standing_height: Some(66.3),
             default_brain: "stand_still",
             default_action_set: "peaceful",
-            tags: ["townsfolk", "business", "chef", "peaceful"],
+            // The Noodle Dimension's kitchen-arena chairman (story bible:
+            // "Quison belongs in the Noodle Dimension").
+            tags: ["townsfolk", "noodle", "chef", "peaceful"],
             barks: (
-                idle: ["Something came through the gate this morning. It smelled like onions. It has potential."],
-                hall: ["Bring me something I haven't tasted. If it tries to taste me first, get a lid."],
+                idle: ["Allez cuisine!", "Today's secret ingredient... is noodles."],
+                hall: ["Whose cuisine will reign supreme? Mine. It is always noodles."],
             ),
         ),
         "npc_business_barista": (

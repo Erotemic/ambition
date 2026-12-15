@@ -1,0 +1,1263 @@
+{
+  "version": 1,
+  "resolution": [
+    1440,
+    810
+  ],
+  "background": [
+    "#80b5db",
+    "#e9e7bf"
+  ],
+  "fog_color": "#d9e3cf",
+  "fog_distance": 2200,
+  "fog_max": 0.65,
+  "camera": {
+    "target": [
+      1710,
+      205
+    ],
+    "view_height": 660,
+    "fov": 22,
+    "yaw": 0,
+    "pitch": 0
+  },
+  "cards": [
+    {
+      "id": "sky-form-0",
+      "target": "math_layer_float_roots",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        120,
+        610,
+        -2300
+      ],
+      "scale": 1.7,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-math",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "sky-form-1",
+      "target": "math_layer_float_mobius",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        980,
+        740,
+        -1800
+      ],
+      "scale": 1.6,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-math",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "sky-form-2",
+      "target": "math_layer_float_rose",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        1750,
+        610,
+        -2100
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-math",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "sky-form-3",
+      "target": "math_layer_float_torus",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        2520,
+        750,
+        -1700
+      ],
+      "scale": 1.7,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-math",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "sky-form-4",
+      "target": "math_layer_float_icosahedron",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        3300,
+        480,
+        -2500
+      ],
+      "scale": 1.8,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-math",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "sky-form-5",
+      "target": "math_layer_float_infinity",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        -700,
+        530,
+        -1900
+      ],
+      "scale": 1.6,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-math",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "cloud-0",
+      "target": "math_layer_cloud_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        -1000,
+        620,
+        -2700
+      ],
+      "scale": 2.3,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sky",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "cloud-1",
+      "target": "math_layer_cloud_b",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        200,
+        740,
+        -2700
+      ],
+      "scale": 2.3,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sky",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "cloud-2",
+      "target": "math_layer_cloud_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        1400,
+        620,
+        -2700
+      ],
+      "scale": 2.3,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sky",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "cloud-3",
+      "target": "math_layer_cloud_b",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        2600,
+        740,
+        -2700
+      ],
+      "scale": 2.3,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sky",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "cloud-4",
+      "target": "math_layer_cloud_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        3800,
+        620,
+        -2700
+      ],
+      "scale": 2.3,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sky",
+      "paint": 0,
+      "opacity": 0.76
+    },
+    {
+      "id": "function-range-0",
+      "target": "math_layer_integral_ridge_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        -1500,
+        -100,
+        -2100
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0,
+      "opacity": 0.85
+    },
+    {
+      "id": "function-range-1",
+      "target": "math_layer_integral_ridge_b",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        0,
+        -100,
+        -2100
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0,
+      "opacity": 0.85
+    },
+    {
+      "id": "function-range-2",
+      "target": "math_layer_integral_ridge_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        1500,
+        -100,
+        -2100
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0,
+      "opacity": 0.85
+    },
+    {
+      "id": "function-range-3",
+      "target": "math_layer_integral_ridge_b",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        3000,
+        -100,
+        -2100
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0,
+      "opacity": 0.85
+    },
+    {
+      "id": "function-range-4",
+      "target": "math_layer_integral_ridge_a",
+      "module": "math_town_layers",
+      "category": "props",
+      "pos": [
+        4500,
+        -100,
+        -2100
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0,
+      "opacity": 0.85
+    },
+    {
+      "id": "hill-0",
+      "target": "math_biome_hill_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -1000,
+        -118.2,
+        -1300
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0
+    },
+    {
+      "id": "hill-1",
+      "target": "math_biome_hill_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        100,
+        -118.2,
+        -1300
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0
+    },
+    {
+      "id": "hill-2",
+      "target": "math_biome_hill_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1200,
+        -118.2,
+        -1300
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0
+    },
+    {
+      "id": "hill-3",
+      "target": "math_biome_hill_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2300,
+        -118.2,
+        -1300
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0
+    },
+    {
+      "id": "hill-4",
+      "target": "math_biome_hill_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3400,
+        -118.2,
+        -1300
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "far-landforms",
+      "paint": 0
+    },
+    {
+      "id": "fib-hill-0",
+      "target": "math_biome_fib_terraces",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -800,
+        -59.92,
+        -760
+      ],
+      "scale": 1.12,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sequence-fields",
+      "paint": 0
+    },
+    {
+      "id": "fib-hill-1",
+      "target": "math_biome_fib_terraces",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -20,
+        -59.92,
+        -760
+      ],
+      "scale": 1.12,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sequence-fields",
+      "paint": 0
+    },
+    {
+      "id": "fib-hill-2",
+      "target": "math_biome_fib_terraces",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        760,
+        -59.92,
+        -760
+      ],
+      "scale": 1.12,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sequence-fields",
+      "paint": 0
+    },
+    {
+      "id": "fib-hill-3",
+      "target": "math_biome_fib_terraces",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1540,
+        -59.92,
+        -760
+      ],
+      "scale": 1.12,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sequence-fields",
+      "paint": 0
+    },
+    {
+      "id": "fib-hill-4",
+      "target": "math_biome_fib_terraces",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2320,
+        -59.92,
+        -760
+      ],
+      "scale": 1.12,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sequence-fields",
+      "paint": 0
+    },
+    {
+      "id": "fib-hill-5",
+      "target": "math_biome_fib_terraces",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3100,
+        -59.92,
+        -760
+      ],
+      "scale": 1.12,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "sequence-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-far-0",
+      "target": "math_biome_flowers_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -400,
+        -38.6,
+        -340
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-far-1",
+      "target": "math_biome_flowers_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -50,
+        -38.6,
+        -340
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-far-2",
+      "target": "math_biome_flowers_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        300,
+        -38.6,
+        -340
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-far-3",
+      "target": "math_biome_flowers_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        650,
+        -38.6,
+        -340
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-far-4",
+      "target": "math_biome_flowers_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1000,
+        -38.6,
+        -340
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-far-5",
+      "target": "math_biome_flowers_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1350,
+        -38.6,
+        -340
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-far-6",
+      "target": "math_biome_flowers_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1700,
+        -38.6,
+        -340
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-far-7",
+      "target": "math_biome_flowers_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2050,
+        -38.6,
+        -340
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-far-8",
+      "target": "math_biome_flowers_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2400,
+        -38.6,
+        -340
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-far-9",
+      "target": "math_biome_flowers_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2750,
+        -38.6,
+        -340
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-rear-0",
+      "target": "math_biome_flowers_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        20,
+        -29.4,
+        -150
+      ],
+      "scale": 0.9,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-rear-1",
+      "target": "math_biome_flowers_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        780,
+        -27.0,
+        -180
+      ],
+      "scale": 0.75,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-rear-2",
+      "target": "math_biome_flowers_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1550,
+        -28.6,
+        -190
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "flower-rear-3",
+      "target": "math_biome_flowers_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2420,
+        -29.4,
+        -160
+      ],
+      "scale": 0.9,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "flower-fields",
+      "paint": 0
+    },
+    {
+      "id": "phyllotaxis-0",
+      "target": "math_biome_rosette",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        470,
+        440,
+        -700
+      ],
+      "scale": 0.9,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-botany",
+      "paint": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "phyllotaxis-1",
+      "target": "math_biome_rosette",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1680,
+        530,
+        -950
+      ],
+      "scale": 1.25,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-botany",
+      "paint": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "phyllotaxis-2",
+      "target": "math_biome_rosette",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2620,
+        350,
+        -620
+      ],
+      "scale": 0.75,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "band": "sky-botany",
+      "paint": 0,
+      "opacity": 0.86
+    },
+    {
+      "id": "room-meadow_farm",
+      "target": "meadow_farm",
+      "module": "math_meadow_props",
+      "category": "props",
+      "pos": [
+        90,
+        284,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-props",
+      "paint": 5
+    },
+    {
+      "id": "room-meadow_squares",
+      "target": "meadow_squares",
+      "module": "math_meadow_props",
+      "category": "props",
+      "pos": [
+        890,
+        264,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-props",
+      "paint": 5
+    },
+    {
+      "id": "room-meadow_field",
+      "target": "meadow_field",
+      "module": "math_meadow_props",
+      "category": "props",
+      "pos": [
+        1590,
+        324,
+        0
+      ],
+      "scale": 0.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "room-props",
+      "paint": 5
+    },
+    {
+      "id": "meadow-floor-0",
+      "target": "math_biome_soil_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -16,
+        16,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.4444444444444444
+      ]
+    },
+    {
+      "id": "meadow-floor-1",
+      "target": "math_biome_soil_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        592,
+        16,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.4444444444444444
+      ]
+    },
+    {
+      "id": "meadow-floor-2",
+      "target": "math_biome_soil_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1200,
+        16,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.4444444444444444
+      ]
+    },
+    {
+      "id": "meadow-floor-3",
+      "target": "math_biome_soil_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1808,
+        16,
+        0
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "ground",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.925,
+        0.4444444444444444
+      ]
+    },
+    {
+      "id": "meadow-cutaway-0",
+      "target": "math_biome_cutaway_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -16,
+        -48,
+        -5
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "land-cutaway",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.9111111111111111
+      ]
+    },
+    {
+      "id": "meadow-cutaway-1",
+      "target": "math_biome_cutaway_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        592,
+        -48,
+        -5
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "land-cutaway",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.9111111111111111
+      ]
+    },
+    {
+      "id": "meadow-cutaway-2",
+      "target": "math_biome_cutaway_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1200,
+        -48,
+        -5
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "land-cutaway",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.9111111111111111
+      ]
+    },
+    {
+      "id": "meadow-cutaway-3",
+      "target": "math_biome_cutaway_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1808,
+        -48,
+        -5
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "land-cutaway",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.925,
+        0.9111111111111111
+      ]
+    },
+    {
+      "id": "flower-near-0",
+      "target": "math_biome_flowers_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -100,
+        -164.8,
+        90
+      ],
+      "scale": 0.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "flower-near-1",
+      "target": "math_biome_flowers_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        220,
+        -164.8,
+        90
+      ],
+      "scale": 0.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "flower-near-2",
+      "target": "math_biome_flowers_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        540,
+        -164.8,
+        90
+      ],
+      "scale": 0.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "flower-near-3",
+      "target": "math_biome_flowers_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        860,
+        -164.8,
+        90
+      ],
+      "scale": 0.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "flower-near-4",
+      "target": "math_biome_flowers_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1180,
+        -164.8,
+        90
+      ],
+      "scale": 0.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "flower-near-5",
+      "target": "math_biome_flowers_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1500,
+        -164.8,
+        90
+      ],
+      "scale": 0.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "flower-near-6",
+      "target": "math_biome_flowers_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1820,
+        -164.8,
+        90
+      ],
+      "scale": 0.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "flower-near-7",
+      "target": "math_biome_flowers_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2140,
+        -164.8,
+        90
+      ],
+      "scale": 0.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "flower-near-8",
+      "target": "math_biome_flowers_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2460,
+        -164.8,
+        90
+      ],
+      "scale": 0.8,
+      "anchor": [
+        0.5,
+        1
+      ],
+      "band": "foreground",
+      "paint": 0
+    },
+    {
+      "id": "scout",
+      "target": "player_robot_v3",
+      "module": "player_robot_v3",
+      "category": "characters",
+      "pos": [
+        1660,
+        0,
+        0
+      ],
+      "anchor": [
+        0.5,
+        0.6796875
+      ],
+      "scale": 0.55,
+      "band": "play-plane",
+      "paint": 50
+    }
+  ]
+}

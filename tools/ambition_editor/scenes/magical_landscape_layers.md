@@ -57,3 +57,9 @@ The three studies were rendered offline. The review environment lacked
 native resvg-py; the gate glyphs and Scout used a local CairoSVG fallback.
 No fallback implementation is in this change. Live game rendering and
 runtime asset publication were not exercised.
+
+V4 adds the reusable `magical_maximal_layers` family: flowering trees,
+ornamental skylines, fungi, crystalline desert vegetation, comets, cloud
+turrets and cave reliefs. The `magical_starless_hollow_layered` study adds
+a layered cave canopy, minerals and the existing sleeping stars and shafts.
+The polished outdoor studies supersede the earlier versions of these recipes.

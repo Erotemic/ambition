@@ -15,12 +15,12 @@
     "pitch": 0
   },
   "background": [
-    "#b4a0db",
-    "#fbd5cf"
+    "#a58ad7",
+    "#ffd4db"
   ],
-  "fog_color": "#ebcedf",
-  "fog_distance": 2600,
-  "fog_max": 0.4,
+  "fog_color": "#e6c3dc",
+  "fog_distance": 3100,
+  "fog_max": 0.33,
   "cards": [
     {
       "id": "moon",
@@ -49,7 +49,7 @@
       ],
       "scale": 1.85,
       "band": "sky",
-      "opacity": 0.76
+      "opacity": 0.92
     },
     {
       "id": "stars-west",
@@ -97,7 +97,7 @@
       ],
       "scale": 1.35,
       "band": "sky",
-      "opacity": 0.8
+      "opacity": 0.85
     },
     {
       "id": "cloud-east",
@@ -110,7 +110,7 @@
       ],
       "scale": 1.6,
       "band": "sky",
-      "opacity": 0.78
+      "opacity": 0.85
     },
     {
       "id": "cloud-center",
@@ -123,7 +123,7 @@
       ],
       "scale": 1.06,
       "band": "sky",
-      "opacity": 0.68
+      "opacity": 0.85
     },
     {
       "id": "hill-0",
@@ -1022,6 +1022,302 @@
         0.9166666666666666
       ],
       "band": "cottage-garden"
+    },
+    {
+      "id": "varied-fungi-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_fungi_0",
+      "pos": [
+        -380,
+        -730,
+        -610
+      ],
+      "scale": 1.32,
+      "band": "varied-fungi",
+      "flip": false
+    },
+    {
+      "id": "varied-fungi-1",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_fungi_1",
+      "pos": [
+        220,
+        -730,
+        -560
+      ],
+      "scale": 1.35,
+      "band": "varied-fungi",
+      "flip": true
+    },
+    {
+      "id": "varied-fungi-2",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_fungi_0",
+      "pos": [
+        1050,
+        -730,
+        -630
+      ],
+      "scale": 1.4,
+      "band": "varied-fungi",
+      "flip": false
+    },
+    {
+      "id": "varied-fungi-3",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_fungi_1",
+      "pos": [
+        1830,
+        -730,
+        -610
+      ],
+      "scale": 1.32,
+      "band": "varied-fungi",
+      "flip": true
+    },
+    {
+      "id": "varied-fungi-4",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_fungi_0",
+      "pos": [
+        2350,
+        -730,
+        -570
+      ],
+      "scale": 1.26,
+      "band": "varied-fungi",
+      "flip": false
+    },
+    {
+      "id": "varied-fungi-5",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_fungi_1",
+      "pos": [
+        -180,
+        -700,
+        -300
+      ],
+      "scale": 1.1,
+      "band": "varied-fungi",
+      "flip": true
+    },
+    {
+      "id": "varied-fungi-6",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_fungi_0",
+      "pos": [
+        420,
+        -700,
+        -290
+      ],
+      "scale": 1.05,
+      "band": "varied-fungi",
+      "flip": false
+    },
+    {
+      "id": "varied-fungi-7",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_fungi_1",
+      "pos": [
+        1495,
+        -700,
+        -260
+      ],
+      "scale": 1.09,
+      "band": "varied-fungi",
+      "flip": true
+    },
+    {
+      "id": "varied-fungi-8",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_fungi_0",
+      "pos": [
+        2050,
+        -700,
+        -320
+      ],
+      "scale": 1.08,
+      "band": "varied-fungi",
+      "flip": false
+    },
+    {
+      "id": "dell-blossom-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_tree_0",
+      "pos": [
+        -80,
+        -695,
+        -210
+      ],
+      "scale": 0.72,
+      "band": "dell-blossoms"
+    },
+    {
+      "id": "dell-blossom-1",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_tree_1",
+      "pos": [
+        650,
+        -695,
+        -250
+      ],
+      "scale": 0.78,
+      "band": "dell-blossoms"
+    },
+    {
+      "id": "dell-blossom-2",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_tree_2",
+      "pos": [
+        1740,
+        -695,
+        -185
+      ],
+      "scale": 0.76,
+      "band": "dell-blossoms"
+    },
+    {
+      "id": "bloom-bed-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_bank_0",
+      "pos": [
+        -100,
+        -665,
+        -84
+      ],
+      "scale": 0.657,
+      "band": "garden-bloom",
+      "flip": false
+    },
+    {
+      "id": "bloom-bed-1",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_bank_1",
+      "pos": [
+        125,
+        -665,
+        -96
+      ],
+      "scale": 0.7081,
+      "band": "garden-bloom",
+      "flip": true
+    },
+    {
+      "id": "bloom-bed-2",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_bank_0",
+      "pos": [
+        670,
+        -665,
+        -108
+      ],
+      "scale": 0.7592,
+      "band": "garden-bloom",
+      "flip": false
+    },
+    {
+      "id": "bloom-bed-3",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_bank_1",
+      "pos": [
+        1320,
+        -665,
+        -84
+      ],
+      "scale": 0.657,
+      "band": "garden-bloom",
+      "flip": true
+    },
+    {
+      "id": "bloom-bed-4",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_bank_0",
+      "pos": [
+        1650,
+        -665,
+        -96
+      ],
+      "scale": 0.7081,
+      "band": "garden-bloom",
+      "flip": false
+    },
+    {
+      "id": "bloom-bed-5",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_bank_1",
+      "pos": [
+        2050,
+        -665,
+        -108
+      ],
+      "scale": 0.7592,
+      "band": "garden-bloom",
+      "flip": true
+    },
+    {
+      "id": "dell-small-fungi-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_fungi_0",
+      "pos": [
+        -40,
+        -670,
+        -130
+      ],
+      "scale": 0.3264,
+      "band": "low-fungi"
+    },
+    {
+      "id": "dell-small-fungi-1",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_fungi_1",
+      "pos": [
+        680,
+        -670,
+        -155
+      ],
+      "scale": 0.34559999999999996,
+      "band": "low-fungi"
+    },
+    {
+      "id": "dell-small-fungi-2",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_fungi_0",
+      "pos": [
+        1510,
+        -670,
+        -160
+      ],
+      "scale": 0.312,
+      "band": "low-fungi"
+    },
+    {
+      "id": "dell-small-fungi-3",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_fungi_1",
+      "pos": [
+        1930,
+        -670,
+        -110
+      ],
+      "scale": 0.3696,
+      "band": "low-fungi"
+    },
+    {
+      "id": "sky-comet",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_comet_0",
+      "pos": [
+        -100,
+        225,
+        -2100
+      ],
+      "scale": 0.95,
+      "band": "sky",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "opacity": 0.55
     }
   ]
 }

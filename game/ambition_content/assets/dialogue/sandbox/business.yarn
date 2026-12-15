@@ -57,14 +57,6 @@ title: business_barista
     Ines: Two at that table are trying to sell each other the same app. I come round every hour to ask if they want more coffee. Best table in the shop.
 -> ‹go›
 ===
-title: quison
----
-<<present_speaker "npc_quison">>
-Quison: Ines handles the coffee. I cook whatever came through the gate this morning.
--> What's on the menu?
-    Quison: Something in the pantry smells like onions. If it stops clicking, I'll make soup.
--> ‹go›
-===
 title: business_clerk
 ---
 <<present_speaker "npc_business_records_clerk">>

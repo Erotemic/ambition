@@ -54,3 +54,18 @@ Weird Hermit: Stop. Do you have mints?
     Weird Hermit: Curry. She counts the bubbles with her watch. I count the gaps between them. We disagree about where to start.
 -> Goodbye.
 ===
+
+title: noodle_quison
+---
+<<present_speaker "npc_quison">>
+Chairman Quison: Welcome, traveller, to my Kitchen Arena. Every week two cooks enter. One leaves with honour.
+-> What is today's secret ingredient?
+    Chairman Quison: The secret ingredient... is noodles.
+    Chairman Quison: It was noodles last week as well. It will be noodles next week. Do not let that diminish the drama.
+-> Who competes?
+    Chairman Quison: Marie Curry has won six times. The temple sends a monk every spring, and every spring he only boils them.
+-> Can I compete?
+    Chairman Quison: Show me you can cook first. Bring me something that has never met a noodle, and I will see what it becomes.
+-> Allez cuisine!
+    Chairman Quison: Ha! Not yet. The racks are not dry.
+===

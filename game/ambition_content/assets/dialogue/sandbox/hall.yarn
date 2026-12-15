@@ -383,9 +383,9 @@ Fia: Hello. Come over. You can sit here if you like.
 -> Show me what the void does to you.
     <<transform "npc_fia_touched">>
     Fia: It starts in the hands. See?
--> Let more of it in.
+-> Let it help you.
     <<transform "npc_fia_partial_void">>
-    Fia: Up to the shoulders. I can still stop it here.
+    Fia: Only a little. I decide how much.
 -> Show me the void.
     <<transform "npc_fia_void">>
     Fia: ...Can you still hear me? Yes? Good.
@@ -6117,11 +6117,11 @@ Multi-Armed Bandit: Anybody here got change for four machines?
 
 title: hall_npc_quison
 ---
-Chef Quison: Have you eaten? Tell me the last thing you ate that you would go a long way to eat again.
--> Where do your ingredients come from?
-    Chef Quison: Whatever Ines can't sell with coffee and whatever the freight clerks bring me. I ask them where it grew before I ask what it cost.
--> Do you have a menu?
-    Chef Quison: Yesterday's is over there. It was accurate until about eleven in the morning.
+Chairman Quison: Ah, a guest. In my arena, guests are served first and judged second.
+-> Where is your arena?
+    Chairman Quison: Under the drying racks of Brothlehem, in the Noodle Dimension. The steam is excellent for drama.
+-> What is the secret ingredient?
+    Chairman Quison: Noodles.
 -> See you around.
 ===
 
@@ -7078,16 +7078,16 @@ Zeus Noodle: Kneel, or be al dente.
 
 title: hall_npc_coal_bear
 ---
-Coal Bear: The baron receives you briefly. Mind the soot on the chair.
+Papa Bear: The baron receives you briefly. Mind the soot on the chair.
 -> What is a coal baron, exactly?
-    Coal Bear: A man who sells the ground's stored summer. You burn it; I keep the ledger.
+    Papa Bear: A man who sells the ground's stored summer. You burn it; I keep the ledger.
 -> Show me the elemental.
     <<transform "npc_coal_bear_elemental">>
-    Coal Bear: Careful. The waistcoat was new.
-    Coal Bear: The coal does not negotiate. It burns.
+    Papa Bear: Careful. The waistcoat was new.
+    Papa Bear: The coal does not negotiate. It burns.
 -> Come back.
     <<transform "npc_coal_bear">>
-    Coal Bear: There. The furnace settles when the hour does.
+    Papa Bear: There. The furnace settles when the hour does.
 ===
 
 title: hall_crow

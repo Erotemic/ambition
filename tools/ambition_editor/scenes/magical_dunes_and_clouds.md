@@ -1,8 +1,7 @@
 # Stardune Road and Starlight Heights
 
 Two additional saved Scene Composer studies extend the Starlight landscape
-family. The earlier garden, square and wooden stool Dell compositions are
-preserved without changes.
+family. The garden, square and wooden stool Dell compositions have also received the V4 decorative pass.
 
 - `magical_stardune_road_layered`: three independently placed depth bands of
   rose-gold dunes, dry star vegetation, and the Void Castle on the horizon.
@@ -39,3 +38,9 @@ Both full-room previews and straight-on gameplay-scale crops were rendered
 from source. The review environment used the same CairoSVG fallback for
 Scout and the dialer as the previous pass; no shim is shipped. Runtime room
 transfer, sprite publication, and live playtesting remain separate work.
+
+V4 adds the reusable `magical_maximal_layers` family: flowering trees,
+ornamental skylines, fungi, crystalline desert vegetation, comets, cloud
+turrets and cave reliefs. The `magical_starless_hollow_layered` study adds
+a layered cave canopy, minerals and the existing sleeping stars and shafts.
+The polished outdoor studies supersede the earlier versions of these recipes.

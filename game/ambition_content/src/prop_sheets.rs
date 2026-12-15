@@ -55,14 +55,19 @@ mod tests {
         register(&mut app);
         let sheets = app.world().resource::<PropSheets>();
         let shipped = lowered_prop_sheets(crate::pack::shipped()).expect("the pack states its prop sheets");
+        // Every unpublished sheet at once, so one publish fixes them all.
+        let mut unpublished = Vec::new();
         for (kind, row) in shipped {
             let source = source_of(sheets, kind).unwrap_or_else(|| panic!("`{kind}` is not registered"));
             assert_eq!((source.target.as_str(), source.tuning, source.packed, source.repeat_width), (row.target(kind), row.tuning(), row.packed, row.repeat_width), "`{kind}` is registered as the file states it");
             // A row names a published record with an idle row, and its page.
-            let spec = ambition_sprite_sheet::character::try_load_spec_for_target(&sprite_content, &source.target, &source.tuning)
-                .unwrap_or_else(|| panic!("`{kind}` names the sheet `{}`, which is not published", source.target));
+            let Some(spec) = ambition_sprite_sheet::character::try_load_spec_for_target(&sprite_content, &source.target, &source.tuning) else {
+                unpublished.push(source.target.clone());
+                continue;
+            };
             assert!(!spec.page_images.is_empty(), "`{kind}`'s sheet names no page");
         }
+        assert!(unpublished.is_empty(), "rows name sheets that are not published: {}", unpublished.join(" "));
         assert_eq!(sheets.iter().count(), shipped.len(), "no prop sheet but the pack's");
 
         let row = r#""temple_key_pesto": (scale: 1.4),"#;

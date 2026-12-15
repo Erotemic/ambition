@@ -3386,7 +3386,7 @@ impl MoveSpec {
             charge_hold_at_s: self.charge_policy().map(|policy| policy.hold_at_s),
             total_s: self.duration_s,
             startup_s,
-            active_spans,
+            active_spans: active_spans.clone(),
             recovery_s,
             cancel_windows,
             reach: self.strike_reach(),
@@ -3401,7 +3401,23 @@ impl MoveSpec {
             max_damage,
             max_knockback,
             launch,
-            start_impulse: self.start_impulse.unwrap_or((0.0, 0.0)),
+            start_impulse: {
+                // The lunge: the impulse at the press, plus any additive
+                // impulse that lands before the first strike closes (a grab
+                // that winds up in place and then lunges with its box open).
+                let (mut x, mut y) = self.start_impulse.unwrap_or((0.0, 0.0));
+                if let Some(&(_, closes)) = active_spans.first() {
+                    for event in &self.events {
+                        if let MoveEventKind::Impulse { local, mode: ImpulseMode::Add } = event.kind {
+                            if event.at_s <= closes {
+                                x += local.0;
+                                y += local.1;
+                            }
+                        }
+                    }
+                }
+                (x, y)
+            },
             roots_steering: self.gates.roots_steering,
             has_timed_motion: self.events.iter().any(|event| {
                 matches!(event.kind, MoveEventKind::Impulse { .. } | MoveEventKind::HoldVelocity { .. })
@@ -3664,8 +3680,10 @@ pub struct MoveFrameData {
     /// `base + growth * damage`: a set launch never improves, and the largest
     /// `base` is often not the largest launch on a worn opponent.
     pub launch: LaunchEnvelope,
-    /// The move's authored self-motion at trigger, body-local (`+x` toward
-    /// facing, `+y` per the authoring convention). `(0, 0)` when none.
+    /// The move's authored lunge, body-local (`+x` toward facing, `+y` per
+    /// the authoring convention): its start impulse plus any additive impulse
+    /// that lands before its first strike closes, priced as if at the press.
+    /// `(0, 0)` when none.
     pub start_impulse: (f32, f32),
     /// The move takes the stick from its owner for its whole length
     /// (`MoveGates::roots_steering`). A body that moves when it starts such a

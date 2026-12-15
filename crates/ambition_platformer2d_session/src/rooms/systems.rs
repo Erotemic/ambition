@@ -354,9 +354,26 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
         // A zone's edge is its authored link, or, for a gate ring, its live
         // link: the far ring a terminal dialed. A ring with no link has no
         // edge, and its portal is shut.
+        // A body that leaves through the open edge above a side exit's
+        // doorway crosses through that exit (`edge_seam`), keeping its height.
+        let mut via_seam = false;
         let source_zone = match voted_zone {
             Some(id) => rooms.rooms().spec(definition).loading_zones.iter().find(|zone| zone.id == id),
-            None => rooms.rooms().zone_for_player(definition, path_end, delta, wants_interact),
+            None => rooms.rooms().zone_for_player(definition, path_end, delta, wants_interact).or_else(|| {
+                use ae::AabbExt as _;
+                let spec = rooms.rooms().spec(definition);
+                // Only a body at a side of the room can be leaving through one.
+                const NEAR_SIDE: f32 = 48.0;
+                if path_end.left() > NEAR_SIDE && path_end.right() < spec.world.size.x - NEAR_SIDE {
+                    return None;
+                }
+                let zone = spec.loading_zones.iter().find(|zone| {
+                    ambition_platformer2d_world::rooms::edge_seam(zone, &spec.loading_zones, &spec.world)
+                        .is_some_and(|seam| ae::cast::aabb_path_contacts(path_end.center(), path_end.half_size(), delta, seam))
+                })?;
+                via_seam = true;
+                Some(zone)
+            }),
         };
         // A door whose live route is shut (a lift's doors while it moves, or
         // a landing the cabin is not at): the press is its owner's to answer,
@@ -543,10 +560,10 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             }
             if !available { continue; }
         }
-        // An edge crossing keeps its place along the seam: a body that walks
-        // out high on an open side comes in high on the other.
+        // A crossing above the doorway keeps its height: a body that leaves
+        // high on an open side comes in high on the other.
         let mut zone = zone;
-        if let (Some(far), crate::lifecycle_commit::RoomArrival::At(_)) = (zone.far.as_ref(), &zone.arrival) {
+        if let (true, Some(far), crate::lifecycle_commit::RoomArrival::At(_)) = (via_seam, zone.far.as_ref(), &zone.arrival) {
             let target = rooms.rooms().room_index_by_id(&zone.target_room).and_then(|index| rooms.rooms().definition(index));
             if let Some(at) = target.and_then(|target| {
                 ambition_platformer2d_world::rooms::edge_crossing_arrival(&target.spec().world, &zone.zone, far, kin.aabb())

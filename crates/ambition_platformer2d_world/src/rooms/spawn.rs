@@ -86,99 +86,54 @@ pub fn arrival_feet(arrival: ae::Vec2) -> f32 {
     arrival.y + PLAYER_HALF_H
 }
 
-/// Grow each edge exit along its room edge over the open span it sits in, so
-/// a room whose whole side is open is crossed at any height, not only through
-/// a doorway-shaped zone.
-///
-/// A side seam (a tall zone at the left or right edge) grows up and down, a
-/// top or bottom seam (a wide zone) left and right, each until terrain or
-/// another loading zone, never past the room. A zone only grows. Its arrival
-/// keeps the crossing's height (`edge_crossing_arrival`), so a grown zone
-/// lands a body where it crossed.
-pub fn stitch_edge_zones(zones: &mut [LoadingZone], world: &ae::World) {
+/// The open run of room edge above the side edge exit `zone`: from the top of
+/// its authored doorway up to terrain, another loading zone (`zones`) or the
+/// top of the room. A room whose whole side is open is crossed at any height
+/// there, not only through the doorway (`edge_crossing_arrival`). `None` for a
+/// zone that is not an edge exit at the left or right edge, or with no open
+/// run above it. The zone itself is unchanged: its doorway and its authored
+/// arrival stand.
+pub fn edge_seam(zone: &LoadingZone, zones: &[LoadingZone], world: &ae::World) -> Option<ae::Aabb> {
     const STEP: f32 = 4.0;
     const PROBE: ae::Vec2 = ae::Vec2::new(8.0, 8.0);
-    let others: Vec<ae::Aabb> = zones.iter().map(|zone| zone.aabb).collect();
-    for (index, zone) in zones.iter_mut().enumerate() {
-        if zone.activation != LoadingZoneActivation::EdgeExit {
-            continue;
-        }
-        let aabb = zone.aabb;
-        let (w, h) = (aabb.right() - aabb.left(), aabb.bottom() - aabb.top());
-        let side = h >= w;
-        let at_edge = if side {
-            aabb.left() <= WALL + 1.0 || aabb.right() >= world.size.x - WALL - 1.0
-        } else {
-            aabb.top() <= WALL + 1.0 || aabb.bottom() >= world.size.y - WALL - 1.0
-        };
-        if !at_edge {
-            continue;
-        }
-        let blocked = |point: ae::Vec2| {
-            !body_clear(world, point, PROBE * 0.5, None)
-                || others.iter().enumerate().any(|(other, bounds)| {
-                    other != index && bounds.strict_intersects(ae::Aabb::new(point, PROBE * 0.5))
-                })
-        };
-        let mut grown = aabb;
-        if side {
-            let x = aabb.center().x;
-            let mut top = aabb.top();
-            while top - STEP >= 0.0 && !blocked(ae::Vec2::new(x, top - STEP * 0.5 - PROBE.y * 0.5)) {
-                top -= STEP;
-            }
-            let mut bottom = aabb.bottom();
-            while bottom + STEP <= world.size.y && !blocked(ae::Vec2::new(x, bottom + STEP * 0.5 + PROBE.y * 0.5)) {
-                bottom += STEP;
-            }
-            grown.min.y = grown.min.y.min(top);
-            grown.max.y = grown.max.y.max(bottom);
-        } else {
-            let y = aabb.center().y;
-            let mut left = aabb.left();
-            while left - STEP >= 0.0 && !blocked(ae::Vec2::new(left - STEP * 0.5 - PROBE.x * 0.5, y)) {
-                left -= STEP;
-            }
-            let mut right = aabb.right();
-            while right + STEP <= world.size.x && !blocked(ae::Vec2::new(right + STEP * 0.5 + PROBE.x * 0.5, y)) {
-                right += STEP;
-            }
-            grown.min.x = grown.min.x.min(left);
-            grown.max.x = grown.max.x.max(right);
-        }
-        zone.aabb = grown;
+    let aabb = zone.aabb;
+    let (w, h) = (aabb.right() - aabb.left(), aabb.bottom() - aabb.top());
+    let at_side = aabb.left() <= WALL + 1.0 || aabb.right() >= world.size.x - WALL - 1.0;
+    if zone.activation != LoadingZoneActivation::EdgeExit || h < w || !at_side {
+        return None;
     }
+    let x = aabb.center().x;
+    let blocked = |point: ae::Vec2| {
+        let probe = ae::Aabb::new(point, PROBE * 0.5);
+        !body_clear(world, point, PROBE * 0.5, None)
+            || zones.iter().any(|other| other.id != zone.id && other.aabb.strict_intersects(probe))
+    };
+    let mut top = aabb.top();
+    while top - STEP >= 0.0 && !blocked(ae::Vec2::new(x, top - STEP * 0.5 - PROBE.y * 0.5)) {
+        top -= STEP;
+    }
+    let mut seam = aabb;
+    seam.min.y = top;
+    seam.max.y = aabb.top();
+    (top < aabb.top()).then_some(seam)
 }
 
-/// Where a body crossing the edge exit `near` arrives through the far edge
-/// exit `far`, keeping the crossing's place along the seam: for a side seam,
-/// the body's feet as high above the far zone's bottom as they were above the
-/// near zone's; for a top or bottom seam, the same offset from the zone's
-/// left. The depth into the room is the far zone's edge arrival. `None` when
-/// the two zones are not the same kind of seam.
+/// Where a body that crossed the side edge exit `near` above its doorway (in
+/// its [`edge_seam`]) arrives through the far edge exit `far`: as high above
+/// the far doorway's top as it was above the near one's, at the far zone's
+/// edge arrival depth, and only where the body fits in `world`. `None` when it
+/// would not fit there: the far zone's authored arrival stands.
 pub fn edge_crossing_arrival(
     world: &ae::World,
     near: &LoadingZone,
     far: &LoadingZone,
     body: ae::Aabb,
 ) -> Option<ae::Vec2> {
-    let side = |aabb: ae::Aabb| aabb.bottom() - aabb.top() >= aabb.right() - aabb.left();
-    if near.activation != LoadingZoneActivation::EdgeExit
-        || far.activation != LoadingZoneActivation::EdgeExit
-        || side(near.aabb) != side(far.aabb)
-    {
-        return None;
-    }
     let base = edge_arrival(world, far.aabb);
-    if side(near.aabb) {
-        let above = (near.aabb.bottom() - body.bottom()).max(0.0);
-        let feet = (far.aabb.bottom() - above).clamp(far.aabb.top() + 2.0 * PLAYER_HALF_H, far.aabb.bottom());
-        Some(ae::Vec2::new(base.x, feet - PLAYER_HALF_H - SPAWN_MARGIN))
-    } else {
-        let along = (body.center().x - near.aabb.left()).max(0.0);
-        let x = (far.aabb.left() + along).clamp(far.aabb.left() + PLAYER_HALF_W, far.aabb.right() - PLAYER_HALF_W);
-        Some(ae::Vec2::new(x, base.y))
-    }
+    let above = (near.aabb.top() - body.bottom()).max(0.0);
+    let feet = (far.aabb.top() - above).max(2.0 * PLAYER_HALF_H + SPAWN_MARGIN);
+    let at = ae::Vec2::new(base.x, feet - PLAYER_HALF_H - SPAWN_MARGIN);
+    body_clear(world, at, ae::Vec2::new(PLAYER_HALF_W, PLAYER_HALF_H), None).then_some(at)
 }
 
 /// Whether a body of `size` centred at `center` fits whole in `world`, as a
@@ -321,6 +276,32 @@ mod spawn_tests {
 
     fn solid_filter(b: &ae::Block) -> bool {
         matches!(b.kind, ae::BlockKind::Solid)
+    }
+
+    /// An open side above an edge exit's doorway is its seam, up to the
+    /// terrain over it; a body that leaves high through it comes in as high
+    /// above the far doorway.
+    #[test]
+    fn an_open_side_above_an_edge_exit_is_crossed_at_its_height() {
+        let world = world_with(vec![
+            ae::Block::solid("floor", ae::Vec2::new(0.0, 300.0), ae::Vec2::new(400.0, 400.0)),
+            ae::Block::solid("overhang", ae::Vec2::new(300.0, 0.0), ae::Vec2::new(400.0, 80.0)),
+        ]);
+        let exit = LoadingZone {
+            presentation: Default::default(),
+            id: "east".into(),
+            name: "east".into(),
+            activation: LoadingZoneActivation::EdgeExit,
+            aabb: ae::Aabb::new(ae::Vec2::new(392.0, 252.0), ae::Vec2::new(8.0, 48.0)),
+        };
+        let seam = edge_seam(&exit, std::slice::from_ref(&exit), &world).expect("the side is open above the doorway");
+        assert_eq!(seam.bottom(), exit.aabb.top());
+        assert!((seam.top() - 80.0).abs() <= 8.0, "the seam runs up to the overhang: {seam:?}");
+        let body = ae::Aabb::new(ae::Vec2::new(390.0, 150.0 - PLAYER_HALF_H), ae::Vec2::new(PLAYER_HALF_W, PLAYER_HALF_H));
+        let at = edge_crossing_arrival(&world, &exit, &exit, body).expect("the body fits as high on the far side");
+        assert!((at.y + PLAYER_HALF_H + SPAWN_MARGIN - 150.0).abs() < 0.01, "feet at the crossing's height: {at:?}");
+        let door = LoadingZone { activation: LoadingZoneActivation::Door, ..exit.clone() };
+        assert!(edge_seam(&door, std::slice::from_ref(&door), &world).is_none(), "a door has no seam");
     }
 
     #[test]

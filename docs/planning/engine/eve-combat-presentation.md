@@ -1,8 +1,8 @@
 # Eve combat presentation
 
 **State:** OPEN for native integration and art review. The first local combat
-art and subsequent acting/cloth pass are supplied with this plan. Source baseline
-`77525f8245a5` plus Eve Combat VFX V2 and the
+art, acting/cloth pass, and three-quarter pose pass are supplied with this plan. Source baseline
+`77525f8245a5` plus Eve Combat VFX V2, Combat V3 and the
 existing Eve Smash kit. This is a presentation task, not a fighter rebalance.
 
 Use [render, animation and VFX](render-animation-and-vfx.md),
@@ -95,6 +95,40 @@ Keep the physical acting distinct from cosmetic effects. The cloth, boots
 and character must read even when the prism accents are disabled. Native
 publication and camera-scale play remain the deciding review; the local
 rig preview cannot verify in-game animation selection or collision contact.
+
+## A2: three-quarter combat presentation (V4 candidate)
+
+Eve uses the existing per-clip `Clip.view` publication choice. Sixteen direct
+attacks (jab, forward/up tilts, dash attack, smashes, aerials and specials), charge holds,
+fight idle/walk, shield, dodges, jumps and landing use `front_3q`. Ordinary
+walk/run/dash, ankle sweep, ledge moves, grabs/throws, held-item motions and reactions that
+need profile contact stay in their existing views. Preserve composed turns
+and opposite-facing art. This choice does not rotate the stage or change the
+move clocks, contact volumes, movement impulses or fighter data. The V3
+shorter dress and the V2 prism effects remain. The earlier long-skirt art is
+available from V2; a separate ordinary costume is not necessary for this pass.
+
+The `eve_combat` expression profile uses the existing named face and viseme
+channels. Focused brows, short effort grimaces, directional eye movements,
+concern, surprise and subtle satisfaction are distinct. The attack poses select
+these faces at existing keys. Speech and blink parts retain their native
+channels. Eve-specific sculpt facial drawing uses the profile to paint
+asymmetry, eye aperture and gaze without changing the shared face schema.
+The neutral expression remains calm.
+
+This is a character-local candidate for a wider combat view-selection review.
+The oblique projection shortens some horizontal limb reaches. The guard
+and palm attacks now use a far-forward/near-rear foot stagger to avoid
+projected boot overlap; the rising palms extend to the side of the face.
+Keep the ankle sweep in profile, and keep its boot above the planted sole. Review visual contact against the existing
+hit volumes at gameplay scale; adjust pose intent where needed before changing
+any gameplay geometry. Keep the side view for moves whose contact or motion
+is less clear obliquely. A future shared presentation policy must also handle
+idle/attack view transitions, turns, held-item sockets, planted feet, grabs,
+ledge contact and effect direction. Do not interpret this as an orthographic
+camera change or add a separate Smash character body. The world still uses
+its normal 2.5D perspective camera. Retain existing visual timings, quality
+tiers and mirrored part identities. Do not make an Eve-only runtime rule.
 
 ## R1: first native review
 

@@ -5418,6 +5418,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_vfx: Some("fia_strike_fx"),
             locomotion_preset: Some("hall_walk"),
             max_health: Some(4),
             tags: ["story", "mechanic", "peaceful"],
@@ -5437,6 +5438,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_vfx: Some("fia_strike_fx"),
             tags: ["story", "variant", "void"],
             barks: (
                 idle: ["My hands are cold. They're never cold.", "That gear keeps sticking."],
@@ -5456,6 +5458,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_vfx: Some("fia_strike_fx"),
             tags: ["story", "variant", "void"],
             barks: (
                 idle: ["Quiet. At last.", "Nothing out of place."],

@@ -1,5 +1,8 @@
 # Math Dimension mountains (V12, after V11)
 
+V22 changes the terrain and replaces the V12 collision proposal. See
+[the V22 route description](math_mountains_v22.md) for the current design.
+
 Two proposed outdoor regions with vertical routes. They do not add LDtk
 rooms or change the existing Math Dimension topology. The eight Scene
 Composer views use the same positions for each region.

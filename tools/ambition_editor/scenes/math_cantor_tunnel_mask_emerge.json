@@ -2126,13 +2126,13 @@
       "paint": 0
     },
     {
-      "id": "climb-00",
-      "target": "math_mountain_shelf_160",
+      "id": "climb-foot",
+      "target": "math_mountain_gorge_mass_foot",
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
-        672,
-        96,
+        720,
+        128,
         0
       ],
       "scale": 2,
@@ -2144,66 +2144,66 @@
       "paint": 2
     },
     {
-      "id": "climb-01",
-      "target": "math_mountain_shelf_128",
+      "id": "climb-west_step",
+      "target": "math_mountain_gorge_mass_west_step",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        672,
+        192,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 2
+    },
+    {
+      "id": "climb-west_turn",
+      "target": "math_mountain_gorge_mass_west_turn",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        672,
+        240,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 2
+    },
+    {
+      "id": "climb-east_bench",
+      "target": "math_mountain_gorge_mass_east_bench",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        816,
+        304,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 2
+    },
+    {
+      "id": "climb-east_turn",
+      "target": "math_mountain_gorge_mass_east_turn",
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
         896,
-        160,
-        0
-      ],
-      "scale": 2,
-      "anchor": [
-        0,
-        0
-      ],
-      "band": "play-terrain",
-      "paint": 2
-    },
-    {
-      "id": "climb-02",
-      "target": "math_mountain_shelf_176",
-      "module": "math_mountain_layers",
-      "category": "props",
-      "pos": [
-        672,
-        224,
-        0
-      ],
-      "scale": 2,
-      "anchor": [
-        0,
-        0
-      ],
-      "band": "play-terrain",
-      "paint": 2
-    },
-    {
-      "id": "climb-03",
-      "target": "math_mountain_shelf_128",
-      "module": "math_mountain_layers",
-      "category": "props",
-      "pos": [
-        896,
-        288,
-        0
-      ],
-      "scale": 2,
-      "anchor": [
-        0,
-        0
-      ],
-      "band": "play-terrain",
-      "paint": 2
-    },
-    {
-      "id": "climb-04",
-      "target": "math_mountain_shelf_160",
-      "module": "math_mountain_layers",
-      "category": "props",
-      "pos": [
-        672,
         352,
         0
       ],
@@ -2216,12 +2216,12 @@
       "paint": 2
     },
     {
-      "id": "climb-05",
-      "target": "math_mountain_shelf_128",
+      "id": "climb-west_bench",
+      "target": "math_mountain_gorge_mass_west_bench",
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
-        896,
+        672,
         416,
         0
       ],
@@ -2234,31 +2234,13 @@
       "paint": 2
     },
     {
-      "id": "climb-06",
-      "target": "math_mountain_shelf_176",
-      "module": "math_mountain_layers",
-      "category": "props",
-      "pos": [
-        672,
-        480,
-        0
-      ],
-      "scale": 2,
-      "anchor": [
-        0,
-        0
-      ],
-      "band": "play-terrain",
-      "paint": 2
-    },
-    {
-      "id": "climb-07",
-      "target": "math_mountain_shelf_128",
+      "id": "climb-east_notch",
+      "target": "math_mountain_gorge_mass_east_notch",
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
         896,
-        544,
+        464,
         0
       ],
       "scale": 2,
@@ -2270,13 +2252,13 @@
       "paint": 2
     },
     {
-      "id": "climb-08",
-      "target": "math_mountain_shelf_160",
+      "id": "climb-west_crossing",
+      "target": "math_mountain_gorge_mass_west_crossing",
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
         672,
-        608,
+        528,
         0
       ],
       "scale": 2,
@@ -2288,13 +2270,31 @@
       "paint": 2
     },
     {
-      "id": "climb-09",
-      "target": "math_mountain_shelf_128",
+      "id": "climb-west_branch",
+      "target": "math_mountain_gorge_mass_west_branch",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        672,
+        592,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 2
+    },
+    {
+      "id": "climb-east_branch",
+      "target": "math_mountain_gorge_mass_east_branch",
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
         896,
-        672,
+        592,
         0
       ],
       "scale": 2,
@@ -2306,13 +2306,13 @@
       "paint": 2
     },
     {
-      "id": "climb-10",
-      "target": "math_mountain_shelf_176",
+      "id": "climb-west_branch_tip",
+      "target": "math_mountain_gorge_mass_west_branch_tip",
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
         672,
-        736,
+        656,
         0
       ],
       "scale": 2,
@@ -2324,13 +2324,85 @@
       "paint": 2
     },
     {
-      "id": "climb-11",
-      "target": "math_mountain_shelf_128",
+      "id": "climb-east_branch_tip",
+      "target": "math_mountain_gorge_mass_east_branch_tip",
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
+        960,
+        656,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 2
+    },
+    {
+      "id": "climb-cantor_knot",
+      "target": "math_mountain_gorge_mass_cantor_knot",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        816,
+        720,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 2
+    },
+    {
+      "id": "climb-west_upper",
+      "target": "math_mountain_gorge_mass_west_upper",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        672,
+        784,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 2
+    },
+    {
+      "id": "climb-west_upper_turn",
+      "target": "math_mountain_gorge_mass_west_upper_turn",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        672,
+        832,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 2
+    },
+    {
+      "id": "climb-east_upper_bench",
+      "target": "math_mountain_gorge_mass_east_upper_bench",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        784,
         896,
-        800,
         0
       ],
       "scale": 2,
@@ -2342,13 +2414,31 @@
       "paint": 2
     },
     {
-      "id": "climb-12",
-      "target": "math_mountain_shelf_160",
+      "id": "climb-east_upper_turn",
+      "target": "math_mountain_gorge_mass_east_upper_turn",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        880,
+        944,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 2
+    },
+    {
+      "id": "climb-west_last",
+      "target": "math_mountain_gorge_mass_west_last",
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
         672,
-        864,
+        1008,
         0
       ],
       "scale": 2,
@@ -2360,31 +2450,13 @@
       "paint": 2
     },
     {
-      "id": "climb-13",
-      "target": "math_mountain_shelf_128",
-      "module": "math_mountain_layers",
-      "category": "props",
-      "pos": [
-        896,
-        928,
-        0
-      ],
-      "scale": 2,
-      "anchor": [
-        0,
-        0
-      ],
-      "band": "play-terrain",
-      "paint": 2
-    },
-    {
-      "id": "climb-14",
-      "target": "math_mountain_shelf_176",
+      "id": "climb-west_exit",
+      "target": "math_mountain_gorge_mass_west_exit",
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
         672,
-        992,
+        1056,
         0
       ],
       "scale": 2,
@@ -2396,8 +2468,8 @@
       "paint": 2
     },
     {
-      "id": "climb-15",
-      "target": "math_mountain_shelf_128",
+      "id": "climb-east_exit",
+      "target": "math_mountain_gorge_mass_east_exit",
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [

@@ -70,7 +70,7 @@ def ridge():
         for i in range(len(m.RIDGE_CHUNKS)):
             terrain(c,f'rear-{tier}-{i}',f'ridge_{i:02}',dx,dy,z,s,'rear-mountains')
         for i,index in enumerate((5,17,19,37,39,53,54,68,70,76)):
-            x=dx+(index+.5)*m.STEP*s;y=dy+m.HEIGHTS[index]*s
+            a,b,y,_=m.RIDGE[index];x=dx+(a+b)/2*s;y=dy+y*s
             kind=('tree_a','tree_b','pythagoras_tree')[i%3]
             plant(c,f'rear-tree-{tier}-{i}',kind,x,y,z,.42 if tier==0 else .35,'rear-vegetation',paint=3)
     for i in range(len(m.RIDGE_CHUNKS)):
@@ -90,7 +90,7 @@ def ridge():
             plant(c,f'near-fern-{i}-{j}','fern_'+('ab'[j%2]),x,y,110,.44,'foreground',paint=3)
     # Grounded formations behind the main surface, on a separate terrace.
     for i,index in enumerate((17,19,37,39,53,54,68,70)):
-        x=(index+.5)*m.STEP;y=m.HEIGHTS[index]
+        a,b,y,_=m.RIDGE[index];x=(a+b)/2
         # The little rear terrace has its own support face and is not a
         # playable shelf. Its top is just above the corresponding ridge.
         flat_bank(c,f'ledge-bank-{i}','ridge_approach',x-72,x+72,y-12,-75,band='rear-terraces')
@@ -98,6 +98,10 @@ def ridge():
             mineral(c,f'ledge-crystal-{i}','voronoi_'+('ab'[i%2]),x,y-12,-75,.32,'rear-minerals',paint=3)
         else:
             plant(c,f'ledge-fern-{i}','fern_'+('ab'[i%2]),x,y-12,-75,.42,'rear-vegetation',paint=3)
+    # The saddle has an upper rock deck and a lower passage. Only the
+    # upper deck is solid at the player depth. Its support is a rear card.
+    terrain(c,'saddle-bridge-support','ridge_bridge_support',z=-48,band='rear-terraces')
+    terrain(c,'saddle-bridge','ridge_bridge')
     # The near ridges have tall asymmetric feet. Their crests stay below
     # the route at the study camera positions.
     for i,(x,y,s,k) in enumerate(((340,320,1.4,'folded_buttress'),
@@ -111,10 +115,15 @@ def ridge():
                                  (2150,1330,1.35),(3000,830,1.2))):
         foreground(c,f'v21-ridge-rear-{i}','folded_buttress',x,y,-175,s,(.5,0),
                    band='rear-mountains',flip=bool(i%2))
-    save('math_takagi_mountains_overview',c,(end/2,555,1800),(37*m.STEP+24,m.HEIGHTS[37]),RIDGE_PALETTE,(1600,620))
-    save('math_takagi_mountains_ascent',c,(830,570,650),(18*m.STEP+24,m.HEIGHTS[18]),RIDGE_PALETTE)
-    save('math_takagi_mountains_summit',c,(1850,1140,700),(38*m.STEP+24,m.HEIGHTS[38]),RIDGE_PALETTE)
-    save('math_takagi_mountains_saddle',c,(2370,980,650),(47*m.STEP+24,m.HEIGHTS[47]),RIDGE_PALETTE)
+    def feet(index):
+        a,b,t,_=m.RIDGE[index]
+        return ((a+b)/2,t)
+    save('math_takagi_mountains_overview',c,(end/2,555,1800),feet(37),RIDGE_PALETTE,(1600,620))
+    save('math_takagi_mountains_ascent',c,(830,570,650),feet(18),RIDGE_PALETTE)
+    save('math_takagi_mountains_summit',c,(1850,1140,700),feet(38),RIDGE_PALETTE)
+    save('math_takagi_mountains_saddle',c,(2290,1020,650),feet(47),RIDGE_PALETTE)
+    save('math_takagi_mountains_bridge_upper',c,(2290,1020,530),(2296,1120),RIDGE_PALETTE)
+    save('math_takagi_mountains_bridge_lower',c,(2290,1000,530),feet(47),RIDGE_PALETTE)
 
 
 def gorge():
@@ -127,8 +136,10 @@ def gorge():
     for j in range(2):
         flat_bank(c,f'gorge-deep-{j}','gorge_floor',m.GORGE_FLOOR[0],m.GORGE_FLOOR[1],m.BOTTOM-192*j,-12,band='deep-cutaway')
     terrain(c,'left-wall','gorge_left');terrain(c,'right-wall','gorge_right')
-    for i,(a,b,t,d) in enumerate(m.LEDGES):
-        mountain(c,f'climb-{i:02}',f'shelf_{b-a}',a-m.PAD*m.SCALE,t+m.PAD*m.SCALE,0,m.SCALE,'play-terrain',(0,0),paint=2)
+    for name,rects in m.GORGE_MASSES.items():
+        a,b,t,d=m.bounds(rects)
+        mountain(c,'climb-'+name,'gorge_mass_'+name,a-m.PAD*m.SCALE,
+                 t+m.PAD*m.SCALE,0,m.SCALE,'play-terrain',(0,0),paint=2)
     # Behind each rim, the second profile is a distinct depth layer.
     # Its plants use the exact heights of that profile. The offset makes
     # the shoulders visible beyond the playable wall, without hiding jumps.
@@ -175,9 +186,11 @@ def gorge():
     # The same world-space cards remain fixed in all three camera positions.
     for label,x in (('approach',40),('covered',240),('emerge',440)):
         save(f'math_cantor_tunnel_mask_{label}',c,(x,95,460),(x,0),GORGE_PALETTE)
-    save('math_cantor_gorge_overview',c,(912,560,1380),(800,576),GORGE_PALETTE,(1440,810))
+    save('math_cantor_gorge_overview',c,(912,560,1380),(812,560),GORGE_PALETTE,(1440,810))
     save('math_cantor_gorge_tunnel',c,(460,135,460),(440,0),GORGE_PALETTE)
-    save('math_cantor_gorge_climb',c,(880,570,650),(800,576),GORGE_PALETTE)
+    save('math_cantor_gorge_climb',c,(880,570,650),(812,560),GORGE_PALETTE)
+    save('math_cantor_gorge_split',c,(880,610,530),(980,560),GORGE_PALETTE)
+    save('math_cantor_gorge_foot',c,(880,200,530),(860,96),GORGE_PALETTE)
     save('math_cantor_gorge_rim',c,(920,1050,650),(1190,1088),GORGE_PALETTE)
 
 
@@ -185,25 +198,51 @@ def collision_proposal():
     # Rectangles are explicit collision inputs, not a pixel trace. The
     # movement calculation is a first-order estimate, not a simulation.
     end=m.RIDGE[-1][1]
-    ridge=[(-384,0,0,m.BOTTOM),*m.RIDGE,(end,end+384,0,m.BOTTOM)]
+    ridge=[(-384,0,0,m.BOTTOM),*m.RIDGE,(end,end+384,0,m.BOTTOM),*m.RIDGE_BRIDGE]
     gorge=[m.GORGE_FLOOR,*m.LEFT_WALL,*m.RIGHT_WALL,*m.LEDGES]
     for rect in (*ridge,*gorge):
         a,b,t,d=rect
         assert a<b and d<t and all(v%m.GRID==0 for v in rect),rect
     rise=max(abs(a-b) for a,b in zip(m.HEIGHTS,m.HEIGHTS[1:]))
-    gaps=[max(b[0]-a[1],a[0]-b[1],0) for a,b in zip(m.LEDGES,m.LEDGES[1:])]
-    # Defaults in game/ambition_content/assets/ambition/platformer_defaults.ron.
+    # A landing is the highest continuous part of one mass.
+    def landing(name):
+        rects=m.GORGE_MASSES[name]
+        top=max(t for _,_,t,_ in rects)
+        high=[r for r in rects if r[2]==top]
+        return (min(r[0] for r in high),max(r[1] for r in high),top,min(r[3] for r in high))
+    routes={}
     gravity,jump,speed=2250,630,270
     apex=jump**2/(2*gravity)
-    reach=speed*(jump+sqrt(jump**2-2*gravity*64))/gravity
-    assert rise<=64 and max(gaps)<=64 and 64<apex
-    doc=dict(version=1,units='world units, X right, Y up',grid=m.GRID,
+    for name,ids in m.GORGE_ROUTES.items():
+        rim=m.LEFT_WALL[-1] if name=='west_branch' else m.RIGHT_WALL[0]
+        walk=[(944,1056,0,m.BOTTOM),m.GORGE_MASSES['foot'][-1],
+              *(landing(k) for k in ids),rim]
+        steps=[]
+        for a,b in zip(walk,walk[1:]):
+            rise_y=b[2]-a[2]
+            gap=max(b[0]-a[1],a[0]-b[1],0)
+            assert 0<=rise_y<=64,(name,a,b)
+            reach=speed*(jump+sqrt(jump**2-2*gravity*rise_y))/gravity
+            assert gap<=reach,(name,a,b,gap,reach)
+            steps.append(dict(rise=rise_y,edge_gap=gap,reach=round(reach,2)))
+        routes[name]=dict(masses=list(ids),landings=walk,jumps=steps)
+    clearance=min(d-y for a,b,t,d in m.RIDGE_BRIDGE for u,v,y,_ in m.RIDGE
+                  if a<v and b>u)
+    assert clearance>=64,clearance
+    doc=dict(version=2,units='world units, X right, Y up',grid=m.GRID,
              rectangle_order=['left','right','top','bottom'],status='proposal; not runtime collision',
-             takagi=dict(solids=ridge,walkable_ridge=m.RIDGE,max_rise=rise,summit=max(m.HEIGHTS)),
-             cantor=dict(solids=gorge,ordered_climb=m.LEDGES,exit_surface=m.RIGHT_WALL[0],
-                         tunnel_clearance=m.TUNNEL_CEILING,max_rise=64,max_edge_gap=max(gaps)),
-             movement_estimate=dict(default_jump_apex=apex,full_speed_horizontal_reach_at_64_rise=round(reach,2),
-                 caveat='No actor extent, acceleration, collision, or playtest in this estimate.'))
+             takagi=dict(solids=ridge,walkable_ridge=m.RIDGE,max_rise=rise,summit=max(m.HEIGHTS),
+                         upper_bridge=m.RIDGE_BRIDGE,minimum_lower_clearance=clearance),
+             cantor=dict(solids=gorge,masses=m.GORGE_MASSES,routes=routes,
+                         entrance_paths=dict(west=[(704,752,0,m.BOTTOM),m.GORGE_MASSES['foot'][0],landing('foot')],
+                                             east=[(944,1056,0,m.BOTTOM),m.GORGE_MASSES['foot'][-1],landing('foot')]),
+                         ordered_climb=routes['west_branch']['landings'],
+                         exit_surface=m.RIGHT_WALL[0],exit_surfaces=[m.LEFT_WALL[-1],m.RIGHT_WALL[0]],
+                         tunnel_clearance=m.TUNNEL_CEILING,
+                         max_rise=max(j['rise'] for r in routes.values() for j in r['jumps']),
+                         max_edge_gap=max(j['edge_gap'] for r in routes.values() for j in r['jumps'])),
+             movement_estimate=dict(default_jump_apex=apex,
+                 caveat='The jump check uses only rise and edge gap. It does not check actor extent, acceleration, collisions, overhead clearance, or runtime movement.'))
     (OUT.parent/'authoring'/'math_mountains_v12_collision.json').write_text(json.dumps(doc,indent=2)+'\n')
 
 

@@ -1495,7 +1495,7 @@
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
-        -192.48,
+        -185.92,
         248.36,
         -650
       ],
@@ -1513,7 +1513,7 @@
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
-        516.0,
+        522.56,
         746.92,
         -650
       ],
@@ -1531,7 +1531,7 @@
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
-        594.72,
+        588.16,
         746.92,
         -650
       ],
@@ -1567,7 +1567,7 @@
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
-        1185.12,
+        1191.68,
         668.2,
         -650
       ],
@@ -1603,7 +1603,7 @@
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
-        1814.88,
+        1808.32,
         195.88,
         -650
       ],
@@ -1837,7 +1837,7 @@
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
-        1936.48,
+        1941.92,
         228.32,
         -330
       ],
@@ -1855,7 +1855,7 @@
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
-        2524.0,
+        2529.44,
         641.76,
         -330
       ],
@@ -1873,7 +1873,7 @@
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
-        2589.28,
+        2583.84,
         641.76,
         -330
       ],
@@ -1909,7 +1909,7 @@
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
-        3078.88,
+        3084.32,
         576.48,
         -330
       ],
@@ -1945,7 +1945,7 @@
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
-        3601.12,
+        3595.68,
         184.8,
         -330
       ],
@@ -3511,7 +3511,7 @@
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
-        832.0,
+        840.0,
         564,
         -75
       ],
@@ -3535,7 +3535,7 @@
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
-        936.0,
+        944.0,
         524.28,
         -75
       ],
@@ -3553,7 +3553,7 @@
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
-        1696.0,
+        1704.0,
         1172,
         -75
       ],
@@ -3577,7 +3577,7 @@
       "module": "math_landscape_layers",
       "category": "props",
       "pos": [
-        1800.0,
+        1808.0,
         1133.88,
         -75
       ],
@@ -3595,7 +3595,7 @@
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
-        1792.0,
+        1784.0,
         1172,
         -75
       ],
@@ -3619,7 +3619,7 @@
       "module": "math_landscape_layers",
       "category": "props",
       "pos": [
-        1896.0,
+        1888.0,
         1133.88,
         -75
       ],
@@ -3679,7 +3679,7 @@
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
-        2512.0,
+        2520.0,
         1076,
         -75
       ],
@@ -3703,7 +3703,7 @@
       "module": "math_landscape_layers",
       "category": "props",
       "pos": [
-        2616.0,
+        2624.0,
         1037.88,
         -75
       ],
@@ -3763,7 +3763,7 @@
       "module": "math_mountain_layers",
       "category": "props",
       "pos": [
-        3280.0,
+        3272.0,
         500,
         -75
       ],
@@ -3787,7 +3787,7 @@
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
-        3384.0,
+        3376.0,
         460.28,
         -75
       ],
@@ -3798,6 +3798,42 @@
       ],
       "band": "rear-vegetation",
       "paint": 3
+    },
+    {
+      "id": "saddle-bridge-support",
+      "target": "math_mountain_ridge_bridge_support",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        2096,
+        1152,
+        -48
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terraces",
+      "paint": 0
+    },
+    {
+      "id": "saddle-bridge",
+      "target": "math_mountain_ridge_bridge",
+      "module": "math_mountain_layers",
+      "category": "props",
+      "pos": [
+        2112,
+        1152,
+        0
+      ],
+      "scale": 2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "play-terrain",
+      "paint": 0
     },
     {
       "id": "v21-ridge-foot-0",
@@ -3976,7 +4012,7 @@
       "module": "player_robot_v3",
       "category": "characters",
       "pos": [
-        888,
+        896.0,
         544,
         0
       ],

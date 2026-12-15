@@ -39,3 +39,49 @@ These save a GIF and an active-edge PNG. Default review playback is half speed; 
 - Active-window FX follows a continuous preview phase, then releases on its own frame clock; real hitstop, time dilation, charge holds, collision, physics/impulses, root movement, camera, gravity rotation and shaders are outside V1. No contact-only hit confirmation is fabricated. The animation preview is at a fixed origin; for launch/drop attacks the character pose is shown without flight trajectory.
 - The tool does not yet edit rig keyframes interactively, compare two independent actors simultaneously, write tuned settings back into RON or perform a hot code reload. These should be added as distinct authoring features rather than building a second combat engine in Python.
 - Tested against the recovered move/renderer baseline and Fia pose/FX overlays: RON parsing, coverage, Python compilation, JavaScript syntax, loopback HTTP catalog/clip/frame/FX endpoints, native jab and headless GIF export. Interactive browser testing was blocked by the sandbox's navigation policy, and no gameplay was run. CairoSVG was used locally, so native resvg publication pixels may differ.
+
+
+## V2: headless combat authoring (agent-friendly)
+
+`author.py` prepares a batch of requested clips in one native rig per form,
+then renders the exact solved poses and independent FX. No web browser,
+Bevy process, Rust compiler or generated game assets are required. It is
+also usable on a remote/headless machine. Examples (run in the root):
+
+```sh
+python scripts/dev/combat_lab/author.py --form fia_void --out /tmp/fia_review --gif
+python scripts/dev/combat_lab/author.py --form fia --move npc_fia_jab npc_fia_smash_forward --boxes --anchors --no-aura --out /tmp/fia_diagnostics
+python scripts/dev/combat_lab/author.py --form fia_void --move npc_fia_haymaker --times 0 100 166.7 233.31 266.65 --out /tmp/fia_contact
+python scripts/dev/combat_lab/author.py --form fia_touched --move all --left --no-fx --out /tmp/fia_all
+```
+
+Use `--renderer /path/to/another/renderer` and `--moves /path/to/fia.ron`
+to compare revisions in separate processes; no Python module reloading or
+manipulation of the game checkout is required. Default clock is the native
+published sprite clock; `--clock fit` is the move-duration approximation.
+The output contains per-move contact sheets, optional half-speed GIFs,
+and `report.json` with the selected published row, actual frame count,
+frame index and duration and solved grip, hand, foot, pelvis and head
+positions relative to the explicitly calibrated body center. The report
+exposes adaptive subdivision by the native rig solver. `--no-fx`,
+`--no-aura`, `--boxes`, and `--anchors` isolate the layers of the action.
+
+Edit actual pose source in `targets/characters/_fia_fighter.py`, rerun
+`author.py`, and compare the results. The new `attack_clip` helper specifies
+frame-index landmarks. The solver may subdivide a clip to avoid rapid
+forearm rotations; compare actual published times after every change.
+A V1 JSON effect draft can also be loaded with `--draft`; a headless-only
+optional `anchor` field (e.g. `near_grip`) places the cue at the solved
+pivot plus local offsets for artistic exploration. This is not a runtime
+attachment contract and is not added to the browser editor or move file.
+
+First pass: Tap Check, Press Brake, Flywheel and Bench Test have revised
+pose keys and native timings. The body library now supplies the intended
+fighter clips to every Fia form, while preserving distinct idle, speech
+and locomotion poses. The poke/sweep art has been shortened and Bench Test
+gets a new body-following compression gather effect. The persistent Void
+field is dimmed on combat rows to give the attack effects visual priority.
+The existing gameplay windows, damage, shapes and other events are not
+changed. Generated animation-derived geometry and in-game timing must
+still be checked in the actual game. The lab has no Rust physics or hitstop
+simulation, and the browser UI is the previous V1 implementation.

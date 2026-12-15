@@ -2879,6 +2879,17 @@ Silas Prentice: You're not an inspector. Good.
     Silas Prentice: Not in a bakery. They've looked. They found bread.
 ===
 
+title: hall_npc_floyd
+---
+Floyd: Is it nearly the end of my shift?
+-> What do you do here?
+    Floyd: Whatever the Doctor asks me to do. I'm a laboratory technician.
+-> What do you think of the Doctor's work?
+    Floyd: I prefer not to bring politics into the workplace.
+-> What are you doing after work?
+    Floyd: Going home. I've got a jigsaw puzzle to finish.
+===
+
 title: hall_npc_primeval_brandvold
 ---
 Ranger Brandvold: Stay on the trail. The trail does not stay on you.

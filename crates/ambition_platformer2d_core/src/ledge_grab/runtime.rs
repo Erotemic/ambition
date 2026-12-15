@@ -565,6 +565,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
     let input_into_platform = local_stick.x * into_platform_axis(state.contact) > 0.4;
     let input_away_from_platform = local_stick.x * away_from_platform_axis(state.contact) > 0.4;
     let climb_unlocked = state.elapsed >= LEDGE_MIN_CLIMB_DELAY;
+    let rules = tuning.abilities.ledge;
 
     let want_roll = climb_unlocked && input.shield_held && clusters.abilities.abilities.shield;
     let want_ledge_release =
@@ -583,7 +584,9 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         && !want_getup_attack
         && (input_up
             || input.interact_pressed
-            || (state.elapsed >= LEDGE_TOWARD_CLIMB_DELAY && input_into_platform));
+            || (rules.climb_on_toward && state.elapsed >= LEDGE_TOWARD_CLIMB_DELAY && input_into_platform)
+            // A direct mantle climbs with no input, unless the stick asks to drop.
+            || (rules.mantle && !input_down && !input_away_from_platform));
     let want_drop = !want_roll
         && !want_ledge_jump
         && !want_getup_attack
@@ -599,7 +602,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         axis_state.wall_clinging = false;
         axis_state.wall_climbing = false;
         clusters.wall.on_wall = false;
-        axis_state.ledge_invuln_timer = LEDGE_ROLL_TIME + 0.10;
+        axis_state.ledge_invuln_timer = (LEDGE_ROLL_TIME + 0.10) * rules.getup_protection;
         axis_state.ledge_grab = Some(state);
         events.operations.push(MovementOp::LedgeRoll);
         return true;
@@ -653,7 +656,7 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         clusters.wall.on_wall = false;
         // ⚠ the whole attack is intangible, and that is a decision rather
         // than an inheritance now — see `LEDGE_GETUP_ATTACK_INVULN`.
-        axis_state.ledge_invuln_timer = super::LEDGE_GETUP_ATTACK_INVULN;
+        axis_state.ledge_invuln_timer = super::LEDGE_GETUP_ATTACK_INVULN * rules.getup_protection;
         axis_state.ledge_grab = Some(state);
         // Combat answers this op with the body's ledge attack
         // (`attack_ledge`). The kernel owns only the lift.
@@ -915,6 +918,10 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     tuning: &AxisSweptParams,
     events: &mut crate::movement::FrameEvents,
     admission: Option<crate::frame::thread::MotionAdmission<'_>>,
+    // Where the body began this tick's travel, when the travel is one
+    // straight leg with no portal in it: a fast fall that crossed a lip
+    // between samples still catches it (L3).
+    swept_from: Option<Vec2>,
 ) -> bool {
     // A same-ledge lockout lasts until the body lands or leaves the lip's
     // reach (a body whose head is farther from the lip than its whole reach
@@ -1013,6 +1020,37 @@ pub fn try_start_ledge_grab_clusters_in_frame(
                 let (pb, db, fb) = rank(b);
                 pa.cmp(&pb).then(da.total_cmp(&db)).then(fa.cmp(&fb))
             });
+    }
+    // THE SWEEP: a fast fall can carry the head past a lip's whole reach
+    // band between two samples (58 units: at 20 fps, a fall of 1,160 u/s),
+    // so the lip it crossed is looked for along the leg it travelled, the
+    // earliest first. Only a leg along gravity with no portal in reach: a
+    // bent, collision-resolved leg is not a straight path, and a portal's
+    // leg is not one chart.
+    if contact.is_none()
+        && (snap || (rules.fall_snap && clusters.kinematics.vel.dot(frame.down()) > reach.fall_snap_speed))
+        && admission.is_none_or(|admission| admission.links.is_empty())
+        && !landing()
+    {
+        if let Some(from) = swept_from {
+            let to = clusters.kinematics.pos;
+            let leg = to - from;
+            let along = leg.dot(frame.down());
+            let across = leg.dot(frame.side()).abs();
+            let band = reach.up + reach.down;
+            if along > band * 0.5 && across <= along * 0.25 {
+                let size = clusters.kinematics.size();
+                let steps = (along / (band * 0.5)).ceil().min(32.0) as usize;
+                contact = (1..steps).find_map(|n| {
+                    let at = from + leg * (n as f32 / steps as f32);
+                    [-1.0_f32, 1.0_f32]
+                        .into_iter()
+                        .filter_map(|normal| probe_ledge_grab_in_frame(at, size, normal, world, frame.down(), reach))
+                        .filter(|c| !locked_out(&*clusters.ledge, *c, size * 0.5, frame.down()))
+                        .min_by(|a, b| a.anchor.distance_squared(at).total_cmp(&b.anchor.distance_squared(at)))
+                });
+            }
+        }
     }
     let Some(contact) = contact else {
         return false;

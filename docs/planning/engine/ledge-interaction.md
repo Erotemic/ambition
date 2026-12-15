@@ -447,9 +447,16 @@ magnetic assistance and deterministic choice among nearby features.
 
 **Partly landed (2026-12-14).** The falling snap ranks both sides (precise
 reach first, then the shorter snap, then the side the body faces) instead
-of taking whichever side the loop tried first. Not yet: swept discovery
-along the admitted movement interval, canonical feature identity for
-custody, and the normal/assisted band retune.
+of taking whichever side the loop tried first. **Swept discovery:** the
+kernel passes the tick's start position (`swept_from`); a fast fall whose end
+sample is past a lip's whole reach band (58 units: at 20 fps, a fall of
+1,160 u/s) probes back along the leg and catches the earliest lip it
+crossed. Only a leg along gravity (sideways at most a quarter of the fall),
+with no portal link in the admission, and not a landing. Identity: a lip is
+its coordinate and side, matched within `LEDGE_LATCH_TOL`, which the carry,
+the release lockout and the latch already share; a persistent feature key
+waits for a custody customer that needs one. Not yet: the normal/assisted
+band retune (play first).
 
 ### L4 — Release, getup and repeated-grab policies
 
@@ -471,9 +478,13 @@ reach of a catch until the body has left its reach or lands
 (`BodyLedgeState::released_lip`/`released_side`); other lips catch once
 `release_cooldown` runs. Adventure: lockout on, cooldown 0.1 s. Smash:
 lockout off (the legacy global 0.25 s). Catch protection, the budget and
-the hang limit were already independent (L2). Wire: 601 -> 602. Not yet:
-separate repeat schedules for catch duration and getup protection, reset
-masks beyond land/hit, direct catch-to-climb.
+the hang limit were already independent (L2). Wire: 601 -> 602.
+**Getups (wire 602 -> 603):** `climb_on_toward` (the held-toward climb,
+on), `mantle` (a direct catch-to-climb with no input unless the stick drops;
+off in both games) and `getup_protection` (a scale on the getup roll's and
+attack's windows, 1.0). Explicit roll, jump, attack and release keep
+priority over the mantle. Not yet: repeat schedules for catch duration,
+reset events beyond land/hit (no customer has asked).
 
 ### L5 — Targeted parity and ability overrides
 

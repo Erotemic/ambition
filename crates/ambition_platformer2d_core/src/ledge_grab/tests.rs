@@ -700,7 +700,7 @@ fn a_ledge_snap_cannot_put_the_body_through_an_open_portal() {
             &world, &mut clusters, &mut axis.state, InputState::default(),
             crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events,
             aperture.map(|links| MotionAdmission { span: Default::default(),
-                links, first: None, budget: PieceBudget::COMPOSED }),
+                links, first: None, budget: PieceBudget::COMPOSED }), None,
         );
         assert_eq!(latched, aperture.is_none());
     }
@@ -2188,7 +2188,7 @@ fn a_rulesets_ledge_rules_decide_the_catch() {
         let mut events = crate::movement::FrameEvents::default();
         let latched = try_start_ledge_grab_clusters_in_frame(
             &world, &mut clusters, &mut axis.state, InputState::default(),
-            crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None,
+            crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None, None,
         );
         (latched, axis.state.ledge_invuln_timer, axis.state.ledge_vulnerable_timer)
     };
@@ -2216,7 +2216,7 @@ fn a_released_ledge_is_locked_out_until_the_body_leaves_it() {
         let mut events = crate::movement::FrameEvents::default();
         try_start_ledge_grab_clusters_in_frame(
             &world, &mut clusters, &mut axis.state, InputState::default(),
-            crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None,
+            crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None, None,
         )
     };
     let rules = crate::LedgeRules { same_ledge_lockout: true, release_cooldown: 0.0, ..crate::LedgeRules::LEGACY };
@@ -2257,4 +2257,50 @@ fn a_moves_ledge_gate_overrides_the_catch_while_it_plays() {
     assert!(attempt(rising, gate(crate::LedgeCatchGate::Snap, 0.0), &mut events));
     assert!(!attempt(Vec2::Y * 150.0, gate(crate::LedgeCatchGate::Refuse, 0.0), &mut events));
     assert!(!attempt(rising, gate(crate::LedgeCatchGate::Snap, 0.9), &mut events), "holding down still descends");
+}
+
+/// A direct mantle climbs a caught ledge with no input; the hang that is not
+/// a mantle waits, and a mantle still lets the stick drop off instead.
+#[test]
+fn a_mantle_climbs_with_no_input_unless_the_stick_drops() {
+    let contact = LedgeContact {
+        wall_normal_x: -1.0,
+        anchor: Vec2::new(86.0, 110.0),
+        climb_target: Vec2::new(115.0, 77.0),
+    };
+    let run = |mantle: bool, input: InputState| {
+        let mut scratch = make_hanging_player(contact);
+        let mut events = crate::movement::FrameEvents::default();
+        let mut tuning = TestTuning::default();
+        tuning.base.ledge.mantle = mantle;
+        for _ in 0..8 {
+            let _ = tick_active_ledge_grab_scratch(&mut scratch, input, 0.016, tuning, &mut events);
+        }
+        scratch.axis().ledge_grab.map(|state| state.climbing)
+    };
+    assert_eq!(run(true, InputState::default()), Some(true));
+    assert_eq!(run(false, InputState::default()), Some(false));
+    assert_eq!(run(true, InputState::with_axes(0.0, 0.9)), None, "down drops off the mantle");
+}
+
+/// A fall fast enough to carry the head past a lip's whole reach band in one
+/// tick still catches it: the lip is found along the leg travelled.
+#[test]
+fn a_fall_that_crosses_a_lip_between_samples_still_catches_it() {
+    use crate::movement::MotionModel;
+    let world = world_with(vec![Block::solid("ledge", Vec2::new(100.0, 100.0), Vec2::new(200.0, 400.0))]);
+    let attempt = |swept_from: Option<Vec2>| {
+        let mut scratch = scratch_at(Vec2::new(86.0, 260.0));
+        scratch.abilities.abilities.ledge_grab = true;
+        scratch.kinematics.vel = Vec2::Y * 3000.0;
+        let (model, mut clusters) = scratch.parts();
+        let MotionModel::AxisSwept(axis) = model else { unreachable!() };
+        let mut events = crate::movement::FrameEvents::default();
+        try_start_ledge_grab_clusters_in_frame(
+            &world, &mut clusters, &mut axis.state, InputState::default(),
+            crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None, swept_from,
+        )
+    };
+    assert!(!attempt(None), "from its end sample alone the lip is out of reach");
+    assert!(attempt(Some(Vec2::new(86.0, 40.0))), "the leg crossed it");
 }

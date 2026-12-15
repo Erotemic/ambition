@@ -563,6 +563,16 @@ pub struct LedgeRules {
     /// recapture; any other lip may catch once [`Self::release_cooldown`]
     /// has run. Off: only the cooldown, for every lip alike.
     pub same_ledge_lockout: bool,
+    /// Holding toward the platform climbs it (after
+    /// [`LEDGE_TOWARD_CLIMB_DELAY`]). Off: only up or interact climbs.
+    pub climb_on_toward: bool,
+    /// A DIRECT MANTLE: a catch climbs at once with no input, unless the body
+    /// chooses another way off (roll, jump, attack, release, or down/away to
+    /// drop) first. The genre's hang becomes a step.
+    pub mantle: bool,
+    /// How much of its protection a getup roll or getup attack grants: `1.0`
+    /// all of it, `0.0` none. Independent of the catch's protection.
+    pub getup_protection: f32,
 }
 
 /// A catch's protection, earned by time off a ledge and worn down by
@@ -628,6 +638,9 @@ impl LedgeRules {
         fall_snap: true,
         descend_suppress: Some(LEDGE_DESCEND_SUPPRESS),
         same_ledge_lockout: false,
+        climb_on_toward: true,
+        mantle: false,
+        getup_protection: 1.0,
     };
 
     /// A platform fighter's match: the legacy rules, which are the genre's.

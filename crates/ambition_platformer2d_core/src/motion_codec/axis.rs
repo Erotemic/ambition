@@ -331,6 +331,9 @@ axis_fields!(crate::LedgeRules {
     fall_snap,
     descend_suppress,
     same_ledge_lockout,
+    climb_on_toward,
+    mantle,
+    getup_protection,
 });
 
 axis_fields!(crate::LedgeCatchProtection {

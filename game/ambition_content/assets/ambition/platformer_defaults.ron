@@ -112,6 +112,9 @@
             fall_snap: true,
             descend_suppress: Some(0.35),
             same_ledge_lockout: true,
+            climb_on_toward: true,
+            mantle: false,
+            getup_protection: 1.0,
         ),
     ),
     // Crushing (crushing-and-obstruction-response.md, C6). Trains and

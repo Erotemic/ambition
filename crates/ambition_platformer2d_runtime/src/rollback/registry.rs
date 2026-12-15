@@ -530,7 +530,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 601 -> 602: A body's ledge state keeps the lip it let go of under a
 // same-ledge lockout (`released_lip`, `released_side`), and the ledge rules
 // carry the lockout switch (`same_ledge_lockout`; ledge-interaction.md L4).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 602;
+// 602 -> 603: The ledge rules carry the getup choices (`climb_on_toward`,
+// `mantle`, `getup_protection`; ledge-interaction.md L4).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 603;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

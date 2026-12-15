@@ -1088,6 +1088,119 @@
       ],
       "scale": 0.92,
       "band": "foreground-bank"
+    },
+    {
+      "id": "bridge-over-chain-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_chain",
+      "pos": [
+        470,
+        -1015,
+        176
+      ],
+      "scale": 0.88,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "bridge-over-chain-mid",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_chain",
+      "pos": [
+        1290,
+        -1010,
+        176
+      ],
+      "scale": 0.92,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "bridge-over-chain-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_chain",
+      "pos": [
+        2100,
+        -1015,
+        176
+      ],
+      "scale": 0.88,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "bridge-over-crystal",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_hanging_crystal",
+      "pos": [
+        1680,
+        -1035,
+        178
+      ],
+      "scale": 0.78,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "bridge-floor-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_floor_edge",
+      "pos": [
+        580,
+        -648,
+        122
+      ],
+      "scale": 0.76,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "bridge-floor-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_floor_edge",
+      "pos": [
+        1980,
+        -648,
+        122
+      ],
+      "scale": 0.76,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "bridge-fg-rock-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rock_frame",
+      "pos": [
+        -90,
+        -706,
+        162
+      ],
+      "scale": 0.72,
+      "band": "foreground-frame"
+    },
+    {
+      "id": "bridge-fg-rock-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rock_frame",
+      "pos": [
+        2680,
+        -706,
+        162
+      ],
+      "scale": 0.72,
+      "band": "foreground-frame",
+      "flip": true
     }
   ]
 }

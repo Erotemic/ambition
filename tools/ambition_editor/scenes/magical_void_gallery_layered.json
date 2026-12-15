@@ -908,6 +908,123 @@
       ],
       "scale": 0.92,
       "band": "foreground-bank"
+    },
+    {
+      "id": "gallery-over-chain-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_chain",
+      "pos": [
+        260,
+        -1010,
+        176
+      ],
+      "scale": 0.84,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "gallery-over-banner-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_banner",
+      "pos": [
+        820,
+        -1020,
+        182
+      ],
+      "scale": 0.78,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "gallery-over-chain-mid",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_chain",
+      "pos": [
+        1320,
+        -1005,
+        176
+      ],
+      "scale": 0.92,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "gallery-over-banner-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_banner",
+      "pos": [
+        1800,
+        -1020,
+        182
+      ],
+      "scale": 0.78,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": true
+    },
+    {
+      "id": "gallery-over-chain-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_chain",
+      "pos": [
+        2310,
+        -1010,
+        176
+      ],
+      "scale": 0.84,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "gallery-fg-parapet-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_parapet",
+      "pos": [
+        620,
+        -684,
+        128
+      ],
+      "scale": 0.72,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "gallery-fg-base-mid",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_column_base",
+      "pos": [
+        1330,
+        -680,
+        138
+      ],
+      "scale": 0.76,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "gallery-fg-parapet-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_parapet",
+      "pos": [
+        2040,
+        -684,
+        128
+      ],
+      "scale": 0.72,
+      "band": "foreground-bank"
     }
   ]
 }

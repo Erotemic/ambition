@@ -1106,6 +1106,128 @@
       ],
       "scale": 0.9,
       "band": "foreground-bank"
+    },
+    {
+      "id": "rift-over-crystal-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_hanging_crystal",
+      "pos": [
+        420,
+        -1008,
+        186
+      ],
+      "scale": 0.88,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "rift-over-crystal-mid",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_hanging_crystal",
+      "pos": [
+        1320,
+        -1015,
+        188
+      ],
+      "scale": 0.96,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "rift-over-crystal-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_hanging_crystal",
+      "pos": [
+        2160,
+        -1008,
+        186
+      ],
+      "scale": 0.88,
+      "band": "foreground-overhead",
+      "anchor": [
+        0.5,
+        0
+      ]
+    },
+    {
+      "id": "rift-fg-crystal-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_crystal_cluster",
+      "pos": [
+        800,
+        -666,
+        128
+      ],
+      "scale": 0.88,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "rift-fg-crystal-mid",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_crystal_cluster",
+      "pos": [
+        1450,
+        -666,
+        132
+      ],
+      "scale": 0.94,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "rift-fg-spine-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_spine_growth",
+      "pos": [
+        380,
+        -668,
+        130
+      ],
+      "scale": 0.92,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "rift-fg-spine-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_spine_growth",
+      "pos": [
+        2190,
+        -668,
+        130
+      ],
+      "scale": 0.92,
+      "band": "foreground-bank",
+      "flip": true
+    },
+    {
+      "id": "rift-fg-rock-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_rock_frame",
+      "pos": [
+        -80,
+        -710,
+        170
+      ],
+      "scale": 0.82,
+      "band": "foreground-frame"
+    },
+    {
+      "id": "rift-fg-rock-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_rock_frame",
+      "pos": [
+        2660,
+        -710,
+        170
+      ],
+      "scale": 0.82,
+      "band": "foreground-frame",
+      "flip": true
     }
   ]
 }

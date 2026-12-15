@@ -1,7 +1,8 @@
 # Eve combat presentation
 
 **State:** OPEN for native integration and art review. The first local combat
-art pass is supplied with this plan. Source baseline `77525f8245a5` and the
+art and subsequent acting/cloth pass are supplied with this plan. Source baseline
+`77525f8245a5` plus Eve Combat VFX V2 and the
 existing Eve Smash kit. This is a presentation task, not a fighter rebalance.
 
 Use [render, animation and VFX](render-animation-and-vfx.md),
@@ -39,7 +40,7 @@ pattern is iridescent rather than flame-like. No large persistent aura.
 ## A0: authored combat art supplied now
 
 `targets/characters/eve_sculpted.py` in the sprite authoring submodule retains
-Eve's existing sculpted head, outfit, body dimensions, rig and row names. It
+Eve's existing sculpted head, body dimensions, and rig family. It
 uses `_eve_prism_fx.py` to draw initially hidden local hand, elbow and boot
 parts. The parts use the same skeletal depth groups as the limb. A strike
 shows a light accent, a short curved wake and, for heavier attacks, charge
@@ -66,6 +67,35 @@ far the shader fade has advanced. It is not a substitute for the optical
 camouflage material. The offline preview cannot show actual world movement,
 collision feedback, or the native GPU shader.
 
+## A1: acting and cloth refinement (V3 candidate)
+
+The next authoring pass keeps the existing move clocks, hit volumes, body
+proportions, optical skin and V2 prism effects. It revises the compact guard,
+planted weight shifts, low sweep, forward lunge, rising recovery, aerials,
+charge holds, shield, dodge, and landing poses. Ordinary idle remains calm.
+The published fight-idle and fight-walk rows are available to the prepared
+animation selection; verify in native play whether the fighter actually uses
+them instead of ordinary idle. Do not globally replace peaceful idle.
+
+The combat concept suggests a knee-length dress and opaque dark leggings.
+The V3 preview adopts that silhouette for the shared Eve sprite, with two
+rear cloak leaves sewn beneath the original shoulder mantle. This is an
+intentional art proposal, not a gameplay requirement or a new costume skin.
+It replaces the former caution against shortening the ordinary dress for
+this particular candidate: the author should compare peaceful as well as
+combat views and can choose to preserve the longer ordinary dress in a
+separate authored look if desired. The legs and underlying proportions are
+unchanged; the opaque fabric uses the existing knee backing and articulated
+leg art. The shortened continuous skirt still uses the shared coverage
+solver. The rear cloak leaves have independent torso-attached pivots and
+bounded, delayed rotation tracks using the existing secondary-motion helper.
+The mantle shoulder underlaps retain their shared pose-dependent coverage.
+
+Keep the physical acting distinct from cosmetic effects. The cloth, boots
+and character must read even when the prism accents are disabled. Native
+publication and camera-scale play remain the deciding review; the local
+rig preview cannot verify in-game animation selection or collision contact.
+
 ## R1: first native review
 
 Regenerate `eve_sculpted` through the normal publication entry point. In the
@@ -80,10 +110,11 @@ attack glints during normal locomotion.
 
 The skirt uses the existing complete-shape drape and leg coverage system;
 the mantle follows the shoulder. Review low kicks, aerials, recovery and
-fast turning. If the pose is still stiff, improve the actual follow-through
-and cloth motion. Do not shorten the ordinary dress, expose a hidden limb
-by changing draw order without geometry, or change her body type just to
-show a kick. Retain the concept's gold-trimmed, soft optical appearance.
+fast turning. If the pose is still stiff, improve actual follow-through and cloth motion.
+Review the V3 knee-length dress and rear cloak candidate in ordinary and
+combat poses. Do not expose a hidden limb by changing draw order without
+geometry, or alter her body type just to show a kick. Retain the concept's
+soft optical appearance.
 
 ## R2: motion in world space
 

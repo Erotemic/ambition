@@ -187,18 +187,22 @@ AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
   --frames 30 --stride 2 --out target/robot-moving-string
 ```
 
-The downward air attack points its blade down during contact in both
-directions. Its former wide arc could hit beside Scout. The narrow thrust
-hit a Goblin at `(8, 0)` and missed at `(53, 0)` and `(-48, 0)` on the
-match stage. Medium takes show the thrust with its contact frames. In
-the Woods, Scout bounced after striking the spider at tick 62. Scout
-landed after the same attack from 88 pixels away.
+The downward air attack is Stance I's classic sweeping pogo, in Ambition
+and in Smash alike: the blade is raised overhead and swept down through
+the contact window, and its sheet volume is a wide arc under the body
+(`air_down` in `player_robot_v3.py`) drawn with `slash_arc`. Its lateral
+reach beside Scout is the design, not a hitbox defect; do not narrow it
+to the blade's instantaneous position. Crescent Pogo and Stabilizer Dive
+draw the same row. (A narrow downward thrust replaced it on 2026-12-11
+and was reverted on 2026-12-14; a thrust may suit another stance, never
+Stance I.) Only the game rules differ: a pogo bounce at home, a spike in
+Smash.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium target/debug/moveset_render \
   --character player_robot_v3 --verb attack_air_down \
-  --target-offset 8,0 --overlay off --adapter software \
-  --frames 24 --stride 1 --out target/robot-downward-thrust
+  --target-offset 48,0 --overlay off --adapter software \
+  --frames 24 --stride 1 --out target/robot-sweeping-pogo
 ```
 
 The upward air attack draws the blade above Scout and cuts back over the

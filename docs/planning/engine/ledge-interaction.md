@@ -388,6 +388,16 @@ to finish a general policy framework before fixing observed controls.
 **Result:** intentional descents succeed; holding right against raised terrain
 is not automatic climbing; real falls and attempted jumps remain recoverable.
 
+**Landed (2026-12-14), not yet played.** `try_start_ledge_grab_clusters_in_frame`:
+a deliberate descent (a platform drop in its grace, or the stick held down
+past `LEDGE_DESCEND_SUPPRESS`, the drop's own threshold) vetoes both catch
+paths, wall contact included. The resting-support check that only guarded
+the falling snap now guards the directed reach too, so the tick of lost
+ground at a seam or step no longer catches the lip the body walks toward.
+A real jump or walk-off clears support and still catches. Checks:
+`a_deliberate_descent_catches_no_ledge`,
+`a_body_on_its_feet_does_not_catch_the_lip_it_walks_toward`.
+
 ### L2 — Move existing behavior into authored profiles
 
 Migrate current reach, timing, intent, protection, repeat budget, release,

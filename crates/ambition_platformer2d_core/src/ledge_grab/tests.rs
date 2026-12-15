@@ -2122,3 +2122,49 @@ fn a_ledge_reach_is_the_bodys_own_at_every_scale() {
         }
     }
 }
+
+/// A deliberate descent catches nothing: the stick held down, or a committed
+/// platform drop still in its grace, vetoes the falling snap and the directed
+/// reach alike (`docs/planning/engine/ledge-interaction.md` L1).
+#[test]
+fn a_deliberate_descent_catches_no_ledge() {
+    let world = world_with(vec![Block::solid("ledge", Vec2::new(100.0, 100.0), Vec2::new(200.0, 200.0))]);
+    let falling = || {
+        let mut scratch = scratch_at(Vec2::new(86.0, 110.0));
+        scratch.abilities.abilities.ledge_grab = true;
+        scratch.kinematics.vel = Vec2::new(0.0, 150.0);
+        scratch
+    };
+    let mut events = crate::movement::FrameEvents::default();
+    // Down held, toward the ledge as well: no catch.
+    let mut scratch = falling();
+    assert!(!try_start_ledge_grab_scratch(&world, &mut scratch, InputState::with_axes(0.6, 0.8), &mut events));
+    // A platform drop in its grace, stick released: no catch.
+    let mut scratch = falling();
+    scratch.axis_mut().drop_through_timer = 0.1;
+    assert!(!try_start_ledge_grab_scratch(&world, &mut scratch, InputState::default(), &mut events));
+    // The drop over and down released: the falling snap is back.
+    let mut scratch = falling();
+    assert!(try_start_ledge_grab_scratch(&world, &mut scratch, InputState::default(), &mut events));
+}
+
+/// Walking is not recovering: a body whose feet still rest on a floor (the
+/// tick of lost ground at a seam or a step) does not catch the raised lip it
+/// is walking toward, however the stick is held; the same body in the air
+/// beside it does.
+#[test]
+fn a_body_on_its_feet_does_not_catch_the_lip_it_walks_toward() {
+    let probe = scratch_at(Vec2::new(86.0, 110.0));
+    let feet = probe.kinematics.aabb().max.y;
+    let floor = Block::solid("floor", Vec2::new(0.0, feet), Vec2::new(100.0, 40.0));
+    let ledge = Block::solid("ledge", Vec2::new(100.0, 100.0), Vec2::new(200.0, 200.0));
+    let mut events = crate::movement::FrameEvents::default();
+    for (blocks, expect) in [(vec![floor, ledge.clone()], false), (vec![ledge], true)] {
+        let world = world_with(blocks);
+        let mut scratch = scratch_at(Vec2::new(86.0, 110.0));
+        scratch.abilities.abilities.ledge_grab = true;
+        scratch.kinematics.vel = Vec2::new(60.0, 10.0);
+        let latched = try_start_ledge_grab_scratch(&world, &mut scratch, InputState::with_axes(1.0, 0.0), &mut events);
+        assert_eq!(latched, expect);
+    }
+}

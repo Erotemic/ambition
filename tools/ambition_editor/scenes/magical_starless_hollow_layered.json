@@ -1068,6 +1068,32 @@
       ],
       "band": "play-plane",
       "paint": 4
+    },
+    {
+      "id": "fg-root-left",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_cave_root_screen_left",
+      "pos": [
+        -60,
+        -730,
+        175
+      ],
+      "scale": 1.0,
+      "band": "foreground-frame",
+      "opacity": 0.95
+    },
+    {
+      "id": "fg-root-right",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_cave_root_screen_right",
+      "pos": [
+        2830,
+        -730,
+        175
+      ],
+      "scale": 1.0,
+      "band": "foreground-frame",
+      "opacity": 0.95
     }
   ]
 }

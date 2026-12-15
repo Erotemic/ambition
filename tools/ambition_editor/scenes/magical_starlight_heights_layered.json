@@ -757,6 +757,32 @@
         0.5
       ],
       "opacity": 0.77
+    },
+    {
+      "id": "fg-cloud-band",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_cloud_frame_0",
+      "pos": [
+        -40,
+        95,
+        155
+      ],
+      "scale": 1.0,
+      "band": "foreground-canopy",
+      "opacity": 0.9
+    },
+    {
+      "id": "fg-cloud-band-2",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_cloud_frame_1",
+      "pos": [
+        2500,
+        82,
+        155
+      ],
+      "scale": 0.96,
+      "band": "foreground-canopy",
+      "opacity": 0.86
     }
   ]
 }

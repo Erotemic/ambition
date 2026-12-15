@@ -1251,6 +1251,45 @@
         0.5
       ],
       "opacity": 0.65
+    },
+    {
+      "id": "fg-left-dune",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_desert_frame_left",
+      "pos": [
+        -90,
+        -720,
+        170
+      ],
+      "scale": 1.18,
+      "band": "foreground-frame",
+      "opacity": 0.96
+    },
+    {
+      "id": "fg-right-dune",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_desert_frame_right",
+      "pos": [
+        3320,
+        -720,
+        170
+      ],
+      "scale": 1.16,
+      "band": "foreground-frame",
+      "opacity": 0.96
+    },
+    {
+      "id": "fg-center-dune",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_desert_frame_left",
+      "pos": [
+        1550,
+        -720,
+        120
+      ],
+      "scale": 0.92,
+      "band": "foreground-bank",
+      "opacity": 0.78
     }
   ]
 }

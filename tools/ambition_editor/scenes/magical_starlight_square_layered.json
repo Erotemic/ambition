@@ -1365,6 +1365,58 @@
         0.5
       ],
       "opacity": 0.65
+    },
+    {
+      "id": "fg-left-bloom",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_floral_screen_left",
+      "pos": [
+        -60,
+        -730,
+        165
+      ],
+      "scale": 1.1,
+      "band": "foreground-frame",
+      "opacity": 0.96
+    },
+    {
+      "id": "fg-right-bloom",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_floral_screen_right",
+      "pos": [
+        2920,
+        -730,
+        165
+      ],
+      "scale": 1.12,
+      "band": "foreground-frame",
+      "opacity": 0.96
+    },
+    {
+      "id": "fg-overhead-bloom",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_overhead_bloom_0",
+      "pos": [
+        150,
+        95,
+        145
+      ],
+      "scale": 1.0,
+      "band": "foreground-canopy",
+      "opacity": 0.92
+    },
+    {
+      "id": "fg-overhead-bloom-2",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_overhead_bloom_1",
+      "pos": [
+        1630,
+        70,
+        145
+      ],
+      "scale": 1.0,
+      "band": "foreground-canopy",
+      "opacity": 0.88
     }
   ]
 }

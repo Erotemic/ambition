@@ -1210,6 +1210,45 @@
         0.5
       ],
       "opacity": 0.72
+    },
+    {
+      "id": "fg-left-garden",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_floral_screen_left",
+      "pos": [
+        -70,
+        -735,
+        170
+      ],
+      "scale": 1.06,
+      "band": "foreground-frame",
+      "opacity": 0.96
+    },
+    {
+      "id": "fg-right-garden",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_floral_screen_right",
+      "pos": [
+        2300,
+        -735,
+        170
+      ],
+      "scale": 1.08,
+      "band": "foreground-frame",
+      "opacity": 0.96
+    },
+    {
+      "id": "fg-overhead-garden",
+      "module": "magical_foreground_layers",
+      "target": "magical_foreground_overhead_bloom_1",
+      "pos": [
+        40,
+        110,
+        140
+      ],
+      "scale": 1.0,
+      "band": "foreground-canopy",
+      "opacity": 0.9
     }
   ]
 }

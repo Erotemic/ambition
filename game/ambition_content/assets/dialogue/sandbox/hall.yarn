@@ -621,6 +621,12 @@ Mallory: Are you taking that to Alice? I'd change the last digit. Just a suggest
     Mallory: Bob once spent half an hour looking for a marker I'd added to his instructions. The marker was on Alice's desk the whole time.
 -> How do I stop you?
     Mallory: Get Alice to sign the instructions and make sure Bob checks the signature with her real public key. He's learned that trick now. Most inconvenient.
+-> Show me Malice.
+    <<transform "npc_mallory_malice">>
+    Mallory: Oh, this is going to be fun.
+-> Return to your usual form.
+    <<transform "npc_mallory">>
+    Mallory: Very well.
 ===
 
 title: hall_npc_mantis_lancer

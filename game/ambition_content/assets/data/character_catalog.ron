@@ -6301,6 +6301,20 @@
         ),
         hall_dialogue_id: Some("hall_npc_mallory"),
         ),
+        "npc_mallory_malice": (
+            display_name: "Mallory (Malice)",
+            manifest: "sprites/full/mallory_malice_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // Same 175 cm standing height as Mallory. The field is visual art.
+            standing_height: Some(67.7),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["story", "variant", "chaos"],
+            // First controlled-chaos form, not a separate character or a Void form.
+            form_of: Some("npc_mallory"),
+        ),
         "npc_mantis_lancer": (
             display_name: "Mantis Lancer",
             manifest: "sprites/full/mantis_lancer_spritesheet.ron",

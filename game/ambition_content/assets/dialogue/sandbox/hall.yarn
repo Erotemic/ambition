@@ -624,6 +624,9 @@ Mallory: Are you taking that to Alice? I'd change the last digit. Just a suggest
 -> Show me Malice.
     <<transform "npc_mallory_malice">>
     Mallory: Oh, this is going to be fun.
+-> Show me Heart of Gold.
+    <<transform "npc_mallory_heart_of_gold">>
+    Mallory: This is what clarity feels like.
 -> Return to your usual form.
     <<transform "npc_mallory">>
     Mallory: Very well.

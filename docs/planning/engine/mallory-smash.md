@@ -2,8 +2,12 @@
 
 ## Current overlay
 
-The base analyst, Malice, and Heart of Gold are explicitly selectable in the
-Smash demo. They keep their story IDs and form relationships. The base row
+Mallory is one pick in the Smash demo and ascends during the match
+(`game/ambition_demo_smash/src/ascent.rs`, `ascents` in `smash_rules.ron`):
+she starts as the analyst, turns to Malice on her first swing, and a full
+Limit turns her to Heart of Gold for 12 s, after which she returns to Malice
+with an empty meter. A lost stock starts her over. Earlier the three forms were
+separate picks. They keep their story IDs and form relationships. The base row
 points to the new sculpted `mallory_analyst` target; the old `mallory` art
 producer remains for historical use. Their stage damage starts on the same
 scale. Powered specials trade a somewhat larger reach and charge option for
@@ -42,9 +46,7 @@ projectile, a brief displacement/manipulation field, and an interception
 move. Their hit volumes, lifetime, costs and prediction must be simulation
 owned, not inferred from particles. Use the actor-power-presentation plan
 for independent aura clock, additive fields, particles, distortion, light,
-and the synchronized impact/heart pulse. Smash form changes require an
-explicit match rule/cost; selecting the forms independently is intentional
-for now. No automatic promotion is added.
+and the synchronized impact/heart pulse. Smash form changes are the ascent rule above.
 
 ## Reactive field and pose pass (after `ef7f198f6ccc`)
 

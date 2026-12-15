@@ -209,7 +209,8 @@ adds two reconstruction cases. [OW5](engine/open-world-runtime-and-residency.md#
 landed 2026-12-01: an accepted retirement moves a live return interval into
 its dormant session deadline. [Item continuity](engine/item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
 landed 2026-11-30: a rebuilt creator's mint counter starts past the
-retained recipes construction uses; its crossed-road acceptance remains. Keep the completed
+retained recipes construction uses; its crossed-road acceptance ran
+2026-12-04, and OW5's native acceptance 2026-12-11. Keep the completed
 breakable owner, shared exchange, loaded consumption, IR1–IR4 and CW2 pressure
 receipts. These cases require native composition witnesses; they add no
 per-tick dormant-map work and do not reorder the product queue.
@@ -2844,8 +2845,12 @@ each tier landing at startup rebound the membrane and ring with a new
 animator, unordered against the gate's own systems: one frame of the idle
 cell, then the stable loop restarted at frame 0 (measured with a probe). The
 rebind keeps the cursor and the gate's systems run after it.
-**Next action:** a cold-start capture on desktop and the Deck to see whether
-any flicker remains (the shader layer is unchecked).
+**Desktop cold start captured 2026-12-14** ([result](game/gate-network.md#startup-rendering)):
+dialed on tick 1 while the tiers land, the wormhole flares for eight frames
+and then loops with no dropped or wrong frame over 150. The visible startup
+pop is the room's own tier landing (frame 3 draws a red placeholder terminal
+and no wash; frame 6 the full tier).
+**Next action:** the same capture on the Steam Deck (needs the device).
 **Acceptance:** the gate renders continuously after its opening on desktop and
 Steam Deck. Keep intended opening animation separate from missing frames.
 

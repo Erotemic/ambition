@@ -245,6 +245,26 @@ then the loop restarted at frame 0; after, the landing frame drew frame 7
 is one wrong frame per landing, so it is a candidate for the reported flicker,
 not a proof: a cold-start capture on the Deck is still owed.
 
+**Desktop cold start captured 2026-12-14.** `capture_scene central_hub_complex
+1440,832 cold.png 640x360 --warmup 0 --frames 150 --stride 1 --dial-gate
+hub_public_gate_zone:LEGAL@1` films the hub's gate from the first frame,
+dialed on tick 1, so it opens while the art tiers land. Measured over the
+portal's opening (mean and frame-to-frame change):
+- Frames 0–2 are black (nothing drawn yet).
+- Frame 3 draws the room before its full tier: no purple wash, and a red
+  placeholder where the gate terminal stands. The full tier lands by frame 6.
+- The opening flare is frames 3–10 (mean 134–153), and the wormhole settles
+  by frame 11.
+- From frame 11 to 149 the membrane loops with a 13-frame period (mean
+  97–101). No frame differs from both of its neighbours by more than they
+  differ from each other: there is no dropped or wrong frame.
+Without the dial the hub's gate stays idle and its portal image is never
+drawn, so a startup flicker in the hub is the room's tier landing, not the
+wormhole. This is the offscreen production renderer on this VM, stepped one
+simulation frame per shot. It is not a real-time display, and the shader
+layer it draws is the one the desktop uses. The Steam Deck capture is
+still owed.
+
 ## Engine and game parts (planned 2026-11-26)
 
 Jon (2026-11-26): the gate network's Ambition details belong to the game,

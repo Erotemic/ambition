@@ -773,13 +773,37 @@ mod body_life_stats_tests {
 }
 
 /// The kernel's ledge gate for the move playing: its authored `ledge_catch`
-/// (`ledge-interaction.md` L5), or the ruleset's when no move plays.
-pub(crate) fn move_ledge_catch(
-    gate: Option<ambition_entity_catalog::MoveLedgeCatch>,
-) -> ae::LedgeCatchGate {
-    match gate {
-        Some(ambition_entity_catalog::MoveLedgeCatch::Refuse) => ae::LedgeCatchGate::Refuse,
-        Some(ambition_entity_catalog::MoveLedgeCatch::Snap) => ae::LedgeCatchGate::Snap,
-        Some(ambition_entity_catalog::MoveLedgeCatch::Rules) | None => ae::LedgeCatchGate::Rules,
+/// (`ledge-interaction.md` L5) while `t` (seconds into the move) is inside its
+/// `ledge_catch_window`, or the ruleset's otherwise and when no move plays.
+pub(crate) fn move_ledge_catch(gates: Option<(&ambition_entity_catalog::MoveGates, f32)>) -> ae::LedgeCatchGate {
+    use ambition_entity_catalog::MoveLedgeCatch;
+    let Some((gates, t)) = gates else {
+        return ae::LedgeCatchGate::Rules;
+    };
+    if gates.ledge_catch_window.is_some_and(|(from, until)| t < from || t > until) {
+        return ae::LedgeCatchGate::Rules;
+    }
+    match gates.ledge_catch {
+        MoveLedgeCatch::Refuse => ae::LedgeCatchGate::Refuse,
+        MoveLedgeCatch::Snap => ae::LedgeCatchGate::Snap,
+        MoveLedgeCatch::Rules => ae::LedgeCatchGate::Rules,
+    }
+}
+
+#[cfg(test)]
+mod move_ledge_catch_tests {
+    use super::*;
+    use ambition_entity_catalog::{MoveGates, MoveLedgeCatch};
+
+    /// A move's ledge gate holds inside its window and not outside it.
+    #[test]
+    fn a_moves_ledge_gate_holds_only_in_its_window() {
+        let gates = MoveGates { ledge_catch: MoveLedgeCatch::Snap, ledge_catch_window: Some((0.2, 0.5)), ..Default::default() };
+        assert_eq!(move_ledge_catch(Some((&gates, 0.1))), ae::LedgeCatchGate::Rules);
+        assert_eq!(move_ledge_catch(Some((&gates, 0.3))), ae::LedgeCatchGate::Snap);
+        assert_eq!(move_ledge_catch(Some((&gates, 0.6))), ae::LedgeCatchGate::Rules);
+        let whole = MoveGates { ledge_catch: MoveLedgeCatch::Refuse, ..Default::default() };
+        assert_eq!(move_ledge_catch(Some((&whole, 9.0))), ae::LedgeCatchGate::Refuse);
+        assert_eq!(move_ledge_catch(None), ae::LedgeCatchGate::Rules);
     }
 }

@@ -505,9 +505,13 @@ follow-ups, not prerequisites to a playable ledge fix.
 `stops_at_ledge`; it is per-tick input, not snapshotted state. `Refuse`: no
 catch. `Snap`: a lip in reach catches with no input at any speed. Neither
 overrides the deliberate-descent veto, the catch budget or a release
-lockout. Pilot: Scout's teleport recovery (`phase_shift`) snaps. Not yet:
-authored phase windows within a move (the gate holds for the whole move),
-tether catches, damage/airtime-dependent modifiers.
+lockout. `gates.ledge_catch_window: Some((from, until))` holds the gate
+for that part of the move only (seconds from its start; absent, the whole
+move). Pilot: Scout's teleport recovery (`phase_shift`) snaps from its
+arrival (0.14 s) to its end, so pressing it beside a ledge still
+teleports. Not yet: tether catches (no tether recovery in the current
+roster's data), damage- or airtime-dependent modifiers (no ruleset asks;
+§8 keeps exact Ultimate parity a later decision).
 
 ## 7. Verification and handoff
 

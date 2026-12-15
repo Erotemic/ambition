@@ -1958,6 +1958,60 @@
       "paint": 3
     },
     {
+      "id": "near-island-0",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        -157.6,
+        -242.4,
+        180
+      ],
+      "scale": 3.6,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "near-island-1",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1442.4,
+        -322.4,
+        180
+      ],
+      "scale": 3.6,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "near-island-2",
+      "target": "math_highland_island_c",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        2342.4,
+        257.6,
+        180
+      ],
+      "scale": 3.6,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
       "id": "scout",
       "target": "player_robot_v3",
       "module": "player_robot_v3",

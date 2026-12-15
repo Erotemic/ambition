@@ -1940,6 +1940,60 @@
       "paint": 0
     },
     {
+      "id": "near-cliff-0",
+      "target": "math_highland_affine_a",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        -367.6,
+        -195.6,
+        180
+      ],
+      "scale": 3.4,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "near-cliff-1",
+      "target": "math_highland_affine_a",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1532.4,
+        -345.6,
+        180
+      ],
+      "scale": 3.4,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
+      "id": "near-cliff-2",
+      "target": "math_highland_affine_a",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        2282.4,
+        174.4,
+        180
+      ],
+      "scale": 3.4,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0
+    },
+    {
       "id": "scout",
       "target": "player_robot_v3",
       "module": "player_robot_v3",

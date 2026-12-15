@@ -26,6 +26,11 @@ def build():
     form('ceiling-cap-east','arch_roof',128,1360,s=1,band='play-terrain')
     for i,(x,y,s) in enumerate(((-1500,700,1.4),(1000,850,1.4),(-1200,-320,1.1))):
         form(f'near-{i}','wall',x,y,100,s,'foreground-rock',False,.85)
+    # Intermediate geology and opaque near-plane transition masks.
+    for i,(x,y) in enumerate(((-1450,1050),(650,1100),(-350,550))):
+        card(c,f'mid-rib-{i}','math_highland_near_pillar',x,y,-160,2.1,'mid-rock',(0,0),'math_highland_layers',opacity=.65)
+    for i,(k,x,y,z,scale) in enumerate((('near_pillar',-1450,480,125,2.0),('near_pillar',1050,750,125,2.0),('near_crystals',-1050,-235,95,1.25),('near_crystals',350,-260,95,1.5),('near_vault',-950,570,115,1.4),('near_vault',500,1120,115,1.5))):
+        card(c,f'v18-near-{i}','math_highland_'+k,x,y,z,scale,'transition-occluder' if k=='near_pillar' else 'foreground-rock',(0,0),'math_highland_layers')
     save('math_recursive_cavern_overview',c,(-160,360,1600),(-900,-272),PALETTE)
     save('math_recursive_cavern_gallery',c,(-760,-30,540),(-900,-272),PALETTE)
     save('math_recursive_cavern_shaft',c,(400,350,650),(520,208),PALETTE)

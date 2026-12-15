@@ -19,6 +19,8 @@ def island():
         for i,(x,y,k) in enumerate(route[::2]):
             xx=x+dx;yy=y+dy;rock(c,f'depth-{j}-{i}',k,xx,yy,z,s)
             plant(c,f'fern-{j}-{i}','fern_a',xx+90*s,yy,z,.38*s,'vegetation',paint=3)
+    for i,(x,y) in enumerate(((-100,-300),(1500,-380),(2400,200))):
+        rock(c,f'near-island-{i}','island_c',x,y,180,1.8)
     save('math_cantor_archipelago_overview',c,(1200,210,1050),(1000,192),GORGE_PALETTE,(1440,720))
     save('math_cantor_archipelago_crossing',c,(1040,235,580),(1000,192),GORGE_PALETTE)
     return dict(solids=solids.copy(),note='Polygon proposals; upper route requires alternate access or movement ability tuning.')
@@ -32,6 +34,8 @@ def affine():
         for i,(x,y,k) in enumerate(route[::2]):
             xx=x+dx;yy=y+dy;rock(c,f'rear-{j}-{i}',k,xx,yy,z,s)
             mineral(c,f'rock-{j}-{i}','voronoi_a',xx+120*s,yy,z,.32*s,'minerals')
+    for i,(x,y) in enumerate(((-150,-250),(1750,-400),(2500,120))):
+        rock(c,f'near-cliff-{i}','affine_a',x,y,180,1.7)
     save('math_affine_highlands_overview',c,(1100,150,1050),(1400,256),RIDGE_PALETTE,(1440,720))
     save('math_affine_highlands_overhang',c,(1000,80,620),(1100,192),RIDGE_PALETTE)
     return dict(solids=solids.copy())

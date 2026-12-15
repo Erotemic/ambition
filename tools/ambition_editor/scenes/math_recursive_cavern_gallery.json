@@ -605,6 +605,171 @@
       "opacity": 0.85
     },
     {
+      "id": "mid-rib-0",
+      "target": "math_highland_near_pillar",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        -1450,
+        1050,
+        -160
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "mid-rock",
+      "paint": 0,
+      "opacity": 0.65
+    },
+    {
+      "id": "mid-rib-1",
+      "target": "math_highland_near_pillar",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        650,
+        1100,
+        -160
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "mid-rock",
+      "paint": 0,
+      "opacity": 0.65
+    },
+    {
+      "id": "mid-rib-2",
+      "target": "math_highland_near_pillar",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        -350,
+        550,
+        -160
+      ],
+      "scale": 2.1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "mid-rock",
+      "paint": 0,
+      "opacity": 0.65
+    },
+    {
+      "id": "v18-near-0",
+      "target": "math_highland_near_pillar",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        -1450,
+        480,
+        125
+      ],
+      "scale": 2.0,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "transition-occluder",
+      "paint": 0
+    },
+    {
+      "id": "v18-near-1",
+      "target": "math_highland_near_pillar",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        1050,
+        750,
+        125
+      ],
+      "scale": 2.0,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "transition-occluder",
+      "paint": 0
+    },
+    {
+      "id": "v18-near-2",
+      "target": "math_highland_near_crystals",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        -1050,
+        -235,
+        95
+      ],
+      "scale": 1.25,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "v18-near-3",
+      "target": "math_highland_near_crystals",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        350,
+        -260,
+        95
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "v18-near-4",
+      "target": "math_highland_near_vault",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        -950,
+        570,
+        115
+      ],
+      "scale": 1.4,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "v18-near-5",
+      "target": "math_highland_near_vault",
+      "module": "math_highland_layers",
+      "category": "props",
+      "pos": [
+        500,
+        1120,
+        115
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
       "id": "scout",
       "target": "player_robot_v3",
       "module": "player_robot_v3",

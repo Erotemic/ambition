@@ -511,6 +511,8 @@ impl Port for RefillResourcePort {
 ///   the character or name it in `form_of`); any other row is refused with a
 ///   warning, so a special changes a fighter's form and never makes it
 ///   somebody else. A body that already wears `character` changes nothing.
+///   A `toggle_skin` request names a skin of the current form. A second
+///   request for that skin removes it. This does not change the kit or body.
 ///   When the new look's sheet has a `transform` row, the body plays it as a
 ///   transform beat, untouchable, as a conversation's `<<transform>>` does.
 /// * **Owner** — `ambition_platformer2d_runtime::form_change`, through the
@@ -525,19 +527,22 @@ pub struct ChangeFormPort;
 pub struct ChangeForm {
     /// The catalog row the body wears.
     pub character: String,
+    /// Toggle this skin. The request must name a skin of the current form.
+    pub toggle_skin: bool,
 }
 
 impl Port for ChangeFormPort {
-    const KEY: PortKey = PortKey::new("ambition.body.change_form", 1);
+    const KEY: PortKey = PortKey::new("ambition.body.change_form", 2);
     const ROLE: PortRole = PortRole::Request;
     type Value = ChangeForm;
 
     fn encode(v: &ChangeForm, out: &mut Vec<u8>) {
         wire::put_str(out, &v.character);
+        wire::put_bool(out, v.toggle_skin);
     }
 
     fn decode(r: &mut WireReader<'_>) -> Result<ChangeForm, WireError> {
-        Ok(ChangeForm { character: r.str()?.to_owned() })
+        Ok(ChangeForm { character: r.str()?.to_owned(), toggle_skin: r.bool()? })
     }
 }
 

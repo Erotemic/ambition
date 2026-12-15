@@ -17,8 +17,8 @@ its body and is removed with that body or when concealment ends.
 The Hall of Characters uses the existing art-only look route: the catalog skin
 `npc_eve_camouflage` references the same sheet as `npc_eve`. The existing wear
 request selects or clears the skin. This is a demonstration selector; Eve keeps
-her character identity and kit. There is no new gameplay ability or stealth
-rule. It is not necessary to give her a second physical form.
+her character identity and kit. There is no stealth or perception rule. It is not necessary to give her a
+second physical form.
 
 The first pass uses transparency. The background seen through Eve is the
 ordinary scene, not a sampled and displaced background. The local material has
@@ -27,12 +27,30 @@ composed image keeps the faint body picture without the surface glints. Review
 native rendering, the look switch, reversion, room changes and portal clipping
 in game. The CPU reference preview is not a GPU shader or gameplay test.
 
+## Smash pilot
+
+Eve has an authored short-range fighter kit and a separate Smash balance facet.
+Down special toggles `npc_eve_camouflage` through the shared form-change
+request with `toggle_skin: true`. Admission requires a skin of the body's
+current form. A second press removes the skin through the same wear operation.
+The switch does not apply a new character kit or start a transformation beat.
+The skin and the base use the same `eve_sculpted` sheet. The Hall uses explicit
+selection and removal of the same skin.
+
+For the first balance pass, the concealment has a move startup and recovery,
+no attack volume, no meter cost, and no automatic reveal on attack or damage.
+It is a persistent visual state until the next successful toggle (subject to
+normal body/session lifetime). Do not give it invulnerability or change the
+AI perception rules. Native playtesting must establish readability, control
+feel, and the appropriate reveal and resource policy before adding such rules.
+
 ## Next runtime work
 
 - Attach an explicit concealment state to the body and let the ability or AI
-  toggle it. Use the existing action/ability admission and replay ownership.
-  The presentation reads the state. Remove the Hall skin selector when the
-  actual ability can drive the same effect. Do not make a new kit or skin for
+  toggle it if a gameplay state beyond the replayed art-only skin becomes
+  necessary. Use the existing action/ability admission and replay ownership.
+  The presentation reads the state. Reuse the same action in the Hall when
+  that ability is available. Do not make a new kit or skin for
   each concealment strength.
 - If the visual needs stronger refraction, use a scene-color source captured
   before the body and a body silhouette mask. Reuse the existing screen-pass

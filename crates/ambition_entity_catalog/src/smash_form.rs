@@ -16,6 +16,9 @@ pub struct ChangeFormParams {
     /// character. The engine refuses any other row
     /// (`ambition.body.change_form`).
     pub into: String,
+    /// If true, toggle an art-only skin of the current form.
+    #[serde(default)]
+    pub toggle_skin: bool,
 }
 
 /// The domain rule for a change of form's params.

@@ -49,7 +49,7 @@ pub fn module() -> ModuleDescriptor {
 /// The change a move's params ask for.
 pub fn change_of(special: &FighterSpecial) -> Result<ChangeForm, Fault> {
     let into = special.text("into").ok_or(Fault::Module("into".into()))?;
-    Ok(ChangeForm { character: into.to_owned() })
+    Ok(ChangeForm { character: into.to_owned(), toggle_skin: special.flag("toggle_skin").unwrap_or(false) })
 }
 
 fn change(inv: &mut Invocation<'_>) -> Result<(), Fault> {
@@ -69,7 +69,14 @@ mod tests {
         let special = |params: Vec<(String, SpecialParam)>| FighterSpecial { position: [0.0, 0.0], facing: 1.0, params };
         assert_eq!(
             change_of(&special(vec![("into".into(), SpecialParam::Text("npc_oiler_buff".into()))])).unwrap(),
-            ChangeForm { character: "npc_oiler_buff".into() }
+            ChangeForm { character: "npc_oiler_buff".into(), toggle_skin: false }
+        );
+        assert_eq!(
+            change_of(&special(vec![
+                ("into".into(), SpecialParam::Text("npc_eve_camouflage".into())),
+                ("toggle_skin".into(), SpecialParam::Flag(true)),
+            ])).unwrap(),
+            ChangeForm { character: "npc_eve_camouflage".into(), toggle_skin: true }
         );
         assert!(change_of(&special(Vec::new())).is_err(), "a change into nothing is a fault");
     }

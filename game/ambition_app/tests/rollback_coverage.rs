@@ -1064,6 +1064,18 @@ fn every_component_in_a_live_match_is_registered_derived_or_waived() {
 /// [`WAIVED`] apply here too; this list holds the resource-specific remainder.
 const RESOURCE_WAIVED: &[(&str, &str)] = &[
     (
+        "ambition_content::overheard::OverheardScenes",
+        "the authored overheard conversations (`assets/data/overheard.ron`), loaded once at app build and never written.",
+    ),
+    (
+        "ambition_content::overheard::OverheardPlayback",
+        "which overheard conversation the HUD is showing and how far it has got: presentation, played in Update from where the player stands and sent as `VfxMessage::Overheard` lines. The simulation never reads it; after a rewind the next frame picks up from the restored positions.",
+    ),
+    (
+        "ambition_platformer2d_shared_tangle::lifecycle::scene_presentation::ScenePresentation",
+        "what the playing scenes ask the camera and the dialogue box to show, republished after each cutscene tick from `ActiveCutscene` (registered): derived presentation that nothing in the simulation reads.",
+    ),
+    (
         "ambition_content::hotel::express::HotelExpress",
         "the lift panel's keypad: one seat's local UI state (mode, digits typed, cursor, scroll, the ticket of its last request), written by its own input in Update. The simulation never reads it; GO sends a stamped `LiftRequested` host intent, which the ledger replays, and the answer is the lift's rollback state.",
     ),

@@ -91,7 +91,8 @@ fn the_fantasy_overworld_opens_the_barrows_as_a_separate_map() {
     let dungeon = browser.view(&atlas, access, 1.7);
     assert_eq!(dungeon.title, "The Barrows");
     assert_eq!(dungeon.parent_title.as_deref(), Some("Fantasy"));
-    assert_eq!(dungeon.entries.len(), 9);
+    // The Barrows' chambers, the King's Gaol among them.
+    assert_eq!(dungeon.entries.len(), 10);
     assert!(dungeon.entries.iter().any(|entry| entry.title == "THE WHEELWORKS"));
     assert!(dungeon.links.len() >= 6);
 

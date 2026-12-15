@@ -25,7 +25,7 @@ fn the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade() {
     // set down at the foot of the grade.
     {
         let mut kin = sim.world_mut().get_mut::<BodyKinematics>(dog).unwrap();
-        kin.pos = Vec2::new(300.0, 1296.0 - kin.size().y * 0.5);
+        kin.pos = Vec2::new(300.0, 1280.0 - kin.size().y * 0.5 - 1.0);
         kin.vel = Vec2::ZERO;
     }
     sim.step_n(base(), 20);

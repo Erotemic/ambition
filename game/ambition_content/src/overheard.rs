@@ -67,8 +67,10 @@ fn reading_seconds(words: &str) -> f32 {
     1.8 + 0.055 * words.chars().count() as f32
 }
 
-/// The shipped scenes. A malformed file is a content error, reported once.
-pub fn shipped_scenes() -> OverheardScenes {
+/// The scenes compiled into the game from `assets/data/overheard.ron`: they
+/// are not read from the selected content pack and do not reload with it. A
+/// malformed file is a content error, reported once.
+pub fn embedded_scenes() -> OverheardScenes {
     match ron::from_str::<OverheardFile>(include_str!("../assets/data/overheard.ron")) {
         Ok(file) => OverheardScenes(file.scenes),
         Err(error) => {
@@ -82,7 +84,7 @@ pub struct OverheardPlugin;
 
 impl Plugin for OverheardPlugin {
     fn build(&self, app: &mut App) {
-        app.insert_resource(shipped_scenes())
+        app.insert_resource(embedded_scenes())
             .init_resource::<OverheardPlayback>()
             .add_systems(Update, play_overheard_scenes);
     }

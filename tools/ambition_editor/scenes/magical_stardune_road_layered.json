@@ -15,12 +15,12 @@
     "pitch": 0
   },
   "background": [
-    "#9e8bc8",
-    "#f8d2bb"
+    "#917bd0",
+    "#ffd8a6"
   ],
-  "fog_color": "#ecc9d4",
-  "fog_distance": 3000,
-  "fog_max": 0.46,
+  "fog_color": "#eac2c8",
+  "fog_distance": 3200,
+  "fog_max": 0.36,
   "cards": [
     {
       "id": "moon",
@@ -273,10 +273,10 @@
       "target": "magical_highland_castle_horizon",
       "pos": [
         3290,
-        -610,
-        -1300
+        -480,
+        -1000
       ],
-      "scale": 1.9,
+      "scale": 2.15,
       "band": "distant-castle",
       "opacity": 0.9
     },
@@ -884,6 +884,373 @@
       "band": "foreground-bank",
       "paint": 2,
       "flip": false
+    },
+    {
+      "id": "rose-spires-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_spires_0",
+      "pos": [
+        -650,
+        -860,
+        -1350
+      ],
+      "scale": 1.8,
+      "band": "desert-erosion",
+      "flip": false,
+      "opacity": 0.85
+    },
+    {
+      "id": "rose-spires-1",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_spires_1",
+      "pos": [
+        650,
+        -860,
+        -1280
+      ],
+      "scale": 1.9,
+      "band": "desert-erosion",
+      "flip": true,
+      "opacity": 0.85
+    },
+    {
+      "id": "rose-spires-2",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_spires_0",
+      "pos": [
+        2020,
+        -860,
+        -1350
+      ],
+      "scale": 1.78,
+      "band": "desert-erosion",
+      "flip": false,
+      "opacity": 0.85
+    },
+    {
+      "id": "rose-spires-3",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_spires_1",
+      "pos": [
+        3500,
+        -860,
+        -1400
+      ],
+      "scale": 1.9,
+      "band": "desert-erosion",
+      "flip": true,
+      "opacity": 0.85
+    },
+    {
+      "id": "rose-spires-4",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_spires_0",
+      "pos": [
+        -200,
+        -770,
+        -550
+      ],
+      "scale": 1.2,
+      "band": "desert-erosion",
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "rose-spires-5",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_spires_1",
+      "pos": [
+        900,
+        -770,
+        -630
+      ],
+      "scale": 1.2,
+      "band": "desert-erosion",
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "rose-spires-6",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_spires_0",
+      "pos": [
+        1970,
+        -770,
+        -600
+      ],
+      "scale": 1.15,
+      "band": "desert-erosion",
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "rose-spires-7",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_spires_1",
+      "pos": [
+        3200,
+        -770,
+        -570
+      ],
+      "scale": 1.15,
+      "band": "desert-erosion",
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "succulent-grove-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_bloom_0",
+      "pos": [
+        -120,
+        -688,
+        -240
+      ],
+      "scale": 0.96,
+      "band": "flowering-desert",
+      "flip": false
+    },
+    {
+      "id": "succulent-grove-1",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_bloom_1",
+      "pos": [
+        420,
+        -688,
+        -185
+      ],
+      "scale": 0.92,
+      "band": "flowering-desert",
+      "flip": true
+    },
+    {
+      "id": "succulent-grove-2",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_bloom_0",
+      "pos": [
+        1020,
+        -688,
+        -290
+      ],
+      "scale": 0.84,
+      "band": "flowering-desert",
+      "flip": false
+    },
+    {
+      "id": "succulent-grove-3",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_bloom_1",
+      "pos": [
+        1830,
+        -688,
+        -210
+      ],
+      "scale": 0.9,
+      "band": "flowering-desert",
+      "flip": true
+    },
+    {
+      "id": "succulent-grove-4",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_bloom_0",
+      "pos": [
+        2440,
+        -688,
+        -270
+      ],
+      "scale": 1.0,
+      "band": "flowering-desert",
+      "flip": false
+    },
+    {
+      "id": "succulent-grove-5",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_bloom_1",
+      "pos": [
+        2980,
+        -688,
+        -195
+      ],
+      "scale": 0.9,
+      "band": "flowering-desert",
+      "flip": true
+    },
+    {
+      "id": "succulent-grove-6",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_desert_bloom_0",
+      "pos": [
+        3420,
+        -688,
+        -210
+      ],
+      "scale": 0.85,
+      "band": "flowering-desert",
+      "flip": false
+    },
+    {
+      "id": "crystal-flowers-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_crystals_0",
+      "pos": [
+        -100,
+        -662,
+        -90
+      ],
+      "scale": 0.72,
+      "band": "desert-crystal-drift",
+      "flip": false
+    },
+    {
+      "id": "crystal-flowers-1",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_crystals_1",
+      "pos": [
+        270,
+        -662,
+        -112
+      ],
+      "scale": 0.7999999999999999,
+      "band": "desert-crystal-drift",
+      "flip": true
+    },
+    {
+      "id": "crystal-flowers-2",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_crystals_0",
+      "pos": [
+        675,
+        -662,
+        -134
+      ],
+      "scale": 0.88,
+      "band": "desert-crystal-drift",
+      "flip": false
+    },
+    {
+      "id": "crystal-flowers-3",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_crystals_1",
+      "pos": [
+        970,
+        -662,
+        -90
+      ],
+      "scale": 0.72,
+      "band": "desert-crystal-drift",
+      "flip": true
+    },
+    {
+      "id": "crystal-flowers-4",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_crystals_0",
+      "pos": [
+        1370,
+        -662,
+        -112
+      ],
+      "scale": 0.7999999999999999,
+      "band": "desert-crystal-drift",
+      "flip": false
+    },
+    {
+      "id": "crystal-flowers-5",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_crystals_1",
+      "pos": [
+        1710,
+        -662,
+        -134
+      ],
+      "scale": 0.88,
+      "band": "desert-crystal-drift",
+      "flip": true
+    },
+    {
+      "id": "crystal-flowers-6",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_crystals_0",
+      "pos": [
+        2120,
+        -662,
+        -90
+      ],
+      "scale": 0.72,
+      "band": "desert-crystal-drift",
+      "flip": false
+    },
+    {
+      "id": "crystal-flowers-7",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_crystals_1",
+      "pos": [
+        2510,
+        -662,
+        -112
+      ],
+      "scale": 0.7999999999999999,
+      "band": "desert-crystal-drift",
+      "flip": true
+    },
+    {
+      "id": "crystal-flowers-8",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_crystals_0",
+      "pos": [
+        2850,
+        -662,
+        -134
+      ],
+      "scale": 0.88,
+      "band": "desert-crystal-drift",
+      "flip": false
+    },
+    {
+      "id": "crystal-flowers-9",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_crystals_1",
+      "pos": [
+        3240,
+        -662,
+        -90
+      ],
+      "scale": 0.72,
+      "band": "desert-crystal-drift",
+      "flip": true
+    },
+    {
+      "id": "desert-comet-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_comet_0",
+      "pos": [
+        1060,
+        300,
+        -2200
+      ],
+      "scale": 1.6,
+      "band": "sky",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "opacity": 0.83
+    },
+    {
+      "id": "desert-comet-1",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_comet_1",
+      "pos": [
+        3260,
+        260,
+        -2400
+      ],
+      "scale": 1.18,
+      "band": "sky",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "opacity": 0.65
     }
   ]
 }

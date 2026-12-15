@@ -15,12 +15,12 @@
     "pitch": 0
   },
   "background": [
-    "#b4a0db",
-    "#fbd5cf"
+    "#a58ad7",
+    "#ffd4db"
   ],
-  "fog_color": "#ebcedf",
-  "fog_distance": 2600,
-  "fog_max": 0.4,
+  "fog_color": "#e6c3dc",
+  "fog_distance": 3100,
+  "fog_max": 0.33,
   "cards": [
     {
       "id": "moon",
@@ -49,7 +49,7 @@
       ],
       "scale": 1.85,
       "band": "sky",
-      "opacity": 0.76
+      "opacity": 0.92
     },
     {
       "id": "stars-west",
@@ -97,7 +97,7 @@
       ],
       "scale": 1.35,
       "band": "sky",
-      "opacity": 0.8
+      "opacity": 0.85
     },
     {
       "id": "cloud-east",
@@ -110,7 +110,7 @@
       ],
       "scale": 1.6,
       "band": "sky",
-      "opacity": 0.78
+      "opacity": 0.85
     },
     {
       "id": "cloud-center",
@@ -123,7 +123,7 @@
       ],
       "scale": 1.06,
       "band": "sky",
-      "opacity": 0.68
+      "opacity": 0.85
     },
     {
       "id": "hill-0",
@@ -1070,6 +1070,301 @@
       "band": "foreground-bank",
       "paint": 1,
       "flip": false
+    },
+    {
+      "id": "new-skyline-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_spires_0",
+      "pos": [
+        -500,
+        -820,
+        -880
+      ],
+      "scale": 1.18,
+      "band": "ornamental-skyline"
+    },
+    {
+      "id": "new-skyline-1",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_spires_1",
+      "pos": [
+        425,
+        -820,
+        -805
+      ],
+      "scale": 1.36,
+      "band": "ornamental-skyline"
+    },
+    {
+      "id": "new-skyline-2",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_spires_0",
+      "pos": [
+        1420,
+        -820,
+        -880
+      ],
+      "scale": 1.42,
+      "band": "ornamental-skyline"
+    },
+    {
+      "id": "new-skyline-3",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_spires_1",
+      "pos": [
+        2310,
+        -820,
+        -805
+      ],
+      "scale": 1.36,
+      "band": "ornamental-skyline"
+    },
+    {
+      "id": "new-skyline-4",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_spires_0",
+      "pos": [
+        3210,
+        -820,
+        -880
+      ],
+      "scale": 1.25,
+      "band": "ornamental-skyline"
+    },
+    {
+      "id": "flowering-tree-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_tree_0",
+      "pos": [
+        40,
+        -680,
+        -230
+      ],
+      "scale": 0.82,
+      "band": "flowering-trees",
+      "flip": false
+    },
+    {
+      "id": "flowering-tree-1",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_tree_1",
+      "pos": [
+        345,
+        -680,
+        -170
+      ],
+      "scale": 0.77,
+      "band": "flowering-trees",
+      "flip": true
+    },
+    {
+      "id": "flowering-tree-2",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_tree_2",
+      "pos": [
+        800,
+        -680,
+        -195
+      ],
+      "scale": 0.65,
+      "band": "flowering-trees",
+      "flip": false
+    },
+    {
+      "id": "flowering-tree-3",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_tree_0",
+      "pos": [
+        1340,
+        -680,
+        -145
+      ],
+      "scale": 0.8,
+      "band": "flowering-trees",
+      "flip": true
+    },
+    {
+      "id": "flowering-tree-4",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_tree_1",
+      "pos": [
+        1555,
+        -680,
+        -250
+      ],
+      "scale": 0.75,
+      "band": "flowering-trees",
+      "flip": false
+    },
+    {
+      "id": "flowering-tree-5",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_tree_2",
+      "pos": [
+        2350,
+        -680,
+        -175
+      ],
+      "scale": 0.86,
+      "band": "flowering-trees",
+      "flip": true
+    },
+    {
+      "id": "flowering-tree-6",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_tree_0",
+      "pos": [
+        2740,
+        -680,
+        -190
+      ],
+      "scale": 0.75,
+      "band": "flowering-trees",
+      "flip": false
+    },
+    {
+      "id": "festive-canopy-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_garland_0",
+      "pos": [
+        200,
+        -655,
+        -115
+      ],
+      "scale": 0.82,
+      "band": "festive-street"
+    },
+    {
+      "id": "festive-canopy-1",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_garland_1",
+      "pos": [
+        1325,
+        -655,
+        -115
+      ],
+      "scale": 0.82,
+      "band": "festive-street"
+    },
+    {
+      "id": "festive-canopy-2",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_garland_0",
+      "pos": [
+        2490,
+        -655,
+        -115
+      ],
+      "scale": 0.82,
+      "band": "festive-street"
+    },
+    {
+      "id": "bloom-bed-0",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_bank_0",
+      "pos": [
+        -110,
+        -665,
+        -65
+      ],
+      "scale": 0.6120000000000001,
+      "band": "garden-bloom",
+      "flip": false
+    },
+    {
+      "id": "bloom-bed-1",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_bank_1",
+      "pos": [
+        235,
+        -665,
+        -77
+      ],
+      "scale": 0.6596000000000001,
+      "band": "garden-bloom",
+      "flip": true
+    },
+    {
+      "id": "bloom-bed-2",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_bank_0",
+      "pos": [
+        835,
+        -665,
+        -89
+      ],
+      "scale": 0.7072,
+      "band": "garden-bloom",
+      "flip": false
+    },
+    {
+      "id": "bloom-bed-3",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_bank_1",
+      "pos": [
+        1240,
+        -665,
+        -65
+      ],
+      "scale": 0.6120000000000001,
+      "band": "garden-bloom",
+      "flip": true
+    },
+    {
+      "id": "bloom-bed-4",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_bank_0",
+      "pos": [
+        1450,
+        -665,
+        -77
+      ],
+      "scale": 0.6596000000000001,
+      "band": "garden-bloom",
+      "flip": false
+    },
+    {
+      "id": "bloom-bed-5",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_bank_1",
+      "pos": [
+        2310,
+        -665,
+        -89
+      ],
+      "scale": 0.7072,
+      "band": "garden-bloom",
+      "flip": true
+    },
+    {
+      "id": "bloom-bed-6",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_flower_bank_0",
+      "pos": [
+        2680,
+        -665,
+        -65
+      ],
+      "scale": 0.6120000000000001,
+      "band": "garden-bloom",
+      "flip": false
+    },
+    {
+      "id": "sky-comet",
+      "module": "magical_maximal_layers",
+      "target": "magical_maximal_comet_0",
+      "pos": [
+        760,
+        220,
+        -1900
+      ],
+      "scale": 1.12,
+      "band": "sky",
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "opacity": 0.65
     }
   ]
 }

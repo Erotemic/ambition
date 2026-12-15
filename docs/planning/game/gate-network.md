@@ -195,14 +195,12 @@ the annex once and never replaces them.
 
 ## The military gate
 
-**Planned location (2026-11-27):** move the Iron Bastion (`military_tower`)
-into the Gate Authority dimension. Keep the connected `military_gate_annex`
-with it unless the level-design pass decides otherwise. Dialogue now anticipates
-that setting. The relocation itself is not part of the dialogue overlay: choose
-the entrance, update the room links and dimension membership, and verify both
-walking and ring arrival paths. Keep SENTINEL, the clearance flag, and the
-maintenance crawlway unless their mechanics are separately revised. Do not
-conflate a checkpoint with a dial restriction.
+**Location (2026-12-14):** the Iron Bastion (`military_tower`) and its
+annex stand in the Gate Authority dimension (`authority.ldtk`). The tower's
+door opens on Authority Plaza (`plaza_tower_door`, the Bastion's arched
+door); the annex is still off its ground floor. SENTINEL, the clearance flag
+and the maintenance crawlway are unchanged. `make_gates.py` writes the annex
+into `authority.ldtk`.
 
 The annex (`military_gate_annex`, its own facility) opens off the ground floor
 of the General's tower (`military_tower`). Its ring answers `SENTINEL`. No

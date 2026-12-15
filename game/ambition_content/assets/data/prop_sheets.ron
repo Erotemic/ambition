@@ -1232,6 +1232,8 @@
     "tower_armory": (),
     "tower_signals": (),
     "tower_war_room": (),
+    // The foot of the Iron Bastion on Authority Plaza (`authority_bastion_props.py`).
+    "authority_iron_bastion": (),
     // The Ninja Village's scenery (`targets/props/ninja_village_props.py`).
     "village_shrine_stair": (),
     "village_torii": (),

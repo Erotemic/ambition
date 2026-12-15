@@ -62,6 +62,8 @@ SANDBOX = default_worlds_dir() / "sandbox.ldtk"
 INTRO = default_worlds_dir() / "fantasy.ldtk"
 SCIENCE = default_worlds_dir() / "science.ldtk"
 DINOSAUR = default_worlds_dir() / "dinosaur.ldtk"
+#: The Gate Authority's world: the Military Tower and its annex stand in it.
+AUTHORITY = default_worlds_dir() / "authority.ldtk"
 
 HUB = "central_hub_main"
 WING = "central_hub_dev_wing"
@@ -137,8 +139,8 @@ RING7_DIALER = (1430, 736)
 #: The military gate annex: its own room, off the General's tower.
 ANNEX = "military_gate_annex"
 ANNEX_W, ANNEX_H = 1024, 448
-#: Out of every other level's way (the tower's neighbours are packed tight).
-ANNEX_AT = (83200, 3168)
+#: East of the tower, which stands at the Plaza's east end (authority.ldtk).
+ANNEX_AT = (5920, 192)
 ANNEX_FLOOR = 384
 #: The checkpoint: a wall from the ceiling, open with the clearance. It stops
 #: `CRAWLWAY` above the floor: the maintenance crawlway, above a crouching
@@ -150,7 +152,7 @@ CLEARANCE = "gate.clearance.military"
 ANNEX_RING_X = 632
 ANNEX_DIALER_X = 932
 #: The tower's door to the annex, on the tower's ground floor (y 1248), between
-#: its start and its door to the hub.
+#: its start and its door out to Authority Plaza.
 TOWER = "military_tower"
 TOWER_FLOOR = 1248
 TOWER_ANNEX_DOOR = (300, TOWER_FLOOR - 96)
@@ -211,7 +213,8 @@ def tower_door_entities() -> list[tuple]:
     x, y = TOWER_ANNEX_DOOR
     return [
         ("LoadingZone", x, y, 48, 96, dict(id="military_tower_annex_door", name="to the gate annex", activation="Door",
-                                           target_room=ANNEX, target_zone="military_gate_annex_door", bidirectional=True)),
+                                           target_room=ANNEX, target_zone="military_gate_annex_door", bidirectional=True,
+                                           presentation="SceneArt")),
         ("DebugLabel", x - 30, y - 28, 140, 24, dict(name="military_tower_annex_sign", category="Custom", text="GATE ANNEX")),
     ]
 
@@ -553,15 +556,15 @@ def main(argv) -> int:
             if apply_yaml(gates.as_yaml(level_id, entities, f"{label}, a Jungle arch, and its terminal."),
                           f"{zone}.yaml", ["entity", "add"], DINOSAUR):
                 return 1
-    if level_of(SANDBOX, ANNEX) is None:
-        code, out = run("area", "create", str(annex), "--ldtk", str(SANDBOX))
+    if level_of(AUTHORITY, ANNEX) is None:
+        code, out = run("area", "create", str(annex), "--ldtk", str(AUTHORITY))
         if code and "wrote new level" not in out:
             return code
-    if "military_tower_annex_door" not in json.dumps(level_of(SANDBOX, TOWER)):
+    if "military_tower_annex_door" not in json.dumps(level_of(AUTHORITY, TOWER)):
         if apply_yaml(gates.as_yaml(TOWER, tower_door_entities(), "The tower's door to its gate annex."),
-                      "tower_annex_door.yaml", ["entity", "add"], SANDBOX):
+                      "tower_annex_door.yaml", ["entity", "add"], AUTHORITY):
             return 1
-    for checked in (SANDBOX, INTRO, SCIENCE, DINOSAUR):
+    for checked in (SANDBOX, INTRO, SCIENCE, DINOSAUR, AUTHORITY):
         code, _ = run("validate", str(checked))
         if code:
             return code

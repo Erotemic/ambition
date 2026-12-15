@@ -1972,6 +1972,204 @@
       "band": "foreground-planting",
       "paint": 2,
       "flip": true
+    },
+    {
+      "id": "biome-interface-bank-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_sand_bank_a",
+      "pos": [
+        330,
+        -748,
+        115
+      ],
+      "scale": 0.8888888888888888,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_sand_bank_b",
+      "pos": [
+        770,
+        -748,
+        115
+      ],
+      "scale": 0.7407407407407407,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-2",
+      "module": "environment_interfaces",
+      "target": "environment_interface_sand_bank_a",
+      "pos": [
+        1200,
+        -748,
+        115
+      ],
+      "scale": 0.8148148148148148,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-3",
+      "module": "environment_interfaces",
+      "target": "environment_interface_sand_bank_b",
+      "pos": [
+        1700,
+        -748,
+        115
+      ],
+      "scale": 0.9259259259259259,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-4",
+      "module": "environment_interfaces",
+      "target": "environment_interface_sand_bank_a",
+      "pos": [
+        2260,
+        -748,
+        115
+      ],
+      "scale": 0.9259259259259259,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-5",
+      "module": "environment_interfaces",
+      "target": "environment_interface_sand_bank_b",
+      "pos": [
+        2850,
+        -748,
+        115
+      ],
+      "scale": 0.9074074074074074,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_sand_rock_seam",
+      "pos": [
+        220,
+        -645,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_sand_rock_seam",
+      "pos": [
+        1220,
+        -645,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-2",
+      "module": "environment_interfaces",
+      "target": "environment_interface_sand_rock_seam",
+      "pos": [
+        2400,
+        -645,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-haze-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_sand_haze",
+      "pos": [
+        1100.0,
+        -585,
+        -180
+      ],
+      "scale": 1.1,
+      "band": "interface-atmosphere",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 0.8
+    },
+    {
+      "id": "biome-interface-haze-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_sand_haze",
+      "pos": [
+        2080.0,
+        -585,
+        -180
+      ],
+      "scale": 1.1,
+      "band": "interface-atmosphere",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 0.8
     }
   ]
 }

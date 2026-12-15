@@ -2076,6 +2076,366 @@
       "band": "foreground-planting",
       "paint": 2,
       "flip": false
+    },
+    {
+      "id": "biome-interface-bank-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_bank_a",
+      "pos": [
+        160,
+        -684,
+        115
+      ],
+      "scale": 0.5555555555555556,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_bank_b",
+      "pos": [
+        720,
+        -684,
+        115
+      ],
+      "scale": 0.8148148148148148,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-2",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_bank_a",
+      "pos": [
+        1190,
+        -684,
+        115
+      ],
+      "scale": 0.8333333333333334,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-3",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_bank_b",
+      "pos": [
+        1740,
+        -684,
+        115
+      ],
+      "scale": 0.8518518518518519,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-4",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_bank_a",
+      "pos": [
+        2240,
+        -684,
+        115
+      ],
+      "scale": 0.7777777777777778,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-5",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_bank_b",
+      "pos": [
+        2870,
+        -684,
+        115
+      ],
+      "scale": 0.5555555555555556,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_soil_crystal_seam",
+      "pos": [
+        500,
+        -581,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_soil_crystal_seam",
+      "pos": [
+        1250,
+        -581,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-2",
+      "module": "environment_interfaces",
+      "target": "environment_interface_soil_crystal_seam",
+      "pos": [
+        2220,
+        -581,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-roof-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_overhang_a",
+      "pos": [
+        100,
+        0,
+        140
+      ],
+      "scale": 0.7,
+      "band": "interface-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-roof-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_overhang_b",
+      "pos": [
+        950,
+        0,
+        140
+      ],
+      "scale": 0.95,
+      "band": "interface-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-roof-2",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_overhang_a",
+      "pos": [
+        1850,
+        0,
+        140
+      ],
+      "scale": 0.9,
+      "band": "interface-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-roof-3",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_overhang_b",
+      "pos": [
+        2880,
+        0,
+        140
+      ],
+      "scale": 0.7,
+      "band": "interface-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-haze-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_haze",
+      "pos": [
+        1036,
+        -521,
+        -180
+      ],
+      "scale": 1.1,
+      "band": "interface-atmosphere",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 0.8
+    },
+    {
+      "id": "biome-interface-haze-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_haze",
+      "pos": [
+        2016,
+        -521,
+        -180
+      ],
+      "scale": 1.1,
+      "band": "interface-atmosphere",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 0.8
+    },
+    {
+      "id": "biome-interface-vein-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_vein",
+      "pos": [
+        850,
+        -456,
+        -100
+      ],
+      "scale": 0.85,
+      "band": "interface-mineral",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-vein-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_vein",
+      "pos": [
+        1810,
+        -456,
+        -100
+      ],
+      "scale": 0.85,
+      "band": "interface-mineral",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-vein-2",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_vein",
+      "pos": [
+        2410,
+        -456,
+        -100
+      ],
+      "scale": 0.85,
+      "band": "interface-mineral",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-curtain-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_root_curtain",
+      "pos": [
+        650,
+        -38,
+        105
+      ],
+      "scale": 0.72,
+      "band": "interface-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-curtain-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_cave_root_curtain",
+      "pos": [
+        2110,
+        -38,
+        105
+      ],
+      "scale": 0.72,
+      "band": "interface-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
     }
   ]
 }

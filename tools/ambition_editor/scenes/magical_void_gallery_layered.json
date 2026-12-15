@@ -915,7 +915,7 @@
       "target": "magical_void_layer_void_chain",
       "pos": [
         260,
-        -1010,
+        -16,
         176
       ],
       "scale": 0.84,
@@ -931,7 +931,7 @@
       "target": "magical_void_layer_void_banner",
       "pos": [
         820,
-        -1020,
+        -16,
         182
       ],
       "scale": 0.78,
@@ -947,7 +947,7 @@
       "target": "magical_void_layer_void_chain",
       "pos": [
         1320,
-        -1005,
+        -16,
         176
       ],
       "scale": 0.92,
@@ -963,7 +963,7 @@
       "target": "magical_void_layer_void_banner",
       "pos": [
         1800,
-        -1020,
+        -16,
         182
       ],
       "scale": 0.78,
@@ -980,7 +980,7 @@
       "target": "magical_void_layer_void_chain",
       "pos": [
         2310,
-        -1010,
+        -16,
         176
       ],
       "scale": 0.84,
@@ -1025,6 +1025,330 @@
       ],
       "scale": 0.72,
       "band": "foreground-bank"
+    },
+    {
+      "id": "biome-interface-bank-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_bank_a",
+      "pos": [
+        240,
+        -684,
+        115
+      ],
+      "scale": 0.7407407407407407,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_bank_b",
+      "pos": [
+        690,
+        -684,
+        115
+      ],
+      "scale": 0.7777777777777778,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-2",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_bank_a",
+      "pos": [
+        1020,
+        -684,
+        115
+      ],
+      "scale": 0.4444444444444444,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-3",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_bank_b",
+      "pos": [
+        1570,
+        -684,
+        115
+      ],
+      "scale": 0.6851851851851852,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-4",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_bank_a",
+      "pos": [
+        1850,
+        -684,
+        115
+      ],
+      "scale": 0.5185185185185185,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_masonry_void_seam",
+      "pos": [
+        200,
+        -581,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_masonry_void_seam",
+      "pos": [
+        1420,
+        -581,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-roof-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_overhang_a",
+      "pos": [
+        180,
+        0,
+        140
+      ],
+      "scale": 0.9,
+      "band": "interface-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-roof-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_overhang_b",
+      "pos": [
+        1060,
+        0,
+        140
+      ],
+      "scale": 0.75,
+      "band": "interface-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-roof-2",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_overhang_a",
+      "pos": [
+        1790,
+        0,
+        140
+      ],
+      "scale": 0.9,
+      "band": "interface-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-haze-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_haze",
+      "pos": [
+        396.0,
+        -521,
+        -180
+      ],
+      "scale": 1.1,
+      "band": "interface-atmosphere",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 0.8
+    },
+    {
+      "id": "biome-interface-haze-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_haze",
+      "pos": [
+        1376.0,
+        -521,
+        -180
+      ],
+      "scale": 1.1,
+      "band": "interface-atmosphere",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 0.8
+    },
+    {
+      "id": "biome-interface-vein-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_vein",
+      "pos": [
+        420,
+        -456,
+        -100
+      ],
+      "scale": 0.85,
+      "band": "interface-mineral",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-vein-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_vein",
+      "pos": [
+        1540,
+        -456,
+        -100
+      ],
+      "scale": 0.85,
+      "band": "interface-mineral",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-curtain-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_crystal_curtain",
+      "pos": [
+        360,
+        -38,
+        105
+      ],
+      "scale": 0.72,
+      "band": "interface-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-curtain-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_crystal_curtain",
+      "pos": [
+        1450,
+        -38,
+        105
+      ],
+      "scale": 0.72,
+      "band": "interface-overhead",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-masonry-end-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_masonry_end",
+      "pos": [
+        70,
+        -646,
+        150
+      ],
+      "scale": 1.15,
+      "band": "interface-frame",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-masonry-end-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_void_masonry_end",
+      "pos": [
+        1800,
+        -646,
+        150
+      ],
+      "scale": 1.15,
+      "band": "interface-frame",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 1
     }
   ]
 }

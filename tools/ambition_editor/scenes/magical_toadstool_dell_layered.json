@@ -1619,6 +1619,186 @@
       "band": "foreground-planting",
       "paint": 2,
       "flip": false
+    },
+    {
+      "id": "biome-interface-bank-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_marsh_bank_a",
+      "pos": [
+        0,
+        -748,
+        115
+      ],
+      "scale": 0.5,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_marsh_bank_b",
+      "pos": [
+        780,
+        -748,
+        115
+      ],
+      "scale": 0.5555555555555556,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-2",
+      "module": "environment_interfaces",
+      "target": "environment_interface_marsh_bank_a",
+      "pos": [
+        1270,
+        -748,
+        115
+      ],
+      "scale": 0.7777777777777778,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-3",
+      "module": "environment_interfaces",
+      "target": "environment_interface_marsh_bank_b",
+      "pos": [
+        1690,
+        -748,
+        115
+      ],
+      "scale": 0.7037037037037037,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_garden_marsh_seam",
+      "pos": [
+        20,
+        -645,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_garden_marsh_seam",
+      "pos": [
+        630,
+        -645,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-haze-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_marsh_haze",
+      "pos": [
+        396.0,
+        -585,
+        -180
+      ],
+      "scale": 1.1,
+      "band": "interface-atmosphere",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 0.8
+    },
+    {
+      "id": "biome-interface-haze-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_marsh_haze",
+      "pos": [
+        1376.0,
+        -585,
+        -180
+      ],
+      "scale": 1.1,
+      "band": "interface-atmosphere",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 0.8
+    },
+    {
+      "id": "biome-interface-root-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_marsh_root_curtain",
+      "pos": [
+        20,
+        -140,
+        -120
+      ],
+      "scale": 0.95,
+      "band": "interface-canopy",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-root-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_marsh_root_curtain",
+      "pos": [
+        1650,
+        -140,
+        -120
+      ],
+      "scale": 0.95,
+      "band": "interface-canopy",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
     }
   ]
 }

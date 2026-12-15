@@ -1599,6 +1599,204 @@
       "band": "foreground-planting",
       "paint": 2,
       "flip": true
+    },
+    {
+      "id": "biome-interface-bank-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_garden_bank_a",
+      "pos": [
+        100,
+        -748,
+        115
+      ],
+      "scale": 0.7407407407407407,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_garden_bank_b",
+      "pos": [
+        815,
+        -748,
+        115
+      ],
+      "scale": 0.7777777777777778,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-2",
+      "module": "environment_interfaces",
+      "target": "environment_interface_garden_bank_a",
+      "pos": [
+        1150,
+        -748,
+        115
+      ],
+      "scale": 0.5370370370370371,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-3",
+      "module": "environment_interfaces",
+      "target": "environment_interface_garden_bank_b",
+      "pos": [
+        1650,
+        -748,
+        115
+      ],
+      "scale": 0.7037037037037037,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-bank-4",
+      "module": "environment_interfaces",
+      "target": "environment_interface_garden_bank_a",
+      "pos": [
+        1990,
+        -748,
+        115
+      ],
+      "scale": 0.5370370370370371,
+      "band": "interface-near-bank",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_garden_marsh_seam",
+      "pos": [
+        55,
+        -645,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-seam-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_garden_marsh_seam",
+      "pos": [
+        1580,
+        -645,
+        8
+      ],
+      "scale": 0.77,
+      "band": "interface-material",
+      "anchor": [
+        0,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-haze-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_garden_haze",
+      "pos": [
+        524.0,
+        -585,
+        -180
+      ],
+      "scale": 1.1,
+      "band": "interface-atmosphere",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": false,
+      "opacity": 0.8
+    },
+    {
+      "id": "biome-interface-haze-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_garden_haze",
+      "pos": [
+        1504.0,
+        -585,
+        -180
+      ],
+      "scale": 1.1,
+      "band": "interface-atmosphere",
+      "anchor": [
+        0.5,
+        1
+      ],
+      "flip": true,
+      "opacity": 0.8
+    },
+    {
+      "id": "biome-interface-root-0",
+      "module": "environment_interfaces",
+      "target": "environment_interface_garden_root_curtain",
+      "pos": [
+        100,
+        -140,
+        -120
+      ],
+      "scale": 0.95,
+      "band": "interface-canopy",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": false,
+      "opacity": 1
+    },
+    {
+      "id": "biome-interface-root-1",
+      "module": "environment_interfaces",
+      "target": "environment_interface_garden_root_curtain",
+      "pos": [
+        1750,
+        -140,
+        -120
+      ],
+      "scale": 0.95,
+      "band": "interface-canopy",
+      "anchor": [
+        0.5,
+        0
+      ],
+      "flip": true,
+      "opacity": 1
     }
   ]
 }

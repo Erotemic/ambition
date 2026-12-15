@@ -201,8 +201,10 @@ fn tally() {
 /// ⭐ A WRITE FROM A ROOM THAT REWINDS ALONE APPLIES ONCE, AND ONLY WHEN NO
 /// REPLAY CAN TAKE ITS TICK BACK. On a host that rewinds guest rooms, Bob's
 /// script counts his crossing of a line. A crossing a late input takes back
-/// never counts; an on-time one is held until the other guest's input confirms
-/// its tick, then counted once, saved, and heard once by the session.
+/// never counts; an on-time one is held until his room's history confirms
+/// its tick, then counted once, saved, and heard once by the session. The
+/// other guest's late input, in another room, holds it back no longer
+/// (ISL-3b/CW4).
 #[test]
 fn a_world_count_from_a_rewinding_room_applies_once_when_confirmed() {
     use ambition_hosted_world::bevy_replicon::prelude::{ClientId, FromClient};
@@ -294,8 +296,9 @@ fn a_world_count_from_a_rewinding_room_applies_once_when_confirmed() {
     }
     assert_eq!(count(&mut host), None, "the write a replay took back never applies");
 
-    // Bob walks past the line on time; Alice's input stops arriving, so the
-    // write is held.
+    // Bob walks past the line on time while Alice's input stops arriving.
+    // After the writing tick his own input is late too (the host predicts him
+    // walking on), so the write is held.
     let mut sent_at = None;
     for _ in 0..60 {
         let tick = next(&host);
@@ -305,11 +308,9 @@ fn a_world_count_from_a_rewinding_room_applies_once_when_confirmed() {
     }
     let sent_at = sent_at.expect("Bob walked past the line and wrote");
     for _ in 0..3 {
-        let tick = next(&host);
-        send(&mut host, 1, tick, ControlFrame::default());
         host.app_mut().update();
     }
-    assert_eq!(held(&host), 3, "held while Alice's input for the writing tick has not come");
+    assert_eq!(held(&host), 3, "held while Bob's input after the writing tick has not come");
     assert_eq!(count(&mut host), None);
     // ⭐ HELD IS NOT APPLIED. Each writer heard `admitted`, which is not
     // terminal, and no outcome yet.
@@ -319,10 +320,15 @@ fn a_world_count_from_a_rewinding_room_applies_once_when_confirmed() {
         assert_eq!(field(&host, at), Value::Text(String::new()), "no write has an outcome while it is held");
     }
 
-    // Alice's input confirms the tick, and the next live tick applies it.
-    send(&mut host, 0, sent_at + 1, ControlFrame::default());
+    // Bob's input arrives, as predicted: it confirms the tick in his room,
+    // and the next live tick applies the writes. Alice's input has still not
+    // come; her room is not the writer's.
+    let now = next(&host);
+    for tick in sent_at + 1..=now {
+        send(&mut host, 1, tick, right());
+    }
     host.app_mut().update();
-    assert_eq!(held(&host), 0);
+    assert_eq!(held(&host), 0, "the writes waited for Alice's input in another room");
     for _ in 0..10 {
         let tick = next(&host);
         send(&mut host, 0, tick, ControlFrame::default());
@@ -436,8 +442,7 @@ fn a_room_replaying_before_a_world_write_applied_reads_what_it_read_live() {
         host.app_mut().update();
     }
 
-    // Bob walks past the line on time and his script counts; Alice's input
-    // stops arriving, so the count is held.
+    // Bob walks past the line on time and his script counts.
     let mut sent_at = None;
     for _ in 0..60 {
         let tick = next(&host);
@@ -446,14 +451,15 @@ fn a_room_replaying_before_a_world_write_applied_reads_what_it_read_live() {
         if held(&host) > 0 { sent_at = Some(host.world().resource::<SimTick>().0); break; }
     }
     let sent_at = sent_at.expect("Bob walked past the line and wrote");
-    // Bob's input for the next tick arrives (he walks on); after it, his input
-    // is late, and the host predicts him walking on.
+    // After the writing tick Bob's input is late, and the host predicts him
+    // walking on; the count is held.
+    host.app_mut().update();
+    host.app_mut().update();
+    host.app_mut().update();
+    assert!(held(&host) > 0, "the premise: the count waits for Bob's input");
+    // His input for the next tick arrives (he walks on, as predicted): it
+    // confirms the writing tick in his room, so a live tick applies the count.
     send(&mut host, 1, sent_at + 1, right());
-    host.app_mut().update();
-    host.app_mut().update();
-    host.app_mut().update();
-    // Alice's input confirms the writing tick, so a live tick applies the count.
-    send(&mut host, 0, sent_at + 1, ControlFrame::default());
     host.app_mut().update();
     let mut applied_at = None;
     for _ in 0..5 {

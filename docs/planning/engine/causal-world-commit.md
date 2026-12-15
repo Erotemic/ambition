@@ -8,7 +8,7 @@ found at `3ed50e318392`. Source and recipient retirement have owner tests
 dated 2026-11-24. The [completion receipt](#completion-receipt-2026-11-21)
 retains the remaining native acceptance and identity limits. This
 reconciliation ran no new runtime witness. Since then, CW3's merchant deals
-and CW4's scoped finality for the committed bag have landed (2026-12-14).
+and CW4's scoped finality have landed (2026-12-14).
 [The queue](../queue.md) selects work.
 
 **Owners:** room history and confirmation remain in the selected host. Items,
@@ -823,18 +823,20 @@ transfer barrier can ship with conservative global finality; it does not
 depend on this optimization. Source finality, domain acceptance and delivery
 into a recipient's replay history remain separate cuts.
 
-**Done 2026-12-14, for the committed bag.** The host publishes each live
-room's own confirmed frame (`RoomConfirmations`), derived from the guest
-seats that drove a body there at an unconfirmed tick, including seats that
-have since left. The committed bag decides and settles each proposal by its
-own room's frame. A room the host does not name, a replay, and a stale
-table fall back to the whole-world boundary. Checkpoints keep it. Measured
-in the hosted witness: a use in Bob's room is decided two of his own ticks
-after it is made, while Alice's late input holds back only her room's
-grant. Before, the use waited for her whole gap. See the
+**Done 2026-12-14.** The host publishes each live room's own confirmed
+frame (`RoomConfirmations`), derived from the guest seats that drove a body
+there at an unconfirmed tick, including seats that have since left. Every
+held world operation settles by the frame of the room it was written in
+(`RoomWrite::is_confirmed`): the committed bag, held save writes and quest
+events, world values and world posts. Between rooms, the committed order
+is the order in which their histories settle. A room the host does not
+name, a replay, and a stale table fall back to the whole-world boundary.
+Checkpoints, direct crossings and lifecycle commits keep it, because each
+spans several histories. Measured in the hosted witnesses: a use in Bob's
+room is decided two of his own ticks after it is made, while Alice's late
+input holds back only her room's grant. Before, the use waited for her
+whole gap. See the
 [receipt](island-rollback-and-compact-peer-input.md#scoped-finality-done-2026-12-14).
-Other held world operations (world values, boss flags) still wait for the
-whole-world boundary. Move each when a measured wait makes it worth doing.
 
 ## Integration and deletions
 

@@ -55,7 +55,6 @@ use bevy::prelude::*;
 use ambition_characters::actor::BodyWallet;
 use ambition_items::transaction::InventoryExchange;
 use ambition_items::{Item, OwnedItems};
-use ambition_platformer2d_core::{ConfirmedFrameBoundary, RoomConfirmations};
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ensure_object_occurrence, simulation_island, InRoomInstance, LiveRoomInstance, ObjectOccurrence, RoomReplay, RoomWrite,
     SimulationIsland, SimulationIslands, ROOM_REWIND_HORIZON_TICKS,
@@ -343,12 +342,7 @@ pub fn settle_bag_operations(world: &mut World) {
 /// another room does not hold this room's proposals back; otherwise by the
 /// whole world's boundary.
 fn confirmed(world: &World, room: LiveRoomInstance, tick: u64) -> bool {
-    RoomConfirmations::is_confirmed_in(
-        world.get_resource::<RoomConfirmations>(),
-        world.get_resource::<ConfirmedFrameBoundary>(),
-        room.ordinal(),
-        tick as i32,
-    )
+    RoomWrite { room, tick }.is_confirmed(world)
 }
 
 fn decide_confirmed(world: &mut World) {
@@ -605,6 +599,7 @@ pub fn forget(mut store: ResMut<HeldBagOperations>) {
 #[cfg(test)]
 mod retirement_tests {
     use super::*;
+    use ambition_platformer2d_core::ConfirmedFrameBoundary;
     use ambition_platformer2d_shared_tangle::lifecycle::{RoomInstanceRoot, SessionScopeId, SessionScopedEntity};
     use ambition_platformer2d_shared_tangle::sim_id::SimId;
 

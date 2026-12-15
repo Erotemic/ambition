@@ -469,18 +469,24 @@ seat that left a room still holds back the prefix it drove there, and a
 seat that never drove there holds back nothing. The answer is not a lookup
 of current occupants.
 
-- **One reader.** The committed bag asks it for each proposal's room
-  (`RoomWrite`) and tick, and settles an allocation by the cut in that
-  room. Proposals that are ready on one live tick are decided in (tick,
-  room, order). The order between rooms is the order in which their
-  histories settle.
+- **The readers.** Each held world operation asks it for the room and tick
+  it was written at (`RoomWrite::is_confirmed`): the committed bag's
+  proposals and allocation settlements, held save writes (flags, switches,
+  boss rows) and quest events (`settle_held_room_writes`), world-value
+  writes and world posts. Within one room, writes settle in the order
+  written. Writes of two rooms are concurrent, because neither room read
+  the other's held write, so between rooms the order is the order in which
+  their histories settle. A world post is admitted by its sender's room's
+  history. A listener's room that rewinds across the admission queues the
+  recorded row again.
 - **Fallbacks.** A room the host does not name (one that retired, or any
   room in a replay, which removes the table) answers by the whole-world
   boundary. So does a table published for another frame than the boundary.
   An unknown scope is never more final than the world.
-- **Not changed.** Checkpoints and saves still read the whole-world
-  boundary, so they keep their full wait. Single-history GGRS publishes no
-  table.
+- **Not changed.** Checkpoints and saves, direct crossings and lifecycle
+  commits still read the whole-world boundary, so they keep their full
+  wait. Each of them spans more than one history. Single-history GGRS
+  publishes no table.
 
 Witness: `a_room_rewinds_alone::the_shared_bag_decides_each_cell_once_its_tick_is_confirmed`,
 case 1. Alice's input stops. Her room's grant waits for it, and Bob's use
@@ -492,6 +498,14 @@ show that a replay of the receiving room meets its original admitted
 result. Case 9 changed its lag: Bob's own input now stops after his use
 while his crossing commits, because Alice's lag no longer holds back his
 room. The use is decided after his room retired, and the cell returns once.
+The same change for the other held operations, with each witness's lag
+moved to the writer's own seat: `a_world_post_crosses_rooms_once` (Bob's
+post waits for his input after the sending tick, is admitted into Alice's
+hub while her input lags, and her rewind of the hub across the admission
+keeps one delivery), `a_world_count_from_a_rewinding_room_applies_once_when_confirmed`
+(the three writes wait for Bob's input and apply while Alice's lags) and
+`a_room_replaying_before_a_world_write_applied_reads_what_it_read_live`.
+Before the change, each of them waited for Alice's input in the other room.
 Retained history: room snapshots keep the same horizon. The extra data is
 one short list of rooms per guest seat, trimmed at the horizon. Proposals
 in a room whose guests are on time leave the held rows sooner.

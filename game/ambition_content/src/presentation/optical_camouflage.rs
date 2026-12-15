@@ -210,8 +210,8 @@ fn sync_overlays(
         material.frame_rect = frame;
         material.control = Vec4::new(state.phase, image.flip_bits() as f32, state.amount, opacity);
         material.geometry = Vec4::new(frame_pixels.x.max(1.0), frame_pixels.y.max(1.0), 0.0, 0.0);
-        material.image = image.image;
         transform.set_if_neq(image.overlay_transform(OVERLAY_DEPTH));
+        material.image = image.image;
         visibility.set_if_neq(Visibility::Visible);
     }
 }

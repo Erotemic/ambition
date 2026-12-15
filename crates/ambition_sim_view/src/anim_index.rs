@@ -519,6 +519,24 @@ impl ClipRequest {
         }))
     }
 
+    pub(crate) fn air_jump(
+        facts: Option<&ambition_characters::actor::BodyAnimFacts>,
+        anim: CharacterAnim,
+        free: bool,
+    ) -> Option<Self> {
+        use ambition_characters::actor::body::AIR_JUMP_PICTURE_SECS;
+        let left = facts?.air_jump_picture_left;
+        if !free || left <= 0.0 || !matches!(anim, CharacterAnim::Jump | CharacterAnim::Fall) {
+            return None;
+        }
+        let mut request = Self::only("double_jump").timed(ClipTime::Seconds {
+            elapsed: AIR_JUMP_PICTURE_SECS - left,
+            looping: false,
+        });
+        request.head_mut().yields_at_end = true;
+        Some(request)
+    }
+
     /// The same request, with its rows as the picture of the upper body and
     /// `legs` as the pose of the legs under them.
     pub fn over_legs(mut self, legs: Option<ambition_sprite_sheet::character::CharacterAnim>) -> Self {
@@ -1036,7 +1054,8 @@ pub(crate) fn rebuild_actor_anim_index(
                 None => chain,
             })
             .or_else(|| charge.map(|_| ClipRequest::only(SMASH_CHARGE_CLIP)))
-            .or_else(|| aim_over_legs(a.anim.is_some_and(|f| f.aim_anim_active) && free, anim));
+            .or_else(|| aim_over_legs(a.anim.is_some_and(|f| f.aim_anim_active) && free, anim))
+            .or_else(|| ClipRequest::air_jump(a.anim, anim, free));
         frame.clip = ClipRequest::with_pin(clip, a.pinned, crate::pose_view::crouched(anim), Some(anim));
     }
     index.refresh_placements();
@@ -1072,6 +1091,29 @@ pub(crate) fn spawn_pose_fixture(app: &mut bevy::prelude::App, id: &str) -> bevy
 mod tests {
     use super::*;
     use bevy::prelude::{App, FixedUpdate, IntoScheduleConfigs, Update};
+
+    #[test]
+    fn the_air_jump_row_finishes_on_its_own_clock() {
+        use ambition_characters::actor::body::{BodyAnimFacts, AIR_JUMP_PICTURE_SECS};
+        let sheet = ambition_sprite_sheet::character::sheets::spec_from_manifest_text(
+            "jumper",
+            r#"[(
+                target: "jumper", image: "jumper.png", label_width: 0,
+                frame_width: 16, frame_height: 16,
+                rows: [(animation: "double_jump", row_index: 0, frame_count: 4, duration_ms: 80, duration_secs: 0.08)],
+            )]"#,
+        ).unwrap();
+        let mut anim = BodyAnimFacts { air_jump_picture_left: AIR_JUMP_PICTURE_SECS, ..Default::default() };
+        let start = ClipRequest::air_jump(Some(&anim), CharacterAnim::Jump, true).unwrap();
+        let (_, owner) = start.bind_to(&sheet).unwrap();
+        assert_eq!(owner.time, Some(ClipTime::Seconds { elapsed: 0.0, looping: false }));
+
+        let dt = sheet.duration_secs_at(sheet.clip_slot(["double_jump"]).unwrap()) + 0.01;
+        ambition_characters::actor::advance_body_anim_overlays(false, &mut anim, dt);
+        let fall = ClipRequest::air_jump(Some(&anim), CharacterAnim::Fall, true).unwrap();
+        assert!(fall.bind_to(&sheet).is_none());
+        assert!(ClipRequest::air_jump(Some(&anim), CharacterAnim::Hit, true).is_none());
+    }
 
     #[test]
     fn a_shield_break_keeps_the_clocks_of_its_beats_and_fallbacks() {

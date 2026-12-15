@@ -786,6 +786,9 @@ pub const WALL_JUMP_ANIM_HOLD_SECS: f32 = 0.3;
 /// itself at its authored end, and this only bounds the window.
 pub const LAND_PICTURE_SECS: f32 = 1.0;
 
+/// Time window for the air-jump row. The row can end before this window closes.
+pub const AIR_JUMP_PICTURE_SECS: f32 = 1.0;
+
 pub const BLINK_ARRIVAL_POSE_SECS: f32 = 0.34;
 
 /// Authoritative body-generic animation facts.
@@ -822,6 +825,8 @@ pub struct BodyAnimFacts {
     /// than a ground arc. The row plays over the hold
     /// ([`WALL_JUMP_ANIM_HOLD_SECS`]).
     pub wall_jump_anim_timer: f32,
+    /// Time remaining in the air-jump picture window.
+    pub air_jump_picture_left: f32,
     /// Time remaining for the interact-gesture pose. Armed when an
     /// interaction (door, NPC, pickup) consumes
     /// `interact_buffer_timer`.
@@ -879,6 +884,7 @@ pub fn advance_body_anim_overlays(dashing: bool, anim: &mut BodyAnimFacts, frame
     anim.blink_arrival_left = (anim.blink_arrival_left - frame_dt).max(0.0);
     anim.shoot_anim_timer = (anim.shoot_anim_timer - frame_dt).max(0.0);
     anim.wall_jump_anim_timer = (anim.wall_jump_anim_timer - frame_dt).max(0.0);
+    anim.air_jump_picture_left = (anim.air_jump_picture_left - frame_dt).max(0.0);
     anim.interact_anim_timer = (anim.interact_anim_timer - frame_dt).max(0.0);
     anim.death_anim_timer = (anim.death_anim_timer - frame_dt).max(0.0);
 
@@ -915,6 +921,7 @@ impl BodyAnimFacts {
             dash_startup_timer,
             shoot_anim_timer,
             wall_jump_anim_timer,
+            air_jump_picture_left,
             interact_anim_timer,
             death_anim_timer,
             // The dash edge.
@@ -937,6 +944,7 @@ impl BodyAnimFacts {
                 dash_startup_timer,
                 shoot_anim_timer,
                 wall_jump_anim_timer,
+                air_jump_picture_left,
                 interact_anim_timer,
                 death_anim_timer,
             ]
@@ -978,7 +986,7 @@ mod tests {
     #[test]
     fn each_overlay_timer_alone_needs_an_advance() {
         assert!(!BodyAnimFacts::default().overlays_need_advance(false));
-        let armed: [fn(&mut BodyAnimFacts); 9] = [
+        let armed: [fn(&mut BodyAnimFacts); 10] = [
             |a| a.blink_arrival_left = 0.1,
             |a| a.slash_anim_timer = 0.1,
             |a| a.land_anim_timer = 0.1,
@@ -986,6 +994,7 @@ mod tests {
             |a| a.dash_startup_timer = 0.1,
             |a| a.shoot_anim_timer = 0.1,
             |a| a.wall_jump_anim_timer = 0.1,
+            |a| a.air_jump_picture_left = 0.1,
             |a| a.interact_anim_timer = 0.1,
             |a| a.death_anim_timer = 0.1,
         ];

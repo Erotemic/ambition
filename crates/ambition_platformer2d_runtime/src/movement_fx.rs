@@ -25,6 +25,7 @@ use ambition_sfx::{SfxMessage, SfxWriter};
 /// How long the wall-jump push-off pose holds (one value, beside the timer it
 /// arms; the presentation plays the row over it).
 use ambition_characters::actor::WALL_JUMP_ANIM_HOLD_SECS;
+use ambition_characters::actor::body::AIR_JUMP_PICTURE_SECS;
 
 // ⛔⛤ **`advance_body_anim_overlays` LIVES WITH THE COMPONENT IT TICKS NOW**
 // (`ambition_characters::actor::advance_body_anim_overlays`, beside
@@ -200,6 +201,7 @@ pub fn arm_ground_contact_anim_overlay(
 
     match transition {
         ae::GroundContactTransition::Landed { impact_speed, .. } => {
+            anim.air_jump_picture_left = 0.0;
             let hard = impact_speed >= HARD_LAND_SPEED;
             anim.land_anim_hard = hard;
             anim.land_anim_timer = if hard {
@@ -219,20 +221,19 @@ pub fn arm_ground_contact_anim_overlay(
     }
 }
 
-/// Arm the op-driven presentation overlays a movement frame implies on ANY body's
-/// [`BodyAnimFacts`]: the wall-jump push-off pose fires on the
-/// `WallJump` op. Body-generic so the player tick AND the actor tick arm the SAME
-/// pose from the SAME frame data — an AI fighter that wall-jumps shows the kick pose
-/// the player does, not just its dust/SFX (fable review §A9 follow-up). The other
-/// op-armed overlays (slash / shoot) are armed at their own effect sites — attack
-/// (`combat::attack`) and projectile fire (`brain_effects` / `projectile::systems`)
-/// — because those aren't movement ops; this covers the movement ops only, and
-/// `ambition_characters::actor::advance_body_anim_overlays` decays every
-/// op-armed timer afterward — it moved to live beside the component it ticks.
+/// Start the jump poses from the movement operations of each body.
 pub fn arm_movement_anim_overlays(anim: &mut BodyAnimFacts, events: &ae::FrameEvents) {
     for op in &events.operations {
-        if matches!(op, ae::MovementOp::WallJump) {
-            anim.wall_jump_anim_timer = WALL_JUMP_ANIM_HOLD_SECS;
+        match op {
+            ae::MovementOp::WallJump => {
+                anim.wall_jump_anim_timer = WALL_JUMP_ANIM_HOLD_SECS;
+                anim.air_jump_picture_left = 0.0;
+            }
+            ae::MovementOp::DoubleJump => {
+                anim.air_jump_picture_left = AIR_JUMP_PICTURE_SECS;
+                anim.wall_jump_anim_timer = 0.0;
+            }
+            _ => {}
         }
     }
 }
@@ -1072,5 +1073,21 @@ mod tests {
             anim.wall_jump_anim_timer, WALL_JUMP_ANIM_HOLD_SECS,
             "a WallJump op arms the push-off pose for the hold duration"
         );
+    }
+
+    #[test]
+    fn an_air_jump_starts_its_pose_and_landing_clears_it() {
+        let mut anim = BodyAnimFacts { wall_jump_anim_timer: WALL_JUMP_ANIM_HOLD_SECS, ..Default::default() };
+        let mut events = ae::FrameEvents::default();
+        events.operations.push(ae::MovementOp::DoubleJump);
+        arm_movement_anim_overlays(&mut anim, &events);
+        assert_eq!(anim.air_jump_picture_left, AIR_JUMP_PICTURE_SECS);
+        assert_eq!(anim.wall_jump_anim_timer, 0.0);
+
+        arm_ground_contact_anim_overlay(
+            &mut anim,
+            ae::GroundContactTransition::Landed { impact_speed: 100.0, involuntary: false },
+        );
+        assert_eq!(anim.air_jump_picture_left, 0.0);
     }
 }

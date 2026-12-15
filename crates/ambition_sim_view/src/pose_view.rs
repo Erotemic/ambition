@@ -1246,7 +1246,8 @@ pub(crate) fn rebuild_body_pose_views(
                     None => chain,
                 })
                 .or_else(|| charge.map(|_| crate::ClipRequest::only(crate::SMASH_CHARGE_CLIP)))
-                .or_else(|| crate::anim_index::aim_over_legs(anim_facts.is_some_and(|f| f.aim_anim_active) && free, anim)), pinned, crouched(anim), Some(anim)),
+                .or_else(|| crate::anim_index::aim_over_legs(anim_facts.is_some_and(|f| f.aim_anim_active) && free, anim))
+                .or_else(|| crate::ClipRequest::air_jump(anim_facts, anim, free)), pinned, crouched(anim), Some(anim)),
             hit_flash_secs: combat.map_or(0.0, |c| c.hit_flash),
             hold: combat.map_or(ReactionHold::None, ReactionHold::of),
             parry_flash_secs: shield.map_or(0.0, |s| s.parry_caught_timer),

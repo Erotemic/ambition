@@ -21,12 +21,14 @@ use ambition_platformer2d_shared_tangle::markers::PlayerEntity;
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use bevy_replicon::prelude::*;
 
-/// On a home body: the seat it is home to, and the body that seat drives
-/// instead (its `SimId`), or `None` while the seat drives its home.
+/// On a home body: the seat it is home to, the body that seat drives
+/// instead (its `SimId`), or `None` while the seat drives its home, and the
+/// host tick the assignment took effect on (its dated cut).
 #[derive(Component, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SeatPossessionRow {
     pub seat: u8,
     pub possessed: Option<String>,
+    pub since: u64,
 }
 
 /// The seat whose home `body` is: the seat that drives it, or the seat whose
@@ -44,7 +46,9 @@ pub(crate) fn write_seat_possessions(
     states: Res<PossessionState>,
     homes: Query<(Entity, Option<&DrivingParticipant>, Option<&SeatPossessionRow>), (With<PlayerEntity>, With<Replicated>)>,
     ids: Query<&SimId>,
+    tick: Option<Res<ambition_time::SimTick>>,
 ) {
+    let now = tick.map_or(0, |tick| tick.0);
     for (home, driver, written) in &homes {
         let Some(seat) = home_seat(&states, home, driver) else { continue };
         let record = states.get(seat);
@@ -53,10 +57,11 @@ pub(crate) fn write_seat_possessions(
             .filter(|_| record.home == Some(home))
             .and_then(|target| ids.get(target).ok())
             .map(|id| id.as_str().to_owned());
-        let row = SeatPossessionRow { seat: seat.0, possessed };
-        if written != Some(&row) {
-            commands.entity(home).insert(row);
+        // The assignment keeps the tick it took effect on until it changes.
+        if written.is_some_and(|written| written.seat == seat.0 && written.possessed == possessed) {
+            continue;
         }
+        commands.entity(home).insert(SeatPossessionRow { seat: seat.0, possessed, since: now });
     }
 }
 
@@ -73,9 +78,18 @@ pub(crate) fn write_seat_possessions(
 /// the admitted possession gives its seat, from the host's continuation of
 /// that body.
 pub(crate) fn adopt_seat_possessions(world: &mut World) {
+    adopt_seat_possessions_at(world, None);
+}
+
+/// [`adopt_seat_possessions`] at a correction's cut, the host tick `cut`. A
+/// row whose assignment took effect after the cut is not the host's word
+/// for it: the restored record of that tick stands, and the live admission
+/// after the replay takes the newer row.
+pub(crate) fn adopt_seat_possessions_at(world: &mut World, cut: Option<u64>) {
     let rows: Vec<(Entity, SeatPossessionRow)> = world
         .query_filtered::<(Entity, &SeatPossessionRow), With<Remote>>()
         .iter(world)
+        .filter(|(_, row)| cut.is_none_or(|cut| row.since <= cut))
         .map(|(home, row)| (home, row.clone()))
         .collect();
     if rows.is_empty() {

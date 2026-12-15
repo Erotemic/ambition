@@ -568,9 +568,9 @@ two-owner publication proof or add another admission registry.
 
 **State:** the service is a selected contribution since 2026-12-06, and a
 content pack is admitted against what the engine group installs (receipts
-below). Open: a room's own cutscene requirements at admission, and two
-reads of live playback state (the story tick's moved to a room fact on
-2026-12-11).
+below). The reads of live playback state are facts since 2026-12-14 (the
+story tick's on 2026-12-11, the camera's and the dialogue box's on
+2026-12-14). Open: a room's own cutscene requirements at admission.
 
 Use cutscene playback as the bounded candidate: it is already omittable, has
 authored scripts, a native stepper, rollback state and session retirement.
@@ -623,8 +623,24 @@ state on the root (`room.scene_hold`, value-probed), not a projection rebuilt
 before its readers, because the story tick runs first in the tick; a room
 that rewinds gets its hold back. That was the runtime's only use of the
 cutscene crate, so `ambition_platformer2d_runtime` no longer depends on
-`ambition_cutscene`. The camera directive and the dialogue view's lines
-remain.
+`ambition_cutscene`.
+
+**Camera and dialogue, 2026-12-14.** Playback publishes
+`ScenePresentation` after its tick, on live ticks only: each live room's
+camera direction (`SceneCamera`, from the scene `ActiveCutscene::of_room`
+picks for the room) and each playing scene's line (`SceneLine`, with the
+seat that answers it, by the rule the scene's tick reads). The camera reads
+`camera_in(room)`, and the dialogue box and the per-room line boxes read
+`lines`. Neither knows which scene directs a room or which seat answers a
+line, and `ambition_sim_view` no longer depends on `ambition_cutscene`. The
+cutscene overlay in `ambition_render` still reads `ActiveCutscene`; it is
+presentation drawn from playback's own state. Witnesses:
+`the_scene_presentation_names_each_rooms_direction_and_each_lines_seat`
+(playback: a room's scene directs that room only, a scene of the whole
+world directs every room, and a line's seat is the lowest in its room),
+`a_cutscene_directs_the_shared_snapshot_only_in_its_room` and
+`a_cutscene_reads_the_prepared_name_and_keeps_a_scene_label` (the readers).
+The app's cutscene and dialogue tests (12) pass.
 
 **Admission, 2026-12-06.** The facade admitted a pack against the engine
 schemas minus the profile's declared omissions. The schemas are registered

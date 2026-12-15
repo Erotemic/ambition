@@ -294,32 +294,6 @@
       "flip": false
     },
     {
-      "id": "desert-trees-1",
-      "module": "magical_dunes_and_clouds",
-      "target": "magical_highland_desert_trees_1",
-      "pos": [
-        410,
-        -712,
-        -330
-      ],
-      "scale": 0.86,
-      "band": "dry-groves",
-      "flip": true
-    },
-    {
-      "id": "desert-trees-2",
-      "module": "magical_dunes_and_clouds",
-      "target": "magical_highland_desert_trees_0",
-      "pos": [
-        1010,
-        -736,
-        -420
-      ],
-      "scale": 0.95,
-      "band": "dry-groves",
-      "flip": false
-    },
-    {
       "id": "desert-trees-3",
       "module": "magical_dunes_and_clouds",
       "target": "magical_highland_desert_trees_1",
@@ -331,19 +305,6 @@
       "scale": 0.75,
       "band": "dry-groves",
       "flip": true
-    },
-    {
-      "id": "desert-trees-4",
-      "module": "magical_dunes_and_clouds",
-      "target": "magical_highland_desert_trees_0",
-      "pos": [
-        2580,
-        -710,
-        -280
-      ],
-      "scale": 0.82,
-      "band": "dry-groves",
-      "flip": false
     },
     {
       "id": "desert-trees-5",
@@ -380,7 +341,7 @@
         -649,
         -77
       ],
-      "scale": 0.83,
+      "scale": 1.05,
       "band": "rear-verge",
       "flip": true
     },
@@ -605,9 +566,9 @@
       "paint": 2
     },
     {
-      "id": "road-ground",
-      "module": "magical_dunes_and_clouds",
-      "target": "magical_highland_sand_face",
+      "id": "road-ground-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_1",
       "pos": [
         -400,
         -640,
@@ -618,15 +579,123 @@
       "anchor": [
         0,
         0
+      ]
+    },
+    {
+      "id": "road-ground-tile-1",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_0",
+      "pos": [
+        112,
+        -640,
+        0
       ],
-      "repeat": [
-        8,
-        1
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "road-ground-tile-2",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_1",
+      "pos": [
+        624,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "road-ground-tile-3",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_0",
+      "pos": [
+        1136,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "road-ground-tile-4",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_1",
+      "pos": [
+        1648,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "road-ground-tile-5",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_0",
+      "pos": [
+        2160,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "road-ground-tile-6",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_1",
+      "pos": [
+        2672,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "road-ground-tile-7",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_0",
+      "pos": [
+        3184,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
       ],
       "clip_rect": [
         0,
         0,
-        0.9765625,
+        0.8125,
         1
       ]
     },
@@ -649,12 +718,12 @@
       "paint": 4
     },
     {
-      "id": "near-sand-bank",
-      "module": "magical_dunes_and_clouds",
-      "target": "magical_highland_sand_face",
+      "id": "near-sand-bank-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_1",
       "pos": [
         -400,
-        -758,
+        -730,
         95
       ],
       "scale": 1,
@@ -663,17 +732,132 @@
         0,
         0
       ],
-      "repeat": [
-        8,
-        1
+      "tint": "#e1bac8"
+    },
+    {
+      "id": "near-sand-bank-tile-1",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_0",
+      "pos": [
+        112,
+        -730,
+        95
       ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e1bac8"
+    },
+    {
+      "id": "near-sand-bank-tile-2",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_1",
+      "pos": [
+        624,
+        -730,
+        95
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e1bac8"
+    },
+    {
+      "id": "near-sand-bank-tile-3",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_0",
+      "pos": [
+        1136,
+        -730,
+        95
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e1bac8"
+    },
+    {
+      "id": "near-sand-bank-tile-4",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_1",
+      "pos": [
+        1648,
+        -730,
+        95
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e1bac8"
+    },
+    {
+      "id": "near-sand-bank-tile-5",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_0",
+      "pos": [
+        2160,
+        -730,
+        95
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e1bac8"
+    },
+    {
+      "id": "near-sand-bank-tile-6",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_1",
+      "pos": [
+        2672,
+        -730,
+        95
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e1bac8"
+    },
+    {
+      "id": "near-sand-bank-tile-7",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_sand_0",
+      "pos": [
+        3184,
+        -730,
+        95
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#e1bac8",
       "clip_rect": [
         0,
         0,
-        0.9765625,
+        0.8125,
         1
-      ],
-      "tint": "#e4b8c4"
+      ]
     },
     {
       "id": "near-scrub-0",
@@ -681,27 +865,14 @@
       "target": "magical_highland_dry_verge_0",
       "pos": [
         -260,
-        -762,
+        -734,
         96
       ],
       "scale": 0.8,
       "band": "foreground-bank",
       "paint": 2,
-      "flip": false
-    },
-    {
-      "id": "near-scrub-1",
-      "module": "magical_dunes_and_clouds",
-      "target": "magical_highland_dry_verge_1",
-      "pos": [
-        10,
-        -762,
-        96
-      ],
-      "scale": 0.9,
-      "band": "foreground-bank",
-      "paint": 2,
-      "flip": true
+      "flip": false,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-scrub-2",
@@ -709,13 +880,14 @@
       "target": "magical_highland_dry_verge_0",
       "pos": [
         280,
-        -762,
+        -734,
         96
       ],
       "scale": 1.0,
       "band": "foreground-bank",
       "paint": 2,
-      "flip": false
+      "flip": false,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-scrub-3",
@@ -723,27 +895,14 @@
       "target": "magical_highland_dry_verge_1",
       "pos": [
         550,
-        -762,
+        -734,
         96
       ],
       "scale": 0.8,
       "band": "foreground-bank",
       "paint": 2,
-      "flip": true
-    },
-    {
-      "id": "near-scrub-4",
-      "module": "magical_dunes_and_clouds",
-      "target": "magical_highland_dry_verge_0",
-      "pos": [
-        820,
-        -762,
-        96
-      ],
-      "scale": 0.9,
-      "band": "foreground-bank",
-      "paint": 2,
-      "flip": false
+      "flip": true,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-scrub-5",
@@ -751,13 +910,14 @@
       "target": "magical_highland_dry_verge_1",
       "pos": [
         1090,
-        -762,
+        -734,
         96
       ],
       "scale": 1.0,
       "band": "foreground-bank",
       "paint": 2,
-      "flip": true
+      "flip": true,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-scrub-6",
@@ -765,27 +925,14 @@
       "target": "magical_highland_dry_verge_0",
       "pos": [
         1360,
-        -762,
+        -734,
         96
       ],
       "scale": 0.8,
       "band": "foreground-bank",
       "paint": 2,
-      "flip": false
-    },
-    {
-      "id": "near-scrub-7",
-      "module": "magical_dunes_and_clouds",
-      "target": "magical_highland_dry_verge_1",
-      "pos": [
-        1630,
-        -762,
-        96
-      ],
-      "scale": 0.9,
-      "band": "foreground-bank",
-      "paint": 2,
-      "flip": true
+      "flip": false,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-scrub-8",
@@ -793,13 +940,14 @@
       "target": "magical_highland_dry_verge_0",
       "pos": [
         1900,
-        -762,
+        -734,
         96
       ],
       "scale": 1.0,
       "band": "foreground-bank",
       "paint": 2,
-      "flip": false
+      "flip": false,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-scrub-9",
@@ -807,27 +955,14 @@
       "target": "magical_highland_dry_verge_1",
       "pos": [
         2170,
-        -762,
+        -734,
         96
       ],
       "scale": 0.8,
       "band": "foreground-bank",
       "paint": 2,
-      "flip": true
-    },
-    {
-      "id": "near-scrub-10",
-      "module": "magical_dunes_and_clouds",
-      "target": "magical_highland_dry_verge_0",
-      "pos": [
-        2440,
-        -762,
-        96
-      ],
-      "scale": 0.9,
-      "band": "foreground-bank",
-      "paint": 2,
-      "flip": false
+      "flip": true,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-scrub-11",
@@ -835,13 +970,14 @@
       "target": "magical_highland_dry_verge_1",
       "pos": [
         2710,
-        -762,
+        -734,
         96
       ],
       "scale": 1.0,
       "band": "foreground-bank",
       "paint": 2,
-      "flip": true
+      "flip": true,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-scrub-12",
@@ -849,27 +985,14 @@
       "target": "magical_highland_dry_verge_0",
       "pos": [
         2980,
-        -762,
+        -734,
         96
       ],
       "scale": 0.8,
       "band": "foreground-bank",
       "paint": 2,
-      "flip": false
-    },
-    {
-      "id": "near-scrub-13",
-      "module": "magical_dunes_and_clouds",
-      "target": "magical_highland_dry_verge_1",
-      "pos": [
-        3250,
-        -762,
-        96
-      ],
-      "scale": 0.9,
-      "band": "foreground-bank",
-      "paint": 2,
-      "flip": true
+      "flip": false,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-scrub-14",
@@ -877,122 +1000,67 @@
       "target": "magical_highland_dry_verge_0",
       "pos": [
         3520,
-        -762,
+        -734,
         96
       ],
       "scale": 1.0,
       "band": "foreground-bank",
       "paint": 2,
-      "flip": false
+      "flip": false,
+      "tint": "#e2d6e2"
     },
     {
       "id": "rose-spires-0",
-      "module": "magical_maximal_layers",
-      "target": "magical_maximal_desert_spires_0",
+      "module": "magical_near_landscape",
+      "target": "magical_near_strata_0",
       "pos": [
         -650,
         -860,
         -1350
       ],
-      "scale": 1.8,
-      "band": "desert-erosion",
-      "flip": false,
-      "opacity": 0.85
-    },
-    {
-      "id": "rose-spires-1",
-      "module": "magical_maximal_layers",
-      "target": "magical_maximal_desert_spires_1",
-      "pos": [
-        650,
-        -860,
-        -1280
-      ],
-      "scale": 1.9,
-      "band": "desert-erosion",
-      "flip": true,
-      "opacity": 0.85
-    },
-    {
-      "id": "rose-spires-2",
-      "module": "magical_maximal_layers",
-      "target": "magical_maximal_desert_spires_0",
-      "pos": [
-        2020,
-        -860,
-        -1350
-      ],
-      "scale": 1.78,
+      "scale": 2.4120000000000004,
       "band": "desert-erosion",
       "flip": false,
       "opacity": 0.85
     },
     {
       "id": "rose-spires-3",
-      "module": "magical_maximal_layers",
-      "target": "magical_maximal_desert_spires_1",
+      "module": "magical_near_landscape",
+      "target": "magical_near_strata_1",
       "pos": [
         3500,
         -860,
         -1400
       ],
-      "scale": 1.9,
+      "scale": 2.546,
       "band": "desert-erosion",
       "flip": true,
       "opacity": 0.85
     },
     {
       "id": "rose-spires-4",
-      "module": "magical_maximal_layers",
-      "target": "magical_maximal_desert_spires_0",
+      "module": "magical_near_landscape",
+      "target": "magical_near_strata_0",
       "pos": [
         -200,
         -770,
         -550
       ],
-      "scale": 1.2,
-      "band": "desert-erosion",
-      "flip": false,
-      "opacity": 1
-    },
-    {
-      "id": "rose-spires-5",
-      "module": "magical_maximal_layers",
-      "target": "magical_maximal_desert_spires_1",
-      "pos": [
-        900,
-        -770,
-        -630
-      ],
-      "scale": 1.2,
-      "band": "desert-erosion",
-      "flip": true,
-      "opacity": 1
-    },
-    {
-      "id": "rose-spires-6",
-      "module": "magical_maximal_layers",
-      "target": "magical_maximal_desert_spires_0",
-      "pos": [
-        1970,
-        -770,
-        -600
-      ],
-      "scale": 1.15,
+      "scale": 1.608,
       "band": "desert-erosion",
       "flip": false,
       "opacity": 1
     },
     {
       "id": "rose-spires-7",
-      "module": "magical_maximal_layers",
-      "target": "magical_maximal_desert_spires_1",
+      "module": "magical_near_landscape",
+      "target": "magical_near_strata_1",
       "pos": [
         3200,
         -770,
         -570
       ],
-      "scale": 1.15,
+      "scale": 1.541,
       "band": "desert-erosion",
       "flip": true,
       "opacity": 1
@@ -1009,19 +1077,6 @@
       "scale": 0.96,
       "band": "flowering-desert",
       "flip": false
-    },
-    {
-      "id": "succulent-grove-1",
-      "module": "magical_maximal_layers",
-      "target": "magical_maximal_desert_bloom_1",
-      "pos": [
-        420,
-        -688,
-        -185
-      ],
-      "scale": 0.92,
-      "band": "flowering-desert",
-      "flip": true
     },
     {
       "id": "succulent-grove-2",
@@ -1110,7 +1165,7 @@
         -662,
         -112
       ],
-      "scale": 0.7999999999999999,
+      "scale": 0.58,
       "band": "desert-crystal-drift",
       "flip": true
     },
@@ -1123,7 +1178,7 @@
         -662,
         -134
       ],
-      "scale": 0.88,
+      "scale": 0.6,
       "band": "desert-crystal-drift",
       "flip": false
     },
@@ -1253,43 +1308,670 @@
       "opacity": 0.65
     },
     {
-      "id": "fg-left-dune",
-      "module": "magical_foreground_layers",
-      "target": "magical_foreground_desert_frame_left",
+      "id": "v6-ridge-0",
+      "module": "magical_near_landscape",
+      "target": "magical_near_strata_0",
       "pos": [
         -90,
-        -720,
-        170
+        -734.8439,
+        145
       ],
-      "scale": 1.18,
-      "band": "foreground-frame",
-      "opacity": 0.96
+      "scale": 0.25549,
+      "band": "foreground-rock",
+      "flip": false
     },
     {
-      "id": "fg-right-dune",
-      "module": "magical_foreground_layers",
-      "target": "magical_foreground_desert_frame_right",
+      "id": "v6-ridge-1",
+      "module": "magical_near_landscape",
+      "target": "magical_near_strata_1",
       "pos": [
-        3320,
-        -720,
-        170
+        330,
+        -733.3936,
+        145
       ],
-      "scale": 1.16,
-      "band": "foreground-frame",
-      "opacity": 0.96
+      "scale": 0.2542,
+      "band": "foreground-rock",
+      "flip": true
     },
     {
-      "id": "fg-center-dune",
-      "module": "magical_foreground_layers",
-      "target": "magical_foreground_desert_frame_left",
+      "id": "v6-ridge-3",
+      "module": "magical_near_landscape",
+      "target": "magical_near_strata_1",
       "pos": [
-        1550,
-        -720,
-        120
+        1270,
+        -733.6395,
+        140
       ],
-      "scale": 0.92,
-      "band": "foreground-bank",
-      "opacity": 0.78
+      "scale": 0.25494,
+      "band": "foreground-rock",
+      "flip": true
+    },
+    {
+      "id": "v6-ridge-4",
+      "module": "magical_near_landscape",
+      "target": "magical_near_strata_0",
+      "pos": [
+        1870,
+        -733.9424,
+        155
+      ],
+      "scale": 0.2528,
+      "band": "foreground-rock",
+      "flip": false
+    },
+    {
+      "id": "v6-ridge-6",
+      "module": "magical_near_landscape",
+      "target": "magical_near_strata_0",
+      "pos": [
+        3060,
+        -733.8195,
+        140
+      ],
+      "scale": 0.25244,
+      "band": "foreground-rock",
+      "flip": false
+    },
+    {
+      "id": "v6-ridge-7",
+      "module": "magical_near_landscape",
+      "target": "magical_near_strata_1",
+      "pos": [
+        3420,
+        -734.9511,
+        170
+      ],
+      "scale": 0.25889,
+      "band": "foreground-rock",
+      "flip": true
+    },
+    {
+      "id": "v6-agave-0",
+      "module": "magical_near_landscape",
+      "target": "magical_near_desert_agave_0",
+      "pos": [
+        80,
+        -737.3097,
+        170
+      ],
+      "scale": 0.30663,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v6-agave-1",
+      "module": "magical_near_landscape",
+      "target": "magical_near_desert_agave_1",
+      "pos": [
+        505,
+        -736.5956,
+        192
+      ],
+      "scale": 0.30415,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v6-agave-2",
+      "module": "magical_near_landscape",
+      "target": "magical_near_desert_agave_0",
+      "pos": [
+        965,
+        -736.009,
+        170
+      ],
+      "scale": 0.30211,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v6-agave-3",
+      "module": "magical_near_landscape",
+      "target": "magical_near_desert_agave_1",
+      "pos": [
+        1420,
+        -736.4397,
+        192
+      ],
+      "scale": 0.30361,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v6-agave-4",
+      "module": "magical_near_landscape",
+      "target": "magical_near_desert_agave_0",
+      "pos": [
+        2110,
+        -737.1652,
+        170
+      ],
+      "scale": 0.30613,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v6-agave-5",
+      "module": "magical_near_landscape",
+      "target": "magical_near_desert_agave_1",
+      "pos": [
+        2640,
+        -736.4397,
+        192
+      ],
+      "scale": 0.30361,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v6-agave-6",
+      "module": "magical_near_landscape",
+      "target": "magical_near_desert_agave_0",
+      "pos": [
+        3160,
+        -736.9484,
+        170
+      ],
+      "scale": 0.30538,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v6-agave-7",
+      "module": "magical_near_landscape",
+      "target": "magical_near_desert_agave_1",
+      "pos": [
+        3450,
+        -737.0636,
+        192
+      ],
+      "scale": 0.30578,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v6-gems-0",
+      "module": "magical_near_landscape",
+      "target": "magical_near_mineral_fan_0",
+      "pos": [
+        205,
+        -736.72,
+        190
+      ],
+      "scale": 0.48,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v6-gems-1",
+      "module": "magical_near_landscape",
+      "target": "magical_near_mineral_fan_1",
+      "pos": [
+        660,
+        -735.04,
+        190
+      ],
+      "scale": 0.36,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v6-gems-2",
+      "module": "magical_near_landscape",
+      "target": "magical_near_mineral_fan_0",
+      "pos": [
+        1150,
+        -735.74,
+        190
+      ],
+      "scale": 0.41,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v6-gems-3",
+      "module": "magical_near_landscape",
+      "target": "magical_near_mineral_fan_1",
+      "pos": [
+        1675,
+        -735.6,
+        190
+      ],
+      "scale": 0.4,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v6-gems-4",
+      "module": "magical_near_landscape",
+      "target": "magical_near_mineral_fan_0",
+      "pos": [
+        2300,
+        -735.6,
+        190
+      ],
+      "scale": 0.4,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v6-gems-5",
+      "module": "magical_near_landscape",
+      "target": "magical_near_mineral_fan_1",
+      "pos": [
+        2850,
+        -735.32,
+        190
+      ],
+      "scale": 0.38,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v6-gems-6",
+      "module": "magical_near_landscape",
+      "target": "magical_near_mineral_fan_0",
+      "pos": [
+        3310,
+        -737.7,
+        190
+      ],
+      "scale": 0.55,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v7-yucca-rear-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_desert_fan_0",
+      "pos": [
+        185,
+        -666,
+        -140
+      ],
+      "scale": 0.82,
+      "band": "desert-flora",
+      "flip": false
+    },
+    {
+      "id": "v7-yucca-rear-1",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_desert_fan_1",
+      "pos": [
+        655,
+        -666,
+        -125
+      ],
+      "scale": 0.61,
+      "band": "desert-flora",
+      "flip": true
+    },
+    {
+      "id": "v7-yucca-rear-2",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_desert_fan_0",
+      "pos": [
+        1390,
+        -666,
+        -180
+      ],
+      "scale": 0.83,
+      "band": "desert-flora",
+      "flip": false
+    },
+    {
+      "id": "v7-yucca-rear-3",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_desert_fan_1",
+      "pos": [
+        2005,
+        -666,
+        -130
+      ],
+      "scale": 0.76,
+      "band": "desert-flora",
+      "flip": true
+    },
+    {
+      "id": "v7-yucca-rear-4",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_desert_fan_0",
+      "pos": [
+        2700,
+        -666,
+        -170
+      ],
+      "scale": 0.94,
+      "band": "desert-flora",
+      "flip": false
+    },
+    {
+      "id": "v7-yucca-rear-5",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_desert_fan_1",
+      "pos": [
+        3300,
+        -666,
+        -190
+      ],
+      "scale": 1.04,
+      "band": "desert-flora",
+      "flip": true
+    },
+    {
+      "id": "v7-yucca-front-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_desert_fan_1",
+      "pos": [
+        180,
+        -736.9011,
+        165
+      ],
+      "scale": 0.33679,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v7-yucca-front-1",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_desert_fan_0",
+      "pos": [
+        680,
+        -738.0495,
+        165
+      ],
+      "scale": 0.34119,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v7-yucca-front-2",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_desert_fan_1",
+      "pos": [
+        1530,
+        -737.74,
+        165
+      ],
+      "scale": 0.34,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v7-yucca-front-3",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_desert_fan_0",
+      "pos": [
+        2260,
+        -737.0591,
+        165
+      ],
+      "scale": 0.33739,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v7-yucca-front-5",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_desert_fan_0",
+      "pos": [
+        3470,
+        -736.3164,
+        165
+      ],
+      "scale": 0.33455,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v8-west-arch",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_sandstone_arch_0",
+      "pos": [
+        310,
+        -800,
+        -810
+      ],
+      "scale": 1.95,
+      "band": "desert-landmark"
+    },
+    {
+      "id": "v8-east-arch",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_sandstone_arch_1",
+      "pos": [
+        2220,
+        -825,
+        -900
+      ],
+      "scale": 1.72,
+      "band": "desert-landmark",
+      "flip": true
+    },
+    {
+      "id": "v8-near-bluff-west",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_desert_bluff_0",
+      "pos": [
+        -85,
+        -727.3444,
+        140
+      ],
+      "scale": 0.29676,
+      "band": "foreground-rock"
+    },
+    {
+      "id": "v8-near-bluff-east",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_desert_bluff_1",
+      "pos": [
+        3310,
+        -725.9669,
+        140
+      ],
+      "scale": 0.29154,
+      "band": "foreground-rock",
+      "flip": true
+    },
+    {
+      "id": "v9-oasis-grove",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_oasis_0",
+      "pos": [
+        530,
+        -710,
+        -220
+      ],
+      "scale": 1.27,
+      "band": "oasis-grove"
+    },
+    {
+      "id": "v9-oasis-distant",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_oasis_1",
+      "pos": [
+        830,
+        -790,
+        -700
+      ],
+      "scale": 1.36,
+      "band": "oasis-grove"
+    },
+    {
+      "id": "v9-gully-east",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_gully_0",
+      "pos": [
+        2200,
+        -740,
+        -415
+      ],
+      "scale": 1.42,
+      "band": "desert-erosion"
+    },
+    {
+      "id": "v9-gully-far",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_gully_1",
+      "pos": [
+        3000,
+        -800,
+        -960
+      ],
+      "scale": 1.6,
+      "band": "desert-erosion"
+    },
+    {
+      "id": "v9-gully-near-east",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_gully_1",
+      "pos": [
+        2550,
+        -756.1003,
+        130
+      ],
+      "scale": 0.38387,
+      "band": "foreground-rock"
+    },
+    {
+      "id": "v10-route-desert-0",
+      "module": "magical_route_foreground",
+      "target": "magical_route_desert_0",
+      "pos": [
+        40,
+        -736.21,
+        117
+      ],
+      "scale": 0.69,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": false
+    },
+    {
+      "id": "v10-route-desert-1",
+      "module": "magical_route_foreground",
+      "target": "magical_route_desert_1",
+      "pos": [
+        380,
+        -736.84,
+        124
+      ],
+      "scale": 0.76,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": true
+    },
+    {
+      "id": "v10-route-desert-2",
+      "module": "magical_route_foreground",
+      "target": "magical_route_desert_0",
+      "pos": [
+        690,
+        -737.38,
+        131
+      ],
+      "scale": 0.82,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": false
+    },
+    {
+      "id": "v10-route-desert-3",
+      "module": "magical_route_foreground",
+      "target": "magical_route_desert_1",
+      "pos": [
+        1030,
+        -736.48,
+        117
+      ],
+      "scale": 0.72,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": true
+    },
+    {
+      "id": "v10-route-desert-4",
+      "module": "magical_route_foreground",
+      "target": "magical_route_desert_0",
+      "pos": [
+        1390,
+        -736.21,
+        124
+      ],
+      "scale": 0.69,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": false
+    },
+    {
+      "id": "v10-route-desert-5",
+      "module": "magical_route_foreground",
+      "target": "magical_route_desert_1",
+      "pos": [
+        1760,
+        -736.84,
+        131
+      ],
+      "scale": 0.76,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": true
+    },
+    {
+      "id": "v10-route-desert-6",
+      "module": "magical_route_foreground",
+      "target": "magical_route_desert_0",
+      "pos": [
+        2120,
+        -737.38,
+        117
+      ],
+      "scale": 0.82,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": false
+    },
+    {
+      "id": "v10-route-desert-7",
+      "module": "magical_route_foreground",
+      "target": "magical_route_desert_1",
+      "pos": [
+        2460,
+        -736.48,
+        124
+      ],
+      "scale": 0.72,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": true
+    },
+    {
+      "id": "v10-route-desert-8",
+      "module": "magical_route_foreground",
+      "target": "magical_route_desert_0",
+      "pos": [
+        2790,
+        -736.21,
+        131
+      ],
+      "scale": 0.69,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": false
+    },
+    {
+      "id": "v10-route-desert-9",
+      "module": "magical_route_foreground",
+      "target": "magical_route_desert_1",
+      "pos": [
+        3160,
+        -736.84,
+        117
+      ],
+      "scale": 0.76,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": true
     }
   ]
 }

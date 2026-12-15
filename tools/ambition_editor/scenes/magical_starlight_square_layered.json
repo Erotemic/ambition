@@ -725,9 +725,9 @@
       "paint": 2
     },
     {
-      "id": "street-ground-west",
-      "module": "magical_landscape_layers",
-      "target": "magical_layer_ground_face",
+      "id": "street-ground-west-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_1",
       "pos": [
         -400,
         -640,
@@ -738,22 +738,66 @@
       "anchor": [
         0,
         0
+      ]
+    },
+    {
+      "id": "street-ground-west-tile-1",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_0",
+      "pos": [
+        112,
+        -640,
+        0
       ],
-      "repeat": [
-        4,
-        1
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "street-ground-west-tile-2",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_1",
+      "pos": [
+        624,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "street-ground-west-tile-3",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_0",
+      "pos": [
+        1136,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
       ],
       "clip_rect": [
         0,
         0,
-        0.9765625,
+        0.90625,
         1
       ]
     },
     {
-      "id": "street-ground-east",
-      "module": "magical_landscape_layers",
-      "target": "magical_layer_ground_face",
+      "id": "street-ground-east-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_1",
       "pos": [
         1664,
         -640,
@@ -764,22 +808,50 @@
       "anchor": [
         0,
         0
+      ]
+    },
+    {
+      "id": "street-ground-east-tile-1",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_0",
+      "pos": [
+        2176,
+        -640,
+        0
       ],
-      "repeat": [
-        3,
-        1
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "street-ground-east-tile-2",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_1",
+      "pos": [
+        2688,
+        -640,
+        0
+      ],
+      "scale": 1,
+      "band": "reference-geometry",
+      "anchor": [
+        0,
+        0
       ],
       "clip_rect": [
         0,
         0,
-        0.84375,
+        0.53125,
         1
       ]
     },
     {
-      "id": "well-shaft-rear",
-      "module": "magical_landscape_layers",
-      "target": "magical_layer_ground_face",
+      "id": "well-shaft-rear-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_1",
       "pos": [
         1580,
         -640,
@@ -791,17 +863,13 @@
         0,
         0
       ],
-      "repeat": [
-        1,
-        1
-      ],
+      "tint": "#665475",
       "clip_rect": [
         0,
         0,
         0.203125,
         1
-      ],
-      "tint": "#665475"
+      ]
     },
     {
       "id": "scout-reference",
@@ -822,12 +890,12 @@
       "paint": 4
     },
     {
-      "id": "near-bank-0",
-      "module": "magical_landscape_layers",
-      "target": "magical_layer_ground_face",
+      "id": "near-bank-0-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_1",
       "pos": [
         -300,
-        -747,
+        -723,
         90
       ],
       "scale": 1,
@@ -836,17 +904,64 @@
         0,
         0
       ],
-      "repeat": [
-        4,
-        1
+      "tint": "#d5c2de"
+    },
+    {
+      "id": "near-bank-0-tile-1",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_0",
+      "pos": [
+        212,
+        -723,
+        90
       ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#d5c2de"
+    },
+    {
+      "id": "near-bank-0-tile-2",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_1",
+      "pos": [
+        724,
+        -723,
+        90
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#d5c2de"
+    },
+    {
+      "id": "near-bank-0-tile-3",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_0",
+      "pos": [
+        1236,
+        -723,
+        90
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#d5c2de",
       "clip_rect": [
         0,
         0,
-        0.87890625,
+        0.515625,
         1
-      ],
-      "tint": "#d2bfce"
+      ]
     },
     {
       "id": "near-flowers-0-0",
@@ -854,27 +969,14 @@
       "target": "magical_layer_tall_verge",
       "pos": [
         -195,
-        -756,
+        -732,
         90
       ],
       "scale": 0.74,
       "band": "foreground-bank",
       "paint": 1,
-      "flip": false
-    },
-    {
-      "id": "near-flowers-0-1",
-      "module": "magical_landscape_layers",
-      "target": "magical_layer_flower_verge",
-      "pos": [
-        5,
-        -756,
-        90
-      ],
-      "scale": 0.86,
-      "band": "foreground-bank",
-      "paint": 1,
-      "flip": true
+      "flip": false,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-flowers-0-2",
@@ -882,13 +984,14 @@
       "target": "magical_layer_flower_verge",
       "pos": [
         205,
-        -756,
+        -732,
         90
       ],
       "scale": 0.98,
       "band": "foreground-bank",
       "paint": 1,
-      "flip": false
+      "flip": false,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-flowers-0-3",
@@ -896,27 +999,14 @@
       "target": "magical_layer_tall_verge",
       "pos": [
         405,
-        -756,
+        -732,
         90
       ],
       "scale": 0.74,
       "band": "foreground-bank",
       "paint": 1,
-      "flip": true
-    },
-    {
-      "id": "near-flowers-0-4",
-      "module": "magical_landscape_layers",
-      "target": "magical_layer_flower_verge",
-      "pos": [
-        605,
-        -756,
-        90
-      ],
-      "scale": 0.86,
-      "band": "foreground-bank",
-      "paint": 1,
-      "flip": false
+      "flip": true,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-flowers-0-5",
@@ -924,13 +1014,14 @@
       "target": "magical_layer_flower_verge",
       "pos": [
         805,
-        -756,
+        -732,
         90
       ],
       "scale": 0.98,
       "band": "foreground-bank",
       "paint": 1,
-      "flip": true
+      "flip": true,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-flowers-0-6",
@@ -938,27 +1029,14 @@
       "target": "magical_layer_tall_verge",
       "pos": [
         1005,
-        -756,
+        -732,
         90
       ],
       "scale": 0.74,
       "band": "foreground-bank",
       "paint": 1,
-      "flip": false
-    },
-    {
-      "id": "near-flowers-0-7",
-      "module": "magical_landscape_layers",
-      "target": "magical_layer_flower_verge",
-      "pos": [
-        1205,
-        -756,
-        90
-      ],
-      "scale": 0.86,
-      "band": "foreground-bank",
-      "paint": 1,
-      "flip": true
+      "flip": false,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-flowers-0-8",
@@ -966,21 +1044,22 @@
       "target": "magical_layer_flower_verge",
       "pos": [
         1405,
-        -756,
+        -732,
         90
       ],
       "scale": 0.98,
       "band": "foreground-bank",
       "paint": 1,
-      "flip": false
+      "flip": false,
+      "tint": "#e2d6e2"
     },
     {
-      "id": "near-bank-1",
-      "module": "magical_landscape_layers",
-      "target": "magical_layer_ground_face",
+      "id": "near-bank-1-tile-0",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_1",
       "pos": [
         1764,
-        -747,
+        -723,
         90
       ],
       "scale": 1,
@@ -989,17 +1068,47 @@
         0,
         0
       ],
-      "repeat": [
-        3,
-        1
+      "tint": "#d5c2de"
+    },
+    {
+      "id": "near-bank-1-tile-1",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_0",
+      "pos": [
+        2276,
+        -723,
+        90
       ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#d5c2de"
+    },
+    {
+      "id": "near-bank-1-tile-2",
+      "module": "magical_terrain_layers",
+      "target": "magical_terrain_town_1",
+      "pos": [
+        2788,
+        -723,
+        90
+      ],
+      "scale": 1,
+      "band": "foreground-bank",
+      "anchor": [
+        0,
+        0
+      ],
+      "tint": "#d5c2de",
       "clip_rect": [
         0,
         0,
-        0.7135416666666666,
+        0.140625,
         1
-      ],
-      "tint": "#d2bfce"
+      ]
     },
     {
       "id": "near-flowers-1-0",
@@ -1007,27 +1116,14 @@
       "target": "magical_layer_tall_verge",
       "pos": [
         1869,
-        -756,
+        -732,
         90
       ],
       "scale": 0.74,
       "band": "foreground-bank",
       "paint": 1,
-      "flip": false
-    },
-    {
-      "id": "near-flowers-1-1",
-      "module": "magical_landscape_layers",
-      "target": "magical_layer_flower_verge",
-      "pos": [
-        2069,
-        -756,
-        90
-      ],
-      "scale": 0.86,
-      "band": "foreground-bank",
-      "paint": 1,
-      "flip": true
+      "flip": false,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-flowers-1-2",
@@ -1035,13 +1131,14 @@
       "target": "magical_layer_flower_verge",
       "pos": [
         2269,
-        -756,
+        -732,
         90
       ],
       "scale": 0.98,
       "band": "foreground-bank",
       "paint": 1,
-      "flip": false
+      "flip": false,
+      "tint": "#e2d6e2"
     },
     {
       "id": "near-flowers-1-3",
@@ -1049,27 +1146,14 @@
       "target": "magical_layer_tall_verge",
       "pos": [
         2469,
-        -756,
+        -732,
         90
       ],
       "scale": 0.74,
       "band": "foreground-bank",
       "paint": 1,
-      "flip": true
-    },
-    {
-      "id": "near-flowers-1-4",
-      "module": "magical_landscape_layers",
-      "target": "magical_layer_flower_verge",
-      "pos": [
-        2669,
-        -756,
-        90
-      ],
-      "scale": 0.86,
-      "band": "foreground-bank",
-      "paint": 1,
-      "flip": false
+      "flip": true,
+      "tint": "#e2d6e2"
     },
     {
       "id": "new-skyline-0",
@@ -1235,18 +1319,6 @@
       "band": "festive-street"
     },
     {
-      "id": "festive-canopy-1",
-      "module": "magical_maximal_layers",
-      "target": "magical_maximal_garland_1",
-      "pos": [
-        1325,
-        -655,
-        -115
-      ],
-      "scale": 0.82,
-      "band": "festive-street"
-    },
-    {
       "id": "festive-canopy-2",
       "module": "magical_maximal_layers",
       "target": "magical_maximal_garland_0",
@@ -1367,56 +1439,414 @@
       "opacity": 0.65
     },
     {
-      "id": "fg-left-bloom",
-      "module": "magical_foreground_layers",
-      "target": "magical_foreground_floral_screen_left",
+      "id": "v6-flower-bed-0",
+      "module": "magical_near_landscape",
+      "target": "magical_near_garden_bed_0",
       "pos": [
-        -60,
-        -730,
-        165
+        35,
+        -731.7913,
+        115
+      ],
+      "scale": 0.34933,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v6-flower-bed-1",
+      "module": "magical_near_landscape",
+      "target": "magical_near_garden_bed_1",
+      "pos": [
+        365,
+        -730.8037,
+        150
+      ],
+      "scale": 0.35413,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v6-flower-bed-2",
+      "module": "magical_near_landscape",
+      "target": "magical_near_garden_bed_0",
+      "pos": [
+        790,
+        -731.2094,
+        115
+      ],
+      "scale": 0.34688,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v6-flower-bed-3",
+      "module": "magical_near_landscape",
+      "target": "magical_near_garden_bed_1",
+      "pos": [
+        1150,
+        -730.5917,
+        150
+      ],
+      "scale": 0.35321,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v6-flower-bed-4",
+      "module": "magical_near_landscape",
+      "target": "magical_near_garden_bed_0",
+      "pos": [
+        1450,
+        -730.7333,
+        115
+      ],
+      "scale": 0.34487,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v6-flower-bed-5",
+      "module": "magical_near_landscape",
+      "target": "magical_near_garden_bed_1",
+      "pos": [
+        1880,
+        -730.4858,
+        150
+      ],
+      "scale": 0.35275,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v6-flower-bed-6",
+      "module": "magical_near_landscape",
+      "target": "magical_near_garden_bed_0",
+      "pos": [
+        2290,
+        -730.9977,
+        115
+      ],
+      "scale": 0.34598,
+      "band": "foreground-planting",
+      "flip": false
+    },
+    {
+      "id": "v6-flower-bed-7",
+      "module": "magical_near_landscape",
+      "target": "magical_near_garden_bed_1",
+      "pos": [
+        2610,
+        -731.9162,
+        150
+      ],
+      "scale": 0.35894,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v6-fern-0",
+      "module": "magical_near_landscape",
+      "target": "magical_near_fern_fan_0",
+      "pos": [
+        180,
+        -729.5566,
+        160
+      ],
+      "scale": 0.37295,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v6-fern-4",
+      "module": "magical_near_landscape",
+      "target": "magical_near_fern_fan_0",
+      "pos": [
+        2520,
+        -729.6087,
+        160
+      ],
+      "scale": 0.37319,
+      "band": "foreground-planting",
+      "flip": true
+    },
+    {
+      "id": "v6-branch-1",
+      "module": "magical_near_landscape",
+      "target": "magical_near_branch_tree_1",
+      "pos": [
+        1240,
+        -656,
+        -45
+      ],
+      "scale": 0.6,
+      "band": "rear-garden",
+      "flip": true
+    },
+    {
+      "id": "v8-town-arbor-west",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_trellis_0",
+      "pos": [
+        105,
+        -672,
+        -115
+      ],
+      "scale": 1.18,
+      "band": "town-ornament"
+    },
+    {
+      "id": "v8-town-arbor-east",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_trellis_1",
+      "pos": [
+        2480,
+        -672,
+        -115
+      ],
+      "scale": 1.15,
+      "band": "town-ornament"
+    },
+    {
+      "id": "v8-town-tree-west",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_cascade_tree_0",
+      "pos": [
+        -30,
+        -759,
+        170
+      ],
+      "scale": 1.18,
+      "band": "foreground-canopy"
+    },
+    {
+      "id": "v8-town-tree-east",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_cascade_tree_1",
+      "pos": [
+        2610,
+        -759,
+        170
       ],
       "scale": 1.1,
-      "band": "foreground-frame",
-      "opacity": 0.96
-    },
-    {
-      "id": "fg-right-bloom",
-      "module": "magical_foreground_layers",
-      "target": "magical_foreground_floral_screen_right",
-      "pos": [
-        2920,
-        -730,
-        165
-      ],
-      "scale": 1.12,
-      "band": "foreground-frame",
-      "opacity": 0.96
-    },
-    {
-      "id": "fg-overhead-bloom",
-      "module": "magical_foreground_layers",
-      "target": "magical_foreground_overhead_bloom_0",
-      "pos": [
-        150,
-        95,
-        145
-      ],
-      "scale": 1.0,
       "band": "foreground-canopy",
-      "opacity": 0.92
+      "flip": true
     },
     {
-      "id": "fg-overhead-bloom-2",
-      "module": "magical_foreground_layers",
-      "target": "magical_foreground_overhead_bloom_1",
+      "id": "v8-rail-0",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_rail_0",
       "pos": [
-        1630,
-        70,
-        145
+        110,
+        -732.8173,
+        180
       ],
-      "scale": 1.0,
-      "band": "foreground-canopy",
-      "opacity": 0.88
+      "scale": 0.68144,
+      "band": "foreground-ornament"
+    },
+    {
+      "id": "v8-rail-2",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_rail_0",
+      "pos": [
+        715,
+        -732.8173,
+        180
+      ],
+      "scale": 0.68144,
+      "band": "foreground-ornament"
+    },
+    {
+      "id": "v8-rail-4",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_rail_0",
+      "pos": [
+        1390,
+        -732.8173,
+        180
+      ],
+      "scale": 0.68144,
+      "band": "foreground-ornament"
+    },
+    {
+      "id": "v8-rail-5",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_rail_1",
+      "pos": [
+        1885,
+        -732.8173,
+        180
+      ],
+      "scale": 0.68144,
+      "band": "foreground-ornament"
+    },
+    {
+      "id": "v8-rail-7",
+      "module": "magical_landmarks",
+      "target": "magical_landmark_rail_1",
+      "pos": [
+        2490,
+        -732.8173,
+        180
+      ],
+      "scale": 0.68144,
+      "band": "foreground-ornament"
+    },
+    {
+      "id": "v9-festival-ribbons",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_ribbon_poles_0",
+      "pos": [
+        1410,
+        -670,
+        -95
+      ],
+      "scale": 0.86,
+      "band": "festive-street"
+    },
+    {
+      "id": "v9-west-parterre",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_parterre_0",
+      "pos": [
+        410,
+        -732.6048,
+        170
+      ],
+      "scale": 0.65316,
+      "band": "foreground-planting"
+    },
+    {
+      "id": "v9-central-parterre",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_parterre_1",
+      "pos": [
+        1060,
+        -732.6048,
+        170
+      ],
+      "scale": 0.65316,
+      "band": "foreground-planting"
+    },
+    {
+      "id": "v9-east-parterre",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_parterre_0",
+      "pos": [
+        2190,
+        -732.3641,
+        170
+      ],
+      "scale": 0.65128,
+      "band": "foreground-planting"
+    },
+    {
+      "id": "v9-town-bower",
+      "module": "magical_habitat_zones",
+      "target": "magical_habitat_bower_1",
+      "pos": [
+        -105,
+        -720,
+        -330
+      ],
+      "scale": 1.1,
+      "band": "town-grove"
+    },
+    {
+      "id": "v10-route-town-0",
+      "module": "magical_route_foreground",
+      "target": "magical_route_town_0",
+      "pos": [
+        110,
+        -728.52,
+        112
+      ],
+      "scale": 0.69,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": false
+    },
+    {
+      "id": "v10-route-town-1",
+      "module": "magical_route_foreground",
+      "target": "magical_route_town_1",
+      "pos": [
+        445,
+        -729.0,
+        119
+      ],
+      "scale": 0.75,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": true
+    },
+    {
+      "id": "v10-route-town-2",
+      "module": "magical_route_foreground",
+      "target": "magical_route_town_0",
+      "pos": [
+        850,
+        -729.0,
+        126
+      ],
+      "scale": 0.75,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": false
+    },
+    {
+      "id": "v10-route-town-3",
+      "module": "magical_route_foreground",
+      "target": "magical_route_town_1",
+      "pos": [
+        1180,
+        -728.76,
+        112
+      ],
+      "scale": 0.72,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": true
+    },
+    {
+      "id": "v10-route-town-5",
+      "module": "magical_route_foreground",
+      "target": "magical_route_town_1",
+      "pos": [
+        1910,
+        -729.0,
+        126
+      ],
+      "scale": 0.75,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": true
+    },
+    {
+      "id": "v10-route-town-6",
+      "module": "magical_route_foreground",
+      "target": "magical_route_town_0",
+      "pos": [
+        2250,
+        -729.0,
+        112
+      ],
+      "scale": 0.75,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": false
+    },
+    {
+      "id": "v10-route-town-7",
+      "module": "magical_route_foreground",
+      "target": "magical_route_town_1",
+      "pos": [
+        2510,
+        -728.76,
+        119
+      ],
+      "scale": 0.72,
+      "band": "foreground-planting",
+      "paint": 2,
+      "flip": true
     }
   ]
 }

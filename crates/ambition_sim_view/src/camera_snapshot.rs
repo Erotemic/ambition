@@ -329,7 +329,7 @@ pub enum CameraSnapshotResolveMode {
 /// Pure input bundle for resolving a follow-camera snapshot.
 pub struct CameraSnapshotResolveInput<'a> {
     pub policy: Option<&'a ambition_world_port::camera::CameraIntent>,
-    pub cutscene: Option<ambition_cutscene::CutsceneCamera>,
+    pub cutscene: Option<ambition_platformer2d_shared_tangle::lifecycle::SceneCamera>,
     pub world: &'a ae::World,
     pub camera_zones: &'a [CameraZoneSpec],
     pub focus: CameraFocus2d,
@@ -1839,7 +1839,7 @@ pub fn resolve_camera_observation(
         bevy::prelude::Query<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
         Option<bevy::prelude::Res<ambition_extension_host::AdmittedExtensions>>,
         Option<bevy::prelude::Res<ambition_extension_host::InstalledPortCodecs>>,
-        Option<bevy::prelude::Res<ambition_cutscene::ActiveCutscene>>,
+        Option<bevy::prelude::Res<ambition_platformer2d_shared_tangle::lifecycle::ScenePresentation>>,
     ),
 ) {
     let (framed, cast_framing, interests, blinks, _teleports) = cast;
@@ -2380,10 +2380,7 @@ pub fn resolve_camera_observation(
             must_frame_world,
             view_box,
         };
-        resolve_input.cutscene = cutscene
-            .as_deref()
-            .and_then(|cutscene| cutscene.of_room(Some(room.ordinal())))
-            .and_then(|playing| playing.presentation.camera);
+        resolve_input.cutscene = cutscene.as_deref().and_then(|scenes| scenes.camera_in(room.ordinal()));
         let program = active_spec
             .metadata
             .camera_policy
@@ -4484,43 +4481,28 @@ mod resolved_snapshot_lifetime_tests {
         view.frame().cloned()
     }
 
+    /// The scene's direction of a live room directs the shared snapshot of
+    /// that room only. Which scene directs which room is playback's
+    /// (`publish_scene_presentation`).
     #[test]
     fn a_cutscene_directs_the_shared_snapshot_only_in_its_room() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{SceneCamera, ScenePresentation};
         let here =
             ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION.ordinal();
-        for (scope, expected) in [
-            (Some(here), 1400.0),
-            (None, 1400.0),
-            (Some(here + 1), 1000.0),
-        ] {
+        for (directed, expected) in [(here, 1400.0), (here + 1, 1000.0)] {
             let mut app = app_with_a_framed_cast();
             let subject = cast_member(&mut app, ae::Vec2::new(1000.0, 2000.0));
             app.world_mut()
                 .resource_mut::<ambition_platformer2d_shared_tangle::markers::FramedCast>()
                 .0 = vec![subject];
-            let mut runtime =
-                ambition_cutscene::CutsceneRuntime::new(ambition_cutscene::CutsceneScript::new(
-                    "look",
-                    vec![
-                        ambition_cutscene::CutsceneBeat::CameraPan {
-                            target: [1400.0, 2000.0],
-                            seconds: 0.5,
-                            zoom: None,
-                        },
-                        ambition_cutscene::CutsceneBeat::Wait { seconds: 5.0 },
-                    ],
-                ));
-            runtime.tick(1.0, false);
-            app.insert_resource(ambition_cutscene::ActiveCutscene::playing(runtime, scope));
+            let pan = SceneCamera { from: None, to: Some([1400.0, 2000.0]), progress: 1.0, zoom: None };
+            app.insert_resource(ScenePresentation { cameras: vec![(directed, pan)], lines: Vec::new() });
             for _ in 0..3 {
                 app.update();
             }
             let snapshot = frame_of(&app).unwrap().snapshot;
             assert!((snapshot.center_world.x - expected).abs() < 0.001);
-            assert_eq!(
-                snapshot.director_applied,
-                scope.is_none() || scope == Some(here)
-            );
+            assert_eq!(snapshot.director_applied, directed == here);
             assert_eq!(snapshot.unpadded_center_world, snapshot.center_world);
         }
     }

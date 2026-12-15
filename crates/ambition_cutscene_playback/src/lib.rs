@@ -397,6 +397,56 @@ pub fn a_cutscene_hold_is_owed(
         || cast.iter().any(|health| health.health.invulnerable.holds(ambition_characters::actor::Invulnerability::CUTSCENE))
 }
 
+/// Tell the presentation what the playing scenes show
+/// ([`ScenePresentation`]): each live room's camera direction (the scene that
+/// holds the room, as [`ActiveCutscene::of_room`] picks it) and each scene's
+/// line, with the seat that answers it ([`PlayingCutscene::answering_seat`],
+/// which the tick reads too). Written after the tick, on live ticks only: a
+/// replay presents nothing.
+///
+/// [`ScenePresentation`]: ambition_platformer2d_shared_tangle::lifecycle::ScenePresentation
+/// [`PlayingCutscene::answering_seat`]: ambition_cutscene::PlayingCutscene::answering_seat
+pub fn publish_scene_presentation(
+    active: Res<ActiveCutscene>,
+    roots: Query<&LiveRoomInstance, With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>>,
+    drivers: Query<(&ambition_characters::control::DrivingParticipant, Entity)>,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    mut shown: ResMut<ambition_platformer2d_shared_tangle::lifecycle::ScenePresentation>,
+) {
+    use ambition_platformer2d_shared_tangle::lifecycle::{SceneCamera, SceneLine, ScenePresentation};
+    let mut cameras: Vec<(u32, SceneCamera)> = roots
+        .iter()
+        .filter_map(|room| {
+            let camera = active.of_room(Some(room.ordinal()))?.presentation.camera?;
+            Some((room.ordinal(), SceneCamera { from: camera.from, to: camera.to, progress: camera.progress, zoom: camera.zoom }))
+        })
+        .collect();
+    cameras.sort_by_key(|(room, _)| *room);
+    let lines = active
+        .iter()
+        .filter_map(|playing| {
+            let (speaker, text) = playing.line()?;
+            let seat = playing.answering_seat(
+                drivers.iter().map(|(driver, body)| (driver.0, rooms.of(body).map(|at| at.ordinal()))),
+                ambition_characters::control::PlayerSlot::PRIMARY,
+            );
+            Some(SceneLine {
+                room: playing.room,
+                script_id: playing.script_id().to_owned(),
+                speaker: speaker.to_owned(),
+                speaker_character_id: playing.presentation.speaker_character_id.clone(),
+                text: text.to_owned(),
+                elapsed: playing.runtime.elapsed,
+                answering_seat: seat.0,
+            })
+        })
+        .collect();
+    let now = ScenePresentation { cameras, lines };
+    if *shown != now {
+        *shown = now;
+    }
+}
+
 /// Tell each live room whether a scene holds it ([`SceneHold`] on its root),
 /// in the room's own vocabulary: a reader such as the story tick asks the
 /// room, not playback. Written after the tick, so the tick a scene ends
@@ -1243,6 +1293,7 @@ impl Plugin for CutsceneSchedulePlugin {
         // The entry trigger reads the session's room entries.
         ambition_platformer2d_world::rooms::require_room_entries(app);
         app.init_resource::<ActiveCutscene>();
+        app.init_resource::<ambition_platformer2d_shared_tangle::lifecycle::ScenePresentation>();
         ambition_platformer2d_shared_tangle::lifecycle::declare_session::<Self>(app);
         // The cutscene's changes, dated in their room, so a room that rewinds
         // puts back the cutscene it had (ISL-1b). Logged at the tail of the
@@ -1287,6 +1338,11 @@ impl Plugin for CutsceneSchedulePlugin {
                 // After the tick, so the tick a cutscene ends releases its room.
                 project_cutscene_hold.run_if(a_cutscene_hold_is_owed),
                 publish_scene_holds,
+                publish_scene_presentation.run_if(
+                    bevy::ecs::schedule::common_conditions::not(
+                        bevy::ecs::schedule::common_conditions::resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>,
+                    ),
+                ),
                 reserve_scene_objects.run_if(a_scene_reserves),
             )
                 .chain()
@@ -1299,6 +1355,48 @@ impl Plugin for CutsceneSchedulePlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A room's scene directs that room's view only, a scene of the whole
+    /// world directs every live room it holds, and each line names the seat
+    /// that answers it: the lowest seat in the scene's room.
+    #[test]
+    fn the_scene_presentation_names_each_rooms_direction_and_each_lines_seat() {
+        use ambition_characters::control::{DrivingParticipant, PlayerSlot};
+        use ambition_cutscene::{CutsceneBeat, CutsceneRuntime, CutsceneScript, PlayingCutscene};
+        use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, RoomInstanceRoot, ScenePresentation};
+        use bevy::ecs::system::RunSystemOnce as _;
+        let scene = |id: &str| {
+            let mut runtime = CutsceneRuntime::new(CutsceneScript::new(id, vec![
+                CutsceneBeat::CameraPan { target: [1400.0, 2000.0], seconds: 0.5, zoom: None },
+                CutsceneBeat::Dialogue { speaker: "Foreman".into(), speaker_character_id: String::new(), text: "Hello".into() },
+            ]));
+            runtime.tick(1.0, false);
+            runtime
+        };
+        let mut world = World::new();
+        let (one, two) = (LiveRoomInstance::from_ordinal(1), LiveRoomInstance::from_ordinal(2));
+        for room in [one, two] {
+            world.spawn((room, RoomInstanceRoot));
+        }
+        world.spawn((DrivingParticipant(PlayerSlot(3)), InRoomInstance(two)));
+        world.spawn((DrivingParticipant(PlayerSlot(2)), InRoomInstance(two)));
+        world.init_resource::<ScenePresentation>();
+
+        world.insert_resource(ActiveCutscene::playing(scene("room"), Some(2)));
+        world.run_system_once(publish_scene_presentation).unwrap();
+        let shown = world.resource::<ScenePresentation>().clone();
+        assert!(shown.camera_in(2).is_some() && shown.camera_in(1).is_none(), "a room's scene directed another room: {shown:?}");
+        assert_eq!(shown.lines.len(), 1);
+        assert_eq!((shown.lines[0].room, shown.lines[0].answering_seat), (Some(2), 2), "the line's seat is not the lowest in its room");
+
+        let mut world_scene = ActiveCutscene::default();
+        world_scene.start(PlayingCutscene::new(scene("world"), None));
+        world.insert_resource(world_scene);
+        world.run_system_once(publish_scene_presentation).unwrap();
+        let shown = world.resource::<ScenePresentation>().clone();
+        assert!(shown.camera_in(1).is_some() && shown.camera_in(2).is_some(), "a scene of the whole world left a room undirected: {shown:?}");
+        assert_eq!(shown.lines[0].answering_seat, PlayerSlot::PRIMARY.0, "a scene of the whole world is answered by the primary seat");
+    }
 
     /// A trigger raised just before a session retires would play that
     /// session's scene in the next one, and a half-held skip would end the

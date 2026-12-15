@@ -125,15 +125,10 @@ pub fn rebuild_dialog_view(
     #[cfg(feature = "simulation")]
     cast: Option<Res<PreparedCharacterRegistry>>,
     conversation: Option<Res<ambition_conversation::ActiveConversation>>,
-    // A cutscene's line, and the seat that answers it: the lowest seat in the
-    // cutscene's room (`ActiveCutscene::answering_seat`, which the cutscene
-    // tick reads too).
+    // The playing scenes' lines, each with the seat that answers it, as
+    // cutscene playback publishes them.
     #[cfg(feature = "simulation")]
-    (cutscene, drivers, rooms): (
-        Option<Res<ambition_cutscene::ActiveCutscene>>,
-        Query<(&ambition_characters::control::DrivingParticipant, Entity)>,
-        ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    ),
+    scenes: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::ScenePresentation>>,
     // What the box names for confirm and back.
     (bindings, devices): (
         Option<Res<ambition_input::SeatBindings>>,
@@ -146,17 +141,12 @@ pub fn rebuild_dialog_view(
     // The first playing cutscene with a line; the others draw in boxes of
     // their own (`rebuild_cutscene_line_views`).
     #[cfg(feature = "simulation")]
-    let line = cutscene
-        .as_deref()
-        .filter(|_| !conversation_shown)
-        .and_then(|cutscene| cutscene.iter().find(|playing| playing.line().is_some()));
+    let line = scenes.as_deref().filter(|_| !conversation_shown).and_then(|scenes| scenes.lines.first());
     #[cfg(feature = "simulation")]
-    if let Some(playing) = line {
+    if let Some(line) = line {
         // Written only when it differs: the cutscene republishes its
         // presentation each tick, and a write here rebuilds the box.
-        view.set_if_neq(cutscene_line_view(
-            playing, &settings, &drivers, &rooms, bindings.as_deref(), devices.as_deref(), cast.as_deref(),
-        ));
+        view.set_if_neq(cutscene_line_view(line, &settings, bindings.as_deref(), devices.as_deref(), cast.as_deref()));
         return;
     }
     // A cutscene line that ended leaves no conversation behind it.
@@ -180,35 +170,29 @@ pub fn rebuild_dialog_view(
     }
 }
 
-/// The box of a playing cutscene's line, answered by the seat that answers the
-/// cutscene: the lowest seat in its room (`PlayingCutscene::answering_seat`,
-/// which the cutscene tick reads too).
+/// The box of a playing scene's line, answered by the seat playback names
+/// (the seat the scene's tick reads).
 #[cfg(feature = "simulation")]
 fn cutscene_line_view(
-    playing: &ambition_cutscene::PlayingCutscene,
+    line: &ambition_platformer2d_shared_tangle::lifecycle::SceneLine,
     settings: &ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
-    drivers: &Query<(&ambition_characters::control::DrivingParticipant, Entity)>,
-    rooms: &ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     bindings: Option<&ambition_input::SeatBindings>,
     devices: Option<&ambition_input::SeatActiveDevices>,
     cast: Option<&PreparedCharacterRegistry>,
 ) -> DialogView {
-    let (speaker, text) = playing.line().unwrap_or_default();
-    let character_id = &playing.presentation.speaker_character_id;
-    let speaker = if speaker.is_empty() {
+    let text = line.text.as_str();
+    let character_id = &line.speaker_character_id;
+    let speaker = if line.speaker.is_empty() {
         cast.and_then(|cast| cast.get(character_id))
             .map_or("", |character| character.display_name.as_str())
     } else {
-        speaker
+        line.speaker.as_str()
     };
-    let policy = settings.in_live_room(playing.room.map(
+    let policy = settings.in_live_room(line.room.map(
         ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::from_ordinal,
     )).copied().unwrap_or_default();
-    let elapsed = playing.runtime.elapsed;
-    let seat = playing.answering_seat(
-        drivers.iter().map(|(driver, body)| (driver.0, rooms.of(body).map(|at| at.ordinal()))),
-        ambition_characters::control::PlayerSlot::PRIMARY,
-    );
+    let elapsed = line.elapsed;
+    let seat = ambition_characters::control::PlayerSlot(line.answering_seat);
     let owner = Some(ambition_input::InputOwner::Participant(
         ambition_platformer2d_actor::participant_seat::participant_of(seat),
     ));
@@ -219,8 +203,8 @@ fn cutscene_line_view(
         input_owner: owner,
         instance: None,
         active: true,
-        dialogue_id: playing.script_id().to_owned(),
-        speaker_character_id: playing.presentation.speaker_character_id.clone(),
+        dialogue_id: line.script_id.clone(),
+        speaker_character_id: line.speaker_character_id.clone(),
         portrait_clip: String::new(),
         speaker_label: speaker.to_owned(),
         conversation_label: speaker.to_owned(),
@@ -245,19 +229,15 @@ pub fn rebuild_cutscene_line_views(
     settings: ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
     dialogue: Option<Res<DialogState>>,
     cast: Option<Res<PreparedCharacterRegistry>>,
-    (cutscene, drivers, rooms): (
-        Option<Res<ambition_cutscene::ActiveCutscene>>,
-        Query<(&ambition_characters::control::DrivingParticipant, Entity)>,
-        ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    ),
+    scenes: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::ScenePresentation>>,
     (bindings, devices): (
         Option<Res<ambition_input::SeatBindings>>,
         Option<Res<ambition_input::SeatActiveDevices>>,
     ),
     mut views: Query<(Entity, &CutsceneLineView, &mut SlotDialogView)>,
 ) {
-    let mut lines: Vec<&ambition_cutscene::PlayingCutscene> =
-        cutscene.as_deref().into_iter().flat_map(|cutscene| cutscene.iter()).filter(|playing| playing.line().is_some()).collect();
+    let mut lines: Vec<&ambition_platformer2d_shared_tangle::lifecycle::SceneLine> =
+        scenes.as_deref().into_iter().flat_map(|scenes| scenes.lines.iter()).collect();
     // The main view shows the first, unless a conversation holds it.
     let conversation_shown = dialogue.as_deref().is_some_and(|dialogue| dialogue.active() && !dialogue.held());
     if !conversation_shown && !lines.is_empty() {
@@ -268,7 +248,7 @@ pub fn rebuild_cutscene_line_views(
             Some(at) => {
                 let playing = lines.remove(at);
                 view.set_if_neq(SlotDialogView(cutscene_line_view(
-                    playing, &settings, &drivers, &rooms, bindings.as_deref(), devices.as_deref(), cast.as_deref(),
+                    playing, &settings, bindings.as_deref(), devices.as_deref(), cast.as_deref(),
                 )));
             }
             None => commands.entity(entity).despawn(),
@@ -278,7 +258,7 @@ pub fn rebuild_cutscene_line_views(
         commands.spawn((
             CutsceneLineView(playing.room),
             SlotDialogView(cutscene_line_view(
-                playing, &settings, &drivers, &rooms, bindings.as_deref(), devices.as_deref(), cast.as_deref(),
+                playing, &settings, bindings.as_deref(), devices.as_deref(), cast.as_deref(),
             )),
             bevy::prelude::Name::new("Cutscene Line View"),
         ));
@@ -478,7 +458,7 @@ mod tests {
             actor::definition::CharacterDefinition,
             prepared::{close_preparation_barrier, stage_authored_character, CharacterBindings},
         };
-        use ambition_cutscene::{ActiveCutscene, CutsceneBeat, CutsceneRuntime, CutsceneScript, PlayingCutscene};
+        use ambition_platformer2d_shared_tangle::lifecycle::{SceneLine, ScenePresentation};
 
         let mut app = App::new();
         app.init_resource::<DialogView>();
@@ -489,16 +469,16 @@ mod tests {
             &CharacterBindings::default(),
         ).unwrap();
         close_preparation_barrier(app.world_mut());
-        let scene = |id, label: &str| CutsceneRuntime::new(CutsceneScript::new(id, vec![
-            CutsceneBeat::Dialogue {
-                speaker: label.into(),
-                speaker_character_id: "npc_test".into(),
-                text: "Hello".into(),
-            },
-        ]));
-        let mut active = ActiveCutscene::playing(scene("named", ""), Some(1));
-        active.start(PlayingCutscene::new(scene("masked", "Foreman"), Some(2)));
-        app.insert_resource(active);
+        let line = |id: &str, label: &str, room| SceneLine {
+            room: Some(room),
+            script_id: id.into(),
+            speaker: label.into(),
+            speaker_character_id: "npc_test".into(),
+            text: "Hello".into(),
+            elapsed: 0.0,
+            answering_seat: 0,
+        };
+        app.insert_resource(ScenePresentation { cameras: Vec::new(), lines: vec![line("named", "", 1), line("masked", "Foreman", 2)] });
         app.update();
 
         let main = app.world().resource::<DialogView>();

@@ -34,6 +34,8 @@ pub use restore_pin::{CheckpointDomainPin, DomainRestoreInputs, PinnedDomainInpu
 mod room_pace;
 mod scene_hold;
 pub use scene_hold::{scene_hold_probe, SceneHold};
+mod scene_presentation;
+pub use scene_presentation::{SceneCamera, SceneLine, ScenePresentation};
 mod room_retirement;
 pub use room_retirement::{RetiringResidents, RoomRetirement};
 pub use room_pace::{

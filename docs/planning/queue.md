@@ -778,7 +778,7 @@ transport, and does not promote networking or Smash polish in product order.
 
 **Narrative per room ([plan](engine/island-rollback-and-compact-peer-input.md#narrative-per-room-the-plan-2026-11-20)):** N1 (2026-11-20) keys live conversations by seat and body; N2 (2026-11-20) gives each live conversation its own Yarn runner on a shared variable store, its commands naming their own conversation. N3 (2026-11-20) draws a dialogue box per seat over its own view and lifts the refusal of a second seat's talk; N4 (2026-11-20) plays a cutscene per room, each on its own seat, pace, hold, rewind and view. The narrative plan is done.
 
-**Acceptance:** per the owner's ISL-2–ISL-4 acceptance, with every step's cost measured against the App-wide baseline; Smash keeps its single rollback domain.
+**Acceptance:** per the owner's ISL-2–ISL-4 acceptance, with every step's cost measured against the App-wide baseline; Smash keeps its single rollback domain. ISL-4 measured 2026-12-14 ([result](engine/island-rollback-and-compact-peer-input.md#isl-4-measured-2026-12-14-two-guest-islands-then-one)): each late input rewinds only its seat's room, two guests in one room share one rewind, and the host retains each guest room's saves for the 60-tick horizon.
 
 **Open replay-consumer follow-through, reviewed at `c903d99e8c2e`, 2026-11-29:**
 [IN1](engine/participant-action-system.md#in1-follow-through--scoped-replay-and-local-sampling)

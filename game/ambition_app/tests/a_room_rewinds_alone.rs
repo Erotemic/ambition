@@ -2308,3 +2308,86 @@ fn without_the_retraction_the_cutscene_keeps_the_window_s_progress() {
     let [_, after_window, after_rewind] = a_cutscene_played_on_in_a_rewound_window(false);
     assert_eq!(after_rewind, after_window, "the cutscene went back without the retraction");
 }
+
+/// ISL-4 MEASUREMENT: TWO GUEST ISLANDS, THEN ONE. Both seats are guests and
+/// their inputs arrive `LATE` ticks late; each changes direction every 13
+/// ticks, so a late input differs from the prediction about one tick in
+/// thirteen and rewinds its seat's room. First Alice (hub) and Bob (lab) are
+/// in two rooms; then Bob goes through his door into the hub and both drive
+/// one room. Prints, per phase: rewinds and replayed ticks, the host's update
+/// time with and without a rewind (debug build: compare phases, not
+/// absolutes), and what the host retains of each room's history. A guest
+/// sends its input to the host only, and the host relays no guest's input to
+/// another, so an island's input reaches no peer outside it.
+#[test]
+#[ignore = "measurement (ISL-4); run with --ignored --nocapture"]
+fn two_guest_islands_then_one_measured() {
+    use ambition_hosted_world::{retained_room_history, RoomRollbackStats};
+    use crate::two_players_two_live_rooms::{door_of, live_rooms, put_bob_at};
+    use ambition_platformer2d::engine_core::AabbExt as _;
+
+    const LATE: u64 = 3;
+    const FRAMES: usize = 240;
+    let (mut host, hub, lab, clients, _) = guests_in_two_rooms();
+    let frame_for = |seat: usize, tick: u64| ControlFrame { axis_x: if (tick / 13 + seat as u64) % 2 == 0 { 1.0 } else { -1.0 }, ..Default::default() };
+    let next = |host: &Platformer2dSimHarness| host.world().resource::<SimTick>().0 + 1;
+
+    let mut phase = |host: &mut Platformer2dSimHarness, name: &str| {
+        let before = *host.world().resource::<RoomRollbackStats>();
+        let (mut quiet, mut rewinding) = (Vec::new(), Vec::new());
+        let start = next(host);
+        for _ in 0..FRAMES {
+            let tick = next(host);
+            for seat in 0..2 {
+                if tick >= start + LATE {
+                    guest_sends(host, clients, seat, tick - LATE, frame_for(seat, tick - LATE));
+                }
+            }
+            let rewinds = host.world().resource::<RoomRollbackStats>().rewinds;
+            let began = std::time::Instant::now();
+            host.app_mut().update();
+            let spent = began.elapsed().as_secs_f64() * 1000.0;
+            if host.world().resource::<RoomRollbackStats>().rewinds > rewinds { rewinding.push(spent) } else { quiet.push(spent) }
+        }
+        // Catch up, so the phase ends with every input on time.
+        let now = next(host);
+        for seat in 0..2 {
+            for tick in now.saturating_sub(LATE)..=now {
+                guest_sends(host, clients, seat, tick, frame_for(seat, tick));
+            }
+        }
+        host.app_mut().update();
+        let after = *host.world().resource::<RoomRollbackStats>();
+        let stat = |mut times: Vec<f64>| {
+            times.sort_by(|a, b| a.total_cmp(b));
+            let mean = times.iter().sum::<f64>() / times.len().max(1) as f64;
+            let p95 = times.get(times.len() * 95 / 100).copied().unwrap_or(0.0);
+            format!("{} frames, mean {mean:.1} ms, p95 {p95:.1} ms", times.len())
+        };
+        eprintln!("ISL-4 [{name}] rewinds {}, replayed {} ticks, not rewound {}", after.rewinds - before.rewinds, after.replayed - before.replayed, after.not_rewound - before.not_rewound);
+        eprintln!("ISL-4 [{name}] update without a rewind: {}", stat(quiet));
+        eprintln!("ISL-4 [{name}] update with a rewind:    {}", stat(rewinding));
+        for (room, saves, entities, rows) in retained_room_history(host.world()) {
+            let which = if room == hub { "hub" } else if room == lab { "lab" } else { "other" };
+            eprintln!("ISL-4 [{name}] retained {which}: {saves} saved ticks, {entities} entities and {rows} rows in the newest");
+        }
+    };
+
+    phase(&mut host, "two rooms");
+
+    // Bob goes through his door into the hub, on time.
+    crate::common::doors_cross_at_once(&mut host);
+    let hub_id = live_rooms(&mut host).into_iter().find(|(room, _)| *room == hub).expect("Alice's room is live").1;
+    let door = door_of(&mut host, ROOM, &hub_id).aabb.center();
+    put_bob_at(&mut host, door);
+    let press = ControlFrame { interact_pressed: true, interact_held: true, ..Default::default() };
+    for step in 0..40 {
+        let tick = next(&host);
+        guest_sends(&mut host, clients, 0, tick, ControlFrame::default());
+        guest_sends(&mut host, clients, 1, tick, if step < 3 { press } else { ControlFrame::default() });
+        host.app_mut().update();
+    }
+    assert_eq!((live_rooms(&mut host).len(), where_they_are(&mut host).1), (1, Some(Some(hub))), "the premise: Bob joined Alice's room");
+
+    phase(&mut host, "one room");
+}

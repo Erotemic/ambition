@@ -640,6 +640,21 @@ pub(crate) fn a_crossing_is_under_way(world: &World) -> bool {
 
 /// Put `room` back to the start of `tick` and replay it to `now`, the other
 /// rooms hidden. `None` when the room holds no save for `tick`.
+/// What the host retains of each guest room's history (ISL-4): the room,
+/// its saved ticks, and the entities and rows of its newest save.
+pub fn retained_room_history(world: &World) -> Vec<(LiveRoomInstance, usize, usize, usize)> {
+    let Some(inputs) = world.get_resource::<GuestInputs>() else { return Vec::new() };
+    inputs
+        .saved
+        .iter()
+        .map(|(room, saves)| {
+            let newest = saves.values().next_back().map(|(snapshot, _)| (snapshot.entities().len(), snapshot.rows()));
+            let (entities, rows) = newest.unwrap_or_default();
+            (*room, saves.len(), entities, rows)
+        })
+        .collect()
+}
+
 fn rewind_room(world: &mut World, room: LiveRoomInstance, tick: u64, now: u64) -> Option<u32> {
     let (mut snapshot, at) = {
         let mut inputs = world.resource_mut::<GuestInputs>();

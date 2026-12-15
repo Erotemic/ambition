@@ -17,7 +17,7 @@ def main():
     ap.add_argument('--renderer',type=Path,default=ROOT/'tools/ambition_sprite2d_renderer')
     ap.add_argument('--out',type=Path,default=Path('mallory_probability_review.png'))
     ap.add_argument('--form',choices=('malice','heart','both'),default='both')
-    ap.add_argument('--kind',choices=('board','travel','gather','release','impact','split','field_open','field_loop','field_close','ward_loop','redirect'),default='board')
+    ap.add_argument('--kind',choices=('board','travel','held','gather','release','impact','split','field_open','field_loop','field_close','ward_loop','redirect'),default='board')
     ap.add_argument('--tier',type=int,choices=range(1,6),default=5)
     ap.add_argument('--background',default='#1b1523',help='Pillow color or hex')
     ap.add_argument('--zoom',type=int,choices=(1,2,3),default=2)
@@ -41,8 +41,8 @@ def main():
     Z=args.zoom
     cell=144*Z+12; top=84; row_h=144*Z+46
     def info(form,kind,tier):
-        module=shots if kind=='travel' else fx
-        row=f'{form}_travel_tier{tier}' if kind=='travel' else f'mallory_{form}_{kind}'
+        module=shots if kind in ('travel','held') else fx
+        row=f'{form}_{kind}_tier{tier}' if kind in ('travel','held') else f'mallory_{form}_{kind}'
         _,n,ms=next(r for r in module.ROWS if r[0]==row)
         return module,row,n,ms
     def panel(im,form,kind,tier,i,x,y,label=True):
@@ -55,7 +55,7 @@ def main():
             xx=x0+round(module.ORIGIN[0]*Z);yy=y0+round(module.ORIGIN[1]*Z)
             d.line((xx-6,yy,xx+6,yy),fill='#71b2c4',width=1);d.line((xx,yy-6,xx,yy+6),fill='#71b2c4',width=1)
         if label:
-            title=f'Tier {tier} / travel' if kind=='travel' else kind.replace('_',' ').title()
+            title=f'Tier {tier} / {kind}' if kind in ('travel','held') else kind.replace('_',' ').title()
             d.text((x+8,y+144*Z+6),title,font=fonts[15],fill=text)
     def start(w,h,title,subtitle):
         im=Image.new('RGBA',(w,h),(*bg,255));d=ImageDraw.Draw(im)

@@ -11,7 +11,7 @@ power does not mean unbounded Smash advantages.
 
 ## Art available now
 
-The renderer targets `mallory_attractor_seed` (projectile sheet, 10 loop rows)
+The renderer targets `mallory_attractor_seed` (projectile sheet, 20 loop rows: ten travel and ten held)
 and `mallory_probability_vfx` (detached sheet, 18 rows) are authored sources,
 not a simulation. Generate just these targets:
 
@@ -55,8 +55,12 @@ physics from a sprite's glowing area. All finite rows end transparent.
 
 Make powered N-B a real chargeable ranged attack. Retain the existing displayed
 name Sensitive Dependence for now; Attractor Seed is the technique/projectile
-name. Keep Base N-B as its existing physical double palm. Use the powered
-neutral-special clip and its hand gather and release, not a generic cast.
+name. Keep Base N-B as its existing physical double palm. Use the new `probability_seed_cast` row and its hand gather and release, not
+a generic cast. Its first held pose is at 16/52 of the clip and release at
+19/52, corresponding to the existing 60 Hz move clock. The separate
+`probability_seed_hold` row is an optional periodic body hold for a runtime
+that can switch rows while holding; otherwise freeze the cast pose and animate
+the held seed independently. Do not restart a cast or trigger release twice.
 The original 0.266667 s hold and 0.316667 s release are a useful initial clock.
 Keep the 0.8 s maximum hold; permit an ordinary tap and an air release. Start
 with one seed and no split. Remove the old damaging melee window rather than
@@ -103,7 +107,14 @@ player charge path using fixed `CHARGE_LOOKS`. Prefer the resolved ranged
 charge profile / muzzle and frozen charge fraction, not a new Mallory-specific
 query. Use the same tier selection as the shot, handle cancellation/interrupt,
 reflect/portal-facing and owner removal, and let the visual disappear when the
-move is no longer holding. The current limb charge cue remains the fallback.
+move is no longer holding. The current limb charge cue remains the fallback. The art now provides a
+matching `mallory_malice_held_tierN` / `mallory_heart_held_tierN` registered
+look for each travel tier: stationary, gravity-upright, with inward-moving
+packets and no velocity wake. Choose the matching held/flight tier on the
+same charge clock. The held preview uses the midpoint of solved `near_grip`
+and `far_grip` sockets (with small art clearance); the authored rig is not a
+source of authoritative damage or projectile birth. Select and calibrate a
+real source socket/muzzle for the game before connecting the new move.
 
 ## P2 — Make bifurcation a real projectile behavior (compile job)
 
@@ -160,7 +171,10 @@ region and choose appropriate response to unblockable projectiles via existing
 combat policy. Use actual interception outcome for `redirect`, current
 interceptor credit and actual point of contact. Ward art is front-facing,
 open behind. It represents the reflection window, not a damage or armor bubble.
-For prototype art, render one loop during the window; the persistent cue must
+Use the new `probability_ward_cast` clip for the proposed replacement. Its
+open hand is presented from 20/57 through 29/57 of the nominal 57-frame
+move (0.333 to 0.483 s), with recovery afterward. There is no baked hit flash
+in that body clip, since the ward might miss. For prototype art, render one loop during the window; the persistent cue must
 stop on interruption, not leave an invisible reflecting region or stale ward.
 
 Alternate candidate (not committed to a binding): world-locked instability
@@ -178,7 +192,9 @@ Use native collision/frame semantics and deterministic source order, one
 active field per owner, no repeated per-frame deflections or infinite loop.
 Emit `field_open`, own `field_loop` for that exact field instance, and
 `field_close` on retirement, subject to the live room still being present.
-The preview circle is not a collision definition. Choose a field radius and
+The candidate `probability_field_cast` pose row places the hands lower,
+with onset at 20/57; it is not a promise that the candidate will become a
+bound move. The preview circle is not a collision definition. Choose a field radius and
 lifetime in simulation and scale art around its declared origin.
 
 ## P4 — Runtime power presentation and playtest
@@ -204,3 +220,28 @@ regression fixtures or a maintainer sign-off before making progress.
 This overlay contains no Rust modifications and claims no new gameplay yet.
 The next agent should begin with P1, run the game, then implement P2/P3 in
 separate incremental passes rather than land all hypothetical mechanics at once.
+
+## Probability visual choreography (V2, incremental on V1)
+
+Both powered forms publish four additional candidate side-view rows, including
+actual alternate-facing rigs. Base Analyst and all currently bound attacks are
+unchanged. The new rows use the existing limb illumination, field gathering and
+heart channels; detached objects are not baked into the character.
+
+- `probability_seed_cast`: gather between two open hands, aim, release, recover.
+- `probability_seed_hold`: periodic cradle pose (0.60 s) for a future independent hold controller.
+- `probability_ward_cast`: prepare, present a forward palm, recover; no guaranteed redirect.
+- `probability_field_cast`: low two-hand placement gesture.
+
+`python scripts/dev/combat_lab/probability_choreography.py --kind all --out-dir
+/tmp/mallory-techniques` renders the actual rig poses and existing registered
+effect frames into still boards and GIFs. The held seed is at the evaluated
+hand midpoint, and the staged birth and ward centers use the solved rig grips.
+The proposed branch uses two display trajectories, the opposing cyan probe is
+review-only, and the field stays at its chosen display origin until retirement.
+The tool does not run Rust, predict collision, validate live socket semantics,
+or determine charge-dependent gameplay. `--tier` and `--hold-ms` are independent
+authoring controls. `--left`, `--miss`, `--no-aura`, `--board-only`, and
+`--background` support alternate visual reviews. No move or fighter bindings
+are changed by this pass. P1/P3 should select the appropriate new clips when
+the corresponding actual mechanics are connected.

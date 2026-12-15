@@ -73,3 +73,21 @@ Use `--form malice` or `--form heart`, `--background '#d8d7cd'`, `--zoom 1`,
 The projectile review uses a fixed authored origin, not a simulated flight
 or collision box. The art has five tiers; the gameplay charge fraction will
 be continuous. See `docs/planning/engine/mallory-probability-techniques.md`.
+
+### Probability choreography review (V2)
+
+```sh
+python scripts/dev/combat_lab/probability_choreography.py --kind all --out-dir /tmp/mallory-techniques
+python scripts/dev/combat_lab/probability_choreography.py --kind ward --miss --left --out-dir /tmp/ward-miss
+python scripts/dev/combat_lab/probability_choreography.py --kind seed --form heart --tier 2 --hold-ms 150 --out-dir /tmp/seed-tap
+python scripts/dev/combat_lab/probability_review.py --kind held --tier 5 --out /tmp/held.gif
+```
+
+The choreography tool renders four new candidate CharGen rows using native rig
+poses and hand grips, with the separate procedural probability art. It shows
+staged charge/release, branch, ward/redirect or field lifecycle beats, not
+physics or hit detection. Use `--board-only` for key poses, `--fps` / `--speed`
+for animation preview, `--background`, `--no-aura` and `--left` for readability.
+The actual move files still bind the old melee specials. These unbound candidate
+rows are intended for the next runtime implementation. Tier and hold time are
+independent review settings; do not infer a gameplay charge ladder from them.

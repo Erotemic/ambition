@@ -64,3 +64,12 @@ exact art IDs, a content-first projectile implementation path, bounded native
 branching and the interception/field alternatives. Current combat rules are
 unchanged until the next playable pass; do not treat the candidate art as
 already implementing those mechanics.
+
+### Visual choreography V2
+
+The powered forms now publish four unbound probability-special pose rows and
+the seed sheet has matching no-wake held loops for all five charge tiers.
+Use `scripts/dev/combat_lab/probability_choreography.py` to review palm
+charge, launch, branch, ward and field staging using the actual rig grips.
+The new rows do not replace the existing bound melee specials until the
+corresponding content/runtime integration in the probability plan.

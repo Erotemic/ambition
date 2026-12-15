@@ -354,17 +354,20 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
         // A zone's edge is its authored link, or, for a gate ring, its live
         // link: the far ring a terminal dialed. A ring with no link has no
         // edge, and its portal is shut.
-        // A body that leaves through the open edge above a side exit's
-        // doorway crosses through that exit (`edge_seam`), keeping its height.
+        // A body that leaves through the open edge beside an edge exit's
+        // doorway crosses through that exit (`edge_seam`), keeping its place.
         let mut via_seam = false;
         let source_zone = match voted_zone {
             Some(id) => rooms.rooms().spec(definition).loading_zones.iter().find(|zone| zone.id == id),
             None => rooms.rooms().zone_for_player(definition, path_end, delta, wants_interact).or_else(|| {
                 use ae::AabbExt as _;
                 let spec = rooms.rooms().spec(definition);
-                // Only a body at a side of the room can be leaving through one.
-                const NEAR_SIDE: f32 = 48.0;
-                if path_end.left() > NEAR_SIDE && path_end.right() < spec.world.size.x - NEAR_SIDE {
+                // Only a body at an edge of the room can be leaving through one.
+                const NEAR_EDGE: f32 = 48.0;
+                let size = spec.world.size;
+                if path_end.left() > NEAR_EDGE && path_end.right() < size.x - NEAR_EDGE
+                    && path_end.top() > NEAR_EDGE && path_end.bottom() < size.y - NEAR_EDGE
+                {
                     return None;
                 }
                 let zone = spec.loading_zones.iter().find(|zone| {
@@ -560,8 +563,8 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             }
             if !available { continue; }
         }
-        // A crossing above the doorway keeps its height: a body that leaves
-        // high on an open side comes in high on the other.
+        // A crossing beside the doorway keeps its place along the edge: a body
+        // that leaves high on an open side comes in high on the other.
         let mut zone = zone;
         if let (true, Some(far), crate::lifecycle_commit::RoomArrival::At(_)) = (via_seam, zone.far.as_ref(), &zone.arrival) {
             let target = rooms.rooms().room_index_by_id(&zone.target_room).and_then(|index| rooms.rooms().definition(index));

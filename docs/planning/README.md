@@ -290,6 +290,8 @@ links to.
 - [`engine/body-action-execution.md`](engine/body-action-execution.md) —
   current action permission, coherent execution time and optional floor
   recovery episodes; shared Ambition/Smash corrections.
+- [`engine/ledge-interaction.md`](engine/ledge-interaction.md) — proposed
+  data-driven ledge grabs, repeated-grab penalties and recovery.
 - [`engine/combat-reception-and-injury.md`](engine/combat-reception-and-injury.md) —
   completed native reaction/credit slices, remaining per-hit finalization,
   and the distinct struck surface and health recipient in GNU's limb injury.

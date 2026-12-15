@@ -23,6 +23,24 @@ not reopen S0 or copy the engine work queues.
 
 ## Playtest follow-up
 
+### Views: 3/4 by default, profile for speed (2026-12-14)
+
+Jon: fighters drawn in 3/4 read better. Standing, walking and the ordinary
+grounded actions draw from the front-quarter view; sprint, dash, the dash
+attack, a pivot, the aerials and the rolls stay in profile. Attacks keep
+their own turn tracks (`chargen/combat_turn.py`).
+
+- **Chargen fighters:** `chargen.motion.three_quarter_grounded` moves the
+  grounded rows (`THREE_QUARTER_GROUNDED`) to the 3/4 drawing and restaggers
+  planted feet for it (`quarter_stance`, Eve's rule). Mallory (all three
+  forms), Eve and Fia (every look) use it.
+- **SVG-rigged fighters** (Scout, the polygons, the Director and the other
+  hand-rigged cast) have only side drawings for these rows. Each needs a 3/4
+  drawing authored before it can follow the rule.
+
+Rolls (same day): the roll row runs on the roll's progress across travel and
+endlag, a back roll draws `roll_back`, and the travel eases out.
+
 ### Smash charge regression
 
 The first input fix proved move selection. Alice, Mary-O, Bob, the PCA,

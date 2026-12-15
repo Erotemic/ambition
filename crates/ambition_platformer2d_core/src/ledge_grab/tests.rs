@@ -2304,3 +2304,34 @@ fn a_fall_that_crosses_a_lip_between_samples_still_catches_it() {
     assert!(!attempt(None), "from its end sample alone the lip is out of reach");
     assert!(attempt(Some(Vec2::new(86.0, 40.0))), "the leg crossed it");
 }
+
+/// The ruleset's reach band decides what is in reach, and a catch under
+/// rules that refresh nothing still answers the spent recovery.
+#[test]
+fn the_rulesets_reach_and_refresh_decide_the_catch() {
+    use crate::movement::MotionModel;
+    let world = world_with(vec![Block::solid("ledge", Vec2::new(100.0, 100.0), Vec2::new(200.0, 200.0))]);
+    let catch = |rules: crate::LedgeRules| {
+        let mut scratch = scratch_at(Vec2::new(86.0, 110.0));
+        scratch.abilities.abilities.ledge_grab = true;
+        scratch.kinematics.vel = Vec2::Y * 150.0;
+        scratch.jump.air_jumps_available = 0;
+        scratch.jump.post_recovery_helpless = true;
+        let latched = {
+            let (model, mut clusters) = scratch.parts();
+            let MotionModel::AxisSwept(axis) = model else { unreachable!() };
+            axis.params.abilities.ledge = rules;
+            let mut events = crate::movement::FrameEvents::default();
+            try_start_ledge_grab_clusters_in_frame(
+                &world, &mut clusters, &mut axis.state, InputState::default(),
+                crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None, None,
+            )
+        };
+        (latched, scratch.jump.air_jumps_available, scratch.jump.post_recovery_helpless)
+    };
+    let legacy = crate::LedgeRules::LEGACY;
+    assert!(catch(legacy).0);
+    assert!(!catch(crate::LedgeRules { reach_up: 0.0, reach_down: 0.0, ..legacy }).0, "no band, no catch");
+    let (latched, jumps, helpless) = catch(crate::LedgeRules { refresh_on_catch: false, ..legacy });
+    assert!(latched && jumps == 0 && !helpless);
+}

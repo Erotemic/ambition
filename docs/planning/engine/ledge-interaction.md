@@ -1,9 +1,9 @@
 # Data-driven ledge interaction and recovery
 
-**Status:** proposed implementation plan, 2026-12-14. The maintainer has
-identified the traversal defects and endorsed configurable repeated-grab
-penalties. Specific values, the final Adventure protection policy and exact
-Smash parity remain to be settled through implementation and play.
+**Status:** implemented 2026-12-14 (L1 to L5; each phase's **Landed** note
+says what and what is left), not yet played. The values, the final
+Adventure protection policy and exact Smash parity are still to be settled
+in play (§8); every one of them is data now.
 **Owner:** platformer movement kernel, with existing combat, authoring and
 navigation owners at their respective boundaries.
 **Related:** [unified movement kernel](unified-movement-kernel.md),
@@ -425,8 +425,13 @@ bodies play as before. Authored: Adventure in
 Smash in `ambition_demo_smash/.../match_rules.ron` (the legacy rules,
 spelled out). Editable in the tuning inspector (budget, hang, cooldown,
 protection on/off). Wire: `GGRS_ROLLBACK_SCHEMA_VERSION` 600 -> 601.
-Still module constants: reach bands, getup durations, roll overshoot,
-intent dead zones (L3/L4 move what they need).
+Later the same day (wire 603 -> 604): the catch reach band
+(`reach_up/down/out`, canonical units, scaled once by the body), the falling
+snap's speed, the grab-intent dead zone and `refresh_on_catch` (off: a
+catch answers a spent recovery and refills nothing). The inspector edits the
+reach band and snap speed too. Still the engine's: the precise band (the
+momentum reward's), getup durations, roll overshoot and the getup stick's
+dead zone; no ruleset has asked for them.
 
 ### L3 — Sweep, stable features and selection
 

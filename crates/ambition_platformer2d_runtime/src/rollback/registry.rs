@@ -532,7 +532,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // carry the lockout switch (`same_ledge_lockout`; ledge-interaction.md L4).
 // 602 -> 603: The ledge rules carry the getup choices (`climb_on_toward`,
 // `mantle`, `getup_protection`; ledge-interaction.md L4).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 603;
+// 603 -> 604: The ledge rules carry the catch reach band, the falling
+// snap's speed, the grab-intent dead zone and whether a catch refreshes
+// (ledge-interaction.md L2).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 604;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

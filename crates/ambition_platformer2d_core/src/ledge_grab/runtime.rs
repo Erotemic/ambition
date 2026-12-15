@@ -774,12 +774,13 @@ fn requested_wall_normal_clusters(
     axis_state: &crate::movement::AxisManeuverState,
     ground: &crate::body_clusters::BodyGroundState,
     input: InputState,
+    intent_deadzone: f32,
 ) -> Option<f32> {
     if axis_state.wall_clinging && wall.wall_normal_x.abs() >= 0.5 {
         return Some(wall.wall_normal_x);
     }
     let local_stick = input.local_axis();
-    if !ground.on_ground && local_stick.x.abs() > LEDGE_GRAB_INTENT_DEADZONE {
+    if !ground.on_ground && local_stick.x.abs() > intent_deadzone {
         return Some(-local_stick.x.signum());
     }
     None
@@ -927,7 +928,7 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     // reach (a body whose head is farther from the lip than its whole reach
     // band plus its height can no longer catch it).
     if clusters.ledge.released_side != 0.0 {
-        let reach = LedgeReach::of(clusters.kinematics.material);
+        let reach = LedgeReach::of_rules(tuning.abilities.ledge, clusters.kinematics.material);
         let span = reach.up + reach.down + reach.horizontal + clusters.kinematics.size().max_element();
         if clusters.ground.on_ground || clusters.kinematics.pos.distance(clusters.ledge.released_lip) > span {
             clusters.ledge.released_side = 0.0;
@@ -975,10 +976,10 @@ pub fn try_start_ledge_grab_clusters_in_frame(
         )
         .is_some()
     };
-    let reach = LedgeReach::of(clusters.kinematics.material);
+    let reach = LedgeReach::of_rules(tuning.abilities.ledge, clusters.kinematics.material);
     let mut contact: Option<LedgeContact> = None;
     if let Some(wall_normal) =
-        requested_wall_normal_clusters(clusters.wall, axis_state, clusters.ground, input)
+        requested_wall_normal_clusters(clusters.wall, axis_state, clusters.ground, input, rules.grab_intent_deadzone)
     {
         if !landing() {
             contact = probe_ledge_grab_in_frame(
@@ -1132,16 +1133,22 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     //
     // ⇒ one site, at the latch. The exits that used to refresh no longer need
     // to: nothing between the grab and the exit can spend any of it.
-    crate::body_clusters::refresh_movement_resources_clusters(
-        clusters.abilities,
-        clusters.dash,
-        clusters.jump,
-        clusters.dodge,
-        tuning.locomotion.air_jumps,
-        // Catching the lip IS the re-seating — the whole reason this call moved
-        // to the latch. It answers for the recovery outright.
-        crate::body_clusters::RecoveryRefresh::Answered,
-    );
+    if rules.refresh_on_catch {
+        crate::body_clusters::refresh_movement_resources_clusters(
+            clusters.abilities,
+            clusters.dash,
+            clusters.jump,
+            clusters.dodge,
+            tuning.locomotion.air_jumps,
+            // Catching the lip IS the re-seating — the whole reason this call moved
+            // to the latch. It answers for the recovery outright.
+            crate::body_clusters::RecoveryRefresh::Answered,
+        );
+    } else {
+        // A ruleset that refills nothing on a catch still seats the body: a
+        // spent recovery is answered, and the body is no longer helpless.
+        clusters.jump.post_recovery_helpless = false;
+    }
     events.operations.push(MovementOp::LedgeGrab);
     true
 }

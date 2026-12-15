@@ -334,6 +334,12 @@ axis_fields!(crate::LedgeRules {
     climb_on_toward,
     mantle,
     getup_protection,
+    reach_up,
+    reach_down,
+    reach_out,
+    fall_snap_speed,
+    grab_intent_deadzone,
+    refresh_on_catch,
 });
 
 axis_fields!(crate::LedgeCatchProtection {

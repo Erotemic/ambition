@@ -280,6 +280,12 @@
             climb_on_toward: true,
             mantle: false,
             getup_protection: 1.0,
+            reach_up: 28.0,
+            reach_down: 30.0,
+            reach_out: 10.0,
+            fall_snap_speed: 45.0,
+            grab_intent_deadzone: 0.25,
+            refresh_on_catch: true,
         ),
     )),
     // The default fighter: the body every fighter plays on unless its own

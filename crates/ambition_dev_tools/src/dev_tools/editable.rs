@@ -382,6 +382,11 @@ pub struct EditableMovementTuning {
     pub ledge_release_cooldown: f32,
     /// A catch grants its earned protection (off: none).
     pub ledge_catch_protection: bool,
+    /// The catch reach band (canonical units) and the falling snap's speed.
+    pub ledge_reach_up: f32,
+    pub ledge_reach_down: f32,
+    pub ledge_reach_out: f32,
+    pub ledge_fall_snap_speed: f32,
 }
 
 impl EditableMovementTuning {
@@ -525,6 +530,10 @@ impl EditableMovementTuning {
                 catch_protection: self.ledge_catch_protection.then(|| {
                     self.ledge.catch_protection.unwrap_or(ae::LedgeCatchProtection::LEGACY)
                 }),
+                reach_up: self.ledge_reach_up,
+                reach_down: self.ledge_reach_down,
+                reach_out: self.ledge_reach_out,
+                fall_snap_speed: self.ledge_fall_snap_speed,
                 ..self.ledge
             },
         }
@@ -644,6 +653,10 @@ impl From<ae::MovementTuning> for EditableMovementTuning {
             ledge_hang_limit: value.ledge.hang_limit,
             ledge_release_cooldown: value.ledge.release_cooldown,
             ledge_catch_protection: value.ledge.catch_protection.is_some(),
+            ledge_reach_up: value.ledge.reach_up,
+            ledge_reach_down: value.ledge.reach_down,
+            ledge_reach_out: value.ledge.reach_out,
+            ledge_fall_snap_speed: value.ledge.fall_snap_speed,
         }
     }
 }

@@ -206,6 +206,19 @@ impl LedgeReach {
         fall_snap_speed: runtime::FALL_SNAP_MIN_VY,
     };
 
+    /// The catch reach `rules` author, for a body of `material`: canonical
+    /// units at the body's scale, applied once.
+    pub fn of_rules(rules: LedgeRules, material: crate::frame::BodyMaterial) -> Self {
+        let scale = material.scale();
+        Self {
+            up: rules.reach_up * scale,
+            down: rules.reach_down * scale,
+            horizontal: rules.reach_out * scale,
+            roll_overshoot: LEDGE_ROLL_OVERSHOOT * scale,
+            fall_snap_speed: rules.fall_snap_speed * scale,
+        }
+    }
+
     /// The reach of a body of `material`: the canonical reach at its scale.
     pub fn of(material: crate::frame::BodyMaterial) -> Self {
         let scale = material.scale();
@@ -573,6 +586,22 @@ pub struct LedgeRules {
     /// How much of its protection a getup roll or getup attack grants: `1.0`
     /// all of it, `0.0` none. Independent of the catch's protection.
     pub getup_protection: f32,
+    /// The reach band a catch is found in, canonical units (a body's scale
+    /// multiplies it once): how far ABOVE its head a lip may be, how far
+    /// BELOW it, and how far OUT from its side. The precise band inside it
+    /// (the momentum reward's) stays the engine's.
+    pub reach_up: f32,
+    pub reach_down: f32,
+    pub reach_out: f32,
+    /// How fast (canonical units/s, toward the feet) a body falls before the
+    /// falling snap catches for it with no input.
+    pub fall_snap_speed: f32,
+    /// How far sideways the stick must lean to reach for a ledge in the air.
+    pub grab_intent_deadzone: f32,
+    /// A catch refills the body's aerial resources (air jumps, dash, air
+    /// dodge, recovery). Off: the catch still ends a spent recovery's
+    /// helplessness, and refills nothing.
+    pub refresh_on_catch: bool,
 }
 
 /// A catch's protection, earned by time off a ledge and worn down by
@@ -641,6 +670,12 @@ impl LedgeRules {
         climb_on_toward: true,
         mantle: false,
         getup_protection: 1.0,
+        reach_up: LEDGE_REACH_UP,
+        reach_down: LEDGE_REACH_DOWN,
+        reach_out: LEDGE_HORIZONTAL_REACH,
+        fall_snap_speed: runtime::FALL_SNAP_MIN_VY,
+        grab_intent_deadzone: LEDGE_GRAB_INTENT_DEADZONE,
+        refresh_on_catch: true,
     };
 
     /// A platform fighter's match: the legacy rules, which are the genre's.

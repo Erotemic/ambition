@@ -1994,6 +1994,61 @@
       "paint": 0
     },
     {
+      "id": "affine-near-west",
+      "target": "math_foreground_affine_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        370,
+        510,
+        210
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "affine-near-east",
+      "target": "math_foreground_affine_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1460,
+        675,
+        240
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "affine-low-bank",
+      "target": "math_foreground_mineral_bank",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1200,
+        -20,
+        140
+      ],
+      "scale": 1.05,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
       "id": "scout",
       "target": "player_robot_v3",
       "module": "player_robot_v3",

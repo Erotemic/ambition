@@ -2,6 +2,7 @@
 import json
 from build_math_mountain_studies import card, save, flat_bank, OUT
 from build_math_landscape_studies import land
+from math_foreground import foreground
 from ambition_sprite2d_renderer.targets.props import math_highland_layers as art
 PALETTE=(['#172737','#344355'],'#354658',1100,.76)
 
@@ -31,6 +32,18 @@ def build():
         card(c,f'mid-rib-{i}','math_highland_near_pillar',x,y,-160,2.1,'mid-rock',(0,0),'math_highland_layers',opacity=.65)
     for i,(k,x,y,z,scale) in enumerate((('near_pillar',-1450,480,125,2.0),('near_pillar',1050,750,125,2.0),('near_crystals',-1050,-235,95,1.25),('near_crystals',350,-260,95,1.5),('near_vault',-950,570,115,1.4),('near_vault',500,1120,115,1.5))):
         card(c,f'v18-near-{i}','math_highland_'+k,x,y,z,scale,'transition-occluder' if k=='near_pillar' else 'foreground-rock',(0,0),'math_highland_layers')
+    # Rear faults give the chamber a second enclosing surface.
+    for i,(x,y,s) in enumerate(((-1560,800,2.4),(-470,700,2.2),(120,1100,3.1),(940,1350,3.5))):
+        foreground(c,f'rear-fault-{i}','fault_screen',x,y,-115,s,
+                   band='mid-rock',opacity=.50,flip=bool(i%2))
+    # Each bank includes its own support rock. Keep the center of the route clear.
+    foreground(c,'gallery-left-bank','mineral_bank',-1390,-95,150,1.00)
+    foreground(c,'gallery-right-bank','mineral_bank',-450,-80,165,.95)
+    foreground(c,'gallery-hanging-crown','crown',-1190,370,165,1.35)
+    foreground(c,'shaft-hanging-crown','crown',270,960,175,1.4)
+    foreground(c,'shaft-right-fault','fault_screen',1100,780,185,1.35,
+               band='transition-occluder',flip=True)
+    foreground(c,'shaft-left-bank','mineral_bank',-150,170,140,.72)
     save('math_recursive_cavern_overview',c,(-160,360,1600),(-900,-272),PALETTE)
     save('math_recursive_cavern_gallery',c,(-760,-30,540),(-900,-272),PALETTE)
     save('math_recursive_cavern_shaft',c,(400,350,650),(520,208),PALETTE)

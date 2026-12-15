@@ -770,6 +770,195 @@
       "paint": 0
     },
     {
+      "id": "rear-fault-0",
+      "target": "math_foreground_fault_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        -1560,
+        800,
+        -115
+      ],
+      "scale": 2.4,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "mid-rock",
+      "paint": 0,
+      "opacity": 0.5,
+      "flip": false
+    },
+    {
+      "id": "rear-fault-1",
+      "target": "math_foreground_fault_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        -470,
+        700,
+        -115
+      ],
+      "scale": 2.2,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "mid-rock",
+      "paint": 0,
+      "opacity": 0.5,
+      "flip": true
+    },
+    {
+      "id": "rear-fault-2",
+      "target": "math_foreground_fault_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        120,
+        1100,
+        -115
+      ],
+      "scale": 3.1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "mid-rock",
+      "paint": 0,
+      "opacity": 0.5,
+      "flip": false
+    },
+    {
+      "id": "rear-fault-3",
+      "target": "math_foreground_fault_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        940,
+        1350,
+        -115
+      ],
+      "scale": 3.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "mid-rock",
+      "paint": 0,
+      "opacity": 0.5,
+      "flip": true
+    },
+    {
+      "id": "gallery-left-bank",
+      "target": "math_foreground_mineral_bank",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        -1390,
+        -95,
+        150
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "gallery-right-bank",
+      "target": "math_foreground_mineral_bank",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        -450,
+        -80,
+        165
+      ],
+      "scale": 0.95,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "gallery-hanging-crown",
+      "target": "math_foreground_crown",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        -1190,
+        370,
+        165
+      ],
+      "scale": 1.35,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "shaft-hanging-crown",
+      "target": "math_foreground_crown",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        270,
+        960,
+        175
+      ],
+      "scale": 1.4,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "shaft-right-fault",
+      "target": "math_foreground_fault_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1100,
+        780,
+        185
+      ],
+      "scale": 1.35,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "transition-occluder",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "shaft-left-bank",
+      "target": "math_foreground_mineral_bank",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        -150,
+        170,
+        140
+      ],
+      "scale": 0.72,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
       "id": "scout",
       "target": "player_robot_v3",
       "module": "player_robot_v3",

@@ -2012,6 +2012,61 @@
       "paint": 0
     },
     {
+      "id": "cantor-near-west",
+      "target": "math_foreground_cantor_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        180,
+        730,
+        220
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "cantor-near-east",
+      "target": "math_foreground_cantor_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1720,
+        770,
+        240
+      ],
+      "scale": 1.4,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "cantor-low-fold",
+      "target": "math_foreground_affine_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1180,
+        40,
+        175
+      ],
+      "scale": 0.95,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
       "id": "scout",
       "target": "player_robot_v3",
       "module": "player_robot_v3",

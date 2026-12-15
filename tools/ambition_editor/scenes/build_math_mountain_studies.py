@@ -4,6 +4,7 @@ Coordinates are world units, X right and Y up. The collision proposal is
 not an LDtk room. The rear and near layers do not take part in collision.
 """
 import json
+from math_foreground import foreground
 from math import sqrt
 
 from build_math_town_studies import card, OUT
@@ -140,6 +141,19 @@ def gorge():
     flat_bank(c,'gorge-near-bank','gorge_floor',735,1025,-80,105,band='foreground-terrain')
     for i,x in enumerate((790,960)):
         plant(c,f'gorge-near-fern-{i}','fern_'+('ab'[i%2]),x,-80,105,.38,'foreground',paint=3)
+    # Near-plane tunnel rock hides the proposed seam in the passage.
+    # This is an art study. No loading zone or solid is added.
+    foreground(c,'west-tunnel-curtain','tunnel_screen',130,360,160,.90,
+               band='transition-occluder')
+    foreground(c,'west-tunnel-crown','crown',-50,400,160,1.0)
+    foreground(c,'tunnel-low-bank','mineral_bank',560,45,145,.85)
+    foreground(c,'east-tunnel-curtain','tunnel_screen',1450,360,160,.95,
+               band='transition-occluder',flip=True)
+    foreground(c,'gorge-near-west','affine_screen',270,810,170,1.3)
+    foreground(c,'gorge-near-east','affine_screen',1490,1030,190,1.45,flip=True)
+    # The same world-space cards remain fixed in all three camera positions.
+    for label,x in (('approach',40),('covered',240),('emerge',440)):
+        save(f'math_cantor_tunnel_mask_{label}',c,(x,95,460),(x,0),GORGE_PALETTE)
     save('math_cantor_gorge_overview',c,(912,560,1380),(800,576),GORGE_PALETTE,(1440,810))
     save('math_cantor_gorge_tunnel',c,(460,135,460),(440,0),GORGE_PALETTE)
     save('math_cantor_gorge_climb',c,(880,570,650),(800,576),GORGE_PALETTE)

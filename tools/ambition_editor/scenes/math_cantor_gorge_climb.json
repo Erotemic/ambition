@@ -2834,6 +2834,116 @@
       "paint": 3
     },
     {
+      "id": "west-tunnel-curtain",
+      "target": "math_foreground_tunnel_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        130,
+        360,
+        160
+      ],
+      "scale": 0.9,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "transition-occluder",
+      "paint": 0
+    },
+    {
+      "id": "west-tunnel-crown",
+      "target": "math_foreground_crown",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        -50,
+        400,
+        160
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "tunnel-low-bank",
+      "target": "math_foreground_mineral_bank",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        560,
+        45,
+        145
+      ],
+      "scale": 0.85,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "east-tunnel-curtain",
+      "target": "math_foreground_tunnel_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1450,
+        360,
+        160
+      ],
+      "scale": 0.95,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "transition-occluder",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "gorge-near-west",
+      "target": "math_foreground_affine_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        270,
+        810,
+        170
+      ],
+      "scale": 1.3,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "gorge-near-east",
+      "target": "math_foreground_affine_screen",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1490,
+        1030,
+        190
+      ],
+      "scale": 1.45,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0,
+      "flip": true
+    },
+    {
       "id": "scout",
       "target": "player_robot_v3",
       "module": "player_robot_v3",

@@ -947,9 +947,11 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     // falling snap), wall contact included. Without it a drop through a
     // one-way beside a lip caught the lip, sometimes again on the way down.
     // Releasing down restores catching once the drop's grace has run out.
-    if deliberate_descent(axis_state, input, rules) {
+    if deliberate_descent(axis_state, input, rules) || input.ledge_catch == super::LedgeCatchGate::Refuse {
         return false;
     }
+    // A move's snap window: a lip in reach catches at any speed, input or none.
+    let snap = input.ledge_catch == super::LedgeCatchGate::Snap;
     // A body whose feet are in resting contact with a support is walking or
     // landing, not recovering: a 2 px drop onto a floor beside a lip at head
     // height (a door that lets out under a ledge), or the tick of lost ground
@@ -984,8 +986,7 @@ pub fn try_start_ledge_grab_clusters_in_frame(
         }
     }
     if contact.is_none()
-        && rules.fall_snap
-        && clusters.kinematics.vel.dot(frame.down()) > reach.fall_snap_speed
+        && (snap || (rules.fall_snap && clusters.kinematics.vel.dot(frame.down()) > reach.fall_snap_speed))
         && !landing()
     {
         // Smash-style auto-snap during a falling recovery: try BOTH sides

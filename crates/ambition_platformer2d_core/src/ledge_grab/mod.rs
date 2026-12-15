@@ -644,3 +644,18 @@ impl Default for LedgeRules {
         Self::LEGACY
     }
 }
+
+/// What the move a body is playing does to its ledge catches this tick (a
+/// move's `ledge_catch` gate, carried on [`crate::movement::InputState`]).
+/// Overrides the ruleset only while the move plays; never the
+/// deliberate-descent veto, the catch budget or a release lockout.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum LedgeCatchGate {
+    /// The ruleset's catches.
+    #[default]
+    Rules,
+    /// No catch while the move plays.
+    Refuse,
+    /// A lip in reach catches without input, at any speed.
+    Snap,
+}

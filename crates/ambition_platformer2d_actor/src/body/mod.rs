@@ -771,3 +771,15 @@ mod body_life_stats_tests {
         );
     }
 }
+
+/// The kernel's ledge gate for the move playing: its authored `ledge_catch`
+/// (`ledge-interaction.md` L5), or the ruleset's when no move plays.
+pub(crate) fn move_ledge_catch(
+    gate: Option<ambition_entity_catalog::MoveLedgeCatch>,
+) -> ae::LedgeCatchGate {
+    match gate {
+        Some(ambition_entity_catalog::MoveLedgeCatch::Refuse) => ae::LedgeCatchGate::Refuse,
+        Some(ambition_entity_catalog::MoveLedgeCatch::Snap) => ae::LedgeCatchGate::Snap,
+        Some(ambition_entity_catalog::MoveLedgeCatch::Rules) | None => ae::LedgeCatchGate::Rules,
+    }
+}

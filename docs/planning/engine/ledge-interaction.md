@@ -488,6 +488,16 @@ follow-ups, not prerequisites to a playable ledge fix.
 
 **Result:** actual ability-window and profile variation in a running game.
 
+**Pilot landed (2026-12-14), not yet played.** A move's `gates.ledge_catch`
+(`MoveLedgeCatch`: `Rules` default, `Refuse`, `Snap`) reaches the kernel as
+`InputState::ledge_catch` while the move plays, the same road as
+`stops_at_ledge`; it is per-tick input, not snapshotted state. `Refuse`: no
+catch. `Snap`: a lip in reach catches with no input at any speed. Neither
+overrides the deliberate-descent veto, the catch budget or a release
+lockout. Pilot: Scout's teleport recovery (`phase_shift`) snaps. Not yet:
+authored phase windows within a move (the gate holds for the whole move),
+tether catches, damage/airtime-dependent modifiers.
+
 ## 7. Verification and handoff
 
 Use human play as the primary feel criterion. The following is a compact

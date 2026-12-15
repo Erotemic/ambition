@@ -550,6 +550,8 @@ impl ActorControlFrame {
             reset_pressed: false,
             shield_held: self.shield_held,
             holds_floor_edge: self.holds_floor_edge,
+            // The move playing sets it (`body::move_ledge_catch`); control does not.
+            ledge_catch: ambition_platformer2d_core::LedgeCatchGate::Rules,
             control_dt: 0.0,
         }
     }

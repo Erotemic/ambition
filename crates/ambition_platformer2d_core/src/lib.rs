@@ -126,7 +126,7 @@ pub use kinematic_path::{
     resolve_kinematic_path, KinematicPath, KinematicPathMode, PathFault, PathInterval, PathPhase, PreparedPath,
 };
 pub use ledge_grab::{
-    LedgeCatchProtection, LedgeContact, LedgeGetupKind, LedgeGrabState, LedgeRules, LEDGE_CLIMB_TIME,
+    LedgeCatchGate, LedgeCatchProtection, LedgeContact, LedgeGetupKind, LedgeGrabState, LedgeRules, LEDGE_CLIMB_TIME,
     LEDGE_GRAB_INVULN_TIME, LEDGE_MIN_CLIMB_DELAY, LEDGE_ROLL_OVERSHOOT, LEDGE_ROLL_TIME,
     LEDGE_TOWARD_CLIMB_DELAY,
 };

@@ -1857,6 +1857,29 @@ impl RecoveryRoute {
     }
 }
 
+/// What a move does to ledge catching while it plays
+/// (`docs/planning/engine/ledge-interaction.md` L5). A body's ruleset decides
+/// otherwise; a move overrides it only for as long as it plays, and never the
+/// deliberate-descent veto, the catch budget or the release lockouts.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MoveLedgeCatch {
+    /// The ruleset's catches, unchanged.
+    #[default]
+    Rules,
+    /// No ledge catches the body while the move plays (a dive that should
+    /// fall past the edge).
+    Refuse,
+    /// A lip in reach catches with no stick input at any speed, rising or
+    /// falling (a recovery's snap to the edge).
+    Snap,
+}
+
+impl MoveLedgeCatch {
+    pub fn is_rules(&self) -> bool {
+        *self == Self::Rules
+    }
+}
+
 /// Activation gates for a move. Narrow on purpose — add knobs when real
 /// moves need them.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -1922,6 +1945,10 @@ pub struct MoveGates {
     /// ledge through its slash is a valid feel (the robot's).
     #[serde(default)]
     pub stops_at_ledge: bool,
+    /// What the move does to ledge catching while it plays
+    /// ([`MoveLedgeCatch`]). Default: the ruleset's.
+    #[serde(default, skip_serializing_if = "MoveLedgeCatch::is_rules")]
+    pub ledge_catch: MoveLedgeCatch,
     /// The way home this move offers, when its frame data cannot say. See
     /// [`AuthoredRecoveryRoute`]; `None` leaves the answer to the frame data,
     /// which is where every burst still comes from.

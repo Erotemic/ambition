@@ -12,7 +12,7 @@
 //! Smash vocabulary stops here and lowers into the generic [`MovesetContract`];
 //! engine-level move execution does not depend on Smash-specific action names.
 
-use crate::{MoveGates, MoveSpec, MovesetContract, RecoveryUse};
+use crate::{MoveGates, MoveLedgeCatch, MoveSpec, MovesetContract, RecoveryUse};
 
 /// Ground moves are grounded-only, so an airborne body falls through them to
 /// its aerials and does not throw a tilt in mid-air.
@@ -41,6 +41,7 @@ const GROUNDED: MoveGates = MoveGates {
     // (2026-11-19, `fighter_motion demo` `ledge_attacks`): a jab let go 20 px
     // before the edge slid off, and the dash attack was carried off from 60.
     stops_at_ledge: true,
+    ledge_catch: MoveLedgeCatch::Rules,
     recovery_route: None,
     when_refused: None,
 };
@@ -61,6 +62,7 @@ const AIRBORNE: MoveGates = MoveGates {
     roots_steering: false,
     // In the air there is no floor to stop at.
     stops_at_ledge: false,
+    ledge_catch: MoveLedgeCatch::Rules,
     recovery_route: None,
     when_refused: None,
 };
@@ -79,6 +81,7 @@ const EITHER: MoveGates = MoveGates {
     roots_steering: false,
     // Nor a ledge rule: a special that leaves its floor is authored to.
     stops_at_ledge: false,
+    ledge_catch: MoveLedgeCatch::Rules,
     recovery_route: None,
     when_refused: None,
 };
@@ -370,6 +373,8 @@ impl SmashRepertoire {
                 overhead_anchor: _,
                 roots_steering,
                 stops_at_ledge,
+                // The move's own: only the move knows it snaps to an edge.
+                ledge_catch: _,
                 recovery: _,
                 // The move's own, like `recovery`: `call_the_shark` sets it.
                 forbidden_while_held: _,
@@ -422,6 +427,7 @@ mod tests {
                 overhead_anchor: None,
                 roots_steering: false,
                 stops_at_ledge: false,
+                ledge_catch: MoveLedgeCatch::Rules,
                 recovery_route: None,
                 // Move-owned fields, neutral here (see `GROUNDED`).
                 recovery: RecoveryUse::None,

@@ -393,6 +393,10 @@ links to.
   boss form and retained rings, and script selection of prepared music states.
 - [`engine/render-animation-and-vfx.md`](engine/render-animation-and-vfx.md) —
   presentation ownership and body-owned drawables.
+- [`engine/scene-color-refraction.md`](engine/scene-color-refraction.md) —
+  ordered scene-color sources, silhouette-masked refraction, and the Eve pilot.
+- [`engine/optical-camouflage.md`](engine/optical-camouflage.md) —
+  Eve's toggleable prismatic transparency and concealment presentation.
 - [`engine/procedural-fracture-and-breakable-props.md`](engine/procedural-fracture-and-breakable-props.md)
   — pilot for breakable props, shared debris motion, and optional rewards.
 - [`engine/breakable-feel-and-severing.md`](engine/breakable-feel-and-severing.md)

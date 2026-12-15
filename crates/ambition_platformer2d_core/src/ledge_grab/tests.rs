@@ -2237,3 +2237,24 @@ fn a_released_ledge_is_locked_out_until_the_body_leaves_it() {
     scratch.kinematics.pos = Vec2::new(86.0, 110.0);
     assert!(attempt(&mut scratch, rules));
 }
+
+/// A move's ledge gate: `Snap` catches a lip in reach with no input even
+/// rising; `Refuse` catches nothing even falling fast; neither lifts the
+/// deliberate-descent veto.
+#[test]
+fn a_moves_ledge_gate_overrides_the_catch_while_it_plays() {
+    let world = world_with(vec![Block::solid("ledge", Vec2::new(100.0, 100.0), Vec2::new(200.0, 200.0))]);
+    let mut events = crate::movement::FrameEvents::default();
+    let attempt = |vel: Vec2, input: InputState, events: &mut crate::movement::FrameEvents| {
+        let mut scratch = scratch_at(Vec2::new(86.0, 110.0));
+        scratch.abilities.abilities.ledge_grab = true;
+        scratch.kinematics.vel = vel;
+        try_start_ledge_grab_scratch(&world, &mut scratch, input, events)
+    };
+    let gate = |gate: crate::LedgeCatchGate, y: f32| InputState { ledge_catch: gate, ..InputState::with_axes(0.0, y) };
+    let rising = Vec2::new(0.0, -120.0);
+    assert!(!attempt(rising, InputState::default(), &mut events), "a rising body with no input catches nothing");
+    assert!(attempt(rising, gate(crate::LedgeCatchGate::Snap, 0.0), &mut events));
+    assert!(!attempt(Vec2::Y * 150.0, gate(crate::LedgeCatchGate::Refuse, 0.0), &mut events));
+    assert!(!attempt(rising, gate(crate::LedgeCatchGate::Snap, 0.9), &mut events), "holding down still descends");
+}

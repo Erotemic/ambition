@@ -7178,6 +7178,9 @@
                                 recovery: SpendAndFreefall,
                                 forbidden_while_held: false,
                                 roots_steering: false,
+                                // The recovery's snap: arriving beside an edge, Scout catches
+                                // it at any speed, input or none (ledge-interaction.md L5).
+                                ledge_catch: Snap,
                                 recovery_route: Some(Teleport(
                                     distance: 210.0,
                                 )),

@@ -289,6 +289,9 @@ pub struct InputState {
     /// Stop a grounded side step with the body's middle over the floor.
     /// A controller or the current move can request this constraint.
     pub holds_floor_edge: bool,
+    /// What the move playing does to ledge catching this tick
+    /// ([`crate::LedgeCatchGate`]); the ruleset's when no move says.
+    pub ledge_catch: crate::LedgeCatchGate,
     /// Real, unscaled frame duration supplied by the presentation layer.
     ///
     /// Most simulation uses the scaled `raw_dt`, but precision-blink aiming is
@@ -333,6 +336,7 @@ impl InputState {
             reset_pressed: false,
             shield_held: false,
             holds_floor_edge: false,
+            ledge_catch: crate::LedgeCatchGate::Rules,
             control_dt: 0.0,
         }
     }

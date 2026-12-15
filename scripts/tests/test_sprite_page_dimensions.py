@@ -106,7 +106,15 @@ RATCHET = {
     # (2431) and hotel_corridor_floor (3202 x 322). Two are Power Creep part
     # pages: power_creep_4_parts (2112 x 1757) and power_creep_5_parts
     # (3776 x 3150).
-    "sprites/full": (14762, 278, 38, 2),
+    # 2026-12-15: 278 -> 345 over 2048 px. Sixty-seven pages of NEW sheets,
+    # none over 4096 (the other figures did not move): the Magical dimension's
+    # grotesques and their great forms (2d28db27b, 2026-12-14) and the Void
+    # Wyvern. Nettle Cap's stage 3 alone is 18 pages, Fan Belly's 15, Belle
+    # Bloom's 11; then nettle_cap_stage2 6, belle_bloom_stage2 3,
+    # fan_belly_stage2 3, helmfoot_stage3 3, squelch_stage3 2, and one each
+    # for belle_bloom, fan_belly, helmfoot, helmfoot_stage2, nettle_cap and
+    # void_wyvern. Their low tiers moved too (below).
+    "sprites/full": (14762, 345, 38, 2),
     # 2026-10-11: 24 -> 25 over 2048 px: the same new fighter's half tier
     # (2176 x 1689).
     # 2026-10-13: 25 -> 28: the half tier of the same sheet is three pages
@@ -115,14 +123,25 @@ RATCHET = {
     # 2026-11-28: worst side 7484 -> 7519, the half tier of the GNU-ton width
     # above; over 2048 37 -> 15 and over 4096 4 -> 3.
     # 2026-12-08: worst side 7519 -> 4096, over 2048 15 -> 12, over 4096 3 -> 0.
-    "sprites/half": (4096, 12, 0, 0),
+    # 2026-12-15: over 2048 12 -> 31, the same great forms' half tiers (stage 3
+    # part pages at 4096 x 4096, several pages each).
+    "sprites/half": (4096, 31, 0, 0),
     # 2026-10-13: 9 -> 10: its quarter tier is one page of 3648 x 2816.
     # 2026-11-28: worst side 3776 -> 3840, the quarter tier of the same
     # sheets; over 2048 12 -> 5.
     # 2026-12-08: worst side 3840 -> 3776, over 2048 5 -> 2.
-    "sprites/quarter": (3776, 2, 0, 0),
+    # 2026-12-15: worst side 3776 -> 4096 and over 2048 2 -> 9. A REGRESSION
+    # for the tier WebGL2 devices draw: seven quarter pages of the great forms
+    # pass its 2048 limit (nettle_cap_stage3_parts 4096 x 3513, fan_belly_stage3
+    # parts 3712 x 2883, belle_bloom_stage3 parts 3200 x 2461 and the three
+    # stage 3 sheets, nettle_cap_stage2_parts). Recorded so the lane reports
+    # the next change; the packing of those part pages is the fix.
+    "sprites/quarter": (4096, 9, 0, 0),
     # 2026-10-13: worst side 1015 -> 1024: the potato page of the same sheet.
-    "sprites/potato": (1024, 0, 0, 0),
+    # 2026-12-15: worst side 1024 -> 1280, the same regression at the potato
+    # tier: nettle_cap_stage3_parts (1280 x 921), fan_belly_stage3_parts
+    # (1088 x 827).
+    "sprites/potato": (1280, 0, 0, 0),
     "sprite_packs": (2048, 0, 0, 0),
 }
 

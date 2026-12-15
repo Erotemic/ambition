@@ -86,21 +86,25 @@ def test_damage_reactive_fills_are_registered_after_resolve():
             system in source
         ), f"{rel} no longer registers `{system}` — the guard is stale, not passing"
 
-        # The registration block: the system name through the `.in_set(...)` that
-        # follows it. Anchored on the system so a second registration elsewhere
-        # cannot satisfy the guard on the first one's behalf.
-        match = re.search(
-            re.escape(system) + r"\s*\.?\s*\n?\s*\.in_set\([^)]*::(\w+)\)",
-            source,
+        # The registration: from the system's name to the end of its
+        # `add_systems(...)` call. Its phase may be on the system or on the
+        # tuple it is chained in (2026-12-14: Mallory's ascent chains after the
+        # fill), since Bevy gives a tuple's set to every member. Anchored on
+        # the system, so a second registration elsewhere cannot satisfy the
+        # guard on the first one's behalf.
+        at = source.find(system + ",")
+        if at < 0:
+            at = source.find(system)
+        end = source.find(");", at)
+        block = source[at:end if end > 0 else len(source)]
+        sets = re.findall(r"\.in_set\([^)]*CombatSet::(\w+)\)", block)
+        assert sets, (
+            f"{rel}: could not find an `.in_set(...CombatSet::...)` on `{system}` or "
+            "its tuple. A damage-reactive accumulator must state its phase "
+            "explicitly — an unset system runs wherever the schedule happens to put it."
         )
-        assert match, (
-            f"{rel}: could not find an `.in_set(...)` attached to `{system}`. "
-            "A damage-reactive accumulator must state its phase explicitly — an "
-            "unset system runs wherever the schedule happens to put it."
-        )
-        found = match.group(1)
-        assert found == required_set, (
-            f"{rel}: `{system}` is registered in `{found}`, not `{required_set}`.\n⇒ {why}"
+        assert sets == [required_set], (
+            f"{rel}: `{system}` is registered in {sets}, not `{required_set}`.\n⇒ {why}"
         )
         checked += 1
 

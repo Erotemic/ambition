@@ -253,6 +253,13 @@ pub fn draw_held_frame(
     let _ = draw_animator_frame(sprite, animator, Some(anchor), 0.0, flip, StanceSquash::NONE);
 }
 
+/// The character animators ([`animate_player`], [`animate_characters`]):
+/// each writes this frame's cell for a body. A drawing that reads the
+/// published frame (a tint over the body, an overlay) orders after this set
+/// rather than naming either system.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct CharacterAnimation;
+
 /// Drive the player sprite's animation state, atlas index, and facing flip.
 /// Runs every frame; no-op on color-rectangle fallbacks (no `CharacterAnimator`).
 ///

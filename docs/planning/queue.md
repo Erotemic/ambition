@@ -2599,8 +2599,9 @@ source crop from the prepared frame. Device verification stays open.
 Preserve the maintainer's product order.
 
 **Failure / customer:** both renderers must consume the same sampled pose,
-view and logical order while owning their realization. Side-on still takes
-some scenery from the plane sprite state. Portal capture and whole-group
+view and logical order while owning their realization. Side-on can still
+take scenery from the plane sprite state; a 13-room census on 2026-12-15
+found no such card once the rooms settled ([census](engine/presentation-order-and-25d-rendering.md)). Portal capture and whole-group
 composition use private plane cameras.
 
 **Owner:** [presentation order and optional 2.5D rendering](engine/presentation-order-and-25d-rendering.md).

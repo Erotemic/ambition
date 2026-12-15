@@ -333,7 +333,7 @@
       "category": "props",
       "pos": [
         -1000,
-        -118.2,
+        -119.2,
         -1300
       ],
       "scale": 1.45,
@@ -351,7 +351,7 @@
       "category": "props",
       "pos": [
         100,
-        -118.2,
+        -119.2,
         -1300
       ],
       "scale": 1.45,
@@ -369,7 +369,7 @@
       "category": "props",
       "pos": [
         1200,
-        -118.2,
+        -119.2,
         -1300
       ],
       "scale": 1.45,
@@ -387,7 +387,7 @@
       "category": "props",
       "pos": [
         2300,
-        -118.2,
+        -119.2,
         -1300
       ],
       "scale": 1.45,
@@ -405,7 +405,7 @@
       "category": "props",
       "pos": [
         3400,
-        -118.2,
+        -119.2,
         -1300
       ],
       "scale": 1.45,
@@ -417,13 +417,181 @@
       "paint": 0
     },
     {
+      "id": "meadow-terrace-bank-0",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -1824.0,
+        -18.0,
+        -760
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-terrace-bank-1",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -912.0,
+        -18.0,
+        -760
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-terrace-bank-2",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        0.0,
+        -18.0,
+        -760
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-terrace-bank-3",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        912.0,
+        -18.0,
+        -760
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-terrace-bank-4",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1824.0,
+        -18.0,
+        -760
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-terrace-bank-5",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2736.0,
+        -18.0,
+        -760
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-terrace-bank-6",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3648.0,
+        -18.0,
+        -760
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.8875,
+        0.6
+      ]
+    },
+    {
       "id": "fib-hill-0",
       "target": "math_biome_fib_terraces",
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
         -800,
-        -59.92,
+        -60.92,
         -760
       ],
       "scale": 1.12,
@@ -441,7 +609,7 @@
       "category": "props",
       "pos": [
         -20,
-        -59.92,
+        -60.92,
         -760
       ],
       "scale": 1.12,
@@ -459,7 +627,7 @@
       "category": "props",
       "pos": [
         760,
-        -59.92,
+        -60.92,
         -760
       ],
       "scale": 1.12,
@@ -477,7 +645,7 @@
       "category": "props",
       "pos": [
         1540,
-        -59.92,
+        -60.92,
         -760
       ],
       "scale": 1.12,
@@ -495,7 +663,7 @@
       "category": "props",
       "pos": [
         2320,
-        -59.92,
+        -60.92,
         -760
       ],
       "scale": 1.12,
@@ -513,7 +681,7 @@
       "category": "props",
       "pos": [
         3100,
-        -59.92,
+        -60.92,
         -760
       ],
       "scale": 1.12,
@@ -525,13 +693,181 @@
       "paint": 0
     },
     {
+      "id": "meadow-far-bank-0",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -1824.0,
+        -1.0,
+        -340
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-far-bank-1",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -912.0,
+        -1.0,
+        -340
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-far-bank-2",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        0.0,
+        -1.0,
+        -340
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-far-bank-3",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        912.0,
+        -1.0,
+        -340
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-far-bank-4",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1824.0,
+        -1.0,
+        -340
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-far-bank-5",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2736.0,
+        -1.0,
+        -340
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-far-bank-6",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3648.0,
+        -1.0,
+        -340
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.8875,
+        0.6
+      ]
+    },
+    {
       "id": "flower-far-0",
       "target": "math_biome_flowers_a",
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
         -400,
-        -38.6,
+        -39.6,
         -340
       ],
       "scale": 0.85,
@@ -549,7 +885,7 @@
       "category": "props",
       "pos": [
         -50,
-        -38.6,
+        -39.6,
         -340
       ],
       "scale": 0.85,
@@ -567,7 +903,7 @@
       "category": "props",
       "pos": [
         300,
-        -38.6,
+        -39.6,
         -340
       ],
       "scale": 0.85,
@@ -585,7 +921,7 @@
       "category": "props",
       "pos": [
         650,
-        -38.6,
+        -39.6,
         -340
       ],
       "scale": 0.85,
@@ -603,7 +939,7 @@
       "category": "props",
       "pos": [
         1000,
-        -38.6,
+        -39.6,
         -340
       ],
       "scale": 0.85,
@@ -621,7 +957,7 @@
       "category": "props",
       "pos": [
         1350,
-        -38.6,
+        -39.6,
         -340
       ],
       "scale": 0.85,
@@ -639,7 +975,7 @@
       "category": "props",
       "pos": [
         1700,
-        -38.6,
+        -39.6,
         -340
       ],
       "scale": 0.85,
@@ -657,7 +993,7 @@
       "category": "props",
       "pos": [
         2050,
-        -38.6,
+        -39.6,
         -340
       ],
       "scale": 0.85,
@@ -675,7 +1011,7 @@
       "category": "props",
       "pos": [
         2400,
-        -38.6,
+        -39.6,
         -340
       ],
       "scale": 0.85,
@@ -693,7 +1029,7 @@
       "category": "props",
       "pos": [
         2750,
-        -38.6,
+        -39.6,
         -340
       ],
       "scale": 0.85,
@@ -705,14 +1041,182 @@
       "paint": 0
     },
     {
+      "id": "meadow-rear-bank-0",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -1824.0,
+        9.0,
+        -160
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-rear-bank-1",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -912.0,
+        9.0,
+        -160
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-rear-bank-2",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        0.0,
+        9.0,
+        -160
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-rear-bank-3",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        912.0,
+        9.0,
+        -160
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-rear-bank-4",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1824.0,
+        9.0,
+        -160
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-rear-bank-5",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2736.0,
+        9.0,
+        -160
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.975,
+        0.6
+      ]
+    },
+    {
+      "id": "meadow-rear-bank-6",
+      "target": "math_biome_grass_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        3648.0,
+        9.0,
+        -160
+      ],
+      "scale": 1.5,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "rear-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.044444444444444446,
+        0.8875,
+        0.6
+      ]
+    },
+    {
       "id": "flower-rear-0",
       "target": "math_biome_flowers_a",
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
         20,
-        -29.4,
-        -150
+        -30.4,
+        -160
       ],
       "scale": 0.9,
       "anchor": [
@@ -729,8 +1233,8 @@
       "category": "props",
       "pos": [
         780,
-        -27.0,
-        -180
+        -28.0,
+        -160
       ],
       "scale": 0.75,
       "anchor": [
@@ -747,8 +1251,8 @@
       "category": "props",
       "pos": [
         1550,
-        -28.6,
-        -190
+        -29.6,
+        -160
       ],
       "scale": 0.85,
       "anchor": [
@@ -765,7 +1269,7 @@
       "category": "props",
       "pos": [
         2420,
-        -29.4,
+        -30.4,
         -160
       ],
       "scale": 0.9,
@@ -775,63 +1279,6 @@
       ],
       "band": "flower-fields",
       "paint": 0
-    },
-    {
-      "id": "phyllotaxis-0",
-      "target": "math_biome_rosette",
-      "module": "math_biome_layers",
-      "category": "props",
-      "pos": [
-        470,
-        440,
-        -700
-      ],
-      "scale": 0.9,
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "band": "sky-botany",
-      "paint": 0,
-      "opacity": 0.86
-    },
-    {
-      "id": "phyllotaxis-1",
-      "target": "math_biome_rosette",
-      "module": "math_biome_layers",
-      "category": "props",
-      "pos": [
-        1680,
-        530,
-        -950
-      ],
-      "scale": 1.25,
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "band": "sky-botany",
-      "paint": 0,
-      "opacity": 0.86
-    },
-    {
-      "id": "phyllotaxis-2",
-      "target": "math_biome_rosette",
-      "module": "math_biome_layers",
-      "category": "props",
-      "pos": [
-        2620,
-        350,
-        -620
-      ],
-      "scale": 0.75,
-      "anchor": [
-        0.5,
-        0.5
-      ],
-      "band": "sky-botany",
-      "paint": 0,
-      "opacity": 0.86
     },
     {
       "id": "room-meadow_farm",
@@ -886,6 +1333,150 @@
       ],
       "band": "room-props",
       "paint": 5
+    },
+    {
+      "id": "NpcSpawn-215231",
+      "target": "rabbit",
+      "module": "rabbit",
+      "category": "characters",
+      "pos": [
+        1634.0,
+        0,
+        0
+      ],
+      "scale": 0.2,
+      "anchor": [
+        0.5,
+        0.916
+      ],
+      "band": "play-plane",
+      "paint": 51
+    },
+    {
+      "id": "NpcSpawn-215232",
+      "target": "rabbit",
+      "module": "rabbit",
+      "category": "characters",
+      "pos": [
+        1764.0,
+        0,
+        0
+      ],
+      "scale": 0.2,
+      "anchor": [
+        0.5,
+        0.916
+      ],
+      "band": "play-plane",
+      "paint": 51
+    },
+    {
+      "id": "NpcSpawn-215233",
+      "target": "rabbit",
+      "module": "rabbit",
+      "category": "characters",
+      "pos": [
+        1814.0,
+        0,
+        0
+      ],
+      "scale": 0.2,
+      "anchor": [
+        0.5,
+        0.916
+      ],
+      "band": "play-plane",
+      "paint": 51
+    },
+    {
+      "id": "NpcSpawn-215234",
+      "target": "rabbit",
+      "module": "rabbit",
+      "category": "characters",
+      "pos": [
+        2004.0,
+        0,
+        0
+      ],
+      "scale": 0.2,
+      "anchor": [
+        0.5,
+        0.916
+      ],
+      "band": "play-plane",
+      "paint": 51
+    },
+    {
+      "id": "NpcSpawn-215235",
+      "target": "rabbit",
+      "module": "rabbit",
+      "category": "characters",
+      "pos": [
+        2054.0,
+        0,
+        0
+      ],
+      "scale": 0.2,
+      "anchor": [
+        0.5,
+        0.916
+      ],
+      "band": "play-plane",
+      "paint": 51
+    },
+    {
+      "id": "NpcSpawn-215236",
+      "target": "rabbit",
+      "module": "rabbit",
+      "category": "characters",
+      "pos": [
+        2174.0,
+        0,
+        0
+      ],
+      "scale": 0.2,
+      "anchor": [
+        0.5,
+        0.916
+      ],
+      "band": "play-plane",
+      "paint": 51
+    },
+    {
+      "id": "NpcSpawn-215237",
+      "target": "rabbit",
+      "module": "rabbit",
+      "category": "characters",
+      "pos": [
+        2304.0,
+        0,
+        0
+      ],
+      "scale": 0.2,
+      "anchor": [
+        0.5,
+        0.916
+      ],
+      "band": "play-plane",
+      "paint": 51
+    },
+    {
+      "id": "NpcSpawn-215238",
+      "target": "rabbit",
+      "module": "rabbit",
+      "category": "characters",
+      "pos": [
+        2354.0,
+        0,
+        0
+      ],
+      "scale": 0.2,
+      "anchor": [
+        0.5,
+        0.916
+      ],
+      "band": "play-plane",
+      "paint": 51
     },
     {
       "id": "meadow-floor-0",
@@ -1080,16 +1671,160 @@
       ]
     },
     {
+      "id": "near-bank-0-0",
+      "target": "math_biome_soil_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -466,
+        -49,
+        90
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.8111111111111111
+      ]
+    },
+    {
+      "id": "near-bank-0-1",
+      "target": "math_biome_soil_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        142,
+        -49,
+        90
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.8111111111111111
+      ]
+    },
+    {
+      "id": "near-bank-0-2",
+      "target": "math_biome_soil_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        750,
+        -49,
+        90
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.8111111111111111
+      ]
+    },
+    {
+      "id": "near-bank-0-3",
+      "target": "math_biome_soil_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1358,
+        -49,
+        90
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.8111111111111111
+      ]
+    },
+    {
+      "id": "near-bank-0-4",
+      "target": "math_biome_soil_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1966,
+        -49,
+        90
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.975,
+        0.8111111111111111
+      ]
+    },
+    {
+      "id": "near-bank-0-5",
+      "target": "math_biome_soil_meadow",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        2574,
+        -49,
+        90
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.08888888888888889,
+        0.43125,
+        0.8111111111111111
+      ]
+    },
+    {
       "id": "flower-near-0",
       "target": "math_biome_flowers_a",
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
         -100,
-        -164.8,
+        -72.4,
         90
       ],
-      "scale": 0.8,
+      "scale": 0.4,
       "anchor": [
         0.5,
         1
@@ -1104,10 +1839,10 @@
       "category": "props",
       "pos": [
         220,
-        -164.8,
+        -72.4,
         90
       ],
-      "scale": 0.8,
+      "scale": 0.4,
       "anchor": [
         0.5,
         1
@@ -1122,10 +1857,10 @@
       "category": "props",
       "pos": [
         540,
-        -164.8,
+        -72.4,
         90
       ],
-      "scale": 0.8,
+      "scale": 0.4,
       "anchor": [
         0.5,
         1
@@ -1140,10 +1875,10 @@
       "category": "props",
       "pos": [
         860,
-        -164.8,
+        -72.4,
         90
       ],
-      "scale": 0.8,
+      "scale": 0.4,
       "anchor": [
         0.5,
         1
@@ -1158,10 +1893,10 @@
       "category": "props",
       "pos": [
         1180,
-        -164.8,
+        -72.4,
         90
       ],
-      "scale": 0.8,
+      "scale": 0.4,
       "anchor": [
         0.5,
         1
@@ -1176,10 +1911,10 @@
       "category": "props",
       "pos": [
         1500,
-        -164.8,
+        -72.4,
         90
       ],
-      "scale": 0.8,
+      "scale": 0.4,
       "anchor": [
         0.5,
         1
@@ -1194,10 +1929,10 @@
       "category": "props",
       "pos": [
         1820,
-        -164.8,
+        -72.4,
         90
       ],
-      "scale": 0.8,
+      "scale": 0.4,
       "anchor": [
         0.5,
         1
@@ -1212,10 +1947,10 @@
       "category": "props",
       "pos": [
         2140,
-        -164.8,
+        -72.4,
         90
       ],
-      "scale": 0.8,
+      "scale": 0.4,
       "anchor": [
         0.5,
         1
@@ -1230,10 +1965,10 @@
       "category": "props",
       "pos": [
         2460,
-        -164.8,
+        -72.4,
         90
       ],
-      "scale": 0.8,
+      "scale": 0.4,
       "anchor": [
         0.5,
         1

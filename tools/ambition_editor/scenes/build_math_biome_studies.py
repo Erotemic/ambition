@@ -1,4 +1,4 @@
-"""V9 Math Dimension biome studies. Existing room geometry remains authoritative.
+"""V10 grounded Math Dimension biome studies. Existing room geometry remains authoritative.
 
 Outdoor scenes use the actual district prop frames and collision floor breaks.
 Cave scenes are proposals for splitting the old opaque room-wide artwork into
@@ -11,6 +11,7 @@ from random import Random
 from build_math_town_studies import card, scout, OUT, MAP
 from ambition_sprite2d_renderer.targets.props import math_biome_layers as art
 from ambition_sprite2d_renderer.targets.props import math_woods_props, math_meadow_props
+from ambition_sprite2d_renderer.targets.characters import rabbit
 
 MODULE='math_biome_layers'
 
@@ -20,7 +21,8 @@ def biome(cards,id,kind,x,y,z,scale=1,band='rear-biome',anchor=(.5,1),**kw):
 
 
 def rooted(cards,id,kind,x,y,z,scale=1,band='rear-biome',**kw):
-    biome(cards,id,kind,x,y-16*scale,z,scale,band,**kw)
+    # Sink the foot one unit into its matching terrain to avoid a raster hairline.
+    biome(cards,id,kind,x,y-16*scale-1,z,scale,band,**kw)
 
 
 def tile(cards,id,kind,x0,x1,y,z,band,depth=None,scale=1):
@@ -30,6 +32,29 @@ def tile(cards,id,kind,x0,x1,y,z,band,depth=None,scale=1):
         ww=min(maxw,x1-x); hh=min(h-32,depth/scale if depth is not None else h-32)
         biome(cards,f'{id}-{i}',kind,x-16*scale,y+16*scale,z,scale,band,(0,0),
               clip_rect=[16/w,16/h,(16+ww/scale)/w,(16+hh)/h]);x+=ww;i+=1
+
+
+def bank(cards,id,theme,y,z,x0=-1800,x1=4500):
+    """Continuous support at the same depth and elevation as its plants."""
+    tile(cards,id,'grass_'+theme,x0,x1,y,z,'rear-terrain',300,1.5)
+
+
+def foreground_bank(cards,theme,y,z,intervals):
+    for i,(a,b) in enumerate(intervals):
+        tile(cards,f'near-bank-{i}','soil_'+theme,a,b,y,z,'foreground-terrain',130)
+
+
+def rabbits(cards,level):
+    """Actor preview cards derived from real LDtk spawn markers."""
+    for layer in level['layerInstances']:
+        for e in layer.get('entityInstances',[]):
+            if e['__identifier']!='NpcSpawn':continue
+            f={a['__identifier']:a['__value'] for a in e['fieldInstances']}
+            if f.get('character_id')!='rabbit':continue
+            x,y=e['px']; w,h=e['width'],e['height']
+            cards.append(dict(id=e['iid'],target='rabbit',module='rabbit',category='characters',
+                              pos=[x+w/2,704-y-h,0],scale=20/(rabbit.BODY_BOX[3]-rabbit.BODY_BOX[1]),
+                              anchor=[.5,rabbit.GROUND/rabbit.FRAME_SIZE[1]],band='play-plane',paint=51))
 
 
 def sky(cards,theme):
@@ -78,14 +103,15 @@ def woods(level):
     c=[];sky(c,'woods');rng=Random(904)
     # Distant continuous forest, with a more open clearing at the great tree.
     for tier,(z,base,s,step) in enumerate(((-950,-75,1.6,480),(-470,-70,1.16,340),(-165,-30,.85,350))):
+        bank(c,f'woods-bank-{tier}','woods',base,z)
         for i,x in enumerate(range(-650,3450,step)):
             if tier==2 and 360<x<1010:continue
             kind=('tree_a','tree_b','tree_c','pythagoras_tree')[(i+2*tier)%4]
             rooted(c,f'woods-tree-{tier}-{i}',kind,x+rng.uniform(-55,55),base,z,s*rng.uniform(.88,1.14),'forest-depth',opacity=.95)
-    for i,(x,y,z,s) in enumerate(((70,-30,-120,.85),(1150,-25,-150,.9),(2050,-40,-210,1.0),(2660,-30,-120,.9))):
-        rooted(c,f'fern-rear-{i}','fern_'+('ab'[i%2]),x,y,z,s,'understory')
-    for i,(x,z,s) in enumerate(((1450,-500,1.7),(2750,-550,1.6),(-230,-430,1.3))):
-        rooted(c,f'woods-gasket-{i}','gasket_rock',x,-55,z,s,'forest-depth')
+    for i,(x,s) in enumerate(((70,.85),(1150,.9),(2050,1.0),(2660,.9))):
+        rooted(c,f'fern-rear-{i}','fern_'+('ab'[i%2]),x,-30,-165,s,'understory')
+    for i,(x,s) in enumerate(((1450,1.7),(2750,1.6),(-230,1.3))):
+        rooted(c,f'woods-gasket-{i}','gasket_rock',x,-70,-470,s,'forest-depth')
     # The actual great tree and curiosities retain their original traversal
     # positions. The old far tree strips are replaced only in this preview.
     room_props(c,level,math_woods_props,704,skip=('woods_far_west','woods_far_east'))
@@ -95,32 +121,37 @@ def woods(level):
     # The shafts are open in collision; their rear walls give the holes depth.
     for i,(a,b,k) in enumerate(((800,864,'cave_earth'),(2288,2352,'cave_mine'))):
         tile(c,f'shaft-back-{i}',k,a-8,b+8,0,-45,'shaft-back',230)
+    foreground_bank(c,'woods',-65,105,((-450,690),(970,2180),(2460,3000)))
     for i,x in enumerate(range(-120,2750,270)):
         # The nearest vegetation is deliberately below the walk line; only
         # its upper fronds frame the bottom edge. Keep the two shafts clear.
         if any(abs(x-h)<150 for h in (832,2320)):continue
-        rooted(c,f'fern-near-{i}','fern_'+('ab'[i%2]),x,-145,105,.80,'foreground')
+        rooted(c,f'fern-near-{i}','fern_'+('ab'[i%2]),x,-65,105,.45,'foreground')
     for i,x in enumerate((60,1280,1870,2520)):
-        rooted(c,f'koch-near-{i}','koch_hedge',x,-132,68,.65,'foreground')
+        rooted(c,f'koch-near-{i}','koch_hedge',x,-65,105,.45,'foreground')
     save('math_fractal_woods_layered',c,(730,255,720),(650,0),'woods')
     save('math_fractal_woods_east_layered',c,(1780,200,650),(1650,0),'woods')
 
 
 def meadow(level):
     c=[];sky(c,'meadow')
+    bank(c,'meadow-terrace-bank','meadow',-42,-760)
     for i,x in enumerate(range(-800,3700,780)):
         rooted(c,f'fib-hill-{i}','fib_terraces',x,-42,-760,1.12,'sequence-fields')
+    bank(c,'meadow-far-bank','meadow',-25,-340)
     for i,x in enumerate(range(-400,3000,350)):
         rooted(c,f'flower-far-{i}','flowers_'+('ab'[i%2]),x,-25,-340,.85,'flower-fields')
-    for i,(x,z,s) in enumerate(((20,-150,.9),(780,-180,.75),(1550,-190,.85),(2420,-160,.9))):
-        rooted(c,f'flower-rear-{i}','flowers_'+('ab'[i%2]),x,-15,z,s,'flower-fields')
-    for i,(x,y,z,s) in enumerate(((470,440,-700,.9),(1680,530,-950,1.25),(2620,350,-620,.75))):
-        biome(c,f'phyllotaxis-{i}','rosette',x,y,z,s,'sky-botany',(.5,.5),opacity=.86)
+    bank(c,'meadow-rear-bank','meadow',-15,-160)
+    for i,(x,s) in enumerate(((20,.9),(780,.75),(1550,.85),(2420,.9))):
+        rooted(c,f'flower-rear-{i}','flowers_'+('ab'[i%2]),x,-15,-160,s,'flower-fields')
+    # Plant-shaped rosettes do not float; the sunflower heads carry the idea.
     room_props(c,level,math_meadow_props,704)
+    rabbits(c,level)
     tile(c,'meadow-floor','soil_meadow',0,2400,0,0,'ground',64)
     tile(c,'meadow-cutaway','cutaway_meadow',0,2400,-64,-5,'land-cutaway',148)
+    foreground_bank(c,'meadow',-65,90,((-450,2850),))
     for i,x in enumerate(range(-100,2700,320)):
-        rooted(c,f'flower-near-{i}','flowers_'+('ab'[i%2]),x,-152,90,.8,'foreground')
+        rooted(c,f'flower-near-{i}','flowers_'+('ab'[i%2]),x,-65,90,.40,'foreground')
     save('math_fibonacci_meadow_layered',c,(660,190,620),(650,0),'meadow')
     save('math_fibonacci_meadow_east_layered',c,(1710,205,660),(1660,0),'meadow')
 
@@ -143,21 +174,27 @@ def cave_base(theme,shaft):
 
 def roots():
     c=cave_base('roots',(208,272))
+    # Roots attach to a ceiling ledge at their own Z; minerals to a floor.
     for tier,(z,s) in enumerate(((-270,1.15),(-80,1.0),(80,.65))):
+        for i,(a,b) in enumerate(((-300,208),(272,1900))):
+            tile(c,f'root-ceiling-{tier}-{i}','rock_edge_a',a,b,576,z,'cave-support',64)
         for i,x in enumerate((40,520,1030,1540)):
             if tier==2 and i==0:continue
-            biome(c,f'roots-{tier}-{i}','root_'+('ab'[(i+tier)%2]),x,550,z,s,'foreground-roots' if z>0 else 'root-depth',(.5,0))
-    for i,(x,y,z,s) in enumerate(((430,15,-160,.8),(930,12,-140,1.0),(1450,10,-100,.9),(1170,245,-240,.8))):
-        rooted(c,f'root-crystals-{i}','crystal_a' if i%2==0 else 'crystal_b',x,y,z,s,'cave-minerals')
-    for i,(x,y,z,s) in enumerate(((650,90,-250,.9),(1350,165,-200,.65))):
-        rooted(c,f'root-gasket-{i}','gasket_crystal',x,y,z,s,'cave-minerals')
+            biome(c,f'roots-{tier}-{i}','root_'+('ab'[(i+tier)%2]),x,512+24*s,z,s,'foreground-roots' if z>0 else 'root-depth',(.5,0))
+    for z in (-270,-80):
+        tile(c,f'root-floor-{z}','rock_edge_a',-300,1900,0,z,'cave-support',64)
+    for i,(x,z,s) in enumerate(((430,-270,.8),(930,-80,1.0),(1450,-80,.9),(1170,-270,.8))):
+        rooted(c,f'root-crystals-{i}','crystal_a' if i%2==0 else 'crystal_b',x,0,z,s,'cave-minerals')
+    for i,(x,z,s) in enumerate(((650,-270,.9),(1350,-270,.65))):
+        rooted(c,f'root-gasket-{i}','gasket_crystal',x,0,z,s,'cave-minerals')
     save('math_fractal_roots_layered_study',c,(805,245,640),(750,0),'roots')
 
 
 def mine():
     c=cave_base('mine',(96,160))
-    for i,(x,y,z,s) in enumerate(((250,12,-240,.9),(660,12,-200,1.0),(1050,12,-220,.9),(1450,12,-260,1.0))):
-        rooted(c,f'mine-crystal-{i}','crystal_'+('ab'[i%2]),x,y,z,s,'cave-minerals')
+    tile(c,'mine-rear-floor','rock_edge_b',-300,1900,0,-240,'cave-support',64)
+    for i,(x,s) in enumerate(((250,.9),(660,1.0),(1050,.9),(1450,1.0))):
+        rooted(c,f'mine-crystal-{i}','crystal_'+('ab'[i%2]),x,0,-240,s,'cave-minerals')
     for i,x in enumerate((330,630,930,1230)):
         biome(c,f'mine-frame-{i}','mine_frame',x,528,-18,1,'mine-structure',(.5,0))
     biome(c,'half-twist-track','mine_rails',0,576,0,1,'mine-structure',(0,0),paint=5)

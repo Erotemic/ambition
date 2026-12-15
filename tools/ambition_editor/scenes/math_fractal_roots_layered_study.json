@@ -209,13 +209,109 @@
       ]
     },
     {
+      "id": "root-ceiling-0-0-0",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -316,
+        592,
+        -270
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.81875,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-ceiling-0-1-0",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        256,
+        592,
+        -270
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-ceiling-0-1-1",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        864,
+        592,
+        -270
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-ceiling-0-1-2",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1472,
+        592,
+        -270
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.66875,
+        0.6153846153846154
+      ]
+    },
+    {
       "id": "roots-0-0",
       "target": "math_biome_root_a",
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
         40,
-        550,
+        539.6,
         -270
       ],
       "scale": 1.15,
@@ -233,7 +329,7 @@
       "category": "props",
       "pos": [
         520,
-        550,
+        539.6,
         -270
       ],
       "scale": 1.15,
@@ -251,7 +347,7 @@
       "category": "props",
       "pos": [
         1030,
-        550,
+        539.6,
         -270
       ],
       "scale": 1.15,
@@ -269,7 +365,7 @@
       "category": "props",
       "pos": [
         1540,
-        550,
+        539.6,
         -270
       ],
       "scale": 1.15,
@@ -281,13 +377,109 @@
       "paint": 0
     },
     {
+      "id": "root-ceiling-1-0-0",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -316,
+        592,
+        -80
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.81875,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-ceiling-1-1-0",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        256,
+        592,
+        -80
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-ceiling-1-1-1",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        864,
+        592,
+        -80
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-ceiling-1-1-2",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1472,
+        592,
+        -80
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.66875,
+        0.6153846153846154
+      ]
+    },
+    {
       "id": "roots-1-0",
       "target": "math_biome_root_b",
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
         40,
-        550,
+        536.0,
         -80
       ],
       "scale": 1.0,
@@ -305,7 +497,7 @@
       "category": "props",
       "pos": [
         520,
-        550,
+        536.0,
         -80
       ],
       "scale": 1.0,
@@ -323,7 +515,7 @@
       "category": "props",
       "pos": [
         1030,
-        550,
+        536.0,
         -80
       ],
       "scale": 1.0,
@@ -341,7 +533,7 @@
       "category": "props",
       "pos": [
         1540,
-        550,
+        536.0,
         -80
       ],
       "scale": 1.0,
@@ -353,13 +545,109 @@
       "paint": 0
     },
     {
+      "id": "root-ceiling-2-0-0",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -316,
+        592,
+        80
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.81875,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-ceiling-2-1-0",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        256,
+        592,
+        80
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-ceiling-2-1-1",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        864,
+        592,
+        80
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-ceiling-2-1-2",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1472,
+        592,
+        80
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.66875,
+        0.6153846153846154
+      ]
+    },
+    {
       "id": "roots-2-1",
       "target": "math_biome_root_b",
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
         520,
-        550,
+        527.6,
         80
       ],
       "scale": 0.65,
@@ -377,7 +665,7 @@
       "category": "props",
       "pos": [
         1030,
-        550,
+        527.6,
         80
       ],
       "scale": 0.65,
@@ -395,7 +683,7 @@
       "category": "props",
       "pos": [
         1540,
-        550,
+        527.6,
         80
       ],
       "scale": 0.65,
@@ -407,14 +695,206 @@
       "paint": 0
     },
     {
+      "id": "root-floor--270-0",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -316,
+        16,
+        -270
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-floor--270-1",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        292,
+        16,
+        -270
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-floor--270-2",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        900,
+        16,
+        -270
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-floor--270-3",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1508,
+        16,
+        -270
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.6125,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-floor--80-0",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -316,
+        16,
+        -80
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-floor--80-1",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        292,
+        16,
+        -80
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-floor--80-2",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        900,
+        16,
+        -80
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "root-floor--80-3",
+      "target": "math_biome_rock_edge_a",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1508,
+        16,
+        -80
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.6125,
+        0.6153846153846154
+      ]
+    },
+    {
       "id": "root-crystals-0",
       "target": "math_biome_crystal_a",
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
         430,
-        2.2,
-        -160
+        -13.8,
+        -270
       ],
       "scale": 0.8,
       "anchor": [
@@ -431,8 +911,8 @@
       "category": "props",
       "pos": [
         930,
-        -4.0,
-        -140
+        -17.0,
+        -80
       ],
       "scale": 1.0,
       "anchor": [
@@ -449,8 +929,8 @@
       "category": "props",
       "pos": [
         1450,
-        -4.4,
-        -100
+        -15.4,
+        -80
       ],
       "scale": 0.9,
       "anchor": [
@@ -467,8 +947,8 @@
       "category": "props",
       "pos": [
         1170,
-        232.2,
-        -240
+        -13.8,
+        -270
       ],
       "scale": 0.8,
       "anchor": [
@@ -485,8 +965,8 @@
       "category": "props",
       "pos": [
         650,
-        75.6,
-        -250
+        -15.4,
+        -270
       ],
       "scale": 0.9,
       "anchor": [
@@ -503,8 +983,8 @@
       "category": "props",
       "pos": [
         1350,
-        154.6,
-        -200
+        -11.4,
+        -270
       ],
       "scale": 0.65,
       "anchor": [

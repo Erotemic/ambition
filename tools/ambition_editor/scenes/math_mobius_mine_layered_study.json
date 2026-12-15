@@ -209,13 +209,109 @@
       ]
     },
     {
+      "id": "mine-rear-floor-0",
+      "target": "math_biome_rock_edge_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        -316,
+        16,
+        -240
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "mine-rear-floor-1",
+      "target": "math_biome_rock_edge_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        292,
+        16,
+        -240
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "mine-rear-floor-2",
+      "target": "math_biome_rock_edge_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        900,
+        16,
+        -240
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.975,
+        0.6153846153846154
+      ]
+    },
+    {
+      "id": "mine-rear-floor-3",
+      "target": "math_biome_rock_edge_b",
+      "module": "math_biome_layers",
+      "category": "props",
+      "pos": [
+        1508,
+        16,
+        -240
+      ],
+      "scale": 1,
+      "anchor": [
+        0,
+        0
+      ],
+      "band": "cave-support",
+      "paint": 0,
+      "clip_rect": [
+        0.025,
+        0.12307692307692308,
+        0.6125,
+        0.6153846153846154
+      ]
+    },
+    {
       "id": "mine-crystal-0",
       "target": "math_biome_crystal_a",
       "module": "math_biome_layers",
       "category": "props",
       "pos": [
         250,
-        -2.4,
+        -15.4,
         -240
       ],
       "scale": 0.9,
@@ -233,8 +329,8 @@
       "category": "props",
       "pos": [
         660,
-        -4.0,
-        -200
+        -17.0,
+        -240
       ],
       "scale": 1.0,
       "anchor": [
@@ -251,8 +347,8 @@
       "category": "props",
       "pos": [
         1050,
-        -2.4,
-        -220
+        -15.4,
+        -240
       ],
       "scale": 0.9,
       "anchor": [
@@ -269,8 +365,8 @@
       "category": "props",
       "pos": [
         1450,
-        -4.0,
-        -260
+        -17.0,
+        -240
       ],
       "scale": 1.0,
       "anchor": [

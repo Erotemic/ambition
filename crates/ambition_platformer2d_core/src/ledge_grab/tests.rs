@@ -1830,6 +1830,9 @@ fn catching_the_ledge_restores_the_air_budget_and_dropping_off_keeps_it() {
         try_start_ledge_grab_scratch(&world, &mut scratch, InputState::default(), &mut events),
         "expected the ledge grab to latch"
     );
+    // The catch is paid on the hang's first tick (after combat's same-tick
+    // arbitration of a contested edge).
+    let _ = tick_active_ledge_grab_scratch(&mut scratch, InputState::default(), 1.0 / 60.0, TestTuning::default(), &mut events);
     assert_eq!(
         scratch.jump.air_jumps_available, authored,
         "the catch itself did not give the jump back"
@@ -1990,8 +1993,11 @@ fn each_regrab_before_landing_earns_less_and_the_seventh_is_refused() {
         let mut events = crate::movement::FrameEvents::default();
         try_start_ledge_grab_scratch(&world, &mut scratch, InputState::default(), &mut events)
             .then(|| {
+                let window = (scratch.axis().ledge_invuln_timer * 1000.0).round() / 1000.0;
+                // The count is paid on the hang's first tick.
+                let _ = tick_active_ledge_grab_scratch(&mut scratch, InputState::default(), 1.0 / 60.0, TestTuning::default(), &mut events);
                 assert_eq!(scratch.axis().ledge_grabs, grabs_before + 1, "the grab is counted");
-                (scratch.axis().ledge_invuln_timer * 1000.0).round() / 1000.0
+                window
             })
     };
     assert_eq!(
@@ -2322,10 +2328,16 @@ fn the_rulesets_reach_and_refresh_decide_the_catch() {
             let MotionModel::AxisSwept(axis) = model else { unreachable!() };
             axis.params.abilities.ledge = rules;
             let mut events = crate::movement::FrameEvents::default();
-            try_start_ledge_grab_clusters_in_frame(
+            let frame = crate::MotionFrame::from_direction(Vec2::Y, 0.0);
+            let latched = try_start_ledge_grab_clusters_in_frame(
                 &world, &mut clusters, &mut axis.state, InputState::default(),
-                crate::MotionFrame::from_direction(Vec2::Y, 0.0), &axis.params, &mut events, None, None,
-            )
+                frame, &axis.params, &mut events, None, None,
+            );
+            // The catch is paid on the hang's first tick.
+            tick_active_ledge_grab_clusters_in_frame(
+                &mut clusters, &mut axis.state, InputState::default(), 1.0 / 60.0, frame, axis.params, &mut events,
+            );
+            latched
         };
         (latched, scratch.jump.air_jumps_available, scratch.jump.post_recovery_helpless)
     };

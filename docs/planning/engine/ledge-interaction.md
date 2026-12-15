@@ -488,7 +488,12 @@ the hang limit were already independent (L2). Wire: 601 -> 602.
 on), `mantle` (a direct catch-to-climb with no input unless the stick drops;
 off in both games) and `getup_protection` (a scale on the getup roll's and
 attack's windows, 1.0). Explicit roll, jump, attack and release keep
-priority over the mantle. Not yet: repeat schedules for catch duration,
+priority over the mantle. **Contested catches:** a catch's grants (the budget
+count and the resource refill) are paid on the hang's first tick
+(`grant_the_catch`), not at the latch. `resolve_ledge_trumps` runs after
+the kernel in the latch's own tick, so a body that loses the edge there
+(Hog's newcomer, Trump's displaced holder this tick) never hangs a tick and
+gets neither; its catch protection was already cleared by the knock-off. Not yet: repeat schedules for catch duration,
 reset events beyond land/hit (no customer has asked).
 
 ### L5 — Targeted parity and ability overrides

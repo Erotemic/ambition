@@ -499,6 +499,10 @@ pub fn tick_active_ledge_grab_clusters_in_frame(
         return false;
     }
 
+    // The hang's first tick: the catch held, so it is paid for.
+    if state.elapsed == 0.0 && dt > 0.0 {
+        grant_the_catch(clusters, axis_state, &tuning);
+    }
     state.elapsed += dt;
     let facing = clusters.kinematics.material.project_facing(into_platform_axis(state.contact), frame.side());
     if facing != 0.0 {
@@ -754,6 +758,35 @@ fn locked_out(ledge: &crate::body_clusters::BodyLedgeState, contact: LedgeContac
         && contact.wall_normal_x.signum() == ledge.released_side
         && Ledge::lip_of(contact, half, crate::AccelerationFrame::new(gravity_dir)).distance(ledge.released_lip)
             <= LEDGE_LATCH_TOL
+}
+
+/// What a catch gives, paid on the hang's first tick: one more catch on the
+/// budget, and (as the ruleset says) the body's aerial resources back. A
+/// body that lost the edge in combat's same-tick arbitration (Hog, Trump)
+/// never hangs a tick and receives neither (ledge-interaction.md §3.4).
+fn grant_the_catch(
+    clusters: &mut crate::body_clusters::BodyClustersMut<'_>,
+    axis_state: &mut crate::movement::AxisManeuverState,
+    tuning: &AxisSweptParams,
+) {
+    let rules = tuning.abilities.ledge;
+    axis_state.ledge_grabs = axis_state.ledge_grabs.saturating_add(1);
+    if rules.refresh_on_catch {
+        crate::body_clusters::refresh_movement_resources_clusters(
+            clusters.abilities,
+            clusters.dash,
+            clusters.jump,
+            clusters.dodge,
+            tuning.locomotion.air_jumps,
+            // Hanging on the lip IS the re-seating: it answers for the
+            // recovery outright.
+            crate::body_clusters::RecoveryRefresh::Answered,
+        );
+    } else {
+        // A ruleset that refills nothing on a catch still seats the body: a
+        // spent recovery is answered, and the body is no longer helpless.
+        clusters.jump.post_recovery_helpless = false;
+    }
 }
 
 /// The body is descending on purpose: its committed platform drop is still
@@ -1114,7 +1147,6 @@ pub fn try_start_ledge_grab_clusters_in_frame(
             axis_state.ledge_invuln_timer = earned;
         }
     }
-    axis_state.ledge_grabs = axis_state.ledge_grabs.saturating_add(1);
     // ⭐⭐ AND IT DOES NOT START YET. A sliver of exposure at the catch is what
     // makes contesting a ledge possible at all — without it the edge is an
     // unconditional safe point and the recovery is decided entirely off-stage.
@@ -1131,24 +1163,14 @@ pub fn try_start_ledge_grab_clusters_in_frame(
     // DROPPED off it to reposition fell with nothing, having just touched the
     // thing that was supposed to have restored it.
     //
-    // ⇒ one site, at the latch. The exits that used to refresh no longer need
-    // to: nothing between the grab and the exit can spend any of it.
-    if rules.refresh_on_catch {
-        crate::body_clusters::refresh_movement_resources_clusters(
-            clusters.abilities,
-            clusters.dash,
-            clusters.jump,
-            clusters.dodge,
-            tuning.locomotion.air_jumps,
-            // Catching the lip IS the re-seating — the whole reason this call moved
-            // to the latch. It answers for the recovery outright.
-            crate::body_clusters::RecoveryRefresh::Answered,
-        );
-    } else {
-        // A ruleset that refills nothing on a catch still seats the body: a
-        // spent recovery is answered, and the body is no longer helpless.
-        clusters.jump.post_recovery_helpless = false;
-    }
+    // ⇒ one site, the hang's first tick (`grant_the_catch`, a tick after this
+    // latch so combat's same-tick arbitration can refuse it first). The exits
+    // that used to refresh no longer need to: nothing between the grab and the
+    // exit can spend any of it.
+    // The catch's GRANTS (the count, and the refill of the body's aerial
+    // resources) are paid on the hang's first tick (`grant_the_catch`), not
+    // here: combat arbitrates a contested edge after this latch, in this same
+    // tick, and a body that loses it there must not keep what the edge gave.
     events.operations.push(MovementOp::LedgeGrab);
     true
 }

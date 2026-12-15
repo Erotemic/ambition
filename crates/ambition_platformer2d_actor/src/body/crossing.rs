@@ -554,7 +554,9 @@ impl<F: bevy::ecs::query::QueryFilter + 'static> CrossingRoad<'_, '_, F> {
                 let held = self.cohort.held_by(&moving);
                 carry_held_items(commands, &held, into, id, arrival, self.occurrences.as_deref_mut());
                 if let Some(cuts) = self.cuts.as_deref_mut() {
-                    cuts.0.extend([from, into]);
+                    cuts.cut.insert(from);
+                    let cohort = moving.iter().copied().chain(held.iter().map(|occurrence| occurrence.item));
+                    cuts.imports.push((into, cohort.collect()));
                 }
                 let moved_by = arrival - cluster.kinematics.pos;
                 let mut clusters = cluster.as_clusters_mut();
@@ -612,7 +614,7 @@ impl<F: bevy::ecs::query::QueryFilter + 'static> CrossingRoad<'_, '_, F> {
         moving: &BTreeSet<Entity>,
     ) {
         if let (Some(cuts), Some(cut)) = (self.cuts.as_deref_mut(), cut) {
-            cuts.0.insert(cut);
+            cuts.cut.insert(cut);
         }
         settle_crossing(commands, root, None, moving);
         for gone in moving {

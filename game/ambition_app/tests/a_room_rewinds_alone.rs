@@ -2391,3 +2391,213 @@ fn two_guest_islands_then_one_measured() {
 
     phase(&mut host, "one room");
 }
+
+/// What [`an_npc_arrives_while_bob_lags`] saw.
+struct ImportRun {
+    /// The tick the NPC's crossing into Bob's room was made on.
+    arrived: u64,
+    /// Rewinds and inputs that could not rewind, at Bob's late input.
+    rewinds: u32,
+    not_rewound: u32,
+    /// Copies of the NPC, and the room of each, at the end.
+    rooms: Vec<Option<LiveRoomInstance>>,
+    /// Where the NPC and Bob stand at the end.
+    npc: [f32; 2],
+    bob: [f32; 2],
+    /// Each tick of Bob's room: the tick, whether it was a replay, and where
+    /// the NPC stood in it (`None`: not in view).
+    seen: Vec<(u64, bool, Option<[f32; 2]>)>,
+}
+
+const IMPORT: &str = "xr4_import";
+
+/// XR4: an NPC goes through a zone of Alice's room into Bob's room while
+/// Bob's input lags past the rewind horizon, so the crossing is confirmed
+/// before his input comes. His input then arrives for the ticks around the
+/// arrival: stepping right (`steps`) or standing as the host predicted.
+fn an_npc_arrives_while_bob_lags(steps: bool) -> ImportRun {
+    use ambition_hosted_world::RoomRollbackStats;
+    use ambition_platformer2d::actors::body::direction::Leaving;
+    use ambition_platformer2d::actors::body::visit::Visit;
+    use ambition_platformer2d::characters::brain::Brain;
+    use ambition_platformer2d::combat::components::FeatureId;
+    use ambition_platformer2d::platformer::lifecycle::RoomReplay;
+    use ambition_platformer2d::platformer::schedule::{GameplaySimulationRoot, Platformer2dSimulationPhase, SimScheduleExt};
+    use ambition_platformer2d::world::rooms::RoomSet;
+    use bevy::math::bounding::BoundingVolume as _;
+    use bevy::prelude::{IntoScheduleConfigs as _, Resource};
+
+    #[derive(Resource)]
+    struct Seen(Vec<(u64, bool, Option<[f32; 2]>)>, LiveRoomInstance);
+    fn record(world: &mut World) {
+        let lab = world.resource::<Seen>().1;
+        if world.get_resource::<RoomReplay>().is_some_and(|replay| !replay.allows(Some(lab))) {
+            return;
+        }
+        let replay = world.contains_resource::<RoomReplay>();
+        let at = world
+            .query::<(&FeatureId, &BodyKinematics)>()
+            .iter(world)
+            .find(|(feature, _)| feature.as_str() == IMPORT)
+            .map(|(_, body)| [body.pos.x, body.pos.y]);
+        let tick = world.resource::<SimTick>().0;
+        world.resource_mut::<Seen>().0.push((tick, replay, at));
+    }
+    fn npc(host: &mut Platformer2dSimHarness) -> Vec<(Entity, Option<LiveRoomInstance>, [f32; 2])> {
+        let world = host.world_mut();
+        world
+            .query::<(Entity, &FeatureId, &BodyKinematics, Option<&InRoomInstance>)>()
+            .iter(world)
+            .filter(|(_, feature, ..)| feature.as_str() == IMPORT)
+            .map(|(entity, _, body, room)| (entity, room.map(|room| room.0), [body.pos.x, body.pos.y]))
+            .collect()
+    }
+
+    let (mut host, hub, lab, clients, alice) = guests_in_two_rooms();
+    let next = |host: &Platformer2dSimHarness| host.world().resource::<SimTick>().0 + 1;
+    // Alice's input comes on time throughout; Bob's stops.
+    let alice_on_time = |host: &mut Platformer2dSimHarness| {
+        let tick = host.world().resource::<SimTick>().0 + 1;
+        guest_sends(host, clients, 0, tick, ControlFrame::default());
+        host.app_mut().update();
+    };
+
+    // An NPC beside Alice in her room, and the zone back to Bob's room put
+    // under it.
+    let hub_id = crate::two_players_two_live_rooms::live_rooms(&mut host)
+        .into_iter()
+        .find(|(room, _)| *room == hub)
+        .map(|(_, id)| id)
+        .expect("Alice's room is live");
+    let beside = host.world().get::<BodyKinematics>(alice).expect("Alice's body").pos + ambition_platformer2d::engine_core::Vec2::new(48.0, -8.0);
+    host.spawn_enemy_character_at(
+        IMPORT,
+        "Pirate Raider",
+        (beside.x, beside.y),
+        (11.0, 19.0),
+        ambition_platformer2d::entity_catalog::placements::CharacterBrain::Passive,
+        "npc_pirate_raider",
+    );
+    for _ in 0..10 {
+        alice_on_time(&mut host);
+    }
+    let (body, ..) = npc(&mut host).into_iter().next().expect("the NPC spawned");
+    host.world_mut().entity_mut(body).insert((InRoomInstance(hub), Brain::stand_still()));
+    for _ in 0..10 {
+        alice_on_time(&mut host);
+    }
+    let at = host.world().get::<BodyKinematics>(body).expect("the NPC's body").pos;
+    let zone = {
+        let world = host.world_mut();
+        let mut sets = world.query::<&mut RoomSet>();
+        let mut set = sets.iter_mut(world).next().expect("a room set");
+        let from = set.definition_by_id(&hub_id).expect("Alice's room is authored");
+        let zone = set
+            .spec(&from)
+            .loading_zones
+            .iter()
+            .find(|zone| set.transition_through(&from, &zone.id).is_some_and(|to| to.target.id() == ROOM))
+            .map(|zone| zone.id.clone())
+            .expect("a zone of Alice's room leads to Bob's");
+        let set = bevy::ecs::change_detection::DetectChangesMut::bypass_change_detection(&mut set);
+        set.edit_room(&hub_id, |room| {
+            let zone = room.loading_zones.iter_mut().find(|edited| edited.id == zone).expect("the zone");
+            zone.aabb = ambition_platformer2d::engine_core::Aabb::new(at, zone.aabb.half_size());
+        })
+        .expect("Alice's room is authored");
+        zone
+    };
+    crate::common::reseat_quietly(host.world_mut());
+    host.world_mut().insert_resource(Seen(Vec::new(), lab));
+    let sim = host.app_mut().sim_schedule();
+    host.app_mut().add_systems(
+        sim,
+        record.in_set(GameplaySimulationRoot).after(Platformer2dSimulationPhase::PlayerInput).before(Platformer2dSimulationPhase::WorldPrep),
+    );
+
+    // Bob's input stops; the NPC is sent through the zone. The crossing waits
+    // for its tick to be confirmed, which it is once Bob's silence passes
+    // the rewind horizon.
+    host.world_mut().entity_mut(body).insert((Visit::to(at), Leaving::through(zone)));
+    let mut arrived = None;
+    for _ in 0..120 {
+        alice_on_time(&mut host);
+        if npc(&mut host).first().is_some_and(|(_, room, _)| *room == Some(lab)) {
+            arrived = Some(host.world().resource::<SimTick>().0);
+            break;
+        }
+    }
+    let arrived = arrived.expect("the NPC never came into Bob's room");
+    for _ in 0..5 {
+        alice_on_time(&mut host);
+    }
+
+    // Bob's input comes, from three ticks before the arrival.
+    let stats = host.world().resource::<RoomRollbackStats>().clone();
+    let now = next(&host);
+    for tick in arrived - 3..=now {
+        let walk = steps && tick < arrived;
+        guest_sends(&mut host, clients, 1, tick, ControlFrame { axis_x: if walk { 1.0 } else { 0.0 }, ..Default::default() });
+    }
+    guest_sends(&mut host, clients, 0, now, ControlFrame::default());
+    host.app_mut().update();
+    let after = host.world().resource::<RoomRollbackStats>().clone();
+    for _ in 0..10 {
+        let tick = next(&host);
+        guest_sends(&mut host, clients, 1, tick, ControlFrame::default());
+        alice_on_time(&mut host);
+    }
+    let copies = npc(&mut host);
+    let bob = {
+        let world = host.world_mut();
+        world
+            .query::<(&ambition_platformer2d::characters::control::DrivingParticipant, &BodyKinematics)>()
+            .iter(world)
+            .find(|(driver, _)| driver.0 == ambition_platformer2d::characters::control::PlayerSlot(1))
+            .map(|(_, body)| [body.pos.x, body.pos.y])
+            .expect("Bob's body")
+    };
+    ImportRun {
+        arrived,
+        rewinds: after.rewinds - stats.rewinds,
+        not_rewound: after.not_rewound - stats.not_rewound,
+        rooms: copies.iter().map(|(_, room, _)| *room).collect(),
+        npc: copies.first().map(|(.., at)| *at).unwrap_or_default(),
+        bob,
+        seen: host.world_mut().remove_resource::<Seen>().map(|seen| seen.0).unwrap_or_default(),
+    }
+}
+
+/// XR4: A ROOM KEEPS ITS HISTORY ACROSS AN NPC'S ARRIVAL. An NPC crosses
+/// from Alice's room into Bob's while Bob's input lags; his input then comes
+/// for ticks before the arrival and differs from what the host predicted.
+/// Bob's room rewinds (before, the crossing retired its history and the
+/// input drove him from the next tick). The replay runs without the NPC up
+/// to its arrival, then with it as it arrived, where it stood live; one NPC
+/// stands in Bob's room after, where it stands when Bob's input matched the
+/// prediction, and Bob stands elsewhere: he stepped.
+#[test]
+fn a_room_keeps_its_history_across_an_npcs_arrival() {
+    let predicted = an_npc_arrives_while_bob_lags(false);
+    let stepped = an_npc_arrives_while_bob_lags(true);
+    let lab = stepped.rooms.first().copied().flatten();
+    assert_eq!((predicted.rewinds, predicted.not_rewound), (0, 0), "the premise: input as predicted rewinds nothing");
+    assert_eq!(stepped.arrived, predicted.arrived, "the premise: both runs cross on one tick");
+    assert_eq!((stepped.rewinds, stepped.not_rewound), (1, 0), "Bob's room rewinds across the arrival");
+    assert_eq!(stepped.rooms, predicted.rooms, "one NPC, in Bob's room");
+    assert!(lab.is_some() && stepped.rooms.len() == 1, "one NPC, in Bob's room: {:?}", stepped.rooms);
+    assert_ne!(stepped.bob, predicted.bob, "the premise: Bob's late step moved him");
+    assert_eq!(stepped.npc, predicted.npc, "the NPC ends where it ends without the rewind");
+
+    let live: BTreeMap<u64, Option<[f32; 2]>> =
+        stepped.seen.iter().filter(|(_, replay, _)| !replay).map(|(tick, _, at)| (*tick, *at)).collect();
+    let replayed: Vec<_> = stepped.seen.iter().filter(|(_, replay, _)| *replay).collect();
+    assert!(replayed.iter().any(|(tick, ..)| *tick <= stepped.arrived), "the premise: the replay ran from before the arrival: {replayed:?}");
+    for (tick, _, at) in &replayed {
+        if *tick <= stepped.arrived {
+            assert_eq!(*at, None, "tick {tick}: the NPC is not in Bob's room before it arrived ({})", stepped.arrived);
+        } else {
+            assert_eq!(*at, live.get(tick).copied().flatten(), "tick {tick}: the replay runs the NPC from its arrival as it ran live");
+        }
+    }
+}

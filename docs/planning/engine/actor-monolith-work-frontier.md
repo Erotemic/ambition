@@ -383,8 +383,8 @@ bodies; item absence does not suppress session restoration.
 context and scoped custodian succession landed on 2026-12-01 and
 2026-12-04, and XR1–XR4's first steps on 2026-12-01 and 2026-12-04; the
 owner docs now say so. What remains is outside this campaign: dormant-room
-mount reconstruction (XR3) and the destination's history across a hosted
-import (XR4).
+mount reconstruction (XR3). The destination's history across a hosted
+import (XR4) landed 2026-12-14.
 
 **Done 2026-10-24: `items` and `abilities` are out of the knot.** The knot
 was `abilities`, `features`, `items`, `session`

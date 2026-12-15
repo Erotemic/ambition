@@ -334,6 +334,8 @@ A later transfer that does not hold an affected destination needs a retained
 native import at its destination input cut, including its construction and
 custody result. Replaying that import is additional work. Keeping B's old
 snapshots alone does not establish it, and it is not required for ISL-3a.
+(Direct crossings have this record since 2026-12-14; see the import record
+under XR4 below.)
 
 **Landed (2026-11-25).** The host no longer refuses every room's rewind and
 drops every room's history while any crossing is under way.
@@ -464,8 +466,30 @@ arrival there was one dog, one Blink and custody `Held` by the dog. The late
 inputs dated before the arrival were applied on the next tick, because the
 cut retired the destination's history. Since 2026-12-04 the
 destination also binds the decision: one that changes while the crossing
-waits is decided again. Still open: keeping the destination's history
-across an import (the later protocol above)
+waits is decided again.
+
+**Import record, landed 2026-12-14.** A direct crossing into a live room
+now cuts only the source's history. It publishes its import
+(`DirectCrossingCuts::imports`): the destination and the entities that
+came, the bodies and the items they hold. At its next live cut the host
+saves that cohort through the room rows, as it stood at the start of the
+first tick whose save holds it, and keeps the record while the
+destination holds an older save. A rewind of the destination to before the
+arrival does not despawn the cohort. The cohort is hidden until its tick,
+then restored as it arrived and shown again, so the replay runs it from
+its arrival. A member gone since is made again, as a room restore makes a
+body gone since its save. A room that a crossing both left and entered is
+cut. The source is still cut: a replay there would bring the body back.
+Witness: `a_room_keeps_its_history_across_an_npcs_arrival`. An NPC crosses
+from Alice's room into Bob's while Bob's input lags past the horizon. His
+input then comes for three ticks before the arrival and differs from the
+prediction. Before, this was `not_rewound`. Now Bob's room rewinds once.
+Every replayed tick up to the arrival shows no NPC, and every later one
+shows it where it stood live. One NPC ends in Bob's room, where it ends
+when his input matched the prediction. Limits: the replay runs the arrival
+tick without the cohort and restores it at the next tick head. The systems
+after the crossing in that tick saw it live. Rows the room snapshot does
+not register keep their live values, as for any room restore
 ([XR4](cross-room-travel-and-custody.md#xr4--publish-the-room-history-cut)).
 
 ### ISL-3b / CW4 — ask finality of the history that produced the request

@@ -136,6 +136,9 @@ links to.
   should be, and an order for the refactor.
 - [`game/multiplayer.md`](game/multiplayer.md) — Ambition multiplayer product
   intent.
+- [`engine/mallory-smash.md`](engine/mallory-smash.md) — Mallory's first
+  platform-fighting kit: the selectable forms and their probability
+  techniques.
 
 ### Engine: architecture
 

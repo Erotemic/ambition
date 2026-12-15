@@ -1197,8 +1197,8 @@ shut".
   A hosted carried-item crossing was measured on 2026-12-12: one dog, one
   Blink, held by the dog.
 
-What stays open is kept at those owners, not here. Keeping a destination's
-history across an import needs a native import record.
+What stays open is kept at those owners, not here. A destination keeps
+its history across an import since 2026-12-14 (the import record, XR4).
 
 ## Architecture direction
 

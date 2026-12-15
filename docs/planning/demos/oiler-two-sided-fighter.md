@@ -187,3 +187,55 @@ Use short native playthroughs of both forms in Smash and Ambition to tune
 placement, rhythm and readability. Do not add a fixed-content regression
 suite or require a maintainer playtest before further progress. Use focused
 render checks for this art cut.
+
+
+## Combat motion pass V2 (2026-12-14)
+
+The caster now has separate gestures for the slide rule, overhead steam vent,
+low oil sweep, three smashes, Cog Toss, Pressure Burst, Oil Geyser, and Max
+Power. The forward smash traces the circle ahead of the body. The up smash
+works the governor overhead. The down smash directs oil to both sides. The
+Pressure Burst has a distinct hold pose at its `move_charge.hold_at_s`, a
+valve-opening gesture, and recoil when the remote burst starts. Cog Toss
+uses the `smash.seeker` event as its flick time. The Oil Geyser starts with a
+crouch, lifts its legs at the active window, and ends in an airborne pose.
+Max Power builds pressure before the existing destination transformation.
+
+The sprite-renderer source `scripts/oiler_caster_motion.py` reads the current
+move file for the active windows, release events and charge hold. The other
+rows still use their existing animation sources. To update these clips in
+place, run `uv run python scripts/refresh_oiler_combat_motion.py` from the
+sprite-renderer checkout inside Ambition. This updates the selected clips
+in the existing rig documents without changing the art or skeleton. The
+full normal-rig builder also uses the new authoring source on a fresh build.
+The sprite frame counts and runtime move contracts do not change. A sprite
+frame can cover two short active windows: the later contact pose wins.
+
+Buff Oiler has a deeper pressure-punch load, stronger straight-line extension,
+recoil, and deeper crouch before Boiler Uppercut. Both ground and airborne
+pressure punches use the same authored arm action, with their own leg poses.
+His existing view changes and asymmetric face bindings are unchanged.
+
+### Next work and compile boundary
+
+- Keep the caster's math gestures readable in gameplay. The current fixed
+  target VFX do not follow the solving hand. Use an actor socket for the
+  gathering part of each construction, then detach at the accepted event.
+  The remote target of Euler's Identity and Pressure Burst does not move
+  with the hand; do not bring the hit volumes closer to the body.
+- The caster's shared `smash_charge` row still exists. Evaluate per-move
+  charge poses using the existing freeze-in-windup mechanism used by Buff
+  Oiler. Check that the correct charge gesture is shown in each form.
+- Give the `smash.seeker` a rotating cog body, separate from its existing
+  `cog_spin` trail, if native review shows a generic or missing projectile
+  image. Keep the direct-SVG body propless and use a socket for a held cog.
+- Implement continuous geyser exhaust and pressure feedback through the
+  action-scoped presentation plan above. The body-local Combat Lab cannot
+  show the actual ascent, a held-charge duration, projectile steering, or
+  a captured opponent; it does not substitute for native play.
+- Keep the existing destination transformation and cloth morph. Add
+  synchronized steam, valve sound, and release shockwave to the transformation
+  through presentation cues, not through a second transformation mechanic.
+- Polish the remaining caster aerials and brawler throws after this pass.
+
+No move timing, hit volume, damage, or world physics changes are part of V2.

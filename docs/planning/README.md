@@ -235,7 +235,7 @@ links to.
 - [`engine/island-rollback-and-compact-peer-input.md`](engine/island-rollback-and-compact-peer-input.md) — GGRS compact-input problem and conditional independent rollback branch; live portals stay local.
 - [`engine/causal-world-commit.md`](engine/causal-world-commit.md)
   — CW1/CW2 receipts and remaining acceptance; CW3 merchant deals and CW4
-  scoped finality for the committed bag (2026-12-14); CW3 continues through
+  scoped finality (2026-12-14); CW3 continues through
   domain owners.
 - [`engine/hosted-world-networking-experiment.md`](engine/hosted-world-networking-experiment.md) — selected authoritative-host versus GGRS experiment and per-game synchronization decision.
 - [`engine/hosted-prediction-contract.md`](engine/hosted-prediction-contract.md)
@@ -290,6 +290,8 @@ links to.
 - [`engine/body-action-execution.md`](engine/body-action-execution.md) —
   current action permission, coherent execution time and optional floor
   recovery episodes; shared Ambition/Smash corrections.
+- [`engine/ledge-interaction.md`](engine/ledge-interaction.md) — proposed
+  data-driven ledge grabs, repeated-grab penalties and recovery.
 - [`engine/combat-reception-and-injury.md`](engine/combat-reception-and-injury.md) —
   completed native reaction/credit slices, remaining per-hit finalization,
   and the distinct struck surface and health recipient in GNU's limb injury.

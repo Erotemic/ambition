@@ -1383,7 +1383,7 @@ pub use admission::SeatAdmission;
 pub use possession_rows::SeatPossessionRow;
 pub use row_recipes::{GuestRecipeStats, RowRecipe};
 pub use prediction::{GuestPredictionStats, PredictsOwnBody};
-pub use room_rollback::{RewindsGuestRooms, RoomRollbackStats, REWIND_HORIZON};
+pub use room_rollback::{retained_room_history, RewindsGuestRooms, RoomRollbackStats, REWIND_HORIZON};
 
 /// `bevy_replicon` itself, so a caller names the version this crate replicates with.
 pub use bevy_replicon;

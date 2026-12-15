@@ -200,6 +200,48 @@ The input shrank by 52%, and the link traffic barely moved. GGRS XORs each input
 
 **Acceptance:** two distinct active areas and at least one stitched multi-LDtk active area pass continuous-versus-isolated physics witnesses; rewinding one populated island cannot rewind another or revoke committed world facts. A local or peer-driven loading-zone crossing transfers a controlled body, equipment and persistence exactly once and the destination becomes the only authority. A live portal within one island still supports continuous projectile/body interaction; authoring a live portal whose endpoints lie in different islands yields a clear deterministic refusal. Per-island P2P input subscriptions demonstrably omit unrelated island input streams. Whole-session checkpoint and forced rebuild remain separately correct, with measured cost rather than asserted zero overhead.
 
+### ISL-4 measured (2026-12-14): two guest islands, then one
+
+The topology is the hosted host that rewinds guest rooms. A guest sends its
+input to the host only, and the host relays no guest's input to another
+guest, so an island's high-frequency input reaches no peer outside it. A
+guest receives the bodies of its own room only (the room is replicon's
+visibility filter): 27 bytes a frame of body rows against 398 unscoped once
+the players part ([NA-2b](hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)).
+World transactions (the committed bag, held save writes, world values and
+posts) settle by the writing room's own history (ISL-3b/CW4), so they also
+wait for no peer outside it.
+
+Measurement `two_guest_islands_then_one_measured` (ignored, in
+`a_room_rewinds_alone`; debug build, so compare the phases, not the
+absolute times). Both seats are guests, and their inputs arrive 3 ticks
+late. Each seat changes direction every 13 ticks, both on the same ticks,
+so each change rewinds its seat's room. Each phase is 240 frames. Two runs
+agreed to within 10 %.
+
+| Phase | Rewinds | Replayed ticks | Update, no rewind (mean, p95) | Update with a rewind (mean, p95) | Retained history |
+|---|---|---|---|---|---|
+| Alice in the hub, Bob in the lab | 38 (2 rooms on each of 19 frames) | 114 | 33–34, 27–32 ms | 137–142, 175–189 ms | hub: 61 saves of 23 entities (109 rows); lab: 61 saves of 8 entities (94 rows) |
+| Both in the hub | 19 (one room on each of 19 frames) | 57 | 22, 23 ms | 83–85, 100 ms | hub: 61 saves of 24 entities (110 rows) |
+
+- **Per island.** Each late input rewinds only its seat's room. With two
+  islands, a frame where both seats' inputs differ rewinds both rooms. In
+  one room, the two seats' late inputs share one rewind from the earlier
+  tick, so the replay cost of a shared room does not grow with its guests.
+- **Cost.** A replayed tick costs about 17–21 ms in this debug build. The
+  release cost over a real link is in the table above: about 1.7–2.4 ms a
+  replayed tick plus 2–2.6 ms of restore. The two-room quiet update also
+  saves and simulates two rooms each tick.
+- **Memory.** The host retains each guest room's saves for the rewind
+  horizon (60 ticks, plus the current one), sized by that room's entities.
+  The App-wide baseline saves every rollback entity of the App each tick
+  (`SaveWorld`, 16.1 ms a run in debug for the 28 entities of ISL-1's
+  two-room scene).
+- **Not measured here.** Transport bytes with two guests over a real link
+  (the single-guest real-link table and NA-2b's scoped bytes stand), and
+  late join and host migration, which island-scoped rollback does not
+  supply.
+
 ## ISL-3 refinement — history membership and scoped transfer cuts
 
 **State:** PLANNED refinement from source `34b4ab0b7f4f`, 2026-11-22.
@@ -469,18 +511,24 @@ seat that left a room still holds back the prefix it drove there, and a
 seat that never drove there holds back nothing. The answer is not a lookup
 of current occupants.
 
-- **One reader.** The committed bag asks it for each proposal's room
-  (`RoomWrite`) and tick, and settles an allocation by the cut in that
-  room. Proposals that are ready on one live tick are decided in (tick,
-  room, order). The order between rooms is the order in which their
-  histories settle.
+- **The readers.** Each held world operation asks it for the room and tick
+  it was written at (`RoomWrite::is_confirmed`): the committed bag's
+  proposals and allocation settlements, held save writes (flags, switches,
+  boss rows) and quest events (`settle_held_room_writes`), world-value
+  writes and world posts. Within one room, writes settle in the order
+  written. Writes of two rooms are concurrent, because neither room read
+  the other's held write, so between rooms the order is the order in which
+  their histories settle. A world post is admitted by its sender's room's
+  history. A listener's room that rewinds across the admission queues the
+  recorded row again.
 - **Fallbacks.** A room the host does not name (one that retired, or any
   room in a replay, which removes the table) answers by the whole-world
   boundary. So does a table published for another frame than the boundary.
   An unknown scope is never more final than the world.
-- **Not changed.** Checkpoints and saves still read the whole-world
-  boundary, so they keep their full wait. Single-history GGRS publishes no
-  table.
+- **Not changed.** Checkpoints and saves, direct crossings and lifecycle
+  commits still read the whole-world boundary, so they keep their full
+  wait. Each of them spans more than one history. Single-history GGRS
+  publishes no table.
 
 Witness: `a_room_rewinds_alone::the_shared_bag_decides_each_cell_once_its_tick_is_confirmed`,
 case 1. Alice's input stops. Her room's grant waits for it, and Bob's use
@@ -492,6 +540,14 @@ show that a replay of the receiving room meets its original admitted
 result. Case 9 changed its lag: Bob's own input now stops after his use
 while his crossing commits, because Alice's lag no longer holds back his
 room. The use is decided after his room retired, and the cell returns once.
+The same change for the other held operations, with each witness's lag
+moved to the writer's own seat: `a_world_post_crosses_rooms_once` (Bob's
+post waits for his input after the sending tick, is admitted into Alice's
+hub while her input lags, and her rewind of the hub across the admission
+keeps one delivery), `a_world_count_from_a_rewinding_room_applies_once_when_confirmed`
+(the three writes wait for Bob's input and apply while Alice's lags) and
+`a_room_replaying_before_a_world_write_applied_reads_what_it_read_live`.
+Before the change, each of them waited for Alice's input in the other room.
 Retained history: room snapshots keep the same horizon. The extra data is
 one short list of rooms per guest seat, trimmed at the horizon. Proposals
 in a room whose guests are on time leave the held rows sooner.

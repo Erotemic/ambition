@@ -26,7 +26,7 @@
 //! not the latest value another room has since made.
 
 use ambition_extension_sdk::{action::ActionStage, phases::ACTOR_THINK, script::ScriptValue};
-use ambition_platformer2d_core::{ConfirmedFrameBoundary, snapshot::{Reader, SnapshotState, put_bytes}};
+use ambition_platformer2d_core::snapshot::{Reader, SnapshotState, put_bytes};
 use ambition_platformer2d_shared_tangle::action_results::{begin_action_request, declare_action_domain,
     publish_outcome, ActionCancellationPolicy, ActionOutcome};
 use ambition_platformer2d_shared_tangle::lifecycle::*;
@@ -293,8 +293,9 @@ fn answer(world: &mut World, reply: Option<&ambition_platformer2d_shared_tangle:
     publish_outcome(world, reply, outcome, Vec::new());
 }
 
-/// On a live tick: apply every held write whose tick is confirmed, in the
-/// order they were written, and tell each writer the world's decision: the
+/// On a live tick: apply every held write whose tick is confirmed in its
+/// own room's history ([`RoomWrite::is_confirmed`]), in the order they were
+/// written (between rooms, the order their histories settle), and tell each writer the world's decision: the
 /// write applied, or the refusal it met now (a changed revision, a full
 /// store). Its writer was told only that it was admitted.
 ///
@@ -304,7 +305,6 @@ fn answer(world: &mut World, reply: Option<&ambition_platformer2d_shared_tangle:
 /// while a correction of its room can take it back, then forgotten, with its
 /// writer still admitted.
 fn apply_confirmed_writes(world: &mut World) {
-    let boundary = world.get_resource::<ConfirmedFrameBoundary>().copied();
     let now = world.resource::<ambition_time::SimTick>().0;
     let remote = world.get_resource::<WorldCommitAuthority>() == Some(&WorldCommitAuthority::Remote);
     let mut store = world.resource_mut::<HeldWorldWrites>();
@@ -315,9 +315,8 @@ fn apply_confirmed_writes(world: &mut World) {
         return;
     }
     let held = std::mem::take(&mut store.held);
-    let (ready, waiting): (Vec<Held>, Vec<Held>) = held.into_iter()
-        .partition(|write| boundary.is_none_or(|boundary| boundary.is_confirmed(write.write.tick as i32)));
-    store.held = waiting;
+    let (ready, waiting): (Vec<Held>, Vec<Held>) = held.into_iter().partition(|write| write.write.is_confirmed(world));
+    world.resource_mut::<HeldWorldWrites>().held = waiting;
     world.resource_mut::<HeldWorldWrites>().replaced.retain(|row| row.tick.saturating_add(ROOM_REWIND_HORIZON_TICKS) >= now);
     for write in ready {
         let before = world.get_resource::<ambition_persistence::save::AmbitionGameSave>()

@@ -1331,6 +1331,245 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     assert_eq!((purse(&host), cells(&host)), (Some(20), before + 1), "one payment, in the replay as before it; one cell received");
 }
 
+/// A host that rewinds guest rooms, with both seats as guests: Alice in the
+/// hub, Bob in `switch_lab`. Returns the host, the hub, the lab, the two
+/// guest clients and Alice's body, after five ticks of on-time input.
+fn guests_in_two_rooms() -> (Platformer2dSimHarness, LiveRoomInstance, LiveRoomInstance, [Entity; 2], Entity) {
+    use ambition_hosted_world::bevy_replicon::prelude::{RepliconPlugins, ServerPlugin};
+    use ambition_hosted_world::{GuestSeat, HostedRole, HostedWorldPlugin, RewindsGuestRooms};
+    use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
+    use bevy::app::PluginGroup as _;
+
+    let mut host = Platformer2dSimHarness::build(fixed_60hz_room_options(ROOM), |app, options| {
+        ambition_app::rl_sim::ambition_sim_composition(app, options)?;
+        app.add_plugins((RepliconPlugins.set(ServerPlugin::new(bevy::prelude::PostUpdate)), HostedWorldPlugin { role: HostedRole::Host }));
+        app.finish();
+        app.cleanup();
+        Ok(())
+    })
+    .expect("the room boots");
+    bob_beside_alice(&mut host, ROOM, Some(PlayerSlot(1)));
+    for _ in 0..20 {
+        host.drive_seat(0, ControlFrame::default());
+        host.drive_seat(1, ControlFrame::default());
+        host.app_mut().update();
+    }
+    alice_on_the_hub_door(&mut host);
+    for frame in 1..=60 {
+        host.drive_seat(0, alice_leaves(frame));
+        host.drive_seat(1, ControlFrame::default());
+        host.app_mut().update();
+    }
+    let (hub, lab) = where_they_are(&mut host);
+    let (hub, lab) = (hub.expect("Alice has a room"), lab.flatten().expect("Bob has a room"));
+    assert_ne!(hub, lab, "the premise: two rooms");
+    let alice = {
+        let world = host.world_mut();
+        world.query::<(Entity, &DrivingParticipant)>().iter(world).find(|(_, driver)| driver.0 == PlayerSlot(0)).unwrap().0
+    };
+    host.world_mut().insert_resource(RewindsGuestRooms);
+    let clients = [0, 1].map(|seat| host.world_mut().spawn(GuestSeat(PlayerSlot(seat))).id());
+    for _ in 0..5 {
+        let tick = host.world().resource::<SimTick>().0 + 1;
+        guest_sends(&mut host, clients, 0, tick, ControlFrame::default());
+        guest_sends(&mut host, clients, 1, tick, ControlFrame::default());
+        host.app_mut().update();
+    }
+    (host, hub, lab, clients, alice)
+}
+
+/// Guest `seat`'s input for `tick` reaches the host.
+fn guest_sends(host: &mut Platformer2dSimHarness, clients: [Entity; 2], seat: usize, tick: u64, frame: ControlFrame) {
+    use ambition_hosted_world::bevy_replicon::prelude::{ClientId, FromClient};
+    use ambition_hosted_world::GuestInput;
+    host.world_mut().write_message(FromClient { client_id: ClientId::Client(clients[seat]), message: GuestInput { sequence: tick, tick, frame } });
+}
+
+/// CW3: A ROOM THAT REPLAYS A TICK BEFORE ANOTHER ROOM'S FLAG SETTLED READS
+/// THE FLAG AS IT READ IT LIVE. On a host that rewinds guest rooms, a flag
+/// written from Bob's room (lab) is held until his room confirms its tick,
+/// then settles while Alice's input still lags. Her late input then rewinds
+/// her room (hub) across the settlement. Every replayed hub tick up to it
+/// reads the flag clear, as it did live (a flag is read from the tick after
+/// it settles), and every later tick reads it set. The save holds the flag
+/// throughout.
+#[test]
+fn a_room_replaying_before_another_rooms_flag_settled_reads_what_it_read_live() {
+    use ambition_hosted_world::RoomRollbackStats;
+    use ambition_platformer2d::persistence::save::AmbitionGameSave;
+    use ambition_platformer2d::platformer::lifecycle::{HeldSaveWrites, RoomReplay, RoomWrite};
+    use ambition_platformer2d::platformer::schedule::{GameplaySimulationRoot, Platformer2dSimulationPhase, SimScheduleExt};
+    use bevy::prelude::{IntoScheduleConfigs as _, Resource};
+
+    const FLAG: &str = "cw3_witness_flag_from_the_lab";
+
+    /// Each tick of Alice's room, live or replayed: the tick, whether it was
+    /// a replay, and whether the flag read set.
+    #[derive(Resource, Default)]
+    struct Read(Vec<(u64, bool, bool)>, Option<Entity>);
+    fn record(world: &mut World) {
+        let Some(alice) = world.resource::<Read>().1 else { return };
+        let room = world.get::<InRoomInstance>(alice).map(|stamp| stamp.0);
+        let replay = world.get_resource::<RoomReplay>().copied();
+        if replay.is_some_and(|replay| !replay.allows(room)) {
+            return;
+        }
+        let set = world.resource::<AmbitionGameSave>().data().flag(FLAG);
+        let tick = world.resource::<SimTick>().0;
+        world.resource_mut::<Read>().0.push((tick, replay.is_some(), set));
+    }
+
+    let (mut host, _, lab, clients, alice) = guests_in_two_rooms();
+    host.world_mut().insert_resource(Read(Vec::new(), Some(alice)));
+    let sim = host.app_mut().sim_schedule();
+    host.app_mut().add_systems(
+        sim,
+        record.in_set(GameplaySimulationRoot).after(Platformer2dSimulationPhase::PlayerInput).before(Platformer2dSimulationPhase::WorldPrep),
+    );
+    let send = |host: &mut Platformer2dSimHarness, seat: usize, tick: u64, frame: ControlFrame| guest_sends(host, clients, seat, tick, frame);
+    let next = |host: &Platformer2dSimHarness| host.world().resource::<SimTick>().0 + 1;
+    let flag = |host: &Platformer2dSimHarness| host.world().resource::<AmbitionGameSave>().data().flag(FLAG);
+    let held = |host: &Platformer2dSimHarness| host.world().resource::<HeldSaveWrites>().len();
+
+    // Alice's input stops arriving. Bob's room sets the flag; his input for
+    // the next tick is late, so the write is held.
+    let alices_gap = next(&host);
+    for _ in 0..3 {
+        let tick = next(&host);
+        send(&mut host, 1, tick, ControlFrame::default());
+        host.app_mut().update();
+    }
+    let written = next(&host);
+    host.world_mut().write_message(ambition_platformer2d::combat::events::SetFlagsRequested {
+        changes: vec![(FLAG.to_string(), true)],
+        reply: None,
+        written: Some(RoomWrite { room: lab, tick: written }),
+    });
+    send(&mut host, 1, written, ControlFrame::default());
+    host.app_mut().update();
+    host.app_mut().update();
+    assert_eq!((held(&host), flag(&host)), (1, false), "the premise: the flag waits for Bob's input");
+    // Bob's input arrives: his room confirms the writing tick, and the flag
+    // settles though Alice's input has still not come.
+    let now = next(&host);
+    for tick in written + 1..=now {
+        send(&mut host, 1, tick, ControlFrame::default());
+    }
+    host.app_mut().update();
+    let settled_at = host.world().resource::<SimTick>().0;
+    assert_eq!((held(&host), flag(&host)), (0, true), "the flag waited for Alice's input in another room");
+    for _ in 0..3 {
+        let tick = next(&host);
+        send(&mut host, 1, tick, ControlFrame::default());
+        host.app_mut().update();
+    }
+
+    // Alice's late input: she stepped where the host predicted her standing.
+    // Her room rewinds to before the settlement and replays.
+    let rewinds = host.world().resource::<RoomRollbackStats>().rewinds;
+    host.world_mut().resource_mut::<Read>().0.clear();
+    let now = next(&host);
+    send(&mut host, 0, alices_gap, ControlFrame { axis_x: 1.0, ..Default::default() });
+    for tick in alices_gap + 1..=now {
+        send(&mut host, 0, tick, ControlFrame::default());
+    }
+    send(&mut host, 1, now, ControlFrame::default());
+    host.app_mut().update();
+    assert!(host.world().resource::<RoomRollbackStats>().rewinds > rewinds, "the premise: Alice's late input rewinds her room");
+    let replayed: Vec<_> = host.world().resource::<Read>().0.iter().filter(|(_, replay, _)| *replay).copied().collect();
+    assert!(replayed.iter().any(|(tick, ..)| *tick <= settled_at), "the premise: the replay ran a tick before the flag settled: {replayed:?}");
+    assert!(replayed.iter().any(|(tick, ..)| *tick > settled_at), "the premise: the replay ran a tick after the flag settled: {replayed:?}");
+    for (tick, _, set) in &replayed {
+        assert_eq!(*set, *tick > settled_at, "tick {tick} (settled at {settled_at}) reads what it read live: {replayed:?}");
+    }
+    assert!(flag(&host), "the save holds the flag after the replay");
+}
+
+/// CW3: A SWITCH PRESS IN A ROOM THAT REWINDS ALONE IS HELD, AND ITS OWN ROOM
+/// READS IT. Bob presses a toggling switch in his room (lab) while his input
+/// is late. The save does not change, the lab reads the switch on and the
+/// hub reads it off. A second press toggles the first: the lab reads it off
+/// again. Both settle once his input confirms them, and the save ends off.
+/// A single press then settles on. A press his rewind takes back (his late
+/// input differs from the prediction) never reaches the save.
+#[test]
+fn a_switch_press_is_held_and_its_own_room_reads_it() {
+    use ambition_platformer2d::interaction_runtime::switches::{SwitchActivated, SwitchActivation};
+    use ambition_platformer2d::persistence::save::AmbitionGameSave;
+    use ambition_platformer2d::platformer::lifecycle::{HeldSaveWrites, SaveBit};
+    use ambition_hosted_world::RoomRollbackStats;
+
+    const SWITCH: &str = "cw3_witness_switch";
+    let (mut host, hub, lab, clients, _) = guests_in_two_rooms();
+    let send = |host: &mut Platformer2dSimHarness, seat: usize, tick: u64, frame: ControlFrame| guest_sends(host, clients, seat, tick, frame);
+    let next = |host: &Platformer2dSimHarness| host.world().resource::<SimTick>().0 + 1;
+    let press = |host: &mut Platformer2dSimHarness| {
+        host.world_mut().write_message(SwitchActivated {
+            subject: None,
+            activation: SwitchActivation { id: SWITCH.into(), action: "ToggleFlag".into(), target_encounter: String::new() },
+            pos: ambition_platformer2d::engine_core::Vec2::ZERO,
+            room: Some(lab),
+        });
+        // The press is queued on its tick and drained on the next.
+        host.app_mut().update();
+        host.app_mut().update();
+    };
+    // (the save's value, as the lab reads it, as the hub reads it, whether
+    // anything is held: a press also holds the flags it sets)
+    let reading = |host: &Platformer2dSimHarness| {
+        let saved = host.world().resource::<AmbitionGameSave>().data().switch(SWITCH);
+        let held = host.world().resource::<HeldSaveWrites>();
+        let bit = SaveBit::Switch(SWITCH.into());
+        let read_in = |room| held.own(room, &bit).unwrap_or(saved);
+        (saved, read_in(lab), read_in(hub), !held.is_empty())
+    };
+    // Both seats on time up to `until`.
+    let catch_up = |host: &mut Platformer2dSimHarness, from: u64| {
+        let now = next(host);
+        for tick in from..=now {
+            send(host, 0, tick, ControlFrame::default());
+            send(host, 1, tick, ControlFrame::default());
+        }
+        host.app_mut().update();
+        for _ in 0..3 {
+            let tick = next(host);
+            send(host, 0, tick, ControlFrame::default());
+            send(host, 1, tick, ControlFrame::default());
+            host.app_mut().update();
+        }
+    };
+
+    // Two presses while Bob's input is late.
+    let gap = next(&host);
+    press(&mut host);
+    assert_eq!(reading(&host), (false, true, false, true), "the press is held, and only its own room reads it");
+    press(&mut host);
+    assert_eq!(reading(&host), (false, false, false, true), "the second press toggles the first, as its room reads it");
+    catch_up(&mut host, gap);
+    assert_eq!(reading(&host), (false, false, false, false), "both settled, in the order pressed");
+
+    // One press settles on.
+    let gap = next(&host);
+    press(&mut host);
+    assert_eq!(reading(&host), (false, true, false, true));
+    catch_up(&mut host, gap);
+    assert_eq!(reading(&host), (true, true, true, false), "the press settled");
+
+    // A press Bob's rewind takes back: his late input differs from the
+    // prediction, and the replay does not press again.
+    let gap = next(&host);
+    for _ in 0..2 {
+        host.app_mut().update();
+    }
+    press(&mut host);
+    assert_eq!(reading(&host), (true, false, true, true), "the premise: the press off is held");
+    let rewinds = host.world().resource::<RoomRollbackStats>().rewinds;
+    send(&mut host, 1, gap, ControlFrame { axis_x: 1.0, ..Default::default() });
+    catch_up(&mut host, gap + 1);
+    assert!(host.world().resource::<RoomRollbackStats>().rewinds > rewinds, "the premise: Bob's late input rewinds his room");
+    assert_eq!(reading(&host), (true, true, true, false), "the press the rewind took back never reached the save");
+}
+
 /// Not a shipped flag: the world sets no flag of this name.
 const WITNESS_FLAG: &str = "isl2d_a_room_rewinds_alone_flag";
 /// A quest whose first step waits on [`WITNESS_FLAG`].
@@ -2068,4 +2307,87 @@ fn two_rooms_play_their_cutscenes_at_once_and_a_rewind_puts_back_only_its_own() 
 fn without_the_retraction_the_cutscene_keeps_the_window_s_progress() {
     let [_, after_window, after_rewind] = a_cutscene_played_on_in_a_rewound_window(false);
     assert_eq!(after_rewind, after_window, "the cutscene went back without the retraction");
+}
+
+/// ISL-4 MEASUREMENT: TWO GUEST ISLANDS, THEN ONE. Both seats are guests and
+/// their inputs arrive `LATE` ticks late; each changes direction every 13
+/// ticks, so a late input differs from the prediction about one tick in
+/// thirteen and rewinds its seat's room. First Alice (hub) and Bob (lab) are
+/// in two rooms; then Bob goes through his door into the hub and both drive
+/// one room. Prints, per phase: rewinds and replayed ticks, the host's update
+/// time with and without a rewind (debug build: compare phases, not
+/// absolutes), and what the host retains of each room's history. A guest
+/// sends its input to the host only, and the host relays no guest's input to
+/// another, so an island's input reaches no peer outside it.
+#[test]
+#[ignore = "measurement (ISL-4); run with --ignored --nocapture"]
+fn two_guest_islands_then_one_measured() {
+    use ambition_hosted_world::{retained_room_history, RoomRollbackStats};
+    use crate::two_players_two_live_rooms::{door_of, live_rooms, put_bob_at};
+    use ambition_platformer2d::engine_core::AabbExt as _;
+
+    const LATE: u64 = 3;
+    const FRAMES: usize = 240;
+    let (mut host, hub, lab, clients, _) = guests_in_two_rooms();
+    let frame_for = |seat: usize, tick: u64| ControlFrame { axis_x: if (tick / 13 + seat as u64) % 2 == 0 { 1.0 } else { -1.0 }, ..Default::default() };
+    let next = |host: &Platformer2dSimHarness| host.world().resource::<SimTick>().0 + 1;
+
+    let phase = |host: &mut Platformer2dSimHarness, name: &str| {
+        let before = *host.world().resource::<RoomRollbackStats>();
+        let (mut quiet, mut rewinding) = (Vec::new(), Vec::new());
+        let start = next(host);
+        for _ in 0..FRAMES {
+            let tick = next(host);
+            for seat in 0..2 {
+                if tick >= start + LATE {
+                    guest_sends(host, clients, seat, tick - LATE, frame_for(seat, tick - LATE));
+                }
+            }
+            let rewinds = host.world().resource::<RoomRollbackStats>().rewinds;
+            let began = std::time::Instant::now();
+            host.app_mut().update();
+            let spent = began.elapsed().as_secs_f64() * 1000.0;
+            if host.world().resource::<RoomRollbackStats>().rewinds > rewinds { rewinding.push(spent) } else { quiet.push(spent) }
+        }
+        // Catch up, so the phase ends with every input on time.
+        let now = next(host);
+        for seat in 0..2 {
+            for tick in now.saturating_sub(LATE)..=now {
+                guest_sends(host, clients, seat, tick, frame_for(seat, tick));
+            }
+        }
+        host.app_mut().update();
+        let after = *host.world().resource::<RoomRollbackStats>();
+        let stat = |mut times: Vec<f64>| {
+            times.sort_by(|a, b| a.total_cmp(b));
+            let mean = times.iter().sum::<f64>() / times.len().max(1) as f64;
+            let p95 = times.get(times.len() * 95 / 100).copied().unwrap_or(0.0);
+            format!("{} frames, mean {mean:.1} ms, p95 {p95:.1} ms", times.len())
+        };
+        eprintln!("ISL-4 [{name}] rewinds {}, replayed {} ticks, not rewound {}", after.rewinds - before.rewinds, after.replayed - before.replayed, after.not_rewound - before.not_rewound);
+        eprintln!("ISL-4 [{name}] update without a rewind: {}", stat(quiet));
+        eprintln!("ISL-4 [{name}] update with a rewind:    {}", stat(rewinding));
+        for (room, saves, entities, rows) in retained_room_history(host.world()) {
+            let which = if room == hub { "hub" } else if room == lab { "lab" } else { "other" };
+            eprintln!("ISL-4 [{name}] retained {which}: {saves} saved ticks, {entities} entities and {rows} rows in the newest");
+        }
+    };
+
+    phase(&mut host, "two rooms");
+
+    // Bob goes through his door into the hub, on time.
+    crate::common::doors_cross_at_once(&mut host);
+    let hub_id = live_rooms(&mut host).into_iter().find(|(room, _)| *room == hub).expect("Alice's room is live").1;
+    let door = door_of(&mut host, ROOM, &hub_id).aabb.center();
+    put_bob_at(&mut host, door);
+    let press = ControlFrame { interact_pressed: true, interact_held: true, ..Default::default() };
+    for step in 0..40 {
+        let tick = next(&host);
+        guest_sends(&mut host, clients, 0, tick, ControlFrame::default());
+        guest_sends(&mut host, clients, 1, tick, if step < 3 { press } else { ControlFrame::default() });
+        host.app_mut().update();
+    }
+    assert_eq!((live_rooms(&mut host).len(), where_they_are(&mut host).1), (1, Some(Some(hub))), "the premise: Bob joined Alice's room");
+
+    phase(&mut host, "one room");
 }

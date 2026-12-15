@@ -70,11 +70,15 @@ pub fn apply_npc_provocations(
 }
 
 /// At the end of a live tick: apply the held save writes whose tick is
-/// confirmed, in the order written (a flag with its quest advance), then the
-/// held quest events whose tick is confirmed, and keep
-/// what each replaced for a replay of an earlier tick. Applied after the
-/// tick's gameplay, so the flag is read from the next tick, live and in a
-/// replay alike. No confirmed boundary (local play) confirms every tick.
+/// confirmed in their own room's history (ISL-3b/CW4: a late guest in
+/// another room does not hold them back), in the order written (a flag with
+/// its quest advance), then the held quest events confirmed the same way,
+/// and keep what each replaced for a replay of an earlier tick. Writes of
+/// two rooms are concurrent (neither room read the other's held write), so
+/// between rooms the order is the order their histories settle. Applied
+/// after the tick's gameplay, so the flag is read from the next tick, live
+/// and in a replay alike. No confirmed boundary (local play) confirms every
+/// tick.
 ///
 /// An App whose world another App commits (a guest) settles its own save
 /// the same way: no flag decision crosses the link, and the host settles
@@ -84,11 +88,21 @@ pub fn settle_held_room_writes(
     mut events: ResMut<HeldQuestEvents>,
     mut save: ResMut<ambition_persistence::save::AmbitionGameSave>,
     mut quests: ResMut<ambition_persistence::quest::QuestRegistry>,
-    boundary: Option<Res<ambition_platformer2d_core::ConfirmedFrameBoundary>>,
+    (boundary, rooms): (
+        Option<Res<ambition_platformer2d_core::ConfirmedFrameBoundary>>,
+        Option<Res<ambition_platformer2d_core::RoomConfirmations>>,
+    ),
     tick: Res<ambition_time::SimTick>,
 ) {
     let now = tick.0;
-    let confirmed = |at: u64| boundary.as_ref().is_none_or(|boundary| boundary.is_confirmed(at as i32));
+    let confirmed = |written: &ambition_platformer2d_shared_tangle::lifecycle::RoomWrite| {
+        ambition_platformer2d_core::RoomConfirmations::is_confirmed_in(
+            rooms.as_deref(),
+            boundary.as_deref(),
+            written.room.ordinal(),
+            written.tick as i32,
+        )
+    };
     let settled = held.take_settled(now, confirmed);
     for (written, bit, on) in settled {
         use ambition_platformer2d_shared_tangle::lifecycle::SaveBit;
@@ -121,7 +135,7 @@ pub fn settle_held_room_writes(
         }
     }
     if !events.0.is_empty() {
-        let (ready, waiting) = std::mem::take(&mut events.0).into_iter().partition(|(written, _)| confirmed(written.tick));
+        let (ready, waiting) = std::mem::take(&mut events.0).into_iter().partition(|(written, _)| confirmed(written));
         events.0 = waiting;
         for (_, event) in ready {
             quests.push_event(event);

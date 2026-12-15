@@ -111,11 +111,13 @@ impl HeldSaveWrites {
         }
     }
 
-    /// Take the held writes `confirmed` says no room can simulate again, in
-    /// the order written, and forget replaced rows beyond the rewind horizon.
-    pub fn take_settled(&mut self, now: u64, confirmed: impl Fn(u64) -> bool) -> Vec<(RoomWrite, SaveBit, bool)> {
+    /// Take the held writes `confirmed` says their room can never simulate
+    /// again, in the order written, and forget replaced rows beyond the
+    /// rewind horizon. Each room's writes settle as a prefix of that room's
+    /// history; between rooms, the order is the order their histories settle.
+    pub fn take_settled(&mut self, now: u64, confirmed: impl Fn(&RoomWrite) -> bool) -> Vec<(RoomWrite, SaveBit, bool)> {
         super::take_beyond_the_horizon(&mut self.replaced, now, |(tick, ..)| *tick);
-        let (ready, waiting) = std::mem::take(&mut self.held).into_iter().partition(|(written, ..)| confirmed(written.tick));
+        let (ready, waiting) = std::mem::take(&mut self.held).into_iter().partition(|(written, ..)| confirmed(written));
         self.held = waiting;
         ready
     }

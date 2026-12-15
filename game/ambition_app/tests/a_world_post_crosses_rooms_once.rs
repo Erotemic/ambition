@@ -149,10 +149,11 @@ fn right() -> ControlFrame { ControlFrame { axis_x: 1.0, ..Default::default() } 
 
 /// ⭐ A POST FROM ONE ROOM REACHES A LISTENER IN ANOTHER ONCE, AND ONLY WHEN
 /// NO REPLAY CAN TAKE ITS SENDING TICK BACK. A post made on a predicted tick
-/// that a late input then takes back never arrives; a post made on a tick that
-/// only waits for the other guest's input is held until it comes, and arrives
-/// though its sender is gone by then; and a rewind
-/// of the listener's room across the admission keeps exactly one delivery.
+/// that a late input then takes back never arrives; a post made on an on-time
+/// tick is held until its sender's room confirms it, not until the
+/// listener's room does (ISL-3b/CW4), and arrives though its sender is gone
+/// by then; and a rewind of the listener's room across the admission keeps
+/// exactly one delivery.
 #[test]
 fn a_world_post_crosses_rooms_once_and_only_when_confirmed() {
     let dir = std::env::temp_dir().join(format!("ambition_world_post_{}", std::process::id()));
@@ -231,8 +232,9 @@ fn a_world_post_crosses_rooms_once_and_only_when_confirmed() {
     assert_eq!(heard(&mut host).0, 0, "the post a replay took back never arrives");
     assert_eq!(root(&mut host, bob).unwrap().get(FieldRef(5)).unwrap(), &Value::U32(0));
 
-    // Bob walks past the line, on time. Alice's input stops arriving, so the
-    // host cannot yet know her room's past, and the post is held.
+    // Bob walks past the line, on time, while Alice's input stops arriving.
+    // After the sending tick his own input is late too (the host predicts
+    // him walking on), so the post is held.
     let mut sent_at = None;
     for _ in 0..60 {
         let tick = next(&host);
@@ -245,11 +247,9 @@ fn a_world_post_crosses_rooms_once_and_only_when_confirmed() {
     }
     let sent_at = sent_at.expect("Bob walked past the line and posted");
     for _ in 0..3 {
-        let tick = next(&host);
-        send(&mut host, 1, tick, ControlFrame::default());
         host.app_mut().update();
     }
-    assert_eq!(posts(&host), (1, 0), "held while Alice's input for the sending tick has not come");
+    assert_eq!(posts(&host), (1, 0), "held while Bob's input after the sending tick has not come");
     assert_eq!(heard(&mut host).0, 0);
     // A held post is `Admitted`, not terminal: the sender has no terminal
     // answer until the world decides it.
@@ -259,12 +259,16 @@ fn a_world_post_crosses_rooms_once_and_only_when_confirmed() {
     // it needs, so it still arrives, named.
     host.world_mut().despawn(bob);
 
-    // Alice's input arrives through the sending tick: it confirms, and the
-    // next live tick admits the post.
-    send(&mut host, 0, sent_at + 1, ControlFrame::default());
+    // Bob's seat's input arrives, as predicted: it confirms the sending tick
+    // in his room, and the next live tick admits the post into the hub,
+    // though Alice's input has still not come.
+    let now = next(&host);
+    for tick in sent_at + 1..=now {
+        send(&mut host, 1, tick, right());
+    }
     host.app_mut().update();
     let admitted_at = host.world().resource::<SimTick>().0;
-    assert_eq!(posts(&host), (0, 1), "confirmed and admitted");
+    assert_eq!(posts(&host), (0, 1), "confirmed by the sender's room and admitted");
     // A late input of Alice's before the admission rewinds her room across it.
     let rewinds = host.world().resource::<RoomRollbackStats>().rewinds;
     send(&mut host, 0, sent_at + 2, right());

@@ -17,7 +17,6 @@
 //! "Committed world boundary between islands".
 
 use ambition_extension_sdk::{ObjectRef, Port};
-use ambition_platformer2d_core::ConfirmedFrameBoundary;
 use ambition_platformer2d_shared_tangle::lifecycle::*;
 use ambition_world_port::behavior::*;
 use bevy::{ecs::world::DeferredWorld, prelude::*};
@@ -174,17 +173,17 @@ fn admit(world: &mut World, objects: &mut crate::behavior_events::OccurrenceView
     Ok(heard)
 }
 
-/// On a live tick: decide every held post whose sending tick is confirmed,
+/// On a live tick: decide every held post whose sending tick is confirmed
+/// in its sender's room ([`RoomWrite::is_confirmed`]),
 /// and tell each sender the decision: delivered to its whole fanout, or
 /// refused with no row queued.
 fn admit_confirmed_posts(world: &mut World) {
-    let boundary = world.get_resource::<ConfirmedFrameBoundary>().copied();
     let now = world.resource::<ambition_time::SimTick>().0;
     let mut posts = world.remove_resource::<WorldPosts>().unwrap_or_default();
     posts.admitted.retain(|row| row.tick.saturating_add(ROOM_REWIND_HORIZON_TICKS) >= now);
     posts.decided.retain(|row| row.tick.saturating_add(ROOM_REWIND_HORIZON_TICKS) >= now);
     let (ready, waiting): (Vec<Held>, Vec<Held>) = std::mem::take(&mut posts.held).into_iter()
-        .partition(|post| boundary.is_none_or(|boundary| boundary.is_confirmed(post.write.tick as i32)));
+        .partition(|post| post.write.is_confirmed(world));
     posts.held = waiting;
     let mut objects = crate::behavior_events::OccurrenceView::default();
     let mut told = Vec::new();

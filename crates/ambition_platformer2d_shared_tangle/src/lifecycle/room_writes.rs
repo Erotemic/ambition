@@ -39,6 +39,19 @@ impl RoomWrite {
         self.room == room && self.tick > saved_at
     }
 
+    /// Whether no input that can still arrive can make the host simulate
+    /// this record's tick of its room again (ISL-3b/CW4): by the room's own
+    /// confirmed frame where the host names it, else by the whole world's
+    /// boundary; with neither, there is no rollback host and it is final.
+    pub fn is_confirmed(&self, world: &World) -> bool {
+        ambition_platformer2d_core::RoomConfirmations::is_confirmed_in(
+            world.get_resource(),
+            world.get_resource(),
+            self.room.ordinal(),
+            self.tick as i32,
+        )
+    }
+
     /// Whether no rewind can take this record back any longer, `now` being
     /// the current tick ([`ROOM_REWIND_HORIZON_TICKS`]).
     pub fn beyond_the_horizon(&self, now: u64) -> bool {

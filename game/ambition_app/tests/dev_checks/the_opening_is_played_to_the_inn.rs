@@ -357,10 +357,10 @@ fn the_barrows(app: &mut App, tell_bob: bool) {
     assert!(has_key(keys.world(), "barrowcryptkey"), "the king's key ring");
 }
 
-/// The cell, and the way back: Bob walks out by himself. Alice heard about
-/// Garrett at the Plough and went to wait for Bob at the gate clearing, on
-/// his way home: they meet there. Scout walks back the way Scout came, to
-/// the gate.
+/// The cell, and the way back: Bob walks out by himself. If Scout told Alice
+/// that Bob was missing, she waits at the gate clearing, on his way home,
+/// and they meet there; if not, they meet at the Plough and go to the gate
+/// together. Scout walks back the way Scout came, to the gate.
 fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases) {
     go_route(app, &[VAULT, GAOL]);
     converse_walked(app, "npc_bob", &["‹unlock the cell›"]);
@@ -376,7 +376,11 @@ fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases) {
     );
     // The reunion is a world scene: it starts a few frames after both are there.
     assert!(take_beats(app, |app| flag(app, "intro_reunited"), 60 * 10), "they met");
-    assert!(!flag(app, "bob_back_at_the_plough"), "they met at the gate, not at the Plough");
+    // Alice waits at the gate only when Scout told her Bob was missing; when
+    // nobody told her, Bob walks home to the Plough, they meet there, and go
+    // to the gate together.
+    let met_at_the_gate = flag(app, "alice_waits_at_the_gate");
+    assert_eq!(flag(app, "bob_back_at_the_plough"), !met_at_the_gate, "they met at the gate exactly when Alice waited there");
     phases.done(app, "they are at the gate");
 }
 

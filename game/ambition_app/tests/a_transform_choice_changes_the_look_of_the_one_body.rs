@@ -197,14 +197,14 @@ pub(crate) fn the_bull_train_robber_and_oiler_play_both_directions_of_their_tran
     use ambition_platformer2d::combat::transform_beat::TransformBeat;
     use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
 
-    let mut sim = fixed_60hz_room_sim("hall_of_characters");
-    sim.step_n(base(), 10);
-
-    for (character, other_form) in [
-        ("mechanical_bull", "mechanical_bull_minotaur"),
-        ("train_robber", "train_robber_robot"),
-        ("npc_oiler", "npc_oiler_buff"),
+    // Each in the hall room that seats it.
+    for (room, character, other_form) in [
+        ("hall_of_characters", "mechanical_bull", "mechanical_bull_minotaur"),
+        ("hall_of_characters", "train_robber", "train_robber_robot"),
+        ("hall_of_main_characters", "npc_oiler", "npc_oiler_buff"),
     ] {
+        let mut sim = fixed_60hz_room_sim(room);
+        sim.step_n(base(), 10);
         let bodies = wearers(&mut sim, character);
         assert_eq!(bodies.len(), 1, "the Hall seats {character} once");
         let body = bodies[0];

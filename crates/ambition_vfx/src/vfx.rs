@@ -622,6 +622,14 @@ pub enum VfxMessage {
         pos: ae::Vec2,
         text: String,
     },
+    /// A line of a conversation the player overhears, `speaker: text`, shown in
+    /// an on-screen box that never takes control, for `seconds`. The latest
+    /// lines of a room stay up together, so a short exchange reads as one.
+    Overheard {
+        speaker: String,
+        text: String,
+        seconds: f32,
+    },
     /// Large words across the screen of each view that frames the room, for
     /// `seconds`: a caption for the moment (a boss's last word). A later
     /// caption in the room replaces an earlier one.

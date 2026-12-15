@@ -216,6 +216,8 @@ impl Plugin for AmbitionContentPlugin {
 
         // Intro story content and visible-build presentation rows.
         app.add_plugins(crate::intro::IntroPlugin);
+        // People nearby talking to each other, heard while the player plays.
+        app.add_plugins(crate::overheard::OverheardPlugin);
         // The primeval trail: the scenery its rooms name.
         app.add_plugins(crate::primeval::PrimevalPlugin);
         // Ambition's day: the clock's cycle and the light of a sunlit room.

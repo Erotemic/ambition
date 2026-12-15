@@ -540,6 +540,8 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
             }
             // Drawn across the screen by the HUD (`hud::show_view_captions`).
             VfxMessage::Caption { .. } => {}
+            // Drawn in its box by the HUD (`hud::show_overheard_lines`).
+            VfxMessage::Overheard { .. } => {}
             VfxMessage::SpeechBubble { pos, text } => {
                 spawn_speech_bubble(&mut commands, spawn_scope, world, pos, &text, &bubble_font, bubble_quotes);
             }
@@ -2248,6 +2250,7 @@ pub fn install_fx_pipeline(app: &mut bevy::prelude::App) {
     // The caption over each local view (`VfxMessage::Caption`, a boss's last
     // word). Every frame, so a caption goes when its time is up.
     app.add_systems(Update, crate::hud::show_view_captions.run_if(session_world_exists));
+    app.add_systems(Update, crate::hud::show_overheard_lines.run_if(session_world_exists));
     app.add_systems(
         Update,
         (

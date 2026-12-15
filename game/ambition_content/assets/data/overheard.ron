@@ -1,0 +1,58 @@
+// Overheard conversations (`src/overheard.rs`): people nearby talking to each
+// other. A scene plays when the player is within `earshot` px of every
+// speaker in one room; the player keeps control, each line shows in an
+// on-screen box and a bubble over its speaker, and walking away stops it. A
+// scene heard to the end does not play again this session.
+//
+// Lines are `(speaker character id, words)`. Every speaker of a line must be
+// in `speakers`.
+(
+    scenes: [
+        (
+            id: "war_room_briefing",
+            speakers: ["npc_general", "npc_mallory", "npc_tower_brandt"],
+            earshot: 340.0,
+            lines: [
+                ("npc_general", "Brandt. The signal floor lost the eastern relay again."),
+                ("npc_tower_brandt", "Third time this week, sir. The gate keeps dropping its handshake."),
+                ("npc_mallory", "It drops it at the same minute every night. That isn't weather. Someone is listening."),
+                ("npc_general", "Then we change the minute. Mallory, draft me a new schedule."),
+                ("npc_mallory", "Already drafted, sir. It's on the table under your coffee."),
+            ],
+        ),
+        (
+            id: "war_room_sisters",
+            speakers: ["npc_mallory", "npc_eve"],
+            earshot: 260.0,
+            lines: [
+                ("npc_eve", "You moved the relay schedule. I noticed."),
+                ("npc_mallory", "You notice everything. That's what worries me."),
+                ("npc_eve", "Relax. I only read it. I didn't change it."),
+                ("npc_mallory", "This time."),
+            ],
+        ),
+        (
+            id: "workshop_knee_joint",
+            speakers: ["npc_oiler", "npc_fia"],
+            earshot: 320.0,
+            lines: [
+                ("npc_oiler", "Fia, the knee joint. Did you find the fault?"),
+                ("npc_fia", "The bearing was fine. A washer was in backwards. It took me an hour to see it."),
+                ("npc_oiler", "An hour is fast. I once spent a day on a washer."),
+                ("npc_fia", "You told me it was two days."),
+                ("npc_oiler", "It gets longer every time I tell it."),
+            ],
+        ),
+        (
+            id: "starlight_square_tea",
+            speakers: ["teapot", "teacup"],
+            earshot: 260.0,
+            lines: [
+                ("teapot", "You are standing too close to the edge of the saucer again."),
+                ("teacup", "I like the view. The whole square is in it."),
+                ("teapot", "You will chip. Then where will we be?"),
+                ("teacup", "On a shelf, together. That doesn't sound so bad."),
+            ],
+        ),
+    ],
+)

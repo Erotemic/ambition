@@ -98,9 +98,9 @@
                                 (start_s: 0.0, end_s: 0.05, tag: Startup, motion_scale: 0.9),
                                 (start_s: 0.05, end_s: 0.1167, tag: Active, motion_scale: 0.9, volumes: [
                                     (shape: Rect(offset: (21.0, 12.0), half_extents: (18.0, 11.0)),
-                                     damage: 8, knockback: 105.0, knockback_growth: Some(1.5), launch_dir: Some((1.0, -0.5)), vfx: Some("slash_arc")),
+                                     damage: 8, knockback: 105.0, knockback_growth: Some(1.5), launch_dir: Some((1.0, -0.5)), vfx: Some("slash_poke")),
                                     (shape: Rect(offset: (-15.0, 13.0), half_extents: (16.0, 11.0)),
-                                     damage: 8, knockback: 105.0, knockback_growth: Some(1.5), launch_dir: Some((-1.0, -0.5)), vfx: Some("slash_arc")),
+                                     damage: 8, knockback: 105.0, knockback_growth: Some(1.5), launch_dir: Some((-1.0, -0.5)), vfx: Some("slash_poke")),
                                 ]),
                                 (start_s: 0.1167, end_s: 0.2333, tag: Active, motion_scale: 0.9, volumes: [
                                     (shape: Rect(offset: (19.0, 13.0), half_extents: (16.0, 10.0)),
@@ -142,11 +142,11 @@
                                 (start_s: 0.0, end_s: 0.0833, tag: Startup, motion_scale: 0.4),
                                 (start_s: 0.0833, end_s: 0.1167, tag: Active, motion_scale: 0.4, volumes: [(
                                     shape: Rect(offset: (15.0, -11.0), half_extents: (18.0, 16.0)),
-                                    damage: 5, knockback: 81.0, knockback_growth: Some(1.6), launch_dir: Some((0.28, -1.0)), vfx: Some("slash_rise"),
+                                    damage: 5, knockback: 81.0, knockback_growth: Some(1.6), launch_dir: Some((0.28, -1.0)), vfx: Some("slash_arc"),
                                 )]),
                                 (start_s: 0.1167, end_s: 0.1833, tag: Active, motion_scale: 0.4, volumes: [(
                                     shape: Rect(offset: (7.0, -32.0), half_extents: (20.0, 19.0)),
-                                    damage: 6, knockback: 95.0, knockback_growth: Some(1.8), launch_dir: Some((0.16, -1.0)), vfx: Some("slash_rise"),
+                                    damage: 6, knockback: 95.0, knockback_growth: Some(1.8), launch_dir: Some((0.16, -1.0)), vfx: Some("slash_arc"),
                                 )]),
                                 (start_s: 0.1833, end_s: 0.31, tag: Recovery, motion_scale: 0.65),
                             ],
@@ -182,11 +182,11 @@
                                 (start_s: 0.0, end_s: 0.0833, tag: Startup, motion_scale: 0.85),
                                 (start_s: 0.0833, end_s: 0.1333, tag: Active, motion_scale: 0.85, volumes: [(
                                     shape: Rect(offset: (15.0, -17.0), half_extents: (18.0, 17.0)),
-                                    damage: 6, knockback: 86.0, knockback_growth: Some(1.55), launch_dir: Some((0.22, -1.0)), vfx: Some("slash_rise"),
+                                    damage: 6, knockback: 86.0, knockback_growth: Some(1.55), launch_dir: Some((0.22, -1.0)), vfx: Some("slash_arc"),
                                 )]),
                                 (start_s: 0.1333, end_s: 0.20, tag: Active, motion_scale: 0.85, volumes: [(
                                     shape: Rect(offset: (3.0, -36.0), half_extents: (21.0, 19.0)),
-                                    damage: 7, knockback: 92.0, knockback_growth: Some(1.7), launch_dir: Some((0.05, -1.0)), vfx: Some("slash_rise"),
+                                    damage: 7, knockback: 92.0, knockback_growth: Some(1.7), launch_dir: Some((0.05, -1.0)), vfx: Some("slash_arc"),
                                 )]),
                                 (start_s: 0.20, end_s: 0.34, tag: Recovery, motion_scale: 0.9),
                             ],
@@ -204,11 +204,11 @@
                                 (start_s: 0.0, end_s: 0.1333, tag: Startup, motion_scale: 0.8),
                                 (start_s: 0.1333, end_s: 0.1833, tag: Active, motion_scale: 0.8, volumes: [(
                                     shape: Rect(offset: (-17.0, 8.0), half_extents: (18.0, 15.0)),
-                                    damage: 7, knockback: 120.0, knockback_growth: Some(2.3), launch_dir: Some((-1.0, -0.24)), vfx: Some("slash_arc"),
+                                    damage: 7, knockback: 120.0, knockback_growth: Some(2.3), launch_dir: Some((-1.0, -0.24)), vfx: Some("slash_poke"),
                                 )]),
                                 (start_s: 0.1833, end_s: 0.25, tag: Active, motion_scale: 0.8, volumes: [(
                                     shape: Rect(offset: (-28.0, 3.0), half_extents: (25.0, 16.0)),
-                                    damage: 9, knockback: 145.0, knockback_growth: Some(2.5), launch_dir: Some((-1.0, -0.30)), vfx: Some("slash_arc"),
+                                    damage: 9, knockback: 145.0, knockback_growth: Some(2.5), launch_dir: Some((-1.0, -0.30)), vfx: Some("slash_poke"),
                                 )]),
                                 (start_s: 0.25, end_s: 0.38, tag: Recovery, motion_scale: 0.85),
                             ],
@@ -226,11 +226,11 @@
                                 (start_s: 0.0, end_s: 0.1333, tag: Startup, motion_scale: 0.7),
                                 (start_s: 0.1333, end_s: 0.1833, tag: Active, motion_scale: 0.7, volumes: [(
                                     shape: Rect(offset: (6.0, 22.0), half_extents: (16.0, 16.0)),
-                                    damage: 7, knockback: 100.0, knockback_growth: Some(1.7), launch_dir: Some((0.35, -0.7)), vfx: Some("slash_fall"),
+                                    damage: 7, knockback: 100.0, knockback_growth: Some(1.7), launch_dir: Some((0.35, -0.7)), vfx: Some("slash_arc"),
                                 )]),
                                 (start_s: 0.1833, end_s: 0.25, tag: Active, motion_scale: 0.7, volumes: [(
                                     shape: Rect(offset: (3.0, 37.0), half_extents: (17.0, 18.0)),
-                                    damage: 10, knockback: 126.0, knockback_growth: Some(2.35), launch_dir: Some((0.06, 1.0)), vfx: Some("slash_fall"),
+                                    damage: 10, knockback: 126.0, knockback_growth: Some(2.35), launch_dir: Some((0.06, 1.0)), vfx: Some("slash_arc"),
                                 )]),
                                 (start_s: 0.25, end_s: 0.43, tag: Recovery, motion_scale: 0.85),
                             ],
@@ -253,14 +253,14 @@
                                 (start_s: 0.3, end_s: 0.66, tag: Recovery, motion_scale: 0.45),
                             ],
                             events: [
-                                (at_s: 0.0, kind: Vfx(effect: "void_compression_gather", at: (4.0, 6.0), scale: 0.65, sfx: Some("player.attack.charge"), follows: true)),
+                                (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
                                 (at_s: 0.2333, kind: Vfx(effect: "void_compression_burst", at: (24.0, 5.0), scale: 1.1, sfx: Some("vfx.explosion.classic_burst"))),
                             ],
                         ),
                         (
                             id: "npc_fia_collar",
                             display_name: Some("Work Slide"),
-                            clip: (clip: "attack_down"),
+                            clip: (clip: "fia_collar", fallbacks: ["attack_down"]),
                             duration_s: 0.53,
                             windows: [
                                 (start_s: 0.0, end_s: 0.1, tag: Startup, motion_scale: 0.25),
@@ -295,13 +295,13 @@
                         (
                             id: "npc_fia_body_drop",
                             display_name: Some("Drop Test"),
-                            clip: (clip: "air_down"),
+                            clip: (clip: "fia_body_drop", fallbacks: ["air_down"]),
                             duration_s: 0.64,
                             windows: [
                                 (start_s: 0.0, end_s: 0.15, tag: Startup, motion_scale: 0.35),
                                 (start_s: 0.15, end_s: 0.33, tag: Active, motion_scale: 0.18, volumes: [(
                                     shape: Rect(offset: (2.0, 27.0), half_extents: (21.0, 18.0)),
-                                    damage: 10, knockback: 225.0, launch_dir: Some((0.24, 1.0)), vfx: Some("slash_fall"),
+                                    damage: 10, knockback: 225.0, launch_dir: Some((0.24, 1.0)), vfx: Some("slash_arc"),
                                 )]),
                                 (start_s: 0.33, end_s: 0.64, tag: Recovery, motion_scale: 0.5),
                             ],
@@ -321,7 +321,7 @@
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
                                 (at_s: 0.1167, kind: Impulse(local: (146.0, -790.0), mode: Set)),
-                                (at_s: 0.1167, kind: Vfx(effect: "void_lift_jet", at: (-4.0, 24.0), scale: 0.75, sfx: Some("vfx.explosion.classic_burst"))),
+                                (at_s: 0.1167, kind: Vfx(effect: "void_lift_jet", at: (0.0, 32.0), scale: 0.95, sfx: Some("vfx.explosion.classic_burst"))),
                             ],
                             gates: (recovery: SpendAndFreefall),
                         ),

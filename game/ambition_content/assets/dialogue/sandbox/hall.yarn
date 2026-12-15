@@ -380,6 +380,12 @@ Fia: Hello. Come over. You can sit here if you like.
     Fia: A knee joint. The owner has been waiting since yesterday. I promised I'd have it ready before they went home.
 -> What's it like working with Oiler?
     Fia: He's patient. He'll let you take the whole thing apart and wait while you try to find the fault. I like watching the moment he sees that you've found it.
+-> Show me what the void does to you.
+    <<transform "npc_fia_touched">>
+    Fia: It starts in the hands. See?
+-> Let more of it in.
+    <<transform "npc_fia_partial_void">>
+    Fia: Up to the shoulders. I can still stop it here.
 -> Show me the void.
     <<transform "npc_fia_void">>
     Fia: ...Can you still hear me? Yes? Good.

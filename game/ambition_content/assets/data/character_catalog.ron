@@ -3553,6 +3553,8 @@
             default_action_set: "fretjaw_gavel",
             locomotion: Some((run_speed: 108.0, move_style: Walk)),
             provoked_profile: Some("fretjaw_defender"),
+            // A body to provoke: the goblin's pool, a chieftain's share more.
+            max_health: Some(6),
             tags: ["hub", "faction_leader", "goblin"],
         barks: (
             on_hit: ["Oi! That's my good arm.", "Fretjaw bites back!", "Cantina rules: no free hits!"],
@@ -5418,6 +5420,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_vfx: Some("fia_strike_fx"),
             locomotion_preset: Some("hall_walk"),
             max_health: Some(4),
             tags: ["story", "mechanic", "peaceful"],
@@ -5437,13 +5440,34 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            tags: ["story", "variant", "void"],
+            attack_vfx: Some("fia_strike_fx"),
+            tags: ["story", "variant", "void", "smash_skin"],
             barks: (
                 idle: ["My hands are cold. They're never cold.", "That gear keeps sticking."],
                 hall: ["It starts in the hands. It always starts in the hands.", "I can feel every gear in the room. Is that normal? Don't answer."],
             ),
             // The void's first traces on Fia, between her own look and the
             // void's (`<<transform>>` in `hall_npc_fia`).
+            form_of: Some("npc_fia"),
+        ),
+        "npc_fia_partial_void": (
+            display_name: "Fia (partial void)",
+            manifest: "sprites/full/fia_partial_void_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // 166 cm.
+            standing_height: Some(64.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            attack_vfx: Some("fia_strike_fx"),
+            tags: ["story", "variant", "void", "smash_skin"],
+            barks: (
+                idle: ["It's only to the shoulders. I can stop it there.", "Everything is very clear."],
+                hall: ["I'm still me from the neck up. That's the part I'm keeping."],
+            ),
+            // Fia drawing on the void: all of her but her head has gone over,
+            // between touched and void (`<<transform>>` in `hall_npc_fia`).
             form_of: Some("npc_fia"),
         ),
         "npc_fia_void": (
@@ -5456,13 +5480,31 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            tags: ["story", "variant", "void"],
+            attack_vfx: Some("fia_strike_fx"),
+            tags: ["story", "variant", "void", "smash_skin"],
             barks: (
                 idle: ["Quiet. At last.", "Nothing out of place."],
                 hall: ["I can hear every loose part in the world from here.", "It wants nothing. That is what makes it easy to talk to.", "Don't worry. I can stop whenever I like."],
             ),
             // The void-embraced look of Fia: the Hall shows it on her body
             // (`<<transform>>` in `hall_npc_fia`).
+            form_of: Some("npc_fia"),
+        ),
+        // Descent is another look of the same fighter, not a new move kit.
+        // Its story transformation remains independently authored, and it is
+        // not offered as a Smash skin (Jon, 2026-12-14: base, touched, partial
+        // void and full void are her skins).
+        "npc_fia_descent_void": (
+            display_name: "Fia (Descent Void)",
+            manifest: "sprites/full/fia_descent_void_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(64.3),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            attack_vfx: Some("fia_strike_fx"),
+            tags: ["story", "variant", "void"],
             form_of: Some("npc_fia"),
         ),
         "npc_gate_janitor": (
@@ -5846,6 +5888,7 @@
             // A body: Smash seats it and the adventure builds it (the row was
             // unbuildable without one, so neither did).
             locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
             tags: ["hub", "peaceful"],
         barks: (
             on_hit: ["Really?", "Was that necessary?", "I was having a nice day."],
@@ -6307,6 +6350,7 @@
             // A body: Smash seats it and the adventure builds it (the row was
             // unbuildable without one, so neither did).
             locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
             attack_vfx: Some("mallory_strike_fx"),
             tags: ["hub", "peaceful"],
         barks: (
@@ -6330,6 +6374,7 @@
             // A body: Smash seats it and the adventure builds it (the row was
             // unbuildable without one, so neither did).
             locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
             attack_vfx: Some("mallory_malice_strike_fx"),
             tags: ["story", "variant", "chaos"],
             // First controlled-chaos form, not a separate character or a Void form.
@@ -6348,6 +6393,7 @@
             // A body: Smash seats it and the adventure builds it (the row was
             // unbuildable without one, so neither did).
             locomotion_preset: Some("hall_walk"),
+            max_health: Some(4),
             attack_vfx: Some("mallory_heart_of_gold_strike_fx"),
             tags: ["story", "variant", "chaos", "final_form"],
             // Radiant parity-level form, still Mallory rather than a separate person.

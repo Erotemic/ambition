@@ -215,7 +215,7 @@ fn a_sustained_burst_keeps_its_looping_cue() {
                 );
                 let derived = ambition_platformer2d::sprite_sheet::fx::authored_effect(&sprite_content, effect)
                     .map(|e| SfxId::new(&e.cue))
-                    .expect("an override sits on an effect the art ships");
+                    .unwrap_or_else(|| panic!("an override sits on an effect the art ships: `{effect}` ({who})"));
                 assert!(
                     !played.contains(&derived),
                     "{who}'s `{}` asked for `{cue}` and the plain row cue played \

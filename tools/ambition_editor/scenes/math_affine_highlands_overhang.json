@@ -1994,18 +1994,94 @@
       "paint": 0
     },
     {
-      "id": "affine-near-west",
-      "target": "math_foreground_affine_screen",
+      "id": "v21-affine-root-0",
+      "target": "math_foreground_pendant_root",
       "module": "math_foreground_layers",
       "category": "props",
       "pos": [
-        370,
-        510,
+        105,
+        -85,
+        -46
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": false
+    },
+    {
+      "id": "v21-affine-root-2",
+      "target": "math_foreground_pendant_root",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        745,
+        43,
+        -46
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-affine-root-4",
+      "target": "math_foreground_pendant_root",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1385,
+        171,
+        -46
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": false
+    },
+    {
+      "id": "v21-affine-root-6",
+      "target": "math_foreground_pendant_root",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        2025,
+        299,
+        -46
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "affine-near-west",
+      "target": "math_foreground_split_overhang",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        505,
+        520,
         210
       ],
-      "scale": 1.5,
+      "scale": 1.2,
       "anchor": [
-        0,
+        0.5,
         0
       ],
       "band": "foreground-rock",
@@ -2013,22 +2089,40 @@
     },
     {
       "id": "affine-near-east",
-      "target": "math_foreground_affine_screen",
+      "target": "math_foreground_split_overhang",
       "module": "math_foreground_layers",
       "category": "props",
       "pos": [
         1460,
-        675,
+        650,
         240
       ],
-      "scale": 1.45,
+      "scale": 1.1,
       "anchor": [
-        0,
+        0.5,
         0
       ],
       "band": "foreground-rock",
       "paint": 0,
       "flip": true
+    },
+    {
+      "id": "v21-affine-lower-fold",
+      "target": "math_foreground_folded_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        740,
+        -165,
+        185
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
     },
     {
       "id": "affine-low-bank",

@@ -98,6 +98,19 @@ def ridge():
             mineral(c,f'ledge-crystal-{i}','voronoi_'+('ab'[i%2]),x,y-12,-75,.32,'rear-minerals',paint=3)
         else:
             plant(c,f'ledge-fern-{i}','fern_'+('ab'[i%2]),x,y-12,-75,.42,'rear-vegetation',paint=3)
+    # The near ridges have tall asymmetric feet. Their crests stay below
+    # the route at the study camera positions.
+    for i,(x,y,s,k) in enumerate(((340,320,1.4,'folded_buttress'),
+                                   (1280,710,1.25,'cantor_buttress'),
+                                   (1610,980,1.0,'folded_buttress'),
+                                   (2520,790,1.1,'folded_buttress'),
+                                   (3450,320,1.24,'cantor_buttress'))):
+        foreground(c,f'v21-ridge-foot-{i}',k,x,y,190,s,(.5,0),
+                   band='foreground-terrain',flip=bool(i%2))
+    for i,(x,y,s) in enumerate(((590,740,1.3),(1390,1230,1.35),
+                                 (2150,1330,1.35),(3000,830,1.2))):
+        foreground(c,f'v21-ridge-rear-{i}','folded_buttress',x,y,-175,s,(.5,0),
+                   band='rear-mountains',flip=bool(i%2))
     save('math_takagi_mountains_overview',c,(end/2,555,1800),(37*m.STEP+24,m.HEIGHTS[37]),RIDGE_PALETTE,(1600,620))
     save('math_takagi_mountains_ascent',c,(830,570,650),(18*m.STEP+24,m.HEIGHTS[18]),RIDGE_PALETTE)
     save('math_takagi_mountains_summit',c,(1850,1140,700),(38*m.STEP+24,m.HEIGHTS[38]),RIDGE_PALETTE)
@@ -149,8 +162,16 @@ def gorge():
     foreground(c,'tunnel-low-bank','mineral_bank',560,45,145,.85)
     foreground(c,'east-tunnel-curtain','tunnel_screen',1450,360,160,.95,
                band='transition-occluder',flip=True)
-    foreground(c,'gorge-near-west','affine_screen',270,810,170,1.3)
-    foreground(c,'gorge-near-east','affine_screen',1490,1030,190,1.45,flip=True)
+    # Folded rock near each wall extends past several of the solid shelves.
+    # Keep the central gap and the floor-level mask as separate features.
+    foreground(c,'gorge-near-west','folded_buttress',390,1000,170,1.33,(.5,0))
+    foreground(c,'gorge-near-east','folded_buttress',1370,1130,190,1.28,(.5,0),flip=True)
+    foreground(c,'v21-gorge-left-rib','cantor_buttress',430,1040,-85,1.45,(.5,0),
+               band='rear-mountains')
+    foreground(c,'v21-gorge-right-rib','cantor_buttress',1420,1250,-85,1.52,(.5,0),
+               band='rear-mountains',flip=True)
+    foreground(c,'v21-gorge-west-crown','split_overhang',100,1260,185,1.10,(.5,0))
+    foreground(c,'v21-gorge-east-crown','split_overhang',1910,1420,185,1.15,(.5,0),flip=True)
     # The same world-space cards remain fixed in all three camera positions.
     for label,x in (('approach',40),('covered',240),('emerge',440)):
         save(f'math_cantor_tunnel_mask_{label}',c,(x,95,460),(x,0),GORGE_PALETTE)

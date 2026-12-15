@@ -2908,17 +2908,17 @@
     },
     {
       "id": "gorge-near-west",
-      "target": "math_foreground_affine_screen",
+      "target": "math_foreground_folded_buttress",
       "module": "math_foreground_layers",
       "category": "props",
       "pos": [
-        270,
-        810,
+        390,
+        1000,
         170
       ],
-      "scale": 1.3,
+      "scale": 1.33,
       "anchor": [
-        0,
+        0.5,
         0
       ],
       "band": "foreground-rock",
@@ -2926,17 +2926,91 @@
     },
     {
       "id": "gorge-near-east",
-      "target": "math_foreground_affine_screen",
+      "target": "math_foreground_folded_buttress",
       "module": "math_foreground_layers",
       "category": "props",
       "pos": [
-        1490,
-        1030,
+        1370,
+        1130,
         190
+      ],
+      "scale": 1.28,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-gorge-left-rib",
+      "target": "math_foreground_cantor_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        430,
+        1040,
+        -85
       ],
       "scale": 1.45,
       "anchor": [
-        0,
+        0.5,
+        0
+      ],
+      "band": "rear-mountains",
+      "paint": 0
+    },
+    {
+      "id": "v21-gorge-right-rib",
+      "target": "math_foreground_cantor_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1420,
+        1250,
+        -85
+      ],
+      "scale": 1.52,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "rear-mountains",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-gorge-west-crown",
+      "target": "math_foreground_split_overhang",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        100,
+        1260,
+        185
+      ],
+      "scale": 1.1,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "v21-gorge-east-crown",
+      "target": "math_foreground_split_overhang",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1910,
+        1420,
+        185
+      ],
+      "scale": 1.15,
+      "anchor": [
+        0.5,
         0
       ],
       "band": "foreground-rock",

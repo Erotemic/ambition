@@ -2012,6 +2012,137 @@
       "paint": 0
     },
     {
+      "id": "v21-island-root-0",
+      "target": "math_foreground_pendant_root_jade",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        160.0,
+        -45,
+        -35
+      ],
+      "scale": 0.72,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": false
+    },
+    {
+      "id": "v21-island-root-2",
+      "target": "math_foreground_pendant_root_mauve",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        752.0,
+        83,
+        -35
+      ],
+      "scale": 0.72,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": false
+    },
+    {
+      "id": "v21-island-root-3",
+      "target": "math_foreground_pendant_root_jade",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1024.0,
+        147,
+        -35
+      ],
+      "scale": 0.82,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-island-root-5",
+      "target": "math_foreground_pendant_root_jade",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1664.0,
+        275,
+        -35
+      ],
+      "scale": 0.82,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-island-root-7",
+      "target": "math_foreground_pendant_root_jade",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        2304.0,
+        403,
+        -35
+      ],
+      "scale": 0.82,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "depth-terrain",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-island-near-fold",
+      "target": "math_foreground_split_overhang",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        360,
+        830,
+        175
+      ],
+      "scale": 1.1,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "v21-island-lower-rib",
+      "target": "math_foreground_folded_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1540,
+        -80,
+        210
+      ],
+      "scale": 0.9,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
       "id": "cantor-near-west",
       "target": "math_foreground_cantor_screen",
       "module": "math_foreground_layers",

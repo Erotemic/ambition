@@ -3800,6 +3800,177 @@
       "paint": 3
     },
     {
+      "id": "v21-ridge-foot-0",
+      "target": "math_foreground_folded_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        340,
+        320,
+        190
+      ],
+      "scale": 1.4,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "flip": false
+    },
+    {
+      "id": "v21-ridge-foot-1",
+      "target": "math_foreground_cantor_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1280,
+        710,
+        190
+      ],
+      "scale": 1.25,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-ridge-foot-2",
+      "target": "math_foreground_folded_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1610,
+        980,
+        190
+      ],
+      "scale": 1.0,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "flip": false
+    },
+    {
+      "id": "v21-ridge-foot-3",
+      "target": "math_foreground_folded_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        2520,
+        790,
+        190
+      ],
+      "scale": 1.1,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-ridge-foot-4",
+      "target": "math_foreground_cantor_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        3450,
+        320,
+        190
+      ],
+      "scale": 1.24,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground-terrain",
+      "paint": 0,
+      "flip": false
+    },
+    {
+      "id": "v21-ridge-rear-0",
+      "target": "math_foreground_folded_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        590,
+        740,
+        -175
+      ],
+      "scale": 1.3,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "rear-mountains",
+      "paint": 0,
+      "flip": false
+    },
+    {
+      "id": "v21-ridge-rear-1",
+      "target": "math_foreground_folded_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        1390,
+        1230,
+        -175
+      ],
+      "scale": 1.35,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "rear-mountains",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-ridge-rear-2",
+      "target": "math_foreground_folded_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        2150,
+        1330,
+        -175
+      ],
+      "scale": 1.35,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "rear-mountains",
+      "paint": 0,
+      "flip": false
+    },
+    {
+      "id": "v21-ridge-rear-3",
+      "target": "math_foreground_folded_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        3000,
+        830,
+        -175
+      ],
+      "scale": 1.2,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "rear-mountains",
+      "paint": 0,
+      "flip": true
+    },
+    {
       "id": "scout",
       "target": "player_robot_v3",
       "module": "player_robot_v3",

@@ -32,6 +32,14 @@ def build():
         card(c,f'mid-rib-{i}','math_highland_near_pillar',x,y,-160,2.1,'mid-rock',(0,0),'math_highland_layers',opacity=.65)
     for i,(k,x,y,z,scale) in enumerate((('near_pillar',-1450,480,125,2.0),('near_pillar',1050,750,125,2.0),('near_crystals',-1050,-235,95,1.25),('near_crystals',350,-260,95,1.5),('near_vault',-950,570,115,1.4),('near_vault',500,1120,115,1.5))):
         card(c,f'v18-near-{i}','math_highland_'+k,x,y,z,scale,'transition-occluder' if k=='near_pillar' else 'foreground-rock',(0,0),'math_highland_layers')
+    # A deep arch frames the lower gallery and a second arch frames the
+    # shaft. The dark aperture is open to the back wall. These are rear cards.
+    foreground(c,'v21-rear-gallery-arch','fault_arch',-740,520,-95,1.38,(.5,0),
+               band='mid-rock')
+    foreground(c,'v21-rear-shaft-arch','fault_arch',510,1090,-95,1.35,(.5,0),
+               band='mid-rock',flip=True)
+    foreground(c,'v21-rear-shaft-rib','folded_buttress',150,820,-62,1.08,(.5,0),
+               band='mid-rock')
     # Rear faults give the chamber a second enclosing surface.
     for i,(x,y,s) in enumerate(((-1560,800,2.4),(-470,700,2.2),(120,1100,3.1),(940,1350,3.5))):
         foreground(c,f'rear-fault-{i}','fault_screen',x,y,-115,s,
@@ -39,8 +47,10 @@ def build():
     # Each bank includes its own support rock. Keep the center of the route clear.
     foreground(c,'gallery-left-bank','mineral_bank',-1390,-95,150,1.00)
     foreground(c,'gallery-right-bank','mineral_bank',-450,-80,165,.95)
-    foreground(c,'gallery-hanging-crown','crown',-1190,370,165,1.35)
-    foreground(c,'shaft-hanging-crown','crown',270,960,175,1.4)
+    foreground(c,'gallery-hanging-crown','split_overhang',-1180,460,165,1.05,(.5,0))
+    foreground(c,'shaft-hanging-crown','split_overhang',720,1150,175,1.15,(.5,0),flip=True)
+    foreground(c,'v21-gallery-near-arch','fault_arch',-1020,565,215,1.30,(.5,0))
+    foreground(c,'v21-shaft-foot','folded_buttress',900,80,205,1.35,(.5,0))
     foreground(c,'shaft-right-fault','fault_screen',1100,780,185,1.35,
                band='transition-occluder',flip=True)
     foreground(c,'shaft-left-bank','mineral_bank',-150,170,140,.72)

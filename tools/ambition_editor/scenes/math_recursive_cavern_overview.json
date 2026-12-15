@@ -770,6 +770,61 @@
       "paint": 0
     },
     {
+      "id": "v21-rear-gallery-arch",
+      "target": "math_foreground_fault_arch",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        -740,
+        520,
+        -95
+      ],
+      "scale": 1.38,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "mid-rock",
+      "paint": 0
+    },
+    {
+      "id": "v21-rear-shaft-arch",
+      "target": "math_foreground_fault_arch",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        510,
+        1090,
+        -95
+      ],
+      "scale": 1.35,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "mid-rock",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-rear-shaft-rib",
+      "target": "math_foreground_folded_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        150,
+        820,
+        -62
+      ],
+      "scale": 1.08,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "mid-rock",
+      "paint": 0
+    },
+    {
       "id": "rear-fault-0",
       "target": "math_foreground_fault_screen",
       "module": "math_foreground_layers",
@@ -887,17 +942,17 @@
     },
     {
       "id": "gallery-hanging-crown",
-      "target": "math_foreground_crown",
+      "target": "math_foreground_split_overhang",
       "module": "math_foreground_layers",
       "category": "props",
       "pos": [
-        -1190,
-        370,
+        -1180,
+        460,
         165
       ],
-      "scale": 1.35,
+      "scale": 1.05,
       "anchor": [
-        0,
+        0.5,
         0
       ],
       "band": "foreground-rock",
@@ -905,17 +960,54 @@
     },
     {
       "id": "shaft-hanging-crown",
-      "target": "math_foreground_crown",
+      "target": "math_foreground_split_overhang",
       "module": "math_foreground_layers",
       "category": "props",
       "pos": [
-        270,
-        960,
+        720,
+        1150,
         175
       ],
-      "scale": 1.4,
+      "scale": 1.15,
       "anchor": [
-        0,
+        0.5,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0,
+      "flip": true
+    },
+    {
+      "id": "v21-gallery-near-arch",
+      "target": "math_foreground_fault_arch",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        -1020,
+        565,
+        215
+      ],
+      "scale": 1.3,
+      "anchor": [
+        0.5,
+        0
+      ],
+      "band": "foreground-rock",
+      "paint": 0
+    },
+    {
+      "id": "v21-shaft-foot",
+      "target": "math_foreground_folded_buttress",
+      "module": "math_foreground_layers",
+      "category": "props",
+      "pos": [
+        900,
+        80,
+        205
+      ],
+      "scale": 1.35,
+      "anchor": [
+        0.5,
         0
       ],
       "band": "foreground-rock",

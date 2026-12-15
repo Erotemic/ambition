@@ -1688,7 +1688,11 @@ fn assemble_the_smash_roster(
     };
     let assembled = select::SmashRoster::assemble(selected_pack, registry);
     if let Some(catalog) = catalog.as_deref() {
-        let looks = select::SmashSkins::assemble(&assembled, catalog, registry);
+        let looks = select::SmashSkins::assemble(&assembled, catalog, registry).with_offered(
+            &assembled,
+            &crate::rules::smash_rules_in(selected_pack).skins,
+            registry,
+        );
         if *skins != looks {
             *skins = looks;
         }

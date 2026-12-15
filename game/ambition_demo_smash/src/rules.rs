@@ -66,6 +66,11 @@ pub struct SmashRules {
     /// of Gold). Most fighters have none.
     #[serde(default)]
     pub ascents: Vec<crate::ascent::FormAscent>,
+    /// Looks offered as a fighter's skins beyond the catalog's own looks of it
+    /// (`smash_skin`): another character's sheet drawn on this fighter's body
+    /// and kit. By fighter id.
+    #[serde(default)]
+    pub skins: std::collections::BTreeMap<String, Vec<String>>,
 }
 
 /// A copy of a character another pack owns, on this demo's grid.

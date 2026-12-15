@@ -195,4 +195,12 @@
             full_limit_seconds: 12.0,
         ),
     ],
+    // Skins beyond the catalog's own looks of a fighter: another character's
+    // sheet drawn on this fighter's body and kit. The void polygons are their
+    // own enemies in the adventure, and here the polygons' void skins.
+    skins: {
+        "pointed_polygon": ["void_pointed_polygon"],
+        "pugnacious_polygon": ["void_pugnacious_polygon"],
+        "projectile_polygon": ["void_projectile_polygon"],
+    },
 )

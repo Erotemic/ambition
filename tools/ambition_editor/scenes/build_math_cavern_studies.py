@@ -1,0 +1,33 @@
+"""Asymmetric cavern study; polygons are proposed solids, not runtime collision."""
+import json
+from build_math_mountain_studies import card, save, flat_bank, OUT
+from build_math_landscape_studies import land
+from ambition_sprite2d_renderer.targets.props import math_highland_layers as art
+PALETTE=(['#172737','#344355'],'#354658',1100,.76)
+
+def build():
+    c=[]; polygons=[]
+    def form(id,k,x,y,z=0,s=1,band='play-terrain',solid=True,opacity=1):
+        shape=art.CHAMBERS[k];a,b,t,d=art.bounds(shape); scale=art.SCALE*s; pad=art.PAD*scale
+        card(c,id,'math_highland_'+k,x+a*s-pad,y+t*s+pad,z,scale,band,(0,0),'math_highland_layers',opacity=opacity)
+        if solid: polygons.append([[x+u*s,y+v*s] for u,v in shape])
+    # One continuous rear elevation, no repeated floor tiles or seams.
+    card(c,'continuous-rock','math_highland_cavern_back',-1900,1700,-380,3.8,'deep-rock',(0,0),'math_highland_layers')
+    # Broad lower basin, rising eastern branch, and offset upper chamber.
+    for id,k,x,y,s in [('west-basin','basin',-1152,-240,1),('east-ramp','ramp',-384,-176,1),('east-basin','basin',128,-48,1),('upper-basin','basin',-640,480,1),('upper-east','ramp',128,544,1),('west-roof','arch_roof',-1152,320,1),('east-roof','arch_roof',128,1104,1),('upper-roof','arch_roof',-640,1120,1),('west-wall','wall',-1344,320,1),('east-wall','wall',896,432,1)]:
+        form(id,k,x,y,s=s)
+    for i,(x,y) in enumerate(((720,128),(480,208),(240,288),(0,368),(-240,416),(-920,64),(-760,144),(-600,224),(-440,304))):
+        form(f'spur-{i}','spur',x,y,s=.75)
+    # Mineral bases are placed on the actual local terrain profile.
+    for i,(x,y) in enumerate(((-960,-272),(-660,-240),(280,-80),(660,-48),(-440,448),(520,672))):
+        card(c,f'crystal-{i}','math_highland_'+('cubic','octahedral')[i%2],x,y-17*.85,-2,.85,'rear-minerals',(.5,1),'math_highland_layers')
+    # Attach the upper vault to a continuous ceiling mass; no floating roof.
+    form('ceiling-cap','arch_roof',-640,1360,s=1,band='play-terrain')
+    form('ceiling-cap-east','arch_roof',128,1360,s=1,band='play-terrain')
+    for i,(x,y,s) in enumerate(((-1500,700,1.4),(1000,850,1.4),(-1200,-320,1.1))):
+        form(f'near-{i}','wall',x,y,100,s,'foreground-rock',False,.85)
+    save('math_recursive_cavern_overview',c,(-160,360,1600),(-900,-272),PALETTE)
+    save('math_recursive_cavern_gallery',c,(-760,-30,540),(-900,-272),PALETTE)
+    save('math_recursive_cavern_shaft',c,(400,350,650),(520,208),PALETTE)
+    (OUT.parent/'authoring'/'math_cavern_v14_collision.json').write_text(json.dumps(dict(status='proposal only',coordinate_order=['x','y'],solids=polygons),indent=2)+'\n')
+if __name__=='__main__': build()

@@ -1,0 +1,176 @@
+"""Build the V12 mountain views and proposed collision from one source.
+
+Coordinates are world units, X right and Y up. The collision proposal is
+not an LDtk room. The rear and near layers do not take part in collision.
+"""
+import json
+from math import sqrt
+
+from build_math_town_studies import card, OUT
+from build_math_biome_studies import bank, tile, rooted as plant
+from build_math_landscape_studies import land, rooted as mineral, save
+from ambition_sprite2d_renderer.targets.props import math_mountain_layers as m
+
+MODULE='math_mountain_layers'
+RIDGE_PALETTE=(['#719dbd','#e2e5dc'],'#d0e0df',3100,.70)
+GORGE_PALETTE=(['#7796b9','#e4dce1'],'#d5d6e2',2700,.66)
+
+
+def mountain(c,id,kind,x,y,z,s=1,band='mountains',anchor=(.5,1),**kw):
+    card(c,id,'math_mountain_'+kind,x,y,z,s,band,anchor,MODULE,**kw)
+
+
+def terrain(c,id,kind,dx=0,dy=0,z=0,scale=1,band='play-terrain',**kw):
+    a,b,t,d=m.bounds(m.TERRAIN[kind]);s=m.SCALE*scale;pad=m.PAD*s
+    mountain(c,id,kind,dx+a*scale-pad,dy+t*scale+pad,z,s,band,(0,0),**kw)
+
+
+def flat_bank(c,id,kind,x0,x1,y,z,scale=1,band='play-terrain'):
+    # Each tile has the same solid body, 384 by 192 units before scaling.
+    w,h=m.ART['math_mountain_'+kind].size;s=m.SCALE*scale;pad=m.PAD*s
+    x=x0;i=0
+    while x<x1:
+        width=min(384*scale,x1-x)
+        mountain(c,f'{id}-{i}',kind,x-pad,y+pad,z,s,band,(0,0),
+                 clip_rect=[m.PAD/w,m.PAD/h,(m.PAD+width/s)/w,(h-m.PAD)/h]);x+=width;i+=1
+
+
+def sky(c,mode):
+    # Abstract forms float at multiple heights, independent of terrain.
+    for i,(x,y,z,k,s) in enumerate(((-900,1450,-2700,'torus',2.6),(120,750,-1600,'mobius',1.2),
+            (820,1800,-2800,'roots',2.1),(1550,1520,-1500,'icosahedron',1.65),
+            (2350,2050,-2900,'trefoil',2.7),(3100,1480,-1850,'infinity',1.6),
+            (3950,1750,-2400,'lattice',2.1),(4800,1000,-1300,'rose',1.2))):
+        card(c,f'sky-{i}','float_'+k,x,y,z,s,'math-sky',(.5,.5),opacity=.83)
+    for i,(x,y,z,k,s) in enumerate(((450,1150,-2600,'eigenspace',2.4),(2650,1800,-3200,'subspace_planes',2.8),
+                                   (3800,950,-1200,'vector_field',1.5))):
+        land(c,f'linear-{i}',k,x,y,z,s,'math-sky',(.5,.5),opacity=.73)
+    for i,(x,y,z,s) in enumerate(((1050,1380,-1100,.9),(2850,1850,-2100,1.6),(-650,850,-1800,1.1))):
+        mountain(c,f'pascal-{i}','pascal_crystal',x,y,z,s,'math-sky',(.5,.5),opacity=.83)
+    for i,x in enumerate(range(-2100,6500,1250)):
+        card(c,f'cloud-{i}','cloud_'+('ab'[i%2]),x,1350+(i%3)*230,-3500,2.8,'clouds',opacity=.72)
+    # Broad, continuous support at the same depth as the function ranges.
+    for j,(z,y,s,step) in enumerate(((-2800,-240,3.5,2300),(-1450,-210,2.65,1700))):
+        bank(c,f'far-ground-{j}','woods',y,z,-4000,8500)
+        for i,x in enumerate(range(-2800,7300,step)):
+            mountain(c,f'far-{j}-{i}',f'far_{(i+j)%2}',x,y-m.PAD*s-1,z,s,'far-mountains')
+    if mode=='gorge':
+        # A rear range visible through the open ravine. It is not a wall.
+        bank(c,'gorge-far-ground','woods',-100,-800,-1500,3400)
+        for i,x in enumerate((-300,900,2100)):
+            mineral(c,f'gorge-far-rock-{i}','fourier_range' if i%2 else 'gaussian_range',x,-100,-800,1.75,'rear-mountains')
+
+
+def ridge():
+    c=[];sky(c,'ridge')
+    # A second, smaller mountain chain at a distinct world depth. Place
+    # trees on its actual sampled surface, not at a shared arbitrary Y.
+    for tier,(z,dx,dy,s) in enumerate(((-650,-960,-190,.82),(-330,1300,-135,.68))):
+        for i in range(len(m.RIDGE_CHUNKS)):
+            terrain(c,f'rear-{tier}-{i}',f'ridge_{i:02}',dx,dy,z,s,'rear-mountains')
+        for i,index in enumerate((5,17,19,37,39,53,54,68,70,76)):
+            x=dx+(index+.5)*m.STEP*s;y=dy+m.HEIGHTS[index]*s
+            kind=('tree_a','tree_b','pythagoras_tree')[i%3]
+            plant(c,f'rear-tree-{tier}-{i}',kind,x,y,z,.42 if tier==0 else .35,'rear-vegetation',paint=3)
+    for i in range(len(m.RIDGE_CHUNKS)):
+        terrain(c,f'ridge-{i}',f'ridge_{i:02}')
+    end=m.RIDGE[-1][1]
+    flat_bank(c,'west-approach','ridge_approach',-384,0,0,0)
+    flat_bank(c,'east-approach','ridge_approach',end,end+384,0,0)
+    # A deeper frontal cutaway extends below the proposed collision bounds.
+    # This is visual rock only; the room boundary is still BOTTOM.
+    for j in range(3):
+        flat_bank(c,f'ridge-deep-{j}','ridge_approach',-384,end+384,m.BOTTOM-192*j,-12,band='deep-cutaway')
+    # A close bank is lower than the route. Keep it away from the summit
+    # path and put all ordinary vegetation on its own visible top.
+    for i,(a,b,y) in enumerate(((-400,550,-85),(3450,4300,-90))):
+        flat_bank(c,f'near-bank-{i}','ridge_approach',a,b,y,110,band='foreground-terrain')
+        for j,x in enumerate(range(a+80,b-60,160)):
+            plant(c,f'near-fern-{i}-{j}','fern_'+('ab'[j%2]),x,y,110,.44,'foreground',paint=3)
+    # Grounded formations behind the main surface, on a separate terrace.
+    for i,index in enumerate((17,19,37,39,53,54,68,70)):
+        x=(index+.5)*m.STEP;y=m.HEIGHTS[index]
+        # The little rear terrace has its own support face and is not a
+        # playable shelf. Its top is just above the corresponding ridge.
+        flat_bank(c,f'ledge-bank-{i}','ridge_approach',x-72,x+72,y-12,-75,band='rear-terraces')
+        if i in (2,3,4,5):
+            mineral(c,f'ledge-crystal-{i}','voronoi_'+('ab'[i%2]),x,y-12,-75,.32,'rear-minerals',paint=3)
+        else:
+            plant(c,f'ledge-fern-{i}','fern_'+('ab'[i%2]),x,y-12,-75,.42,'rear-vegetation',paint=3)
+    save('math_takagi_mountains_overview',c,(end/2,555,1800),(37*m.STEP+24,m.HEIGHTS[37]),RIDGE_PALETTE,(1600,620))
+    save('math_takagi_mountains_ascent',c,(830,570,650),(18*m.STEP+24,m.HEIGHTS[18]),RIDGE_PALETTE)
+    save('math_takagi_mountains_summit',c,(1850,1140,700),(38*m.STEP+24,m.HEIGHTS[38]),RIDGE_PALETTE)
+    save('math_takagi_mountains_saddle',c,(2370,980,650),(47*m.STEP+24,m.HEIGHTS[47]),RIDGE_PALETTE)
+
+
+def gorge():
+    c=[];sky(c,'gorge')
+    # Tunnel rear walls are scenery. The actual passage is the empty
+    # interval from Y=0 to Y=144 in the solid profile.
+    for i,(a,b) in enumerate(((0,704),(1056,1824))):
+        tile(c,f'tunnel-back-{i}','cave_mine',a-16,b+16,m.TUNNEL_CEILING+32,-65,'tunnel-interior',m.TUNNEL_CEILING+64)
+    flat_bank(c,'gorge-floor','gorge_floor',m.GORGE_FLOOR[0],m.GORGE_FLOOR[1],0,0)
+    for j in range(2):
+        flat_bank(c,f'gorge-deep-{j}','gorge_floor',m.GORGE_FLOOR[0],m.GORGE_FLOOR[1],m.BOTTOM-192*j,-12,band='deep-cutaway')
+    terrain(c,'left-wall','gorge_left');terrain(c,'right-wall','gorge_right')
+    for i,(a,b,t,d) in enumerate(m.LEDGES):
+        mountain(c,f'climb-{i:02}',f'shelf_{b-a}',a-m.PAD*m.SCALE,t+m.PAD*m.SCALE,0,m.SCALE,'play-terrain',(0,0),paint=2)
+    # Behind each rim, the second profile is a distinct depth layer.
+    # Its plants use the exact heights of that profile. The offset makes
+    # the shoulders visible beyond the playable wall, without hiding jumps.
+    for j,(kind,rects,dx,dy) in enumerate((('gorge_left',m.LEFT_WALL,-230,-100),
+                                            ('gorge_right',m.RIGHT_WALL,260,-100))):
+        terrain(c,f'rear-shoulder-{j}',kind,dx,dy,-250,1,'rear-mountains')
+        # The rear wall also has a supporting lower rock face at its depth.
+        a,b,t,d=m.bounds(rects)
+        flat_bank(c,f'rear-shoulder-base-{j}','gorge_floor',a+dx,b+dx,d+dy,-250,band='rear-terrain')
+        for i,(a,b,y,_) in enumerate(rects):
+            if i%2:continue
+            x=(a+b)/2+dx
+            if i%4==2:
+                mineral(c,f'rim-rock-{j}-{i}','voronoi_a',x,y+dy,-250,.42,'rear-minerals',paint=3)
+            else:
+                plant(c,f'rim-tree-{j}-{i}','pythagoras_tree',x,y+dy,-250,.42,'rear-vegetation',paint=3)
+    # A few rooted plants on the actual rim, behind the player plane.
+    for j,(a,b,y) in enumerate(((512,704,1088),(1056,1360,1088))):
+        flat_bank(c,f'rim-bank-{j}','gorge_floor',a,b,y-16,-70,band='rear-terraces')
+        plant(c,f'rim-fern-{j}','fern_'+('ab'[j]),(a+b)/2,y-16,-70,.45,'rear-vegetation',paint=3)
+    # At the gorge bottom, foliage is at a lower near depth, clear of the
+    # tunnel mouths and the first jump. No actor is painted into the art.
+    flat_bank(c,'gorge-near-bank','gorge_floor',735,1025,-80,105,band='foreground-terrain')
+    for i,x in enumerate((790,960)):
+        plant(c,f'gorge-near-fern-{i}','fern_'+('ab'[i%2]),x,-80,105,.38,'foreground',paint=3)
+    save('math_cantor_gorge_overview',c,(912,560,1380),(800,576),GORGE_PALETTE,(1440,810))
+    save('math_cantor_gorge_tunnel',c,(460,135,460),(440,0),GORGE_PALETTE)
+    save('math_cantor_gorge_climb',c,(880,570,650),(800,576),GORGE_PALETTE)
+    save('math_cantor_gorge_rim',c,(920,1050,650),(1190,1088),GORGE_PALETTE)
+
+
+def collision_proposal():
+    # Rectangles are explicit collision inputs, not a pixel trace. The
+    # movement calculation is a first-order estimate, not a simulation.
+    end=m.RIDGE[-1][1]
+    ridge=[(-384,0,0,m.BOTTOM),*m.RIDGE,(end,end+384,0,m.BOTTOM)]
+    gorge=[m.GORGE_FLOOR,*m.LEFT_WALL,*m.RIGHT_WALL,*m.LEDGES]
+    for rect in (*ridge,*gorge):
+        a,b,t,d=rect
+        assert a<b and d<t and all(v%m.GRID==0 for v in rect),rect
+    rise=max(abs(a-b) for a,b in zip(m.HEIGHTS,m.HEIGHTS[1:]))
+    gaps=[max(b[0]-a[1],a[0]-b[1],0) for a,b in zip(m.LEDGES,m.LEDGES[1:])]
+    # Defaults in game/ambition_content/assets/ambition/platformer_defaults.ron.
+    gravity,jump,speed=2250,630,270
+    apex=jump**2/(2*gravity)
+    reach=speed*(jump+sqrt(jump**2-2*gravity*64))/gravity
+    assert rise<=64 and max(gaps)<=64 and 64<apex
+    doc=dict(version=1,units='world units, X right, Y up',grid=m.GRID,
+             rectangle_order=['left','right','top','bottom'],status='proposal; not runtime collision',
+             takagi=dict(solids=ridge,walkable_ridge=m.RIDGE,max_rise=rise,summit=max(m.HEIGHTS)),
+             cantor=dict(solids=gorge,ordered_climb=m.LEDGES,exit_surface=m.RIGHT_WALL[0],
+                         tunnel_clearance=m.TUNNEL_CEILING,max_rise=64,max_edge_gap=max(gaps)),
+             movement_estimate=dict(default_jump_apex=apex,full_speed_horizontal_reach_at_64_rise=round(reach,2),
+                 caveat='No actor extent, acceleration, collision, or playtest in this estimate.'))
+    (OUT.parent/'authoring'/'math_mountains_v12_collision.json').write_text(json.dumps(doc,indent=2)+'\n')
+
+
+if __name__=='__main__':
+    ridge();gorge();collision_proposal()

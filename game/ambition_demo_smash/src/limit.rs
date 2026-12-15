@@ -58,12 +58,19 @@ pub fn fill_limit_meters(
     mut hits: ReplayMessageReader<ambition_platformer2d::combat::hitbox::ResolvedBodyHit>,
     mut blocks: ReplayMessageReader<ambition_platformer2d::combat::hitbox::BlockedBodyHit>,
     mut meters: Query<(Entity, &mut ActorResources)>,
+    // A timed form's meter is its clock (`crate::ascent`): nothing fills it.
+    ascents: ambition_platformer2d::world::governing_rules::RulesOf<crate::ascent::SmashAscents>,
+    forms: Query<&ambition_platformer2d::characters::actor::CharacterForm>,
 ) {
-    // The fill that pays `body`: its room's, when that room's game has a meter.
+    // The fill that pays `body`: its room's, when that room's game has a meter
+    // and the body's meter is not running down a timed form.
     let fill_of = |body: Entity| {
+        let timed = forms
+            .get(body)
+            .is_ok_and(|form| ascents.of(body).is_some_and(|ascents| ascents.is_timed(form.id())));
         rule.of(body)
             .map(|SmashLimitFill(fill)| fill)
-            .filter(|fill| fill.cap > 0.0)
+            .filter(|fill| fill.cap > 0.0 && !timed)
     };
     let dt = time.sim_dt();
 

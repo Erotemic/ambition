@@ -62,6 +62,10 @@ pub struct SmashRules {
     pub seating_melee: ambition_platformer2d::character::MeleeActionSpec,
     /// The Limit every seat holds, and what fills it.
     pub limit: ambition_platformer2d::entity_catalog::smash_limit::LimitMeterFill,
+    /// Fighters who change form as a match goes (Mallory: Malice, then Heart
+    /// of Gold). Most fighters have none.
+    #[serde(default)]
+    pub ascents: Vec<crate::ascent::FormAscent>,
 }
 
 /// A copy of a character another pack owns, on this demo's grid.

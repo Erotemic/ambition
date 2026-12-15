@@ -13,6 +13,7 @@ use ambition_platformer2d::world::rooms::RoomSpec;
 
 pub mod input_bindings;
 
+pub mod ascent;
 pub mod autoplay;
 pub mod bolt;
 pub mod bomb;
@@ -447,6 +448,11 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
                 ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE),
                 crate::limit::SmashLimitFill(crate::limit::smash_limit(selected_pack)),
             );
+            // Who changes form on the way, and when (`ascent`).
+            app.declare_rules(
+                ambition_platformer2d::world::scoped_rules::RulesScope::Mode(SMASH_MODE),
+                crate::ascent::SmashAscents(crate::rules::smash_rules_in(selected_pack).ascents.clone().into()),
+            );
             // A viewer-dependent cone is undefined with no primary player, and
             // seamless camera transit is a single-camera effect. The portal
             // presentation's own configuration stays as its owner set it.
@@ -512,7 +518,19 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
         // accumulator (`+=`) cannot.
         app.add_systems(
             sim,
-            crate::limit::fill_limit_meters
+            (
+                crate::limit::fill_limit_meters,
+                crate::ascent::ascend_on_a_full_limit,
+            )
+                .chain()
+                .in_set(ambition_platformer2d::platformer::schedule::CombatSet::ContentFlavor)
+                .in_set(FIGHTER_SPECIALS),
+        );
+        // The first swing is a moment, not a meter: it runs with the swing's
+        // own start, so the move plays in the form it turned into.
+        app.add_systems(
+            sim,
+            crate::ascent::ascend_on_the_first_strike
                 .in_set(ambition_platformer2d::platformer::schedule::CombatSet::ContentFlavor)
                 .in_set(FIGHTER_SPECIALS),
         );
@@ -531,6 +549,7 @@ impl bevy::prelude::Plugin for SmashRulesPlugin {
             publish_smash_hud,
             announce_the_opening_countdown,
             place_respawning_fighters,
+            crate::ascent::a_lost_stock_starts_over,
         )
             .chain()
             .in_set(ambition_platformer2d::platformer::schedule::CombatSet::Settle)
@@ -683,6 +702,8 @@ pub fn publish_smash_hud(
         &bevy::prelude::Name,
         // The character id, for the portrait. `Name` is only a display string.
         Option<&ambition_platformer2d::characters::actor::CharacterForm>,
+        // The Limit, drawn as the panel's meter.
+        Option<&ambition_platformer2d::engine_core::resources::ActorResources>,
     )>,
     // The game resolves the portrait, not the renderer: "which character" is
     // content (see `HudStanding::portrait`).
@@ -698,9 +719,9 @@ pub fn publish_smash_hud(
     declared: ambition_platformer2d::characters::prepared::SessionCast,
     mut readouts: bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::gameplay_presentation::HudReadouts>,
 ) {
-    let mut rows: Vec<(usize, String, f32, Option<(u32, u32)>, Option<HudFace>, f32)> = fighters
+    let mut rows: Vec<(usize, String, f32, Option<(u32, u32)>, Option<HudFace>, f32, Option<f32>)> = fighters
         .iter()
-        .map(|(seat, health, stocks, combat, name, worn)| {
+        .map(|(seat, health, stocks, combat, name, worn, bank)| {
             let face = worn.zip(catalog.as_deref()).and_then(|(worn, catalog)| {
                 hud_face(
                     catalog,
@@ -720,6 +741,8 @@ pub fn publish_smash_hud(
                 combat.map_or(0.0, |combat| {
                     (combat.hitstop_timer / HUD_PUNCH_REFERENCE_HITLAG).clamp(0.0, 1.0)
                 }),
+                bank.and_then(|bank| bank.level_of(&ambition_platformer2d::entity_catalog::smash_limit::LIMIT))
+                    .map(|limit| limit.fraction()),
             )
         })
         .collect();
@@ -728,7 +751,7 @@ pub fn publish_smash_hud(
     rows.sort_by_key(|(seat, ..)| *seat);
 
     let mut written = [false; FIGHTER_HUD_SLOTS.len()];
-    for (seat, _name, percent, stocks, face, emphasis) in &rows {
+    for (seat, _name, percent, stocks, face, emphasis, meter) in &rows {
         let Some(slot) = FIGHTER_HUD_SLOTS.get(*seat) else {
             continue;
         };
@@ -750,6 +773,7 @@ pub fn publish_smash_hud(
                     remaining,
                     started,
                     emphasis: *emphasis,
+                    meter: *meter,
                 },
             ),
         );

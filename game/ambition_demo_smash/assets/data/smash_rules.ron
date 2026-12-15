@@ -26,8 +26,6 @@
         "npc_fia",
         "npc_mallory",
         "npc_eve",
-        "npc_mallory_malice",
-        "npc_mallory_heart_of_gold",
         "perfect_cellular_automaton",
         "goblin",
         "npc_emmy_noether",
@@ -185,4 +183,16 @@
         // No drain: a fighter keeps the meter it earned until it spends it.
         decay_per_second: 0.0,
     ),
+    // Fighters who change form as a match goes (`ascent.rs`). Mallory starts
+    // as herself, turns to Malice on her first swing, and a full Limit turns
+    // her to Heart of Gold until the meter runs down, then back to Malice. A
+    // lost stock starts her over.
+    ascents: [
+        (
+            fighter: "npc_mallory",
+            on_first_strike: "npc_mallory_malice",
+            on_full_limit: "npc_mallory_heart_of_gold",
+            full_limit_seconds: 12.0,
+        ),
+    ],
 )

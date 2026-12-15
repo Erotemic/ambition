@@ -30,7 +30,8 @@ are implemented. Typed admission, per-room credits and reserved settlement
 replace the eager overflow branches found at `3ed50e318392`. The November 24
 retirement tests exercise the bag owner directly. Keep the owner's remaining
 limits: hosted retirement, actual admission replay, exact recipient occurrence
-and replay across a retired acknowledgement row. CW3/CW4 remain planned.
+and replay across a retired acknowledgement row. CW3's merchant deals and
+CW4's scoped finality landed 2026-12-14.
 
 ## Input history and native continuation under partial replay
 
@@ -358,7 +359,7 @@ Witnesses (`a_guests_room_rewinds_on_the_host`):
   ends the hold once, and 33 later rewinds never restore it
   ([REL3 receipt](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions)).
 
-Not done: ISL-3b's scoped finality.
+ISL-3b's scoped finality landed 2026-12-14 ([receipt](#scoped-finality-done-2026-12-14)).
 
 ### Autonomous travel must publish through the same history cut
 
@@ -456,6 +457,44 @@ domain admission; B's still waits. Receiving-room replay sees its original
 admitted result. A whole-world checkpoint retains its full-scope wait.
 Measure commit latency and retained history before claiming a performance
 gain. Do not require an all-domain migration to prove this query.
+
+#### Scoped finality, done 2026-12-14
+
+The host publishes `RoomConfirmations` (core `confirmed_frame.rs`) beside
+`ConfirmedFrameBoundary`, on the same frame. For each live room it gives the
+least confirmed tick of the guest seats that drove a body there at a tick
+they have not confirmed. Each guest seat keeps its rooms in order, each
+from the tick it was first driven there, back to the rewind horizon. So a
+seat that left a room still holds back the prefix it drove there, and a
+seat that never drove there holds back nothing. The answer is not a lookup
+of current occupants.
+
+- **One reader.** The committed bag asks it for each proposal's room
+  (`RoomWrite`) and tick, and settles an allocation by the cut in that
+  room. Proposals that are ready on one live tick are decided in (tick,
+  room, order). The order between rooms is the order in which their
+  histories settle.
+- **Fallbacks.** A room the host does not name (one that retired, or any
+  room in a replay, which removes the table) answers by the whole-world
+  boundary. So does a table published for another frame than the boundary.
+  An unknown scope is never more final than the world.
+- **Not changed.** Checkpoints and saves still read the whole-world
+  boundary, so they keep their full wait. Single-history GGRS publishes no
+  table.
+
+Witness: `a_room_rewinds_alone::the_shared_bag_decides_each_cell_once_its_tick_is_confirmed`,
+case 1. Alice's input stops. Her room's grant waits for it, and Bob's use
+in his own room is decided two of his ticks after he makes it, against a
+bag without the held grant (`bag_empty`). Her late input then rewinds her
+room, and the grant never was. Before this change, Bob's use waited for all
+of Alice's gap (up to the 60-tick horizon floor). Cases 4, 7 and 10 still
+show that a replay of the receiving room meets its original admitted
+result. Case 9 changed its lag: Bob's own input now stops after his use
+while his crossing commits, because Alice's lag no longer holds back his
+room. The use is decided after his room retired, and the cell returns once.
+Retained history: room snapshots keep the same horizon. The extra data is
+one short list of rooms per guest seat, trimmed at the horizon. Proposals
+in a room whose guests are on time leave the held rows sooner.
 
 ### Late-input disposition at a refused replay (fixed 2026-12-04)
 

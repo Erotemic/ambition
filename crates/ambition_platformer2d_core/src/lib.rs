@@ -107,7 +107,7 @@ pub use ambition_geometry::{combat_volume, geometry, polygon, reference_frame, s
 /// Which sim frames are settled (netcode: the confirmed boundary). Absent on
 /// every non-rollback host, where it means "confirm everything".
 pub use confirmed_frame::{
-    world_state_is_confirmed, ConfirmedFrameBoundary, ConfirmedFrameBoundaryPublished,
+    world_state_is_confirmed, ConfirmedFrameBoundary, ConfirmedFrameBoundaryPublished, RoomConfirmations,
 };
 pub use content_epoch::{ContentEpoch, PeerContentIdentity};
 pub use control_frame::AttackStrengthHint;

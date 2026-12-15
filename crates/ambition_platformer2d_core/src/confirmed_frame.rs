@@ -80,9 +80,75 @@ pub fn world_state_is_confirmed(
     boundary.is_none_or(|boundary| boundary.fully_confirmed())
 }
 
+/// Each room's own confirmed frame, on a host whose rooms rewind alone
+/// (ISL-3b/CW4).
+///
+/// [`ConfirmedFrameBoundary`] is the least confirmed frame of every guest, so
+/// a late guest in one room holds back an operation from another room that
+/// its inputs can never rewind. A room's own frame is final once no input
+/// that can still arrive can make the host replay that room: every guest
+/// seat that drove a body there at a tick not yet confirmed has confirmed
+/// it. A seat that has left the room still holds back the room's prefix it
+/// drove. Published beside the boundary, for the rooms the host knows; a
+/// room it does not name falls back to the boundary ([`Self::is_confirmed_in`]).
+/// Absent with one rollback authority, where the boundary is the answer.
+#[derive(Resource, Clone, Debug, Default, Eq, PartialEq)]
+pub struct RoomConfirmations {
+    /// The frame the boundary was published for.
+    pub current: i32,
+    /// `(room ordinal, confirmed frame)`, sorted by room.
+    rooms: Vec<(u32, i32)>,
+}
+
+impl RoomConfirmations {
+    pub fn new(current: i32, mut rooms: Vec<(u32, i32)>) -> Self {
+        rooms.sort_unstable();
+        rooms.dedup_by_key(|(room, _)| *room);
+        Self { current, rooms }
+    }
+
+    /// The confirmed frame of `room`, when the host names it.
+    pub fn confirmed_in(&self, room: u32) -> Option<i32> {
+        self.rooms.binary_search_by_key(&room, |(at, _)| *at).ok().map(|at| self.rooms[at].1)
+    }
+
+    /// True when `frame` of `room` can never be simulated again: by the
+    /// room's own frame where the host names it, else by `boundary`. A table
+    /// published for another frame than the boundary is stale and is not
+    /// read. With neither, there is no rollback host, and every frame is
+    /// final.
+    pub fn is_confirmed_in(
+        scoped: Option<&Self>,
+        boundary: Option<&ConfirmedFrameBoundary>,
+        room: u32,
+        frame: i32,
+    ) -> bool {
+        let scoped = scoped.filter(|scoped| boundary.is_none_or(|boundary| boundary.current == scoped.current));
+        match scoped.and_then(|scoped| scoped.confirmed_in(room)) {
+            Some(confirmed) => frame <= confirmed,
+            None => boundary.is_none_or(|boundary| boundary.is_confirmed(frame)),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A named room answers by its own frame; a room the host does not name
+    /// answers by the boundary, so an unknown scope is never more final than
+    /// the whole world.
+    #[test]
+    fn a_named_room_answers_by_its_own_frame_and_an_unnamed_one_by_the_boundary() {
+        let boundary = ConfirmedFrameBoundary { current: 20, confirmed: 10, session: 0 };
+        let rooms = RoomConfirmations::new(20, vec![(2, 19), (1, 12)]);
+        assert!(RoomConfirmations::is_confirmed_in(Some(&rooms), Some(&boundary), 2, 19));
+        assert!(!RoomConfirmations::is_confirmed_in(Some(&rooms), Some(&boundary), 1, 13));
+        assert!(!RoomConfirmations::is_confirmed_in(Some(&rooms), Some(&boundary), 3, 11), "an unnamed room was more final than the boundary");
+        assert!(RoomConfirmations::is_confirmed_in(None, None, 3, 99), "no rollback host confirms everything");
+        let stale = RoomConfirmations::new(19, vec![(2, 18)]);
+        assert!(!RoomConfirmations::is_confirmed_in(Some(&stale), Some(&boundary), 2, 18), "a stale table was read");
+    }
 
     #[test]
     fn a_frame_at_or_below_the_line_is_confirmed() {

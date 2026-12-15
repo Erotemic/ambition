@@ -29,7 +29,7 @@ use bevy::prelude::*;
 
 use ambition_combat::impact_hitstop::ImpactHitstop;
 use ambition_characters::control::{DrivingParticipant, PlayerSlot, SlotInteractionState};
-use ambition_platformer2d_core::{ConfirmedFrameBoundary, ControlFrame};
+use ambition_platformer2d_core::{ConfirmedFrameBoundary, ControlFrame, RoomConfirmations};
 use ambition_platformer2d_runtime::rollback::room_snapshot::{RoomSnapshot, RoomSnapshotRows};
 use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
 use ambition_time::time_control::RequestedClockScale;
@@ -152,6 +152,11 @@ pub(crate) struct GuestInputs {
     /// Each guest seat's live room, the tick it was first driven there, and
     /// whether it came there from another room.
     member_since: BTreeMap<PlayerSlot, (LiveRoomInstance, u64, bool)>,
+    /// Each guest seat's rooms in order, each from the first tick it was
+    /// driven there, kept back to the rewind horizon (ISL-3b): the rooms its
+    /// late input can still make the host replay. A seat's first room counts
+    /// from the start, since its late samples there are not dropped.
+    memberships: BTreeMap<PlayerSlot, Vec<(LiveRoomInstance, u64)>>,
 }
 
 impl GuestInputs {
@@ -181,9 +186,37 @@ impl GuestInputs {
         let floor = now - REWIND_HORIZON as i64 - 1;
         self.owned_since
             .iter()
-            .map(|(seat, since)| match self.arrived.get(seat).and_then(|arrived| arrived.keys().next_back()) {
-                Some(latest) => *latest as i64 - 1,
-                None => *since as i64 - 1,
+            .map(|(seat, since)| self.seat_confirmed(*seat, *since))
+            .min()
+            .map_or(tick as i64, |confirmed| confirmed.max(floor).min(tick as i64))
+    }
+
+    /// The newest tick of `seat` no late input of its own can reach: the tick
+    /// before its latest stamp, or before its ownership began.
+    fn seat_confirmed(&self, seat: PlayerSlot, since: u64) -> i64 {
+        match self.arrived.get(&seat).and_then(|arrived| arrived.keys().next_back()) {
+            Some(latest) => *latest as i64 - 1,
+            None => since as i64 - 1,
+        }
+    }
+
+    /// [`Self::confirmed_through`] for one room's history (ISL-3b/CW4): the
+    /// least confirmed tick of the guest seats that drove a body in `room` at
+    /// a tick they have not confirmed. A seat that has left still holds back
+    /// the prefix it drove; a seat that never drove there holds back nothing.
+    fn confirmed_in(&self, room: LiveRoomInstance, tick: u64) -> i64 {
+        let now = tick as i64 - 1;
+        let floor = now - REWIND_HORIZON as i64 - 1;
+        self.owned_since
+            .iter()
+            .filter_map(|(seat, since)| {
+                let confirmed = self.seat_confirmed(*seat, *since);
+                let rooms = self.memberships.get(seat)?;
+                let drove = rooms.iter().enumerate().any(|(at, (held, from))| {
+                    let until = rooms.get(at + 1).map_or(i64::MAX, |(_, next)| *next as i64);
+                    *held == room && *from as i64 <= tick as i64 && until > confirmed + 1
+                });
+                drove.then_some(confirmed)
             })
             .min()
             .map_or(tick as i64, |confirmed| confirmed.max(floor).min(tick as i64))
@@ -201,6 +234,7 @@ impl GuestInputs {
         self.last_sequence.remove(&seat);
         self.owned_since.remove(&seat);
         self.member_since.remove(&seat);
+        self.memberships.remove(&seat);
     }
 
     /// The input for `seat` on `tick`: the one it sent for that tick, or else
@@ -221,6 +255,12 @@ impl GuestInputs {
         }
         for saves in self.saved.values_mut() {
             saves.retain(|at, _| *at >= keep);
+        }
+        // A room the seat left before the horizon is past any replay.
+        for rooms in self.memberships.values_mut() {
+            while rooms.len() > 1 && rooms[1].1 <= keep {
+                rooms.remove(0);
+            }
         }
     }
 }
@@ -260,8 +300,23 @@ pub(crate) fn publish_live_boundary(world: &mut World) {
     let confirmed = inputs.confirmed_through(tick);
     let session = ambition_platformer2d_shared_tangle::lifecycle::live_session_scope(world).map_or(0, |scope| scope.0);
     let boundary = ConfirmedFrameBoundary { current: tick as i32, confirmed: confirmed as i32, session };
+    // Each live room's own history, for the operations that ask it
+    // (ISL-3b/CW4); a room not named here answers by the boundary.
+    let rooms: Vec<LiveRoomInstance> = world
+        .query_filtered::<&LiveRoomInstance, With<ambition_platformer2d_shared_tangle::lifecycle::RoomInstanceRoot>>()
+        .iter(world)
+        .copied()
+        .collect();
+    let inputs = world.resource::<GuestInputs>();
+    let scoped = RoomConfirmations::new(
+        tick as i32,
+        rooms.into_iter().map(|room| (room.ordinal(), inputs.confirmed_in(room, tick) as i32)).collect(),
+    );
     if world.get_resource::<ConfirmedFrameBoundary>() != Some(&boundary) {
         world.insert_resource(boundary);
+    }
+    if world.get_resource::<RoomConfirmations>() != Some(&scoped) {
+        world.insert_resource(scoped);
     }
 }
 
@@ -393,6 +448,7 @@ fn follow_the_live_cut(
             previous => {
                 let moved = previous.is_some();
                 inputs.member_since.insert(*seat, (*room, next, moved));
+                inputs.memberships.entry(*seat).or_default().push((*room, if moved { next } else { 0 }));
             }
         }
     }
@@ -691,6 +747,9 @@ fn replay_room_ticks(
     // boundary had not confirmed: another guest's input can still be late.
     let session = ambition_platformer2d_shared_tangle::lifecycle::live_session_scope(world).map_or(0, |scope| scope.0);
     let live = world.remove_resource::<ConfirmedFrameBoundary>();
+    // A replay asks no room's own history: every room answers by the
+    // replay's boundary.
+    let live_rooms = world.remove_resource::<RoomConfirmations>();
     let confirmed = live.map_or(tick as i32 - 1, |live| live.confirmed.min(tick as i32 - 1));
     world.insert_resource(ConfirmedFrameBoundary { current: tick as i32, confirmed, session });
     let mut ticks = 0;
@@ -705,6 +764,9 @@ fn replay_room_ticks(
     ambition_platformer2d_shared_tangle::lifecycle::present_room_replay_views(world, None);
     replaying(world, false);
     world.remove_resource::<ConfirmedFrameBoundary>();
+    if let Some(live_rooms) = live_rooms {
+        world.insert_resource(live_rooms);
+    }
     match live {
         // The live boundary stands again; the next live tick publishes anew.
         Some(live) => world.insert_resource(live),

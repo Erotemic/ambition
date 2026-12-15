@@ -1020,15 +1020,25 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     both(&mut host, 5);
     assert_eq!((cells(&host), hp(&host, alice), hp(&host, bob)), (0, Some(1), Some(1)), "the premise: an empty bag, two hurt bodies");
 
-    // 1. Alice's input stops arriving. Her conversation's grant and Bob's
-    //    use are held: the bag does not show the grant, Bob is not healed.
+    // 1. Alice's input stops arriving. Her conversation's grant waits for
+    //    it: the bag does not show the grant. Bob's use waits only for his
+    //    own room's history (ISL-3b/CW4), so it is decided while her grant is
+    //    held, against a bag without the grant: Bob is not healed.
     let alices_gap = next(&host);
     only(&mut host, 1, 3);
     grant(&mut host);
     only(&mut host, 1, 1);
     use_cell(&mut host, 1);
     only(&mut host, 1, 1);
-    assert_eq!(held(&host), 2, "the grant and the use wait for Alice's input");
+    assert_eq!(held(&host), 2, "the premise: the use's tick is not yet confirmed in Bob's room");
+    let mut waited = 0;
+    while held(&host) == 2 && waited < 10 {
+        only(&mut host, 1, 1);
+        waited += 1;
+    }
+    assert_eq!(held(&host), 1, "Bob's use waited for Alice's input in another room");
+    assert!(waited <= 1, "Bob's use waited {waited} more ticks than its own input needs");
+    assert_eq!(outcomes(&host), vec!["bag_empty"], "Bob's use found a bag without the held grant");
     assert_eq!((cells(&host), hp(&host, bob)), (0, Some(1)), "a grant a replay may take back is not in the bag");
     // Her late input differs from the prediction: her room rewinds to before
     // the grant, and the replay does not grant.
@@ -1043,7 +1053,7 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     assert!(rewinds(&host) > before, "the premise: Alice's late input rewinds her room");
     both(&mut host, 3);
     assert_eq!(held(&host), 0);
-    assert_eq!(outcomes(&host), vec!["bag_empty"], "the grant never was; Bob's use found no cell");
+    assert_eq!(outcomes(&host), vec!["bag_empty"], "the grant never was");
     assert_eq!((cells(&host), hp(&host, bob)), (0, Some(1)), "nothing minted, nothing healed");
 
     // 2. A confirmed grant gives one cell; two uses on one tick compete.
@@ -1071,8 +1081,8 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     host.world_mut().entity_mut(bob).insert(health);
     both(&mut host, 2);
 
-    // 4. Bob's use is decided while his room is still predicted: Alice's
-    //    input lags the use, and Bob's stops after it.
+    // 4. Bob's use is decided while his room is still predicted: his input
+    //    stops after the use, and the late input rewinds across the cut.
     let alices_gap = next(&host);
     use_cell(&mut host, 1);
     only(&mut host, 1, 2);
@@ -1225,10 +1235,10 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
 
     // 9. A recipient whose room retires before the cut gets nothing, and the
     //    cell returns once. Bob presses his room's door to Alice's room and
-    //    then uses a cell. A crossing commits at a confirmed frame, so
-    //    Alice's input arrives up to the tick before the use: Bob's crossing
-    //    commits and his room, which nobody holds now, retires while the
-    //    use's tick is still unconfirmed.
+    //    then uses a cell. A crossing commits at a confirmed frame, so both
+    //    inputs arrive up to the tick before the use, and Bob's then stops:
+    //    Bob's crossing commits and his room, which nobody holds now, retires
+    //    while the use's tick is still unconfirmed.
     use crate::two_players_two_live_rooms::{door_of, live_rooms, put_bob_at};
     use ambition_platformer2d::engine_core::AabbExt as _;
     grant(&mut host);
@@ -1254,13 +1264,12 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     only(&mut host, 1, 1);
     assert_eq!(held(&host), 1, "the premise: the use is held");
     assert_eq!(live_rooms(&mut host).len(), 2, "the premise: the crossing waits for its frame to be confirmed");
-    let now = next(&host);
     for tick in alices_gap..use_tick {
         send(&mut host, 0, tick, quiet());
     }
-    send(&mut host, 1, now, quiet());
-    host.app_mut().update();
-    only(&mut host, 1, 5);
+    for _ in 0..6 {
+        host.app_mut().update();
+    }
     assert_eq!(
         (live_rooms(&mut host).len(), where_they_are(&mut host).1),
         (1, Some(hub)),
@@ -1270,8 +1279,10 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     let now = next(&host);
     for tick in use_tick..=now {
         send(&mut host, 0, tick, quiet());
+        if tick > use_tick {
+            send(&mut host, 1, tick, quiet());
+        }
     }
-    send(&mut host, 1, now, quiet());
     host.app_mut().update();
     assert_eq!(&outcomes(&host)[decided..], ["allocated"], "the use is decided at its cut");
     assert_eq!((cells(&host), hp(&host, bob)), (0, Some(1)), "the allocation leaves the bag and heals no one at another address");

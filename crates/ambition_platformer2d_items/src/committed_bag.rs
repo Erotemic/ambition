@@ -21,10 +21,13 @@
 //!   meets the admissions it met before, whatever another room has queued
 //!   since. A request past the room's credits is refused.
 //! - **The bag decides on confirmation.** On the live tick that confirms a
-//!   proposal's tick the bag decides it once, by (tick, room, order within
-//!   the room's tick): a grant enters the bag; a use takes one cell (an
-//!   allocation) or is refused (`bag_empty`, or `settlement_full` when no
-//!   allocation row can be reserved, with no debit).
+//!   proposal's tick in its own room's history (ISL-3b/CW4: a late guest in
+//!   another room does not hold it back) the bag decides it once. The
+//!   proposals ready on one tick are decided by (tick, room, order within
+//!   the room's tick); the order between rooms is the order their histories
+//!   settle. A grant enters the bag; a use takes one cell (an allocation) or
+//!   is refused (`bag_empty`, or `settlement_full` when no allocation row can
+//!   be reserved, with no debit).
 //! - **An allocation owns its cell until it is settled.** The allocation is
 //!   disposed of in the body's room at its cut: used (the heal or the Mana)
 //!   or unused (the body is gone, or the cell does nothing for it). The
@@ -52,7 +55,7 @@ use bevy::prelude::*;
 use ambition_characters::actor::BodyWallet;
 use ambition_items::transaction::InventoryExchange;
 use ambition_items::{Item, OwnedItems};
-use ambition_platformer2d_core::ConfirmedFrameBoundary;
+use ambition_platformer2d_core::{ConfirmedFrameBoundary, RoomConfirmations};
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ensure_object_occurrence, simulation_island, InRoomInstance, LiveRoomInstance, ObjectOccurrence, RoomReplay, RoomWrite,
     SimulationIsland, SimulationIslands, ROOM_REWIND_HORIZON_TICKS,
@@ -335,21 +338,34 @@ pub fn settle_bag_operations(world: &mut World) {
     }
 }
 
-fn confirmed(world: &World, tick: u64) -> bool {
-    world.get_resource::<ConfirmedFrameBoundary>().is_none_or(|boundary| boundary.is_confirmed(tick as i32))
+/// Whether `tick` of `room`'s history can never be replayed: by the room's
+/// own history where the host names it (ISL-3b/CW4), so a late guest in
+/// another room does not hold this room's proposals back; otherwise by the
+/// whole world's boundary.
+fn confirmed(world: &World, room: LiveRoomInstance, tick: u64) -> bool {
+    RoomConfirmations::is_confirmed_in(
+        world.get_resource::<RoomConfirmations>(),
+        world.get_resource::<ConfirmedFrameBoundary>(),
+        room.ordinal(),
+        tick as i32,
+    )
 }
 
 fn decide_confirmed(world: &mut World) {
     let now = world.resource::<ambition_time::SimTick>().0;
-    let boundary = world.get_resource::<ConfirmedFrameBoundary>().copied();
-    let mut store = world.resource_mut::<HeldBagOperations>();
     let kept = |tick: u64| tick.saturating_add(ROOM_REWIND_HORIZON_TICKS) >= now;
-    store.allocated.retain(|row| !row.settled || kept(row.cut));
-    store.decided.retain(|row| kept(row.tick));
-    let (mut ready, waiting): (Vec<Proposed>, Vec<Proposed>) = std::mem::take(&mut store.proposed)
-        .into_iter()
-        .partition(|row| boundary.is_none_or(|boundary| boundary.is_confirmed(row.id.written.tick as i32)));
-    store.proposed = waiting;
+    let proposed = {
+        let mut store = world.resource_mut::<HeldBagOperations>();
+        store.allocated.retain(|row| !row.settled || kept(row.cut));
+        store.decided.retain(|row| kept(row.tick));
+        std::mem::take(&mut store.proposed)
+    };
+    // Each proposal waits for its own room's history. Those ready on one
+    // live tick are decided in (tick, room, order); a proposal whose room
+    // settles later is decided on a later tick, whatever its own tick.
+    let (mut ready, waiting): (Vec<Proposed>, Vec<Proposed>) =
+        proposed.into_iter().partition(|row| confirmed(world, row.id.written.room, row.id.written.tick));
+    world.resource_mut::<HeldBagOperations>().proposed = waiting;
     ready.sort_by_key(|row| (row.id.written.tick, row.id.written.room.ordinal(), row.id.order));
     for row in ready {
         let outcome = decide(world, now, &row);
@@ -511,7 +527,9 @@ fn settle_confirmed(world: &mut World) {
     let now = world.resource::<ambition_time::SimTick>().0;
     let due: Vec<usize> = {
         let store = world.resource::<HeldBagOperations>();
-        (0..store.allocated.len()).filter(|&at| !store.allocated[at].settled && confirmed(world, store.allocated[at].cut)).collect()
+        (0..store.allocated.len())
+            .filter(|&at| !store.allocated[at].settled && confirmed(world, store.allocated[at].id.written.room, store.allocated[at].cut))
+            .collect()
     };
     for at in due {
         let row = {

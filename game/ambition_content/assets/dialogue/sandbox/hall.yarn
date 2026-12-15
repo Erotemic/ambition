@@ -504,6 +504,12 @@ Eve: Oh, hello. Are you waiting for a message too?
     Eve: Alice and Bob send their surveys over the same line. I used to listen to the numbers and try to draw the map before they did. They started encrypting it.
 -> Can you still tell what they're doing?
     Eve: I can see when a message goes out. I can often tell who it's for. I can't read what's inside anymore.
+-> Show me how you hide.
+    Eve: Watch closely.
+    <<transform "npc_eve_camouflage">>
+-> Let me see you again.
+    <<transform "npc_eve">>
+    Eve: Better?
 ===
 
 title: hall_npc_raid_enforcer

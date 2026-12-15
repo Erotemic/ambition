@@ -5852,6 +5852,16 @@
         ),
         hall_dialogue_id: Some("hall_npc_eve"),
         ),
+        // An art-only look for the Hall's concealment demonstration.
+        // The body still wears Eve and uses her original sheet and kit.
+        "npc_eve_camouflage": (
+            display_name: "Eve (Concealed)",
+            manifest: "sprites/full/eve_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            form_of: Some("npc_eve"),
+            generation: Some((lineage: "eve", era: "optical_camouflage_v1")),
+        ),
         "npc_raid_enforcer": (
             display_name: "Raid Enforcer",
             manifest: "sprites/full/raid_enforcer_spritesheet.ron",

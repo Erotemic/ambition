@@ -580,6 +580,9 @@ and momentum semantics except where a selected policy explicitly changes them.
   who walks off the same edge acts the same at both values. A follower that
   holds down for a drop is not a fix yet: the App walker's ArrowDown also
   fast-falls, but a brain's stick does not, so their falls do not agree.
+  Pressing down only while a drop leg hangs (in the air, at a wall, at rest)
+  repairs the High Pass route, but the App walker then stops hanging in
+  `central_hub_complex` (529, 1228) on a route that it walked before.
   Navigation needs one deliberate-descent input that each leg driver
   expresses the same way, or a cooldown that the rollouts survive.
 - Whether Adventure benefits from a distinct catch phase or direct mantle,

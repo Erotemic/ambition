@@ -594,8 +594,11 @@ had never been confirmed, and correcting it left the body in C. Both
 `leave_through_zones` and `cross_on_errands` route before they decide. Unit
 test: `a_crossing_whose_destination_changes_waits_again`.
 
-Still open:
-- Keeping the destination's history across an import.
+Landed 2026-12-14: the destination keeps its history across an import.
+The crossing cuts only the source and publishes its cohort as an import.
+The host saves the cohort at its arrival, and a destination replay from
+before the arrival restores it on its tick
+([receipt](island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut)).
 
 Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595,
 `ambition_hosted_world` lib 10, `ambition_platformer2d_shared_tangle` lib

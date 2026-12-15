@@ -281,19 +281,27 @@ impl RoomReplay {
     }
 }
 
-/// The live rooms a direct crossing moved a body between on a live tick
-/// (XR4): an NPC sent through a zone or crossing on an errand, with no
-/// participant operation to carry its footprint. A pre-crossing history of
-/// either room cannot reproduce the crossing: a restore of the destination
-/// takes the arrival away, a replay of the source brings the body back.
+/// What the direct crossings of a live tick did to the live rooms (XR4): an
+/// NPC sent through a zone or crossing on an errand, with no participant
+/// operation to carry its footprint.
+///
+/// - `cut`: the rooms a pre-crossing history cannot reproduce. A replay of
+///   the room a body left brings the body back, so that room's history is
+///   retired.
+/// - `imports`: each live room a cohort came into, with the entities that
+///   came (the bodies and what they hold). The destination keeps its
+///   history: the host saves the cohort as it arrived, and a replay from
+///   before the arrival puts the cohort back on the tick it arrived.
 ///
 /// Installed only by a host that rewinds rooms one at a time. The host takes
-/// it at its next live cut, before the next late-input restore, and retires
-/// those rooms' saved histories, as it does a lifecycle operation's footprint
-/// (ISL-3a). Not rollback state; the crossings that write it do not run
-/// during a room replay.
+/// it at its next live cut, before the next late-input restore, as it does a
+/// lifecycle operation's footprint (ISL-3a). Not rollback state; the
+/// crossings that write it do not run during a room replay.
 #[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
-pub struct DirectCrossingCuts(pub std::collections::BTreeSet<LiveRoomInstance>);
+pub struct DirectCrossingCuts {
+    pub cut: std::collections::BTreeSet<LiveRoomInstance>,
+    pub imports: Vec<(LiveRoomInstance, Vec<Entity>)>,
+}
 
 type Refusal = fn(&World) -> bool;
 

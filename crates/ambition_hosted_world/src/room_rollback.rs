@@ -144,6 +144,11 @@ pub(crate) struct GuestInputs {
     replaying: bool,
     /// Each guest room's state at the start of a tick, by tick.
     saved: BTreeMap<LiveRoomInstance, BTreeMap<u64, (RoomSnapshot, Clock)>>,
+    /// Each cohort a direct crossing brought into a guest room (XR4), as it
+    /// stood at the start of the first tick whose save holds it, kept while
+    /// the room holds an older save: a replay from before the arrival puts
+    /// the cohort back on that tick.
+    imports: BTreeMap<LiveRoomInstance, Vec<(u64, RoomSnapshot)>>,
     /// The live checkpoint commits read so far.
     commits: bevy::ecs::message::MessageCursor<ambition_platformer2d_shared_tangle::lifecycle::CheckpointCommitted>,
     /// The lifecycle operation under way (its recording frame) and the rooms
@@ -222,6 +227,17 @@ impl GuestInputs {
             .map_or(tick as i64, |confirmed| confirmed.max(floor).min(tick as i64))
     }
 
+    /// An import is kept while its room holds a save from before it: the
+    /// only saves a replay could put the room back to without it.
+    fn forget_settled_imports(&mut self) {
+        let saved = &self.saved;
+        self.imports.retain(|room, imports| {
+            let oldest = saved.get(room).and_then(|saves| saves.keys().next()).copied();
+            imports.retain(|(at, _)| oldest.is_some_and(|oldest| oldest < *at));
+            !imports.is_empty()
+        });
+    }
+
     pub(crate) fn begin_ownership(&mut self, seat: PlayerSlot, tick: u64) {
         self.forget_seat(seat);
         self.owned_since.insert(seat, tick);
@@ -256,6 +272,7 @@ impl GuestInputs {
         for saves in self.saved.values_mut() {
             saves.retain(|at, _| *at >= keep);
         }
+        self.forget_settled_imports();
         // A room the seat left before the horizon is past any replay.
         for rooms in self.memberships.values_mut() {
             while rooms.len() > 1 && rooms[1].1 <= keep {
@@ -344,6 +361,7 @@ pub(crate) fn drive_guests_and_save_rooms(world: &mut World) {
         // the shrine and the authored checkpoint hold theirs for a live tick.
         if inputs.commits.read(commits).count() > 0 {
             inputs.saved.clear();
+            inputs.imports.clear();
         }
     }
     // A lifecycle operation (a crossing, a room's reset, a return) moves or
@@ -384,6 +402,7 @@ pub(crate) fn drive_guests_and_save_rooms(world: &mut World) {
         // Hidden rooms still have guests and rollback history during replay.
         if !inputs.replaying {
             inputs.saved.retain(|room, _| rooms.values().any(|at| at == room));
+            inputs.forget_settled_imports();
         }
         world.insert_resource(rows);
     }
@@ -435,11 +454,33 @@ fn follow_the_live_cut(
     next: u64,
 ) {
     track_the_lifecycle_operation(world, inputs);
-    // A direct crossing (an NPC's own, XR4) is published at once: the rooms
-    // it moved a body between lose their history from before it.
-    if let Some(mut cuts) = world.get_resource_mut::<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>() {
-        for room in std::mem::take(&mut cuts.0) {
-            inputs.saved.remove(&room);
+    // A direct crossing (an NPC's own, XR4) is published at once. The room
+    // it took a body from loses its history from before it: a replay there
+    // would bring the body back. The room it brought the body into keeps its
+    // history and records the import, so a replay from before the arrival
+    // puts the cohort back on the tick it arrived.
+    let cuts = world
+        .get_resource_mut::<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>()
+        .map(|mut cuts| std::mem::take(&mut *cuts))
+        .unwrap_or_default();
+    for room in &cuts.cut {
+        inputs.saved.remove(room);
+        inputs.imports.remove(room);
+    }
+    if let Some(rows) = world.get_resource::<RoomSnapshotRows>() {
+        for (room, cohort) in cuts.imports {
+            if cuts.cut.contains(&room) || !inputs.saved.contains_key(&room) {
+                continue;
+            }
+            // A member gone or moved on since is not part of what arrived
+            // here.
+            let arrived: Vec<Entity> = cohort
+                .into_iter()
+                .filter(|member| world.get::<InRoomInstance>(*member).is_some_and(|at| at.0 == room))
+                .collect();
+            if !arrived.is_empty() {
+                inputs.imports.entry(room).or_default().push((next, rows.save(world, &arrived)));
+            }
         }
     }
     for (seat, room) in rooms {
@@ -667,16 +708,30 @@ fn rewind_room(world: &mut World, room: LiveRoomInstance, tick: u64, now: u64) -
     if !world.contains_resource::<RoomSnapshotRows>() {
         return None;
     }
+    // The cohorts that arrived after the save: the replay puts each back on
+    // its tick. Every import stays recorded for a later replay.
+    let mut imports = world.resource_mut::<GuestInputs>().imports.remove(&room).unwrap_or_default();
     let replaying = |world: &mut World, on: bool| world.resource_mut::<GuestInputs>().replaying = on;
-    Some(replay_room(world, room, &mut snapshot, at, tick, now, replaying, |_| {}))
+    let (later, earlier): (Vec<_>, Vec<_>) = std::mem::take(&mut imports).into_iter().partition(|(arrived, _)| *arrived > tick);
+    let mut later = later;
+    let ticks = replay_room(world, room, &mut snapshot, at, tick, now, replaying, &mut later, |_| {});
+    imports.extend(earlier);
+    imports.extend(later);
+    imports.sort_by_key(|(arrived, _)| *arrived);
+    if !imports.is_empty() {
+        world.resource_mut::<GuestInputs>().imports.insert(room, imports);
+    }
+    Some(ticks)
 }
 
 /// Put `room` back to `snapshot` (its state at the start of `tick`, with the
 /// clock `at`), let `correct` write what is known better than the save, and
 /// replay the room alone to `now`: the other rooms hidden, its world writes
 /// since the save retracted, the input tables as they stood put back after.
-/// `replaying` marks the replay for the caller's own tick head. Returns the
-/// ticks replayed.
+/// `replaying` marks the replay for the caller's own tick head. `imports` are
+/// the cohorts that came into the room after the save, each with the first
+/// tick whose start holds it (XR4): hidden until that tick, then put back as
+/// they arrived. Returns the ticks replayed.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn replay_room(
     world: &mut World,
@@ -686,6 +741,7 @@ pub(crate) fn replay_room(
     tick: u64,
     now: u64,
     replaying: fn(&mut World, bool),
+    imports: &mut [(u64, RoomSnapshot)],
     correct: impl FnOnce(&mut World),
 ) -> u32 {
     let rows = world.remove_resource::<RoomSnapshotRows>().expect("the caller checked the room rows");
@@ -700,7 +756,8 @@ pub(crate) fn replay_room(
         .copied()
         .filter(|body| !snapshot.entities().contains(body) && crate::built_from_the_hosts_word(world, *body))
         .collect();
-    let entities: Vec<Entity> = members.into_iter().filter(|body| !arrived.contains(body)).collect();
+    let imported: Vec<Entity> = imports.iter().flat_map(|(_, cohort)| cohort.entities().iter().copied()).collect();
+    let entities: Vec<Entity> = members.into_iter().filter(|body| !arrived.contains(body) && !imported.contains(body)).collect();
     let restored = rows.restore(world, snapshot, &entities);
     world.insert_resource(rows);
     // A body built from the host's word that is gone since the save took its
@@ -713,14 +770,16 @@ pub(crate) fn replay_room(
         world.despawn(stand_in);
     }
     ambition_platformer2d_shared_tangle::lifecycle::with_room_replay(world, room, |world| {
-        replay_room_ticks(world, room, at, tick, now, replaying, correct, arrived)
+        replay_room_ticks(world, room, at, tick, now, replaying, correct, arrived, imports)
     })
 }
 
 /// `correct` runs once the room and its clock stand at the save, so it is
 /// the last word at the cut: the clock restore puts back the seats'
 /// possession of that tick, and a correction can admit a newer one.
-/// `arrived` is hidden through the replay with the other rooms.
+/// `arrived` is hidden through the replay with the other rooms; each import
+/// until its tick.
+#[allow(clippy::too_many_arguments)]
 fn replay_room_ticks(
     world: &mut World,
     room: LiveRoomInstance,
@@ -730,6 +789,7 @@ fn replay_room_ticks(
     replaying: fn(&mut World, bool),
     correct: impl FnOnce(&mut World),
     arrived: Vec<Entity>,
+    imports: &mut [(u64, RoomSnapshot)],
 ) -> u32 {
     let live_gestures = world.get_resource::<SlotInteractionState>().copied();
     let live_possession = world.get_resource::<ambition_platformer2d_actor::control::possession::PossessionState>().cloned();
@@ -749,6 +809,11 @@ fn replay_room_ticks(
     }
     for entity in &hidden {
         world.entity_mut(*entity).insert(Disabled);
+    }
+    for entity in imports.iter().flat_map(|(_, cohort)| cohort.entities().iter().copied()) {
+        if let Ok(mut entity) = world.get_entity_mut(entity) {
+            entity.insert(Disabled);
+        }
     }
     // The replay drives the host seats with their records; the frame being
     // run keeps what its devices gave it.
@@ -772,6 +837,9 @@ fn replay_room_ticks(
         // The step about to run is the next tick: the shared stores a replay
         // reads present themselves as they stood when it ran live.
         let next = world.resource::<SimTick>().0 + 1;
+        for (_, cohort) in imports.iter_mut().filter(|(arrived, _)| *arrived == next) {
+            bring_the_import_back(world, cohort);
+        }
         ambition_platformer2d_shared_tangle::lifecycle::present_room_replay_views(world, Some(next));
         run_one_tick(world);
         ticks += 1;
@@ -836,6 +904,20 @@ fn replay_room_ticks(
         }
     }
     ticks
+}
+
+/// Put a cohort back as it arrived, in view again: a member gone since is
+/// made again, as a room restore makes a body gone since its save.
+fn bring_the_import_back(world: &mut World, cohort: &mut RoomSnapshot) {
+    let Some(rows) = world.remove_resource::<RoomSnapshotRows>() else { return };
+    let now: Vec<Entity> = cohort.entities().iter().copied().filter(|member| world.get_entity(*member).is_ok()).collect();
+    rows.restore(world, cohort, &now);
+    world.insert_resource(rows);
+    for member in cohort.entities() {
+        if let Ok(mut member) = world.get_entity_mut(*member) {
+            member.remove::<Disabled>();
+        }
+    }
 }
 
 /// Presentation output stays at the live boundary while a room replays.

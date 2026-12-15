@@ -678,7 +678,7 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
     let in_place = agree(&host_row, &predicted_row);
     let now = world.resource::<SimTick>().0;
     let replaying = |world: &mut World, on: bool| world.resource_mut::<GuestPrediction>().replaying = on;
-    let ticks = room_rollback::replay_room(world, room, &mut snapshot, clock, at + 1, now, replaying, |world| {
+    let ticks = room_rollback::replay_room(world, room, &mut snapshot, clock, at + 1, now, replaying, &mut [], |world| {
         let own = own_body(world, seat).map(|(body, _)| body);
         // Every other body the host sends, as the host had it at `at`.
         let mut sent = world.query::<(Entity, &BodyRow, &mut BodyKinematics, Option<&LifeRow>, Option<&mut ambition_characters::actor::BodyHealth>)>();

@@ -692,7 +692,11 @@ retractor and the flags' quest causes. Witness:
 `a_rewound_room_drops_the_flag_its_replay_does_not_set_before_any_room_reads_it`
 (the take is held while nothing is confirmed; the rewind drops it; the flag
 and the quest step stay clear once every tick is confirmed). The as-of read
-in a replay has no witness of its own yet.
+in a replay: `a_room_replaying_before_another_rooms_flag_settled_reads_what_it_read_live`
+(2026-12-14). A flag from Bob's room settles while Alice's input lags, and
+her late input rewinds the hub across the settlement. Each replayed hub tick
+up to the settlement reads the flag clear and each later one reads it set,
+as live.
 
 **Quest events, done 2026-12-06.** `QuestAdvanceRequested` carries the live
 room and tick of the act it came from (a pickup's `ItemCollected`, a talk's
@@ -723,7 +727,12 @@ held as a room quest event. Removed: `EncounterClearsInRooms`,
 `SwitchPressesInRooms`, their rollback rows and retractors. Witness:
 `a_rewound_room_drops_the_wave_clear_its_replay_does_not_make` (the clear
 is held, the arena reads the wave disarmed, and after the rewind and full
-confirmation nothing settled). The press has no witness of its own.
+confirmation nothing settled). The press:
+`a_switch_press_is_held_and_its_own_room_reads_it` (2026-12-14). A press
+in Bob's room while his input is late is held: the save is unchanged, the
+lab reads the switch on and the hub reads it off. A second press toggles
+the first as the lab reads it, both settle in order, and a press that his
+rewind takes back never reaches the save.
 
 **Boss defeats, done 2026-12-07.** A defeat's save row is a held write of
 the same store (`SaveBit::BossCleared`), carrying the archetype whose

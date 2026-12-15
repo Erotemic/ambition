@@ -60,6 +60,7 @@
         // `borrows` the archetype's table (`director.ron`).
         (path: "data/movesets/alice.ron", schema: "moveset", version: 1),
         (path: "data/movesets/fia.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/mallory.ron", schema: "moveset", version: 1),
         (path: "data/movesets/bob.ron", schema: "moveset", version: 1),
         (path: "data/movesets/dennis.ron", schema: "moveset", version: 1),
         (path: "data/movesets/carl_stargan.ron", schema: "moveset", version: 1),
@@ -178,6 +179,9 @@
         (path: "data/fighters/npc_ramen_nujan.ron", schema: "smash_fighter", version: 1),
         (path: "data/fighters/npc_alice.ron", schema: "smash_fighter", version: 1),
         (path: "data/fighters/npc_fia.ron", schema: "smash_fighter", version: 1),
+        (path: "data/fighters/npc_mallory.ron", schema: "smash_fighter", version: 1),
+        (path: "data/fighters/npc_mallory_malice.ron", schema: "smash_fighter", version: 1),
+        (path: "data/fighters/npc_mallory_heart_of_gold.ron", schema: "smash_fighter", version: 1),
         (path: "data/fighters/npc_bob.ron", schema: "smash_fighter", version: 1),
         (path: "data/fighters/perfect_cellular_automaton.ron", schema: "smash_fighter", version: 1),
         (path: "data/fighters/npc_ninja_shadow_oni_leader.ron", schema: "smash_fighter", version: 1),

@@ -5418,7 +5418,6 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            attack_vfx: Some("fia_strike_fx"),
             locomotion_preset: Some("hall_walk"),
             max_health: Some(4),
             tags: ["story", "mechanic", "peaceful"],
@@ -5438,7 +5437,6 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            attack_vfx: Some("fia_strike_fx"),
             tags: ["story", "variant", "void"],
             barks: (
                 idle: ["My hands are cold. They're never cold.", "That gear keeps sticking."],
@@ -5458,7 +5456,6 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
-            attack_vfx: Some("fia_strike_fx"),
             tags: ["story", "variant", "void"],
             barks: (
                 idle: ["Quiet. At last.", "Nothing out of place."],
@@ -5854,16 +5851,6 @@
             hall: ["Oh, another message.", "They've encrypted this one as well."],
         ),
         hall_dialogue_id: Some("hall_npc_eve"),
-        ),
-        // An art-only look for the Hall's concealment demonstration.
-        // The body still wears Eve and uses her original sheet and kit.
-        "npc_eve_camouflage": (
-            display_name: "Eve (Concealed)",
-            manifest: "sprites/full/eve_spritesheet.ron",
-            tier: MainHall,
-            body_kind: Standard,
-            form_of: Some("npc_eve"),
-            generation: Some((lineage: "eve", era: "optical_camouflage_v1")),
         ),
         "npc_raid_enforcer": (
             display_name: "Raid Enforcer",
@@ -6297,7 +6284,7 @@
         "npc_mallory": (
             display_name: "Mallory",
             cast: (importance: Primary),
-            manifest: "sprites/full/mallory_spritesheet.ron",
+            manifest: "sprites/full/mallory_analyst_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             // 175 cm.
@@ -6305,6 +6292,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
+            attack_vfx: Some("mallory_strike_fx"),
             tags: ["hub", "peaceful"],
         barks: (
             on_hit: ["Watch where you're swinging!", "Personal space!", "That's one."],
@@ -6324,6 +6312,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_vfx: Some("mallory_malice_strike_fx"),
             tags: ["story", "variant", "chaos"],
             // First controlled-chaos form, not a separate character or a Void form.
             form_of: Some("npc_mallory"),
@@ -6338,6 +6327,7 @@
             composition: None,
             default_brain: "stand_still",
             default_action_set: "bare_hands",
+            attack_vfx: Some("mallory_heart_of_gold_strike_fx"),
             tags: ["story", "variant", "chaos", "final_form"],
             // Radiant parity-level form, still Mallory rather than a separate person.
             form_of: Some("npc_mallory"),

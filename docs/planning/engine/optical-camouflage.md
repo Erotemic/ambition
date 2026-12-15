@@ -39,7 +39,8 @@ in game. The CPU reference preview is not a GPU shader or gameplay test.
   and portal-aware presentation routes. Distort only the scene inside the
   silhouette; do not bend the foreground or UI. Test 2D and both card views.
   Keep the current prismatic transparency as a fallback when the device cannot
-  supply the scene texture.
+  supply the scene texture. See [ordered scene-color refraction](scene-color-refraction.md)
+  for the renderer contract and first implementation slice.
 - Optional: put a small pulse of shimmer on movement or detection. Consider a
   separate, subtle glint on the ordinary cloak fabric if approved. Do not add
   permanent concealment effects to the default character art.

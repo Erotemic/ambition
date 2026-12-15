@@ -973,6 +973,139 @@
       ],
       "band": "play-plane",
       "paint": 4
+    },
+    {
+      "id": "abyss-rock-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_rock_b",
+      "pos": [
+        -620,
+        -760,
+        -1520
+      ],
+      "scale": 2.15,
+      "band": "far-cavern"
+    },
+    {
+      "id": "abyss-rock-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_rock_a",
+      "pos": [
+        520,
+        -760,
+        -1520
+      ],
+      "scale": 2.15,
+      "band": "far-cavern"
+    },
+    {
+      "id": "abyss-rock-2",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_rock_b",
+      "pos": [
+        1660,
+        -760,
+        -1520
+      ],
+      "scale": 2.15,
+      "band": "far-cavern",
+      "flip": true
+    },
+    {
+      "id": "abyss-rock-3",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_rock_a",
+      "pos": [
+        2800,
+        -760,
+        -1520
+      ],
+      "scale": 2.15,
+      "band": "far-cavern"
+    },
+    {
+      "id": "mid-fracture-5",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_fracture_b",
+      "pos": [
+        900,
+        -520,
+        -330
+      ],
+      "scale": 0.95,
+      "band": "wall-relief"
+    },
+    {
+      "id": "mid-fracture-6",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_fracture_a",
+      "pos": [
+        2140,
+        -520,
+        -330
+      ],
+      "scale": 0.95,
+      "band": "wall-relief"
+    },
+    {
+      "id": "mid-drift-4",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_fragments_a",
+      "pos": [
+        1100,
+        -500,
+        -220
+      ],
+      "scale": 0.85,
+      "band": "fragments"
+    },
+    {
+      "id": "mid-drift-5",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_fragments_b",
+      "pos": [
+        2230,
+        -500,
+        -220
+      ],
+      "scale": 0.85,
+      "band": "fragments"
+    },
+    {
+      "id": "rift-frame-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_rock_a",
+      "pos": [
+        -300,
+        -700,
+        145
+      ],
+      "scale": 1.1,
+      "band": "foreground-frame"
+    },
+    {
+      "id": "rift-frame-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_rock_b",
+      "pos": [
+        2470,
+        -700,
+        145
+      ],
+      "scale": 1.1,
+      "band": "foreground-frame"
+    },
+    {
+      "id": "near-2-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_rubble",
+      "pos": [
+        2785,
+        -676,
+        110
+      ],
+      "scale": 0.9,
+      "band": "foreground-bank"
     }
   ]
 }

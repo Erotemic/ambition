@@ -768,6 +768,146 @@
       ],
       "band": "play-plane",
       "paint": 4
+    },
+    {
+      "id": "rear-gallery-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_gallery_wall_b",
+      "pos": [
+        -350,
+        -575,
+        -760
+      ],
+      "scale": 0.72,
+      "band": "rear-gallery",
+      "anchor": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "rear-gallery-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_gallery_wall_a",
+      "pos": [
+        250,
+        -575,
+        -760
+      ],
+      "scale": 0.72,
+      "band": "rear-gallery",
+      "anchor": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "rear-gallery-2",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_gallery_wall_b",
+      "pos": [
+        850,
+        -575,
+        -760
+      ],
+      "scale": 0.72,
+      "band": "rear-gallery",
+      "anchor": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "rear-gallery-3",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_gallery_wall_a",
+      "pos": [
+        1450,
+        -575,
+        -760
+      ],
+      "scale": 0.72,
+      "band": "rear-gallery",
+      "anchor": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "rear-gallery-4",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_gallery_wall_b",
+      "pos": [
+        2050,
+        -575,
+        -760
+      ],
+      "scale": 0.72,
+      "band": "rear-gallery",
+      "anchor": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": "gallery-frame-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_pilaster",
+      "pos": [
+        -115,
+        -630,
+        160
+      ],
+      "scale": 1.3,
+      "band": "foreground-frame"
+    },
+    {
+      "id": "gallery-frame-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_pilaster",
+      "pos": [
+        2495,
+        -630,
+        160
+      ],
+      "scale": 1.3,
+      "band": "foreground-frame"
+    },
+    {
+      "id": "gallery-near-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_rubble",
+      "pos": [
+        -20,
+        -676,
+        100
+      ],
+      "scale": 0.92,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "gallery-near-mid",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_rubble",
+      "pos": [
+        1035,
+        -676,
+        100
+      ],
+      "scale": 0.78,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "gallery-near-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_void_rubble",
+      "pos": [
+        2570,
+        -676,
+        100
+      ],
+      "scale": 0.92,
+      "band": "foreground-bank"
     }
   ]
 }

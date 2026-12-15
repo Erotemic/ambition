@@ -942,6 +942,152 @@
       ],
       "band": "play-plane",
       "paint": 4
+    },
+    {
+      "id": "deep-cavern-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_bridge_rock",
+      "pos": [
+        -520,
+        -770,
+        -1320
+      ],
+      "scale": 2.0,
+      "band": "far-rock"
+    },
+    {
+      "id": "deep-cavern-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_bridge_rock",
+      "pos": [
+        520,
+        -770,
+        -1320
+      ],
+      "scale": 2.0,
+      "band": "far-rock",
+      "flip": true
+    },
+    {
+      "id": "deep-cavern-2",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_bridge_rock",
+      "pos": [
+        1560,
+        -770,
+        -1320
+      ],
+      "scale": 2.0,
+      "band": "far-rock"
+    },
+    {
+      "id": "deep-cavern-3",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_bridge_rock",
+      "pos": [
+        2600,
+        -770,
+        -1320
+      ],
+      "scale": 2.0,
+      "band": "far-rock",
+      "flip": true
+    },
+    {
+      "id": "deep-vault-0",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_bridge_vault_alt",
+      "pos": [
+        -260,
+        -650,
+        -560
+      ],
+      "scale": 1.0,
+      "band": "deep-vault"
+    },
+    {
+      "id": "deep-vault-1",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_bridge_vault",
+      "pos": [
+        520,
+        -650,
+        -560
+      ],
+      "scale": 1.0,
+      "band": "deep-vault"
+    },
+    {
+      "id": "deep-vault-2",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_bridge_vault_alt",
+      "pos": [
+        1300,
+        -650,
+        -560
+      ],
+      "scale": 1.0,
+      "band": "deep-vault"
+    },
+    {
+      "id": "deep-vault-3",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_bridge_vault",
+      "pos": [
+        2080,
+        -650,
+        -560
+      ],
+      "scale": 1.0,
+      "band": "deep-vault"
+    },
+    {
+      "id": "bridge-frame-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_pilaster",
+      "pos": [
+        -110,
+        -625,
+        155
+      ],
+      "scale": 1.25,
+      "band": "foreground-frame"
+    },
+    {
+      "id": "bridge-frame-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_pilaster",
+      "pos": [
+        2575,
+        -625,
+        155
+      ],
+      "scale": 1.25,
+      "band": "foreground-frame"
+    },
+    {
+      "id": "bridge-near-left",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rubble",
+      "pos": [
+        -10,
+        -676,
+        95
+      ],
+      "scale": 0.92,
+      "band": "foreground-bank"
+    },
+    {
+      "id": "bridge-near-right",
+      "module": "magical_void_landscape",
+      "target": "magical_void_layer_castle_rubble",
+      "pos": [
+        2590,
+        -676,
+        95
+      ],
+      "scale": 0.92,
+      "band": "foreground-bank"
     }
   ]
 }

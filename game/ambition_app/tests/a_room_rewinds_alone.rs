@@ -2332,7 +2332,7 @@ fn two_guest_islands_then_one_measured() {
     let frame_for = |seat: usize, tick: u64| ControlFrame { axis_x: if (tick / 13 + seat as u64) % 2 == 0 { 1.0 } else { -1.0 }, ..Default::default() };
     let next = |host: &Platformer2dSimHarness| host.world().resource::<SimTick>().0 + 1;
 
-    let mut phase = |host: &mut Platformer2dSimHarness, name: &str| {
+    let phase = |host: &mut Platformer2dSimHarness, name: &str| {
         let before = *host.world().resource::<RoomRollbackStats>();
         let (mut quiet, mut rewinding) = (Vec::new(), Vec::new());
         let start = next(host);

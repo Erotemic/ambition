@@ -571,6 +571,17 @@ and momentum semantics except where a selected policy explicitly changes them.
   punishment in exploration by default just because the engine supports it.
 - Best same-feature release clearance and neighboring-edge timing; minimum
   downward intent threshold across keyboard, controller and touch.
+  Evidence (2026-12-14): with the Adventure `release_cooldown` of 0.1 s, the
+  navigation graph of `fantasy_mountain_pass` has no route from the spawn
+  to the closed gallery (the dev check
+  `the_high_pass_winch_opens_the_lower_route_on_return_visits` fails at
+  "drop from the shelves"). At 0.25 s the route is there. A drop leg's
+  rollout catches a lip again after it lets go, and does not land. A player
+  who walks off the same edge acts the same at both values. A follower that
+  holds down for a drop is not a fix yet: the App walker's ArrowDown also
+  fast-falls, but a brain's stick does not, so their falls do not agree.
+  Navigation needs one deliberate-descent input that each leg driver
+  expresses the same way, or a cooldown that the rollouts survive.
 - Whether Adventure benefits from a distinct catch phase or direct mantle,
   versus retaining its already useful ledge roll and held-toward climb.
 - How closely Smash should match Ultimate vs retain its own tuned rules.

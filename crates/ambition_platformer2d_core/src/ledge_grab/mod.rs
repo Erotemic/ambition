@@ -240,6 +240,13 @@ pub const LEDGE_TILT_LIMIT_DEG: f32 = 20.0;
 /// so climbing/dropping from a ledge does not become accidental.
 pub const LEDGE_GRAB_INTENT_DEADZONE: f32 = 0.25;
 
+/// How far down the stick must be held for the body to be descending on
+/// purpose: no ledge catches it, by the directed reach or the falling snap.
+/// The platform drop's own threshold (`DROP_THROUGH_DESCEND`), so the press
+/// that drops a body through a one-way is the one that keeps it from catching
+/// the lip beside it.
+pub const LEDGE_DESCEND_SUPPRESS: f32 = 0.35;
+
 /// The original, tighter vertical reach above the player's head. A grab
 /// inside this old window is considered "precise" and keeps the
 /// momentum-carry getup reward.

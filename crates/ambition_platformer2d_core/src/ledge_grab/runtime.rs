@@ -724,6 +724,14 @@ pub fn classify_ledge_grab_in_frame(
 /// Pick a side-face normal to probe for a ledge: the active wall-cling normal
 /// first (engagement from the axis maneuver state, face from the shared wall
 /// contact), else a local side-axis press while airborne.
+/// The body is descending on purpose: its committed platform drop is still
+/// in its grace, or the stick is held down past
+/// [`LEDGE_DESCEND_SUPPRESS`](super::LEDGE_DESCEND_SUPPRESS) (local frame:
+/// `+y` is toward the feet).
+fn deliberate_descent(axis_state: &crate::movement::AxisManeuverState, input: InputState) -> bool {
+    axis_state.drop_through_timer > 0.0 || input.local_axis().y > super::LEDGE_DESCEND_SUPPRESS
+}
+
 fn requested_wall_normal_clusters(
     wall: &crate::body_clusters::BodyWallState,
     axis_state: &crate::movement::AxisManeuverState,
@@ -889,23 +897,20 @@ pub fn try_start_ledge_grab_clusters_in_frame(
         return false;
     }
 
-    let reach = LedgeReach::of(clusters.kinematics.material);
-    let mut contact: Option<LedgeContact> = None;
-    if let Some(wall_normal) =
-        requested_wall_normal_clusters(clusters.wall, axis_state, clusters.ground, input)
-    {
-        contact = probe_ledge_grab_in_frame(
-            clusters.kinematics.pos,
-            clusters.kinematics.size(),
-            wall_normal,
-            world,
-            frame.down(),
-            reach,
-        );
+    // A DELIBERATE DESCENT is no recovery: a committed platform drop, or the
+    // stick held down, vetoes BOTH ways to catch (the directed reach and the
+    // falling snap), wall contact included. Without it a drop through a
+    // one-way beside a lip caught the lip, sometimes again on the way down.
+    // Releasing down restores catching once the drop's grace has run out.
+    if deliberate_descent(axis_state, input) {
+        return false;
     }
-    // A body whose feet are in resting contact with a support is landing,
-    // not recovering: a 2 px drop onto a floor beside a lip at head height
-    // (a door that lets out under a ledge) is not a fall to catch.
+    // A body whose feet are in resting contact with a support is walking or
+    // landing, not recovering: a 2 px drop onto a floor beside a lip at head
+    // height (a door that lets out under a ledge), or the tick of lost ground
+    // at a seam or a step while the stick is held toward a raised lip, is not
+    // a fall to catch. This is the support-departure fact both paths share;
+    // a real jump or a walk off an edge clears the support and may catch.
     let landing = || {
         crate::collision_semantics::supporting_block(
             world,
@@ -916,6 +921,22 @@ pub fn try_start_ledge_grab_clusters_in_frame(
         )
         .is_some()
     };
+    let reach = LedgeReach::of(clusters.kinematics.material);
+    let mut contact: Option<LedgeContact> = None;
+    if let Some(wall_normal) =
+        requested_wall_normal_clusters(clusters.wall, axis_state, clusters.ground, input)
+    {
+        if !landing() {
+            contact = probe_ledge_grab_in_frame(
+                clusters.kinematics.pos,
+                clusters.kinematics.size(),
+                wall_normal,
+                world,
+                frame.down(),
+                reach,
+            );
+        }
+    }
     if contact.is_none() && clusters.kinematics.vel.dot(frame.down()) > reach.fall_snap_speed && !landing() {
         // Smash-style auto-snap during a falling recovery: try BOTH
         // sides and snap to whichever has a grabbable lip in the chin

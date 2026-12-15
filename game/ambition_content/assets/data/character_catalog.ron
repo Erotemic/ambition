@@ -6301,6 +6301,20 @@
         ),
         hall_dialogue_id: Some("hall_npc_mallory"),
         ),
+        "npc_mallory_malice": (
+            display_name: "Mallory (Malice)",
+            manifest: "sprites/full/mallory_malice_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            // Same 175 cm standing height as Mallory. The field is visual art.
+            standing_height: Some(67.7),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["story", "variant", "chaos"],
+            // First controlled-chaos form, not a separate character or a Void form.
+            form_of: Some("npc_mallory"),
+        ),
         "npc_mantis_lancer": (
             display_name: "Mantis Lancer",
             manifest: "sprites/full/mantis_lancer_spritesheet.ron",
@@ -16968,6 +16982,27 @@
                 hall: ["The castle's decrees on the front. What they mean on the back.", "The castle's inspectors can't find a press in a bakery. They've looked. They found bread."],
             ),
             hall_dialogue_id: Some("hall_npc_evil_prentice"),
+        ),
+        "npc_floyd": (
+            display_name: "Floyd",
+            // Dr. Strangecharm's extraterrestrial laboratory technician; 168 cm.
+            manifest: "sprites/full/floyd_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(65.1),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "bare_hands",
+            tags: ["townsfolk", "alien", "castle_godwin", "peaceful", "story"],
+            cast: (
+                importance: Tertiary,
+                roles: { "story": ["supporting"] },
+            ),
+            barks: (
+                idle: ["Is it nearly the end of my shift?", "Yes, Doctor."],
+                hall: ["I prefer not to bring politics into the workplace.", "I have a puzzle to finish at home."],
+            ),
+            hall_dialogue_id: Some("hall_npc_floyd"),
         ),
         "npc_castle_sprocket": (
             display_name: "Dr. Gideon Sprocket",

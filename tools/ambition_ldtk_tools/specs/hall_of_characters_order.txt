@@ -379,6 +379,7 @@ npc_castle_sprocket
 npc_evil_bellows
 npc_evil_crumb
 npc_evil_prentice
+npc_floyd
 
 [The primeval trail's people]
 npc_primeval_brandvold

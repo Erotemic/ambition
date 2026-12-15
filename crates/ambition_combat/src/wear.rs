@@ -160,6 +160,22 @@ pub fn wear_look_with_beat(
     put_on(commands, entity, character, cast, worn, skin, |_| Some(beat))
 }
 
+/// [`wear_look`] with no arrival beat at all: the body keeps whatever it was
+/// doing, its swing included. For a change of form a game makes in the middle
+/// of play (Mallory turning to Malice on her first strike), where a held pose
+/// would eat the move that caused it.
+#[allow(clippy::too_many_arguments)]
+pub fn wear_look_in_stride(
+    commands: &mut Commands,
+    entity: Entity,
+    character: &CharacterId,
+    cast: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
+    worn: &mut CharacterForm,
+    skin: Option<&WornSkin>,
+) -> Result<(), WearRefusal> {
+    put_on(commands, entity, character, cast, worn, skin, |_| None)
+}
+
 fn put_on(
     commands: &mut Commands,
     entity: Entity,

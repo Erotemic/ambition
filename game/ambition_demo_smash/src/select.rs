@@ -105,6 +105,32 @@ impl SmashSkins {
     }
 }
 
+impl SmashSkins {
+    /// Add the looks this ruleset offers a fighter beyond the catalog's own
+    /// (`skins` in `smash_rules.ron`): another character's sheet on this
+    /// fighter's body, such as a void polygon on its polygon. Only fighters on
+    /// the grid, and only looks this composition can draw.
+    pub fn with_offered(
+        mut self,
+        fighters: &SmashRoster,
+        offered: &std::collections::BTreeMap<String, Vec<String>>,
+        registry: &ambition_platformer2d::character::PreparedCharacterRegistry,
+    ) -> Self {
+        for fighter in fighters.ids() {
+            for look in offered.get(fighter).into_iter().flatten() {
+                if registry.get(look).is_none() {
+                    continue;
+                }
+                let looks = self.0.entry(fighter.to_string()).or_default();
+                if !looks.contains(look) {
+                    looks.push(look.clone());
+                }
+            }
+        }
+        self
+    }
+}
+
 /// The ids this demo declares itself: the cast of a composition with no other
 /// providers. Both are stand-ins; see [`stand_ins`].
 pub const OWN_FIGHTERS: &[&str] = &[crate::SMASH_CHARACTER_ID, crate::SMASH_OPPONENT_ID];

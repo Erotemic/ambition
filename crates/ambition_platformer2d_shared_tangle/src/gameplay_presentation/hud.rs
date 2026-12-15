@@ -266,6 +266,9 @@ pub struct HudStanding {
     pub remaining: u32,
     /// Lives this fighter began with, so a renderer can show what was lost.
     pub started: u32,
+    /// A meter drawn under the stocks, `0..=1` full: Smash's Limit. `None`
+    /// draws no meter.
+    pub meter: Option<f32>,
 }
 
 impl HudReadout {

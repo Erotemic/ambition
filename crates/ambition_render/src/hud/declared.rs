@@ -304,6 +304,31 @@ pub fn spawn_declared_hud(
                             Name::new(format!("Declared HUD stock count ({})", spec.id.as_str())),
                         ));
                     });
+                panel
+                    .spawn((
+                        DeclaredHudMeterTrack(spec.id.clone()),
+                        Node {
+                            width: Val::Px(METER_W),
+                            height: Val::Px(METER_H),
+                            margin: UiRect::top(Val::Px(METER_GAP)),
+                            ..default()
+                        },
+                        BackgroundColor(Color::srgba(0.08, 0.06, 0.12, 0.75)),
+                        Visibility::Hidden,
+                        Name::new(format!("Declared HUD meter ({})", spec.id.as_str())),
+                    ))
+                    .with_children(|track| {
+                        track.spawn((
+                            DeclaredHudMeterFill(spec.id.clone()),
+                            Node {
+                                width: Val::Percent(0.0),
+                                height: Val::Percent(100.0),
+                                ..default()
+                            },
+                            BackgroundColor(METER_FILL),
+                            Name::new(format!("Declared HUD meter fill ({})", spec.id.as_str())),
+                        ));
+                    });
             });
         commands.spawn_session_scoped(
             session_scope,
@@ -563,6 +588,19 @@ pub struct DeclaredHudPortrait(pub HudSlotId);
 #[derive(Component, Debug)]
 pub struct DeclaredHudStock(pub HudSlotId, pub u32);
 
+/// The track of a panel's meter (`HudStanding::meter`), shown only when the
+/// standing has one.
+#[derive(Component, Debug)]
+pub struct DeclaredHudMeterTrack(pub HudSlotId);
+
+/// The filled part of a panel's meter.
+#[derive(Component, Debug)]
+pub struct DeclaredHudMeterFill(pub HudSlotId);
+
+const METER_W: f32 = 84.0;
+const METER_H: f32 = 5.0;
+const METER_GAP: f32 = 3.0;
+
 /// The `xN` beside a single icon, when there are too many to draw.
 #[derive(Component, Debug)]
 pub struct DeclaredHudStockCount(pub HudSlotId);
@@ -818,10 +856,49 @@ pub fn update_declared_hud_panels(sprite_content: bevy::prelude::Res<ambition_sp
     }
 }
 
+const METER_FILL: Color = Color::srgb(0.95, 0.72, 0.22);
+const METER_FULL: Color = Color::srgb(1.0, 0.95, 0.62);
+
+/// Each panel's meter: shown when its standing has one, filled to it, and
+/// brighter when full.
+pub fn update_declared_hud_meters(
+    readouts: Res<HudReadouts>,
+    mut tracks: Query<(&DeclaredHudMeterTrack, &mut Visibility)>,
+    mut fills: Query<(&DeclaredHudMeterFill, &mut Node, &mut BackgroundColor)>,
+) {
+    let meter_of = |slot: &HudSlotId| {
+        readouts
+            .get(slot)
+            .and_then(|readout| readout.standing_of())
+            .and_then(|standing| standing.meter)
+            .map(|fill| if fill.is_finite() { fill.clamp(0.0, 1.0) } else { 0.0 })
+    };
+    for (track, mut visibility) in &mut tracks {
+        if meter_of(&track.0).is_some() {
+            set_shown(&mut visibility);
+        } else {
+            set_hidden(&mut visibility);
+        }
+    }
+    for (fill, mut node, mut colour) in &mut fills {
+        let Some(level) = meter_of(&fill.0) else {
+            continue;
+        };
+        let width = Val::Percent(level * 100.0);
+        if node.width != width {
+            node.width = width;
+        }
+        let next = if level >= 1.0 { METER_FULL } else { METER_FILL };
+        if colour.0 != next {
+            colour.0 = next;
+        }
+    }
+}
+
 /// How tall a whole panel is — portrait, the percent under it, the stock
-/// row under that.
+/// row under that, and the meter.
 fn panel_height(font_size: f32) -> f32 {
-    PORTRAIT_PX + font_size * LINE_HEIGHT_FACTOR + 4.0 + STOCK_ICON_PX + HUD_MARGIN
+    PORTRAIT_PX + font_size * LINE_HEIGHT_FACTOR + 4.0 + STOCK_ICON_PX + METER_GAP + METER_H + HUD_MARGIN
 }
 
 /// The top of the panel row, positioned so the WHOLE panel is on screen.
@@ -886,6 +963,7 @@ impl Plugin for DeclaredHudPlugin {
                 // After the placer for the same reason; it also takes the position
                 // back for a panelled slot.
                 update_declared_hud_panels.after(place_declared_hud),
+                update_declared_hud_meters,
             )
                 .chain()
                 .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
@@ -912,6 +990,7 @@ mod punch_tests {
                 remaining: 2,
                 started: 3,
                 emphasis,
+                meter: None,
             },
         )
     }

@@ -646,6 +646,14 @@ mod tests {
         let _ = std::fs::remove_dir_all(owner);
     }
 
+    /// Whether the OS lets this process watch `dir` at all.
+    fn the_host_can_watch(dir: &std::path::Path) -> bool {
+        use notify::Watcher;
+        notify::recommended_watcher(|_: notify::Result<notify::Event>| {})
+            .and_then(|mut watcher| watcher.watch(dir, notify::RecursiveMode::NonRecursive))
+            .is_ok()
+    }
+
     /// The selection directory can be created after the watch starts.
     #[test]
     fn an_atomic_selection_created_after_the_watch_began_is_watched() {
@@ -654,7 +662,16 @@ mod tests {
         std::fs::create_dir_all(&owner).unwrap();
         let store = owner.join("art_publication");
         let mut reports = ChangeReports::of(&[WatchRoot { path: store.clone(), recursive: false }]);
-        assert!(reports.reports.is_some());
+        if reports.reports.is_none() && !the_host_can_watch(&owner) {
+            // The OS gives this user no more watches (Linux: inotify's
+            // `max_user_watches` spent by other processes): the reload falls
+            // back to looking each `LOOK_EVERY`, and there is nothing here to
+            // test. A host that CAN watch and still gets no reports fails.
+            eprintln!("skipped: the host refuses a file watch on {}", owner.display());
+            let _ = std::fs::remove_dir_all(&owner);
+            return;
+        }
+        assert!(reports.reports.is_some(), "the host can watch, and the sprite tree got no change reports");
         assert!(!reports.wait(Duration::from_millis(300)));
         std::fs::create_dir_all(&store).unwrap();
         assert!(reports.wait(Duration::from_secs(5)));

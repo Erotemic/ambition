@@ -8,6 +8,7 @@ never edit the moveset or sprite source.
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import import_module
@@ -113,16 +114,41 @@ class Ron:
         return value
 
 
-def move_list(path, entity):
+def _resolved_moves(root, entity, *, borrow=False):
+    entries={e['id']:e['contracts'] for e in root['entities']}
+    if entity not in entries:raise ValueError(f'No entity {entity!r} in move file')
+    entry=entries[entity]; spec=entry.get('moveset')
+    if not spec:raise ValueError(f'{entity} has no local moveset')
+    inherited=entry.get('borrows') if borrow else None
+    if not inherited:return spec['moves']
+    # The current Mallory file uses one direct archetype, same-file sources,
+    # renamed move IDs, own moves replacing same IDs, and damage overrides
+    # on ordinary hit volumes. Fail rather than guess about broader schemas.
+    source=entries[inherited['archetype']]
+    if source.get('borrows') or source.get('takes') or entry.get('takes') or spec.get('verbs'):
+        raise ValueError(f'{entity}: unsupported borrowed preview contract')
+    prefixes=sorted(inherited['prefixes'],key=len,reverse=True)
+    if not prefixes:raise ValueError(f'{entity}: no borrow prefixes')
+    def renamed(id):
+        for prefix in prefixes:
+            if id.startswith(prefix):return entity+id[len(prefix):]
+        raise ValueError(f'{entity}: unsupported inherited move id {id}')
+    moves={}
+    for m in deepcopy(source['moveset']['moves']):
+        m['id']=renamed(m['id']);moves[m['id']]=m
+    for m in deepcopy(spec['moves']):moves[m['id']]=m
+    for id,damage in inherited.get('damage',{}).items():
+        slots=[v for w in moves[id].get('windows',[]) for v in w.get('volumes',[]) if v.get('damage',0)>0]
+        if len(slots)!=len(damage):raise ValueError(f'{id}: unsupported preview damage slots')
+        for v,n in zip(slots,damage):v['damage']=n
+    return list(moves.values())
+
+
+def move_list(path, entity, *, strike_sheet='fia_strike_fx', special_sheet='void_combat_fx', borrow=False):
     root = Ron(path.read_text(encoding='utf8')).parse()
-    entry = next((e for e in root['entities'] if e['id'] == entity), None)
-    if not entry:
-        raise ValueError(f'No entity {entity!r} in {path}')
-    spec = entry['contracts']['moveset']
-    if not spec:
-        raise ValueError(f'{entity} has no local moveset')
+    source_moves=_resolved_moves(root,entity,borrow=borrow)
     result = []
-    for move in spec['moves']:
+    for move in source_moves:
         duration = float(move['duration_s'])*1000
         clip = move['clip']
         windows = []
@@ -163,7 +189,7 @@ def move_list(path, entity):
                         width = volume['w']*co+volume['h']*si
                         height = volume['w']*si+volume['h']*co
                         if kind == 'Circle': width=height=volume['w']
-                        cues.append(dict(id=f'w{wi}v{vi}',type='strike',effect='fia_strike_fx/'+row,
+                        cues.append(dict(id=f'w{wi}v{vi}',type='strike',effect=strike_sheet+'/'+row,
                                          start=start,end=end,x=x,y=y,w=width,h=height,angle=angle,scale=1.))
             windows.append(dict(start=start,end=end,tag=tag,volumes=volumes))
         events=[]
@@ -174,7 +200,7 @@ def move_list(path, entity):
             if name=='Vfx':
                 fx=details['effect']; x,y=details.get('at',[0,0]); scale=details.get('scale',1.)
                 # FX_DEFAULT_WORLD_SIZE in ambition_render/src/fx.rs.
-                cues.append(dict(id=f'e{ei}',type='oneshot',effect='void_combat_fx/'+fx,
+                cues.append(dict(id=f'e{ei}',type='oneshot',effect=special_sheet+'/'+fx,
                                  start=e['at_s']*1000,x=x,y=y,w=56.,h=56.,angle=0.,scale=scale))
         hold=move.get('move_charge')
         result.append(dict(id=move['id'],name=move.get('display_name') or move['id'],
@@ -185,34 +211,53 @@ def move_list(path, entity):
 
 
 class Lab:
-    def __init__(self, root, renderer, moves_path, entity, scratch, rig_dir=None):
+    def __init__(self, root, renderer, moves_path, entity, scratch, rig_dir=None, *, fighter='fia'):
         self.root=root; self.scratch=scratch; self.rig_dir=rig_dir
         sys.path.insert(0,str(renderer))
-        self.fia=import_module('ambition_sprite2d_renderer.targets.characters.fia')
-        self.moves=move_list(moves_path,entity)
-        self.move_by_id={m['id']:m for m in self.moves}
+        self.fighter=fighter
         self.source=str(moves_path)
         self.lock=threading.RLock()
-        self.forms={k:v.display_name for k,v in self.fia.LOOKS.items()}
-        self.effects={}; self.effect_rows={}
-        self.effect_errors=[]
-        for name in ('fia_strike_fx','void_combat_fx'):
+        self.effects={}; self.effect_rows={}; self.effect_errors=[]; self.rows={}
+        if fighter=='mallory':
+            import mallory_adapter as adapter
+            self.mallory=adapter; self.targets=adapter.modules()
+            self.forms={k:v.DISPLAY_NAME for k,v in self.targets.items()}
+            self.moves_by_form={form:move_list(moves_path,owner,strike_sheet=strike,
+                                    special_sheet='mallory_chaos_vfx',borrow=True)
+                                for form,(owner,strike) in adapter.FORMS.items()}
+            effects=[v[1] for v in adapter.FORMS.values()]+['mallory_chaos_vfx']
+            for form,target in self.targets.items():
+                self.rows[form]=set(target.ROWS)|{r+'~mirrored' for r in target.ROWS}
+        else:
+            self.fia=import_module('ambition_sprite2d_renderer.targets.characters.fia')
+            self.forms={k:v.display_name for k,v in self.fia.LOOKS.items()}
+            moves=move_list(moves_path,entity)
+            self.moves_by_form={form:moves for form in self.forms}
+            effects=['fia_strike_fx','void_combat_fx']
+            for form in self.forms:
+                spec=self.fia.load_spec(form)
+                self.rows[form]=set(self.fia.pose_rows(form,spec))
+        self.moves=self.moves_by_form[next(iter(self.forms))]
+        self.move_by_id={m['id']:m for moves in self.moves_by_form.values() for m in moves}
+        self.move_ids_by_form={form:{m['id'] for m in moves} for form,moves in self.moves_by_form.items()}
+        for name in effects:
             try:
                 module=import_module('ambition_sprite2d_renderer.targets.props.'+name)
             except ImportError as ex:
                 self.effect_errors.append(f'{name} unavailable: {ex}')
                 continue
-            for row,n,ms in module.ROWS:
+            rows=getattr(module,'ROWS',getattr(module.render,'rows',()))
+            render_frame=getattr(module,'render_frame',getattr(module.render,'render_frame',None))
+            if not rows or render_frame is None:
+                self.effect_errors.append(f'{name}: no frame review hook');continue
+            for row,n,ms in rows:
                 key=name+'/'+row
-                self.effects[key]=module
+                self.effects[key]=render_frame
                 self.effect_rows[key]={'frames':n,'ms':ms}
-        self.rows={}
-        for form in self.forms:
-            spec=self.fia.load_spec(form)
-            self.rows[form]=set(self.fia.pose_rows(form,spec))
 
     def resolve(self, form, move_id):
         if form not in self.forms: raise ValueError('Unknown form')
+        if move_id not in self.move_ids_by_form[form]:raise ValueError('Move does not belong to selected form')
         m=self.move_by_id[move_id]
         row=next((r for r in [m['clip'],*m['fallbacks']] if r in self.rows[form]),None)
         # No implicit generic substitution: the missing authored row is useful
@@ -223,6 +268,9 @@ class Lab:
     def sheet(self,form,row,left):
         twin=row+'~mirrored'
         requested=twin if left and twin in self.rows[form] else row
+        if self.fighter=='mallory':
+            sheet=self.mallory_sheet(form,row)
+            return sheet,requested
         if self.rig_dir and form=='fia' and not left:
             # Developer diagnostic path for already prepared native rigs.
             from ambition_sprite2d_renderer.chargen.sheets import RiggedCharacter
@@ -239,6 +287,19 @@ class Lab:
         sheet=self.fia.prepare_pose(form,spec,requested,out)
         return sheet,requested
 
+    def mallory_sheet(self,form,row):
+        target=self.targets[form]
+        if not hasattr(self,'_mallory_sheets'):self._mallory_sheets={}
+        library=target.motion_library(target.character_spec())
+        key=(form,library[row].view)
+        sheet=self._mallory_sheets.get(key)
+        if sheet is None or row not in sheet.views:
+            out=self.scratch/form/row;out.mkdir(parents=True,exist_ok=True)
+            print(f'Preparing {form}: {row} and shared-view rows',flush=True)
+            sheet=self.mallory.prepare_pose(target,row,out)
+            self._mallory_sheets[key]=sheet
+        return sheet
+
     def describe(self,form,move_id,left):
         row=self.resolve(form,move_id)
         if row is None:
@@ -249,6 +310,10 @@ class Lab:
         # Same uncropped rig coordinate calibration used by Fia's published
         # body metrics in the current renderer. Body centre may differ from
         # the runtime's prepared body; present it as an editable calibration.
+        if self.fighter=='mallory':
+            origin,ppu,ground=self.mallory.calibration(sheet,row,self.targets[form],left)
+            return dict(row=row,actual=actual,frames=n,ms=ms,width=w,height=h,origin=origin,pxPerUnit=ppu,ground=ground,
+                        fallback=row!=self.move_by_id[move_id]['clip'],hasAlternate=(row+'~mirrored') in self.rows[form])
         box=self.fia._void_body_box((w,h)) if hasattr(self.fia,'_void_body_box') else (142*w/384,267*h/512,224*w/384,497*h/512)
         x0,y0,x1,y1=box
         return dict(row=row,actual=actual,frames=n,ms=ms,width=w,height=h,
@@ -272,13 +337,13 @@ class Lab:
     def fx(self,key,i):
         info=self.effect_rows[key]; n=info['frames']
         if not 0<=i<n: raise ValueError('Effect frame outside row')
-        im=self.effects[key].render_frame(key.split('/',1)[1],i,n)
+        im=self.effects[key](key.split('/',1)[1],i,n)
         buffer=io.BytesIO(); im.save(buffer,format='PNG'); return buffer.getvalue()
 
     def catalog(self):
-        return dict(moves=self.moves,forms=self.forms,effects=self.effect_rows,source=self.source,
-                    warnings=self.effect_errors,
-                    coverage={form:{m['id']:self.resolve(form,m['id']) for m in self.moves} for form in self.forms})
+        return dict(moves=self.moves,movesByForm=self.moves_by_form,forms=self.forms,effects=self.effect_rows,source=self.source,
+                    fighter=self.fighter,warnings=self.effect_errors,
+                    coverage={form:{m['id']:self.resolve(form,m['id']) for m in self.moves_by_form[form]} for form in self.forms})
 
 
 def review(lab, move_id, form, left, aura, output, draft_path=None, boxes=True,
@@ -413,12 +478,13 @@ def main():
     ap.add_argument('--root',type=Path,default=HERE.parents[2])
     ap.add_argument('--renderer',type=Path)
     ap.add_argument('--moves',type=Path)
+    ap.add_argument('--fighter',choices=('fia','mallory'),default='fia')
     ap.add_argument('--entity',default='npc_fia')
     ap.add_argument('--port',type=int,default=8765)
     ap.add_argument('--rig-dir',type=Path,help=argparse.SUPPRESS)
     ap.add_argument('--catalog-only',action='store_true')
     ap.add_argument('--review',help='Export a headless GIF for a move ID, then exit')
-    ap.add_argument('--form',default='fia')
+    ap.add_argument('--form')
     ap.add_argument('--left',action='store_true')
     ap.add_argument('--no-aura',action='store_true')
     ap.add_argument('--no-boxes',action='store_true')
@@ -429,13 +495,13 @@ def main():
     ap.add_argument('--fps',type=int,default=60)
     a=ap.parse_args(); root=a.root.resolve()
     renderer=(a.renderer or root/'tools/ambition_sprite2d_renderer').resolve()
-    moves=(a.moves or root/'game/ambition_content/assets/data/movesets/fia.ron').resolve()
+    moves=(a.moves or root/f'game/ambition_content/assets/data/movesets/{a.fighter}.ron').resolve()
     with tempfile.TemporaryDirectory(prefix='combat-lab-') as tmp:
-        lab=Lab(root,renderer,moves,a.entity,Path(tmp),a.rig_dir)
+        lab=Lab(root,renderer,moves,a.entity,Path(tmp),a.rig_dir,fighter=a.fighter)
         if a.catalog_only:
             print(json.dumps(lab.catalog(),indent=2));return
         if a.review:
-            review(lab,a.review,a.form,a.left,not a.no_aura,a.out,a.draft,not a.no_boxes,a.speed,a.fps,a.native_clock)
+            review(lab,a.review,a.form or next(iter(lab.forms)),a.left,not a.no_aura,a.out,a.draft,not a.no_boxes,a.speed,a.fps,a.native_clock)
             return
         http=ThreadingHTTPServer(('127.0.0.1',a.port),handler(lab))
         print(f'Combat Lab: http://127.0.0.1:{http.server_port}/',flush=True)

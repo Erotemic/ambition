@@ -45,3 +45,13 @@ for independent aura clock, additive fields, particles, distortion, light,
 and the synchronized impact/heart pulse. Smash form changes require an
 explicit match rule/cost; selecting the forms independently is intentional
 for now. No automatic promotion is added.
+
+## Reactive field and pose pass (after `ef7f198f6ccc`)
+
+The authoring layer now has directional gather/release/wake variants of the Lorenz field for forward, backward, rising, falling, low and two-sided attacks. The ordinary phase bank fades while power is concentrated into a strike and comes back during recovery. The hand/boot core remains separately bound to the actual articulated limb; field paths are not hitboxes. Heavy and ordinary attacks use different envelopes. The side-facing art mirrors through the existing alternate-rig convention.
+
+Mallory uses the shared `strike_keys` choreography seam for earlier anticipation, active extension, individual follow-through and recovery. Down smash uses a low two-palm release with planted boots, matching the existing two low attack volumes, rather than a grounded split kick. No damage, hit volume, impulse, gate or move-clock changes.
+
+Review all three forms in `python scripts/dev/combat_lab/lab.py --fighter mallory`, with the native pose, aura toggle, authored volume overlay and actual detached-effect art. The lab supports the direct Mallory borrow contract and displays home-game damage, not Smash-scale damage. Use this to tune effects and poses without sprite publication. Existing Fia review remains available by default.
+
+The next runtime step remains the independent field clock, charge-strength-aware release, world-locked trails and screen-color refraction. Do not mistake authored phase banks for a continuous simulation; the current field travels with the actor and uses move-relative time.

@@ -1418,6 +1418,83 @@ fn a_guest_adopts_the_host_shot_it_predicted() {
     }
 }
 
+/// HP5: a proposal the host refuses. Bob carries the charging shot on both
+/// Apps, and at frame 100 his own input fires it upward (a second of bouncing
+/// flight). The guest fires it in its prediction. The host refuses it: Bob's
+/// shot is taken out at its birth there (`refuse_bobs_shots`), so the host
+/// never publishes it. Once the host's word has passed the shot's birth tick
+/// with no copy of it, the guest retires its own shot: it outlives the host's
+/// refusal by a few ticks at most, not its whole flight.
+#[test]
+fn a_guest_retires_a_shot_the_host_refused() {
+    fn bob_fires_up(frame: i32) -> ControlFrame {
+        ControlFrame {
+            projectile_pressed: frame == 100,
+            projectile_held: frame == 100,
+            projectile_released: frame == 101,
+            aim_y: if (98..102).contains(&frame) { -1.0 } else { 0.0 },
+            ..Default::default()
+        }
+    }
+    fn bob_charges(sim: &mut Platformer2dSimHarness) {
+        let body = bob_entity(sim);
+        sim.world_mut().entity_mut(body).insert((
+            ambition_platformer2d::characters::brain::ChargesProjectiles,
+            ambition_platformer2d::projectiles::PlayerProjectileState::default(),
+        ));
+        sim.rebase_rollback_history().expect("the rollback history rebases over Bob's charge");
+    }
+    fn refuse_bobs_shots(sim: &mut Platformer2dSimHarness) {
+        use ambition_hosted_world::bevy_replicon::prelude::ServerSystems;
+        use ambition_platformer2d::platformer::sim_id::SimId;
+        use bevy::prelude::IntoScheduleConfigs as _;
+        // Before anything is sent: the host never publishes the shot.
+        fn refuse(
+            shots: bevy::prelude::Query<(bevy::prelude::Entity, &SimId), bevy::prelude::With<ambition_platformer2d::projectiles::LiveProjectile>>,
+            drivers: bevy::prelude::Query<(&ambition_platformer2d::characters::control::DrivingParticipant, &SimId)>,
+            mut commands: bevy::prelude::Commands,
+        ) {
+            for (shot, id) in &shots {
+                if drivers.iter().any(|(driver, bob)| driver.0 == BOB && id.spawned_by(bob)) {
+                    commands.entity(shot).despawn();
+                }
+            }
+        }
+        sim.app_mut().add_systems(bevy::prelude::PostUpdate, refuse.before(ServerSystems::Send));
+    }
+    thread_local! {
+        /// (the first frame the guest held a shot, the last)
+        static HELD: std::cell::Cell<(Option<i32>, Option<i32>)> = const { std::cell::Cell::new((None, None)) };
+        static ON_HOST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+    fn watch(frame: i32, host: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+        // The host's simulation runs in its update; its refusal runs before
+        // the send, so at a frame's end the host holds no shot of Bob's.
+        if !shots(host).is_empty() {
+            ON_HOST.with(|seen| seen.set(true));
+        }
+        if !shots(guest).is_empty() {
+            HELD.with(|held| {
+                let (first, _) = held.get();
+                held.set((first.or(Some(frame)), Some(frame)));
+            });
+        }
+    }
+    HELD.with(|held| held.set((None, None)));
+    ON_HOST.with(|seen| seen.set(false));
+    let still: fn(i32) -> ControlFrame = |_| ControlFrame::default();
+    let events = HostEvents { host_setup: Some(refuse_bobs_shots), both_setup: Some(bob_charges), watched: Some(watch), ..Default::default() };
+    let run = run_with(still, bob_fires_up, true, None, events);
+    report("the host refuses Bob's shot", &run);
+    assert!(!ON_HOST.with(std::cell::Cell::get), "premise: the host held Bob's shot");
+    let (first, last) = HELD.with(std::cell::Cell::get);
+    let (first, last) = (first.expect("premise: the guest never predicted Bob's shot"), last.unwrap());
+    let recipes = *run.guest.world().resource::<ambition_hosted_world::GuestRecipeStats>();
+    eprintln!("the guest held its refused shot from frame {first} to {last}: {recipes:?}");
+    assert!(last - first <= LATENCY + 8, "the guest's refused shot lived {} frames, past the host's word on it", last - first);
+    assert_eq!(recipes.refused_proposals, 1, "the guest did not retire its proposal once: {recipes:?}");
+}
+
 /// HP5's population proof: a real host shot the guest did not predict. At
 /// frame 100 Alice fires on the host only, through the native projectile
 /// writer (one second of flight). The guest builds the shot from the host's

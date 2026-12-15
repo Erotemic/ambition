@@ -421,7 +421,12 @@ impl Plugin for HostedWorldPlugin {
                 app.add_systems(PreUpdate, take_world_write_decisions.after(ClientSystems::Receive));
                 app.add_systems(
                     PreUpdate,
-                    (build_spawned_bodies, row_recipes::build_from_row_recipes, (apply_body_rows, apply_life_rows, apply_plan_rows))
+                    (
+                        build_spawned_bodies,
+                        row_recipes::build_from_row_recipes,
+                        row_recipes::retire_refused_proposals,
+                        (apply_body_rows, apply_life_rows, apply_plan_rows),
+                    )
                         .chain()
                         .after(ClientSystems::Receive),
                 );

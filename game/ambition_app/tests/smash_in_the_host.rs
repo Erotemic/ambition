@@ -2784,8 +2784,13 @@ fn the_capture_tools_documented_taps_seat_two_cpus_on_two_fighters() {
     // came back `[Random, Random]`. ⭐ The FIGHTERS are unchanged: George Booul
     // is still cell 1 and R. Badely still cell 4, which is exactly why
     // naming them rather than trusting the literals is what caught this.
-    const PORTRAIT_A: Vec2 = Vec2::new(575.0, 96.0);
-    const PORTRAIT_B: Vec2 = Vec2::new(770.0, 96.0);
+    //
+    // Moved again 2026-12-14, when Mallory and her forms joined the roster
+    // (`5a5bb1ce0`) and the grid's pitch changed. George Booul is still cell
+    // 1, at (542.44, 96.0), and R. Badely still cell 4, at (737.56, 96.0),
+    // read from `SelectLayout::portrait`.
+    const PORTRAIT_A: Vec2 = Vec2::new(542.0, 96.0);
+    const PORTRAIT_B: Vec2 = Vec2::new(738.0, 96.0);
     /// The pair the documented capture is FOR: the demo's own authored fighter
     /// against Ambition's own. Named, because a cell index is not a character.
     const WANTED: [&str; 2] = ["smash_george_booul", "npc_pirate_admiral"];

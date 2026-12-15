@@ -1200,9 +1200,8 @@ the guest concludes the host's copy once and builds nothing. In both cases
 the guest holds one shot at each frame's end. At the end, neither App holds
 a shot or a transport of one, and the guest corrected nothing.
 
-Not proved: a proposal the host refuses (the guest's shot that the host
-never fires lives out its prediction unless a correction's replay removes
-it), a non-subject spawner's issue on a predicting guest (it takes the
+Not proved: a proposal the host refuses (landed later the same day, see
+below), a non-subject spawner's issue on a predicting guest (it takes the
 host's rows, as its spawner does), and an occupant recreated by a correction.
 
 ### A host occupant across a correction landed (2026-12-14)
@@ -1304,8 +1303,30 @@ Still open in HP5:
 - **A dated cut.** The row has no tick of its own. It is admitted live
   and at each correction's cut, from the latest row, which arrives in the
   same host update as the latest continuation.
-- **Population.** A proposal the host refuses (see the adoption control
-  above).
+
+### A proposal the host refuses landed (2026-12-14)
+
+A predicting guest's shot that the host never fires lived out its whole
+prediction, unless a correction of the subject happened to replay over it.
+The host publishes every body it mints, and replication joins its copy to
+the guest's by `SimId` (the guest's entity becomes `Remote`). So a
+proposal that is still not joined when the host's word has passed its
+birth tick has no host copy: the host refused it.
+
+- **The record.** The guest's observer that sorts each minted body
+  (`withhold_unpredicted_issue`) now stamps the subject's own issue with the
+  tick it was minted on (`ProposedAt`).
+- **The retirement.** After the receive, `retire_refused_proposals` retires
+  each proposal that is not joined once the host's tick is one past its
+  birth (`GuestRecipeStats::refused_proposals`). The retired body is not
+  recorded in `EndedHere`. A host copy that arrives after all (the host
+  fired it late, in a rewind for a late input) is built from its recipe.
+
+The witness is `a_guest_retires_a_shot_the_host_refused`. Bob fires his
+charging shot upward at frame 100 on both Apps, and the host takes its copy
+out before it is sent, so the host never publishes it. The guest held its
+shot from frame 101 to frame 110 and retired it once. Before the change, it
+would have bounced for its whole second of flight.
 
 ## Delivery order and efficiency
 

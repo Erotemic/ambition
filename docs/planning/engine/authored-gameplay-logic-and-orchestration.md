@@ -131,6 +131,21 @@ distinct names read by `world.flag_set` in content and the map worlds;
 each has a writer, the nine Monty names through `monty_show.rhai`'s prefix
 table (`PRIZES`). Still no authored mistake; the hold stands.
 
+*Checked at content time since 2026-12-14.* A misspelt flag is now a red
+guard, not a silent `false`: `scripts/tests/test_every_gated_flag_has_a_writer.py`
+reads every `world.flag_set` line in the LDtk entity fields, cutscenes,
+scripts and dialogue (128 names; before, it read the dialogue's calls and a
+bare `gated_by` only, 99 names). It finds a writer on each road: dialogue
+`set_flag`, a cutscene `SetFlag`, a `world.set_flag <flag> true` command line
+(a switch's `on_activate`), a `flag:` pickup or chest reward, a switch's
+`switch_<id>_used`, a journey's arrival fact, a script's template family
+(`monty_car_` in `PRIZES`), or a string literal in Rust. The widening found
+`high_pass_gallery_open`, written only by the winch switch's `on_activate`,
+which the guard had not read. An author, or a small model, who misspells a
+flag in any of those places gets the misspelling and the file that reads it.
+A runtime registry stays unbuilt: the guard answers the authoring mistake
+without a second list of flag names to keep.
+
 ### O2 — one authored-argument preparation road (closed)
 
 Dialogue commands delegate to

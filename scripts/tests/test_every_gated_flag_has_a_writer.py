@@ -55,6 +55,19 @@ A gate that misspells the id of its switch is still found: no switch has it.
 
 Poison-verified three ways: a misspelt flag in a dialogue read, a misspelt flag
 in an LDtk `gated_by`, and the floor with the read spelling removed.
+
+2026-12-14: EVERY CONDITION LINE IS A READ. The reads were the dialogue's
+`condition("world.flag_set", …)` and a bare `gated_by`. A condition LINE
+(`world.flag_set <flag>`) in a `gated_by`, a cutscene, a script or any other
+LDtk field was not read, and 22 of 121 read names were outside the check
+(O1 in `docs/planning/engine/authored-gameplay-logic-and-orchestration.md`).
+Widening it found two more writer roads, both now counted:
+- a command line `world.set_flag <flag> true` anywhere in content, such as a
+  `Switch`'s `on_activate` (`high_pass_gallery_open`, the winch);
+- a script that writes flags from a template (`flag(`${family}${n}`)` in
+  `monty_show.rhai`) writes each numbered name of every family prefix it
+  names as a literal (`monty_car_` in its `PRIZES` table): `monty_car_1`.
+LDtk field DEFINITIONS are not read: their doc text shows `world.flag_set X`.
 """
 
 from __future__ import annotations
@@ -87,6 +100,33 @@ SCRIPT_WRITE = re.compile(r'world\.set_flag\s+([A-Za-z0-9_]+)\s+true')
 # dormant `Step::Arrive` for one that is not); `-` names no fact. Any road can
 # submit the command.
 JOURNEY_WRITE = re.compile(r'actor\.travel_to\s+\S+\s+\S+\s+\S+\s+\S+\s+([A-Za-z0-9_]+)')
+# A condition line `world.flag_set <flag>`, in any content text.
+LINE_READ = re.compile(r'world\.flag_set\s+([A-Za-z0-9_]+)')
+# A command line `world.set_flag <flag> true`, in any content text (a
+# `Switch`'s `on_activate`, a cutscene `Command`, a script's request).
+LINE_WRITE = re.compile(r'world\.set_flag\s+([A-Za-z0-9_]+)\s+true')
+# A script's flag written from a template, and the family prefixes it names.
+TEMPLATE_WRITE = re.compile(r'(?:flag\(`|SetFlag\(id:\s*"|world\.set_flag\s+)[^`"\s]*\$\{')
+FAMILY_PREFIX = re.compile(r'\b([a-z][a-z0-9]*(?:_[a-z0-9]+)*_)(?=[:"`$])')
+
+
+def _content_texts() -> list[Path]:
+    """The cutscene, script and dialogue sources (not the worlds)."""
+    return [*files_under(DIALOGUE, ".yarn"), *sorted(CUTSCENES.rglob("*.ron")), *files_under(SCRIPTS, ".rhai")]
+
+
+def _entity_strings(path: Path):
+    """Every string value of every entity field in an LDtk world (not the
+    field definitions, whose doc text shows example lines)."""
+    world = json.loads(path.read_text(encoding="utf-8", errors="replace"))
+    for level in world.get("levels", []):
+        for layer in level.get("layerInstances") or []:
+            for entity in layer.get("entityInstances") or []:
+                for field in entity.get("fieldInstances", []):
+                    value = field.get("__value")
+                    for item in value if isinstance(value, list) else [value]:
+                        if isinstance(item, str):
+                            yield item
 
 
 def _authored_reads() -> dict[str, list[str]]:
@@ -113,7 +153,27 @@ def _authored_reads() -> dict[str, list[str]]:
                         # here — only the bare form names a flag.
                         if isinstance(value, str) and value and " " not in value.strip():
                             reads.setdefault(value.strip(), []).append(path.name)
+        for value in _entity_strings(path):
+            for flag in LINE_READ.findall(value):
+                reads.setdefault(flag, []).append(path.name)
+    for path in _content_texts():
+        for flag in LINE_READ.findall(path.read_text(encoding="utf-8", errors="replace")):
+            reads.setdefault(flag, []).append(path.name)
     return reads
+
+
+def _template_families() -> list[str]:
+    """The family prefixes of the scripts that write flags from a template."""
+    prefixes: list[str] = []
+    for path in files_under(SCRIPTS, ".rhai"):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if TEMPLATE_WRITE.search(text):
+            prefixes.extend(FAMILY_PREFIX.findall(text))
+    return sorted(set(prefixes))
+
+
+def _written(flag: str, writable: set[str], families: list[str]) -> bool:
+    return flag in writable or any(re.fullmatch(re.escape(prefix) + r"\d+", flag) for prefix in families)
 
 
 def _writable() -> set[str]:
@@ -124,8 +184,13 @@ def _writable() -> set[str]:
         names.update(CUTSCENE_WRITE.findall(path.read_text(encoding="utf-8", errors="replace")))
     for path in sorted(files_under(SCRIPTS, ".rhai")):
         names.update(SCRIPT_WRITE.findall(path.read_text(encoding="utf-8", errors="replace")))
-    for path in [*files_under(DIALOGUE, ".yarn"), *CUTSCENES.rglob("*.ron"), *files_under(SCRIPTS, ".rhai")]:
-        names.update(JOURNEY_WRITE.findall(path.read_text(encoding="utf-8", errors="replace")))
+    for path in _content_texts():
+        text = path.read_text(encoding="utf-8", errors="replace")
+        names.update(JOURNEY_WRITE.findall(text))
+        names.update(LINE_WRITE.findall(text))
+    for path in sorted(WORLDS.glob("*.ldtk")):
+        for value in _entity_strings(path):
+            names.update(LINE_WRITE.findall(value))
     # A `PickupSpawn` whose `kind` is `flag:<name>` sets that flag when it is
     # collected (`PickupKind::StoryFlag`).
     for path in sorted(WORLDS.glob("*.ldtk")):
@@ -174,7 +239,8 @@ def test_every_flag_an_authored_gate_reads_can_be_written() -> None:
         f"walk cannot fail. Found: {sorted(reads)}"
     )
     writable = _writable()
-    unwritable = sorted(flag for flag in reads if flag not in writable)
+    families = _template_families()
+    unwritable = sorted(flag for flag in reads if not _written(flag, writable, families))
     assert not unwritable, (
         "authored content gates on flags that nothing in the repository can set, "
         "so those doors never open and those branches are unreachable — and a "

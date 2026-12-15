@@ -91,3 +91,23 @@ for animation preview, `--background`, `--no-aura` and `--left` for readability.
 The actual move files still bind the old melee specials. These unbound candidate
 rows are intended for the next runtime implementation. Tier and hold time are
 independent review settings; do not infer a gameplay charge ladder from them.
+
+## Oiler (caster and max power)
+
+```sh
+python scripts/dev/combat_lab/lab.py --fighter oiler
+python scripts/dev/combat_lab/lab.py --fighter oiler --review oiler_pressure_burst --zoom 2.4 --no-boxes --out /tmp/oiler-pressure.gif
+python scripts/dev/combat_lab/lab.py --fighter oiler --form oiler_buff --review max_smash_forward --zoom 3.4 --no-boxes --out /tmp/oiler-momentum.gif
+```
+
+The selector reads both Oiler move files and direct SVG rig frames, including
+left-facing views and view changes in the brawler clips. The fixed body origin
+and scale come from the neutral rig and catalog standing height. The smaller
+default zoom gives space for distant caster attacks. The `--zoom` option
+changes the headless review scale. The two shared vent cues resolve to their
+original sheets. Both strike sets and detached effects are available.
+
+The geyser review does not integrate the upward impulse or follow an actual
+world trajectory. It does not test terrain contact. The Cog Toss event is
+visible on the timeline, but its seeker flight is not simulated. The lab does
+not simulate charge holds or captured opponents.

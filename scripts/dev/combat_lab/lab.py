@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 # RON subset used by the authored move files: structs, tuples, arrays, maps,
 # strings, numbers, named enum variants, Some/None, and nested comments. Fail
 # explicitly on unsupported syntax instead of guessing at strike windows.
-TOKEN = re.compile(r'\s+|//[^\n]*|/\*|"(?:\\.|[^"\\])*"|[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?|[A-Za-z_][A-Za-z_0-9]*|[()\[\]{},:]')
+TOKEN = re.compile(r'\s+|//[^\n]*|/\*|"(?:\\.|[^"\\])*"|[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?|r#[A-Za-z_][A-Za-z_0-9]*|[A-Za-z_][A-Za-z_0-9]*|[()\[\]{},:]')
 
 
 def lex(text):
@@ -95,6 +95,8 @@ class Ron:
             return json.loads(s)
         if s[0] in '-+.0123456789':
             return float(s) if any(c in s for c in '.eE') else int(s)
+        if s.startswith('r#'):
+            return s[2:]
         if s in ('true', 'false', 'None'):
             return {'true': True, 'false': False, 'None': None}[s]
         if self.peek() == '(':
@@ -228,6 +230,38 @@ class Lab:
             effects=[v[1] for v in adapter.FORMS.values()]+['mallory_chaos_vfx','mallory_probability_vfx']
             for form,target in self.targets.items():
                 self.rows[form]=set(target.ROWS)|{r+'~mirrored' for r in target.ROWS}
+        elif fighter=='oiler':
+            import oiler_adapter as adapter
+            self.oiler=adapter; self.targets=adapter.modules()
+            self.forms=adapter.FORMS.copy()
+            buff_moves=moves_path.with_name('oiler_buff.ron')
+            self.moves_by_form={form:move_list(moves_path if form=='oiler' else buff_moves, 'npc_'+form,
+                    strike_sheet=form+'_strike_fx',special_sheet=form+'_vfx') for form in self.forms}
+            effects=[form+suffix for form in self.forms for suffix in ('_strike_fx','_vfx')]+['generic_exotic_fx']
+            shared={'oiler_buff_vfx/steam_vent':'generic_exotic_fx/steam_vent',
+                    'oiler_buff_vfx/pressure_vent':'oiler_vfx/pressure_vent'}
+            for move in self.moves_by_form['oiler_buff']:
+                for cue in move['cues']:
+                    cue['effect']=shared.get(cue['effect'],cue['effect'])
+            catalog=Ron((root/'game/ambition_content/assets/data/character_catalog.ron').read_text()).parse()
+            # The catalog's named table has a different owner in some revisions.
+            self.standing_heights={}
+            def find_height(value,entity):
+                if isinstance(value,dict):
+                    if entity in value and isinstance(value[entity],dict) and 'standing_height' in value[entity]:
+                        return value[entity]['standing_height']
+                    for sub in value.values():
+                        found=find_height(sub,entity)
+                        if found is not None:return found
+                elif isinstance(value,list):
+                    for sub in value:
+                        found=find_height(sub,entity)
+                        if found is not None:return found
+                return None
+            for form,target in self.targets.items():
+                self.rows[form]={r for r,n,ms in target.ROWS}
+                self.standing_heights[form]=find_height(catalog,'npc_'+form)
+                if not self.standing_heights[form]:raise ValueError('Missing standing height for '+form)
         else:
             self.fia=import_module('ambition_sprite2d_renderer.targets.characters.fia')
             self.forms={k:v.display_name for k,v in self.fia.LOOKS.items()}
@@ -248,6 +282,8 @@ class Lab:
                 continue
             rows=getattr(module,'ROWS',getattr(module.render,'rows',()))
             render_frame=getattr(module,'render_frame',getattr(module.render,'render_frame',None))
+            if render_frame is None and fighter=='oiler':
+                render_frame=getattr(module,'_draw_frame',None)
             if not rows or render_frame is None:
                 self.effect_errors.append(f'{name}: no frame review hook');continue
             for row,n,ms in rows:
@@ -271,6 +307,8 @@ class Lab:
         if self.fighter=='mallory':
             sheet=self.mallory_sheet(form,row)
             return sheet,requested
+        if self.fighter=='oiler':
+            return self.oiler.Sheet(self.targets[form]),requested
         if self.rig_dir and form=='fia' and not left:
             # Developer diagnostic path for already prepared native rigs.
             from ambition_sprite2d_renderer.chargen.sheets import RiggedCharacter
@@ -314,6 +352,10 @@ class Lab:
             origin,ppu,ground=self.mallory.calibration(sheet,row,self.targets[form],left)
             return dict(row=row,actual=actual,frames=n,ms=ms,width=w,height=h,origin=origin,pxPerUnit=ppu,ground=ground,
                         fallback=row!=self.move_by_id[move_id]['clip'],hasAlternate=(row+'~mirrored') in self.rows[form])
+        if self.fighter=='oiler':
+            origin,ppu,ground=self.oiler.calibration(sheet,self.standing_heights[form],left)
+            return dict(row=row,actual=actual,frames=n,ms=ms,width=w,height=h,origin=origin,pxPerUnit=ppu,ground=ground,
+                        fallback=row!=self.move_by_id[move_id]['clip'],hasAlternate=(row+'~mirrored') in self.rows[form])
         box=self.fia._void_body_box((w,h)) if hasattr(self.fia,'_void_body_box') else (142*w/384,267*h/512,224*w/384,497*h/512)
         x0,y0,x1,y1=box
         return dict(row=row,actual=actual,frames=n,ms=ms,width=w,height=h,
@@ -347,7 +389,7 @@ class Lab:
 
 
 def review(lab, move_id, form, left, aura, output, draft_path=None, boxes=True,
-           speed=0.5, fps=60, native_clock=False):
+           speed=0.5, fps=60, native_clock=False, zoom=None):
     """Headless review of the same body-local composition as the browser."""
     from PIL import Image, ImageDraw, ImageFont, ImageOps
     if speed <= 0 or fps < 1 or fps > 120:
@@ -370,7 +412,9 @@ def review(lab, move_id, form, left, aura, output, draft_path=None, boxes=True,
         fx=lab.effect_rows[c['effect']]
         max_ms=max(max_ms,(c.get('end',c['start']) if c['type']=='strike' else c['start'])+fx['frames']*fx['ms'])
     max_ms+=90
-    z=4.5; x,y=400,264; facing=-1 if left else 1
+    z=zoom if zoom is not None else (2.4 if lab.fighter=='oiler' else 4.5)
+    if z<=0:raise ValueError('Zoom must be positive')
+    x,y=400,264; facing=-1 if left else 1
     scale=z/info['pxPerUnit']; ox,oy=info['origin']
     print(f"Review: {move['name']} / {form} / {info['actual']}",flush=True)
     # Native frames are rendered once. The authored move clock and FX clock
@@ -478,7 +522,7 @@ def main():
     ap.add_argument('--root',type=Path,default=HERE.parents[2])
     ap.add_argument('--renderer',type=Path)
     ap.add_argument('--moves',type=Path)
-    ap.add_argument('--fighter',choices=('fia','mallory'),default='fia')
+    ap.add_argument('--fighter',choices=('fia','mallory','oiler'),default='fia')
     ap.add_argument('--entity',default='npc_fia')
     ap.add_argument('--port',type=int,default=8765)
     ap.add_argument('--rig-dir',type=Path,help=argparse.SUPPRESS)
@@ -493,6 +537,7 @@ def main():
     ap.add_argument('--draft',type=Path)
     ap.add_argument('--speed',type=float,default=.5)
     ap.add_argument('--fps',type=int,default=60)
+    ap.add_argument('--zoom',type=float,help='Headless pixels per world unit')
     a=ap.parse_args(); root=a.root.resolve()
     renderer=(a.renderer or root/'tools/ambition_sprite2d_renderer').resolve()
     moves=(a.moves or root/f'game/ambition_content/assets/data/movesets/{a.fighter}.ron').resolve()
@@ -501,7 +546,7 @@ def main():
         if a.catalog_only:
             print(json.dumps(lab.catalog(),indent=2));return
         if a.review:
-            review(lab,a.review,a.form or next(iter(lab.forms)),a.left,not a.no_aura,a.out,a.draft,not a.no_boxes,a.speed,a.fps,a.native_clock)
+            review(lab,a.review,a.form or next(iter(lab.forms)),a.left,not a.no_aura,a.out,a.draft,not a.no_boxes,a.speed,a.fps,a.native_clock,a.zoom)
             return
         http=ThreadingHTTPServer(('127.0.0.1',a.port),handler(lab))
         print(f'Combat Lab: http://127.0.0.1:{http.server_port}/',flush=True)

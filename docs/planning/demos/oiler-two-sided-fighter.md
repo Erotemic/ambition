@@ -132,3 +132,58 @@ See the [Oiler take](../../../dev/ambition_dev_measurements/summaries/smash-fq4-
 5. Live play: the match test (`smash_change_form`), the clamp end to end,
    frame data and knockback measured (`ko_envelope`), the CPU's use of
    down-B.
+
+## Visual quality pass (2026-12-14)
+
+The caster uses hot brass and chalk constructions with pressure and oil.
+The brawler uses compression fronts, steam and fragments with the original
+mathematical curves. He has no standing magic aura. The wireframe solid is
+still the same icosahedron, with shaded faces that split at release. The log
+spiral keeps its curve and tick marks. Both strike sheets keep their logical
+frame size and clock. The changed detached rows keep their names, frame
+counts, durations and sound families.
+
+The oil-recovery tell is now a swell at the feet. The repeated stream points
+down in body coordinates. The event offset and scale place the outlet near
+the feet at the catalog size. The impact row also serves throws and remains a
+separate splash. The event clocks and upward impulse are unchanged. Check
+placement on actual stages. This visual fix does not make the three detached
+streams one continuous jet.
+
+The Combat Lab (`scripts/dev/combat_lab/lab.py --fighter oiler`) reads both
+move files, both forms' SVG rigs, and the effect generators. It does not
+simulate a seeker, a captured target, charge holds, or world movement.
+
+### Remaining playable work
+
+1. **Continuous oil recovery.** Extend the action-scoped presentation seam in
+   `docs/planning/engine/remaining-gameplay-and-authoring-work.md` (Oil Geyser),
+   not a second Oiler-only clock. Preserve the accepted action use, owner,
+   body frame and room. Emit the stream from the current feet and keep a short
+   world-space tail at prior positions. Start at the accepted upward impulse.
+   Stop on completion, interruption or room departure. Let detached droplets
+   finish. Clip or dissipate the visible column at terrain; do not change the
+   recovery impulse or add damaging volumes. Use the existing loop sound
+   work so sound and stream stop together. Keep the finite repeated Vfx events
+   as the playable fallback until continuous presentation replaces them.
+2. **Pressure and charge.** Use the existing move-charge and smash-charge
+   clocks to drive the gauge, inward steam and release intensity from the
+   accepted charge fraction. Keep hit timings and damage in the move
+   contracts. A held visual must not expire on a one-shot clock. Use
+   `pressure_gauge_charge`, `impulse_series`, `impulse_release` and
+   `steam_burst`. Add absorbed-hit feedback for `armor_hiss` at the existing
+   armor-resolution/presentation boundary.
+3. **Cog Toss flight.** Review the `smash.seeker` moving body and its
+   `cog_spin` trail in the game. A trail mark is not the projectile sprite.
+   If the moving body needs its own rotating cog, bind the visual through the
+   shared projectile presentation contract. Keep the steering, lifetime and
+   damage unchanged.
+4. **Caster motion.** Refine poses against the active windows in the direct
+   SVG source and build scripts. Start with the slide-rule thrust, Euler
+   rotation and ranged casting. Then review transformation arrivals and the
+   brawler's throws. Make each construction follow the solving hand or tool.
+
+Use short native playthroughs of both forms in Smash and Ambition to tune
+placement, rhythm and readability. Do not add a fixed-content regression
+suite or require a maintainer playtest before further progress. Use focused
+render checks for this art cut.

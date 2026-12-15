@@ -211,22 +211,49 @@ mod tests {
              depending on which grab caught you",
             command.hold_offset, standing.hold_offset,
         );
+        // It closes distance by lunging with the box open, not by a longer
+        // box: its box is the drawn reaching hand. Its reach is the box plus
+        // the ground a held lunge covers while the box is open.
+        let collar = set.moves.iter().find(|m| m.id == "polygon_brawler_collar").unwrap();
+        let open = collar
+            .windows
+            .iter()
+            .find(|window| window.sustain_effect.as_ref().is_some_and(|effect| effect.key == ambition_entity_catalog::smash_capture::CAPTURE_ATTEMPT))
+            .map(|window| (window.start_s, window.end_s))
+            .unwrap();
+        let lunge = collar
+            .events
+            .iter()
+            .filter(|event| event.at_s <= open.0 + 1e-4)
+            .find_map(|event| match event.kind {
+                ambition_entity_catalog::MoveEventKind::Impulse { local: (x, _), .. } => Some(x),
+                _ => None,
+            })
+            .unwrap_or(0.0);
+        let held_open = collar
+            .events
+            .iter()
+            .filter_map(|event| match event.kind {
+                ambition_entity_catalog::MoveEventKind::HoldVelocity { seconds } => {
+                    Some((event.at_s.max(open.0), (event.at_s + seconds).min(open.1)))
+                }
+                _ => None,
+            })
+            .map(|(from, to)| (to - from).max(0.0))
+            .fold(0.0_f32, f32::max);
+        let travel = lunge * held_open;
         assert!(
-            command.reach_x() > standing.reach_x(),
-            "the command grab reaches {}px and the standing grab {}px — a \
-             command grab that closes no distance is a worse standing grab",
+            command.reach_x() + travel > standing.reach_x(),
+            "the command grab reaches {}px plus {travel:.1}px of held lunge and \
+             the standing grab {}px — a command grab that closes no distance is \
+             a worse standing grab",
             command.reach_x(),
             standing.reach_x(),
         );
-        let travels = set
-            .moves
-            .iter()
-            .find(|m| m.id == "polygon_brawler_collar")
-            .and_then(|m| m.start_impulse);
         assert!(
-            travels.is_some_and(|(x, _)| x > 0.0),
-            "his command grab does not travel ({travels:?}), so it is a standing \
-             grab on a different button",
+            lunge > 0.0 && held_open > 0.0,
+            "his command grab does not lunge while it is open, so it is a \
+             standing grab on a different button",
         );
     }
 

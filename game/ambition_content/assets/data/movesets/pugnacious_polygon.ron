@@ -1347,7 +1347,14 @@
                                     sustain_effect: None,
                                 ),
                             ],
-                            events: [],
+                            // He winds up in place, then lunges with the grab open: the impulse
+                            // lands as the box opens and is held through the catch, so the grab
+                            // sweeps the ground it covers. An impulse at the press carried him
+                            // through a standing target before the box opened.
+                            events: [
+                                (at_s: 0.16, kind: Impulse(local: (360.0, 0.0))),
+                                (at_s: 0.16, kind: HoldVelocity(seconds: 0.07)),
+                            ],
                             gates: (
                                 grounded: None,
                                 recovery: r#None,
@@ -1357,7 +1364,7 @@
                                 costs: [],
                                 when_refused: None,
                             ),
-                            start_impulse: Some((360.0, 0.0)),
+                            start_impulse: None,
                             charge_mult: 1.0,
                             move_charge: None,
                             charge_gesture: Smash,

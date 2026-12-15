@@ -120,6 +120,7 @@ mod tests {
         deep_dream::install(&mut app);
         fsm_sauce::install(&mut app);
         mockingbird_sky::install(&mut app);
+        optical_camouflage::install(&mut app);
         room_look::install(&mut app);
         let source = app.world().resource::<AssetServer>().get_source("embedded").unwrap().reader();
         let shaders = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/presentation/shaders");

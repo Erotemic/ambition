@@ -1000,6 +1000,11 @@ mod tests {
             if let ["actor.walk_to" | "actor.leave_through", _, _, preset] = words.as_slice() {
                 adopted.insert(preset.rsplit(':').next().unwrap_or(preset).to_string());
             }
+            // `actor.travel_to WHO ROOM MARKER PRESET [ON_ARRIVAL]`: the policy
+            // a body walks to another room under.
+            if let ["actor.travel_to", _, _, _, preset, ..] = words.as_slice() {
+                adopted.insert(preset.rsplit(':').next().unwrap_or(preset).to_string());
+            }
         }
         let orphans: Vec<&str> = data
             .brain_presets
@@ -1115,6 +1120,8 @@ mod tests {
         let prepared = app
             .world()
             .resource::<ambition_characters::prepared::PreparedCharacterRegistry>();
+        // Every offender at once, so one edit fixes them all.
+        let mut bare = Vec::new();
         for id in shipped_buildable_cast() {
             let authored = prepared
                 .get(id)
@@ -1126,13 +1133,16 @@ mod tests {
             // that an incomplete definition does not leak partial body facts into
             // the peaceful-NPC path. A moveset does not satisfy this rule.
             let authors_only_policy = !authors_a_body && authored.autonomous_profile.is_some();
-            assert!(
-                authors_a_body || authors_only_policy,
-                "`{id}` is registered as buildable and authors NOTHING — not a \
-                 body and not a policy. A bare registration means it has no body, \
-                 not that its archetype keeps it."
-            );
+            if !(authors_a_body || authors_only_policy) {
+                bare.push(id);
+            }
         }
+        assert!(
+            bare.is_empty(),
+            "registered as buildable and authoring NOTHING — not a body and not a \
+             policy: {bare:?}. A bare registration means it has no body, not that \
+             its archetype keeps it."
+        );
     }
 
     /// The other direction: a character the pack authors a move table for, and

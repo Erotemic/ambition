@@ -7,7 +7,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
     InRoomInstance, LiveRooms, SessionScopedEntity, SpawnSessionScopedExt,
 };
 use ambition_render::rendering::{
-    animate_characters, animate_player, ActorOverlaySet, BodyImageReader,
+    CharacterAnimation, ActorOverlaySet, BodyImageReader,
     BodyOwnedDrawableSync, BodySurfaceOverlay, FeatureVisual, PlayerVisual,
     RoomVisual, SpriteVisualSync, WorldSpriteRaster,
 };
@@ -95,8 +95,7 @@ pub(super) fn install(app: &mut App) {
     // Tint after the animators publish the frame. The rig driver reads this
     // tint and draws the composed body with one opacity, not one per part.
     app.add_systems(Update, advance_camouflage
-        .after(animate_characters)
-        .after(animate_player)
+        .after(CharacterAnimation)
         .in_set(ComposedBodyDemandSet)
         .in_set(SpriteVisualSync));
     app.add_systems(Update, (attach_overlays, sync_overlays).chain()

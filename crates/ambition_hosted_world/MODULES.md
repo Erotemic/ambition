@@ -6,14 +6,18 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
+| [`admission`](src/admission.rs) | The host's admission of each guest seat's prediction subject (HP3, `docs/planning/engine/hosted-prediction-contract.md`). |
 | [`body_row`](src/body_row.rs) | A body's replicated motion row, and the guest's adoption of it. |
+| [`continuation`](src/continuation.rs) | The continuation of a guest-driven body (HP2, `docs/planning/engine/hosted-prediction-contract.md`). |
 | [`input_clock`](src/input_clock.rs) | Input sample order is independent of the estimated host tick. |
 | [`input_history`](src/input_history.rs) | Input prediction and retention for the hosted world. |
 | [`menu_pause`](src/menu_pause.rs) | Pause votes use the host's connection and seat assignment. |
+| [`possession_rows`](src/possession_rows.rs) | A seat's possession, from the host's control owner to a guest's (HP5, `docs/planning/engine/hosted-prediction-contract.md`). |
 | [`prediction`](src/prediction.rs) | A guest that predicts its own body (NA-3), in production. |
 | [`room_rollback`](src/room_rollback.rs) | A host that keeps a guest's room correct by rollback (SIMULATION-ISLANDS). |
+| [`row_recipes`](src/row_recipes.rs) | A host body whose construction is its rows, built on a guest that did not predict it (HP5, `docs/planning/engine/hosted-prediction-contract.md`). |
 
-_6 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_10 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

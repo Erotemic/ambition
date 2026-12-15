@@ -206,7 +206,7 @@ pub use actors::{
     actor_sprite_path_owns, animate_bosses, animate_characters, animate_feature_sprites,
     animate_player, apply_hide_sprites_override, apply_placeholder_sprites_override,
     player_presentation_for_collision, refresh_player_sprites_for_resident_quality,
-    sync_visuals, upgrade_actor_sprites, upgrade_boss_sprites, BossAnimation,
+    sync_visuals, upgrade_actor_sprites, upgrade_boss_sprites, BossAnimation, CharacterAnimation,
     PlayerSpriteCharacter,
 };
 pub(crate) use actors::refresh_prop_sprites_on_game_assets_change;
@@ -769,8 +769,8 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 // on the root. Drawn after the driver, the baked frame would
                 // cover the parts.
                 actors::animate_bosses.run_if(bevy::prelude::any_with_component::<ambition_sprite_sheet::boss::BossAnimator>).in_set(actors::BossAnimation).in_set(ambition_platformer2d_shared_tangle::capability::CapabilityPresentationSet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
-                actors::animate_player,
-                (actors::start_bark_poses, actors::animate_characters).chain(),
+                actors::animate_player.in_set(actors::CharacterAnimation),
+                (actors::start_bark_poses, actors::animate_characters.in_set(actors::CharacterAnimation)).chain(),
                 actors::animate_props,
                 #[cfg(not(target_os = "android"))]
                 hit_flash::sync_hit_flash_overlays

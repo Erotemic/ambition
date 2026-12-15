@@ -6,6 +6,7 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
+| [`ascent`](src/ascent.rs) | A fighter who changes form as a match goes: Mallory starts as herself, turns to Malice on her first strike, and turns to Heart of Gold when her Limit fills. |
 | [`autoplay`](src/autoplay.rs) | An unattended *real* Smash match for phone/desktop profiling. |
 | [`bolt`](src/bolt.rs) | The steered bolt, end to end in this game. |
 | [`bomb`](src/bomb.rs) | The bomb, end to end in this game. |
@@ -30,7 +31,7 @@
 | [`text`](src/text.rs) | The lines Smash shows, as data in its pack (`assets/data/smash_text.ron`): the match's cards, the select screen, the pause offer and the launcher row. |
 | [`training`](src/training.rs) | Training knobs: put the fighters back where they started, and say what percent they stand on. |
 
-_23 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_24 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

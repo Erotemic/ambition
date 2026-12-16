@@ -148,7 +148,7 @@ Explore:
 Use `RoomDressingSet` and existing publication/catalog selection for normal
 terrain pieces. The current `RoomDressingPart` is a finite named vocabulary;
 do not add a new enum case for every variant, structural role, or biome.
-Its structural roles (`RoomDressingPart::ROLES`: `pillar`, `underhang`,
+Its structural roles (`RoomDressingPart::ROLES`: `side_trim`, `pillar`, `underhang`,
 `pendant`, `ledge_end`, `trailing`, `motif`) name what a block's shape asks
 for, not what one theme draws there, and each is laid at the size of its own
 picture (2026-11-11; they were the hub's `arch`, `banner`, `ivy`,
@@ -159,6 +159,12 @@ existing parts and authored props first. If the pilot demonstrates a genuine
 need for multiple theme-specific structural variants, introduce a small data
 representation in the existing art/presentation ownership boundary, with
 minimal additions to asset publication.
+
+The Hobford, woodland, and Barrow Vault skins supply `side_trim`. The
+picture's horizontal midpoint sits on the wall edge. The renderer repeats
+the picture from a fixed room origin and cuts it where the wall joins
+another block or crosses a dressing exclusion. The top cap and underside
+cover the ends of the strip.
 
 ### Layering and gameplay readability
 

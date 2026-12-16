@@ -713,12 +713,12 @@
     },
     {
       "id": "weathered-rear-0",
-      "target": "fantasy_barrow_bedrock",
+      "target": "fantasy_barrow_bedrock_soft",
       "module": "fantasy_barrow_layers",
       "category": "props",
       "anchor": [
         0.5,
-        1
+        0.9261364
       ],
       "band": "deep-wall",
       "pos": [
@@ -733,12 +733,12 @@
     },
     {
       "id": "weathered-rear-1",
-      "target": "fantasy_barrow_bedrock",
+      "target": "fantasy_barrow_bedrock_soft",
       "module": "fantasy_barrow_layers",
       "category": "props",
       "anchor": [
         0.5,
-        1
+        0.9261364
       ],
       "band": "deep-wall",
       "pos": [
@@ -905,7 +905,7 @@
         3
       ],
       "paint": 0,
-      "tint": "#9a9e96"
+      "tint": "#888b84"
     },
     {
       "id": "middle-lintel",
@@ -928,7 +928,7 @@
         2
       ],
       "paint": 0,
-      "tint": "#9b9a8d"
+      "tint": "#88887c"
     },
     {
       "id": "middle-arch-0",
@@ -946,7 +946,7 @@
         -245
       ],
       "scale": 1.08,
-      "tint": "#a4aaa5",
+      "tint": "#909691",
       "paint": 1
     },
     {
@@ -965,7 +965,7 @@
         -245
       ],
       "scale": 1.04,
-      "tint": "#a4aaa5",
+      "tint": "#909691",
       "paint": 1
     },
     {
@@ -984,7 +984,7 @@
         -245
       ],
       "scale": 1.1,
-      "tint": "#a4aaa5",
+      "tint": "#909691",
       "paint": 1
     },
     {
@@ -1003,7 +1003,7 @@
         -245
       ],
       "scale": 1.08,
-      "tint": "#a4aaa5",
+      "tint": "#909691",
       "paint": 1
     },
     {
@@ -1022,7 +1022,7 @@
         -245
       ],
       "scale": 1.12,
-      "tint": "#a4aaa5",
+      "tint": "#909691",
       "paint": 1
     },
     {
@@ -1130,7 +1130,7 @@
         4
       ],
       "paint": 0,
-      "tint": "#bcb6a7"
+      "tint": "#a5a093"
     },
     {
       "id": "near-arch-0",
@@ -1177,7 +1177,7 @@
         0.208124999999999
       ],
       "paint": 0,
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "near-arch-1",
@@ -1224,7 +1224,7 @@
         0.1004687500000001
       ],
       "paint": 0,
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "near-arch-2",
@@ -1289,7 +1289,7 @@
         0.1004687500000001
       ],
       "paint": 0,
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "near-arch-4",
@@ -1336,7 +1336,7 @@
         0.208124999999999
       ],
       "paint": 0,
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "near-arch-5",
@@ -1383,7 +1383,7 @@
         0.1004687500000001
       ],
       "paint": 0,
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "near-arch-6",
@@ -1430,7 +1430,7 @@
         0.208124999999999
       ],
       "paint": 0,
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "vault-joint-0",
@@ -1459,7 +1459,7 @@
         0.8541666666666666
       ],
       "paint": 0,
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "vault-joint-1",
@@ -1488,7 +1488,7 @@
         0.8541666666666666
       ],
       "paint": 0,
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "vault-joint-2",
@@ -1517,7 +1517,7 @@
         0.8541666666666666
       ],
       "paint": 0,
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "vault-joint-3",
@@ -1546,7 +1546,7 @@
         0.8541666666666666
       ],
       "paint": 0,
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "vault-joint-4",
@@ -1575,7 +1575,7 @@
         0.8541666666666666
       ],
       "paint": 0,
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "vault-joint-5",
@@ -1604,7 +1604,7 @@
         0.8541666666666666
       ],
       "paint": 0,
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "near-frieze-0",
@@ -1712,7 +1712,7 @@
         -78
       ],
       "scale": 0.59,
-      "tint": "#a2a19c",
+      "tint": "#8f8e89",
       "paint": -1
     },
     {
@@ -1731,7 +1731,7 @@
         -78
       ],
       "scale": 0.59,
-      "tint": "#a2a19c",
+      "tint": "#8f8e89",
       "paint": -1
     },
     {
@@ -1750,7 +1750,7 @@
         -78
       ],
       "scale": 0.59,
-      "tint": "#a2a19c",
+      "tint": "#8f8e89",
       "paint": -1
     },
     {
@@ -1832,7 +1832,7 @@
         112
       ],
       "scale": 1.025,
-      "tint": "#939389",
+      "tint": "#59645f",
       "flip": false
     },
     {
@@ -1851,7 +1851,7 @@
         185
       ],
       "scale": 0.9942,
-      "tint": "#8c8d80",
+      "tint": "#394249",
       "flip": true
     },
     {
@@ -1870,7 +1870,7 @@
         108
       ],
       "scale": 1.0,
-      "tint": "#939389",
+      "tint": "#59645f",
       "flip": false
     },
     {
@@ -1889,7 +1889,7 @@
         180
       ],
       "scale": 0.9,
-      "tint": "#858a81",
+      "tint": "#394249",
       "flip": true
     },
     {
@@ -1908,7 +1908,7 @@
         112
       ],
       "scale": 1.025,
-      "tint": "#939389",
+      "tint": "#59645f",
       "flip": true
     },
     {
@@ -1927,7 +1927,7 @@
         185
       ],
       "scale": 0.9942,
-      "tint": "#8c8d80",
+      "tint": "#394249",
       "flip": false
     },
     {
@@ -1946,7 +1946,7 @@
         108
       ],
       "scale": 1.0,
-      "tint": "#939389",
+      "tint": "#59645f",
       "flip": true
     },
     {
@@ -1965,7 +1965,7 @@
         180
       ],
       "scale": 0.9,
-      "tint": "#858a81",
+      "tint": "#394249",
       "flip": false
     },
     {
@@ -1984,7 +1984,7 @@
         112
       ],
       "scale": 1.025,
-      "tint": "#939389",
+      "tint": "#59645f",
       "flip": false
     },
     {
@@ -2003,7 +2003,7 @@
         185
       ],
       "scale": 0.9942,
-      "tint": "#8c8d80",
+      "tint": "#394249",
       "flip": true
     },
     {
@@ -2022,7 +2022,7 @@
         108
       ],
       "scale": 1.0,
-      "tint": "#939389",
+      "tint": "#59645f",
       "flip": false
     },
     {
@@ -2041,7 +2041,7 @@
         180
       ],
       "scale": 0.9,
-      "tint": "#858a81",
+      "tint": "#394249",
       "flip": true
     },
     {
@@ -2060,7 +2060,7 @@
         112
       ],
       "scale": 1.025,
-      "tint": "#939389",
+      "tint": "#59645f",
       "flip": true
     },
     {
@@ -2079,7 +2079,7 @@
         185
       ],
       "scale": 0.9942,
-      "tint": "#8c8d80",
+      "tint": "#394249",
       "flip": false
     },
     {
@@ -2098,7 +2098,7 @@
         108
       ],
       "scale": 1.0,
-      "tint": "#939389",
+      "tint": "#59645f",
       "flip": true
     },
     {
@@ -2117,7 +2117,7 @@
         180
       ],
       "scale": 0.9,
-      "tint": "#858a81",
+      "tint": "#394249",
       "flip": false
     },
     {
@@ -2136,7 +2136,7 @@
         112
       ],
       "scale": 1.025,
-      "tint": "#939389",
+      "tint": "#59645f",
       "flip": false
     },
     {
@@ -2155,7 +2155,7 @@
         185
       ],
       "scale": 0.9942,
-      "tint": "#8c8d80",
+      "tint": "#394249",
       "flip": true
     },
     {
@@ -2174,7 +2174,7 @@
         108
       ],
       "scale": 1.0,
-      "tint": "#939389",
+      "tint": "#59645f",
       "flip": false
     },
     {
@@ -2193,7 +2193,7 @@
         180
       ],
       "scale": 0.9,
-      "tint": "#858a81",
+      "tint": "#394249",
       "flip": true
     },
     {
@@ -2223,7 +2223,7 @@
         0.8638392857142857,
         1.0
       ],
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "near-lintel-right",
@@ -2252,7 +2252,7 @@
         0.9453125,
         1.0
       ],
-      "tint": "#b9b1a3"
+      "tint": "#a39c8f"
     },
     {
       "id": "near-lintel-breach",
@@ -2299,7 +2299,7 @@
         0.9375,
         1.0
       ],
-      "tint": "#8d958a"
+      "tint": "#7c8379"
     },
     {
       "id": "breach-exposed-rock",
@@ -2318,7 +2318,7 @@
       ],
       "band": "rear-geology",
       "paint": -1,
-      "tint": "#a3afa6"
+      "tint": "#8f9a92"
     },
     {
       "id": "breach-roots",
@@ -2355,7 +2355,7 @@
       ],
       "band": "middle-vault",
       "paint": -1,
-      "tint": "#a7aaa0"
+      "tint": "#93968d"
     },
     {
       "id": "rear-rockfall-0",
@@ -2374,7 +2374,7 @@
       ],
       "band": "rear-decay",
       "paint": 1,
-      "tint": "#a7aaa0",
+      "tint": "#93968d",
       "flip": false
     },
     {
@@ -2394,7 +2394,7 @@
       ],
       "band": "rear-decay",
       "paint": 1,
-      "tint": "#a7aaa0",
+      "tint": "#93968d",
       "flip": true
     },
     {
@@ -2414,7 +2414,7 @@
       ],
       "band": "rear-decay",
       "paint": 1,
-      "tint": "#a7aaa0",
+      "tint": "#93968d",
       "flip": false
     },
     {
@@ -2583,12 +2583,12 @@
     },
     {
       "id": "geology-face-0",
-      "target": "fantasy_barrow_shale_face",
+      "target": "fantasy_barrow_shale_face_soft",
       "module": "fantasy_barrow_geology",
       "category": "props",
       "anchor": [
         0.5,
-        1
+        0.9109589
       ],
       "band": "rear-geology-v7",
       "pos": [
@@ -2602,12 +2602,12 @@
     },
     {
       "id": "geology-face-1",
-      "target": "fantasy_barrow_fault_face",
+      "target": "fantasy_barrow_fault_face_soft",
       "module": "fantasy_barrow_geology",
       "category": "props",
       "anchor": [
         0.5,
-        1
+        0.9109589
       ],
       "band": "rear-geology-v7",
       "pos": [
@@ -2621,12 +2621,12 @@
     },
     {
       "id": "geology-face-2",
-      "target": "fantasy_barrow_shale_face",
+      "target": "fantasy_barrow_shale_face_soft",
       "module": "fantasy_barrow_geology",
       "category": "props",
       "anchor": [
         0.5,
-        1
+        0.9109589
       ],
       "band": "rear-geology-v7",
       "pos": [
@@ -2640,12 +2640,12 @@
     },
     {
       "id": "geology-rift",
-      "target": "fantasy_barrow_fractured_rift",
+      "target": "fantasy_barrow_fractured_rift_soft",
       "module": "fantasy_barrow_geology",
       "category": "props",
       "anchor": [
         0.5,
-        1
+        0.9214559
       ],
       "band": "rear-geology-v7",
       "pos": [
@@ -2701,7 +2701,7 @@
         2
       ],
       "paint": 0,
-      "tint": "#9b9a8d",
+      "tint": "#88887c",
       "clip_rect": [
         0.10562499999999997,
         0.4765625,
@@ -2730,7 +2730,7 @@
         2
       ],
       "paint": 0,
-      "tint": "#9b9a8d",
+      "tint": "#88887c",
       "clip_rect": [
         0.06572916666666669,
         0.4765625,
@@ -2759,7 +2759,7 @@
         2
       ],
       "paint": 0,
-      "tint": "#9b9a8d",
+      "tint": "#88887c",
       "clip_rect": [
         0.24039062499999986,
         0.4765625,
@@ -2788,7 +2788,7 @@
         2
       ],
       "paint": 0,
-      "tint": "#9b9a8d",
+      "tint": "#88887c",
       "clip_rect": [
         0.02757812500000023,
         0.4765625,

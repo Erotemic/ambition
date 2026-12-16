@@ -202,6 +202,8 @@ pub fn arm_ground_contact_anim_overlay(
     match transition {
         ae::GroundContactTransition::Landed { impact_speed, .. } => {
             anim.air_jump_picture_left = 0.0;
+            anim.air_jump_apex_armed = false;
+            anim.air_jump_fall_picture_left = 0.0;
             let hard = impact_speed >= HARD_LAND_SPEED;
             anim.land_anim_hard = hard;
             anim.land_anim_timer = if hard {
@@ -234,6 +236,42 @@ pub fn arm_movement_anim_overlays(anim: &mut BodyAnimFacts, events: &ae::FrameEv
                 anim.wall_jump_anim_timer = 0.0;
             }
             _ => {}
+        }
+    }
+}
+
+/// Play the fall entry once when an air jump reaches its apex.
+pub(crate) fn update_air_jump_fall(
+    anim: &mut BodyAnimFacts,
+    events: &ae::FrameEvents,
+    pose_interrupted: bool,
+) {
+    use ae::movement::AirborneArc;
+    use ae::MovementOp::*;
+
+    if pose_interrupted || !events.blinks.is_empty() || events.operations.iter().any(|op| {
+        matches!(op, WallJump | LedgeGrab | Footstool | Pogo | Rebound | AirDodge | Dash | DoubleDash)
+    }) {
+        anim.air_jump_apex_armed = false;
+        anim.air_jump_fall_picture_left = 0.0;
+        return;
+    }
+    if events.operations.contains(&DoubleJump) {
+        anim.air_jump_apex_armed = true;
+        anim.air_jump_fall_picture_left = 0.0;
+    }
+    match events.airborne_arc {
+        AirborneArc::Unchanged => {}
+        AirborneArc::Rising => anim.air_jump_fall_picture_left = 0.0,
+        AirborneArc::Apex => {
+            if std::mem::take(&mut anim.air_jump_apex_armed) {
+                anim.air_jump_fall_picture_left = AIR_JUMP_PICTURE_SECS;
+            }
+        }
+        AirborneArc::Falling => anim.air_jump_apex_armed = false,
+        AirborneArc::Other => {
+            anim.air_jump_apex_armed = false;
+            anim.air_jump_fall_picture_left = 0.0;
         }
     }
 }
@@ -1089,5 +1127,36 @@ mod tests {
             ae::GroundContactTransition::Landed { impact_speed: 100.0, involuntary: false },
         );
         assert_eq!(anim.air_jump_picture_left, 0.0);
+    }
+
+    #[test]
+    fn the_air_jump_fall_starts_at_its_apex_and_clears_on_interruption() {
+        use ae::movement::AirborneArc;
+        let mut facts = BodyAnimFacts::default();
+        let mut events = ae::FrameEvents { airborne_arc: AirborneArc::Apex, ..Default::default() };
+        update_air_jump_fall(&mut facts, &events, false);
+        assert_eq!(facts.air_jump_fall_picture_left, 0.0);
+
+        events.airborne_arc = AirborneArc::Rising;
+        events.operations.push(ae::MovementOp::DoubleJump);
+        update_air_jump_fall(&mut facts, &events, false);
+        assert_eq!(facts.air_jump_fall_picture_left, 0.0);
+
+        events.operations.clear();
+        events.airborne_arc = AirborneArc::Apex;
+        update_air_jump_fall(&mut facts, &events, false);
+        assert!(facts.air_jump_fall_picture_left > 0.0);
+        update_air_jump_fall(&mut facts, &events, true);
+        update_air_jump_fall(&mut facts, &events, false);
+        assert_eq!(facts.air_jump_fall_picture_left, 0.0);
+
+        events.airborne_arc = AirborneArc::Rising;
+        events.operations.push(ae::MovementOp::DoubleJump);
+        update_air_jump_fall(&mut facts, &events, false);
+        events.operations.clear();
+        update_air_jump_fall(&mut facts, &events, true);
+        events.airborne_arc = AirborneArc::Apex;
+        update_air_jump_fall(&mut facts, &events, false);
+        assert_eq!(facts.air_jump_fall_picture_left, 0.0);
     }
 }

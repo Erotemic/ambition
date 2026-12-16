@@ -65,7 +65,7 @@
     {
       "id": "range-0",
       "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_snow_massif",
+      "target": "fantasy_upland_snow_massif_soft",
       "pos": [
         -714.0,
         -430.0,
@@ -73,12 +73,16 @@
       ],
       "scale": 2.3009999999999997,
       "band": "range",
-      "tint": "#d5e5ed"
+      "tint": "#d5e5ed",
+      "anchor": [
+        0.5,
+        0.8758741
+      ]
     },
     {
       "id": "range-1",
       "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_snow_saddle",
+      "target": "fantasy_upland_snow_saddle_soft",
       "pos": [
         520.8,
         -405.0,
@@ -86,12 +90,16 @@
       ],
       "scale": 2.2773999999999996,
       "band": "range",
-      "tint": "#dce8e7"
+      "tint": "#dce8e7",
+      "anchor": [
+        0.5,
+        0.875
+      ]
     },
     {
       "id": "range-2",
       "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_snow_horn",
+      "target": "fantasy_upland_snow_horn_soft",
       "pos": [
         -386.4,
         -395.0,
@@ -99,12 +107,16 @@
       ],
       "scale": 1.863,
       "band": "range",
-      "tint": "#e4ece8"
+      "tint": "#e4ece8",
+      "anchor": [
+        0.5,
+        0.9304029
+      ]
     },
     {
       "id": "range-3",
       "module": "fantasy_upland_layers",
-      "target": "fantasy_upland_snow_spires",
+      "target": "fantasy_upland_snow_spires_soft",
       "pos": [
         453.59999999999997,
         -390.0,
@@ -112,7 +124,11 @@
       ],
       "scale": 1.8492,
       "band": "range",
-      "tint": "#e5eee4"
+      "tint": "#e5eee4",
+      "anchor": [
+        0.5,
+        0.9249012
+      ]
     },
     {
       "id": "landform-0",
@@ -472,7 +488,7 @@
       "target": "fantasy_upland_slate_bank",
       "pos": [
         -510,
-        -138,
+        -312,
         155
       ],
       "scale": 1.15,
@@ -481,7 +497,7 @@
         0.5,
         0
       ],
-      "tint": "#c1d1b2",
+      "tint": "#656e65",
       "paint": 2
     },
     {
@@ -490,7 +506,7 @@
       "target": "fantasy_upland_slate_bank",
       "pos": [
         515,
-        -153,
+        -327,
         135
       ],
       "scale": 1.1,
@@ -500,7 +516,7 @@
         0
       ],
       "flip": true,
-      "tint": "#c1d1b2",
+      "tint": "#656e65",
       "paint": 2
     },
     {
@@ -509,12 +525,13 @@
       "target": "fantasy_upland_alpine_verge",
       "pos": [
         -420,
-        -202.2,
+        -376.2,
         155
       ],
       "scale": 0.92,
       "band": "foreground-vegetation",
-      "paint": 3
+      "paint": 3,
+      "tint": "#606d5b"
     },
     {
       "id": "left-front-seedheads",
@@ -522,13 +539,14 @@
       "target": "fantasy_upland_alpine_verge",
       "pos": [
         -320,
-        -204.6,
+        -378.6,
         155
       ],
       "scale": 0.66,
       "band": "foreground-vegetation",
       "paint": 3,
-      "flip": true
+      "flip": true,
+      "tint": "#606d5b"
     },
     {
       "id": "right-front-plants",
@@ -536,12 +554,13 @@
       "target": "fantasy_upland_heather_scrub",
       "pos": [
         370,
-        -219.2,
+        -431.2,
         135
       ],
       "scale": 0.82,
       "band": "foreground-vegetation",
-      "paint": 3
+      "paint": 3,
+      "tint": "#606d5b"
     },
     {
       "id": "right-front-scrub",
@@ -549,12 +568,13 @@
       "target": "fantasy_upland_heather_scrub",
       "pos": [
         495,
-        -217.4,
+        -429.4,
         135
       ],
       "scale": 0.84,
       "band": "foreground-vegetation",
-      "paint": 3
+      "paint": 3,
+      "tint": "#606d5b"
     },
     {
       "id": "foreground-rock-0",
@@ -562,12 +582,12 @@
       "target": "fantasy_upland_framing_crag",
       "pos": [
         -505,
-        -300.0,
+        -646.0,
         210.0
       ],
       "scale": 1.12,
       "band": "foreground-rock",
-      "tint": "#a6baa9"
+      "tint": "#3d484e"
     },
     {
       "id": "foreground-rock-1",
@@ -575,12 +595,12 @@
       "target": "fantasy_upland_framing_crag",
       "pos": [
         550,
-        -330.0,
+        -676.0,
         185.0
       ],
       "scale": 1.07,
       "band": "foreground-rock",
-      "tint": "#b4bfa9",
+      "tint": "#3d484e",
       "flip": true
     },
     {

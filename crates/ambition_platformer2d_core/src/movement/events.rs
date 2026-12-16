@@ -170,6 +170,17 @@ impl StepContacts {
     }
 }
 
+/// Vertical motion in the body's local gravity frame after a movement step.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AirborneArc {
+    #[default]
+    Unchanged,
+    Rising,
+    Apex,
+    Falling,
+    Other,
+}
+
 /// Engine events emitted by one player simulation step.
 #[derive(Clone, Debug, Default)]
 pub struct FrameEvents {
@@ -186,6 +197,7 @@ pub struct FrameEvents {
     /// Presentation and gameplay reactions consume this rather than deriving
     /// edges from default-initialized booleans.
     pub ground_contact: GroundContactTransition,
+    pub airborne_arc: AirborneArc,
     /// Signed travel along ground from body movement. Support carry is separate.
     pub ground_travel: f32,
     pub contacts: StepContacts,
@@ -238,6 +250,9 @@ impl FrameEvents {
         self.reset = self.reset.or(other.reset);
         if other.ground_contact != GroundContactTransition::Unchanged {
             self.ground_contact = other.ground_contact;
+        }
+        if other.airborne_arc != AirborneArc::Unchanged {
+            self.airborne_arc = other.airborne_arc;
         }
         self.ground_travel += other.ground_travel;
         self.contacts.append(other.contacts);

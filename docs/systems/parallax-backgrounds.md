@@ -222,6 +222,17 @@ the room's recipe to `data/scenery_backdrops.json` in the content library:
 the base's sky as one card behind the deepest card, and none of the base's
 painted layers, which the composition replaces.
 
+Use dark tints on foreground cards that frame the route. Keep the art near
+the play plane bright and clear. Use softer pictures for distant shapes.
+The sprite renderer's `soft_art` uses the same painted source as the clear
+picture and filters it with premultiplied alpha. Set the radius in source
+pixels. Allow for the added border when you set the card's anchor. Runtime
+views sample the published picture with the usual scenery material.
+
+The Family Graves, Reedwater, and the mountain route use this treatment.
+In the Family Graves the front rock frames the roof and floor. The near
+arches stay clear and the deepest rock faces have the softest edges.
+
 ### Cost
 
 A card is drawn again only when it, its visibility, its idle frame or its

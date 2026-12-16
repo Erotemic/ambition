@@ -923,7 +923,15 @@ and brakes once the body is over the floor; the searched drift never does.
 This is the drift/execution mismatch named above, and the lenient touch
 rule hides it. **Next:** give the searched drift the live steering's shape
 (steer toward support, brake once over it), then make the regain rule
-strict. Either change alone loses stocks.
+strict. Either change alone loses stocks. ⚠ A constraint to respect:
+[`RecoveryStep`](../../../crates/ambition_platformer2d_core/src/movement/recovery.rs)
+is geometry-free on purpose ("a policy may not read the world"), so
+"brake once over the floor" cannot go in the core's policy as it stands.
+Two shapes keep that rule: (a) geometry-free efforts that drift for a
+bounded time and then hold neutral or brake, at the cost of more searches;
+(b) REC2's own direction, in which live control executes the effort that
+regained (its side and its apex jump) instead of the ledge rule. (b) needs
+the strict rule first, or it executes the overshoot.
 
 ⚠ Count stock losses from positions and classify them. In these matches
 the polygon also knocks Sanic out (the autolink drop in the queue's BRAIN

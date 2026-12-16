@@ -251,6 +251,16 @@ impl RoomSource for ShiftingWing {
         DOMAIN
     }
 
+    fn representative_address(&self, template: &str) -> Option<String> {
+        if !authored::TEMPLATES.contains(&template) {
+            return None;
+        }
+        super::SHIFTING_WING_SEEDS.into_iter().find_map(|seed| {
+            let room = WingLayout::of_seed(seed).rooms.iter().position(|room| room.template == template)?;
+            Some(WingAddress { seed, stay: 0, room }.address())
+        })
+    }
+
     /// The algorithm's version (a deliberate compatibility decision), the
     /// digest of the code `resolve` runs (this file, the hotel constants it
     /// reads, and the engine's seeding and instantiation) and the seed

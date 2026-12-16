@@ -90,14 +90,15 @@ The asset residency policy keeps the images for live rooms and their
 neighbors. `SpatialSceneryDepth` gives room props a physical depth apart
 from their draw order and gameplay depth.
 
-For a wall that must meet the floor or side walls, put the wall in the
-terrain plane. Set `draw: "Structure"` to fill the placement box and set
-`scenery_depth: -0.5` on the prop to use the terrain depth in the card
-view. Keep its backdrop paint order so the room surfaces cover the wall
-edges. Where floor trim stands forward of the wall, extend the wall a few
-units below the trim. Check the floor joint and both ends in the standard
-perspective view. For a wall deeper in the scene, use an XZ floor card
-and ZY side cards to connect its edges to the room.
+Place a recessed wall on an XY scenery card. Extend the card past the
+side edges where the camera can see around them. Set `skirt` to extend
+the art below its box and `foot` to select an opaque row near the bottom.
+This keeps the wall pattern at its authored size. Use an XZ card where a
+floor surface spans the distance from the front trim to the back wall.
+Objects on the floor can sit on that surface at any depth between the
+trim and the wall. If the cards draw the complete floor, give its `Solid`
+a transparent `color` (`#00000000`). Check the floor joint and both ends
+in the standard perspective view.
 
 Use `capture_scene perspective_layering_exhibit player OUT.png --renderer
 perspective --art-snapshot` to inspect the survey terrace. The snapshot

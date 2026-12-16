@@ -101,7 +101,7 @@ pub mod authored {
     /// luggage.
     pub const STATE_SIGN: &str = "guest_room_state";
     pub const LUGGAGE: &str = "luggage";
-    /// The start of the name of a prop that is one variant of a group:
+    /// The prefix for a prop name or scenery ID in a variant group:
     /// `pick.<group>.<variant>.<k>` (`make_specs.py` `pick`).
     pub const PICK: &str = "pick.";
     /// The start of the character id of each guest of the pool; a guest room
@@ -178,7 +178,7 @@ fn npc_of(record: &ambition_platformer2d::world::placements::PlacementRecord) ->
     }
 }
 
-/// The group and variant of a furniture prop named `pick.<group>.<variant>.<k>`.
+/// The group and variant of a placement named `pick.<group>.<variant>.<k>`.
 fn pick_of(name: &str) -> Option<(&str, &str)> {
     let mut parts = name.strip_prefix(authored::PICK)?.split('.');
     Some((parts.next()?, parts.next()?))
@@ -329,18 +329,16 @@ impl HylbertHotel {
         RoomSeed::derive(self.seed, "hotel.guest.occupancy", &[room.digits().as_bytes()]).rng().below(3) != 0
     }
 
-    /// Keep one variant of each furniture group of `spec` (props named
-    /// `pick.<group>.<variant>.<k>`), chosen by the seed of `room` and the
-    /// group: every prop of that variant stays, the other variants' props
-    /// go. A vacant room (`occupied` false) keeps no luggage.
+    /// Keep one variant of each group of props and scenery cards. The room
+    /// seed and the group name select the variant. A vacant room has no luggage.
     fn furnish(&self, spec: &mut RoomSpec, room: &RoomNumber, occupied: bool) {
         use authored::*;
         use std::collections::{BTreeMap, BTreeSet};
         let mut groups: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
-        for prop in &spec.props {
-            if let Some((group, variant)) = pick_of(&prop.name) {
-                groups.entry(group).or_default().insert(variant);
-            }
+        let names = spec.props.iter().map(|prop| prop.name.as_str())
+            .chain(spec.scenery.iter().map(|card| card.id.as_str()));
+        for (group, variant) in names.filter_map(pick_of) {
+            groups.entry(group).or_default().insert(variant);
         }
         let chosen: BTreeMap<String, String> = groups
             .into_iter()
@@ -350,11 +348,13 @@ impl HylbertHotel {
                 (group.to_string(), variants[rng.below(variants.len() as u64) as usize].to_string())
             })
             .collect();
-        spec.props.retain(|prop| match pick_of(&prop.name) {
+        let keep = |name: &str| match pick_of(name) {
             None => true,
             Some((LUGGAGE, _)) if !occupied => false,
             Some((group, variant)) => chosen.get(group).is_some_and(|keep| keep == variant),
-        });
+        };
+        spec.props.retain(|prop| keep(&prop.name));
+        spec.scenery.retain(|card| keep(&card.id));
         // The guest: one of the pool in an occupied room, none in a vacant one.
         let pool: Vec<String> = spec
             .placements
@@ -474,6 +474,24 @@ pub const IMPLEMENTATION: u64 = ambition_platformer2d::world::rooms::implementat
 impl RoomSource for HylbertHotel {
     fn domain(&self) -> &str {
         DOMAIN
+    }
+
+    fn representative_address(&self, template: &str) -> Option<String> {
+        use authored::*;
+        let address = match template {
+            GROUND_FLOOR => HotelAddress::Floor(FloorIndex::ground()),
+            FLOOR => HotelAddress::Floor(FloorIndex::ground().above()?),
+            COURTYARD => HotelAddress::Courtyard(CourtyardRow::first()),
+            GIRDLE_APARTMENT => HotelAddress::Guest(Self::girdle_room()),
+            SUITE => HotelAddress::Guest(RoomNumber::from_u64(1)?),
+            template if GUEST_ROOMS.contains(&template) => HotelAddress::Guest(
+                (2..10_000).filter_map(RoomNumber::from_u64).find(|room| self.guest_template(room) == template)?,
+            ),
+            template => HotelAddress::Guest(
+                RoomNumber::from_u64(RESIDENTS.iter().find(|(_, id)| *id == template)?.0)?,
+            ),
+        };
+        Some(address.address())
     }
 
     /// The algorithm's version (a deliberate compatibility decision), its

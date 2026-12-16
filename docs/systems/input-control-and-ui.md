@@ -178,7 +178,9 @@ midpoints in viewport fractions and the ratio of the new span to the old span.
 Ambition offers Fast Travel on the room detail page in development builds with
 a local timeline. The host sends a `RoomTravelRequested` intent for the menu
 owner's body. The simulation checks the body and room, then sends the intent to
-the room transition loader. The room's spawn point supplies the destination.
+the room transition loader. When the map names a template, the room source
+supplies a playable address. Travel arrives at that room's spawn point, with
+the exits the source gives the address.
 
 ## Touch
 

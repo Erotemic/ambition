@@ -318,7 +318,7 @@ impl MapTravel<'_, '_> {
         else {
             return false;
         };
-        if rooms.rooms().room_index_by_id(target).is_none()
+        if rooms.rooms().travel_address(target).is_none()
             || self
                 .pending
                 .as_ref()

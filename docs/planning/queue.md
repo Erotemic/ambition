@@ -2309,7 +2309,10 @@ launched; boarding now ends it: 72 fresh matches, 13 → 4 self-losses
      (12 better, 12 worse) or `projectile_polygon` (5 better, 8 worse), and
      the census hardly moved. A shot is already pressed whenever it is the
      only admitted attack, whatever its score (F6 in the fighter-brain
-     plan).
+     plan). A score floor for that press (press only above 0) was also
+     measured and rejected 2026-12-16: the menu changed, the stocks did
+     not (Admiral 20/19, `projectile_polygon` 18/16, Sanic 10/5 on 48
+     fresh matches each).
 2. Placed traps: resolve the hazardous region relative to the attacker,
    rather than treating placement radius as attack reach.
    **Done 2026-11-21:** `ThreatTravel::Placed` carries its region:
@@ -2385,6 +2388,16 @@ launched; boarding now ends it: 72 fresh matches, 13 → 4 self-losses
 **Acceptance:** representative CPUs choose movement-compatible attacks
 across their authored kits without replacing attack admission with a second
 rule, a reach floor, or fighter-specific evaluator exceptions.
+
+**Acceptance status (2026-12-16):** the attack-selection half is met.
+Roads 1–4 are done, measured, or have no shipped customer. Two changes to
+attack choice (shot reach, a score floor for the press) changed the menu
+and did not change stocks on 48 fresh matches per character. One item is
+open: REC2's late calls after an edge attack (2 self-losses in 24 traced
+Admiral matches). **BRAIN closes** when a fix for that item shows a
+paired drop in self-losses on fresh matches, or when one more measured
+attempt fails. In the second case the item moves to the gated set, with
+the instrument it needs (several hundred matches per variant).
 
 ### MOUNT-RIDER-CUSTOMER — a shipped rider controls a shipped mount
 

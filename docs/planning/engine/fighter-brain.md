@@ -1268,6 +1268,18 @@ census hardly moved (side-B share 0.56 → 0.59), because the shot is
 already pressed as the only admitted move. The open question is the
 press itself: a value for not attacking that an attack must beat.
 
+Tried and reverted: press the best admitted attack only when its score is
+above 0 (the simplest value for not attacking). Same rig, 48 fresh rung-5
+matches per character. The census moved a lot: the Admiral's side-B share
+went 0.54 → 0.10, and grapeshot took first place; `projectile_polygon`'s
+charge shot left the top four. The stocks did not move: Admiral 20 seeds
+better, 19 worse (p = 1); `projectile_polygon` 18 better, 16 worse
+(p = 0.86); Sanic 10 better, 5 worse (p = 0.30). Two changes to attack
+choice now change the menu and leave the stocks alone. At rung 5 against
+the pointed polygon, stocks are lost in recovery, not in the attack
+choice (REC2). Do not tune the press again until an instrument shows an
+attack choice that costs a stock.
+
 **Next instrument:** log the standing kit supplied to `generate_options`
 and the resulting choice. `power` divides worn damage by `kit_max_damage`
 over the current kit. A change in kit membership can therefore change

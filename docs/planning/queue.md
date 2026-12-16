@@ -2269,9 +2269,11 @@ pressed on time. Rung 5, 12 × 60 s, stock losses counted from positions
 before, 1 after. ⚠ The report's `KOs` column missed most of these: a loss
 at 0% resets no damage. The remaining loss is a forecast that counts a
 one-step corner touch as a landing. A strict rule alone made it worse
-(self-losses 1 → 4), because the lens does not search a later press.
-**Next BRAIN action:** search the press time, then make the regain rule
-strict ([REC2](engine/fighter-brain.md#rec2--execute-the-policy-the-forecast-evaluated)).
+(self-losses 1 → 4): the searched drift holds one side for the whole
+search and overshoots the stage, and the lenient rule had been counting
+the far-corner touch as a landing. **Next BRAIN action:** give the
+searched drift the live steering's shape (toward support, brake over it),
+then make the regain rule strict ([REC2](engine/fighter-brain.md#rec2--execute-the-policy-the-forecast-evaluated)).
 
 **Remaining roads, remeasure before implementing:**
 

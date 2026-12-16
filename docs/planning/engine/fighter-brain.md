@@ -911,14 +911,19 @@ circle body was deflected off with no support and fell to (577, 394).
 A stricter rule was tried and reverted: a contact counts only if the body
 is still held or rising on the next step. Over the same 12 seeds,
 self-losses (no hit in the 90 ticks before the loss) went from 1 to 4.
-Traced (seed 7, t895): from above and beside the ledge, every forecast
-now ended in a touch, so the lens said `no-route-found` on every decision,
-and Sanic pressed nothing and fell past the corner. Pressing at once
-would have risen out through the top line. The lens asks only "does
-pressing now get home"; it does not search a later press. **Next:** search
-the press time (now, or after N more steps of the same drift) before the
-regain rule is made strict. A strict rule without that search removes
-presses that sometimes work.
+Traced (seed 7): with the lenient rule the brain pressed `spring_launch`
+at t870 from (593, 311), and the real body rose, drifted onto the stage
+and landed. With the strict rule the lens refused that press, and Sanic
+fell. A forecast print showed why: its drift-left effort holds left for
+the whole search, so Sanic's air speed builds and the forecast body
+crosses OVER the whole stage and touches the far-left corner at (51, 284).
+The lenient rule counted that far-corner touch as a landing, so the real
+press was endorsed by accident. The live `Recover` steering stops pushing
+and brakes once the body is over the floor; the searched drift never does.
+This is the drift/execution mismatch named above, and the lenient touch
+rule hides it. **Next:** give the searched drift the live steering's shape
+(steer toward support, brake once over it), then make the regain rule
+strict. Either change alone loses stocks.
 
 ⚠ Count stock losses from positions and classify them. In these matches
 the polygon also knocks Sanic out (the autolink drop in the queue's BRAIN

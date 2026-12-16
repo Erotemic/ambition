@@ -2272,6 +2272,15 @@ shipped on fresh matches, so none is kept. ⚠ A 12-match sample cannot
 read these effects; the REC2 note gives the method (positions, self vs
 knocked, ≥48 fresh matches per variant).
 
+**The Admiral's shark losses (2026-12-16).** Perception read "ground
+below" for a body flush with the stage's side, which the kernel lets fall.
+That classified him as not recovering, and an air dodge then locked out his
+up-B. The footprint test is strict now: 60 fresh matches, 50 → 32 stock
+losses (p = 0.002). A tumble carried into the saddle also threw him off as
+launched; boarding now ends it: 72 fresh matches, 13 → 4 self-losses
+(p = 0.004). The causes are recorded under REC2 in
+[the fighter-brain plan](engine/fighter-brain.md).
+
 **Remaining roads, remeasure before implementing:**
 
 1. Projectile launch value: a ranged move has `launch: 0` although its hit

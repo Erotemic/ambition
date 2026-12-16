@@ -1678,6 +1678,11 @@ pub fn board(world: &mut bevy::prelude::World, rider: Entity, mount: Entity) -> 
     let mut boarding = world.entity_mut(rider);
     boarding.insert((RidingOn { mount }, Mounted));
     ambition_platformer2d_core::claim_pose_hold_on(&mut boarding, ambition_platformer2d_core::PoseHold::Ride);
+    // A tumble lasts until the body is supported, and the saddle supports it.
+    // A tumble carried into the saddle would read as a launch off it.
+    if let Some(mut model) = boarding.get_mut::<ambition_platformer2d_core::MotionModel>() {
+        model.end_tumble_in_a_saddle();
+    }
     world.entity_mut(mount).insert(saddle_holding(rider));
     true
 }

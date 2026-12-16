@@ -234,6 +234,24 @@ can act out one tick earlier than the kernel's own read did. The jump
 act-out stays the kernel's own verb. Guard:
 `only_an_accepted_move_acts_out_of_a_tumble`.
 
+**A move started in the helpless window keeps the tumble (2026-12-16).**
+The combat hit lock can end before the tumble's helpless window. The trigger
+then accepts a move, `act_out_of_tumble` refuses it, and the tumble stays
+until the body lands. A later reader can take that old tumble for a new
+launch. The shark ride ends on a tumbling rider (`DismountWhy::Launched`),
+so the Admiral lost his shark one tick after he boarded it, with no hit.
+This caused 3 of his 8 self-losses in 7 traced matches.
+
+Do not refuse moves in the helpless window. That gate was measured and
+rejected: on 60 fresh rung-5 seeds the Admiral lost 55 stocks with it and 39
+without (21 seeds worse, 9 better, sign test p=0.043). Moves after the hit
+lock are escapes that the cast is balanced around. The fix is at the reader:
+`ambition_mount::board` ends the rider's tumble
+(`MotionModel::end_tumble_in_a_saddle`), because a body in a saddle is
+supported. A hit taken in the saddle starts a new tumble, and that one still
+ends the ride. 72 fresh rung-5 Admiral matches: 13 → 4 self-losses (9 seeds
+better, none worse, sign test p = 0.004), 49 → 42 stock losses in all.
+
 **A tumble ends on the jump the body spends (2026-11-23).** Step 4's jump
 half. `tick_knockdown` no longer ends a tumble on the bare jump press; the
 press passes through, and `update_body_simulation_in_frame` ends the tumble

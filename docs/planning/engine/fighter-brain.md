@@ -964,6 +964,28 @@ starts either way): 60 fresh Admiral matches, 52 → 55 stock losses; 48
 fresh Sanic matches, 14 → 15; seeds split evenly. It is kept because the
 brain no longer plans or presses moves the body refuses (ACT1).
 
+**The Admiral's shark losses, traced (2026-12-16).** The fighter trace now
+prints the ride phase and the recovery control on each tick that the
+sustained recovery steers (`trace_ride`). In 7 traced matches, his 8
+self-losses had three causes:
+1. **Ground below a flush body (fixed).** Horizontal collision leaves a body
+   flush with the stage's side. The perception footprint test
+   (`Footing::is_over`) was inclusive, so it read "ground below" there.
+   The kernel rejects that grazing contact and the body falls past.
+   Classified as Disadvantage, not Recovery, he air-dodged in place, and the
+   1.13 s endlag locked out the shark until he was too low. `is_over` is now
+   strict. 60 fresh rung-5 Admiral matches: 50 → 32 stock losses (20 seeds
+   better, 4 worse, sign test p = 0.002). His opponent also lost fewer
+   (15 → 11). 48 fresh Sanic matches: 10 → 10.
+2. **A stale tumble ended the ride (fixed).** He called the shark in the
+   last of a launch's helpless window, the tumble outlived the call, and the
+   shark read it as a launch one tick after he boarded. Boarding now ends
+   the rider's tumble: 72 fresh matches, 13 → 4 self-losses (p = 0.004).
+   Refusing moves in the helpless window was measured and rejected. See
+   [body action execution](body-action-execution.md).
+3. **Late calls.** The other losses were shark calls made too low after an
+   off-stage attack or dodge. Not addressed.
+
 The executed-plan design needed, in order: a home effort (steer into the
 floor's range, brake inside it; the caller gives the range as data, so the
 policy still reads no geometry), the home effort FIRST (the first effort

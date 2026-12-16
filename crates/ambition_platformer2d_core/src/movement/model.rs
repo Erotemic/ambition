@@ -897,6 +897,33 @@ impl MotionModel {
         }
     }
 
+    /// End this body's tumble because a saddle took it: the body is carried,
+    /// not falling, so the tumble that lasts "until landing" is over, with no
+    /// knockdown and no tech. Unlike [`Self::act_out_of_tumble`] this also ends
+    /// the helpless window. Returns whether a tumble ended.
+    ///
+    /// A hit taken in the saddle starts a new tumble, and the policy that ends
+    /// a ride reads that one. Measured 2026-12-16, the Admiral at rung 5: he
+    /// called his shark in the last of a launch's helpless window, the tumble
+    /// outlived the call, and the shark threw him off as launched one tick
+    /// after he boarded it.
+    pub fn end_tumble_in_a_saddle(&mut self) -> bool {
+        match self {
+            Self::AxisSwept(axis) => {
+                let state = &mut axis.state;
+                if !state.tumble_until_landing {
+                    return false;
+                }
+                state.tumble_until_landing = false;
+                state.tumble_timer = 0.0;
+                state.tech_press_timer = 0.0;
+                state.launch_direction = None;
+                true
+            }
+            Self::SurfaceMomentum(_) | Self::AdhesiveCrawler(_) => false,
+        }
+    }
+
     /// Has this body caught hold of a ledge? `false` for a policy that has
     /// no such thing. The sibling of [`Self::jump_squat_remaining`], and it
     /// exists for the same reason: a hang holds a body against its frame's pull

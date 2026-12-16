@@ -983,8 +983,15 @@ self-losses had three causes:
    the rider's tumble: 72 fresh matches, 13 → 4 self-losses (p = 0.004).
    Refusing moves in the helpless window was measured and rejected. See
    [body action execution](body-action-execution.md).
-3. **Late calls.** The other losses were shark calls made too low after an
-   off-stage attack or dodge. Not addressed.
+3. **Late calls after an edge attack (open).** With both fixes, 24 fresh
+   traced matches had 2 self-losses (8 in 24 before) and 12 knock-outs.
+   Both self-losses began with a long aerial started at the edge
+   (`air_forward`, about 1 s; `run_out_the_guns`). The body drifted off
+   during it, moves stayed locked to its end, and the shark came too low.
+   This is the "edge attacks judged at the decision tick" mechanism above,
+   whose start-position check had no measured effect on 100 matches. At
+   about 0.08 self-losses per match, a next attempt needs several hundred
+   matches per variant to read.
 
 The executed-plan design needed, in order: a home effort (steer into the
 floor's range, brake inside it; the caller gives the range as data, so the

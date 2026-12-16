@@ -1,9 +1,32 @@
 # Hosted world versus GGRS — the authority experiment
 
-**Status:** NA-1 and NA-2 done (2026-11-10); NA-2b's guest App measured through spawns, deaths, drops, presentation, room scope and room following (2026-11-12); NA-3 measured (2026-11-12: prediction, reconciliation, late join, NPC lives); NA-4 recorded in ADR 0036 (2026-11-12).
+**Status:** closed 2026-12-15 ([acceptance](#closed-2026-12-15)). NA-1 and NA-2 done (2026-11-10); NA-2b's guest App measured through spawns, deaths, drops, presentation, room scope and room following (2026-11-12); NA-3 measured (2026-11-12: prediction, reconciliation, late join, NPC lives); NA-4 recorded in ADR 0036 (2026-11-12).
 **Execution:** [NET-AUTHORITY-EXPERIMENT](../queue.md#net-authority-experiment--compare-hosted-world-replication-with-ggrs).
 **Research and candidates:** [network topology and authority](network-topology-and-authority-research.md) (models A–D, R0–R5, the comparison scenarios). This page owns the experiment's results, not the candidate list.
 **Related:** [netcode](netcode.md), [compact peer input](island-rollback-and-compact-peer-input.md), [multiplayer and multiview](multiplayer-and-multiview.md), [ADR 0036](../../adr/0036-synchronization-is-an-optional-game-capability.md).
+
+## Closed (2026-12-15)
+
+The experiment's acceptance holds. Each clause, with its witness:
+
+| Clause | Witness |
+|---|---|
+| A runnable headless comparison | NA-1 and NA-2 (2026-11-10): the same scene under GGRS peers and under a host with a gated guest |
+| Byte and CPU measurements | NA-1/NA-2, NA-2b and ISL-4: per-peer and per-host update cost, link bytes per frame unscoped and room-scoped, the release cost of a rewind over a real link |
+| Stable guest input and reconciliation | `GuestInput` with the host tick, the room rewind on a late input, and HP1–HP5: 30 guest prediction tests, the newest a guest that does not predict a body whose declared capability it lacks (HP3, 2026-12-15) |
+| Region-scoped replication | the room as replicon's visibility filter: 27 bytes a frame against 398 unscoped once the players part |
+| Persistent host-owned NPC facts | each NPC life as a plan row, written only when it changes (62 bytes a frame for the lab) |
+| No service dependency | renet's netcode over UDP, host and guest connect directly; no relay or account |
+| An explicit per-game synchronization decision | the 2026-11-10 maintainer decision (Ambition: hosted world with room rollback; Smash keeps its single GGRS domain), recorded as NA-4 in ADR 0036 |
+| The shared-world obligation added 2026-11-21 | the causal world commit: CW1–CW2 grants and spends, CW3 merchant deals and the flag a replaying room reads, CW4 scoped finality |
+
+What remains is a person's check, not an agent's: a windowed play of a host
+and a guest App, with and without `--predict-own-body`
+([HOSTED-PLAY](../queue.md#hosted-play--a-person-plays-a-host-and-a-guest)).
+The prediction contract's stated limits stay at its
+[owner](hosted-prediction-contract.md): several predicting bodies in one
+guest App, platforms outside the predicted room, and a change of a declared
+construction row's value. Each waits for a customer.
 
 ## Production prediction follow-up
 

@@ -935,6 +935,28 @@ The attack checks alone were then run on 100 more fresh matches (seeds
 differed at all (2 fewer, 1 more; sign test p = 1.0): the check fires
 rarely. Not kept.
 
+**The Admiral (2026-12-16).** 24 matches against the pointed polygon at
+rung 5: 5 self-losses of 18, four of them with `call_the_shark`. Traced
+(seed 3): airborne 4 px from the left edge after a short hop, the brain
+chose `Dodge` toward the foe off the stage. In the air that press is a
+directional air dodge, so the body travelled off the edge and then sat in
+its 1.13 s endlag (`directional_air_dodge_endlag`). The trigger refuses
+every move during endlag (`moveset/mod.rs`, `air_dodge_endlag`), but the
+brain's offer does not apply that gate: the shark was offered as `Now`,
+endorsed by the lens and pressed ten times, and each press was refused
+until t571, by when he was too low. Two separate faults:
+1. **Offer and trigger disagree (ACT1).** The kit's legality omits the
+   dodge, roll, evade and getup gates the trigger applies, so the brain
+   plans and presses moves the body will refuse.
+2. **Airborne `Dodge` is not priced for leaving the stage.** The roll
+   penalty (`roll_walks_off`) applies only on the ground.
+Tried and reverted: pricing an airborne `Dodge` like the roll (toward the
+edge, or no floor below). 60 fresh Admiral matches: 8 self-losses shipped,
+20 with it (17 seeds worse, 5 better, sign test p = 0.017). The air dodge
+saves him more often than it strands him. Fault 1 is still open; fix it
+in the offer (the gates belong with `MoveAdmission`), not by withholding
+the dodge.
+
 The executed-plan design needed, in order: a home effort (steer into the
 floor's range, brake inside it; the caller gives the range as data, so the
 policy still reads no geometry), the home effort FIRST (the first effort

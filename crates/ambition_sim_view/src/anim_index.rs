@@ -533,7 +533,9 @@ impl ClipRequest {
             elapsed: AIR_JUMP_PICTURE_SECS - left,
             looping: false,
         });
-        request.head_mut().yields_at_end = true;
+        // Hold the last pose during the rise. Continue with the fall pose
+        // when the body goes down.
+        request.head_mut().yields_at_end = anim == CharacterAnim::Fall;
         Some(request)
     }
 
@@ -1110,6 +1112,8 @@ mod tests {
 
         let dt = sheet.duration_secs_at(sheet.clip_slot(["double_jump"]).unwrap()) + 0.01;
         ambition_characters::actor::advance_body_anim_overlays(false, &mut anim, dt);
+        let rise = ClipRequest::air_jump(Some(&anim), CharacterAnim::Jump, true).unwrap();
+        assert!(rise.bind_to(&sheet).is_some());
         let fall = ClipRequest::air_jump(Some(&anim), CharacterAnim::Fall, true).unwrap();
         assert!(fall.bind_to(&sheet).is_none());
         assert!(ClipRequest::air_jump(Some(&anim), CharacterAnim::Hit, true).is_none());

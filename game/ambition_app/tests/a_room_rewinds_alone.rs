@@ -2392,6 +2392,119 @@ fn two_guest_islands_then_one_measured() {
     phase(&mut host, "one room");
 }
 
+/// ISL acceptance: A WHOLE-SESSION CHECKPOINT KEEPS ITS OWN BARRIER. Both
+/// seats are guests in two rooms, and their inputs arrive 3 ticks late and
+/// rewind their rooms. A checkpoint commit is the world's agreement on every
+/// room at once: on its tick the host drops every room's history, so the late
+/// inputs dated before it apply forward (not rewound) and no rewind reaches
+/// back past it. After the commit each room's history grows again and rewinds
+/// resume. A restore to the checkpoint retires every history at its cut in
+/// the same way. Prints the commit and restore frames' cost beside the quiet
+/// and rewinding frames (debug build: compare, do not read absolutes).
+#[test]
+fn a_checkpoint_commit_and_a_restore_each_retire_every_guest_history() {
+    use ambition_hosted_world::{retained_room_history, RoomRollbackStats};
+    use ambition_platformer2d::platformer::lifecycle::CheckpointCommitted;
+
+    const LATE: u64 = 3;
+    let (mut host, _, _, clients, _) = guests_in_two_rooms();
+    let frame_for = |seat: usize, tick: u64| ControlFrame { axis_x: if (tick / 13 + seat as u64) % 2 == 0 { 1.0 } else { -1.0 }, ..Default::default() };
+    let next = |host: &Platformer2dSimHarness| host.world().resource::<SimTick>().0 + 1;
+    let start = next(&host);
+    let mut timed = |host: &mut Platformer2dSimHarness, commit: bool| {
+        let tick = next(host);
+        for seat in 0..2 {
+            if tick >= start + LATE {
+                guest_sends(host, clients, seat, tick - LATE, frame_for(seat, tick - LATE));
+            }
+        }
+        if commit {
+            host.world_mut().write_message(CheckpointCommitted);
+        }
+        let began = std::time::Instant::now();
+        host.app_mut().update();
+        began.elapsed().as_secs_f64() * 1000.0
+    };
+    let stats = |host: &Platformer2dSimHarness| *host.world().resource::<RoomRollbackStats>();
+    let saves = |host: &Platformer2dSimHarness| retained_room_history(host.world()).iter().map(|(_, saves, ..)| *saves).max().unwrap_or(0);
+
+    // Commit two ticks after a change of direction, so the late inputs dated
+    // just before the commit differ from what the host predicted.
+    let mut before_times = Vec::new();
+    while before_times.len() < 90 || (next(&host) - 2) % 13 != 0 {
+        before_times.push(timed(&mut host, false));
+    }
+    let before = stats(&host);
+    assert!(before.rewinds > 0, "premise: late inputs rewind the guest rooms before the commit");
+    assert!(saves(&host) > 30, "premise: the rooms keep a history ({} saves)", saves(&host));
+
+    let commit_tick = next(&host);
+    let commit_time = timed(&mut host, true);
+    assert!(saves(&host) <= 1, "the commit dropped every room's history ({} saves after it)", saves(&host));
+
+    let mut after_times = Vec::new();
+    for _ in 0..90 {
+        after_times.push(timed(&mut host, false));
+    }
+    let after = stats(&host);
+    assert!(after.not_rewound > before.not_rewound, "the late inputs dated before the commit applied forward");
+    assert!(after.rewinds > before.rewinds, "rewinds resume after the commit");
+    assert!(
+        after.last_rewound_from.is_some_and(|from| from >= commit_tick),
+        "no rewind reached back past the commit at {commit_tick} (last from {:?})",
+        after.last_rewound_from
+    );
+    assert!(saves(&host) > 30, "the history grows again after the commit ({} saves)", saves(&host));
+
+    // A restore to the checkpoint (a forced rebuild of the session) is a
+    // lifecycle operation over every room: at its cut every history is
+    // retired, so no later rewind replays across it. It is asked mid-run,
+    // where no late input differs from the prediction: this test writes the
+    // request from outside the simulation, and a replay of the tick it was
+    // recorded on takes back an undecided operation the corrected inputs do
+    // not make again (a death in the room makes it again).
+    while (next(&host) + 6) % 13 != 0 {
+        timed(&mut host, false);
+    }
+    let restored = stats(&host);
+    let reset_tick = next(&host);
+    host.world_mut().write_message(ambition_platformer2d::platformer::lifecycle::ResetToCheckpoint);
+    let reset_time = timed(&mut host, false);
+    let mut reset_saves = Vec::new();
+    let mut earliest = u64::MAX;
+    for _ in 0..60 {
+        let rewinds = stats(&host).rewinds;
+        timed(&mut host, false);
+        reset_saves.push(saves(&host));
+        if stats(&host).rewinds > rewinds {
+            earliest = earliest.min(stats(&host).last_rewound_from.unwrap_or(u64::MAX));
+        }
+    }
+    eprintln!("ISL checkpoint restore at {reset_tick}: earliest rewind from {earliest}");
+    let dropped = reset_saves.iter().position(|saves| *saves <= 2);
+    assert!(dropped.is_some(), "the restore's cut retired every room's history (saves {reset_saves:?})");
+    let after_reset = stats(&host);
+    eprintln!(
+        "ISL checkpoint restore: frame {reset_time:.1} ms; rewinds after {}, from {:?}; not rewound {}; saves {:?}",
+        after_reset.rewinds - restored.rewinds,
+        after_reset.last_rewound_from,
+        after_reset.not_rewound - restored.not_rewound,
+        &reset_saves[..8],
+    );
+    assert!(earliest >= reset_tick, "no rewind reached back past the restore at {reset_tick} (earliest from {earliest})");
+
+    let mean = |times: &[f64]| times.iter().sum::<f64>() / times.len().max(1) as f64;
+    eprintln!(
+        "ISL checkpoint: commit frame {commit_time:.1} ms; frames before {:.1} ms, after {:.1} ms (mean); \
+         rewinds {} before, {} after; not rewound at the commit {}",
+        mean(&before_times),
+        mean(&after_times),
+        before.rewinds,
+        after.rewinds - before.rewinds,
+        after.not_rewound - before.not_rewound,
+    );
+}
+
 /// What [`an_npc_arrives_while_bob_lags`] saw.
 struct ImportRun {
     /// The tick the NPC's crossing into Bob's room was made on.

@@ -3064,6 +3064,11 @@ pub struct MoveAdmissionReads<'w, 's> {
             &'static ambition_characters::actor::BodyCombat,
             Option<&'static RangedRefire>,
             bevy::prelude::Has<ambition_platformer2d_core::PoseOwnedExternally>,
+            // The trigger's body gates, asked by the same functions.
+            Option<&'static ae::BodyMotionFacts>,
+            Option<&'static ae::BodyJumpState>,
+            Option<&'static ae::BodyGroundState>,
+            Option<&'static MovePlayback>,
         ),
     >,
     weapon_shots: Query<
@@ -3098,13 +3103,17 @@ impl MoveAdmissionReads<'_, '_> {
         ceiling_grip: bool,
         overhead_anchor_distance: Option<f32>,
     ) -> Option<MoveAdmission<'a>> {
-        let (combat, refire, body_is_held) = self.locks.get(body).ok()?;
+        let (combat, refire, body_is_held, facts, jump, ground, playing) = self.locks.get(body).ok()?;
         let lock = match shield {
             Some(shield) => crate::attack_support::body_action_lock_timer(combat, shield),
             None => combat.hard_lock_timer(),
         };
+        // ACT1: the trigger refuses a helpless body and a body in its own
+        // maneuver's lag before it resolves any press, so the offer does too.
+        let grounded = ground.is_none_or(|ground| ground.on_ground);
+        let helpless = jump.is_some_and(|jump| body_is_helpless(jump, grounded, playing));
         Some(MoveAdmission {
-            locked: lock > 0.0,
+            locked: lock > 0.0 || helpless || motion_refuses_moves(facts),
             recovery_charges,
             body_is_held,
             ceiling_grip,
@@ -3202,6 +3211,22 @@ pub fn emission_source(
 /// is the grounded branch itself — see `MotionStepContext`.
 pub fn recovery_commitment_outstanding(playing: Option<&MovePlayback>) -> bool {
     playing.is_some_and(|playback| playback.spec.gates.recovery.spends())
+}
+
+/// Whether the body's own maneuver refuses every move this tick: a roll's or
+/// spot dodge's endlag, an air dodge's endlag or landing lag, an evade still
+/// committed, or a floor recovery's action time. The trigger refuses on it,
+/// and a brain's offer asks it too, so the brain does not plan a move the body
+/// will refuse.
+///
+/// Measured 2026-12-16, the Admiral at rung 5: during a directional air
+/// dodge's 1.13 s endlag the offer listed `call_the_shark` as `Now`, the
+/// recovery lens endorsed it and the brain pressed it ten times; the trigger
+/// refused every press.
+pub fn motion_refuses_moves(facts: Option<&ae::BodyMotionFacts>) -> bool {
+    facts.is_some_and(|facts| {
+        facts.dodge_roll_endlag || facts.air_dodge_endlag || facts.evade_committed || facts.getup.is_some()
+    })
 }
 
 /// A fighter that spent its recovery, is still in the air, and whose RECOVERY
@@ -3943,18 +3968,12 @@ pub fn trigger_moveset_moves(
         // A SPOT DODGE owes its own recovery on the same clock, and only when
         // its game declares one (`spot_dodge_endlag`, 0 by default): the
         // kernel arms it at the spot dodge's end, never the roll's endlag.
-        if motion_facts.is_some_and(|facts| facts.dodge_roll_endlag) {
-            continue;
-        }
         // ⭐ AND AN AIR DODGE'S: its endlag in the air, and the landing lag it
         // becomes on the floor. In the genre a fighter cannot act until the
         // dodge's last frame; a body that could throw an aerial out of the
         // endlag would make the recovery a formality. A game that declares no
         // endlag and no landing lag arms nothing, so this refuses nothing it
         // did not ask for.
-        if motion_facts.is_some_and(|facts| facts.air_dodge_endlag) {
-            continue;
-        }
         // ⭐⭐ AN EVADE IS A COMMITMENT UNTIL ITS TAIL. Today an attack cancels a
         // spot dodge on frame one, which makes the dodge strictly better than
         // the genre's: invulnerable AND instantly actionable. The tail is what
@@ -3970,16 +3989,17 @@ pub fn trigger_moveset_moves(
         // That distinction is what an earlier attempt to gate on
         // `dodge_roll_endlag` got wrong: that timer is SHARED with the spot
         // dodge, so it silenced fighters that had only spot-dodged.
-        if motion_facts.is_some_and(|facts| facts.evade_committed) {
-            continue;
-        }
         // ⭐ A FLOOR RECOVERY IS A COMMITMENT FOR ITS ACTION TIME (ACT3). The
         // kernel holds the body's input for that long; a move started from the
         // control frame would act out of a getup the kernel still owns. Its
         // invulnerability is a separate window and decides nothing here. A
         // getup attack has no action time, so its press reaches its move: the
         // body's getup move, selected below from the step that stood it up.
-        if motion_facts.is_some_and(|facts| facts.getup.is_some()) {
+        //
+        // The four gates above are ONE function, which the brain's offer asks
+        // too ([`MoveAdmissionReads::admission`]), so an offer cannot list a
+        // move these refuse.
+        if motion_refuses_moves(motion_facts) {
             continue;
         }
         // ⭐ A LEDGE HANG AND ITS GETUP ARE THE KERNEL'S. It pins the body to

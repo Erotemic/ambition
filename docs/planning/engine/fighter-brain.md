@@ -953,9 +953,16 @@ until t571, by when he was too low. Two separate faults:
 Tried and reverted: pricing an airborne `Dodge` like the roll (toward the
 edge, or no floor below). 60 fresh Admiral matches: 8 self-losses shipped,
 20 with it (17 seeds worse, 5 better, sign test p = 0.017). The air dodge
-saves him more often than it strands him. Fault 1 is still open; fix it
-in the offer (the gates belong with `MoveAdmission`), not by withholding
-the dodge.
+saves him more often than it strands him.
+**Fault 1 fixed (2026-12-16):** the trigger's four maneuver gates are one
+function, `moveset::motion_refuses_moves`, and the offer
+(`MoveAdmissionReads::admission`) now refuses with it and with
+`body_is_helpless`, as the trigger does. The ledge gate stays in the
+trigger only: it lets the ledge attack through, which is a fact about the
+press. Effect on play is neutral, as expected (during the endlag nothing
+starts either way): 60 fresh Admiral matches, 52 → 55 stock losses; 48
+fresh Sanic matches, 14 → 15; seeds split evenly. It is kept because the
+brain no longer plans or presses moves the body refuses (ACT1).
 
 The executed-plan design needed, in order: a home effort (steer into the
 floor's range, brake inside it; the caller gives the range as data, so the

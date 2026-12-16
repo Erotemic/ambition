@@ -2261,6 +2261,14 @@ keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
   and run 0 identical. They do not touch this item. The way-home count is
   below the 13–16–17 of 2026-11-29 for reasons that predate them.
 
+**Late recovery press, fixed 2026-12-16 ([REC2](engine/fighter-brain.md#rec2--execute-the-policy-the-forecast-evaluated)).**
+The endorsed `spring_launch` was pressed with execution jitter, so it
+lifted after the tick the lens had searched. Now an endorsed route is
+pressed on time. Rung 5, 12 × 60 s, stock losses counted from positions
+(`AMBITION_MATCH_REPORT_TRACE_TICKS=1`, one run per `--first-run`): 6
+before, 1 after. ⚠ The report's `KOs` column missed most of these: a loss
+at 0% resets no damage.
+
 **Remaining roads, remeasure before implementing:**
 
 1. Projectile launch value: a ranged move has `launch: 0` although its hit

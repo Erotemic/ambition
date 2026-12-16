@@ -855,7 +855,8 @@ Keep the native relation, lease, control routing and flight law.
 
 ### REC2 — Execute the policy the forecast evaluated
 
-**State:** PLANNED follow-up to REC1; no new planner is selected.
+**State:** PLANNED follow-up to REC1; no new planner is selected. The
+execution-noise part landed 2026-12-16 (below).
 
 The mismatch is broader than the shark. The
 [core recovery probe](../../../crates/ambition_platformer2d_core/src/movement/recovery.rs)
@@ -884,6 +885,20 @@ and a timed ride have different execution contracts. Start with the mounted
 family, then retain the successful kernel effort for an ordinary burst/jump
 customer. Resolve additional families through their current owners only when
 needed. Do not interpret arbitrary modules in the planner.
+
+**Execution noise, landed 2026-12-16.** The fighter pressed an endorsed
+burst route with the same execution jitter as an attack. The lens searched
+the burst from the decision tick plus its windup, and the body fell for the
+extra ticks. Sanic at rung 5 against the pointed polygon: a `spring_launch`
+lifted 5 ticks after the decision against a forecast of 3, hit the stage's
+lower corner, and the circle body deflected off the stage. Now the endorsed
+route is pressed with no jitter (`decision.rs`, `presses_endorsed_route`).
+The noise draws still run, so the stream is unchanged. Every other press
+keeps its jitter, and every rung keeps its reaction latency. Stock losses,
+counted from positions over 12 × 60 s: 6 before, 1 after. An alternative was
+measured and rejected: search every burst at the latest press the noise
+allows. That lost 4 in the first 6 runs (2 before), because the lens then found no route from beside the
+edge and nothing was pressed.
 
 Use full production simulation in an offline scenario as the reference for
 the bounded forecast. Runtime following stays cheap; it need not simulate a

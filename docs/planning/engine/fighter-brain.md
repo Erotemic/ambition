@@ -886,79 +886,63 @@ family, then retain the successful kernel effort for an ordinary burst/jump
 customer. Resolve additional families through their current owners only when
 needed. Do not interpret arbitrary modules in the planner.
 
-**Execution noise, landed 2026-12-16.** The fighter pressed an endorsed
-burst route with the same execution jitter as an attack. The lens searched
-the burst from the decision tick plus its windup, and the body fell for the
-extra ticks. Sanic at rung 5 against the pointed polygon: a `spring_launch`
-lifted 5 ticks after the decision against a forecast of 3, hit the stage's
-lower corner, and the circle body deflected off the stage. Now the endorsed
-route is pressed with no jitter (`decision.rs`, `presses_endorsed_route`).
-The noise draws still run, so the stream is unchanged. Every other press
-keeps its jitter, and every rung keeps its reaction latency. Stock losses,
-counted from positions over 12 × 60 s: 6 before, 1 after. An alternative was
-measured and rejected: search every burst at the latest press the noise
-allows. That lost 4 in the first 6 runs (2 before), because the lens then found no route from beside the
-edge and nothing was pressed.
+**Recovery forecast vs execution, 2026-12-16 (Sanic vs the pointed polygon,
+rung 5).** ⚠ **Read the measurement note first.** Twelve 60 s matches
+cannot measure these effects: each change sends every match down a
+different path. Every 12-match gain below vanished on 48 fresh matches.
 
-**A corner touch counts as a landing (measured 2026-12-16, not fixed).**
-The one self-loss left after that fix (seed 6, t2620) was traced with a
-temporary print in `run_effort`. Five decisions in a row forecast
-`home-already`. Each forecast met the stage's lower-right corner at
-(581, 288). The real body was at (581.0, 288.2) on that tick, so the
-kernel forecast is exact. The probe counted the contact as `Regained`
-because support was held on that one step. In the next 20 steps the
-circle body was deflected off with no support and fell to (577, 394).
-A stricter rule was tried and reverted: a contact counts only if the body
-is still held or rising on the next step. Over the same 12 seeds,
-self-losses (no hit in the 90 ticks before the loss) went from 1 to 4.
-Traced (seed 7): with the lenient rule the brain pressed `spring_launch`
-at t870 from (593, 311), and the real body rose, drifted onto the stage
-and landed. With the strict rule the lens refused that press, and Sanic
-fell. A forecast print showed why: its drift-left effort holds left for
-the whole search, so Sanic's air speed builds and the forecast body
-crosses OVER the whole stage and touches the far-left corner at (51, 284).
-The lenient rule counted that far-corner touch as a landing, so the real
-press was endorsed by accident. The live `Recover` steering stops pushing
-and brakes once the body is over the floor; the searched drift never does.
-This is the drift/execution mismatch named above, and the lenient touch
-rule hides it. **Next:** give the searched drift the live steering's shape
-(steer toward support, brake once over it), then make the regain rule
-strict. Either change alone loses stocks. ⚠ A constraint to respect:
-[`RecoveryStep`](../../../crates/ambition_platformer2d_core/src/movement/recovery.rs)
-is geometry-free on purpose ("a policy may not read the world"), so
-"brake once over the floor" cannot go in the core's policy as it stands.
-Two shapes keep that rule: (a) geometry-free efforts that drift for a
-bounded time and then hold neutral or brake, at the cost of more searches;
-(b) REC2's own direction, in which live control executes the effort that
-regained (its side and its apex jump) instead of the ledge rule. (b) needs
-the strict rule first, or it executes the overshoot.
+*Landed, no measured effect:* an endorsed burst route is pressed with no
+execution jitter (`decision.rs`, `presses_endorsed_route`), because the
+lens searched it from the decision tick plus its windup. Traced case: a
+jittered `spring_launch` lifted 5 ticks after the decision against a
+forecast of 3, met the stage's lower corner, and the circle body was
+deflected off. Self-losses on 48 fresh matches: 10 with it, 10 without.
+It stays because it is the press the forecast evaluated.
 
-**Both tried together and reverted (2026-12-16).** Self-losses over the
-same 12 seeds (shipped on-time press: 1):
-- strict rule + efforts that drift 15 or 35 steps and then brake against
-  their own side speed (geometry-free, a new `side_speed` in
-  `RecoveryStep`): 22. The forecast proved "home" by braking, and the
-  ledge rule held one side across the stage and off the far edge;
-- the same + a "brake now" effort + live steering that executes the
-  regained effort's first step (receding horizon; jump pressed only when
-  not rising, as the search presses): 16.
-Traced causes in the second variant (seed 11, t412):
-1. The "rising on the next step" clause counts a corner BOUNCE as a
-   landing: the body met the left corner, was thrown up and off, and the
-   rule passed it. A strict rule must tell a jump off a floor from a
-   deflection (for example by whether the contact step was a floor
-   contact), not by the next step's direction.
-2. The first effort that regains wins, so the executed plan is often the
-   one that barely makes it (neutral, landing on the corner), where the
-   ledge rule gave margin. A followed plan must prefer margin, for example
-   the regained effort with the fewest steps or the deepest landing, which
-   costs a search of every effort.
-Both are needed before the executed-plan design can beat the shipped one.
+*Traced mechanisms (each seen in a trace, none shown to matter in count):*
+1. **A corner touch counts as a landing.** `run_effort` returns `Regained`
+   on the first step support is held. A circle body that meets a corner
+   cap is held for that one step and then deflected off. The kernel
+   forecast was exact: (581, 288) forecast, (581.0, 288.2) real.
+2. **The searched drift overshoots.** Each effort holds one side for the
+   whole search. Sanic's air speed builds, and the forecast body crosses
+   over the whole stage. The lenient rule (1) then accepts the far-corner
+   touch, so some real presses were endorsed by accident. Live `Recover`
+   steering brakes over the floor, so search and execution differ.
+3. **Attacks near an edge are judged at the decision tick.** The throw
+   check (`throws_itself_away`) judges a level throw from where the body
+   is, but the throw starts after its startup and the press delay, and a
+   body in the air falls meanwhile. `blue_streak` toward the stage from
+   just past the edge started below the floor's top and dashed into the
+   side wall. A dive (`ball_drop`) is not checked at all while any part
+   of the footprint is over the floor, so a dive from just past the edge
+   was pressed and ridden out the bottom.
 
-⚠ Count stock losses from positions and classify them. In these matches
-the polygon also knocks Sanic out (the autolink drop in the queue's BRAIN
-row), and a small change to the brain moves those kills between seeds.
-Raw loss counts mix both causes.
+*Tried and reverted (self-losses; shipped is the baseline on the same set):*
+
+| Variant | 12 tuning matches | 48 fresh matches |
+| --- | --- | --- |
+| pre-fix (jittered endorsed press) | 5 | 10 |
+| shipped (on-time endorsed press) | 1 | 10 |
+| + strict regain (held or rising next step) | 4 | — |
+| + strict regain, efforts that drift then brake | 22 | — |
+| + the same, live steering executes the regained effort | 16 | — |
+| + attack checks from the throw's start, dive check by centre | 3 | 7 |
+| + all: a caller-given home effort tried first, floor-normal regain rule (`normal · up ≥ 0.99`, else held next step), executed effort, attack checks | 0 | 8 |
+
+The executed-plan design needed, in order: a home effort (steer into the
+floor's range, brake inside it; the caller gives the range as data, so the
+policy still reads no geometry), the home effort FIRST (the first effort
+that regains is the executed plan, and "stand still" lands on corners),
+and a floor-normal rule (a "rising next step" clause passed a corner
+bounce). With those it matched shipped, not beat it.
+
+⚠ **Measurement method for any next attempt.** Count stock losses from
+`[tick]` positions (`AMBITION_MATCH_REPORT_TRACE_TICKS=1`, one run per
+`--first-run`); the report's `KOs` column misses a loss at 0%. Split
+self-losses (no hit in the 90 ticks before) from knock-outs. Use at least
+48 matches that were not used to tune, on every variant. The self-loss
+rate is about 0.2 per match, so a real 30% change needs well over 100.
 
 Use full production simulation in an offline scenario as the reference for
 the bounded forecast. Runtime following stays cheap; it need not simulate a

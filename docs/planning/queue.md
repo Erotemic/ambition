@@ -2261,19 +2261,16 @@ keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
   and run 0 identical. They do not touch this item. The way-home count is
   below the 13–16–17 of 2026-11-29 for reasons that predate them.
 
-**Late recovery press, fixed 2026-12-16 ([REC2](engine/fighter-brain.md#rec2--execute-the-policy-the-forecast-evaluated)).**
-The endorsed `spring_launch` was pressed with execution jitter, so it
-lifted after the tick the lens had searched. Now an endorsed route is
-pressed on time. Rung 5, 12 × 60 s, stock losses counted from positions
-(`AMBITION_MATCH_REPORT_TRACE_TICKS=1`, one run per `--first-run`): 6
-before, 1 after. ⚠ The report's `KOs` column missed most of these: a loss
-at 0% resets no damage. The remaining loss is a forecast that counts a
-one-step corner touch as a landing. A strict rule alone made it worse
-(self-losses 1 → 4): the searched drift holds one side for the whole
-search and overshoots the stage, and the lenient rule had been counting
-the far-corner touch as a landing. **Next BRAIN action:** give the
-searched drift the live steering's shape (toward support, brake over it),
-then make the regain rule strict ([REC2](engine/fighter-brain.md#rec2--execute-the-policy-the-forecast-evaluated)).
+**Recovery forecast vs execution (2026-12-16,
+[REC2](engine/fighter-brain.md#rec2--execute-the-policy-the-forecast-evaluated)).**
+An endorsed route is now pressed with no execution jitter, as the lens
+searched it. It has no measured effect on stocks (10 self-losses with and
+without it in 48 fresh matches). Three mechanisms are traced and recorded
+there (corner touch counted as landing, overshooting drift, edge attacks
+judged at the decision tick). Every fix tried matched or barely beat
+shipped on fresh matches, so none is kept. ⚠ A 12-match sample cannot
+read these effects; the REC2 note gives the method (positions, self vs
+knocked, ≥48 fresh matches per variant).
 
 **Remaining roads, remeasure before implementing:**
 

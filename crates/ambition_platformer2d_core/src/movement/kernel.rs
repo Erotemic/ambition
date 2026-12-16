@@ -457,6 +457,7 @@ fn step_world_motion(
     // ⭐ SO THE VELOCITY STAYS STAGED while the floor-game answer lands
     // immediately. `PendingLaunch` survives to the first tick nobody owns the
     // pose, which is the tick the body is free to fly.
+    let launch_pending = !clusters.flight.pending_launch_state().is_empty();
     if ctx.pose_owned_externally {
         let staged = clusters.flight.pending_launch_state();
         let tumbles = accept_external_launch(model, clusters, ctx, staged, LaunchTravel::Deferred);
@@ -527,6 +528,9 @@ fn step_world_motion(
     // 1,739 in 30 s in `pirate_sky_lookout`). The contact FACT is kept; only the
     // edge that claims an arrival is withheld. A body landing after its holder
     // lets go lands on the first free tick, as it should.
+    if launch_pending || ctx.pose_owned_externally {
+        result.events.airborne_arc = super::AirborneArc::Other;
+    }
     if ctx.pose_owned_externally
         && matches!(result.events.ground_contact, GroundContactTransition::Landed { .. })
     {

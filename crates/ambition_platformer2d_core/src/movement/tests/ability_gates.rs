@@ -1411,17 +1411,21 @@ fn owned_air_jump_rise_is_bought_by_the_jump_and_never_by_a_launch() {
          jump speed of {jump_speed}",
         jumped.axis().air_jump_rise_owned
     );
+    assert_eq!(events.airborne_arc, AirborneArc::Rising);
 
     // ⛔⛔ THE FAILING SCENARIO. Same body, jump long since eaten by gravity,
     // then an opponent launches it upward SLOWER than its own jump — the exact
     // shape the magnitude test could not tell from a jump.
     let mut launched = jumped;
+    let mut apexes = 0;
     for _ in 0..240 {
-        step_scratch(&world, &mut launched, InputState::default());
+        let events = step_scratch(&world, &mut launched, InputState::default());
+        apexes += usize::from(events.airborne_arc == AirborneArc::Apex);
         if launched.axis().air_jump_rise_owned <= 0.0 {
             break;
         }
     }
+    assert_eq!(apexes, 1);
     assert_eq!(
         launched.axis().air_jump_rise_owned,
         0.0,
@@ -1429,7 +1433,8 @@ fn owned_air_jump_rise_is_bought_by_the_jump_and_never_by_a_launch() {
          measuring leftover jump rather than the launch"
     );
     launched.flight.pending_launch = crate::Vec2::new(0.0, -jump_speed * 0.5);
-    step_scratch(&world, &mut launched, InputState::default());
+    let events = step_scratch(&world, &mut launched, InputState::default());
+    assert_eq!(events.airborne_arc, AirborneArc::Other);
     assert!(
         -launched.kinematics.vel.y > 0.0,
         "the launch did not lift the body, so the refusal below is vacuous"

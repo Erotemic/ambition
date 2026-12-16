@@ -71,7 +71,7 @@
         0.957143
       ],
       "band": "rear-land",
-      "tint": "#b6ca96"
+      "tint": "#b1c0a7"
     },
     {
       "id": "wood-floor-slope-2",
@@ -89,7 +89,7 @@
       ],
       "band": "rear-land",
       "flip": true,
-      "tint": "#99b88b"
+      "tint": "#b1c0a7"
     },
     {
       "id": "wood-floor-slope-3",
@@ -107,12 +107,12 @@
       ],
       "band": "rear-land",
       "flip": true,
-      "tint": "#9cb889"
+      "tint": "#b1c0a7"
     },
     {
       "id": "tree-0",
       "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_irregular_stand",
+      "target": "fantasy_forest_irregular_stand_soft",
       "pos": [
         -1040.162,
         -143.0,
@@ -121,7 +121,7 @@
       "scale": 1.3772,
       "anchor": [
         0.5,
-        0.964583
+        0.9099262
       ],
       "band": "woodland",
       "tint": "#e2e9d5"
@@ -129,7 +129,7 @@
     {
       "id": "tree-1",
       "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_deep_stand",
+      "target": "fantasy_forest_deep_stand_soft",
       "pos": [
         -100.561,
         -143.0,
@@ -138,7 +138,7 @@
       "scale": 1.4585,
       "anchor": [
         0.5,
-        0.96383
+        0.9082399
       ],
       "band": "woodland",
       "flip": true,
@@ -147,7 +147,7 @@
     {
       "id": "tree-2",
       "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_irregular_stand",
+      "target": "fantasy_forest_irregular_stand_soft",
       "pos": [
         752.961,
         -143.0,
@@ -156,7 +156,7 @@
       "scale": 1.4245,
       "anchor": [
         0.5,
-        0.964583
+        0.9099262
       ],
       "band": "woodland",
       "tint": "#e2e9d5"
@@ -164,7 +164,7 @@
     {
       "id": "tree-3",
       "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_deep_stand",
+      "target": "fantasy_forest_deep_stand_soft",
       "pos": [
         -592.21,
         -143.0,
@@ -173,7 +173,7 @@
       "scale": 1.2634,
       "anchor": [
         0.5,
-        0.96383
+        0.9082399
       ],
       "band": "woodland",
       "flip": true,
@@ -182,7 +182,7 @@
     {
       "id": "tree-4",
       "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_irregular_stand",
+      "target": "fantasy_forest_irregular_stand_soft",
       "pos": [
         424.719,
         -143.0,
@@ -191,7 +191,7 @@
       "scale": 1.2031,
       "anchor": [
         0.5,
-        0.964583
+        0.9099262
       ],
       "band": "woodland",
       "tint": "#e2e9d5"
@@ -212,7 +212,7 @@
       ],
       "band": "woodland",
       "flip": true,
-      "tint": "#e2e9d5"
+      "tint": "#b1c0a7"
     },
     {
       "id": "tree-6",
@@ -229,7 +229,7 @@
         0.969643
       ],
       "band": "woodland",
-      "tint": "#e2e9d5"
+      "tint": "#b1c0a7"
     },
     {
       "id": "tree-7",
@@ -246,7 +246,7 @@
         0.968519
       ],
       "band": "woodland",
-      "tint": "#e2e9d5"
+      "tint": "#b1c0a7"
     },
     {
       "id": "tree-8",
@@ -264,7 +264,7 @@
       ],
       "band": "woodland",
       "flip": true,
-      "tint": "#e2e9d5"
+      "tint": "#b1c0a7"
     },
     {
       "id": "tree-9",
@@ -282,7 +282,7 @@
       ],
       "band": "woodland",
       "flip": true,
-      "tint": "#e2e9d5"
+      "tint": "#b1c0a7"
     },
     {
       "id": "tree-10",
@@ -299,7 +299,7 @@
         0.968519
       ],
       "band": "woodland",
-      "tint": "#e2e9d5"
+      "tint": "#b1c0a7"
     },
     {
       "id": "tree-11",
@@ -315,7 +315,8 @@
         0.5,
         0.969091
       ],
-      "band": "woodland"
+      "band": "woodland",
+      "tint": "#b1c0a7"
     },
     {
       "id": "tree-12",
@@ -332,7 +333,8 @@
         0.969643
       ],
       "band": "woodland",
-      "flip": true
+      "flip": true,
+      "tint": "#b1c0a7"
     },
     {
       "id": "tree-13",
@@ -349,7 +351,8 @@
         0.969643
       ],
       "band": "woodland",
-      "flip": true
+      "flip": true,
+      "tint": "#b1c0a7"
     },
     {
       "id": "tree-14",
@@ -366,7 +369,8 @@
         0.969643
       ],
       "band": "woodland",
-      "flip": true
+      "flip": true,
+      "tint": "#b1c0a7"
     },
     {
       "id": "tree-15",
@@ -383,7 +387,8 @@
         0.968519
       ],
       "band": "woodland",
-      "flip": true
+      "flip": true,
+      "tint": "#b1c0a7"
     },
     {
       "id": "tree-16",
@@ -516,7 +521,8 @@
       ],
       "band": "understory",
       "flip": true,
-      "paint": -1
+      "paint": -1,
+      "tint": "#b1c0a7"
     },
     {
       "id": "shrub-1",
@@ -533,7 +539,8 @@
         0.904412
       ],
       "band": "understory",
-      "paint": -1
+      "paint": -1,
+      "tint": "#b1c0a7"
     },
     {
       "id": "shrub-2",
@@ -551,7 +558,8 @@
       ],
       "band": "understory",
       "flip": true,
-      "paint": -1
+      "paint": -1,
+      "tint": "#b1c0a7"
     },
     {
       "id": "shrub-3",
@@ -568,7 +576,8 @@
         0.886957
       ],
       "band": "understory",
-      "paint": -1
+      "paint": -1,
+      "tint": "#b1c0a7"
     },
     {
       "id": "shrub-4",
@@ -586,7 +595,8 @@
       ],
       "band": "understory",
       "flip": true,
-      "paint": -1
+      "paint": -1,
+      "tint": "#b1c0a7"
     },
     {
       "id": "shrub-5",
@@ -603,7 +613,8 @@
         0.904412
       ],
       "band": "understory",
-      "paint": -1
+      "paint": -1,
+      "tint": "#b1c0a7"
     },
     {
       "id": "shrub-6",
@@ -621,7 +632,8 @@
       ],
       "band": "understory",
       "flip": true,
-      "paint": -1
+      "paint": -1,
+      "tint": "#b1c0a7"
     },
     {
       "id": "shrub-7",
@@ -696,7 +708,7 @@
     {
       "id": "far-wood-left",
       "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_irregular_stand",
+      "target": "fantasy_forest_irregular_stand_distant",
       "pos": [
         -815.421,
         -143.0,
@@ -705,7 +717,7 @@
       "scale": 1.7899,
       "anchor": [
         0.5,
-        0.964583
+        0.8729094
       ],
       "band": "woodland",
       "flip": true,
@@ -714,7 +726,7 @@
     {
       "id": "far-wood-right",
       "module": "fantasy_forest_layers",
-      "target": "fantasy_forest_irregular_stand",
+      "target": "fantasy_forest_irregular_stand_distant",
       "pos": [
         625.128,
         -143.0,
@@ -723,7 +735,7 @@
       "scale": 1.8214,
       "anchor": [
         0.5,
-        0.964583
+        0.8729094
       ],
       "band": "woodland",
       "tint": "#c8dac5"
@@ -743,7 +755,7 @@
         0.969643
       ],
       "band": "woodland",
-      "tint": "#dce7d3"
+      "tint": "#b1c0a7"
     },
     {
       "id": "mid-beech-r",
@@ -761,7 +773,7 @@
       ],
       "band": "woodland",
       "flip": true,
-      "tint": "#dce7d3"
+      "tint": "#b1c0a7"
     },
     {
       "id": "understory-young-l",
@@ -1013,7 +1025,7 @@
       "target": "fantasy_forest_woodland_verge",
       "pos": [
         -5.851,
-        -181.373,
+        -385,
         170
       ],
       "scale": 0.91418,
@@ -1022,7 +1034,8 @@
         0.6
       ],
       "band": "foreground-vegetation",
-      "flip": true
+      "flip": true,
+      "tint": "#596758"
     },
     {
       "id": "near-bracken-left",
@@ -1030,7 +1043,7 @@
       "target": "fantasy_forest_bracken_verge",
       "pos": [
         -459.719,
-        -161.732,
+        -390,
         235
       ],
       "scale": 0.70494,
@@ -1038,7 +1051,8 @@
         0.5,
         0.6
       ],
-      "band": "foreground-vegetation"
+      "band": "foreground-vegetation",
+      "tint": "#3c5149"
     },
     {
       "id": "near-bracken-right",
@@ -1046,7 +1060,7 @@
       "target": "fantasy_forest_bracken_verge",
       "pos": [
         417.247,
-        -164.731,
+        -389,
         260
       ],
       "scale": 0.69582,
@@ -1055,7 +1069,8 @@
         0.6
       ],
       "band": "foreground-vegetation",
-      "flip": true
+      "flip": true,
+      "tint": "#3c5149"
     },
     {
       "id": "near-close-verge",
@@ -1063,7 +1078,7 @@
       "target": "fantasy_forest_woodland_verge",
       "pos": [
         20.331,
-        -191.623,
+        -427,
         330
       ],
       "scale": 0.93942,
@@ -1072,7 +1087,7 @@
         0.6
       ],
       "band": "foreground-vegetation",
-      "tint": "#ccd5b9"
+      "tint": "#303d3c"
     }
   ]
 }

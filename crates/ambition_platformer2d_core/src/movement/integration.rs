@@ -154,7 +154,7 @@ pub(super) fn platform_drop_requested(
 }
 
 use super::dec;
-use super::events::FrameEvents;
+use super::events::{AirborneArc, FrameEvents};
 use super::input::InputState;
 use super::model::{AxisManeuverState, PhasedJumpState};
 use super::ops::MovementOp;
@@ -191,6 +191,9 @@ pub(super) fn integrate_velocity_clusters(
     if !climbing {
         clusters.jump.ladder_jump_boost = 0.0;
     }
+    let mut rose_before_gravity = false;
+    let mut passed_apex = false;
+    let mut free_arc = false;
 
     // ⭐⭐ AHEAD OF EVERY OTHER MODE, INCLUDING THE DASH TIMER. A body under the
     // stage is not doing anything else: a dash that survived the drop would
@@ -233,6 +236,8 @@ pub(super) fn integrate_velocity_clusters(
         integrate_flight_clusters(clusters.kinematics, state, input, dt, frame, tuning);
     } else {
         // Normal mode — the shared physics spine (gravity-direction-relative).
+        free_arc = true;
+        rose_before_gravity = clusters.kinematics.vel.dot(frame.down()) < 0.0;
         integrate_normal_clusters(
             clusters.kinematics,
             clusters.flight,
@@ -247,6 +252,7 @@ pub(super) fn integrate_velocity_clusters(
             frame,
             tuning,
         );
+        passed_apex = rose_before_gravity && clusters.kinematics.vel.dot(frame.down()) >= 0.0;
     }
 
     // Pre-sweep state.
@@ -853,6 +859,26 @@ pub(super) fn integrate_velocity_clusters(
     // launch. `min` cannot make that mistake: it never hands the body rise it
     // did not buy.
     let rise = -clusters.kinematics.vel.dot(frame.down());
+    events.airborne_arc = if !free_arc
+        || clusters.ground.on_ground
+        || state.wall_clinging
+        || state.gliding
+        || state.air_dodge_timer > 0.0
+        || clusters.env_contact.water.is_some()
+        || !events.chart_changes.is_empty()
+        || events.operations.contains(&MovementOp::Rebound)
+        || events.contacts.iter().any(|contact| contact.kind == crate::collision_semantics::ContactKind::Head)
+    {
+        AirborneArc::Other
+    } else if rose_before_gravity && rise > 0.0 {
+        AirborneArc::Rising
+    } else if passed_apex && rise <= 0.0 {
+        AirborneArc::Apex
+    } else if rise <= 0.0 {
+        AirborneArc::Falling
+    } else {
+        AirborneArc::Other
+    };
     state.air_jump_rise_owned = if clusters.ground.on_ground {
         // Landing settles the account, whatever the ground is doing.
         0.0

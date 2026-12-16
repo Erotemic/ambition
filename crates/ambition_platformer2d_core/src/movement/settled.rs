@@ -259,6 +259,7 @@ fn can_retain_result(result: &MotionStepResult, body: &BodyClustersMut<'_>) -> b
         blinks,
         reset,
         ground_contact,
+        airborne_arc: _,
         ground_travel,
         contacts: _,
         constraint_conflicts,

@@ -70,7 +70,7 @@ pub use authority::{
     shift_frozen_body, transit_body, restore_body_pose, ArrivalMomentum, TransitVelocity,
 };
 pub use collision::{hazard_contact_on_path, touching_hazard_aabb, touching_rebound_aabb};
-pub use events::{BlinkEvent, BodyFrameOutput, BodyReset, BodyStepStamp, ChartChange, FrameEvents, GroundContactTransition, ResetCause, StepContacts};
+pub use events::{AirborneArc, BlinkEvent, BodyFrameOutput, BodyReset, BodyStepStamp, ChartChange, FrameEvents, GroundContactTransition, ResetCause, StepContacts};
 pub use facts::{claim_pose_hold, claim_pose_hold_on, release_pose_hold, release_pose_hold_on, BodyMotionFacts, LedgeFacts, PoseHold, PoseOwnedExternally};
 pub use input::{ActionEdges, ActionKey, Edge, InputState, MovementAction};
 /// Screen-vertical input → gravity-relative "descend" intent (the vertical
@@ -842,6 +842,7 @@ fn update_body_simulation_inner(
         tuning,
         &mut events,
     ) {
+        events.airborne_arc = AirborneArc::Other;
         return (events, SimPhaseReach::LedgeHeld);
     }
 
@@ -943,6 +944,9 @@ fn update_body_simulation_inner(
         admission,
         Some(travel_from),
     );
+    if state.ledge_grab.is_some() {
+        events.airborne_arc = AirborneArc::Other;
+    }
 
     (events, SimPhaseReach::Completed)
 }

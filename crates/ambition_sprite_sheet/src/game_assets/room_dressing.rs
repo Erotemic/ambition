@@ -37,6 +37,8 @@ pub enum RoomDressingPart {
     /// A left edge that nothing covers, and mirrored a right one. It repeats
     /// down the edge.
     Side,
+    /// A side strip centered on the boundary of a solid block.
+    SideTrim,
     /// A one-way platform. It repeats each way.
     OneWay,
     /// The motes of the theme: a strip of [`MOTE_VARIANTS`] squares, each a
@@ -146,7 +148,7 @@ pub const MOTE_CELL_PX: u32 = 32;
 
 impl RoomDressingPart {
     pub const ALL: &'static [Self] =
-        &[Self::Fill, Self::BreakableBrick, Self::Cap, Self::Under, Self::Side, Self::OneWay, Self::Motes, Self::Decor, Self::Door, Self::DoorOpening,
+        &[Self::Fill, Self::BreakableBrick, Self::Cap, Self::Under, Self::Side, Self::SideTrim, Self::OneWay, Self::Motes, Self::Decor, Self::Door, Self::DoorOpening,
             Self::Shadow, Self::Ladder, Self::WaterClear, Self::WaterMurky, Self::WaterSurface, Self::WaterBackdrop,
             Self::WaterClearMotion, Self::WaterMurkyMotion, Self::WaterSurfaceMotion, Self::WaterMurkySurfaceMotion,
             Self::BlinkSoft, Self::BlinkHard, Self::BlinkEdge, Self::HazardFill, Self::HazardEdge,
@@ -155,7 +157,7 @@ impl RoomDressingPart {
 
     /// The structural roles: the parts the game lays by the size of their
     /// picture, so a theme draws each at the size it wants.
-    pub const ROLES: &'static [Self] = &[Self::Pillar, Self::Underhang, Self::Pendant, Self::LedgeEnd, Self::Trailing, Self::Motif];
+    pub const ROLES: &'static [Self] = &[Self::SideTrim, Self::Pillar, Self::Underhang, Self::Pendant, Self::LedgeEnd, Self::Trailing, Self::Motif];
 
     pub const fn key(self) -> &'static str {
         match self {
@@ -164,6 +166,7 @@ impl RoomDressingPart {
             Self::Cap => "cap",
             Self::Under => "under",
             Self::Side => "side",
+            Self::SideTrim => "side_trim",
             Self::OneWay => "oneway",
             Self::Motes => "motes",
             Self::Decor => "decor",

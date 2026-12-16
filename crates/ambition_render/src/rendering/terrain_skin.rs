@@ -654,7 +654,9 @@ pub fn lay_block_skin(
             } else {
                 fill(RoomDressingPart::Fill, Vec2::splat(SKIN_PERIOD), out)
             };
-            if parts.has(RoomDressingPart::Side) && !pillar {
+            if let Some(picture) = parts.size(RoomDressingPart::SideTrim).filter(|_| !pillar) {
+                lay_side_trim(owner, surface, others, keep_out, picture, out);
+            } else if parts.has(RoomDressingPart::Side) && !pillar {
                 let width = SIDE_WIDTH.min(surface.size.x);
                 for edge in [Edge::Left, Edge::Right] {
                     let right = edge == Edge::Right;
@@ -741,6 +743,44 @@ pub fn lay_block_skin(
                 }
             }
             skin
+        }
+    }
+}
+
+/// Place the side strip across the exposed edge. Cut it at openings.
+fn lay_side_trim(
+    owner: Entity,
+    surface: &TerrainSurface,
+    others: &[TerrainSurface],
+    keep_out: Option<&TerrainKeepOut>,
+    picture: Vec2,
+    out: &mut Vec<SkinQuad>,
+) {
+    let overhang = picture.x * 0.5;
+    let inset = overhang.min(surface.size.x * 0.5);
+    let width = overhang + inset;
+    for edge in [Edge::Left, Edge::Right] {
+        let right = edge == Edge::Right;
+        let (left, right_bound) = if right {
+            (surface.max().x - inset, surface.max().x + overhang)
+        } else {
+            (surface.min.x - overhang, surface.min.x + inset)
+        };
+        for (start, end) in open_edge_spans(surface, edge, others) {
+            let blocked = keep_out.into_iter().flat_map(|area| area.0.iter()).filter_map(|(min, max)| {
+                (min.x < right_bound && max.x > left).then_some((min.y, max.y))
+            });
+            for (lo, hi) in open_spans(start, end, blocked) {
+                for (y0, y1, offset) in anchored_pieces(lo, hi, picture.y) {
+                    let mut quad = SkinQuad::at_scale(
+                        owner, RoomDressingPart::SideTrim, SkinLayer::Side,
+                        Vec2::new((left + right_bound) * 0.5, (y0 + y1) * 0.5),
+                        Vec2::new(width, y1 - y0), Vec2::new(0.0, offset),
+                    );
+                    quad.flip_x = right;
+                    out.push(quad);
+                }
+            }
         }
     }
 }
@@ -2000,6 +2040,7 @@ mod tests {
     fn with_ornaments(part: RoomDressingPart) -> Option<Vec2> {
         use RoomDressingPart::*;
         Some(match part {
+            SideTrim => return None,
             Pillar => Vec2::new(48.0, 224.0),
             Underhang => Vec2::new(150.0, 48.0),
             Pendant => Vec2::new(28.0, 80.0),
@@ -2011,6 +2052,29 @@ mod tests {
     }
 
     const MOTIF: Vec2 = Vec2::new(76.0, 108.0);
+
+    #[test]
+    fn side_trim_projects_past_the_wall_and_stops_at_openings_and_joins() {
+        let wall = surface(TerrainSurfaceKind::Solid, 100.0, 0.0, 80.0, 180.0);
+        let neighbour = surface(TerrainSurfaceKind::Solid, 36.0, 32.0, 64.0, 32.0);
+        let keep_out = TerrainKeepOut(vec![(Vec2::new(92.0, 90.0), Vec2::new(112.0, 130.0))]);
+        let parts = |part| match part {
+            RoomDressingPart::SideTrim => Some(Vec2::new(22.0, 192.0)),
+            _ => every_part(part),
+        };
+        let (_, quads) = lay_room_skin(
+            &[(owner(0), wall, false), (owner(1), neighbour, false)],
+            Some(&keep_out), 64.0, &parts,
+        );
+        let mut spans: Vec<_> = quads.iter()
+            .filter(|quad| quad.owner == owner(0) && quad.part == RoomDressingPart::SideTrim && !quad.flip_x)
+            .map(|quad| {
+                assert_eq!(quad.centre.x - quad.size.x * 0.5, 89.0);
+                (quad.centre.y - quad.size.y * 0.5, quad.centre.y + quad.size.y * 0.5)
+            }).collect();
+        spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert_eq!(spans, vec![(0.0, 32.0), (64.0, 90.0), (130.0, 180.0)]);
+    }
 
     /// A tall narrow block is a pillar: the pillar picture covers it in
     /// place of the fill, and it has no side shade (the pillar has its own).

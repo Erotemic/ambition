@@ -525,18 +525,27 @@ impl ClipRequest {
         free: bool,
     ) -> Option<Self> {
         use ambition_characters::actor::body::AIR_JUMP_PICTURE_SECS;
-        let left = facts?.air_jump_picture_left;
-        if !free || left <= 0.0 || !matches!(anim, CharacterAnim::Jump | CharacterAnim::Fall) {
+        let facts = facts?;
+        if !free || !matches!(anim, CharacterAnim::Jump | CharacterAnim::Fall) {
             return None;
         }
-        let mut request = Self::only("double_jump").timed(ClipTime::Seconds {
-            elapsed: AIR_JUMP_PICTURE_SECS - left,
-            looping: false,
-        });
-        // Hold the last pose during the rise. Continue with the fall pose
-        // when the body goes down.
-        request.head_mut().yields_at_end = anim == CharacterAnim::Fall;
-        Some(request)
+        let candidate = |row, left, yields_at_end| {
+            let mut clip = ClipCandidate::new(ClipRows::One(row));
+            clip.time = Some(ClipTime::Seconds {
+                elapsed: AIR_JUMP_PICTURE_SECS - left,
+                looping: false,
+            });
+            clip.yields_at_end = yields_at_end;
+            clip
+        };
+        let mut candidates = Vec::new();
+        if facts.air_jump_fall_picture_left > 0.0 {
+            candidates.push(candidate("double_jump_fall", facts.air_jump_fall_picture_left, true));
+        }
+        if facts.air_jump_picture_left > 0.0 {
+            candidates.push(candidate("double_jump", facts.air_jump_picture_left, anim == CharacterAnim::Fall));
+        }
+        (!candidates.is_empty()).then_some(Self { candidates })
     }
 
     /// The same request, with its rows as the picture of the upper body and
@@ -1117,6 +1126,30 @@ mod tests {
         let fall = ClipRequest::air_jump(Some(&anim), CharacterAnim::Fall, true).unwrap();
         assert!(fall.bind_to(&sheet).is_none());
         assert!(ClipRequest::air_jump(Some(&anim), CharacterAnim::Hit, true).is_none());
+    }
+
+    #[test]
+    fn a_sheet_can_draw_a_flip_only_on_the_air_jump_fall_entry() {
+        use ambition_characters::actor::body::{BodyAnimFacts, AIR_JUMP_PICTURE_SECS};
+        let sheet = ambition_sprite_sheet::character::sheets::spec_from_manifest_text(
+            "jumper",
+            r#"[(target: "jumper", image: "jumper.png", label_width: 0,
+                frame_width: 16, frame_height: 16,
+                rows: [(animation: "double_jump_fall", row_index: 0, frame_count: 4,
+                    duration_ms: 80, duration_secs: 0.08)])]"#,
+        ).unwrap();
+        let mut facts = BodyAnimFacts { air_jump_picture_left: 0.8, ..Default::default() };
+        let ascent = ClipRequest::air_jump(Some(&facts), CharacterAnim::Jump, true).unwrap();
+        assert!(ascent.bind_to(&sheet).is_none());
+        facts.air_jump_fall_picture_left = AIR_JUMP_PICTURE_SECS;
+        let descent = ClipRequest::air_jump(Some(&facts), CharacterAnim::Fall, true).unwrap();
+        let (row, owner) = descent.bind_to(&sheet).unwrap();
+        assert_eq!(sheet.clip_slot(["double_jump_fall"]), Some(row));
+        assert_eq!(owner.time, Some(ClipTime::Seconds { elapsed: 0.0, looping: false }));
+        ambition_characters::actor::advance_body_anim_overlays(false, &mut facts, 0.4);
+        let fall = ClipRequest::air_jump(Some(&facts), CharacterAnim::Fall, true).unwrap();
+        assert!(fall.bind_to(&sheet).is_none());
+        assert!(ClipRequest::air_jump(Some(&facts), CharacterAnim::Fall, false).is_none());
     }
 
     #[test]

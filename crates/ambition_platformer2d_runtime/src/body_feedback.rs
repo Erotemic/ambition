@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 use ambition_platformer2d_actor::body::BodyFrameOutput;
 use crate::movement_fx::{
-    arm_ground_contact_anim_overlay, arm_movement_anim_overlays, emit_movement_fx,
+    arm_ground_contact_anim_overlay, arm_movement_anim_overlays, emit_movement_fx, update_air_jump_fall,
 };
 use ambition_platformer2d_core::BodyKinematics;
 use ambition_characters::actor::{BodyAnimFacts, BodyCombat};
@@ -31,6 +31,7 @@ pub(crate) fn emit_body_movement_feedback(
         Option<&InRoomInstance>,
         Has<PrimaryPlayer>,
     )>,
+    playback: Query<&ambition_combat::moveset::MovePlayback>,
 ) {
     for (entity, kin, output) in &bodies {
         if output.reset.is_some() { continue; }
@@ -42,9 +43,6 @@ pub(crate) fn emit_body_movement_feedback(
             || landing_speed.is_some()
             || events.contacts.iter().any(|contact| contact.kind == ambition_platformer2d_core::collision_semantics::ContactKind::Side);
         let hazard = events.reset.is_some_and(ambition_platformer2d_core::ResetCause::is_hazardous);
-        if !(movement_fx || changed_ground || hazard) {
-            continue;
-        }
         let Ok((anim, combat, blink_camera, source, room, followed)) = recipients.get_mut(entity) else {
             continue;
         };
@@ -61,6 +59,14 @@ pub(crate) fn emit_body_movement_feedback(
             }
             if !events.operations.is_empty() {
                 arm_movement_anim_overlays(&mut anim, events);
+            }
+            if anim.air_jump_apex_armed || anim.air_jump_fall_picture_left > 0.0
+                || events.operations.contains(&ambition_platformer2d_core::MovementOp::DoubleJump)
+            {
+                let interrupted = anim.held
+                    || combat.as_deref().is_some_and(BodyCombat::is_knocked)
+                    || playback.get(entity).is_ok_and(|playing| !playing.settled());
+                update_air_jump_fall(&mut anim, events, interrupted);
             }
         }
         if let Some(mut blink_camera) = blink_camera {

@@ -827,6 +827,10 @@ pub struct BodyAnimFacts {
     pub wall_jump_anim_timer: f32,
     /// Time remaining in the air-jump picture window.
     pub air_jump_picture_left: f32,
+    /// True during ascent from an air jump that can still play a fall entry.
+    pub air_jump_apex_armed: bool,
+    /// Time remaining in the air-jump fall-entry picture window.
+    pub air_jump_fall_picture_left: f32,
     /// Time remaining for the interact-gesture pose. Armed when an
     /// interaction (door, NPC, pickup) consumes
     /// `interact_buffer_timer`.
@@ -885,6 +889,7 @@ pub fn advance_body_anim_overlays(dashing: bool, anim: &mut BodyAnimFacts, frame
     anim.shoot_anim_timer = (anim.shoot_anim_timer - frame_dt).max(0.0);
     anim.wall_jump_anim_timer = (anim.wall_jump_anim_timer - frame_dt).max(0.0);
     anim.air_jump_picture_left = (anim.air_jump_picture_left - frame_dt).max(0.0);
+    anim.air_jump_fall_picture_left = (anim.air_jump_fall_picture_left - frame_dt).max(0.0);
     anim.interact_anim_timer = (anim.interact_anim_timer - frame_dt).max(0.0);
     anim.death_anim_timer = (anim.death_anim_timer - frame_dt).max(0.0);
 
@@ -922,12 +927,14 @@ impl BodyAnimFacts {
             shoot_anim_timer,
             wall_jump_anim_timer,
             air_jump_picture_left,
+            air_jump_fall_picture_left,
             interact_anim_timer,
             death_anim_timer,
             // The dash edge.
             anim_prev_dashing,
             // State mirrors and flags that this tick does not change.
             land_anim_hard: _,
+            air_jump_apex_armed: _,
             aim_anim_active: _,
             petting: _,
             petted: _,
@@ -945,6 +952,7 @@ impl BodyAnimFacts {
                 shoot_anim_timer,
                 wall_jump_anim_timer,
                 air_jump_picture_left,
+                air_jump_fall_picture_left,
                 interact_anim_timer,
                 death_anim_timer,
             ]

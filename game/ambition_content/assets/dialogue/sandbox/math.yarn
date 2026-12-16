@@ -227,8 +227,8 @@ Davy Hylbert: Every room's taken tonight. We still have a room for you.
         Davy Hylbert: Sensible.
 -> Where does Girdle live?
     <<if boss_cleared_verdict("hylbert_hotel.gram_reaper") == "satisfied">>
-        Davy Hylbert: You got rid of the Reaper, so I owe you one. Room 46138310684631787371750.
         <<command "world.set_flag" "hotel_girdle_number_known" true>>
+        Davy Hylbert: You got rid of the Reaper, so I owe you one. Room 46138310684631787371750.
         Davy Hylbert: I wrote it down. Take the corridor east to the lift, press Note on the panel, then GO.
     <<elseif boss_cleared_verdict("hylbert_hotel.gram_reaper") == "not_satisfied">>
         Davy Hylbert: Girdle asked for a formula, not a number. It's in the register: one prime for each symbol, raised to the symbol's code.

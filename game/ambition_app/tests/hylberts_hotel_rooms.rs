@@ -164,8 +164,18 @@ fn the_spectral_wing_is_entered_from_the_lobby_and_left_back_to_it() {
 }
 
 #[test]
-fn the_spectral_treasurys_staff_lift_returns_to_the_lobby() {
-    let mut app = a_session_in("math_hotel_spectral_treasury");
+fn the_spectral_treasury_is_reachable_after_the_reaper_and_has_a_staff_return() {
+    use ambition_platformer2d::persistence::{save::AmbitionGameSave, save_data::PersistedEncounterState};
+    const SERVICE: &str = "math_hotel_service_landing";
+    const ARENA: &str = "math_hotel_gram_reaper";
+    const TREASURY: &str = "math_hotel_spectral_treasury";
+    let mut app = a_session_in(SERVICE);
+    app.world_mut().resource_mut::<AmbitionGameSave>().data_mut()
+        .set_boss("hylbert_hotel.gram_reaper", PersistedEncounterState::Cleared);
+    go(&mut app, ARENA, Some("math_hotel_service_landing_east"));
+    go(&mut app, TREASURY, Some("math_hotel_gram_reaper_east"));
+    go(&mut app, ARENA, Some("math_hotel_spectral_treasury_west"));
+    go(&mut app, TREASURY, Some("math_hotel_gram_reaper_east"));
     go(&mut app, LOBBY, Some("math_hotel_spectral_treasury_return"));
     came_out_of(&mut app, "math_hotel_lobby_staff");
 }
@@ -824,7 +834,7 @@ mod lift {
     /// and the same corridor door.
     #[test]
     fn girdles_note_reaches_the_apartment_and_its_courtyard() {
-        use ambition_persistence::save::AmbitionGameSave;
+        use ambition_platformer2d::persistence::save::AmbitionGameSave;
         let mut app = a_session_in(GROUND);
         go(&mut app, LIFT, Some(LANDING));
         let girdle = HylbertHotel::girdle_room();

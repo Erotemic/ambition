@@ -736,12 +736,42 @@ The input hand-over was already in place: the ordinary adapter sends while
 prediction has not started, and `GuestPrediction::started` excludes the
 unavailable state.
 
-Still open in HP3:
+### A capability outside the rows landed (2026-12-15)
 
-- **Capability outside the rows.** A capability the subject gains through
-  a component that is not a continuation row (a marker such as
-  `ChargesProjectiles`) breaks nothing: the guest's correction imports the
-  rows and leaves the marker as it was.
+A capability the subject gains through a cloned row (a marker such as
+`ChargesProjectiles`, granted by a character change) is not in a
+continuation, because a cloned value is local to one App. The guest's
+correction imported the rows and left the marker as it was, so the guest
+went on predicting a body without the host's capability.
+
+- **The declaration.** A row's owner declares a cloned row part of a body's
+  construction (`RollbackRegistrar::declare_body_construction`), as an
+  environment's owner declares its rows. The characters domain declares
+  `actor.charges_projectiles`.
+- **The digest.** The host publishes which declared rows the body carries
+  with each continuation (`BodyContinuation::construction`,
+  `RoomSnapshotRows::construction`), and the guest notes its own digest at
+  each tick it predicts.
+- **The disposition.** A publication whose digest differs from the guest's
+  own at that tick makes prediction unavailable
+  (`GuestPredictionStats::construction_differs`), as a different profile
+  does. A correction cannot give the own body a cloned row. The guest starts
+  again from the host's word once its own body carries the same declared
+  rows.
+
+The witness is `a_guest_does_not_predict_a_body_whose_capability_it_lacks`.
+The host's Bob alone gains the charging shot at frame 80. The guest stops
+predicting once and compares nothing while the bodies differ. At frame 150
+the guest's Bob gains it too, and the guest compares again, with no
+correction after the change. The 29 other guest prediction tests pass
+unchanged.
+
+A digest of every cloned row was tried first and is wrong: it also names
+state that comes and goes (a seat's held stick frame, who wounded a body),
+which differs between a guest that is not predicting and the host, so a
+guest never resumed. Only declared rows are compared, and only their
+presence; a change of a declared row's value (another kit) is not yet
+compared.
 
 ## HP4 — admit environmental trajectories and feedback state
 

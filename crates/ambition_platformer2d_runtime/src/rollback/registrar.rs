@@ -68,6 +68,11 @@ impl RollbackRegistrar for SchemaRollbackRegistrar<'_> {
         self
     }
 
+    fn declare_body_construction(&mut self, name: &'static str) -> &mut Self {
+        super::room_snapshot::record_body_construction(self.app, name);
+        self
+    }
+
     fn declare_body_environment(&mut self, name: &'static str) -> &mut Self {
         super::room_snapshot::record_body_environment(self.app, name);
         self

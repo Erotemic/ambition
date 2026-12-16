@@ -1638,7 +1638,13 @@ shared value preparation are sufficient until source proves otherwise.
    Automaton Life, the hazard basement) logged none. The captures show
    scenery drawn as cards. The census covers visible scenery in those
    rooms once settled; a fallback in another room, or only during an
-   asset change, would not show.
+   asset change, would not show. *Widened 2026-12-15:* 40 more rooms, two
+   sampled from each of the 20 worlds (seeded draw, 960×600, warmup 180,
+   the same log target at debug), logged none, and every capture exited
+   cleanly with its scenery drawn as cards. With the first 13, that is 53
+   of 607 rooms across every world. The fallback stays in place: it is
+   also the path for art that has not loaded yet, which a settled census
+   does not exercise, and its log remains the detector.
    Whole-group composition uses private plane cameras. An admitted card
    window uses a private 3D camera at capture depth one. The plane rig
    supplies its chart and target image. The comparison view draws both

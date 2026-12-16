@@ -168,6 +168,9 @@ where
         OWNER,
         "actor.charges_projectiles",
     );
+    // How the body fires is a capability: a guest that predicts a body
+    // without it would fire another shot than the host's body (HP3).
+    registrar.declare_body_construction("actor.charges_projectiles");
     // Granted once where the brain's owner assembles the body, so a restored
     // body must carry it or the next dismount replaces the brain it was given.
     registrar.rollback_component_clone::<crate::brain::AssignedBrain>(OWNER, "actor.assigned_brain");

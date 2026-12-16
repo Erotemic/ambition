@@ -21,17 +21,9 @@ page and in Git.
 Take the first item with an actionable next step. Skip a gated step without
 calling it done, and go on to the next.
 
-1. **Portals (Jon, 2026-11-26 and 2026-11-27).** [PORTAL-SIMILARITY](#portal-similarity--canonical-parts-and-scaled-mirror-portals):
-   P3 is done (2026-11-27): aperture-rim contact is one cast primitive
-   (`material_cast/rim.rs`), with adapters for character and ground-item
-   movement, and the post-step snag writer is deleted. T3 landed the same
-   day: a room's replay keeps the hidden rooms' portal publication. Water
-   membership, chest/switch touch and climbing read the body's admitted
-   parts, and `body.regions` observes that query with its cost counted
-   (all 2026-11-27). A deforming line reaching or leaving an aperture's
-   plane reads its own end travel (2026-11-27). A line on a turning plane
-   keeps the rigid fit, which is exact when it turns with the plane. RV3 is
-   handled separately.
+1. **Portals (Jon, 2026-11-26 and 2026-11-27).** [PORTAL-SIMILARITY](#portal-similarity--canonical-parts-and-scaled-mirror-portals)
+   waits on Q189 (2026-12-15): every review row has landed, and the
+   reflection camera policy is the maintainer's to name.
 2. **Hobford polish (Jon, 2026-11-14; human playtest 2026-12-13).**
    [ACT0-REUNION and remaining playtest defects](game/act-zero-playtest.md): first resolve the reported rescue-to-reunion softlock; then revise the geometry and content. Keep unrelated engine defects at their owners.
    [Hobford polish](game/hobford-polish.md)
@@ -71,8 +63,10 @@ calling it done, and go on to the next.
    does not by itself authorize networking, physics or rollback rewrites.
 5. **Network (direction set 2026-11-10).** A hybrid world: rollback inside a
    room, hosted authority around it. [SIMULATION-ISLANDS](#simulation-islands--room-level-rollback-inside-a-hybrid-world)
-   is done (2026-12-15); [NET-AUTHORITY-EXPERIMENT](#net-authority-experiment--compare-hosted-world-replication-with-ggrs)
-   continues. Smash keeps its bounded rollback.
+   and [NET-AUTHORITY-EXPERIMENT](#net-authority-experiment--compare-hosted-world-replication-with-ggrs)
+   are done (2026-12-15); the windowed play waits as
+   [HOSTED-PLAY](#hosted-play--a-person-plays-a-host-and-a-guest). Smash keeps
+   its bounded rollback.
 6. **Gameplay and presentation.** [DOOR-LOCKS](#door-locks--lock-a-door-until-a-condition-or-a-key),
    [GNUTON-POLISH](#gnuton-polish--the-gnu-ton-fight-presentable-jon-2026-11-21), [FINAL-BOSS](#final-boss--the-bossofthegame-on-the-shoulders-of-a-giant),
    [ABILITY-VARIANTS](#ability-variants--finish-the-authored-loadout-through-shared-capability-seams) (Q179's press-hold-release blink),
@@ -701,60 +695,6 @@ accepted form rebinds intrinsic configuration under the same role terms
 as construction while preserving the live body's state.
 State which axis each packet proves. Code, runtime behavior
 and compile-time performance remain separate evidence.
-
-### NET-AUTHORITY-EXPERIMENT — compare hosted-world replication with GGRS
-
-**Customer:** persistent Ambition multiplayer, NPC lives, late join and different-room participation have different cost/authority needs than Smash rollback. The App-wide GGRS rewind (and the per-message link cost measured by NET-INPUT-WIDTH) may be unnecessary for the flagship's intended player-hosted experience.
-
-**Owner:** [authority-model experiment](engine/hosted-world-networking-experiment.md) and [network topology](engine/network-topology-and-authority-research.md).
-
-**Next action:** NA-1 and a first NA-2 are measured (2026-11-10, [results](engine/hosted-world-networking-experiment.md#na-1-and-na-2-2026-11-10)): each GGRS peer spends about 4× the host's update per frame even without rollbacks, and room-scoped replication bytes depend on delta encoding. Half of that is `SaveWorld`: 1,196 systems, about 16 ms per run whatever the body count. The 2026-11-10 direction (hybrid; rollback kept per room while cheap) makes this the hosted half of [SIMULATION-ISLANDS](#simulation-islands--room-level-rollback-inside-a-hybrid-world). NA-2b's first measurement ([result](engine/hosted-world-networking-experiment.md#na-2b-first-measurement-2026-11-10-a-guest-app-that-simulates-nothing)): a guest App with every simulation phase gated off costs about 4.5 ms an update against the host's 9–10, and applying 2–18 body rows costs about 0.1 ms. The gated guest's update split (2026-11-11): alone it costs about 2.2 ms, nearly all `Update`'s 1,030 gated systems, so a guest should be composed from fewer plugins rather than gated. Done 2026-11-11: shots spawned and ended on the host are built and removed on the guest by `SimId` from a spawn row per kind; its ids equal the host's after every snapshot, at about 1.3 link bytes a frame ([result](engine/hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)). A death on the host is a row change, not a despawn (the killed enemy's body stays), so the body row must carry the defeat; done 2026-11-11 ([result](engine/hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)): health by `SimId` (2 bytes a body) puts the guest's enemy down one snapshot after the host's with no disagreement, but what draws a death is gated simulation state; done 2026-11-11 ([result](engine/hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)): the `DeathBeat` by `SimId` (3 bytes a body) makes the guest draw the corpse as the host does (without it, never), though the kill's shake and hold stay on the host. Without the gated systems (2026-11-11, [result](engine/hosted-world-networking-experiment.md#na-2b-the-gated-guests-update-split-2026-11-11)): taking the simulation's 557 systems out of a booted guest saves 0.24–0.46 ms of about 2.1, and the rest is 335 composition and presentation systems (other games' demos, the conversation, the shell), so a cheap guest is a narrower composition, not a missing simulation. Done 2026-11-11: the kill as a presentation event: the host's camera shakes, forwarded with each snapshot, make the guest shake with it and the control never does, at 0.11 link bytes a frame ([result](engine/hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)). Measured 2026-11-11: a guest of Ambition alone (`AMBITION_HUB_GAMES=ambition`) has 136 fewer systems and costs no measurably less (1.8–2.2 ms an update against 1.9–2.9, two runs each); its cost is Ambition's own conversation, shell and load presentation ([result](engine/hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)). Measured 2026-11-11: what else a host spawns: in the kill run, only the shots (by `SimId`) and the enemy's bounty coin, which has no `SimId` (drops are anonymous by design), so a guest replicating by `SimId` never sees it ([result](engine/hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)). Done 2026-11-12: a dropped pickup keyed by its `SpawnOrigin` (the parent's `SimId` and the sequence): the guest builds, draws and removes the bounty coin one snapshot after the host, with no difference in what a view draws, at 0.38 link bytes a frame, most of it the magnet's motion ([result](engine/hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)). Measured 2026-11-12: a breaking wall is a row change on a `SimId` both Apps hold, its drop takes the pickup road, and a swing's short-lived strike volumes are the only other new ids (drawn from the body's move, so no row) ([result](engine/hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)). Measured 2026-11-12: a summon is a body descended from its summoner's `SimId` and already in the body rows; its spawn row names its character ([result](engine/hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)). Measured 2026-11-12: a snapshot of the guest's room only is 27 bytes a frame of body rows against 398 unscoped once the players part, and a body that leaves the guest's room is removed by the general rule ([result](engine/hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)). Measured 2026-11-12: the host's sounds and visuals forwarded with the snapshot; only a visual that names a body (a swing's owner) needs translating, by `SimId`, and every one did ([result](engine/hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)). Measured 2026-11-12: a gated guest does not follow its player's crossing (room changes run in the simulation it gates): it keeps the old room and builds the new room's bodies with no room ([result](engine/hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)). Measured 2026-11-12: with a room row (the host's number and the definition) the guest records its player's crossing and its own room construction builds the room two frames later, if the room transition phase stays awake; an unmapped room's bodies are deferred, so only another player's body needs a spawn row ([result](engine/hosted-world-networking-experiment.md#na-2b-spawns-and-despawns-by-simid-2026-11-11)). NA-2b is measured. NA-3 first measurement 2026-11-12: a guest predicting its own body is exact while no other body acts on it; with Alice swinging beside Bob the corrections average 1.45 units, 0.37 with offset reconciliation ([result](engine/hosted-world-networking-experiment.md#na-3-guest-prediction-first-measurement-2026-11-12)). Measured 2026-11-12: the corrections are Alice's strikes on Bob, and reconciling by replaying the guest's own room since the snapshot (ISL-2's room rewind on the guest) brings the mean to 0.068 units at about 9 ms a frame of replays in a debug build ([result](engine/hosted-world-networking-experiment.md#na-3-guest-prediction-first-measurement-2026-11-12)). Measured 2026-11-12: a late guest that adopts the host's save builds the room as the host has it (a broken wall broken) and the rows agree at once; without the save the wall stands for good ([result](engine/hosted-world-networking-experiment.md#na-3-a-late-join-2026-11-12)). Measured 2026-11-12: the save carries what an NPC life holds, not where it is in its plan, so a guest showing lives needs each life's step on the wire ([result](engine/hosted-world-networking-experiment.md#na-3-a-late-join-2026-11-12)). NA-4 recorded 2026-11-12 in [ADR 0036](../adr/0036-synchronization-is-an-optional-game-capability.md#per-game-synchronization-na-4-2026-11-12): Smash keeps GGRS; Ambition is hybrid as directed on 2026-11-10. Next: production code (with SIMULATION-ISLANDS): a guest App composed from fewer plugins, a transport, the room row and spawn rows, and each life's step as a row. Evaluated 2026-11-13 ([result](engine/hosted-world-networking-experiment.md#library-evaluation-2026-11-13-lightyear-and-bevy_replicon)): prototype on `bevy_replicon` 0.44 (the last line for Bevy 0.19) alone. `Signature` from the `SimId` is the identity, room visibility filters are the interest, and the room rewind stays the prediction; Lightyear's per-component rollback would be a third rewind. First slice done 2026-11-13 ([result](engine/hosted-world-networking-experiment.md#the-prototypes-first-slice-2026-11-13-body-rows-through-bevy_replicon)): crate `ambition_hosted_world`; through replicon's in-process link a gated guest holds the host's bodies exactly by `SimId` `Signature` (53.2 bytes a frame for two bodies). Done 2026-11-13 ([result](engine/hosted-world-networking-experiment.md#the-life-row-2026-11-13)): the life row (health and the death's beat): a host kill shows on the guest on every frame, with the beat it does not run. Done 2026-11-13 ([result](engine/hosted-world-networking-experiment.md#the-room-as-a-visibility-filter-2026-11-13)): the room as replicon's visibility filter (`RoomOf` on bodies and on the guest's client entity): after a crossing the guest holds exactly its room's bodies at 30.6 link bytes a frame against 66.4 unscoped. Done 2026-11-13 ([result](engine/hosted-world-networking-experiment.md#the-spawn-row-2026-11-13)): the spawn row: a body the host spawned mid-run is built on the guest through the staged-actor road into the replicated entity, with the host's `SimId`, and holds the host's rows. Done 2026-11-13 ([result](engine/hosted-world-networking-experiment.md#a-real-link-2026-11-13-renets-netcode-over-udp)): a real link: renet's netcode over UDP (`bevy_replicon_renet` 0.20, feature `renet`); on loopback the guest joins in 3 updates and holds the host's bodies after every frame, at about 66 bytes a frame. Done 2026-11-13 ([result](engine/hosted-world-networking-experiment.md#the-guests-input-2026-11-13)): the guest's input: a `GuestInput` client message drives the seat its `GuestSeat` names on the host; Bob driven only on the guest moves on the host exactly as when driven locally. Probed 2026-11-13: what a room replicates with no character is its ground items, authored placements a guest builds with the room. Done 2026-11-13 ([result](engine/hosted-world-networking-experiment.md#the-room-row-2026-11-13-a-guest-follows-its-players-crossing)): the room row: the guest follows its own player's crossing through its own room lifecycle, reports the room it holds, and only then is sent that room's bodies, which continue into its own (17 hub bodies with the host's rows, none twice); the filter never hides a guest's own player. Done 2026-11-13 ([result](engine/hosted-world-networking-experiment.md#a-players-spawn-row-2026-11-13)): a player's spawn row: a player's body back in a guest's view is built again through the guest's home-body recipe and held where the host has it. Done 2026-11-13 ([result](engine/hosted-world-networking-experiment.md#an-npc-lifes-plan-row-2026-11-13)): each NPC life as a plan row, written only when it changes: the gated guest holds the lab's two lives as the host has them after every snapshot, at 62 link bytes a frame for the room (1,160 when `Life` itself was replicated); the test helper's gate had not stopped lives (a Bevy late-condition drop), now fixed. Done 2026-11-13 ([result](engine/hosted-world-networking-experiment.md#a-guests-gate-and-seat-2026-11-13)): the guest's gate is production code (`put_the_simulation_to_sleep`), and a host with `SeatsGuests` seats each connecting guest and tells it its seat; composing a guest from fewer plugins waits, since the measurements say it buys at most 0.46 ms of 2.1 and the gate settles correctness. Done 2026-11-14 ([result](engine/hosted-world-networking-experiment.md#the-visible-app-as-host-or-guest-2026-11-14)): the visible app as host or guest (`hosted_world` feature, `--host-world PORT` / `--join-world ADDRESS`): on the fixed 60 Hz host, over UDP; a headless host and guest on loopback seat the guest at 1, put its simulation to sleep and hold the host's bodies. Done 2026-11-14: a sleeping guest's camera follows its own seat (`ControlledSubject` from its `LocalSeat`), and its HUD meters read the same subject. Done 2026-11-14: a guest that boots in another room is taken to the host's player's room before it has a body of its own, and its Start joins its seat on the host, builds that body on the guest and moves its camera there (`a_guest_that_boots_elsewhere_is_taken_to_the_host`). Done 2026-11-19: a guest that predicts its own body ([SIMULATION-ISLANDS](#simulation-islands--room-level-rollback-inside-a-hybrid-world), `--predict-own-body`). Next: a windowed play of two Apps (no display on the agent's VM: maintainer), with and without `--predict-own-body`.
-
-**Acceptance:** runnable headless comparison, byte and CPU measurements, stable guest input/reconciliation, region-scoped replication, persistent host-owned NPC facts, no service dependency, and an explicit per-game synchronization decision. Do not remove GGRS or rewrite working multiplayer merely from prose.
-
-**Prediction follow-up, source `34b4ab0b7f4f`:**
-[HP1–HP5](engine/hosted-prediction-contract.md) defines the production guest's
-native continuation and supported partial simulation. Start with explicit
-guest world-commit permission (first slice landed 2026-12-04: a hosted
-guest's world values never settle locally, `WorldCommitAuthority`; since
-the same day the host's decision reaches the guest's writer, `WorldWriteDecided`) and one body profile corrected at a coherent
-cut (HP2 first slice landed 2026-12-14: the guest compares and imports its
-own body's whole continuation, `BodyContinuation`; HP3's publication
-identity and a bounded catch-up instead of relabeling landed the same
-day, `BodyContinuation::revision`, `catch_up_own_ticks`, and the first
-predicted tick starts from the host's continuation; HP4's first slice the
-same day: a platform's phase travels with the body, `declare_body_environment`;
-a rider-sent lift's run travels the same way; HP4's clock law the same day:
-a room's pace crosses in one meaning whatever the number of live rooms,
-`effective_room_pace`, `AdmittedRoomPaces`; HP3's correction dispositions
-the same day: a publication that cannot replay yet waits unconsumed, and one
-whose tick no save holds starts the prediction again; HP5's first slice the
-same day: a host seat's possession reaches a guest's control owner,
-`SeatPossessionRow`, `admit_possession`, and a spawn row builds a body by its
-construction, not its current driver; a correction admits the seats'
-possession at its cut; HP3's unavailable state the same day: word older than
-the guest's history suspends prediction to the observation path; and the
-host's admission record, `SeatAdmission`: the guest follows the subject the
-host names for its seat; HP5's population first proof: a host shot the guest
-did not predict is built from its rows, `RowRecipe`, and retired with the
-host's; the adoption control: a shot the guest predicted joins the host's
-copy, or concludes it when the guest's prediction already ended it; a host
-shot built after a correction's cut survives the correction, and a restore
-does not make again a host body the host retired; the admission profile: a
-guest whose row registry or session content is not the host's does not
-predict, and predicts again once they agree; HP4: a pace ramp eases alike on
-both Apps (the row carries its target), and a one-room host's slow-down
-keeps the platforms agreeing; a non-subject spawner's issue: a predicting
-guest takes out at birth a body it mints for a spawner it does not predict,
-and builds the host's copy from its recipe; a foreign rider: a lift's
-occupancy by a body the guest does not predict is a forecast taken at each
-import of the host's word; next: a capability outside the
-rows, a proposal the host refuses); own-seat possession: a predicting
-guest's own seat's possession is the host's decision, admitted from its row
-(2026-12-14); then admit moving-surface dependencies, dated control assignment and
-native population support. Preserve the motion receipts above and the
-sleeping guest. This refines the existing hosted lane, does not replace the
-transport, and does not promote networking or Smash polish in product order.
 
 ### DOOR-LOCKS — lock a door until a condition or a key
 
@@ -2424,163 +2364,6 @@ keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
 across their authored kits without replacing attack admission with a second
 rule, a reach floor, or fighter-specific evaluator exceptions.
 
-### PORTAL-SIMILARITY — canonical parts and scaled mirror portals
-
-**Failure / customer:** the canonical material/Sim2 foundation is implemented.
-The [2026-11-29 review](engine/portal-implementation-review.md), at engine
-`c903d99e8c2e`, finds remaining consumers that reconstruct accepted operation
-meaning from partial state. Its arithmetic fixtures do not execute Rust,
-gameplay, replay or GPU work; native acceptance remains required.
-
-**Owner:** [portal delivery plan](engine/portal-parts-similarity-and-chirality.md).
-P1–P6 remain the owning packets. R1–R7 refine them without a second queue or a
-new portal framework.
-
-**Progress to preserve:** P1's scoped reset/recast, normal-release cleanup,
-unoccupied transfer between retained live rooms and held-slot outcomes;
-T3's room-scoped replay publication; M1/M2's stamped aperture/history and
-kernel-owned crossing continuation; free-mover force splitting; M3/P3's
-physical contact and canonical rims with the old snag writer deleted; SUP1's
-stated cut/deforming-support cases; C5's pairwise host admission; P4's
-conservative candidates and prepared projectile reuse; V1–V5's independent
-views, rolled clipping, sampled openings, fresh-window fallback and card
-windows. Detailed receipts stay with the owners. V1–V5 does not complete
-all broader PV1–PV4 requirements.
-
-**Next action:** [R1](engine/portal-implementation-review.md#r1--commit-a-complete-motion-attempt)
-landed 2026-11-29 (a refused continuation restores the step's checkpoint). [R2](engine/portal-implementation-review.md#r2--convert-frame-rates-at-the-mover-clock-boundary)
-landed at the operation level 2026-11-29 (`ClockRate` on the mover's span);
-a two-room app probe agreed for the kernel and a free mover (2026-11-30); the
-impact consumer reads the exit's native drift at pace 1 and, phase-aligned,
-at pace ½ (both 840 against the coconut's 600, 2026-11-30). [R3](engine/portal-implementation-review.md#r3--expose-accepted-history-before-its-first-reader)
-landed 2026-11-30: item contact reads the current step's kernel legs from
-the frame output before generic Transit; an app run struck a crossing
-player on its departure leg the same tick (2026-11-30).
-[R4](engine/portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response)
-landed 2026-11-30: compression coordinates, remote Limited depth and exact
-carried material for host obstruction (one pair), C5 prepares only the
-hosts that may stall, and a scaled pair's allowance is the host's own;
-reflected, scaled and oblique compression controls agree (2026-11-30). [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
-landed 2026-11-30: fizzle cleanup, held room, occupied issuer-loss drain
-and request receipts (`held_pairs@4`, with `held_occupied` for a
-narrower opening asked over a body), read by the Rhai witness.
-[R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)
-landed its ordered camera fold, drawn-sample material for actors and
-features, the drawn-body viewer, and the camera's chart cursor (a transfer
-waits until the body is drawn past it) and per-room camera and window rules
-2026-11-30, and the composed roll 2026-12-02 (a chain past four legs is an
-explicit cut; the reflection policy
-waits on [Q189](awaiting-maintainer-decision.md#q189--after-a-reflecting-portal-pair-does-the-camera-show-the-mirrored-world-or-cut-back-to-an-unmirrored-one)
-and does not block the rest of PV2);
-[R7](engine/portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)
-landed 2026-11-30 (one ranking for live and new window demand). The
-remainders above are acceptance runs and small cuts; PV2's camera across an
-unequal (scaling) pair keeps its screen position through the crossing and,
-since 2026-11-30, eases instead of popping when the anchor clears. A view
-rebound to another body drops the anchor, which held the first body's
-screen offset (2026-12-02; a probe kept the old offset with the drop off).
-The reflected-landmark witness waits on Q189. Rewind receipts landed
-2026-11-30: a resimulated crossing is not folded twice, and an abandoned one
-is given back ([R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)).
-
-**Acceptance:** accepted state, duration, restrictions, geometry and retained
-history agree at each read cut. A response credits actual physical relief;
-a held outcome names the accepted lifetime/request; a view uses its selected
-sample. Remove each replaced interpretation. Keep ordinary/static/affine
-specializations, prepared source legs, bounded refusal, pools and window
-density. Current device/performance evidence is separate. P4's instrumented
-preparation receipt did not justify a general cell cache; do not reopen it
-from repetition alone.
-
-**Related:** [SCALE-FEEL](#scale-feel--the-same-body-behavior-at-a-different-scale)
-owns the consumer-unit law;
-[PRESENTATION-COMPOSITION](#presentation-composition--order-appearances-and-add-a-25d-view)
-owns appearance order and rendering consumers. Discrete water/chest/switch/
-climb material readers and their observations remain landed in
-[spatial semantics](engine/world-geometry-and-spatial-semantics.md#bounded-delivery-and-evidence).
-Keep strict overlap and exact-box fast paths; these cuts do not select a
-universal zone redesign.
-
-**Scope:** continuous physical portals stay within one live simulation room.
-A held lease during ordinary loading-zone travel is lifecycle work, not a
-cross-island live portal. Preserve the authored lab and common-body work.
-
-### PRESENTATION-COMPOSITION — order appearances and add a 2.5D view
-
-**State:** IN PROGRESS. PO1/PO2, RV1 and the RV2 cart pilot are landed.
-RV3 has baked and sheet bodies, held art, group fades and hit flash support.
-`7cff2a1e50` shares portal surfaces and flash selection before draw binding.
-`d5f6b32b30` moves the remaining shaded card surfaces to shared preparation.
-Animated sheet bodies and scenery share their sampled frames (2026-12-05).
-The plane, card, and portal outputs share prepared parallax panels.
-Held art and room fixtures share frames with the plane renderer.
-Blocks, doors, lock walls and track trim use shared rasters.
-Ground pickups and single-image features also use shared rasters.
-Moving platforms, projectiles, shields, worn gear, body attachments,
-slashes, ambient motes, ground shadows, limb trails, and dash afterimages
-use shared frames.
-The morph ball, world indicators, glyphs, shrines, door locks, actor glow,
-and the effect pipeline also use shared frames.
-The Mockingbird sky and shock art use shared frames. Fracture takes its
-source crop from the prepared frame. Device verification stays open.
-Preserve the maintainer's product order.
-
-**Failure / customer:** both renderers must consume the same sampled pose,
-view and logical order while owning their realization. Side-on can still
-take scenery from the plane sprite state; a 13-room census on 2026-12-15
-found no such card once the rooms settled ([census](engine/presentation-order-and-25d-rendering.md)). Portal capture and whole-group
-composition use private plane cameras.
-
-**Owner:** [presentation order and optional 2.5D rendering](engine/presentation-order-and-25d-rendering.md).
-PVS-2 retains visual sampling; portal P5/P6 retains projection/capture.
-
-The [replacement review](engine/asset-preparation-and-residency.md#asset-replacement-and-result-lifetime-review)
-covers RV3's asset consumers. PVS-2 withdraws a retired producer's part
-answers and keeps reader leases. A6 keeps each live room's drawable backdrop
-while its replacement loads. Keep A7's room-readiness identity with its
-lifecycle owner.
-
-**Retained evidence:** PO1/PO2's cart ordering and RV1/RV2's shared-sample
-cuts are complete; do not restart them. The
-[2026-11-28 Pixel 5 comparison](../../dev/ambition_dev_measurements/summaries/android-side-on-renderer-20261128.md)
-reports Hall 19.3 FPS in 2D versus 15.4 side-on after sampling, and Math
-Town 46.7 versus 27.6 during sampling. These are one run per room/mode,
-with different heads, CPU limits and thermal states, and no GPU attribution;
-Hall's later window still includes counter instrumentation. The export has
-summaries/excerpts, not raw profile bundles. They describe the
-captured configuration, not isolated renderer cost. The captured Scout black
-square has a subsequent blend-material repair and regression test in source;
-this review establishes no new device recapture.
-
-The [2026-12-05 desktop repeat](../../dev/ambition_dev_measurements/summaries/rv3-card-consumers-20261205.md)
-records the prepared mesh counts, portal crossing and matched frame
-intervals. Side-on still takes longer per frame in both measured rooms.
-The [shared sheet frame repeat](../../dev/ambition_dev_measurements/summaries/rv3-shared-sheet-frames-20261205.md)
-records the same view intervals and the Fell, workshop and Portal Lab captures
-after animated sheets begin to share their frame sample.
-The [Portal Lab comparison](../../dev/ambition_dev_measurements/summaries/rv3-portal-lab-sprite-effects-20261205.md)
-records frame times, transparent passes, image residency, and the active
-portal capture in 2D and side-on.
-The [transparent phase count](../../dev/ambition_dev_measurements/summaries/rv3-portal-lab-transparent-phases-20261205.md)
-records 25–26 prepared batches in 2D and 70–74 in side-on.
-
-**Desktop rollout complete (2026-12-11).** Side-on perspective is the desktop default.
-Fixed room-space cards supply the head-on 2D and orthographic views. Active
-portals, split screen and the Survey Terrace supplied visual checks.
-[DP0–DP5 evidence](engine/presentation-order-and-25d-rendering.md#perspective-first-rollout-selected-2026-12-11).
-
-Use head-on framing in normal gameplay. Keep explicit 2D and orthographic
-selection. [Device performance and defaults](engine/presentation-order-and-25d-rendering.md#device-performance-and-defaults).
-
-**Acceptance:** actual parts, flash and held art order correctly inside,
-jumping within and outside the cart; overlapping appearances, two carts and
-same-named actors in two rooms retain exact ownership. Prepared local order
-and bounded changed-instance checks avoid an all-room relation solve. Either,
-both or no renderer leaves simulation unchanged; equal requested samples
-have equal meaning without forcing headless sampling. Inspect both views in
-one real window. A no-portal pilot cannot claim full portal support. Measure
-sample reuse, draws, CPU/GPU work and retained bytes before claiming savings.
-
 ### MOUNT-RIDER-CUSTOMER — a shipped rider controls a shipped mount
 
 **Owner:** `body/brain_command.rs` (`MountedBrainCache`, the source-only
@@ -2682,6 +2465,62 @@ dismount the mount runs the brain it had before; the same after a rewind.
 ## Waiting — a person or a machine takes the next step
 
 Each row names who or what it waits for in its **Next action**. An agent re-reads it only when that has happened.
+
+### HOSTED-PLAY — a person plays a host and a guest
+
+**Owner:** [hosted world experiment](engine/hosted-world-networking-experiment.md#closed-2026-12-15).
+**Next action:** Jon runs the visible app as a host (`--host-world PORT`)
+and a second as a guest (`--join-world ADDRESS`) and plays both, once with
+the guest's `--predict-own-body` and once without. Judge input delay, the
+guest's corrections and the camera. An agent's capture tool has no hosted
+mode, and this is a judgement of feel.
+**Acceptance:** the person's notes, filed as defects at their owners.
+
+### PORTAL-SIMILARITY — canonical parts and scaled mirror portals
+
+**Owner:** [portal delivery plan](engine/portal-parts-similarity-and-chirality.md)
+and its [implementation review](engine/portal-implementation-review.md).
+**State (2026-12-15):** P1–P6's selected cuts and R1–R7 have landed, each
+with its receipt at the owner: complete motion attempts, the mover's clock
+rate, accepted history before its first reader, exact obstruction
+evidence, held-pair lifetime, one selected chart sample (ordered camera
+fold, chart cursor, per-room rules, composed roll, the four-leg cut, rewind
+receipts, the scaled crossing's anchor release) and one window ranking.
+**Next action:** Jon rules
+[Q189](awaiting-maintainer-decision.md#q189--after-a-reflecting-portal-pair-does-the-camera-show-the-mirrored-world-or-cut-back-to-an-unmirrored-one)
+(after a reflecting pair, does the camera show the mirrored world or cut
+back). Then an agent implements that reflection policy in the camera fold
+and its reflected-landmark witness.
+**Known limit, no customer:** the transient roll of one pair is not carried
+into an adjacent pair's when one body is in both apertures at once.
+**Separate gate:** device and GPU performance evidence (P4/P6 measurements
+on a physical GPU, Steam Deck or Android).
+**Acceptance:** as the owner states: accepted state, duration, restrictions,
+geometry and retained history agree at each read cut; a view uses its
+selected sample; the reflection policy is the one Q189 names.
+
+### PRESENTATION-COMPOSITION — order appearances and add a 2.5D view
+
+**Owner:** [presentation order and optional 2.5D rendering](engine/presentation-order-and-25d-rendering.md).
+PVS-2 retains visual sampling; portal P5/P6 retains projection/capture.
+**State (2026-12-15):** PO1/PO2, RV1, RV2 and RV3's consumers have landed,
+and the desktop rollout is complete (side-on perspective is the desktop
+default, 2026-12-11). The scenery census found no card drawn from a plane
+sprite in 53 rooms across all 20 worlds (13 on 2026-12-14, 40 more on
+2026-12-15). Its log stays as the detector, and the fallback stays for art
+that has not loaded yet.
+**Next action:** on a physical desktop GPU, a Steam Deck and an Android
+device, compare native 2D, orthographic and perspective in matched rooms
+with portal and split-screen workloads, as
+[device performance and defaults](engine/presentation-order-and-25d-rendering.md#device-performance-and-defaults)
+states, and decide each device's default from the result. This VM has the
+software adapter only.
+**Retained evidence:** the [2026-11-28 Pixel 5 comparison](../../dev/ambition_dev_measurements/summaries/android-side-on-renderer-20261128.md),
+the [2026-12-05 desktop repeat](../../dev/ambition_dev_measurements/summaries/rv3-card-consumers-20261205.md)
+and the [DP0–DP5 evidence](engine/presentation-order-and-25d-rendering.md#perspective-first-rollout-selected-2026-12-11).
+Each measures the captured configuration, not isolated renderer cost.
+**Acceptance:** as the owner states. Measure sample reuse, draws, CPU/GPU
+work and retained bytes on the device before claiming savings.
 
 ### GNU-MOTION-PARTS — diagnose and fix non-smooth giant motion
 
@@ -2890,6 +2729,16 @@ the game draws the same at each tier.
 
 Closed rows retained only where an open row, a script or an inbound link still needs their identity.
 
+### NET-AUTHORITY-EXPERIMENT — compare hosted-world replication with GGRS
+
+Done 2026-12-15. Ambition's multiplayer is a hosted world over
+`bevy_replicon` and renet (`ambition_hosted_world`), with rollback per live
+room on the host; Smash keeps GGRS. Each acceptance clause and its witness
+are at the [experiment owner](engine/hosted-world-networking-experiment.md#closed-2026-12-15),
+and guest prediction (HP1–HP5) at the
+[prediction contract](engine/hosted-prediction-contract.md). The windowed
+play waits as [HOSTED-PLAY](#hosted-play--a-person-plays-a-host-and-a-guest).
+
 ### SIMULATION-ISLANDS — room-level rollback inside a hybrid world
 
 Done 2026-12-15. Rollback is per live room on the hosted host
@@ -2898,7 +2747,7 @@ domain. Each acceptance clause and its witness, the checkpoint and restore
 barriers measured 2026-12-15, and the history (ISL-1 to ISL-4, narrative
 per room, review fixes) are at the
 [owner](engine/island-rollback-and-compact-peer-input.md#acceptance-closed-2026-12-15).
-The hosted half continues as
+The hosted half is
 [NET-AUTHORITY-EXPERIMENT](#net-authority-experiment--compare-hosted-world-replication-with-ggrs).
 
 ### SEMANTIC-AUTHORABILITY — make correct changes require less nonlocal knowledge

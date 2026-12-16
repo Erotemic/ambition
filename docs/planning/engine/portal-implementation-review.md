@@ -541,8 +541,9 @@ portal, camera-continuity and window tests pass (79), and a `portal_lab`
 capture draws its windows as before. Window takeover reads only that
 viewer's eye and `crossed_into`, so it takes the same sample. Feature rows
 take their drawn leg's material too (`PresentedFeaturePoses::material`).
-Composed roll across several transfers, history beyond four legs and
-per-observer room rules remain.
+Composed roll across several transfers (2026-12-02), history beyond four
+legs (an explicit cut, 2026-11-30) and per-observer room rules (2026-11-30)
+landed later; see below.
 
 **Landed 2026-11-30 (chart cursor).** The camera fold takes a transfer only
 once the followed body is drawn past its crossing (PV2's cursor). Interpolated
@@ -563,8 +564,8 @@ room eye's windows take their room's mode (an Off room has none). A temporary
 probe (not kept) opened a second live room under a `Pop`/`Static` rule: the
 active-room resources read neither (two rooms are no room), and the per-room
 rows gave the arena `Pop`/`Static` and the home room the host's
-`Continuous`/`Dynamic`. Composed roll remains (histories beyond four legs are
-a cut since 2026-11-30, below).
+`Continuous`/`Dynamic`. The composed roll landed 2026-12-02 (above), and a
+history beyond four legs is a cut since 2026-11-30 (below).
 
 **Landed 2026-11-30 (framed scale).** The camera frames its subject at the
 scale of the drawn sample, as it frames its place: drawn interpolated before

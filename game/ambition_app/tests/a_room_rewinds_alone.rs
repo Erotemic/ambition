@@ -2411,7 +2411,7 @@ fn a_checkpoint_commit_and_a_restore_each_retire_every_guest_history() {
     let frame_for = |seat: usize, tick: u64| ControlFrame { axis_x: if (tick / 13 + seat as u64) % 2 == 0 { 1.0 } else { -1.0 }, ..Default::default() };
     let next = |host: &Platformer2dSimHarness| host.world().resource::<SimTick>().0 + 1;
     let start = next(&host);
-    let mut timed = |host: &mut Platformer2dSimHarness, commit: bool| {
+    let timed = |host: &mut Platformer2dSimHarness, commit: bool| {
         let tick = next(host);
         for seat in 0..2 {
             if tick >= start + LATE {

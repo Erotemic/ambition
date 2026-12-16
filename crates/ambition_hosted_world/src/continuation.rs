@@ -48,6 +48,10 @@ pub struct BodyContinuation {
     /// The pace of its room at the same cut, in the meaning that does not
     /// depend on how many rooms the host holds (HP4's clock law).
     pub pace: Option<RoomPaceRow>,
+    /// Which cloned rows the body carries (`RoomSnapshotRows::construction`):
+    /// a capability outside the rows, such as a marker the host's body gained.
+    /// A guest whose own body differs here does not predict it (HP3).
+    pub construction: u64,
 }
 
 impl BodyContinuation {
@@ -155,23 +159,25 @@ pub(crate) fn write_body_continuations(world: &mut World) {
         .map(|(body, _)| body)
         .collect();
     let Some(rows) = world.remove_resource::<RoomSnapshotRows>() else { return };
-    let written: Vec<(Entity, Continuation, Environment)> = bodies
+    let written: Vec<(Entity, Continuation, Environment, u64)> = bodies
         .into_iter()
-        .map(|body| (body, rows.continuation(world, body), environment_of(world, &rows, body)))
+        .map(|body| (body, rows.continuation(world, body), environment_of(world, &rows, body), rows.construction(world, body)))
         .collect();
     world.insert_resource(rows);
-    for (body, own, environment) in written {
+    for (body, own, environment, construction) in written {
         let (rows, pace, environment) = (own.rows, environment.pace, environment.rows.rows);
         let mut body = world.entity_mut(body);
         match body.get_mut::<BodyContinuation>() {
             Some(mut kept) => {
-                if kept.tick != tick || kept.rows != rows || kept.environment != environment || kept.pace != pace {
+                if kept.tick != tick || kept.rows != rows || kept.environment != environment || kept.pace != pace
+                    || kept.construction != construction
+                {
                     let revision = kept.revision + 1;
-                    *kept = BodyContinuation { tick, revision, rows, environment, pace };
+                    *kept = BodyContinuation { tick, revision, rows, environment, pace, construction };
                 }
             }
             None => {
-                body.insert(BodyContinuation { tick, revision: 1, rows, environment, pace });
+                body.insert(BodyContinuation { tick, revision: 1, rows, environment, pace, construction });
             }
         }
     }

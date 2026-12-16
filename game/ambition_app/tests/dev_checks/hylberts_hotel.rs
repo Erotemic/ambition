@@ -58,6 +58,11 @@ fn the_haunted_wing_is_walkable_and_its_service_lift_opens_from_the_far_end() {
     for enemy in ["eigenghost", "decomposing_specter", "spectral_perturbation", "shift_operator"] {
         assert!(cast.contains(enemy), "the dungeon did not build {enemy}");
     }
+    assert!(standing_walls(&mut app).contains("math_hotel_service_landing_lift_lock"));
+    for room in ["math_hotel_shifted_suites", "math_hotel_spectral_gap", "math_hotel_eigen_gallery", SPECTRAL_LANDING,
+                 "math_hotel_eigen_gallery", "math_hotel_spectral_gap", "math_hotel_shifted_suites", SPECTRAL_SERVICE] {
+        go(&mut app, room, None);
+    }
     go_to(&mut app, ae::Vec2::new(332.0, 552.0), "the service lift breaker");
     tap(&mut app, bevy::prelude::KeyCode::KeyF);
     for _ in 0..30 { app.update(); }

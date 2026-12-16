@@ -46,8 +46,8 @@ The last floor in budget has only its rooms in budget; its other doors are
 not there (no zone, no sign). Courtyard rows have their own budget.
 
 **Floors: a helix, unrolled.** The hotel is one continuous place. Each
-floor's corridor is level, with its six numbered doors and (floors 1 and up)
-the lift's landing near its west end; at its east end a stair climbs 96 to a
+floor's corridor is level, with six numbered doors and a lift landing near
+its west end. At its east end a stair climbs 96 to a
 landing whose edge leads into the next floor's west end. Holding right climbs
 floor after floor (no jump, no up, no door); holding left walks back down to
 the lobby. Floor 0's west end is the lobby. The last floor in budget has no
@@ -63,9 +63,14 @@ rooms; `make_specs.py`) author no exits; `hotel::validate` refuses one that
 does, and a generated zone that leads nowhere.
 
 **Lobby.** The door to Hotel Square, Hylbert at the desk, the bellhop, the register
-(Girdle's encoding), the guest directory (the named guests' rooms), the
-ballroom, the lift's brass doors (LIFT plaque, a lit call button) and the
-cold stone arch of the spectral wing, whose way back leads to the arch.
+(Girdle's encoding), the guest directory, the ballroom, the staff return
+door, and the cold stone arch of the spectral wing. Walk east to reach
+the first lift landing in the corridor of floor 0.
+
+**Spectral wing.** Use the arch to enter or leave the main wing. The gap
+has an upper crossing in both directions and steps out of the pit. The
+breaker on the service landing opens both gates of the service lift.
+The staff lift in the treasury returns to the staff door in the lobby.
 
 **The lift** (`hotel::lift`, the simulation's authority; rollback row
 `content.hotel_lift`, durable section `hotel.lift`, reset with each session).
@@ -103,8 +108,8 @@ cold stone arch of the spectral wing, whose way back leads to the arch.
   there with its doors open; a journey under way at the save is completed.
 
 **The panel** (`hotel::express`, presentation `presentation/hotel_express.rs`).
-Floor mode (0 is the lobby) and Room mode (from 1: shows the floor and which
-door before the journey; the lift keeps the room sought). LOBBY, CLR, HERE
+Floor mode (0 is the ground corridor) and Room mode (from 1: shows the floor
+and which door before the journey). Floor 0, CLR, HERE
 (the lift's floor, or the room sought), every digit shown in numbered lines
 that scroll. Keyboard digits, the menu keys and d-pad, a mouse or a finger.
 The keypad belongs to the body that holds the panel; it closes when that
@@ -142,8 +147,11 @@ the hotel's set and a courtyard door. The courtyard is a walled garden of
 orange trees in planters, row after row; only row 0 has the gate back (the
 apartment's door returns there, so a gate in another row would be a way out
 with no return), and a body walks the rows back west. The register prints the
-encoding; Hylbert explains it and, after the Gram Reaper is cleared, gives the
-number. The panel takes it with or without either.
+encoding. After the Gram Reaper is cleared, Hylbert gives the number and a
+note. Note on the lift panel puts the number in Room mode. GO confirms
+the destination. The player can also enter the number by hand. The sign
+inside the apartment gives the room number. Its west door leads to the
+numbered corridor and its east door leads to the courtyard.
 
 **The shifting wing.** Hylbert's "staff door": north (seed 1) or south
 (seed 2) stairs; each visit is a new stay. A distinct optional dungeon,
@@ -260,8 +268,8 @@ no hotel behaviour changed):
 
 Verify in the actual host, by normal input where a player would:
 
-1. Lobby to the lift and straight out; to a floor, out, in, out; between two
-   floors; back to the lobby. Cancel and refuse without moving the lift; no
+1. Walk from the lobby to the ground-floor lift and ride between floors.
+   Return to floor 0 and walk west to the lobby. Cancel and refuse without moving the lift; no
    exit while it moves. Walk floor 0 from the lobby to both ends and back.
 2. Room mode for ordinary numbers and 10, 100, 1,000 and 4,096 digits;
    arrive at the floor and walk to the door; enter and return to it.

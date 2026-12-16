@@ -1145,7 +1145,7 @@ fn open_hotel_express(
         return;
     }
     *done = true;
-    express.open(0, body);
+    express.open(0, body, false);
     let open = express.open.as_mut().expect("just opened");
     for digit in digits.bytes().filter(u8::is_ascii_digit) {
         open.keypad.type_digit(digit - b'0');

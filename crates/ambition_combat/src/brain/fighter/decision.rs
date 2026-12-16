@@ -1013,6 +1013,20 @@ fn decide(
         // long this body is COMMITTED to whatever it decides: exactly until it decides again"*,
         // and the aimed stick above is held for exactly that long.
         let jitter = jitter.min(cfg.interval().saturating_sub(1));
+        // ⛔ AN ENDORSED WAY HOME IS PRESSED WHEN THE FORECAST PRESSED IT. The
+        // lens searched the burst from this decision plus its windup, and a body
+        // off the stage keeps falling while the hand is late. Measured
+        // 2026-12-16, Sanic against the pointed polygon at rung 5: a jittered
+        // `spring_launch` lifted 5 ticks after the decision against a forecast
+        // of 3, met the stage's lower corner and was deflected off. Stock losses
+        // counted from positions over 12 × 60 s: 6 before, 1 after. Searching
+        // every burst at the latest press instead lost 4 in 6 runs (2 before): the
+        // lens found no route from beside the edge and nothing was pressed. The rung's
+        // imprecision stays in its reaction latency and in every other press,
+        // and the draws above still run, so the stream does not depend on this.
+        let presses_endorsed_route =
+            endorsed_recovery.as_ref().is_some_and(|verdict| verdict.regained() && verdict.route.is_some());
+        let jitter = if presses_endorsed_route { 0 } else { jitter };
         state.pending_press = Some(PendingAttack {
             ticks: jitter,
             binding: *binding,

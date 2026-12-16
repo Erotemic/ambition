@@ -99,6 +99,7 @@ struct Member {
 pub fn resolve_portal_links(
     mut portals: Query<(Entity, &PortalLink, &mut PlacedPortal)>,
     live: crate::rooms::PortalRooms,
+    mut reported_split: Local<std::collections::BTreeSet<u64>>,
 ) {
     // Each room's groups in link-hash order, so a new group takes the same
     // free pair on every run, whatever the query order.
@@ -111,6 +112,15 @@ pub fn resolve_portal_links(
             .entry(link.0)
             .or_default()
             .push(Member { entity, portal: p.clone() });
+    }
+    for hash in split_links(&rooms) {
+        if reported_split.insert(hash) {
+            bevy::log::warn!(
+                target: "ambition_platformer2d::portal",
+                "portal link {hash:#018x} has one end in each of two live rooms; a portal pair \
+                 must lie in one live room (a simulation island), so both ends stay closed",
+            );
+        }
     }
     let mut assigned: Vec<(Entity, PortalChannel)> = Vec::new();
     for groups in rooms.values_mut() {
@@ -132,6 +142,23 @@ pub fn resolve_portal_links(
             p.channel = channel;
         }
     }
+}
+
+/// The links whose ends are split across live rooms: one lone end in each of
+/// two or more rooms. Each room's group has one member, so [`assign_room`]
+/// closes both ends; a pair never spans two simulation islands, which rewind
+/// apart (SIMULATION-ISLANDS). Returned so the refusal is reported, not only
+/// silent.
+fn split_links(rooms: &BTreeMap<crate::PortalRoom, BTreeMap<u64, Vec<Member>>>) -> Vec<u64> {
+    let mut lone: BTreeMap<u64, usize> = BTreeMap::new();
+    for groups in rooms.values() {
+        for (hash, members) in groups {
+            if members.len() == 1 {
+                *lone.entry(*hash).or_default() += 1;
+            }
+        }
+    }
+    lone.into_iter().filter(|(_, rooms)| *rooms > 1).map(|(hash, _)| hash).collect()
 }
 
 /// The channels of one live room's link groups.

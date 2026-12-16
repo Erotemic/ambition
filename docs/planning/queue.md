@@ -70,8 +70,9 @@ calling it done, and go on to the next.
    [reassessment](engine/architecture-reassessment-and-composable-multiplayer.md)
    does not by itself authorize networking, physics or rollback rewrites.
 5. **Network (direction set 2026-11-10).** A hybrid world: rollback inside a
-   room, hosted authority around it. [SIMULATION-ISLANDS](#simulation-islands--room-level-rollback-inside-a-hybrid-world) and
-   [NET-AUTHORITY-EXPERIMENT](#net-authority-experiment--compare-hosted-world-replication-with-ggrs); Smash keeps its bounded rollback.
+   room, hosted authority around it. [SIMULATION-ISLANDS](#simulation-islands--room-level-rollback-inside-a-hybrid-world)
+   is done (2026-12-15); [NET-AUTHORITY-EXPERIMENT](#net-authority-experiment--compare-hosted-world-replication-with-ggrs)
+   continues. Smash keeps its bounded rollback.
 6. **Gameplay and presentation.** [DOOR-LOCKS](#door-locks--lock-a-door-until-a-condition-or-a-key),
    [GNUTON-POLISH](#gnuton-polish--the-gnu-ton-fight-presentable-jon-2026-11-21), [FINAL-BOSS](#final-boss--the-bossofthegame-on-the-shoulders-of-a-giant),
    [ABILITY-VARIANTS](#ability-variants--finish-the-authored-loadout-through-shared-capability-seams) (Q179's press-hold-release blink),
@@ -754,80 +755,6 @@ guest's own seat's possession is the host's decision, admitted from its row
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the
 transport, and does not promote networking or Smash polish in product order.
-
-### SIMULATION-ISLANDS — room-level rollback inside a hybrid world
-
-**Customer:** the Ambition metroidvania's multiplayer: players in different rooms must not pay for, wait on or rewind each other's rooms. Maintainer direction 2026-11-10: move away from strict App-wide rollback toward a hybrid model; keep rollback within a room boundary while it is easy to maintain, and evaluate what keeping it at room level costs.
-
-**Owner:** [simulation islands](engine/island-rollback-and-compact-peer-input.md#simulation-islands-independently-rewindable-active-areas); the hosted half is [NET-AUTHORITY-EXPERIMENT](#net-authority-experiment--compare-hosted-world-replication-with-ggrs).
-
-**Done 2026-11-10 (ISL-1, census):** in a two-room scene every rollback entity but four has a room (22 in the hub, 2 in `switch_lab`; the four are the two room roots, the session root and a boss encounter). One `SaveWorld` run costs 16.1 ms over 1,201 systems for those 28 entities, so a history per room on the per-type mechanism would multiply that by the live rooms. Five resources couple rooms (impact hitstop and the clock scale, the projectile id sequence, the one conversation, the one cutscene) ([result](engine/island-rollback-and-compact-peer-input.md#isl-1-result-2026-11-10-what-has-a-room)).
-
-**Done 2026-11-10 (ISL-2a, cost):** a room snapshot through the registered rows (`RoomSnapshotRows`) saves the hub (22 entities) in 1.35 ms and `switch_lab` (2) in 0.31 ms, against 16.3 ms for the App-wide `SaveWorld`; it holds no resources or checksum yet ([result](engine/island-rollback-and-compact-peer-input.md#isl-2a-result-2026-11-10-what-a-room-snapshot-costs)). Room-level rollback is affordable on a snapshot that follows the room's entities.
-
-**Done 2026-11-10 (ISL-2b, first witness):** in a hosted world the hub rewinds to a saved frame and replays Alice's inputs alone, with Bob's room hidden (`Disabled`): the hub ends exactly as the first run left it and Bob's room is untouched; the control without hiding moves Bob ([result](engine/island-rollback-and-compact-peer-input.md#isl-2b-first-witness-2026-11-10-a-room-rewinds-alone)). The window spawns nothing and exercises no coupling resource.
-
-**Done 2026-11-10 (ISL-1b, the freeze):** with several live rooms an impact hold or Player 1's hitlag no longer stops every room's clock; one live room keeps the freeze ([owner](engine/island-rollback-and-compact-peer-input.md#next-isl-2c-and-isl-1b)).
-
-**Done 2026-11-10 (ISL-2c, shots):** a room restore despawns what was spawned after the save and re-creates what is gone (references remapped); in the rewind witness Alice's shots fired in the window are fired again by the replay and end where they did.
-
-**Measured 2026-11-10 (ISL-2d):** room/tick undo removed duplicate grants and restored selected keyed world writes during room replay; the [owner receipts](engine/island-rollback-and-compact-peer-input.md#isl-2d-measured-2026-11-10-a-world-write-in-a-rewound-window) retain the individual witnesses. **Revised 2026-11-21:** these proofs do not cover another room acting on a provisional grant or flag. [Causal world commit](engine/causal-world-commit.md) replaces eager shared-store undo as the target cross-history contract. Keep correct local/private retraction while migrating each externally visible operation.
-
-**Measured 2026-11-10 (ISL-2e):** a hosted world that predicts its guest and rewinds only his room on a late input ends where an on-time run ends, at 9.4–16.3 ms of host update a frame (the late-applying host: 8.4–9.9; each GGRS peer: 33–48) ([result](engine/island-rollback-and-compact-peer-input.md#isl-2e-measured-2026-11-10-what-room-level-rollback-costs-a-hosted-world)).
-
-**Done 2026-11-14 ([result](engine/island-rollback-and-compact-peer-input.md#the-room-rollback-host-in-production-2026-11-14)):** the room rollback host is production code (`ambition_hosted_world::room_rollback`, `RewindsGuestRooms`, on in the visible app's `--host-world`): guest input stamped with the host tick, per-seat input history and prediction, a save of each guest-only room every tick, and on a late input that differs a rewind of that room alone (clock, channels, ISL-2d retraction, other rooms hidden) with a replay to now. In the witness, 26 rewinds over 150 frames of late input end where the on-time run ends, body for body. Done 2026-11-14: a rewind in a room the host's player shares (`a_guests_late_input_rewinds_a_room_the_host_shares`): the host seat replays what its devices gave each tick, and the impact freeze is saved with the clock; Alice fighting Bob ends exactly where the on-time run ends. Done 2026-11-14: a replay presents nothing (its sounds, visuals and shakes were presented when the ticks first ran; measured 21 sounds and 28 visuals against 14 and 16 on time before, equal after). Channel handling now preserves pending live work through a separate replay stream (2026-11-16, `74e86f475`). Done 2026-11-14: a guest's late crossing joins the live room (a replay publishes a boundary with its ticks unconfirmed, the eager crossing path honours it, and no room is rewound while a crossing is recorded or loading); before, it built a second hub. Done 2026-11-17 ([result](engine/island-rollback-and-compact-peer-input.md), the paragraph "Every writer in the rewinding schedule is classified"): every resource writer in the rewinding schedule is classified, with the census (`check_sim_schedule_resource_writers_are_room_classified.py`) at 0 and its ceiling at 0. On the way: gate phases, portal frames, hits, gestures, switch presses, flags, provocations and possession rewind with their room; checkpoint commits and the gate network are live-only; no replay spans a live checkpoint or lifecycle intent; and no room replays alone during a match. Measured 2026-11-18 ([result](engine/island-rollback-and-compact-peer-input.md#a-rewinds-cost-on-a-release-build-over-a-real-link-2026-11-18)): on a release build over UDP through a delaying relay, a rewind costs about 2–2.6 ms plus 1.7–2.4 ms a replayed tick; at a 100 ms round trip (about 7 ticks a rewind) a rewind frame costs 19–22 ms mean, over the 60 Hz budget, against 3.5–4.2 ms without one. Done 2026-11-18 ([result](engine/island-rollback-and-compact-peer-input.md#run-ahead-a-guests-input-arrives-before-its-tick-2026-11-18)): NA-3 run-ahead: the host reports how early each guest's inputs arrive (`InputMargin`) and the guest leads its stamps so they arrive a tick early; over the same link the rewinds fall from about 84 to 3 or 4 in 600 frames at every delay, with the lead settling at 3, 5 and 9 ticks for 0, 25 and 50 ms each way. Done 2026-11-18 ([result](engine/island-rollback-and-compact-peer-input.md#the-live-confirmed-frame-boundary-on-a-hosted-host-2026-11-18)): a host that rewinds guest rooms publishes the confirmed-frame boundary every live tick (a tick is confirmed once each guest's input stamped after it has arrived), so the confirmed-frame observers act only on ticks no late input can replay; no rewind in the late-input witnesses replays a confirmed tick. Done 2026-11-19 ([result](engine/hosted-world-networking-experiment.md#a-guest-that-predicts-its-own-body-2026-11-19)): a guest that predicts its own body in production (`PredictsOwnBody`, `--predict-own-body`). Its own tick is its input's stamp. It saves its room each tick, and when the host's row of its body (dated by `RowTick`) differs from its prediction for that tick, it restores the room and replays (the host's `replay_room`). With 3 frames each way Bob turns on the guest's own frame against 8–9 frames for a sleeping guest. While nothing touches him, 150 of 150 rows agree. Alice's strikes are corrected by replay (42 corrections), and the run ends equal to the host. **Done 2026-11-20:** the then-selected narrative couplings (one conversation and one cutscene per world), in the slices N1–N4 of the [narrative plan](engine/island-rollback-and-compact-peer-input.md#narrative-per-room-the-plan-2026-11-20): one live conversation per seat, logged and rewound per room, each on its own Yarn runner and drawn in its own seat's box; one cutscene per room. **Projectile ids, resolved by reading 2026-11-20:** a shot's identity is `SimId::spawned(owner, owner's SimIdCounter)` (`mint_spawned_sim_ids`), one stream per spawner. The global `ProjectileSeqCounter` is only the total order that minting and the projectile step sort by. A room replay mints the window's shots after every shot the save kept, in their original relative order, so the room's order and its shots' ids are those of the on-time run. ISL-2c's witness (Alice's shots in the rewound window end where they did) is the replay case. No per-room sequence is needed. Meanwhile: ISL-2c (the hit on an NPC is done: `a_rewound_room_hurts_its_enemy_again`; an NPC life's ledger writes are done 2026-11-11: the rows mirror the rewound life, and the bookings a room's bodies add are taken back by its rewind); the previously enumerated ISL-1b couplings have receipts, each with a witness that an event in one room leaves the other unchanged (2026-11-11: bullet time slows Player 1's room only; a room's impact hold and clock scale rewind with it on its root's `RoomPace`; a room's rewind puts back its conversation, `ConversationsInRooms`, and its cutscene, `CutscenesInRooms`; a room's cutscene holds only its own room's players and dates its flags in its room; a conversation's grants and sales are its seat's, paid from that body's wallet and dated in its room). Since N3 and N4, conversations run one per seat and cutscenes one per room. The earlier invocation-clock receipt is narrower than the native module completion below: a module entry's `dt` follows its scope's room (2026-11-11, `ScopePace`), and the match clock, banners, room transitions and passages and the gate network stay on the shared pace by ruling (each is the session's, presentation, or spans two rooms). The fight's own clocks (strike windows, cooldowns, fuses) and, since 2026-11-11, the body-local and room-local ones follow the room through `RoomFreeze` (`ambition_platformer2d_shared_tangle::lifecycle`): items, platforms, breakables, mounts, mana, pets, captures, hazards, death interludes, boss phases, encounter waves and scripts, trails, and a room's cutscene.
-
-**Review fixes, 2026-11-16:** `74e86f475` preserves other rooms' saved history, message buffers and reader positions, and suspends foreign conversation and cutscene work. The six production host tests include two guest rooms with late inputs, pending heals, active or queued narrative work, and seat reuse. `dc98fbc71` separates input sample order from tick estimates, merges button edges within a tick, bounds timestamps, clears retired-seat history, and allocates seats from the session roster with retry. The [room replay contract](../systems/room-replay.md) defines state ownership.
-
-**Narrative per room ([plan](engine/island-rollback-and-compact-peer-input.md#narrative-per-room-the-plan-2026-11-20)):** N1 (2026-11-20) keys live conversations by seat and body; N2 (2026-11-20) gives each live conversation its own Yarn runner on a shared variable store, its commands naming their own conversation. N3 (2026-11-20) draws a dialogue box per seat over its own view and lifts the refusal of a second seat's talk; N4 (2026-11-20) plays a cutscene per room, each on its own seat, pace, hold, rewind and view. The narrative plan is done.
-
-**Acceptance:** per the owner's ISL-2–ISL-4 acceptance, with every step's cost measured against the App-wide baseline; Smash keeps its single rollback domain. ISL-4 measured 2026-12-14 ([result](engine/island-rollback-and-compact-peer-input.md#isl-4-measured-2026-12-14-two-guest-islands-then-one)): each late input rewinds only its seat's room, two guests in one room share one rewind, and the host retains each guest room's saves for the 60-tick horizon.
-
-**Open replay-consumer follow-through, reviewed at `c903d99e8c2e`, 2026-11-29:**
-[IN1](engine/participant-action-system.md#in1-follow-through--scoped-replay-and-local-sampling)
-is done (2026-12-04): the armed recorder and fixed hosted autoplay pass their
-native acceptance in `a_guests_room_rewinds_on_the_host`. Autoplay under
-`RenderFrame` still publishes after the admitted cut; no production
-composition records or rewinds it. The
-[lift continuation](engine/construction-and-reconstitution.md#native-continuation-after-destructive-restore)
-is done (2026-12-04): a lift recreated by a room restore is retired again
-by its replay and takes its row, twice from one snapshot, beside an
-in-place control and a hub that advances alone.
-
-**Done 2026-12-04 (ISL-1b, native module clock, `5098c5170b`):** native age,
-expiry and Vortex pull now use the same room step as the script. Continuous
-module ticks require a positive room step. The hosted Sentry/Vortex test
-covers a hold, a slow resume, rollback across both, and the one-room clock.
-[Result](engine/island-rollback-and-compact-peer-input.md#isl-1b-completion--one-room-step-for-module-owned-work).
-
-**ISL-3 refinement, source `34b4ab0b7f4f`:** the
-[history-membership cut](engine/island-rollback-and-compact-peer-input.md#isl-3-refinement--history-membership-and-scoped-transfer-cuts)
-derives affected source/destination histories from the existing transfer
-plan. Retain their confirmed barrier first while unrelated rooms keep
-history and replay; keep foreign lifecycle work out of hidden-world replay.
-Body/custody and input membership change at one publication cut. CW4's
-scoped finality query landed for every held world operation on 2026-12-14
-([receipt](engine/island-rollback-and-compact-peer-input.md#scoped-finality-done-2026-12-14)).
-The smaller late-input edge disposition correction landed 2026-12-04
-([result](engine/island-rollback-and-compact-peer-input.md#late-input-disposition-at-a-refused-replay-fixed-2026-12-04)).
-
-**Autonomous consumer, source `fd607443742c`:**
-[XR4](engine/island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut)
-shares that accepted cut with direct direction/errand travel. Those paths
-currently change room membership without the operation the host watches,
-so a destination rewind can delete an arrived NPC. Retain the exact travel
-use and complete cohort, allow pre-cut corrections, and retain its
-published footprint until the host consumes it before late-input restore.
-The current participant implementation remains done. Keep the live NPC
-fast path and unrelated histories; do not route every NPC through the
-participant coordinator's single-operation slot. **Landed 2026-12-04:** a direct crossing
-under a room-rewinding host commits only once its deciding tick is
-confirmed (`DepartureDecided`, schema v568), and a destination that changes
-while it waits is a new decision. **Landed 2026-12-14:** the destination
-keeps its history across an import. The source is cut, the cohort is saved
-at its arrival, and a destination replay from before the arrival restores
-it on its tick
-([receipt](engine/island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut)).
 
 ### DOOR-LOCKS — lock a door until a condition or a key
 
@@ -2962,6 +2889,17 @@ the game draws the same at each tier.
 ## Receipts
 
 Closed rows retained only where an open row, a script or an inbound link still needs their identity.
+
+### SIMULATION-ISLANDS — room-level rollback inside a hybrid world
+
+Done 2026-12-15. Rollback is per live room on the hosted host
+(`ambition_hosted_world::room_rollback`); Smash keeps its single rollback
+domain. Each acceptance clause and its witness, the checkpoint and restore
+barriers measured 2026-12-15, and the history (ISL-1 to ISL-4, narrative
+per room, review fixes) are at the
+[owner](engine/island-rollback-and-compact-peer-input.md#acceptance-closed-2026-12-15).
+The hosted half continues as
+[NET-AUTHORITY-EXPERIMENT](#net-authority-experiment--compare-hosted-world-replication-with-ggrs).
 
 ### SEMANTIC-AUTHORABILITY — make correct changes require less nonlocal knowledge
 

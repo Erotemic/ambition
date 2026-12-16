@@ -320,3 +320,48 @@ fn the_sixty_fourth_group_of_one_room_is_refused_and_the_others_keep_their_pairs
     let cx = app.world().get::<PlacedPortal>(x).unwrap().channel;
     assert_ne!(cx.partner(), app.world().get::<PlacedPortal>(y).unwrap().channel, "the 64th is refused");
 }
+
+/// A pair never spans two live rooms (simulation islands rewind apart): a link
+/// with one end in each of two rooms closes both ends, and the split is
+/// reported. Two instances of one room that each hold both ends still pair.
+#[test]
+fn a_link_split_across_two_live_rooms_is_refused_and_reported() {
+    let mut app = app();
+    let rooms = [LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next()];
+    for room in rooms {
+        app.world_mut().spawn((RoomInstanceRoot, room));
+    }
+    let split = rooms.map(|room| {
+        app.world_mut()
+            .spawn((PortalLink(link_hash("bridge")), floor(Vec2::new(100.0, 300.0)), InRoomInstance(room)))
+            .id()
+    });
+    let whole = rooms.map(|room| {
+        [100.0, 500.0].map(|x| {
+            app.world_mut()
+                .spawn((PortalLink(link_hash("door")), floor(Vec2::new(x, 600.0)), InRoomInstance(room)))
+                .id()
+        })
+    });
+    app.update();
+    let all: Vec<PlacedPortal> = app.world_mut().query::<&PlacedPortal>().iter(app.world()).cloned().collect();
+    let channel = |e: Entity| app.world().get::<PlacedPortal>(e).unwrap().channel;
+    for [a, b] in whole {
+        assert_eq!(channel(a).partner(), channel(b), "each room's own pair works");
+    }
+    for e in split {
+        let c = channel(e);
+        let partners = all.iter().filter(|p| p.channel == c.partner()).count();
+        assert_eq!(partners, 0, "a split end has no partner in any room");
+    }
+
+    let member = |entity| Member { entity, portal: floor(Vec2::ZERO) };
+    let mut grouped: BTreeMap<crate::PortalRoom, BTreeMap<u64, Vec<Member>>> = BTreeMap::new();
+    for (room, e) in rooms.into_iter().zip(split) {
+        grouped.entry(Some(room)).or_default().entry(link_hash("bridge")).or_default().push(member(e));
+    }
+    for (room, [a, b]) in rooms.into_iter().zip(whole) {
+        grouped.entry(Some(room)).or_default().entry(link_hash("door")).or_default().extend([member(a), member(b)]);
+    }
+    assert_eq!(split_links(&grouped), vec![link_hash("bridge")], "only the split link is reported");
+}

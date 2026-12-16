@@ -1,6 +1,6 @@
 # Simulation islands and compact peer input
 
-**Status:** compact GGRS input is done (NET-INPUT-WIDTH, 2026-11-10: 80 bytes per handle at wire identity 9). **Direction set 2026-11-10** ([decision](../maintainer-decisions.md)): the Ambition metroidvania moves away from App-wide rollback toward a hybrid model; rollback stays inside a room boundary (one live room instance is the island) while that is easy to maintain, and its room-level cost is measured before more is built on it. SIMULATION-ISLANDS is selected work under that direction; ISL-1 is [measured](#isl-1-result-2026-11-10-what-has-a-room). The Smash demo keeps its single rollback domain.
+**Status:** SIMULATION-ISLANDS is done (2026-12-15): every acceptance clause has a witness ([table](#acceptance-closed-2026-12-15)). Compact GGRS input is done (NET-INPUT-WIDTH, 2026-11-10: 80 bytes per handle at wire identity 9). **Direction set 2026-11-10** ([decision](../maintainer-decisions.md)): the Ambition metroidvania moves away from App-wide rollback toward a hybrid model; rollback stays inside a room boundary (one live room instance is the island) while that is easy to maintain, and its room-level cost is measured before more is built on it. SIMULATION-ISLANDS is selected work under that direction; ISL-1 is [measured](#isl-1-result-2026-11-10-what-has-a-room). The Smash demo keeps its single rollback domain.
 **Execution:** [SIMULATION-ISLANDS](../queue.md#simulation-islands--room-level-rollback-inside-a-hybrid-world) (selected 2026-11-10); [NET-AUTHORITY-EXPERIMENT](../queue.md#net-authority-experiment--compare-hosted-world-replication-with-ggrs) builds the hosted half; [NET-INPUT-WIDTH](../queue.md#net-input-width--remove-idle-room-consensus-from-every-frame) (done) compacted the current GGRS hot path.
 **Owners:** [netcode](netcode.md), [peer room commits](peer-room-commit-protocol.md), [open-world residency](open-world-runtime-and-residency.md), [simulation authority](simulation-authority-and-determinism.md), [multiplayer/multiview](multiplayer-and-multiview.md).
 
@@ -241,6 +241,38 @@ agreed to within 10 %.
   (the single-guest real-link table and NA-2b's scoped bytes stand), and
   late join and host migration, which island-scoped rollback does not
   supply.
+
+### Acceptance closed (2026-12-15)
+
+Each clause of the acceptance above, with its witness:
+
+| Clause | Witness |
+|---|---|
+| Two distinct active areas, and a stitched multi-LDtk area, replay as they ran | ISL-2b and ISL-4 rewind the hub, `central_hub_complex`, which is three LDtk levels in one active area (`sandbox.ldtk`); the lab is the second area. The replayed room ends body for body where the on-time run ends |
+| A rewind of one island cannot rewind another or revoke a committed world fact | ISL-2b (the hidden room is untouched), the CW3 flag witness and `a_replay_in_one_live_room_keeps_a_boss_defeat_in_another` |
+| A crossing transfers body, equipment and persistence exactly once | ISL-3a/3b, XR4 and LOCAL-REASONABILITY C (one dog, one Blink, custody `Held` after arrival) |
+| A live portal stays within one island; a pair split across two is refused clearly | A link group is a link in one live room, so a pair with one end in each of two rooms has no partner and both ends stay closed. Since 2026-12-15 `resolve_portal_links` also warns once for such a link (`a_link_split_across_two_live_rooms_is_refused_and_reported`) |
+| Island input reaches no peer outside the island | ISL-4: a guest sends to the host only, and the host relays no guest's input |
+| Whole-session checkpoint and forced rebuild stay separately correct, with measured cost | `a_checkpoint_commit_and_a_restore_each_retire_every_guest_history`, below |
+
+**Checkpoint and restore under the room-rewinding host (2026-12-15).**
+Two guest seats in two rooms; their inputs arrive 3 ticks late and rewind
+their rooms (16 rewinds over the first 90 frames). A `CheckpointCommitted`
+on a live tick drops every room's history at that tick: the two late inputs
+dated before it apply forward (`not_rewound` 2), and the rewinds that follow
+(12 over 90 frames) all start at or after it. A `ResetToCheckpoint` is a
+lifecycle operation over every room. It is recorded on its tick and commits
+at the confirmed frame 5 ticks later, where each room's history goes from
+61 saves to 1. The late inputs dated before the cut apply forward
+(`not_rewound` 3), and the earliest later rewind starts 6 ticks after the
+request. Debug build: the commit frame took 39–43 ms and the restore frame
+29–35 ms, against a mean of 31–54 ms for the surrounding frames, so neither
+barrier adds a measurable frame cost here. A replay of the tick that
+recorded a restore takes back the undecided operation when the corrected
+inputs do not make it again (the declared ISL-3a rule). A death in the room
+makes it again; a request written from outside the simulation, as in this
+test, does not, so the test asks for the restore where no late input
+differs.
 
 ## ISL-3 refinement — history membership and scoped transfer cuts
 

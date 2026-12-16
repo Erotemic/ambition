@@ -930,6 +930,11 @@ It stays because it is the press the forecast evaluated.
 | + attack checks from the throw's start, dive check by centre | 3 | 7 |
 | + all: a caller-given home effort tried first, floor-normal regain rule (`normal · up ≥ 0.99`, else held next step), executed effort, attack checks | 0 | 8 |
 
+The attack checks alone were then run on 100 more fresh matches (seeds
+72–171): 18 self-losses shipped, 16 with them. Only 3 of the 100 matches
+differed at all (2 fewer, 1 more; sign test p = 1.0): the check fires
+rarely. Not kept.
+
 The executed-plan design needed, in order: a home effort (steer into the
 floor's range, brake inside it; the caller gives the range as data, so the
 policy still reads no geometry), the home effort FIRST (the first effort

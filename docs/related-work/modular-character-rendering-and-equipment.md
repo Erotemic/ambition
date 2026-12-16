@@ -76,6 +76,15 @@ mechanical depth plane, an entity's position, or its room membership.
 
 ## 3. Separate the motion from the art
 
+### Wido: body parts and frame timing
+
+Clément Pavageau (2015) describes how the Wido team made separate body parts and
+changed their rotation or scale to make animation frames. The team tested
+how many frames each action needed, then adjusted the timing of the
+keyframes. The article shows a jump and a forward roll. Use these examples
+to study the sequence of poses and the time between them.
+[The characters animations](https://medium.com/wido-rifts-of-destiny/19-the-characters-animations-29a457520d3e)
+
 ### Spine: slots, skins and attachments
 
 The [Spine skins guide](https://esotericsoftware.com/spine-skins) and

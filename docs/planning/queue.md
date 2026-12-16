@@ -21,17 +21,9 @@ page and in Git.
 Take the first item with an actionable next step. Skip a gated step without
 calling it done, and go on to the next.
 
-1. **Portals (Jon, 2026-11-26 and 2026-11-27).** [PORTAL-SIMILARITY](#portal-similarity--canonical-parts-and-scaled-mirror-portals):
-   P3 is done (2026-11-27): aperture-rim contact is one cast primitive
-   (`material_cast/rim.rs`), with adapters for character and ground-item
-   movement, and the post-step snag writer is deleted. T3 landed the same
-   day: a room's replay keeps the hidden rooms' portal publication. Water
-   membership, chest/switch touch and climbing read the body's admitted
-   parts, and `body.regions` observes that query with its cost counted
-   (all 2026-11-27). A deforming line reaching or leaving an aperture's
-   plane reads its own end travel (2026-11-27). A line on a turning plane
-   keeps the rigid fit, which is exact when it turns with the plane. RV3 is
-   handled separately.
+1. **Portals (Jon, 2026-11-26 and 2026-11-27).** [PORTAL-SIMILARITY](#portal-similarity--canonical-parts-and-scaled-mirror-portals)
+   waits on Q189 (2026-12-15): every review row has landed, and the
+   reflection camera policy is the maintainer's to name.
 2. **Hobford polish (Jon, 2026-11-14; human playtest 2026-12-13).**
    [ACT0-REUNION and remaining playtest defects](game/act-zero-playtest.md): first resolve the reported rescue-to-reunion softlock; then revise the geometry and content. Keep unrelated engine defects at their owners.
    [Hobford polish](game/hobford-polish.md)
@@ -2372,163 +2364,6 @@ keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
 across their authored kits without replacing attack admission with a second
 rule, a reach floor, or fighter-specific evaluator exceptions.
 
-### PORTAL-SIMILARITY — canonical parts and scaled mirror portals
-
-**Failure / customer:** the canonical material/Sim2 foundation is implemented.
-The [2026-11-29 review](engine/portal-implementation-review.md), at engine
-`c903d99e8c2e`, finds remaining consumers that reconstruct accepted operation
-meaning from partial state. Its arithmetic fixtures do not execute Rust,
-gameplay, replay or GPU work; native acceptance remains required.
-
-**Owner:** [portal delivery plan](engine/portal-parts-similarity-and-chirality.md).
-P1–P6 remain the owning packets. R1–R7 refine them without a second queue or a
-new portal framework.
-
-**Progress to preserve:** P1's scoped reset/recast, normal-release cleanup,
-unoccupied transfer between retained live rooms and held-slot outcomes;
-T3's room-scoped replay publication; M1/M2's stamped aperture/history and
-kernel-owned crossing continuation; free-mover force splitting; M3/P3's
-physical contact and canonical rims with the old snag writer deleted; SUP1's
-stated cut/deforming-support cases; C5's pairwise host admission; P4's
-conservative candidates and prepared projectile reuse; V1–V5's independent
-views, rolled clipping, sampled openings, fresh-window fallback and card
-windows. Detailed receipts stay with the owners. V1–V5 does not complete
-all broader PV1–PV4 requirements.
-
-**Next action:** [R1](engine/portal-implementation-review.md#r1--commit-a-complete-motion-attempt)
-landed 2026-11-29 (a refused continuation restores the step's checkpoint). [R2](engine/portal-implementation-review.md#r2--convert-frame-rates-at-the-mover-clock-boundary)
-landed at the operation level 2026-11-29 (`ClockRate` on the mover's span);
-a two-room app probe agreed for the kernel and a free mover (2026-11-30); the
-impact consumer reads the exit's native drift at pace 1 and, phase-aligned,
-at pace ½ (both 840 against the coconut's 600, 2026-11-30). [R3](engine/portal-implementation-review.md#r3--expose-accepted-history-before-its-first-reader)
-landed 2026-11-30: item contact reads the current step's kernel legs from
-the frame output before generic Transit; an app run struck a crossing
-player on its departure leg the same tick (2026-11-30).
-[R4](engine/portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response)
-landed 2026-11-30: compression coordinates, remote Limited depth and exact
-carried material for host obstruction (one pair), C5 prepares only the
-hosts that may stall, and a scaled pair's allowance is the host's own;
-reflected, scaled and oblique compression controls agree (2026-11-30). [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
-landed 2026-11-30: fizzle cleanup, held room, occupied issuer-loss drain
-and request receipts (`held_pairs@4`, with `held_occupied` for a
-narrower opening asked over a body), read by the Rhai witness.
-[R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)
-landed its ordered camera fold, drawn-sample material for actors and
-features, the drawn-body viewer, and the camera's chart cursor (a transfer
-waits until the body is drawn past it) and per-room camera and window rules
-2026-11-30, and the composed roll 2026-12-02 (a chain past four legs is an
-explicit cut; the reflection policy
-waits on [Q189](awaiting-maintainer-decision.md#q189--after-a-reflecting-portal-pair-does-the-camera-show-the-mirrored-world-or-cut-back-to-an-unmirrored-one)
-and does not block the rest of PV2);
-[R7](engine/portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)
-landed 2026-11-30 (one ranking for live and new window demand). The
-remainders above are acceptance runs and small cuts; PV2's camera across an
-unequal (scaling) pair keeps its screen position through the crossing and,
-since 2026-11-30, eases instead of popping when the anchor clears. A view
-rebound to another body drops the anchor, which held the first body's
-screen offset (2026-12-02; a probe kept the old offset with the drop off).
-The reflected-landmark witness waits on Q189. Rewind receipts landed
-2026-11-30: a resimulated crossing is not folded twice, and an abandoned one
-is given back ([R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)).
-
-**Acceptance:** accepted state, duration, restrictions, geometry and retained
-history agree at each read cut. A response credits actual physical relief;
-a held outcome names the accepted lifetime/request; a view uses its selected
-sample. Remove each replaced interpretation. Keep ordinary/static/affine
-specializations, prepared source legs, bounded refusal, pools and window
-density. Current device/performance evidence is separate. P4's instrumented
-preparation receipt did not justify a general cell cache; do not reopen it
-from repetition alone.
-
-**Related:** [SCALE-FEEL](#scale-feel--the-same-body-behavior-at-a-different-scale)
-owns the consumer-unit law;
-[PRESENTATION-COMPOSITION](#presentation-composition--order-appearances-and-add-a-25d-view)
-owns appearance order and rendering consumers. Discrete water/chest/switch/
-climb material readers and their observations remain landed in
-[spatial semantics](engine/world-geometry-and-spatial-semantics.md#bounded-delivery-and-evidence).
-Keep strict overlap and exact-box fast paths; these cuts do not select a
-universal zone redesign.
-
-**Scope:** continuous physical portals stay within one live simulation room.
-A held lease during ordinary loading-zone travel is lifecycle work, not a
-cross-island live portal. Preserve the authored lab and common-body work.
-
-### PRESENTATION-COMPOSITION — order appearances and add a 2.5D view
-
-**State:** IN PROGRESS. PO1/PO2, RV1 and the RV2 cart pilot are landed.
-RV3 has baked and sheet bodies, held art, group fades and hit flash support.
-`7cff2a1e50` shares portal surfaces and flash selection before draw binding.
-`d5f6b32b30` moves the remaining shaded card surfaces to shared preparation.
-Animated sheet bodies and scenery share their sampled frames (2026-12-05).
-The plane, card, and portal outputs share prepared parallax panels.
-Held art and room fixtures share frames with the plane renderer.
-Blocks, doors, lock walls and track trim use shared rasters.
-Ground pickups and single-image features also use shared rasters.
-Moving platforms, projectiles, shields, worn gear, body attachments,
-slashes, ambient motes, ground shadows, limb trails, and dash afterimages
-use shared frames.
-The morph ball, world indicators, glyphs, shrines, door locks, actor glow,
-and the effect pipeline also use shared frames.
-The Mockingbird sky and shock art use shared frames. Fracture takes its
-source crop from the prepared frame. Device verification stays open.
-Preserve the maintainer's product order.
-
-**Failure / customer:** both renderers must consume the same sampled pose,
-view and logical order while owning their realization. Side-on can still
-take scenery from the plane sprite state; a 13-room census on 2026-12-15
-found no such card once the rooms settled ([census](engine/presentation-order-and-25d-rendering.md)). Portal capture and whole-group
-composition use private plane cameras.
-
-**Owner:** [presentation order and optional 2.5D rendering](engine/presentation-order-and-25d-rendering.md).
-PVS-2 retains visual sampling; portal P5/P6 retains projection/capture.
-
-The [replacement review](engine/asset-preparation-and-residency.md#asset-replacement-and-result-lifetime-review)
-covers RV3's asset consumers. PVS-2 withdraws a retired producer's part
-answers and keeps reader leases. A6 keeps each live room's drawable backdrop
-while its replacement loads. Keep A7's room-readiness identity with its
-lifecycle owner.
-
-**Retained evidence:** PO1/PO2's cart ordering and RV1/RV2's shared-sample
-cuts are complete; do not restart them. The
-[2026-11-28 Pixel 5 comparison](../../dev/ambition_dev_measurements/summaries/android-side-on-renderer-20261128.md)
-reports Hall 19.3 FPS in 2D versus 15.4 side-on after sampling, and Math
-Town 46.7 versus 27.6 during sampling. These are one run per room/mode,
-with different heads, CPU limits and thermal states, and no GPU attribution;
-Hall's later window still includes counter instrumentation. The export has
-summaries/excerpts, not raw profile bundles. They describe the
-captured configuration, not isolated renderer cost. The captured Scout black
-square has a subsequent blend-material repair and regression test in source;
-this review establishes no new device recapture.
-
-The [2026-12-05 desktop repeat](../../dev/ambition_dev_measurements/summaries/rv3-card-consumers-20261205.md)
-records the prepared mesh counts, portal crossing and matched frame
-intervals. Side-on still takes longer per frame in both measured rooms.
-The [shared sheet frame repeat](../../dev/ambition_dev_measurements/summaries/rv3-shared-sheet-frames-20261205.md)
-records the same view intervals and the Fell, workshop and Portal Lab captures
-after animated sheets begin to share their frame sample.
-The [Portal Lab comparison](../../dev/ambition_dev_measurements/summaries/rv3-portal-lab-sprite-effects-20261205.md)
-records frame times, transparent passes, image residency, and the active
-portal capture in 2D and side-on.
-The [transparent phase count](../../dev/ambition_dev_measurements/summaries/rv3-portal-lab-transparent-phases-20261205.md)
-records 25–26 prepared batches in 2D and 70–74 in side-on.
-
-**Desktop rollout complete (2026-12-11).** Side-on perspective is the desktop default.
-Fixed room-space cards supply the head-on 2D and orthographic views. Active
-portals, split screen and the Survey Terrace supplied visual checks.
-[DP0–DP5 evidence](engine/presentation-order-and-25d-rendering.md#perspective-first-rollout-selected-2026-12-11).
-
-Use head-on framing in normal gameplay. Keep explicit 2D and orthographic
-selection. [Device performance and defaults](engine/presentation-order-and-25d-rendering.md#device-performance-and-defaults).
-
-**Acceptance:** actual parts, flash and held art order correctly inside,
-jumping within and outside the cart; overlapping appearances, two carts and
-same-named actors in two rooms retain exact ownership. Prepared local order
-and bounded changed-instance checks avoid an all-room relation solve. Either,
-both or no renderer leaves simulation unchanged; equal requested samples
-have equal meaning without forcing headless sampling. Inspect both views in
-one real window. A no-portal pilot cannot claim full portal support. Measure
-sample reuse, draws, CPU/GPU work and retained bytes before claiming savings.
-
 ### MOUNT-RIDER-CUSTOMER — a shipped rider controls a shipped mount
 
 **Owner:** `body/brain_command.rs` (`MountedBrainCache`, the source-only
@@ -2640,6 +2475,52 @@ the guest's `--predict-own-body` and once without. Judge input delay, the
 guest's corrections and the camera. An agent's capture tool has no hosted
 mode, and this is a judgement of feel.
 **Acceptance:** the person's notes, filed as defects at their owners.
+
+### PORTAL-SIMILARITY — canonical parts and scaled mirror portals
+
+**Owner:** [portal delivery plan](engine/portal-parts-similarity-and-chirality.md)
+and its [implementation review](engine/portal-implementation-review.md).
+**State (2026-12-15):** P1–P6's selected cuts and R1–R7 have landed, each
+with its receipt at the owner: complete motion attempts, the mover's clock
+rate, accepted history before its first reader, exact obstruction
+evidence, held-pair lifetime, one selected chart sample (ordered camera
+fold, chart cursor, per-room rules, composed roll, the four-leg cut, rewind
+receipts, the scaled crossing's anchor release) and one window ranking.
+**Next action:** Jon rules
+[Q189](awaiting-maintainer-decision.md#q189--after-a-reflecting-portal-pair-does-the-camera-show-the-mirrored-world-or-cut-back-to-an-unmirrored-one)
+(after a reflecting pair, does the camera show the mirrored world or cut
+back). Then an agent implements that reflection policy in the camera fold
+and its reflected-landmark witness.
+**Known limit, no customer:** the transient roll of one pair is not carried
+into an adjacent pair's when one body is in both apertures at once.
+**Separate gate:** device and GPU performance evidence (P4/P6 measurements
+on a physical GPU, Steam Deck or Android).
+**Acceptance:** as the owner states: accepted state, duration, restrictions,
+geometry and retained history agree at each read cut; a view uses its
+selected sample; the reflection policy is the one Q189 names.
+
+### PRESENTATION-COMPOSITION — order appearances and add a 2.5D view
+
+**Owner:** [presentation order and optional 2.5D rendering](engine/presentation-order-and-25d-rendering.md).
+PVS-2 retains visual sampling; portal P5/P6 retains projection/capture.
+**State (2026-12-15):** PO1/PO2, RV1, RV2 and RV3's consumers have landed,
+and the desktop rollout is complete (side-on perspective is the desktop
+default, 2026-12-11). The scenery census found no card drawn from a plane
+sprite in 53 rooms across all 20 worlds (13 on 2026-12-14, 40 more on
+2026-12-15). Its log stays as the detector, and the fallback stays for art
+that has not loaded yet.
+**Next action:** on a physical desktop GPU, a Steam Deck and an Android
+device, compare native 2D, orthographic and perspective in matched rooms
+with portal and split-screen workloads, as
+[device performance and defaults](engine/presentation-order-and-25d-rendering.md#device-performance-and-defaults)
+states, and decide each device's default from the result. This VM has the
+software adapter only.
+**Retained evidence:** the [2026-11-28 Pixel 5 comparison](../../dev/ambition_dev_measurements/summaries/android-side-on-renderer-20261128.md),
+the [2026-12-05 desktop repeat](../../dev/ambition_dev_measurements/summaries/rv3-card-consumers-20261205.md)
+and the [DP0–DP5 evidence](engine/presentation-order-and-25d-rendering.md#perspective-first-rollout-selected-2026-12-11).
+Each measures the captured configuration, not isolated renderer cost.
+**Acceptance:** as the owner states. Measure sample reuse, draws, CPU/GPU
+work and retained bytes on the device before claiming savings.
 
 ### GNU-MOTION-PARTS — diagnose and fix non-smooth giant motion
 

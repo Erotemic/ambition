@@ -326,9 +326,13 @@ struct WatchRoot { path: PathBuf, recursive: bool }
 /// What the operating system reports about the sprite folders: a file under
 /// them changed. Without it a look costs a stat of each file of the tree
 /// (about 0.2 to 0.4 s in a debug build) each second.
+/// What a watcher calls with each change report.
+#[cfg(not(target_arch = "wasm32"))]
+type ChangeHandler = Box<dyn FnMut(notify::Result<notify::Event>) + Send + 'static>;
+
 struct ChangeReports {
     #[cfg(not(target_arch = "wasm32"))]
-    reports: Option<(notify::RecommendedWatcher, std::sync::mpsc::Receiver<notify::Result<notify::Event>>)>,
+    reports: Option<(Box<dyn notify::Watcher + Send>, std::sync::mpsc::Receiver<notify::Result<notify::Event>>)>,
     /// The sprite folders that are not there yet (a quality tier the
     /// publisher has not written). The nearest folder above each that is
     /// there is watched, and each is watched itself once it comes.
@@ -342,16 +346,29 @@ struct ChangeReports {
 impl ChangeReports {
     #[cfg(not(target_arch = "wasm32"))]
     fn of(roots: &[WatchRoot]) -> Self {
+        Self::watched_by(roots, |changes| {
+            notify::recommended_watcher(changes).map(|watcher| Box::new(watcher) as Box<dyn notify::Watcher + Send>)
+        })
+    }
+
+    /// Reports from the watcher `make` builds around the change handler: the
+    /// OS's own (`of`), or another kind (a test's poll watcher, which needs
+    /// no OS watch).
+    #[cfg(not(target_arch = "wasm32"))]
+    fn watched_by(
+        roots: &[WatchRoot],
+        make: impl FnOnce(ChangeHandler) -> notify::Result<Box<dyn notify::Watcher + Send>>,
+    ) -> Self {
         let (sender, receiver) = std::sync::mpsc::channel();
         let dirs = roots.iter().cloned();
         let mut reports = Self { reports: None, awaited: dirs.collect(), above: Vec::new() };
-        let changes = move |report: notify::Result<notify::Event>| {
+        let changes: ChangeHandler = Box::new(move |report: notify::Result<notify::Event>| {
             // A reader must not start a scan. The scan reads published.json.
             if report.as_ref().map_or(true, |event| !event.kind.is_access() || event.need_rescan()) {
                 let _ = sender.send(report);
             }
-        };
-        match notify::recommended_watcher(changes) {
+        });
+        match make(changes) {
             Ok(watcher) => {
                 reports.reports = Some((watcher, receiver));
                 if let Err(error) = reports.watch_what_came() {
@@ -371,7 +388,6 @@ impl ChangeReports {
     /// came: what it holds was written with no report.
     #[cfg(not(target_arch = "wasm32"))]
     fn watch_what_came(&mut self) -> notify::Result<bool> {
-        use notify::Watcher;
         let Some((watcher, _)) = &mut self.reports else {
             return Ok(false);
         };
@@ -654,25 +670,41 @@ mod tests {
             .is_ok()
     }
 
-    /// The selection directory can be created after the watch starts.
+    /// The selection directory can be created after the watch starts: the
+    /// folder above it is watched until it comes, then it is. Run with a poll
+    /// watcher, which needs no OS watch, and with the OS's own where the host
+    /// grants one (a host whose watches are all spent refuses it).
     #[test]
     fn an_atomic_selection_created_after_the_watch_began_is_watched() {
-        let owner = std::env::temp_dir().join(format!("sprite_watch_{}", std::process::id()));
+        let poll = |changes: ChangeHandler| {
+            notify::PollWatcher::new(changes, notify::Config::default().with_poll_interval(Duration::from_millis(50)))
+                .map(|watcher| Box::new(watcher) as Box<dyn notify::Watcher + Send>)
+        };
+        a_selection_created_after_the_watch_is_watched("poll", poll);
+        let probe = std::env::temp_dir().join(format!("sprite_watch_probe_{}", std::process::id()));
+        std::fs::create_dir_all(&probe).unwrap();
+        let native = the_host_can_watch(&probe);
+        let _ = std::fs::remove_dir_all(&probe);
+        if native {
+            a_selection_created_after_the_watch_is_watched("native", |changes: ChangeHandler| {
+                notify::recommended_watcher(changes).map(|watcher| Box::new(watcher) as Box<dyn notify::Watcher + Send>)
+            });
+        } else {
+            eprintln!("the host refuses an OS file watch: the native watcher was not exercised");
+        }
+    }
+
+    fn a_selection_created_after_the_watch_is_watched(
+        kind: &str,
+        make: impl FnOnce(ChangeHandler) -> notify::Result<Box<dyn notify::Watcher + Send>>,
+    ) {
+        let owner = std::env::temp_dir().join(format!("sprite_watch_{kind}_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&owner);
         std::fs::create_dir_all(&owner).unwrap();
         let store = owner.join("art_publication");
-        let mut reports = ChangeReports::of(&[WatchRoot { path: store.clone(), recursive: false }]);
-        if reports.reports.is_none() && !the_host_can_watch(&owner) {
-            // The OS gives this user no more watches (Linux: inotify's
-            // `max_user_watches` spent by other processes): the reload falls
-            // back to looking each `LOOK_EVERY`, and there is nothing here to
-            // test. A host that CAN watch and still gets no reports fails.
-            eprintln!("skipped: the host refuses a file watch on {}", owner.display());
-            let _ = std::fs::remove_dir_all(&owner);
-            return;
-        }
-        assert!(reports.reports.is_some(), "the host can watch, and the sprite tree got no change reports");
-        assert!(!reports.wait(Duration::from_millis(300)));
+        let mut reports = ChangeReports::watched_by(&[WatchRoot { path: store.clone(), recursive: false }], make);
+        assert!(reports.reports.is_some(), "{kind}: the sprite tree gets change reports");
+        assert!(!reports.wait(Duration::from_millis(300)), "{kind}: nothing changed yet");
         std::fs::create_dir_all(&store).unwrap();
         assert!(reports.wait(Duration::from_secs(5)));
         std::fs::write(store.join("next.json"), "{}").unwrap();

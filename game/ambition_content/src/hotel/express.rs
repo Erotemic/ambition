@@ -7,9 +7,9 @@
 //! ([`super::lift::HotelLift::answer`]) and the panel shows the answer. The
 //! lift never goes to a door: it stops at the floor, and the player walks.
 //!
-//! Two modes: **Floor** (floor 0 is the lobby's) and **Room** (a room number
+//! Two modes: **Floor** and **Room** (a room number
 //! from 1; the lift goes to its floor and the panel says which door it is).
-//! The LOBBY key asks for floor 0 whatever is typed, and CLEAR removes every
+//! The Ground key asks for floor 0, and CLEAR removes every
 //! digit, so no player deletes a thousand digits one by one.
 //!
 //! The keypad belongs to the body that pressed the panel, in the cabin as it
@@ -36,11 +36,14 @@
 //! - the page buttons and a mouse wheel scroll the number display, so a
 //!   player can read every digit of a long number on a small screen.
 
+use ambition_persistence::save::AmbitionGameSave;
 use bevy::prelude::*;
 
 use super::lift::{HotelLift, LiftAnswer, LiftPanelReleased, LiftRequested};
 use super::number::{abbreviate, FloorIndex, RoomNumber, MAX_ROOM_NUMBER_DIGITS};
-use super::source::authored;
+use super::source::{authored, GIRDLE_ROOM};
+
+const GIRDLE_NUMBER_KNOWN: &str = "hotel_girdle_number_known";
 
 /// The input context of the open keypad: it takes the seat's input from
 /// gameplay and dialogue, below the pause menu.
@@ -62,8 +65,10 @@ pub enum ExpressKey {
     Clear,
     /// Change between going to a floor and finding a room.
     Mode,
-    /// Ask for floor 0, the lobby's.
-    Lobby,
+    /// Ask for floor 0.
+    Ground,
+    /// Enter the room number on Hylbert's note.
+    Note,
     /// Ask the lift for the floor (or the room's floor) entered.
     Go,
     /// Put the floor the lift stands at (in Room mode, the room sought, or
@@ -75,14 +80,14 @@ pub enum ExpressKey {
 
 /// The keypad's keys, row by row, as a telephone's. A key named in two
 /// columns of a row is one wide key.
-pub const KEYPAD: [[ExpressKey; 3]; 6] = {
+const KEYPAD: [[ExpressKey; 3]; 6] = {
     use ExpressKey::*;
     [
         [Digit(1), Digit(2), Digit(3)],
         [Digit(4), Digit(5), Digit(6)],
         [Digit(7), Digit(8), Digit(9)],
         [Delete, Digit(0), Go],
-        [Mode, Clear, Lobby],
+        [Mode, Clear, Ground],
         [Here, Close, Close],
     ]
 };
@@ -93,7 +98,7 @@ pub const GO_AT: (usize, usize) = (3, 2);
 /// What the digits name.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum PanelMode {
-    /// A floor: 0 is the lobby's.
+    /// A floor number, from 0.
     #[default]
     Floor,
     /// A room number, from 1: the lift goes to its floor.
@@ -137,6 +142,7 @@ pub enum ExpressEffect {
 pub struct ExpressKeypad {
     pub mode: PanelMode,
     pub digits: String,
+    pub has_room_note: bool,
     /// Row and column on [`KEYPAD`].
     pub cursor: (usize, usize),
     /// The first display line shown. `None` follows the last digit.
@@ -159,21 +165,30 @@ pub const PANEL_BUSY: &str = "The panel is busy. Press GO again.";
 pub const PANEL_NO_ANSWER: &str = "The panel did not answer. Press GO again.";
 
 impl ExpressKeypad {
+    pub fn keys(&self) -> [[ExpressKey; 3]; 6] {
+        let mut keys = KEYPAD;
+        if self.has_room_note {
+            keys[5][1] = ExpressKey::Note;
+        }
+        keys
+    }
+
     /// The key under the cursor.
     pub fn key_under_cursor(&self) -> ExpressKey {
-        KEYPAD[self.cursor.0][self.cursor.1]
+        self.keys()[self.cursor.0][self.cursor.1]
     }
 
     /// Move the cursor by one key. A move along a row steps over the rest
     /// of a wide key.
     pub fn step_cursor(&mut self, rows: i32, columns: i32) {
-        let row = (self.cursor.0 as i32 + rows).rem_euclid(KEYPAD.len() as i32) as usize;
+        let keys = self.keys();
+        let row = (self.cursor.0 as i32 + rows).rem_euclid(keys.len() as i32) as usize;
         let mut column = self.cursor.1;
         if columns != 0 {
-            let from = KEYPAD[row][column];
+            let from = keys[row][column];
             for _ in 0..3 {
                 column = (column as i32 + columns.signum()).rem_euclid(3) as usize;
-                if KEYPAD[row][column] != from {
+                if keys[row][column] != from {
                     break;
                 }
             }
@@ -191,7 +206,7 @@ impl ExpressKeypad {
     pub fn type_digit(&mut self, digit: u8) {
         debug_assert!(digit < 10);
         if self.digits == "0" {
-            self.refuse("Floor 0 is the lobby's. Delete the 0 to type another floor.");
+            self.refuse("Delete the 0 to enter another floor.");
         } else if self.digits.is_empty() && digit == 0 && self.mode == PanelMode::Room {
             self.refuse("Room numbers start with 1 to 9. There is no room 0.");
         } else if self.digits.len() >= MAX_ROOM_NUMBER_DIGITS {
@@ -237,10 +252,18 @@ impl ExpressKeypad {
                 self.refused = false;
                 ExpressEffect::None
             }
-            ExpressKey::Lobby => ExpressEffect::Ask(LiftAsk::floor(FloorIndex::ground())),
+            ExpressKey::Ground => ExpressEffect::Ask(LiftAsk::floor(FloorIndex::ground())),
+            ExpressKey::Note => {
+                if self.has_room_note {
+                    self.mode = PanelMode::Room;
+                    self.fill(GIRDLE_ROOM);
+                    self.cursor = GO_AT;
+                }
+                ExpressEffect::None
+            }
             ExpressKey::Go => {
                 let asked = match self.mode {
-                    PanelMode::Floor if self.digits.is_empty() => Err("Enter a floor. 0 is the lobby's.".to_string()),
+                    PanelMode::Floor if self.digits.is_empty() => Err("Enter a floor number.".to_string()),
                     PanelMode::Floor => FloorIndex::parse(&self.digits).map(LiftAsk::floor).map_err(|why| why.to_string()),
                     PanelMode::Room => RoomNumber::parse(&self.digits).map(LiftAsk::room).map_err(|why| why.to_string()),
                 };
@@ -319,9 +342,9 @@ impl ExpressKeypad {
         let count = |digits: &str| format!("{} digit{}", digits.len(), if digits.len() == 1 { "" } else { "s" });
         match self.mode {
             PanelMode::Floor => match FloorIndex::parse(&self.digits) {
-                Ok(floor) if floor.is_ground() => "Floor 0: the lobby.".to_string(),
+                Ok(floor) if floor.is_ground() => "Floor 0 · walk west to the lobby".to_string(),
                 Ok(_) => format!("{} · floor", count(&self.digits)),
-                Err(_) => "Enter a floor. 0 is the lobby's.".to_string(),
+                Err(_) => "Enter a floor number.".to_string(),
             },
             PanelMode::Room => match RoomNumber::parse(&self.digits) {
                 Ok(room) => format!(
@@ -417,8 +440,9 @@ impl OpenExpress {
 impl HotelExpress {
     /// Open an empty keypad for `seat`. Tickets go on from the last
     /// keypad's, so an old answer is never taken for a new request.
-    pub fn open(&mut self, seat: u8, body: ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId) {
-        self.open = Some(OpenExpress { seat, body, keypad: ExpressKeypad::default(), fresh: true });
+    pub fn open(&mut self, seat: u8, body: ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId, has_room_note: bool) {
+        let keypad = ExpressKeypad { has_room_note, ..default() };
+        self.open = Some(OpenExpress { seat, body, keypad, fresh: true });
     }
 
     /// A new ticket for a request.
@@ -669,6 +693,7 @@ pub fn open_from_the_lift_panel(
     drivers: Query<&ambition_platformer2d::characters::control::DrivingParticipant>,
     bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
     lift: Option<Res<HotelLift>>,
+    save: Option<Res<AmbitionGameSave>>,
     mut express: ResMut<HotelExpress>,
 ) {
     for press in pressed.read() {
@@ -680,7 +705,7 @@ pub fn open_from_the_lift_panel(
             continue;
         };
         if express.open.as_ref().is_none_or(|open| open.seat != seat || open.body != press.body) {
-            express.open(seat, press.body.clone());
+            express.open(seat, press.body.clone(), save.as_ref().is_some_and(|save| save.data().flag(GIRDLE_NUMBER_KNOWN)));
         }
     }
 }
@@ -758,7 +783,7 @@ mod tests {
         assert!(ask.to.digits().starts_with("1666") && ask.to.digits().len() == 1000);
     }
 
-    /// Floor 0 is the lobby's and is typed as 0; room 0 is not a room. The
+    /// Floor 0 is entered as 0. Room numbers start at 1. The
     /// lobby key asks for floor 0 whatever is typed; clear removes it all.
     #[test]
     fn floor_zero_is_the_lobby_and_room_zero_is_refused() {
@@ -770,7 +795,7 @@ mod tests {
         assert!(keypad.digits.is_empty() && keypad.refused, "no room 0");
         assert_eq!(keypad.press(ExpressKey::Go), ExpressEffect::None);
         let mut long = room_mode(&"3".repeat(1000));
-        assert_eq!(long.press(ExpressKey::Lobby), ExpressEffect::Ask(LiftAsk::floor(FloorIndex::ground())));
+        assert_eq!(long.press(ExpressKey::Ground), ExpressEffect::Ask(LiftAsk::floor(FloorIndex::ground())));
         long.press(ExpressKey::Clear);
         assert!(long.digits.is_empty());
     }
@@ -782,7 +807,7 @@ mod tests {
         let mut keypad = ExpressKeypad::default();
         assert_eq!(keypad.press(ExpressKey::Go), ExpressEffect::None);
         assert!(keypad.refused);
-        assert_eq!(keypad.message.as_deref(), Some("Enter a floor. 0 is the lobby's."));
+        assert_eq!(keypad.message.as_deref(), Some("Enter a floor number."));
         keypad.press(ExpressKey::Digit(0));
         keypad.press(ExpressKey::Digit(5));
         assert_eq!(keypad.digits, "0", "no floor starts with 0 but floor 0");
@@ -857,4 +882,5 @@ mod tests {
         assert_eq!(ask.to, girdle.floor());
         assert_eq!(ask.sought, Some(girdle));
     }
+
 }

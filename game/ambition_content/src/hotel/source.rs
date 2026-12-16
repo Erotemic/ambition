@@ -34,8 +34,8 @@ pub mod authored {
     pub const LOBBY: &str = "math_hotel_lobby";
     /// The lobby's way east into floor 0's corridor.
     pub const LOBBY_TO_ROOMS: &str = "math_hotel_lobby_east";
-    /// The lobby's lift doors: floor 0's landing.
-    pub const LOBBY_LIFT: &str = "math_hotel_lobby_lift";
+    /// The staff door where the shifting wing returns.
+    pub const LOBBY_STAFF: &str = "math_hotel_lobby_staff";
     /// The lift's cabin, and its doors.
     pub const LIFT: &str = "math_hotel_lift";
     pub const LIFT_DOOR: &str = "math_hotel_lift_door";
@@ -54,7 +54,7 @@ pub mod authored {
     /// The named guests' rooms on floor 0, by their numbers.
     pub const RESIDENTS: [(u64, &str); 3] =
         [(3, "math_hotel_room_barber"), (4, "math_hotel_room_furrier"), (6, "math_hotel_room_goras")];
-    /// Each named guest's nameplate, on their door and in their room.
+    /// The names on the corridor side of the doors.
     pub const RESIDENT_NAMES: [(u64, &str); 3] = [(3, "Barber"), (4, "Furrier"), (6, "Goras")];
     /// Every template the hotel copies to its addresses.
     pub const TEMPLATES: [&str; 10] = [
@@ -194,15 +194,9 @@ pub fn floor_address(floor: &FloorIndex) -> String {
     HotelAddress::Floor(floor.clone()).address()
 }
 
-/// Where the lift's doors open at floor `floor`: `(room, zone)`. Floor 0's
-/// landing is the lobby; every other floor's is the west end of its
-/// corridor.
+/// The room and zone at the lift landing of `floor`.
 pub fn landing(floor: &FloorIndex) -> (String, String) {
-    if floor.is_ground() {
-        (authored::LOBBY.to_string(), authored::LOBBY_LIFT.to_string())
-    } else {
-        (floor_address(floor), authored::LIFT_LANDING.to_string())
-    }
+    (floor_address(floor), authored::LIFT_LANDING.to_string())
 }
 
 /// The id of the corridor zone at door `door` (0 to 5) of a floor.
@@ -244,16 +238,12 @@ impl HylbertHotel {
         }
         // The hotel is a helix, unrolled: a corridor's west end is the top
         // of the floor below's stair (floor 0's: the lobby), and its stair
-        // climbs east to the floor above. Every floor but 0 has the lift's
-        // landing; its doors go to the cabin, whose own doors open where the
-        // cabin stops (`super::lift`).
-        let mut exits = vec![match floor.below() {
+        // climbs east to the floor above.
+        let west = match floor.below() {
             None => exit(CORRIDOR_WEST, LOBBY, LOBBY_TO_ROOMS),
             Some(below) => exit(CORRIDOR_WEST, floor_address(&below), CORRIDOR_EAST),
-        }];
-        if !floor.is_ground() {
-            exits.push(exit(LIFT_LANDING, LIFT, LIFT_DOOR));
-        }
+        };
+        let mut exits = vec![west, exit(LIFT_LANDING, LIFT, LIFT_DOOR)];
         match floor.above() {
             Some(above) => exits.push(exit(CORRIDOR_EAST, floor_address(&above), CORRIDOR_WEST)),
             // The last floor in budget: its stair ends at a wall where the
@@ -389,18 +379,13 @@ impl HylbertHotel {
         let template = Self::template(world, template_id)?;
         let address = guest_address(room);
         let mut spec = template.spec().instantiated_at(&address);
-        let named = resident_name(room).map(|name| format!(" · {name}")).unwrap_or_default();
-        sign(&mut spec, ROOM_SIGN, format!("Room {}{named}{}", room.sign_text(ROOM_SIGN_CHARS), pattern_note(room)));
+        sign(&mut spec, ROOM_SIGN, format!("Room {}{}", room.sign_text(ROOM_SIGN_CHARS), pattern_note(room)));
         let occupied = GUEST_ROOMS.contains(&template_id) && self.occupied(room);
         if GUEST_ROOMS.contains(&template_id) {
             sign(&mut spec, STATE_SIGN, if occupied { "Do not disturb" } else { "Vacant" }.to_string());
         }
         self.furnish(&mut spec, room, occupied);
-        spec.metadata.title = Some(if template_id == GIRDLE_APARTMENT {
-            "Hylbert's Hotel: Girdle's apartment".to_string()
-        } else {
-            format!("Hylbert's Hotel: room {}", room.sign_text(DOOR_SIGN_CHARS))
-        });
+        spec.metadata.title = Some(format!("Hylbert's Hotel: room {}", room.sign_text(DOOR_SIGN_CHARS)));
         let mut exits = vec![exit(ROOM_DOOR, floor_address(&room.floor()), guest_door(room.door()))];
         if template_id == GIRDLE_APARTMENT {
             exits.push(exit(COURTYARD_DOOR, HotelAddress::Courtyard(CourtyardRow::first()).address(), COURTYARD_DOOR));
@@ -414,7 +399,7 @@ impl HylbertHotel {
         let address = HotelAddress::Courtyard(row.clone()).address();
         let mut spec = template.spec().instantiated_at(&address);
         spec.metadata.title = Some(format!(
-            "Girdle's courtyard: row {}",
+            "Hotel courtyard: row {}",
             super::number::abbreviate(&row.digits(), DOOR_SIGN_CHARS)
         ));
         // Only row 0 has the gate to the apartment: the apartment's door

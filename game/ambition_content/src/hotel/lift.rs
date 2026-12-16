@@ -152,9 +152,7 @@ impl LiftAnswer {
     pub fn words(&self) -> String {
         use super::number::abbreviate;
         match self {
-            Self::Departing { to } if to.is_ground() => "Going down to the lobby.".to_string(),
             Self::Departing { to } => format!("Going to floor {}.", abbreviate(&to.digits(), 24)),
-            Self::AlreadyHere { floor } if floor.is_ground() => "This is the lobby.".to_string(),
             Self::AlreadyHere { floor } => format!("This is floor {}.", abbreviate(&floor.digits(), 24)),
             Self::Moving => "The lift is moving. Wait for it to stop.".to_string(),
             Self::DoorwayBusy => "Someone is in the doorway.".to_string(),
@@ -316,11 +314,8 @@ pub struct LiftPanelReleased {
 
 /// The floor of the landing at `(room, zone)`, if it is one.
 pub fn landing_floor(room: &str, zone: &str) -> Option<FloorIndex> {
-    if room == authored::LOBBY && zone == authored::LOBBY_LIFT {
-        return Some(FloorIndex::ground());
-    }
     match HotelAddress::parse(room) {
-        Some(HotelAddress::Floor(floor)) if zone == authored::LIFT_LANDING && !floor.is_ground() => Some(floor),
+        Some(HotelAddress::Floor(floor)) if zone == authored::LIFT_LANDING => Some(floor),
         _ => None,
     }
 }
@@ -355,10 +350,6 @@ pub fn state_lift_routes(
         },
     ));
     let open_at = |floor: &FloorIndex| lift.doors_open() && lift.stop == *floor;
-    stated.push((
-        key(authored::LOBBY, authored::LOBBY_LIFT),
-        if open_at(&FloorIndex::ground()) { cabin.clone() } else { ZoneRoute::Calls },
-    ));
     for definition in &roots {
         if let Some(floor) = landing_floor(definition.id(), authored::LIFT_LANDING) {
             stated.push((
@@ -389,7 +380,7 @@ fn doorway_busy(
         LifecycleIntent::Transition(crossing) => {
             crossing.target_room == authored::LIFT
                 || crossing.source_zone.as_deref().is_some_and(|zone| {
-                    zone == authored::LIFT_DOOR || zone == authored::LOBBY_LIFT || zone == authored::LIFT_LANDING
+                    zone == authored::LIFT_DOOR || zone == authored::LIFT_LANDING
                 })
         }
         _ => false,
@@ -806,10 +797,10 @@ mod tests {
     }
 
     #[test]
-    fn the_landings_are_the_lobby_and_each_floors_west_end() {
-        assert_eq!(landing_floor(authored::LOBBY, authored::LOBBY_LIFT), Some(FloorIndex::ground()));
+    fn the_landings_are_on_the_numbered_floors() {
+        assert_eq!(landing_floor(authored::LOBBY, authored::LIFT_LANDING), None);
         assert_eq!(landing_floor(&floor_address(&floor(7)), authored::LIFT_LANDING), Some(floor(7)));
-        assert_eq!(landing_floor(&floor_address(&FloorIndex::ground()), authored::LIFT_LANDING), None);
+        assert_eq!(landing_floor(&floor_address(&FloorIndex::ground()), authored::LIFT_LANDING), Some(FloorIndex::ground()));
         assert_eq!(landing_floor(&floor_address(&floor(7)), "guest_door_0"), None);
         assert!(FloorIndex::ground().value().is_zero());
     }

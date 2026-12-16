@@ -18,7 +18,7 @@ use bevy::prelude::*;
 
 use crate::hotel::express::{
     drive_hotel_express, ExpressDisplayLines, ExpressKey, ExpressPresses, HotelExpress, OpenExpress, PanelMode,
-    DIGITS_PER_LINE, KEYPAD,
+    DIGITS_PER_LINE,
 };
 use crate::hotel::lift::{HotelLift, LiftPhase};
 use crate::hotel::number::abbreviate;
@@ -294,7 +294,8 @@ fn draw_hotel_express(
                 panel
                     .spawn(Node { flex_direction: FlexDirection::Column, row_gap: Val::Px(6.0), ..default() })
                     .with_children(|grid| {
-                        for (row_index, row) in KEYPAD.iter().enumerate() {
+                        let keys = open.keypad.keys();
+                        for (row_index, row) in keys.iter().enumerate() {
                             grid.spawn(Node { column_gap: Val::Px(6.0), ..default() }).with_children(|row_node| {
                                 for (column, key) in row.iter().enumerate() {
                                     // A key named in more columns is one wide key.
@@ -312,7 +313,8 @@ fn draw_hotel_express(
                                             PanelMode::Floor => "Room?".to_string(),
                                             PanelMode::Room => "Floor?".to_string(),
                                         },
-                                        ExpressKey::Lobby => "Lobby".to_string(),
+                                        ExpressKey::Ground => "Floor 0".to_string(),
+                                        ExpressKey::Note => "Note".to_string(),
                                         ExpressKey::Go => "GO".to_string(),
                                         ExpressKey::Here => "Here".to_string(),
                                         ExpressKey::Close => "Close".to_string(),
@@ -323,7 +325,7 @@ fn draw_hotel_express(
                                             Button,
                                             Node {
                                                 width: Val::Px(size * span as f32 + 6.0 * (span as f32 - 1.0)),
-                                                height: Val::Px(size * if row_index + 1 == KEYPAD.len() { 0.7 } else { 1.0 }),
+                                                height: Val::Px(size * if row_index + 1 == keys.len() { 0.7 } else { 1.0 }),
                                                 justify_content: JustifyContent::Center,
                                                 align_items: AlignItems::Center,
                                                 border: UiRect::all(Val::Px(2.0)),

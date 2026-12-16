@@ -304,7 +304,13 @@ pub(crate) fn ensure_ambition_world(world: &mut World) {
     // a flag the user is passing, and booting a different room without saying so
     // is not playing: it is playing something else. The error lists every valid
     // id, so recovering is reading one line rather than hunting a file.
-    if let Some(start_room) = resource_override {
+    if let Some(mut start_room) = resource_override {
+        use crate::hotel::source::{authored, floor_address, guest_address, HylbertHotel};
+        if start_room == authored::GIRDLE_APARTMENT {
+            start_room = guest_address(&HylbertHotel::girdle_room());
+        } else if start_room == authored::GROUND_FLOOR {
+            start_room = floor_address(&crate::hotel::number::FloorIndex::ground());
+        }
         if room_set.set_start_by_id(&start_room) {
             eprintln!("[ambition] start room: {start_room}");
         } else if room_set.set_activation_by_id(&start_room).is_some() {

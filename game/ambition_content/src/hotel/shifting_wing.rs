@@ -224,7 +224,7 @@ impl ShiftingWing {
             .map(|(zone, to, to_zone)| exit(zone, WingAddress { room: *to, ..at }.address(), to_zone))
             .collect();
         if matches!(room.template, ENTRY | CHECKOUT) {
-            exits.push(exit(EXIT, super::source::authored::LOBBY.to_string(), super::source::authored::LOBBY_LIFT));
+            exits.push(exit(EXIT, super::source::authored::LOBBY.to_string(), super::source::authored::LOBBY_STAFF));
         }
         for door in doors_of(room.template) {
             if !room.links.iter().any(|(zone, _, _)| zone == door) {

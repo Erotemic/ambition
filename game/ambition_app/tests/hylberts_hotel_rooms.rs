@@ -9,7 +9,8 @@ use crate::common::world::{a_session_in, go, live_room, settle};
 use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
 
 const LOBBY: &str = "math_hotel_lobby";
-/// The lift, a room off the lobby: its panel opens the express keypad.
+const GROUND: &str = "hotel/floor/0";
+/// The lift cabin and its express keypad.
 const LIFT: &str = "math_hotel_lift";
 
 /// Where the primary body stands.
@@ -162,6 +163,13 @@ fn the_spectral_wing_is_entered_from_the_lobby_and_left_back_to_it() {
     came_out_of(&mut app, "math_hotel_lobby_spectral");
 }
 
+#[test]
+fn the_spectral_treasurys_staff_lift_returns_to_the_lobby() {
+    let mut app = a_session_in("math_hotel_spectral_treasury");
+    go(&mut app, LOBBY, Some("math_hotel_spectral_treasury_return"));
+    came_out_of(&mut app, "math_hotel_lobby_staff");
+}
+
 /// A room of a thousand digits is entered by the ordinary crossing, cold,
 /// and left by its door into its own floor, whose lift landing goes back
 /// to the lift: nobody walks back past every number before it.
@@ -305,7 +313,7 @@ mod lift {
     use super::*;
 
     const LIFT_DOOR: &str = "math_hotel_lift_door";
-    const LOBBY_LIFT: &str = "math_hotel_lobby_lift";
+    const LANDING: &str = "lift_landing";
 
     fn lift(app: &bevy::prelude::App) -> HotelLift {
         app.world().resource::<HotelLift>().clone()
@@ -398,15 +406,15 @@ mod lift {
         came_out_of(app, LIFT_DOOR);
     }
 
-    /// Lobby to the lift and straight out: back in the lobby at its lift.
-    /// Then to floor 5, out, in again and out (floor 5 again), to floor 9,
-    /// and LOBBY home. No journey sets a body anywhere but in the cabin.
+    /// Walk from the lobby to the first landing. Ride to floors 5 and 9,
+    /// then return to floor 0 and walk back to the lobby.
     #[test]
     fn the_lift_stops_at_floors_and_the_player_walks_in_and_out() {
         let mut app = a_session_in(LOBBY);
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        go(&mut app, GROUND, Some("math_hotel_lobby_east"));
+        go(&mut app, LIFT, Some(LANDING));
         walk_out(&mut app);
-        assert_eq!(live_room(&mut app), LOBBY);
+        assert_eq!(live_room(&mut app), GROUND);
         walk_in(&mut app);
         let five = FloorIndex::from_u64(5).unwrap();
         go_to_floor(&mut app, &five);
@@ -422,18 +430,19 @@ mod lift {
         assert_eq!(live_room(&mut app), floor_address(&nine));
         walk_in(&mut app);
         press_the_panel(&mut app);
-        press(&mut app, [ExpressKey::Lobby]);
+        press(&mut app, [ExpressKey::Ground]);
         ride(&mut app);
         walk_out(&mut app);
-        assert_eq!(live_room(&mut app), LOBBY);
+        assert_eq!(live_room(&mut app), GROUND);
+        go(&mut app, LOBBY, Some("corridor_west"));
     }
 
     /// Find a room: the lift goes to its floor, the panel names its door,
     /// and the player walks to it, goes in and comes back out of it.
     #[test]
     fn finding_a_room_stops_at_its_floor_and_the_player_walks_to_its_door() {
-        let mut app = a_session_in(LOBBY);
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        let mut app = a_session_in(GROUND);
+        go(&mut app, LIFT, Some(LANDING));
         press_the_panel(&mut app);
         press(&mut app, [ExpressKey::Mode].into_iter().chain(digits_of("1729")));
         let summary = app.world().resource::<HotelExpress>().open.as_ref().unwrap().keypad.summary();
@@ -453,8 +462,8 @@ mod lift {
     /// stands at: none moves the lift.
     #[test]
     fn a_cancelled_or_refused_request_leaves_the_lift_where_it_stands() {
-        let mut app = a_session_in(LOBBY);
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        let mut app = a_session_in(GROUND);
+        go(&mut app, LIFT, Some(LANDING));
         let before = lift(&app).stop.clone();
         press_the_panel(&mut app);
         press(&mut app, digits_of("77").into_iter().chain([ExpressKey::Close]));
@@ -473,7 +482,7 @@ mod lift {
             panel_message(&app)
         );
         press(&mut app, [ExpressKey::Clear, ExpressKey::Digit(0), ExpressKey::Go]);
-        assert_eq!(panel_message(&app).as_deref(), Some("This is the lobby."));
+        assert_eq!(panel_message(&app).as_deref(), Some("This is floor 0."));
         assert_eq!((lift(&app).stop, lift(&app).journey), (before, None), "nothing moved the lift");
     }
 
@@ -483,8 +492,8 @@ mod lift {
     /// (the journey goes on).
     #[test]
     fn the_doors_do_not_open_while_the_lift_moves() {
-        let mut app = a_session_in(LOBBY);
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        let mut app = a_session_in(GROUND);
+        go(&mut app, LIFT, Some(LANDING));
         press_the_panel(&mut app);
         press(&mut app, digits_of("3").into_iter().chain([ExpressKey::Go]));
         assert!(lift(&app).journey.is_some());
@@ -525,26 +534,26 @@ mod lift {
         use ambition_platformer2d::platformer::host_intents::write_host_intent;
         use ambition_platformer2d::platformer::lifecycle::LiveBodyId;
         use ambition_content::hotel::lift::{LiftAnswer, LiftRequested};
-        let mut app = a_session_in(LOBBY);
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        let mut app = a_session_in(GROUND);
+        go(&mut app, LIFT, Some(LANDING));
         press_the_panel(&mut app);
         let keypad_body = app.world().resource::<HotelExpress>().open.as_ref().unwrap().body.clone();
         press(&mut app, digits_of("6"));
-        // The body leaves with its keypad open: a scene sends it to the lobby.
+        // The body leaves with its keypad open: a scene sends it to floor 0.
         write_host_intent(app.world_mut(), ambition_platformer2d::session::rooms::RoomTravelRequested {
             body: keypad_body.clone(),
-            destination: LOBBY.to_string(),
-            arrive_through: Some(LOBBY_LIFT.to_string()),
+            destination: GROUND.to_string(),
+            arrive_through: Some(LANDING.to_string()),
             ticket: None,
         });
         for _ in 0..600 {
-            if live_room(&mut app) == LOBBY {
+            if live_room(&mut app) == GROUND {
                 break;
             }
             app.update();
         }
         settle(&mut app);
-        assert_eq!(live_room(&mut app), LOBBY);
+        assert_eq!(live_room(&mut app), GROUND);
         assert!(app.world().resource::<HotelExpress>().open.is_none(), "the keypad closes when its body leaves the cabin");
         let ask = |app: &mut bevy::prelude::App, body: LiveBodyId, ticket: u32| {
             let to = FloorIndex::from_u64(6).unwrap();
@@ -554,7 +563,7 @@ mod lift {
         };
         assert_eq!(ask(&mut app, keypad_body.clone(), 900), Some(LiftAnswer::NotInTheCabin));
         assert_eq!(lift(&app).journey, None, "a stale keypad moves nothing");
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        go(&mut app, LIFT, Some(LANDING));
         came_out_of(&mut app, LIFT_DOOR);
         settle(&mut app);
         let body = primary_body(&mut app);
@@ -572,8 +581,8 @@ mod lift {
     fn two_players_ride_one_cabin_and_an_idle_one_rides_too() {
         use crate::a_playthrough_of_the_persistent_world::{join_the_second_seat, SECOND_SEAT};
         use ambition_platformer2d::platformer::lifecycle::InRoomInstance;
-        let mut app = crate::common::world::a_session_accepting_joins_in(LOBBY);
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        let mut app = crate::common::world::a_session_accepting_joins_in(GROUND);
+        go(&mut app, LIFT, Some(LANDING));
         let second = join_the_second_seat(&mut app);
         let first = primary_body(&mut app);
         let cabin = app.world().get::<InRoomInstance>(first).copied();
@@ -610,8 +619,8 @@ mod lift {
     /// is free: no keypad drives a body its seat does not.
     #[test]
     fn a_controller_change_closes_the_keypad_and_frees_the_panel() {
-        let mut app = a_session_in(LOBBY);
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        let mut app = a_session_in(GROUND);
+        go(&mut app, LIFT, Some(LANDING));
         press_the_panel(&mut app);
         let body = primary_body(&mut app);
         let driver = app.world_mut().entity_mut(body).take::<ambition_platformer2d::characters::control::DrivingParticipant>();
@@ -628,8 +637,8 @@ mod lift {
     /// outlives its body. The cabin stays where it stands.
     #[test]
     fn a_holder_that_dies_lets_the_panel_go() {
-        let mut app = a_session_in(LOBBY);
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        let mut app = a_session_in(GROUND);
+        go(&mut app, LIFT, Some(LANDING));
         press_the_panel(&mut app);
         press(&mut app, digits_of("5"));
         let stop = lift(&app).stop.clone();
@@ -647,8 +656,8 @@ mod lift {
         use ambition_content::hotel::express::PANEL_BUSY;
         use ambition_content::hotel::lift::{LiftAnswer, LiftRequested};
         use ambition_platformer2d::platformer::host_intents::write_host_intent;
-        let mut app = a_session_in(LOBBY);
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        let mut app = a_session_in(GROUND);
+        go(&mut app, LIFT, Some(LANDING));
         press_the_panel(&mut app);
         let body = app.world().resource::<HotelExpress>().open.as_ref().unwrap().body.clone();
         let floor = |n: u64| FloorIndex::from_u64(n).unwrap();
@@ -696,8 +705,8 @@ mod lift {
         use ambition_content::hotel::lift::{LiftAnswer, LiftRequested, PANEL_IN_USE};
         use ambition_platformer2d::platformer::host_intents::write_host_intent;
         use ambition_platformer2d::platformer::lifecycle::LiveBodyId;
-        let mut app = crate::common::world::a_session_accepting_joins_in(LOBBY);
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        let mut app = crate::common::world::a_session_accepting_joins_in(GROUND);
+        go(&mut app, LIFT, Some(LANDING));
         press_the_panel(&mut app);
         let first = app.world().resource::<HotelExpress>().open.as_ref().unwrap().body.clone();
         let second = join_the_second_seat(&mut app);
@@ -744,12 +753,12 @@ mod lift {
     /// open, and the player walks in.
     #[test]
     fn a_landing_calls_an_empty_lift() {
-        let mut app = a_session_in(LOBBY);
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        let mut app = a_session_in(GROUND);
+        go(&mut app, LIFT, Some(LANDING));
         go_to_floor(&mut app, &FloorIndex::from_u64(7).unwrap());
         walk_out(&mut app);
         assert_eq!(live_room(&mut app), "hotel/floor/7");
-        // Another player has taken the empty cabin down to the lobby (set
+        // Another player has taken the empty cabin down to floor 0 (set
         // here: this session has one player).
         app.world_mut().resource_mut::<HotelLift>().stop = FloorIndex::ground();
         let landing_doors = zone_centre(&mut app, "lift_landing");
@@ -792,8 +801,8 @@ mod lift {
     /// short one's cap.
     #[test]
     fn the_lift_goes_to_floors_of_every_size() {
-        let mut app = a_session_in(LOBBY);
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+        let mut app = a_session_in(GROUND);
+        go(&mut app, LIFT, Some(LANDING));
         let largest: String = std::iter::repeat_n('9', MAX_ROOM_NUMBER_DIGITS).collect();
         let last = RoomNumber::parse(&largest).unwrap().floor();
         for floor in [
@@ -811,15 +820,24 @@ mod lift {
         let _ = HylbertHotel::girdle_room();
     }
 
-    /// Girdle's apartment by his full number in Room mode, with no favour:
-    /// its courtyard leads on to the next row, and back.
+    /// Use Hylbert's note to enter the apartment. Return by the courtyard gate
+    /// and the same corridor door.
     #[test]
-    fn girdles_number_reaches_the_apartment_and_its_courtyard() {
-        let mut app = a_session_in(LOBBY);
-        go(&mut app, LIFT, Some(LOBBY_LIFT));
+    fn girdles_note_reaches_the_apartment_and_its_courtyard() {
+        use ambition_persistence::save::AmbitionGameSave;
+        let mut app = a_session_in(GROUND);
+        go(&mut app, LIFT, Some(LANDING));
         let girdle = HylbertHotel::girdle_room();
         press_the_panel(&mut app);
-        press(&mut app, [ExpressKey::Mode].into_iter().chain(digits_of(&girdle.digits())).chain([ExpressKey::Go]));
+        press(&mut app, [ExpressKey::Note]);
+        assert!(app.world().resource::<HotelExpress>().open.as_ref().unwrap().keypad.digits.is_empty());
+        press(&mut app, [ExpressKey::Close]);
+        app.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag("hotel_girdle_number_known", true);
+        press_the_panel(&mut app);
+        press(&mut app, [ExpressKey::Note]);
+        assert_eq!(app.world().resource::<HotelExpress>().open.as_ref().unwrap().keypad.digits, girdle.digits());
+        assert!(lift(&app).journey.is_none());
+        press(&mut app, [ExpressKey::Go]);
         ride(&mut app);
         walk_out(&mut app);
         assert_eq!(live_room(&mut app), floor_address(&girdle.floor()));
@@ -831,10 +849,10 @@ mod lift {
         go(&mut app, &floor_address(&girdle.floor()), Some("guest_room_door"));
         walk_in(&mut app);
         press_the_panel(&mut app);
-        press(&mut app, [ExpressKey::Lobby]);
+        press(&mut app, [ExpressKey::Ground]);
         ride(&mut app);
         walk_out(&mut app);
-        assert_eq!(live_room(&mut app), LOBBY);
+        assert_eq!(live_room(&mut app), GROUND);
     }
 }
 
@@ -1059,6 +1077,15 @@ mod carried {
 
     use crate::common::{base, fixed_60hz_room_sim};
 
+    #[test]
+    fn starting_at_girdles_apartment_keeps_the_corridor_exit() {
+        use ambition_content::hotel::source::{authored, floor_address, guest_address, HylbertHotel};
+        let room = HylbertHotel::girdle_room();
+        let mut sim = fixed_60hz_room_sim(authored::GIRDLE_APARTMENT);
+        assert_eq!(sim.observation().active_room, guest_address(&room));
+        assert_eq!(through(&mut sim, authored::ROOM_DOOR), floor_address(&room.floor()));
+    }
+
     /// Through the zone `zone` of the active room, by standing in it and
     /// pressing toward its edge and Interact, until the room changes.
     fn through(sim: &mut Platformer2dSimHarness, zone: &str) -> String {
@@ -1132,8 +1159,7 @@ mod carried {
         sim.step(base());
         assert!(matches!(custody(&sim, item), Some(ambition_platformer2d::held_items::ItemCustody::Held { .. })), "picked up");
         assert_eq!(through(&mut sim, "guest_room_door"), "hotel/floor/0");
-        assert_eq!(through(&mut sim, "corridor_west"), super::LOBBY);
-        assert_eq!(through(&mut sim, "math_hotel_lobby_lift"), LIFT);
+        assert_eq!(through(&mut sim, "lift_landing"), LIFT);
         // Put down in the middle of the cabin.
         let middle = {
             let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(sim.world()).unwrap().clone();
@@ -1285,8 +1311,7 @@ mod carried {
         sim.step(base());
         assert!(matches!(custody(&sim, item), Some(ambition_platformer2d::held_items::ItemCustody::Held { .. })), "picked up");
         assert_eq!(through(&mut sim, "guest_room_door"), "hotel/floor/0");
-        assert_eq!(through(&mut sim, "corridor_west"), super::LOBBY);
-        assert_eq!(through(&mut sim, "math_hotel_lobby_lift"), "math_hotel_lift");
+        assert_eq!(through(&mut sim, "lift_landing"), "math_hotel_lift");
         ride_to(&mut sim, &ambition_content::hotel::number::FloorIndex::from_u64(1).unwrap());
         assert_eq!(through(&mut sim, "math_hotel_lift_door"), "hotel/floor/1");
         assert_eq!(through(&mut sim, "corridor_west"), "hotel/floor/0");
@@ -1298,8 +1323,8 @@ mod carried {
     }
 
     /// Ride to a floor of twenty-one digits, walk up to the floor above and
-    /// down past it to the floor below, call the lift there, and ride home
-    /// to the lobby. Then walk up from the lobby two floors and call it again.
+    /// down to the floor below. Call the lift there and ride to floor 0.
+    /// Then walk up two floors and call it again.
     #[test]
     fn the_lift_and_the_stairs_are_one_hotel() {
         use ambition_content::hotel::number::FloorIndex;
@@ -1316,16 +1341,15 @@ mod carried {
         call_the_lift(&mut sim, &below);
         assert_eq!(through(&mut sim, "lift_landing"), "math_hotel_lift");
         ride_to(&mut sim, &FloorIndex::ground());
-        assert_eq!(through(&mut sim, "math_hotel_lift_door"), super::LOBBY);
-        // On foot up two floors, and the lift called home from there.
-        assert_eq!(through(&mut sim, "math_hotel_lobby_east"), "hotel/floor/0");
+        assert_eq!(through(&mut sim, "math_hotel_lift_door"), super::GROUND);
+        // Walk up two floors and call the lift.
         assert_eq!(through(&mut sim, "corridor_east"), "hotel/floor/1");
         assert_eq!(through(&mut sim, "corridor_east"), "hotel/floor/2");
         let two = FloorIndex::from_u64(2).unwrap();
         call_the_lift(&mut sim, &two);
         assert_eq!(through(&mut sim, "lift_landing"), "math_hotel_lift");
         ride_to(&mut sim, &FloorIndex::ground());
-        assert_eq!(through(&mut sim, "math_hotel_lift_door"), super::LOBBY);
+        assert_eq!(through(&mut sim, "math_hotel_lift_door"), super::GROUND);
     }
 
     /// AW4: an apple of a guest room, carried to the lobby and put down,

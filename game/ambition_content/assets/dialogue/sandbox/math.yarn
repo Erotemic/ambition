@@ -228,7 +228,8 @@ Davy Hylbert: Every room's taken tonight. We still have a room for you.
 -> Where does Girdle live?
     <<if boss_cleared_verdict("hylbert_hotel.gram_reaper") == "satisfied">>
         Davy Hylbert: You got rid of the Reaper, so I owe you one. Room 46138310684631787371750.
-        Davy Hylbert: Press Room on the lift's panel and type the whole number. He did not ask for a short one.
+        <<command "world.set_flag" "hotel_girdle_number_known" true>>
+        Davy Hylbert: I wrote it down. Take the corridor east to the lift, press Note on the panel, then GO.
     <<elseif boss_cleared_verdict("hylbert_hotel.gram_reaper") == "not_satisfied">>
         Davy Hylbert: Girdle asked for a formula, not a number. It's in the register: one prime for each symbol, raised to the symbol's code.
         Davy Hylbert: Clear the spectral wing of the Reaper and I'll save you the arithmetic.
@@ -536,7 +537,7 @@ The Insomniac: Room n plus one again. Every night. I have not slept since room t
 -> Why do you move?
     The Insomniac: A new guest arrives, everybody moves up one. The barber in room three won't move. He says he only moves the guests who don't move themselves.
 -> Can I help?
-    The Insomniac: Take the lift to the lobby and tell Hylbert I said the hotel is full. He'll laugh. It's never full.
+    The Insomniac: Take the lift to floor zero, then go west to Hylbert. Tell him I said the hotel is full. He'll laugh. It's never full.
 -> Enjoy your stay.
     The Insomniac: Mind how you go.
 ===

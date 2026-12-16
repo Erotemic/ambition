@@ -138,8 +138,6 @@ fn show_lift_doors(
         let Some((_, definition)) = rooms.live_rooms().find(|(room, _)| *room == stamp.0) else { continue };
         let of = if definition.id() == authored::LIFT {
             DoorsOf::Cabin
-        } else if definition.id() == authored::LOBBY {
-            DoorsOf::Landing(FloorIndex::ground())
         } else if let Some(floor) = landing_floor(definition.id(), authored::LIFT_LANDING) {
             DoorsOf::Landing(floor)
         } else {
@@ -306,9 +304,7 @@ fn light_call_buttons(
             continue;
         }
         let Some((_, definition)) = rooms.live_rooms().find(|(room, _)| *room == stamp.0) else { continue };
-        let floor = if definition.id() == authored::LOBBY {
-            FloorIndex::ground()
-        } else if let Some(floor) = landing_floor(definition.id(), authored::LIFT_LANDING) {
+        let floor = if let Some(floor) = landing_floor(definition.id(), authored::LIFT_LANDING) {
             floor
         } else {
             continue;

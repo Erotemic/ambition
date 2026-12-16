@@ -1248,6 +1248,26 @@ The 2026-12-05 Admiral mirror at rung 9 recorded zero jab starts. Two
 stationary ground decisions admitted jab and ranked another move higher.
 [Trace summary](../../../dev/ambition_dev_measurements/summaries/admiral-recovery-and-attack-menu-20261205.md)
 
+**Measured 2026-12-16 (Admiral mirror, rungs 3 and 9, 4 seeds each,
+`AMBITION_RANK_TRACE=1`):** the rung-9 jab story does not hold. Jab is in
+the top four on about 30 decisions per four matches at both rungs, and is
+not among the eight most started moves at either rung. The menu is
+dominated by `run_out_the_guns` (side B, a shot): about 50 starts per
+match at both rungs. At rung 9 it took first place 572 times, with a
+mean score of -0.97 (`reach=0`, `fa` about -0.9), and 573 decisions
+admitted exactly one attack, so it ranks first by being the only one. The attack choice presses
+the best admitted attack whatever its score, so nothing compares that
+press with not pressing.
+
+Tried and reverted: `hazard_fit` feeding `reach_fit` (the deferred half of
+queue road 1). The shot's reach went 0 → 1 on every ranked decision, but
+48 fresh rung-5 matches each, against the pointed polygon (whose fused
+bomb it does not touch): Admiral stock differential 12 seeds better, 12
+worse (p = 1); `projectile_polygon` 5 better, 8 worse (p = 0.58). The
+census hardly moved (side-B share 0.56 → 0.59), because the shot is
+already pressed as the only admitted move. The open question is the
+press itself: a value for not attacking that an attack must beat.
+
 **Next instrument:** log the standing kit supplied to `generate_options`
 and the resulting choice. `power` divides worn damage by `kit_max_damage`
 over the current kit. A change in kit membership can therefore change

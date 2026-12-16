@@ -2304,10 +2304,12 @@ launched; boarding now ends it: 72 fresh matches, 13 → 4 self-losses
      committed foe. Now a `hazard_fit` (the led gap inside the hazard's
      reach: admission's own question, with `reach_fit`'s falloff) joins
      that gate. A fused bomb touches nobody on arrival and gets 0.
-   - Deliberately not done: `hazard_fit` does not feed the `reach_fit`
-     feature. That would reweight every projectile fighter's whole menu
-     (reach is the heaviest weight), and it waits on a measured grid
-     (move-usage census of the projectile fighters before and after).
+   - `hazard_fit` does not feed the `reach_fit` feature. Measured and
+     rejected 2026-12-16: 48 fresh matches each, no effect on the Admiral
+     (12 better, 12 worse) or `projectile_polygon` (5 better, 8 worse), and
+     the census hardly moved. A shot is already pressed whenever it is the
+     only admitted attack, whatever its score (F6 in the fighter-brain
+     plan).
 2. Placed traps: resolve the hazardous region relative to the attacker,
    rather than treating placement radius as attack reach.
    **Done 2026-11-21:** `ThreatTravel::Placed` carries its region:

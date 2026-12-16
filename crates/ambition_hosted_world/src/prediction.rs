@@ -105,6 +105,10 @@ pub struct GuestPredictionStats {
     /// Times prediction became unavailable because the host's continuation
     /// profile (`SeatAdmission::profile`) is not this App's.
     pub unsupported: u32,
+    /// Times prediction became unavailable because the host's body carries
+    /// other cloned rows than the guest's (`BodyContinuation::construction`):
+    /// a capability outside the continuation, such as a marker it gained.
+    pub construction_differs: u32,
     /// Times the guest took the host's subject for its seat
     /// (`SeatAdmission`): at a break of the host's segment, or when the host
     /// contradicted the guest's own prediction of its subject.
@@ -126,9 +130,9 @@ pub(crate) struct GuestPrediction {
     inputs: BTreeMap<u64, ControlFrame>,
     /// The own room at the start of each tick.
     saved: BTreeMap<u64, (RoomSnapshot, Clock)>,
-    /// The own body at the end of each tick: its row, its continuation and
-    /// its environment's.
-    after: BTreeMap<u64, (BodyRow, Continuation, Environment)>,
+    /// The own body at the end of each tick: its row, its continuation, its
+    /// environment's and its construction (`RoomSnapshotRows::construction`).
+    after: BTreeMap<u64, (BodyRow, Continuation, Environment, u64)>,
     /// While a correction replays: inputs come from the record.
     replaying: bool,
     /// Ticks this frame owes to catch up with the estimate, and the estimate
@@ -155,6 +159,12 @@ pub(crate) struct GuestPrediction {
     /// means it. The guest does as when suspended. When the profiles agree
     /// again, it starts again from the host's word.
     unsupported: bool,
+    /// Prediction is unavailable: the host's body carries other cloned rows
+    /// than this App's (`BodyContinuation::construction`). A cloned row's
+    /// value is local to its App, so the guest cannot take it from the
+    /// host's word. The guest does as when suspended, and starts again from
+    /// the host's word once its own body agrees.
+    construction_differs: bool,
     /// The host's segment for this seat the record follows (`SeatAdmission`).
     segment: Option<u64>,
     /// The tick the guest's own simulation changed its subject on. The host
@@ -175,7 +185,7 @@ impl GuestPrediction {
     /// Prediction is unavailable: the host's word is too old, or its
     /// profile is not this App's (see the fields).
     pub(crate) fn suspended(&self) -> bool {
-        self.suspended || self.unsupported
+        self.suspended || self.unsupported || self.construction_differs
     }
 
     /// The input for `tick`: the one sent for it, or else the held controls
@@ -313,8 +323,9 @@ pub(crate) fn predict_own_tick(world: &mut World) {
         {
             let continuation = rows.continuation(world, body);
             let environment = crate::continuation::environment_of(world, &rows, body);
+            let construction = rows.construction(world, body);
             world.insert_resource(rows);
-            prediction.after.insert(tick - 1, (row, continuation, environment));
+            prediction.after.insert(tick - 1, (row, continuation, environment, construction));
         }
         if prediction.room != room {
             prediction.saved.clear();
@@ -571,6 +582,19 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
         prediction.compared = Some((sent.revision, at));
         return;
     }
+    // HP3's capability outside the rows: while the host's body carries other
+    // cloned rows than the own body, the guest does not predict. It starts
+    // again from the host's word once the own body carries the same.
+    if prediction.construction_differs {
+        prediction.compared = Some((sent.revision, at));
+        let own = world.get_resource::<RoomSnapshotRows>().map(|rows| rows.construction(world, body));
+        if own == Some(sent.construction) {
+            let mut prediction = world.resource_mut::<GuestPrediction>();
+            prediction.construction_differs = false;
+            prediction.reanchor = true;
+        }
+        return;
+    }
     // The gap policy: the guest replays only within its history. Word older
     // than that makes prediction unavailable until the word is recent again;
     // starting again on each such word would put the body back a horizon on
@@ -597,7 +621,7 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
     let prediction = world.resource::<GuestPrediction>();
     let waiting = prediction.waiting;
     let replaced = waiting.is_some_and(|revision| revision != sent.revision);
-    let Some((predicted_row, predicted, predicted_environment)) = prediction.after.get(&at).cloned() else {
+    let Some((predicted_row, predicted, predicted_environment, predicted_construction)) = prediction.after.get(&at).cloned() else {
         // Older than every note: the run that predicted it is gone.
         let expired = prediction.after.keys().next().is_some_and(|first| at < *first);
         if expired {
@@ -612,6 +636,19 @@ pub(crate) fn reconcile_own_body(world: &mut World) {
         }
         return;
     };
+    if predicted_construction != sent.construction {
+        // The host's body at `at` carries a cloned row the own body did not
+        // (or the reverse). A correction imports only the continuation's
+        // rows, so it cannot give the own body what it lacks.
+        let mut prediction = world.resource_mut::<GuestPrediction>();
+        prediction.compared = Some((sent.revision, at));
+        prediction.construction_differs = true;
+        prediction.waiting = None;
+        prediction.saved.clear();
+        prediction.after.clear();
+        world.resource_mut::<GuestPredictionStats>().construction_differs += 1;
+        return;
+    }
     let republished = prediction.compared.is_some_and(|(_, tick)| tick == at);
     let agrees = continuation == predicted && environment == predicted_environment;
     let (difference, admitted) = match world.get_resource::<RoomSnapshotRows>() {

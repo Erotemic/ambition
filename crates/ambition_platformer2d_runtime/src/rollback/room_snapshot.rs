@@ -64,6 +64,9 @@ pub struct RoomSnapshotRows {
     /// Rows that bind an entity to its occurrence and its App (see
     /// [`record_subject_binding`]).
     bindings: Vec<&'static str>,
+    /// The cloned rows that are part of a body's construction
+    /// ([`record_body_construction`]).
+    construction: Vec<&'static str>,
     /// Room-root rows a body's motion reads (see [`record_body_environment`]).
     environment: Vec<&'static str>,
     /// [`Self::profile`], once asked; each registration clears it.
@@ -226,6 +229,19 @@ impl RoomSnapshotRows {
         let carried = self.carried(world, &[entity]);
         let held: BTreeSet<&'static str> = self.continuation_rows(ContinuationUnit::Body).map(|(row, _)| row.name).collect();
         carried.into_iter().filter(|name| !held.contains(name)).collect()
+    }
+
+    /// `entity`'s construction digest: which of the rows its owners declare
+    /// part of a body's construction ([`record_body_construction`]) it
+    /// carries, by name. Such a row is cloned, so its value is local to one
+    /// App and a continuation does not hold it; whether the body carries it
+    /// is a capability (a marker such as `ChargesProjectiles`). Two Apps
+    /// whose bodies differ here do not run one body.
+    pub fn construction(&self, world: &World, entity: Entity) -> u64 {
+        let mut names: Vec<&'static str> =
+            self.carried(world, &[entity]).into_iter().filter(|name| self.construction.contains(name)).collect();
+        names.sort_unstable();
+        ambition_platformer2d_core::snapshot::checksum_bytes(names.join("\n").as_bytes())
     }
 
     /// The name of the first row whose value differs between two
@@ -587,6 +603,16 @@ pub fn record_body_environment(app: &mut App, name: &'static str) {
 /// holding how the entity continues. Its value is kept by a room snapshot as
 /// before; a [`Continuation`] does not carry or compare it, since another
 /// App binds its own occurrence of the entity.
+/// Declare the cloned row `name` part of a body's construction
+/// (`RollbackRegistrar::declare_body_construction`): a body's construction
+/// digest names it when the body carries it.
+pub fn record_body_construction(app: &mut App, name: &'static str) {
+    let mut rows = app.world_mut().get_resource_or_insert_with(RoomSnapshotRows::default);
+    if !rows.construction.contains(&name) {
+        rows.construction.push(name);
+    }
+}
+
 pub fn record_subject_binding(app: &mut App, name: &'static str) {
     let mut rows = app.world_mut().get_resource_or_insert_with(RoomSnapshotRows::default);
     rows.profile = Default::default();

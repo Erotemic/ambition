@@ -313,6 +313,7 @@ fn run_with(
         jumps: since(stats.jumps, settled.jumps),
         admitted: since(stats.admitted, settled.admitted),
         unsupported: since(stats.unsupported, settled.unsupported),
+        construction_differs: since(stats.construction_differs, settled.construction_differs),
         suspended: since(stats.suspended, settled.suspended),
         resumed: since(stats.resumed, settled.resumed),
         waited: since(stats.waited, settled.waited),
@@ -1259,6 +1260,54 @@ fn a_guest_whose_host_means_another_continuation_does_not_predict() {
     for (axis, (h, g)) in run.on_host.iter().zip(run.on_guest.iter()).enumerate().take(2) {
         assert!((h - g).abs() < 1e-3, "the guest's Bob is not where the host's rows put him (axis {axis}): host {:?} guest {:?}", run.on_host, run.on_guest);
     }
+}
+
+/// HP3's capability outside the rows. At frame 80 the host's Bob alone
+/// gains the charging shot (`ChargesProjectiles`, a marker whose value is
+/// cloned, not carried in a continuation), as a character change grants it.
+/// Before the change the guest's correction imported the rows and left the
+/// marker as it was, so the guest went on predicting a body without the
+/// host's capability. Now the host publishes which cloned rows its body
+/// carries: the guest's prediction becomes unavailable once and compares
+/// nothing while the bodies differ. At frame 150 the guest's Bob gains the
+/// marker too, and the prediction starts again from the host's word and
+/// compares on, with no correction after the change.
+#[test]
+fn a_guest_does_not_predict_a_body_whose_capability_it_lacks() {
+    fn charges(sim: &mut Platformer2dSimHarness) {
+        let body = bob_entity(sim);
+        sim.world_mut().entity_mut(body).insert((
+            ambition_platformer2d::characters::brain::ChargesProjectiles,
+            ambition_platformer2d::projectiles::PlayerProjectileState::default(),
+        ));
+    }
+    fn guest_gains_it(_: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+        charges(guest);
+    }
+    thread_local! {
+        static COMPARED: std::cell::RefCell<Vec<(i32, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    fn watch_compares(frame: i32, _: &mut Platformer2dSimHarness, guest: &mut Platformer2dSimHarness) {
+        let compared = guest.world().resource::<GuestPredictionStats>().compared;
+        COMPARED.with(|seen| seen.borrow_mut().push((frame, compared)));
+    }
+    let events = HostEvents {
+        host_event: Some((80, charges)),
+        checked_at: Some((150, guest_gains_it)),
+        watched: Some(watch_compares),
+        ..Default::default()
+    };
+    let run = run_with(alice_fights, bobs, true, None, events);
+    report("the host's Bob gains a capability, then the guest's", &run);
+    assert_eq!(run.stats.construction_differs, 1, "the guest's prediction did not become unavailable once: {:?}", run.stats);
+    assert_eq!(run.stats.unsupported, 0, "the profiles agree throughout: {:?}", run.stats);
+    assert_eq!(run.settled.corrected, 0, "the guest corrected after the capability changed: {:?}", run.settled);
+    COMPARED.with(|seen| {
+        let seen = seen.borrow();
+        let at = |frame: i32| seen.iter().find(|(at, _)| *at == frame).map(|(_, compared)| *compared).unwrap();
+        assert_eq!(at(140), at(95), "the guest compared while its body lacked the host's capability");
+        assert!(at(seen.last().unwrap().0) > at(160), "the guest did not compare again once its body agreed");
+    });
 }
 
 /// HP3's admission profile names the content a session runs. At frame 80

@@ -748,8 +748,9 @@ keeps the platforms agreeing; a non-subject spawner's issue: a predicting
 guest takes out at birth a body it mints for a spawner it does not predict,
 and builds the host's copy from its recipe; a foreign rider: a lift's
 occupancy by a body the guest does not predict is a forecast taken at each
-import of the host's word; next: a capability outside the
-rows, a proposal the host refuses); own-seat possession: a predicting
+import of the host's word; a proposal the host refuses; a capability outside the rows: a guest whose
+body lacks a declared construction row of the host's does not predict it
+(2026-12-15, `declare_body_construction`); own-seat possession: a predicting
 guest's own seat's possession is the host's decision, admitted from its row
 (2026-12-14); then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the

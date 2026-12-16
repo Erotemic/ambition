@@ -459,6 +459,20 @@ pub trait RollbackRegistrar {
         self
     }
 
+    /// The cloned component row `name` (registered already) is part of what
+    /// a body is made of: a capability or its kit (a marker such as
+    /// `ChargesProjectiles`). A cloned row's value is local to one App, so a
+    /// hosted guest's continuation does not carry it; the host publishes
+    /// which declared rows its body carries, and a guest whose own body
+    /// differs does not predict it. Declared by the row's owner; the body's
+    /// other cloned rows (state such as who wounded it) are not compared.
+    ///
+    /// A declaration about a row, not requested state, so a registrar that
+    /// keeps no continuation can ignore it.
+    fn declare_body_construction(&mut self, _name: &'static str) -> &mut Self {
+        self
+    }
+
     /// The component row `name` (registered already) on a room's root is
     /// environment that a body's motion in the room reads: a trajectory it
     /// stands on or is carried by. A hosted guest that predicts a body takes

@@ -551,12 +551,14 @@ pub fn apply_feature_hit_events(
     // 16-param ceiling.
     // The live room each recipient is in: a broadcast strikes only the
     // attacker's room (OW1 cut 4). In this tuple for the same ceiling.
-    (heavy_attackers, controlled_attackers, driven_attackers, rooms): (
+    (heavy_attackers, controlled_attackers, driven_attackers, rooms, powers): (
         Query<(), With<ambition_combat::components::HitsHeavy>>,
         Query<(), With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>>,
         // Which attackers a seat drives, for the playtest shot floor.
         Query<(), With<ambition_characters::control::DrivingParticipant>>,
         ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+        // God mode's powers: a controlled body's hit may be overwhelming.
+        Option<Res<ambition_platformer2d_core::DeveloperPowers>>,
     ),
 ) {
     if catalogs.generation.is_none() {
@@ -572,6 +574,7 @@ pub fn apply_feature_hit_events(
         .copied()
         .unwrap_or_default()
         .outgoing;
+    let powers = powers.as_deref().copied().unwrap_or_default();
     for mut event in hit_events.read().cloned() {
         // The ONE seam the human's outgoing melee is scaled by their difficulty
         // slider. Scale once, before any victim reads `event.damage`; projectiles
@@ -588,6 +591,9 @@ pub fn apply_feature_hit_events(
             // A real hit keeps at least one; an authored zero (a windbox) stays
             // a push, as the hitbox's staling keeps it (CR1).
             event.damage = ambition_combat::hitbox::scale_authored_damage(event.damage, outgoing_melee_scale);
+        }
+        if attacker_is_controlled {
+            event.damage = powers.outgoing_damage(event.damage);
         }
         // The live room the hit is in (`HitEvent::live_room`). A hit that
         // names no victim reaches only that room's bodies, bosses and

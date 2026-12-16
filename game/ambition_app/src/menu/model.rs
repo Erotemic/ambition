@@ -1032,9 +1032,10 @@ fn system_option_label(model: &SystemMenuModel, opt: SystemOptionId) -> String {
                 format!("{marker}{}", r.label)
             })
             .unwrap_or_else(|| line("menu.system.missing_locale")),
+        // The Developer page or its God Mode submenu, whichever holds the row.
         SystemOptionId::Dev(id) => model
-            .entry(SystemMenuEntryId::Developer)
-            .and_then(|e| match &e.target {
+            .all_entries()
+            .find_map(|e| match &e.target {
                 SystemMenuTarget::Developer(rows) => rows.iter().find(|r| r.id == id),
                 _ => None,
             })

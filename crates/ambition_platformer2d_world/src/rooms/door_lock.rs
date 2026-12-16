@@ -92,9 +92,9 @@ impl DoorLockRegistry {
 
     /// Whether a body can cross `zone_id` now: a zone with no lock always
     /// lets a body through, a locked one only while its lock is fully open,
-    /// and any while the developer bypass is on.
-    pub fn lets_through(&self, phases: &DoorLockPhases, bypass: &DoorLockBypass, zone_id: &str) -> bool {
-        bypass.0 || !self.locks.contains_key(zone_id) || phases.phase(zone_id).is_open()
+    /// and any while `bypass` (god mode's "open locked doors") is on.
+    pub fn lets_through(&self, phases: &DoorLockPhases, bypass: bool, zone_id: &str) -> bool {
+        bypass || !self.locks.contains_key(zone_id) || phases.phase(zone_id).is_open()
     }
 }
 
@@ -321,12 +321,6 @@ pub struct DoorLockPressed {
     pub at: ambition_platformer2d_core::Vec2,
 }
 
-/// The developer's "Bypass door locks" switch: while it is on, every locked
-/// door is used as if open and its lock is left as it was. A world rule the
-/// engine owns; the developer tools only set it.
-#[derive(Resource, Default, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DoorLockBypass(pub bool);
-
 /// The value projection behind the `resource.door_lock_phases` rollback
 /// registration, in key order.
 pub fn door_lock_phases_checksum(phases: &DoorLockPhases) -> u64 {
@@ -390,14 +384,14 @@ mod tests {
         let rows: DoorLockRows = ron::from_str(r#"{"cellar_door": Key(key: "cellar_key")}"#).unwrap();
         registry.state("game", &rows).unwrap();
         let mut phases = DoorLockPhases::default();
-        let off = DoorLockBypass(false);
-        assert!(!registry.lets_through(&phases, &off, "cellar_door"));
-        assert!(registry.lets_through(&phases, &off, "front_door"));
-        assert!(registry.lets_through(&phases, &DoorLockBypass(true), "cellar_door"));
+        let off = false;
+        assert!(!registry.lets_through(&phases, off, "cellar_door"));
+        assert!(registry.lets_through(&phases, off, "front_door"));
+        assert!(registry.lets_through(&phases, true, "cellar_door"));
         *phases.phase_mut("cellar_door") = DoorLockPhase::Opening { elapsed: 0.1 };
-        assert!(!registry.lets_through(&phases, &off, "cellar_door"));
+        assert!(!registry.lets_through(&phases, off, "cellar_door"));
         *phases.phase_mut("cellar_door") = DoorLockPhase::Open;
-        assert!(registry.lets_through(&phases, &off, "cellar_door"));
+        assert!(registry.lets_through(&phases, off, "cellar_door"));
     }
 
     /// Bars rise while their condition holds and drop when it stops, from

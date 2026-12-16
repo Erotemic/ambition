@@ -1,4 +1,5 @@
-//! A temporary playtest aid: a player's shot takes a boss to its next phase.
+//! God mode's phase-skipping shots: a player's shot takes a boss to its next
+//! phase.
 //!
 //! Jon, 2026-10-24: to playtest each phase of a fight without grinding it
 //! down, a projectile from a player-driven body deals at least what takes the
@@ -7,16 +8,10 @@
 //! enough hit carries the boss past a boundary as it always would. A boss
 //! never protects itself from being one-shot or from phase skipping.
 //!
-//! Off unless a host inserts it on. Retire it when the planned playtest
-//! mechanism lands.
-
-use bevy::prelude::Resource;
+//! On while `DeveloperPowers::phase_skipping_shots` is (Jon, 2026-12-15: a
+//! power on the developer's God Mode page).
 
 use crate::ActorPhaseState;
-
-/// Whether a player's projectile takes a boss at least to its next phase.
-#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct PlayerShotsReachNextPhase(pub bool);
 
 /// The damage that takes a boss at `current` of `max` health to the next
 /// boundary its phase state names: the first health at or below the

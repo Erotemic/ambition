@@ -32,6 +32,7 @@
 | [`moves_are_content`](src/moves_are_content.rs) | Are this provider's move tables content? |
 | [`music`](src/music.rs) | Ambition's adaptive music, handed to the reusable music director. |
 | [`npc_lives`](src/npc_lives.rs) | Ambition's NPC lives (`data/npc_lives.ron`), published to the engine's executor as its [`LifeBook`]. |
+| [`overheard`](src/overheard.rs) | Overheard conversations: people nearby talking to each other, which the player hears without stopping to listen. |
 | [`pack`](src/pack.rs) | Ambition's own content pack: the compile that is the load path. |
 | [`player_robot_lineage`](src/player_robot_lineage.rs) | The player robot's lineage: `robot` (v0), `player_robot_v2` and `player_robot_v3`, three incarnations of one character. |
 | [`player_robot_moveset`](src/player_robot_moveset.rs) | The player robot's actions, and the tests that pin its two move tables. |
@@ -51,7 +52,7 @@
 | [`worlds`](src/worlds.rs) | World declarations for the installed Ambition profile. |
 | [`yarn_vocabulary`](src/yarn_vocabulary.rs) | Yarn command, function, and markup registrations available to authored `.yarn` content. |
 
-_44 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_45 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

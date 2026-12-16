@@ -142,7 +142,9 @@ pub fn tick_fighter_owned(
     if let Some(view) = view {
         state.perception.observe(view);
     }
+    let ride_before = state.sustained_recovery;
     if let Some(frame) = controlled_recovery::recovery_input(state, snapshot, recovery_control) {
+        trace_ride(state, snapshot, recovery_control, ride_before, &frame);
         state.apm.elapsed_ticks = state.apm.elapsed_ticks.saturating_add(1);
         watch_the_own_attack(state, snapshot);
         state.pending_press = None;
@@ -1539,6 +1541,50 @@ fn hold_the_committed_button(state: &FighterState, frame: &mut ActorControlFrame
     let gesture = state.charge_hold_gesture;
     frame.melee_held = holding && gesture == ambition_entity_catalog::ChargeGesture::Smash;
     frame.special_held = holding && gesture == ambition_entity_catalog::ChargeGesture::Special;
+}
+
+/// The ride's own line under `AMBITION_FIGHTER_TRACE`: while a sustained
+/// recovery owns the body, [`decide`] does not run, so the decision line is
+/// silent for the whole ride. Printed on the decision cadence and on every
+/// phase change.
+fn trace_ride(
+    state: &FighterState,
+    snapshot: &BrainSnapshot,
+    control: controlled_recovery::RecoveryControl,
+    before: Option<ambition_characters::brain::fighter::data::SustainedRecovery>,
+    frame: &ActorControlFrame,
+) {
+    static ENABLED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
+        std::env::var("AMBITION_FIGHTER_TRACE").is_ok_and(|value| value != "0")
+    });
+    let phase = |ride: Option<ambition_characters::brain::fighter::data::SustainedRecovery>| {
+        ride.map(|ride| ride.wire().0)
+    };
+    if !*ENABLED || (state.apm.elapsed_ticks % 5 != 0 && phase(before) == phase(state.sustained_recovery)) {
+        return;
+    }
+    let Some(view) = state.perception.perceive() else {
+        return;
+    };
+    let me = &view.self_view;
+    let control = match control {
+        controlled_recovery::RecoveryControl::Absent => "absent",
+        controlled_recovery::RecoveryControl::Reserved => "reserved",
+        controlled_recovery::RecoveryControl::Flight(flight) if flight.steering_enabled => "flight",
+        controlled_recovery::RecoveryControl::Flight(_) => "flight-masked",
+    };
+    eprintln!(
+        "[fighter{}] ride={:?} control={control} x={:.0} y={:.0} vx={:.0} vy={:.0} emit_x={:.1} emit_y={:.1} jump={}",
+        snapshot.subject.as_deref().map(|id| format!(" {id}")).unwrap_or_default(),
+        state.sustained_recovery,
+        me.pos.x,
+        me.pos.y,
+        me.vel.x,
+        me.vel.y,
+        frame.locomotion.x,
+        frame.locomotion.y,
+        frame.jump_pressed,
+    );
 }
 
 /// Publish the decision as a structured causal fact — and render one line of

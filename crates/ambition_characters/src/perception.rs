@@ -807,9 +807,17 @@ impl Footing {
     }
 
     /// Is the footprint of the body over `solid`, on the side axis?
+    ///
+    /// ⛔ STRICT, as the kernel is. A body flush with a solid's side shares
+    /// only an edge with it, and the kernel's sweep rejects that grazing
+    /// contact (`reject_grazing_contact`), so the body falls past the solid.
+    /// Measured 2026-12-16, the Admiral at rung 5: horizontal collision left
+    /// him flush with the stage's side, and an inclusive test read "ground
+    /// below" there. He was classified as Disadvantage, not Recovery, air
+    /// dodged in place, and the dodge's endlag locked out his up-B.
     fn is_over(&self, solid: &ae::Aabb) -> bool {
         let (low, high) = WorldView::span_on(solid, self.side);
-        low <= self.centre + self.half_width && high >= self.centre - self.half_width
+        low < self.centre + self.half_width && high > self.centre - self.half_width
     }
 
     /// See `WorldView::horizontal_gap`.

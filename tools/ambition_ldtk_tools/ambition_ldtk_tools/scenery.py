@@ -610,6 +610,9 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
     itself (`lit`: its `darkness`), the composition's `card_ambient`, which
     stands in for that light, is not applied a second time."""
     doc = json.loads((scenes / f"{row['recipe']}.json").read_text())
+    if "only_ids" in row:
+        selected = set(row["only_ids"])
+        doc["cards"] = [card for card in doc.get("cards", []) if card.get("id") in selected]
     for card in doc.get("cards", []):
         card["_size"] = sizes(card["target"]) if card.get("target") else None
     ox, oy = row["origin"]
@@ -809,6 +812,11 @@ def resolve(row: dict, sizes, scenes: Path = SCENES, *, floors=None, crowns=None
             delta = shifts.get((cid, n), 0.0) - shift_of(cid, n)
             if delta:
                 entity["px"][1] = round(entity["px"][1] + delta, 2)
+    for source in row.get("extra_recipes", ()):
+        extra, dropped = resolve(source, sizes, scenes, floors=floors, crowns=crowns, cores=cores,
+                                 covers=covers, feet=feet, lit=lit, room_size=room_size)
+        entities.extend(extra)
+        left_out.extend(dropped)
     return entities, left_out
 
 

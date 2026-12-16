@@ -1,5 +1,5 @@
 {
- "doc": "Which Scene Composer composition dresses which room. Each row: room (level id), world (file under game/ambition_map_assets/ambition_content/worlds), recipe (a scene in this folder), origin (the room point, y down, of the scene's (0, 0)). Optional: exclude_bands, include_bands, exclude_ids, copies ([[dx, dy], ...] more copies of the composition, room units), id_prefix, haze_scale. Apply with `scripts/regen/scenery.sh apply [--room ROOM]`.",
+ "doc": "Which Scene Composer composition dresses which room. Each row: room (level id), world (file under game/ambition_map_assets/ambition_content/worlds), recipe (a scene in this folder), origin (the room point, y down, of the scene's (0, 0)). Optional: exclude_bands, include_bands, exclude_ids, copies ([[dx, dy], ...] more copies of the composition, room units), id_prefix, haze_scale. Each extra_recipes entry has its own recipe, origin, and card selection. Use only_ids to select cards by id. Apply with `scripts/regen/scenery.sh apply [--room ROOM]`.",
  "rooms": [
   {
    "room": "intro_hobford",
@@ -1826,6 +1826,91 @@
    "exclude_bands": [
     "ground",
     "room-props"
+   ],
+   "backdrop": {
+    "base": "math_town",
+    "layers": {
+     "sky": "math_clear_sky"
+    }
+   }
+  },
+  {
+   "room": "math_takagi_ascent",
+   "world": "math.ldtk",
+   "recipe": "math_takagi_mountains_overview",
+   "origin": [
+    384,
+    1472
+   ],
+   "include_bands": [
+    "play-terrain"
+   ],
+   "ground_floating": false,
+   "backdrop": {
+    "base": "math_town",
+    "layers": {
+     "sky": "math_clear_sky"
+    }
+   }
+  },
+  {
+   "room": "math_takagi_saddle",
+   "world": "math.ldtk",
+   "recipe": "math_takagi_mountains_overview",
+   "origin": [
+    -1856,
+    1472
+   ],
+   "include_bands": [
+    "play-terrain"
+   ],
+   "ground_floating": false,
+   "extra_recipes": [
+    {
+     "recipe": "math_cantor_gorge_overview",
+     "origin": [
+      2416,
+      1472
+     ],
+     "only_ids": [
+      "gorge-floor-0",
+      "gorge-floor-1",
+      "left-wall",
+      "tunnel-back-0-0",
+      "west-tunnel-crown",
+      "west-tunnel-curtain"
+     ],
+     "include_bands": [
+      "play-terrain"
+     ],
+     "include_ids": [
+      "west-tunnel-crown",
+      "west-tunnel-curtain"
+     ]
+    }
+   ],
+   "backdrop": {
+    "base": "math_town",
+    "layers": {
+     "sky": "math_clear_sky"
+    }
+   }
+  },
+  {
+   "room": "math_cantor_gorge",
+   "world": "math.ldtk",
+   "recipe": "math_cantor_gorge_overview",
+   "origin": [
+    -240,
+    1408
+   ],
+   "include_bands": [
+    "play-terrain"
+   ],
+   "ground_floating": false,
+   "include_ids": [
+    "west-tunnel-crown",
+    "west-tunnel-curtain"
    ],
    "backdrop": {
     "base": "math_town",

@@ -245,6 +245,56 @@ conscript starts on the wall. The spectral wolf starts on the road.
 - **Under:** down the mine shaft from the woods, west on the mine's floor into the roots of the great fractal tree, up through a knot of them (shut until the lever under it is pulled) into the woods again.
 - **Tests:** `game/ambition_app/tests/dev_checks/the_zeno_aqueduct.rs`, `math_town_interiors.rs` (`the_gate_hall_opens_on_the_street_floors_level`).
 
+### Eastern mountains
+
+```
+ Fractal Woods — Fibonacci Meadow — Takagi ascent — Takagi saddle — Cantor Gorge
+```
+
+The Meadow road meets the Takagi ascent at the same height. The Takagi
+rooms meet on the summit plateau. The saddle has a route over the bridge
+and a route under it. The Takagi approach leads directly to the west
+tunnel of Cantor Gorge. This approach takes the place of the study's
+outside apron.
+The curtain and crown have the same world position in the rooms on both
+sides of the tunnel exit. The gorge keeps both climbs to the Cantor knot
+in one room.
+
+The [V22 collision proposal](../../../tools/ambition_editor/authoring/math_mountains_v12_collision.json)
+supplies the rectangles. The Math generator clips them at the room bounds
+and writes the LDtk Collision cells. The
+[scenery transfer table](../../../tools/ambition_editor/scenes/room_scenery.json)
+uses the same origins for art. Its `extra_recipes` entry uses selected
+Cantor cards in the saddle room. The two card exceptions let the curtain
+and crown cover the exit. The transfer keeps the height of the floating
+cards and omits the preview character.
+
+To regenerate the three rooms, run the commands below from the repository
+root. Open `math_takagi_ascent` for the west approach or
+`math_cantor_gorge` for the gorge tunnel.
+
+```sh
+python3 game/ambition_map_assets/ambition_content/generators/math_town/make_specs.py \
+  --apply --rooms=math_takagi_ascent,math_takagi_saddle,math_cantor_gorge
+./scripts/regen/scenery.sh apply --room math_takagi_ascent \
+  --room math_takagi_saddle --room math_cantor_gorge
+```
+
+### Proposed routes beyond the gorge
+
+- Continue from the east tunnel to a low bank on the Cantor Archipelago.
+  Use the lower islands for the main crossing. Check the jumps on the
+  upper islands with the abilities available at that point in the game.
+- Join the eastern islands to the foot of the Affine Highlands. Keep the
+  play path on the lower bank under the suspended forms.
+- Put the Recursive Caverns below the gorge and highlands. Use a shaft
+  with ledges to give access from the surface. Give the cavern floor a
+  second return to the surface.
+- Reserve the two ends of the surface route for an east-west wrap back to
+  the western aqueduct path. Reserve a lower cavern exit and a highland
+  rim exit for a vertical wrap. Confirm the floor heights, the vertical
+  approach, and the point of discovery before these links go into LDtk.
+
 ## Western capital
 
 The Iron Road wraps around the Frontier. The railway and the desert

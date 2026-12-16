@@ -21,7 +21,7 @@ use crate::{ActiveSessionBosses, BossClusterRef, BossEncounterPhase};
 /// - Its [`HealthFloor`]: the conductor's (`ambition.boss.health_floor`).
 /// - Whether it [`TurnsBlows`]: a puzzle boss whose only kill is its trap
 ///   turns them visibly; a guarded hull turns them unmarked.
-/// - Its [`PlaytestShotFloor`] while the playtest aid is on
+/// - Its [`PlaytestShotFloor`] while god mode's phase-skipping shots are on
 ///   ([`crate::playtest`]): what takes it to its next phase boundary.
 ///
 /// The parts are read from the running session's catalog, not the App's: a
@@ -30,7 +30,7 @@ use crate::{ActiveSessionBosses, BossClusterRef, BossEncounterPhase};
 /// restated.
 pub fn state_boss_reception_facts(
     generation: Option<bevy::prelude::Res<ActiveSessionBosses>>,
-    phase_shots: Option<bevy::prelude::Res<crate::playtest::PlayerShotsReachNextPhase>>,
+    powers: Option<bevy::prelude::Res<ambition_platformer2d_core::DeveloperPowers>>,
     mut bosses: bevy::prelude::Query<(
         BossClusterRef,
         &BossAttackState,
@@ -43,7 +43,7 @@ pub fn state_boss_reception_facts(
         &mut PlaytestShotFloor,
     )>,
 ) {
-    let aid = phase_shots.is_some_and(|aid| aid.0);
+    let aid = powers.is_some_and(|powers| powers.phase_skipping_shots);
     for (feature, attack_state, animation_frame, authored, mut silhouette, mut health, mut floor, mut turns, mut shot_floor) in &mut bosses {
         let boss = feature.as_boss_ref();
         let between_beats = boss.status.encounter.as_ref().is_some_and(|phase| phase.boss_invulnerable());

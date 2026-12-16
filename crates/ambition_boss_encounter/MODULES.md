@@ -27,7 +27,7 @@
 | [`life_switch`](src/life_switch.rs) | A boss's life, set by a switch (`SwitchAction::BossLife`). |
 | [`music`](src/music.rs) | Music candidates from each boss's canonical encounter attempt. |
 | [`pattern`](src/pattern/mod.rs) | The boss pattern's authoring: validator, seeds and profile. |
-| [`playtest`](src/playtest.rs) | A temporary playtest aid: a player's shot takes a boss to its next phase. |
+| [`playtest`](src/playtest.rs) | God mode's phase-skipping shots: a player's shot takes a boss to its next phase. |
 | [`profile`](src/profile.rs) | Assembled per-boss profile: the content-facing bundle. |
 | [`retraction`](src/retraction.rs) | BOSS-REPLAY-RETRACTION (Q51, Q56): a replay that makes a boss undefeated again makes it undefeated for every boss family, and the consequences of the defeat go with it. |
 | [`rewards`](src/rewards.rs) | Boss reward-chest sync: the ECS mirror of "this boss placement is cleared, so its authored `DropChest` reward exists in the room". |

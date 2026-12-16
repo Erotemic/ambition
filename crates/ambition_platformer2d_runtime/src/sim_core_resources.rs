@@ -172,10 +172,11 @@ impl Plugin for SimCoreResourcesPlugin {
             // What became of each ticketed travel request (rollback state).
             .init_resource::<ambition_platformer2d_session::rooms::TravelOutcomes>()
             // Door locks: the authored locks, their live phase (rollback state,
-            // `resource.door_lock_phases`), and the developer bypass.
+            // `resource.door_lock_phases`), and god mode's powers (one of
+            // which opens every lock).
             .init_resource::<ambition_platformer2d_world::rooms::DoorLockRegistry>()
             .init_resource::<ambition_platformer2d_world::rooms::DoorLockPhases>()
-            .init_resource::<ambition_platformer2d_world::rooms::DoorLockBypass>()
+            .init_resource::<ambition_platformer2d_core::DeveloperPowers>()
             .init_resource::<ambition_platformer2d_world::rooms::DoorLockWants>()
             // `CameraEaseState` is NOT here any more: it is per-VIEW state and
             // lives on the local view entity, spawned by `CameraObservationPlugin`.

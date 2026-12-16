@@ -18,6 +18,7 @@
 | [`content_epoch`](src/content_epoch.rs) | Content activation identity and peer-stable content identity. |
 | [`control_frame`](src/control_frame.rs) | Device-agnostic per-frame control vocabulary. |
 | [`crush`](src/crush.rs) | Crushing policy (crushing-and-obstruction-response.md, stage C2): how hard a moving surface pushes, how a body gives way, and the game's rule for both, merged most specific first. |
+| [`developer_powers`](src/developer_powers.rs) | Developer powers (god mode): what the simulation does differently for a developer playtesting the game. |
 | [`effects`](src/effects.rs) | Timed numeric effects on a body, each owned by its source. |
 | [`frame`](src/frame.rs) | `frame` — the engine-level aperture vocabulary (docs/concepts/movement-collision.md). |
 | [`geo_id`](src/geo_id.rs) | Durable geometry identity — `GeoId`/`GeoFaceRef` (docs/concepts/movement-collision.md). |
@@ -43,7 +44,7 @@
 | [`walkable_lines`](src/walkable_lines.rs) | A body that walks stands on a slope: the room's surface lines are ground for the ordinary (axis-swept) body too, as one-way floors. |
 | [`world`](src/world.rs) | Generated sandbox room data. |
 
-_36 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_37 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

@@ -68,6 +68,11 @@ impl Plugin for DevToolsSimPlugin {
         // The same admitted stage for the ability domain. See
         // `ActiveEditableAbilityMask`.
         app.init_resource::<crate::dev_tools::ActiveEditableAbilityMask>();
+        // God mode's powers: proposed from the developer's God Mode page and
+        // admitted like the damage policy, so the simulation reads only what
+        // its timeline admitted.
+        app.init_resource::<ambition_platformer2d_core::DeveloperPowers>();
+        app.init_resource::<ambition_platformer2d_core::developer_powers::ProposedDeveloperPowers>();
         app.add_message::<ambition_platformer2d_shared_tangle::lifecycle::SessionScopeActivated>()
             .add_systems(
                 bevy::app::Update,
@@ -86,6 +91,7 @@ impl Plugin for DevToolsSimPlugin {
                     crate::propose_editable_abilities,
                     crate::dev_tools::propose_developer_body_profile,
                     crate::dev_tools::propose_player_stats_edits,
+                    crate::propose_god_mode_powers,
                     // `EditableFeelTuning` registers in `ambition_platformer2d_runtime`, not
                     // here: this crate does not depend on `ambition_combat`. The sets come
                     // from `ambition_platformer2d_core`, so ordering works without that
@@ -100,6 +106,7 @@ impl Plugin for DevToolsSimPlugin {
                     crate::admit_editable_abilities,
                     crate::dev_tools::sync_developer_body_profile,
                     crate::dev_tools::publish_player_stats_edits,
+                    ambition_platformer2d_core::developer_powers::publish_developer_powers,
                 )
                     .chain()
                     .in_set(ambition_platformer2d_core::MechanicalEditSet::Publish),

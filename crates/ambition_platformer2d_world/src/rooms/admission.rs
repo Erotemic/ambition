@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::Res;
 
-use super::{DoorLockBypass, DoorLockKind, DoorLockPhases, DoorLockRegistry, GatePortalPhases, GatePortalRegistry};
+use super::{DoorLockKind, DoorLockPhases, DoorLockRegistry, GatePortalPhases, GatePortalRegistry};
 
 /// The gate portals and the door locks, read together. An app without either
 /// has none of them, and lets every body through.
@@ -13,7 +13,8 @@ pub struct CrossingAdmission<'w> {
     portal_phases: Option<Res<'w, GatePortalPhases>>,
     locks: Option<Res<'w, DoorLockRegistry>>,
     lock_phases: Option<Res<'w, DoorLockPhases>>,
-    bypass: Option<Res<'w, DoorLockBypass>>,
+    /// God mode's "open locked doors" power.
+    powers: Option<Res<'w, ambition_platformer2d_core::DeveloperPowers>>,
 }
 
 impl CrossingAdmission<'_> {
@@ -33,8 +34,8 @@ impl CrossingAdmission<'_> {
     pub fn is_locked(&self, zone_id: &str) -> bool {
         let Some(locks) = self.locks.as_deref() else { return false };
         let none = DoorLockPhases::default();
-        let bypass = self.bypass.as_deref().copied().unwrap_or_default();
-        !locks.lets_through(self.lock_phases.as_deref().unwrap_or(&none), &bypass, zone_id)
+        let bypass = self.powers.as_deref().is_some_and(|powers| powers.open_locked_doors);
+        !locks.lets_through(self.lock_phases.as_deref().unwrap_or(&none), bypass, zone_id)
     }
 
     /// The lock that refuses `zone_id` now, if one does: what the press on

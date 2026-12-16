@@ -105,12 +105,14 @@ by code. Presentation reads the lock state; it never decides it.
 
 ### The developer bypass
 
-A separate developer switch, **Bypass door locks** (`DeveloperTools`,
-persisted like the other toggles): with it on, a locked door is used as if
-open, and the lock is left as it was (nothing is spent or flagged). It is
-not folded into God Blink: God Blink is an ability grant on a body, while
-a lock bypass is a world rule, and Jon may want one without the other. The
-engine owns the rule's resource; the developer tools only set it.
+God mode's **Locked Doors** power (the Developer page's God Mode submenu,
+persisted like the other toggles): with it on, and god mode on, a locked
+door is used as if open, and the lock is left as it was (nothing is spent
+or flagged). It is a separate power, not part of God Blink: God Blink is an
+ability grant on a body, while a lock bypass is a world rule, and Jon may
+want one without the other. The simulation reads it as
+`DeveloperPowers::open_locked_doors`, admitted as a mechanical edit
+(2026-12-15); the developer tools only propose it.
 
 ## Slices
 
@@ -132,9 +134,9 @@ in an X with a brass padlock that draw back and drop away; Ambition loads its
 pack's `data/door_locks.ron` (empty so far). DL3's simulation (a press on a locked door reaches the
 game as `DoorLockPressed`; `answer_door_lock_presses` in the runtime spends
 one key from the bag for a key lock and sets its flag, with `world.lock.open`,
-or rattles; the "Unlock" wording of the prompt is still to come), DL4 (the Developer page's "Bypass door locks" row, on
-`DeveloperTools::bypass_door_locks`, copied into `DoorLockBypass` by the
-app's `sync_door_lock_bypass`), DL1, and DL2's simulation (the phase tick; its art and
+or rattles; the "Unlock" wording of the prompt is still to come), DL4 (god mode's "Locked Doors" power, on
+`DeveloperTools::god_mode`, read by the simulation as
+`DeveloperPowers::open_locked_doors` since 2026-12-15), DL1, and DL2's simulation (the phase tick; its art and
 sounds are still to come). A key lock opens when its world flag
 `door_lock_open.<zone>` is set (`key_lock_open_flag`); DL3's Unlock press
 sets it. A lock seen for the first time starts open or shut as its condition

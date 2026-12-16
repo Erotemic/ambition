@@ -24,17 +24,77 @@ pub enum GeometrySubjectSelection {
     Body(String),
 }
 
+/// God mode: the developer's powers, behind one master switch.
+///
+/// Off, the game plays as a player plays it, whatever the powers below say;
+/// on, each power that is on applies. The powers keep their values while the
+/// master switch is off, so turning god mode on again restores them.
+///
+/// God Blink and All Abilities are also God Mode rows. Their selections stay
+/// in [`DeveloperTools::god_blink_experiences`] and
+/// [`DeveloperTools::unlock_all_abilities`], the persisted mirrors of the
+/// editable ability set; the master switch gates them where the ability mask
+/// is admitted.
+#[derive(Reflect, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GodMode {
+    /// The master switch.
+    pub enabled: bool,
+    /// A hit on a controlled body takes no health.
+    pub undying: bool,
+    /// A controlled body's mana stays full.
+    pub full_mana: bool,
+    /// A hit from a controlled body deals overwhelming damage.
+    pub overwhelming_damage: bool,
+    /// A controlled body's shot takes a boss to its next phase.
+    pub phase_skipping_shots: bool,
+    /// Every locked door is used as if open; its lock stays as it was.
+    pub open_locked_doors: bool,
+}
+
+impl Default for GodMode {
+    /// The master switch on, with only All Abilities (a separate field) on by
+    /// default, as before god mode had a page.
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            undying: false,
+            full_mana: false,
+            overwhelming_damage: false,
+            phase_skipping_shots: false,
+            open_locked_doors: false,
+        }
+    }
+}
+
+impl GodMode {
+    /// The powers the simulation honours now: none while god mode is off.
+    pub fn powers(&self) -> ae::DeveloperPowers {
+        if !self.enabled {
+            return ae::DeveloperPowers::default();
+        }
+        ae::DeveloperPowers {
+            undying: self.undying,
+            full_mana: self.full_mana,
+            overwhelming_damage: self.overwhelming_damage,
+            phase_skipping_shots: self.phase_skipping_shots,
+            open_locked_doors: self.open_locked_doors,
+        }
+    }
+}
+
 /// Top-level switches for debug UI and gizmo layers.
 #[derive(Resource, Reflect, Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[reflect(Resource)]
 #[serde(default)]
 pub struct DeveloperTools {
-    /// Keep authored ability access limits open during playtesting.
+    /// God mode: the master switch and the powers behind it.
+    pub god_mode: GodMode,
+    /// Keep authored ability access limits open during playtesting (a God
+    /// Mode row; applies only while god mode is on).
     pub unlock_all_abilities: bool,
-    /// Use every locked door as if it were open, leaving its lock as it was
-    /// (the engine's `DoorLockBypass`; door locks DL4).
-    pub bypass_door_locks: bool,
-    /// Experiences that keep God Blink enabled between sessions.
+    /// Experiences that keep God Blink enabled between sessions (a God Mode
+    /// row; applies only while god mode is on).
     pub god_blink_experiences: std::collections::BTreeSet<String>,
     /// Show the reflected resource inspector windows.
     pub inspector_visible: bool,
@@ -142,8 +202,8 @@ impl Default for DeveloperTools {
             debug_view_mode.recommended_art_mode()
         };
         let mut tools = Self {
+            god_mode: GodMode::default(),
             unlock_all_abilities: true,
-            bypass_door_locks: false,
             god_blink_experiences: Default::default(),
             inspector_visible: false,
             world_inspector_visible: false,

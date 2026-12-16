@@ -1733,11 +1733,6 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
          answers in the same tick, so a restore never needs them",
     ),
     (
-        "::door_lock::DoorLockBypass",
-        "the developer's \"bypass door locks\" switch: a tool setting, set from \
-         the developer tools and never written by the simulation",
-    ),
-    (
         "::gate_network::GateNetworkCatalog",
         "the authored gate network (`gate_network.ron`): addresses, facilities and \
          rings, written at composition time and restated only by the reload \
@@ -1849,6 +1844,18 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
          a change stops and rebases a local timeline or waits behind a foreign \
          one (Q120), and no resimulated frame reads a policy its timeline did \
          not have",
+    ),
+    (
+        "ambition_platformer2d_core::developer_powers::DeveloperPowers",
+        "the developer's god-mode powers. One admitted publisher writes them, \
+         in `MechanicalEditSet::Publish` before the advance, as for the damage \
+         policy, so no resimulated frame reads powers its timeline did not have",
+    ),
+    (
+        "ambition_platformer2d_core::developer_powers::ProposedDeveloperPowers",
+        "the developer tools' proposal for the god-mode powers; the publisher \
+         copies it into `DeveloperPowers` when the timeline admits it, so \
+         simulation does not read it",
     ),
     (
         "ambition_damage::ProposedPlayerDamagePolicy",
@@ -2485,10 +2492,6 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     (
         "ambition_abilities::mana::ManaRegen",
         "the composition's mana refill rate: a policy no system writes during play; the meter it fills (the Mana level in a body's ActorResources) is registered component-canonical",
-    ),
-    (
-        "ambition_boss_encounter::playtest::PlayerShotsReachNextPhase",
-        "the temporary playtest aid (2026-10-24): a developer build inserts it once at startup and no system writes it, so every frame of every timeline reads the same value",
     ),
     // The in-tick contract's checker on each rollback-cleared channel. It drops
     // a message written in an earlier tick, which is what a rewind does to it.

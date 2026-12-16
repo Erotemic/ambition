@@ -25,9 +25,16 @@ pub enum DevToggleId {
     // Global dev flags (sourced from `DeveloperRuntimeState`, not `DeveloperTools`).
     DebugOverlay,
     SlowMotion,
+    // God mode (its own page under Developer): the master switch, then the
+    // powers it gates.
+    GodMode,
     GodBlink,
-    UnlockAllAbilities,
-    BypassDoorLocks,
+    GodAbilities,
+    GodDoors,
+    GodHealth,
+    GodMana,
+    GodDamage,
+    GodPhaseShots,
     // Inspectors.
     Inspector,
     WorldInspector,
@@ -83,15 +90,20 @@ impl DevToggleId {
     /// (DebugOverlay/SlowMotion) and the trailing LdtkAutoApply are sourced from
     /// `DeveloperRuntimeState` / `WorldSourceHotReload` (not `DeveloperTools`). Physical
     /// keyboard chords are owned by the central developer-hotkey registry.
-    pub const ALL: [Self; 30] = [
+    pub const ALL: [Self; 35] = [
         // Pinned FIRST so it lands under the cursor the instant you drill into
         // Developer — the menu-frontend toggle is the one developers flip most.
         Self::MenuBackend,
         Self::DebugOverlay,
         Self::SlowMotion,
+        Self::GodMode,
         Self::GodBlink,
-        Self::UnlockAllAbilities,
-        Self::BypassDoorLocks,
+        Self::GodAbilities,
+        Self::GodDoors,
+        Self::GodHealth,
+        Self::GodMana,
+        Self::GodDamage,
+        Self::GodPhaseShots,
         Self::Inspector,
         Self::WorldInspector,
         Self::Gizmos,
@@ -118,13 +130,35 @@ impl DevToggleId {
         Self::Gravity,
     ];
 
+    /// The God Mode page's rows, in display order: the master switch first.
+    pub const GOD_MODE: [Self; 8] = [
+        Self::GodMode,
+        Self::GodBlink,
+        Self::GodAbilities,
+        Self::GodDoors,
+        Self::GodHealth,
+        Self::GodMana,
+        Self::GodDamage,
+        Self::GodPhaseShots,
+    ];
+
+    /// Whether this row is on the God Mode page, not the Developer page.
+    pub fn is_god_mode(self) -> bool {
+        Self::GOD_MODE.contains(&self)
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::DebugOverlay => "Debug Overlay",
             Self::SlowMotion => "Slow Motion",
-            Self::GodBlink => "God Blink",
-            Self::UnlockAllAbilities => "Unlock all abilities",
-            Self::BypassDoorLocks => "Bypass door locks",
+            Self::GodMode => "God Mode",
+            Self::GodBlink => "Blink",
+            Self::GodAbilities => "All Abilities",
+            Self::GodDoors => "Locked Doors",
+            Self::GodHealth => "Health",
+            Self::GodMana => "Mana",
+            Self::GodDamage => "Damage",
+            Self::GodPhaseShots => "Boss Phase Shots",
             Self::Inspector => "Inspector",
             Self::WorldInspector => "World Inspector",
             Self::Gizmos => "Gizmos",
@@ -157,9 +191,14 @@ impl DevToggleId {
         match self {
             Self::DebugOverlay => "Toggle the debug overlay (state, timers, gizmos).",
             Self::SlowMotion => "Toggle slow-motion for inspecting fast motion.",
+            Self::GodMode => "Master switch. Off: play as a player does, whatever the powers below say.",
             Self::GodBlink => "Aim anywhere, including inside walls. Turn off to restore your blink abilities.",
-            Self::UnlockAllAbilities => "Keep all abilities available across rooms while playtesting.",
-            Self::BypassDoorLocks => "Use every locked door as if it were open. The locks stay as they were.",
+            Self::GodAbilities => "Keep all abilities available across rooms while playtesting.",
+            Self::GodDoors => "Use every locked door as if it were open. The locks stay as they were.",
+            Self::GodHealth => "Hits take no health and do not knock you back.",
+            Self::GodMana => "Your mana stays full.",
+            Self::GodDamage => "Your hits deal overwhelming damage.",
+            Self::GodPhaseShots => "Your shot takes a boss to its next phase.",
             Self::Inspector => "Show the reflected resource inspector windows.",
             Self::WorldInspector => "Show the full-world entity/resource inspector.",
             Self::Gizmos => "Master switch for Bevy gizmo overlays.",
@@ -295,6 +334,8 @@ pub enum SystemMenuEntryId {
     Quit,
     /// Dev-build only.
     Developer,
+    /// The developer's god-mode powers: a submenu of `Developer`. Dev-build only.
+    GodMode,
     /// Dev-build only.
     ResetNewGame,
     /// Per-action key/button rebinding.
@@ -321,6 +362,7 @@ impl SystemMenuEntryId {
     pub fn parent(self) -> Option<Self> {
         match self {
             Self::Shaders => Some(Self::Video),
+            Self::GodMode => Some(Self::Developer),
             _ => None,
         }
     }
@@ -341,6 +383,7 @@ impl SystemMenuEntryId {
             Self::QuitToHome => "Quit to Title",
             Self::Quit => "Quit to Desktop",
             Self::Developer => "Developer",
+            Self::GodMode => "God Mode",
             Self::ResetNewGame => "Reset Sandbox",
         }
     }
@@ -361,6 +404,7 @@ impl SystemMenuEntryId {
             Self::QuitToHome => "Leave this session and return to the title screen.",
             Self::Quit => "Exit the game and return to the desktop.",
             Self::Developer => "Developer inspectors, debug visuals, and feel profiles.",
+            Self::GodMode => "Developer powers: blink, abilities, doors, health, mana, damage, boss phases.",
             Self::ResetNewGame => "Wipe the save and respawn at the start room.",
         }
     }
@@ -414,7 +458,8 @@ pub enum SystemMenuTarget {
     Radio(Vec<RadioRow>),
     /// Drill into the language picker.
     Language(Vec<LocaleRow>),
-    /// Drill into the developer toggles.
+    /// Drill into developer toggles: the Developer page, or its God Mode
+    /// submenu.
     Developer(Vec<DevRow>),
     /// Drill into the per-action rebind list.
     Rebind(Vec<RebindRow>),
@@ -812,34 +857,39 @@ impl SystemMenuModel {
         });
 
         // Developer + Reset Sandbox: DEV-BUILD GATED.
+        let mut submenus = Vec::new();
         if DEV_BUILD {
-            let dev_rows: Vec<DevRow> = DevToggleId::ALL
-                .iter()
-                .map(|id| {
-                    let (on, value_label) = dev
-                        .values
-                        .iter()
-                        .find(|(d, _, _)| d == id)
-                        .map(|(_, on, label)| (*on, label.to_string()))
-                        .unwrap_or((false, if id.is_cycle() { "—" } else { "OFF" }.to_string()));
-                    let kind = if id.is_cycle() {
-                        SettingsOptionKind::Cycle { index: 0, count: 1 }
-                    } else {
-                        SettingsOptionKind::Toggle(on)
-                    };
-                    DevRow {
-                        id: *id,
-                        label: id.label().to_string(),
-                        value_label,
-                        kind,
-                    }
-                })
-                .collect();
+            let dev_row = |id: &DevToggleId| {
+                let (on, value_label) = dev
+                    .values
+                    .iter()
+                    .find(|(d, _, _)| d == id)
+                    .map(|(_, on, label)| (*on, label.to_string()))
+                    .unwrap_or((false, if id.is_cycle() { "—" } else { "OFF" }.to_string()));
+                let kind = if id.is_cycle() {
+                    SettingsOptionKind::Cycle { index: 0, count: 1 }
+                } else {
+                    SettingsOptionKind::Toggle(on)
+                };
+                DevRow {
+                    id: *id,
+                    label: id.label().to_string(),
+                    value_label,
+                    kind,
+                }
+            };
+            let dev_rows: Vec<DevRow> = DevToggleId::ALL.iter().filter(|id| !id.is_god_mode()).map(dev_row).collect();
             entries.push(SystemMenuEntry {
                 id: SystemMenuEntryId::Developer,
                 label: SystemMenuEntryId::Developer.label().to_string(),
                 description: SystemMenuEntryId::Developer.description().to_string(),
                 target: SystemMenuTarget::Developer(dev_rows),
+            });
+            submenus.push(SystemMenuEntry {
+                id: SystemMenuEntryId::GodMode,
+                label: SystemMenuEntryId::GodMode.label().to_string(),
+                description: SystemMenuEntryId::GodMode.description().to_string(),
+                target: SystemMenuTarget::Developer(DevToggleId::GOD_MODE.iter().map(dev_row).collect()),
             });
             entries.push(SystemMenuEntry {
                 id: SystemMenuEntryId::ResetNewGame,
@@ -850,10 +900,8 @@ impl SystemMenuModel {
         }
 
         let shader_ids: Vec<_> = shader_option_ids().collect();
-        SystemMenuModel {
-            entries,
-            submenus: vec![settings_entry(SystemMenuEntryId::Shaders, &shader_ids)],
-        }
+        submenus.push(settings_entry(SystemMenuEntryId::Shaders, &shader_ids));
+        SystemMenuModel { entries, submenus }
     }
 
     /// The entry with the given id, if present (absent dev entries return `None`

@@ -176,10 +176,10 @@ impl bevy::prelude::Plugin for FeatureCollectionSchedulePlugin {
                 // Apply the magnet to pickups that can be collected.
                 magnetize_pickups.in_set(PickupMagnetize),
                 collect_ecs_pickups.in_set(PickupCollect),
-                // ActorResources is rollback state. Refill it in the simulation schedule.
-                ambition_abilities::mana::regenerate_driven_mana
-                    .after(PickupCollect)
-                    .run_if(bevy::prelude::resource_exists::<ambition_abilities::mana::ManaRegen>),
+                // ActorResources is rollback state. Refill it in the simulation
+                // schedule. No run condition: god mode's full mana works in a
+                // composition that states no refill rate.
+                ambition_abilities::mana::regenerate_driven_mana.after(PickupCollect),
             )
                 .in_set(Platformer2dSimulationPhase::FeatureCollection),
         );

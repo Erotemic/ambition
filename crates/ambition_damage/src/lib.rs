@@ -518,6 +518,9 @@ pub(crate) fn handle_player_damage_events(
     gravity_dir: ae::Vec2,
     feel: FeelTuning,
     difficulty_multiplier: f32,
+    // God mode's undying power: the hit is accepted and does nothing
+    // (`BodyHitResolution::Protected`). The blast zone still takes the body.
+    undying: bool,
     // The controlled body's held locomotion (local frame) for DI (CM2).
     di_input_local: ae::Vec2,
     _anim: &mut BodyAnimFacts,
@@ -569,7 +572,7 @@ pub(crate) fn handle_player_damage_events(
         gravity_dir,
         damage.damage,
         difficulty_multiplier,
-        false,
+        undying,
         BodyHitFeel {
             hit_flash: 0.20,
             // SCALED BY THE MATCH'S RULE. This road's own window is Mario-style
@@ -1307,7 +1310,7 @@ pub fn retract_room_pending_player_hits(
 pub struct PlayerHitResolutionSet;
 
 pub fn apply_player_hit_events(
-    (mut class_b, mut debris_writer, mut wallet_shield_spent, body_sources, heavy_attackers, rooms, replay): (
+    (mut class_b, mut debris_writer, mut wallet_shield_spent, body_sources, heavy_attackers, rooms, replay, powers): (
         Option<ResMut<ambition_platformer2d_shared_tangle::class_b::ClassBRemapLog>>,
         MessageWriter<DebrisBurstMessage>,
         MessageWriter<WalletShieldSpent>,
@@ -1321,6 +1324,8 @@ pub fn apply_player_hit_events(
         ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
         // A room replay resolves only its own room's victims.
         Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
+        // God mode's powers (undying).
+        Option<Res<ae::DeveloperPowers>>,
     ),
     active_tuning: Res<ae::ActiveMovementTuning>,
     feel_tuning: Res<FeelTuning>,
@@ -1407,6 +1412,7 @@ pub fn apply_player_hit_events(
     >,
 ) {
     let difficulty_multiplier = damage_policy.incoming;
+    let undying = powers.is_some_and(|powers| powers.undying);
     let tuning = active_tuning.0;
     let base_feel = *feel_tuning;
     // Lookup does not set processing order; the body query does.
@@ -1525,6 +1531,7 @@ pub fn apply_player_hit_events(
             victim_gravity_dir,
             feel,
             difficulty_multiplier,
+            undying,
             di_input_local,
             &mut anim,
             &mut combat,

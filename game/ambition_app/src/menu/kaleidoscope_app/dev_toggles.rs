@@ -81,9 +81,17 @@ pub(crate) fn dev_snapshot(ctx: DevToggleRead<'_>) -> DevSnapshot {
         ctx.dev_state.debug_enabled(),
     ));
     values.push(DevSnapshot::toggle(D::SlowMotion, ctx.dev_state.slowmo));
+    // God Mode page: the master switch, then each power's own selection
+    // (kept while the master switch is off).
+    let god = &dev.god_mode;
+    values.push(DevSnapshot::toggle(D::GodMode, god.enabled));
     values.push(DevSnapshot::toggle(D::GodBlink, ctx.abilities.is_some_and(|a| a.unrestricted_blink)));
-    values.push(DevSnapshot::toggle(D::UnlockAllAbilities, ctx.abilities.is_some_and(|a| a.unlock_all_abilities)));
-    values.push(DevSnapshot::toggle(D::BypassDoorLocks, dev.bypass_door_locks));
+    values.push(DevSnapshot::toggle(D::GodAbilities, ctx.abilities.is_some_and(|a| a.unlock_all_abilities)));
+    values.push(DevSnapshot::toggle(D::GodDoors, god.open_locked_doors));
+    values.push(DevSnapshot::toggle(D::GodHealth, god.undying));
+    values.push(DevSnapshot::toggle(D::GodMana, god.full_mana));
+    values.push(DevSnapshot::toggle(D::GodDamage, god.overwhelming_damage));
+    values.push(DevSnapshot::toggle(D::GodPhaseShots, god.phase_skipping_shots));
     values.push(DevSnapshot::toggle(D::Inspector, dev.inspector_visible));
     values.push(DevSnapshot::toggle(
         D::WorldInspector,
@@ -177,12 +185,17 @@ pub(crate) fn apply_dev_toggle(ctx: DevToggleWrite<'_>, id: DevToggleId, dir: i3
                 abilities.unrestricted_blink = !abilities.unrestricted_blink;
             }
         }
-        D::UnlockAllAbilities => {
+        D::GodAbilities => {
             if let Some(abilities) = ctx.abilities {
                 abilities.unlock_all_abilities = !abilities.unlock_all_abilities;
             }
         }
-        D::BypassDoorLocks => dev.bypass_door_locks = !dev.bypass_door_locks,
+        D::GodMode => dev.god_mode.enabled = !dev.god_mode.enabled,
+        D::GodDoors => dev.god_mode.open_locked_doors = !dev.god_mode.open_locked_doors,
+        D::GodHealth => dev.god_mode.undying = !dev.god_mode.undying,
+        D::GodMana => dev.god_mode.full_mana = !dev.god_mode.full_mana,
+        D::GodDamage => dev.god_mode.overwhelming_damage = !dev.god_mode.overwhelming_damage,
+        D::GodPhaseShots => dev.god_mode.phase_skipping_shots = !dev.god_mode.phase_skipping_shots,
         D::Inspector => dev.inspector_visible = !dev.inspector_visible,
         D::WorldInspector => dev.world_inspector_visible = !dev.world_inspector_visible,
         D::Gizmos => dev.gizmos_enabled = !dev.gizmos_enabled,

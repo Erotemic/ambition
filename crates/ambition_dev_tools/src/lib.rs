@@ -54,6 +54,22 @@ pub fn ability_set_domain() -> ambition_platformer2d_core::MechanicalDomain {
     )
 }
 
+/// Whether god mode's master switch is on. A composition without developer
+/// tools has no god mode to turn off, and admits what the editor holds.
+fn god_mode_on(developer: Option<&dev_tools::DeveloperTools>) -> bool {
+    developer.is_none_or(|developer| developer.god_mode.enabled)
+}
+
+/// The mask and access grant to admit: the editor's selection, with God Blink
+/// and All Abilities withheld while god mode is off.
+fn admitted_selection(editable: &EditableAbilitySet, god_mode: bool) -> (ambition_platformer2d_core::AbilitySet, bool) {
+    let mut mask = editable.as_engine();
+    if !god_mode {
+        mask.unrestricted_blink = false;
+    }
+    (mask, editable.unlock_all_abilities && god_mode)
+}
+
 /// Raise a changed developer ability selection as a proposal.
 ///
 /// Runs in `PreUpdate`, not the sim schedule. Reading the live
@@ -65,17 +81,22 @@ pub fn propose_editable_abilities(
     mut pending: ResMut<ambition_platformer2d_core::PendingMechanicalEdits>,
     mut developer: Option<ResMut<dev_tools::DeveloperTools>>,
     owner: Option<Res<ambition_persistence::save::SaveOwner>>,
+    // God mode's master switch as last seen: turning it over re-admits the mask.
+    mut last_god_mode: Local<Option<bool>>,
 ) {
+    let god_mode = god_mode_on(developer.as_deref());
+    let god_mode_turned = last_god_mode.replace(god_mode).is_some_and(|last| last != god_mode);
     // Exclude `is_added`: Bevy counts insertion as a change, and the mirror is
     // inserted before content seeds. Proposing that would stop the new session on
     // frame one.
-    if !editable.is_changed() || editable.is_added() {
+    let edited = editable.is_changed() && !editable.is_added();
+    if !edited && !god_mode_turned {
         return;
     }
-    if let Some(developer) = developer.as_mut() {
+    if let Some(developer) = developer.as_mut().filter(|_| edited) {
         developer.unlock_all_abilities = editable.unlock_all_abilities;
     }
-    if let (Some(developer), Some(owner)) = (developer.as_mut(), owner.as_deref()) {
+    if let (Some(developer), Some(owner)) = (developer.as_mut().filter(|_| edited), owner.as_deref()) {
         let selected = developer.god_blink_experiences.contains(owner.current());
         if selected != editable.unrestricted_blink {
             if editable.unrestricted_blink {
@@ -87,7 +108,8 @@ pub fn propose_editable_abilities(
             }
         }
     }
-    if active.mask == Some(editable.as_engine()) && active.unlock_all_abilities == editable.unlock_all_abilities {
+    let (mask, unlock_all_abilities) = admitted_selection(&editable, god_mode);
+    if active.mask == Some(mask) && active.unlock_all_abilities == unlock_all_abilities {
         pending.take(ability_set_domain());
         return;
     }
@@ -120,7 +142,8 @@ pub fn reset_editable_abilities_on_activation(
     active.unlock_all_abilities = false;
     pending.take(ability_set_domain());
     // A stored preference cannot bypass a peer host's mechanical edit policy.
-    if god_blink || editable.unlock_all_abilities {
+    let (mask, unlock_all_abilities) = admitted_selection(&editable, god_mode_on(developer.as_deref()));
+    if mask.unrestricted_blink || unlock_all_abilities {
         pending.propose(ability_set_domain());
     }
 }
@@ -137,7 +160,9 @@ pub fn admit_editable_abilities(
     mut active_mask: ResMut<dev_tools::ActiveEditableAbilityMask>,
     admission: Option<Res<ambition_platformer2d_core::MechanicalEditAdmission>>,
     mut pending: ResMut<ambition_platformer2d_core::PendingMechanicalEdits>,
+    developer: Option<Res<dev_tools::DeveloperTools>>,
 ) {
+    let (mask, unlock_all_abilities) = admitted_selection(&editable_abilities, god_mode_on(developer.as_deref()));
     let proposed = pending.is_pending(ability_set_domain());
     if proposed
         && matches!(
@@ -148,16 +173,31 @@ pub fn admit_editable_abilities(
         return;
     }
     if proposed {
-        active_mask.mask = Some(editable_abilities.as_engine());
-        active_mask.unlock_all_abilities = editable_abilities.unlock_all_abilities;
+        active_mask.mask = Some(mask);
+        active_mask.unlock_all_abilities = unlock_all_abilities;
         pending.take(ability_set_domain());
     } else if active_mask.mask.is_none() {
         // Seed the baseline when nothing is pending. The continuous `base ∩ mask`
         // reconciliation is not a mechanical edit and must work from frame one.
-        active_mask.mask = Some(editable_abilities.as_engine());
-        active_mask.unlock_all_abilities = editable_abilities.unlock_all_abilities
+        active_mask.mask = Some(mask);
+        active_mask.unlock_all_abilities = unlock_all_abilities
             && !matches!(admission.as_deref(), Some(ambition_platformer2d_core::MechanicalEditAdmission::Refuse));
     }
+}
+
+/// Ask for the powers god mode states (none while it is off). The core
+/// publisher admits them like any mechanical edit. Runs in
+/// `MechanicalEditSet::Propose`.
+pub fn propose_god_mode_powers(
+    developer: Res<dev_tools::DeveloperTools>,
+    mut proposed: ResMut<ambition_platformer2d_core::developer_powers::ProposedDeveloperPowers>,
+    mut pending: ResMut<ambition_platformer2d_core::PendingMechanicalEdits>,
+) {
+    ambition_platformer2d_core::developer_powers::propose_developer_powers(
+        developer.god_mode.powers(),
+        &mut proposed,
+        &mut pending,
+    );
 }
 
 /// This crate's key in the primary player's [`AbilityContributions`].
@@ -360,6 +400,26 @@ pub fn force_combat_overlay(
 #[cfg(test)]
 mod ability_admission_tests {
     use super::*;
+
+    /// Turning god mode off withholds God Blink and All Abilities and every
+    /// power, and turning it on again restores the selections it kept.
+    #[test]
+    fn the_god_mode_master_switch_gates_every_power_and_keeps_the_selections() {
+        let mut developer = dev_tools::DeveloperTools::default();
+        developer.god_mode.undying = true;
+        developer.god_mode.open_locked_doors = true;
+        let editable = EditableAbilitySet { unrestricted_blink: true, unlock_all_abilities: true, ..Default::default() };
+
+        let (mask, unlock) = admitted_selection(&editable, god_mode_on(Some(&developer)));
+        assert!(mask.unrestricted_blink && unlock);
+        assert!(developer.god_mode.powers().undying && developer.god_mode.powers().open_locked_doors);
+
+        developer.god_mode.enabled = false;
+        let (mask, unlock) = admitted_selection(&editable, god_mode_on(Some(&developer)));
+        assert!(!mask.unrestricted_blink && !unlock);
+        assert_eq!(developer.god_mode.powers(), ambition_platformer2d_core::DeveloperPowers::default());
+        assert!(developer.god_mode.undying, "the selection is kept while god mode is off");
+    }
 
     #[test]
     fn developer_ability_overrides_end_at_the_next_session() {

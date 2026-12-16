@@ -441,3 +441,27 @@ fn every_settings_option_id_reaches_a_screen() {
         );
     }
 }
+
+/// God mode is its own page under Developer: the master switch first, then
+/// every power, and none of them on the Developer page itself.
+#[test]
+fn god_mode_is_a_developer_submenu_with_the_master_switch_first() {
+    let model = SystemMenuModel::build(&UserSettings::default(), &RadioSnapshot::default(), &DevSnapshot::default());
+    if !DEV_BUILD {
+        assert!(model.entry(SystemMenuEntryId::GodMode).is_none());
+        return;
+    }
+    assert!(!model.entries.iter().any(|entry| entry.id == SystemMenuEntryId::GodMode));
+    assert_eq!(
+        model.children(SystemMenuEntryId::Developer).map(|entry| entry.id).collect::<Vec<_>>(),
+        vec![SystemMenuEntryId::GodMode]
+    );
+    let rows = |id| match &model.entry(id).expect("built").target {
+        SystemMenuTarget::Developer(rows) => rows.iter().map(|row| row.id).collect::<Vec<_>>(),
+        other => panic!("{id:?} opens {other:?}"),
+    };
+    let god = rows(SystemMenuEntryId::GodMode);
+    assert_eq!(god, DevToggleId::GOD_MODE.to_vec());
+    assert_eq!(god[0], DevToggleId::GodMode);
+    assert!(rows(SystemMenuEntryId::Developer).iter().all(|id| !id.is_god_mode()));
+}

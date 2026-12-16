@@ -226,6 +226,7 @@
    "world": "fantasy.ldtk",
    "recipe": "fantasy_deep_forest_layered",
    "fit": true,
+   "foreground_below": -105,
    "backdrop": {
     "base": "hobford_woods"
    }

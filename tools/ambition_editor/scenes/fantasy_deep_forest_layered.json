@@ -29,7 +29,7 @@
       "pos": [
         0.0,
         -572.205,
-        -1470
+        -1780
       ],
       "scale": 2.2132,
       "anchor": [
@@ -1025,7 +1025,7 @@
       "target": "fantasy_forest_woodland_verge",
       "pos": [
         -5.851,
-        -385,
+        -273,
         170
       ],
       "scale": 0.91418,
@@ -1043,7 +1043,7 @@
       "target": "fantasy_forest_bracken_verge",
       "pos": [
         -459.719,
-        -390,
+        -258,
         235
       ],
       "scale": 0.70494,
@@ -1060,7 +1060,7 @@
       "target": "fantasy_forest_bracken_verge",
       "pos": [
         417.247,
-        -389,
+        -257,
         260
       ],
       "scale": 0.69582,
@@ -1078,7 +1078,7 @@
       "target": "fantasy_forest_woodland_verge",
       "pos": [
         20.331,
-        -427,
+        -266,
         330
       ],
       "scale": 0.93942,

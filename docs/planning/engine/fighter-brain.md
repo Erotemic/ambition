@@ -900,6 +900,31 @@ measured and rejected: search every burst at the latest press the noise
 allows. That lost 4 in the first 6 runs (2 before), because the lens then found no route from beside the
 edge and nothing was pressed.
 
+**A corner touch counts as a landing (measured 2026-12-16, not fixed).**
+The one self-loss left after that fix (seed 6, t2620) was traced with a
+temporary print in `run_effort`. Five decisions in a row forecast
+`home-already`. Each forecast met the stage's lower-right corner at
+(581, 288). The real body was at (581.0, 288.2) on that tick, so the
+kernel forecast is exact. The probe counted the contact as `Regained`
+because support was held on that one step. In the next 20 steps the
+circle body was deflected off with no support and fell to (577, 394).
+A stricter rule was tried and reverted: a contact counts only if the body
+is still held or rising on the next step. Over the same 12 seeds,
+self-losses (no hit in the 90 ticks before the loss) went from 1 to 4.
+Traced (seed 7, t895): from above and beside the ledge, every forecast
+now ended in a touch, so the lens said `no-route-found` on every decision,
+and Sanic pressed nothing and fell past the corner. Pressing at once
+would have risen out through the top line. The lens asks only "does
+pressing now get home"; it does not search a later press. **Next:** search
+the press time (now, or after N more steps of the same drift) before the
+regain rule is made strict. A strict rule without that search removes
+presses that sometimes work.
+
+⚠ Count stock losses from positions and classify them. In these matches
+the polygon also knocks Sanic out (the autolink drop in the queue's BRAIN
+row), and a small change to the brain moves those kills between seeds.
+Raw loss counts mix both causes.
+
 Use full production simulation in an offline scenario as the reference for
 the bounded forecast. Runtime following stays cheap; it need not simulate a
 five-second ride every steering tick.

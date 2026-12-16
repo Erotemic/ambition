@@ -2267,7 +2267,11 @@ lifted after the tick the lens had searched. Now an endorsed route is
 pressed on time. Rung 5, 12 × 60 s, stock losses counted from positions
 (`AMBITION_MATCH_REPORT_TRACE_TICKS=1`, one run per `--first-run`): 6
 before, 1 after. ⚠ The report's `KOs` column missed most of these: a loss
-at 0% resets no damage.
+at 0% resets no damage. The remaining loss is a forecast that counts a
+one-step corner touch as a landing. A strict rule alone made it worse
+(self-losses 1 → 4), because the lens does not search a later press.
+**Next BRAIN action:** search the press time, then make the regain rule
+strict ([REC2](engine/fighter-brain.md#rec2--execute-the-policy-the-forecast-evaluated)).
 
 **Remaining roads, remeasure before implementing:**
 

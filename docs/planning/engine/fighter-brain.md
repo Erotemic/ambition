@@ -933,6 +933,28 @@ bounded time and then hold neutral or brake, at the cost of more searches;
 regained (its side and its apex jump) instead of the ledge rule. (b) needs
 the strict rule first, or it executes the overshoot.
 
+**Both tried together and reverted (2026-12-16).** Self-losses over the
+same 12 seeds (shipped on-time press: 1):
+- strict rule + efforts that drift 15 or 35 steps and then brake against
+  their own side speed (geometry-free, a new `side_speed` in
+  `RecoveryStep`): 22. The forecast proved "home" by braking, and the
+  ledge rule held one side across the stage and off the far edge;
+- the same + a "brake now" effort + live steering that executes the
+  regained effort's first step (receding horizon; jump pressed only when
+  not rising, as the search presses): 16.
+Traced causes in the second variant (seed 11, t412):
+1. The "rising on the next step" clause counts a corner BOUNCE as a
+   landing: the body met the left corner, was thrown up and off, and the
+   rule passed it. A strict rule must tell a jump off a floor from a
+   deflection (for example by whether the contact step was a floor
+   contact), not by the next step's direction.
+2. The first effort that regains wins, so the executed plan is often the
+   one that barely makes it (neutral, landing on the corner), where the
+   ledge rule gave margin. A followed plan must prefer margin, for example
+   the regained effort with the fewest steps or the deepest landing, which
+   costs a search of every effort.
+Both are needed before the executed-plan design can beat the shipped one.
+
 ⚠ Count stock losses from positions and classify them. In these matches
 the polygon also knocks Sanic out (the autolink drop in the queue's BRAIN
 row), and a small change to the brain moves those kills between seeds.

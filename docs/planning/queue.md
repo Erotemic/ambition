@@ -71,7 +71,7 @@ calling it done, and go on to the next.
    [GNUTON-POLISH](#gnuton-polish--the-gnu-ton-fight-presentable-jon-2026-11-21), [FINAL-BOSS](#final-boss--the-bossofthegame-on-the-shoulders-of-a-giant),
    [ABILITY-VARIANTS](#ability-variants--finish-the-authored-loadout-through-shared-capability-seams) (Q179's press-hold-release blink),
    [POSE-CONTINUITY](#pose-continuity--one-visual-transition-path-after-the-completed-base-poses), [PRESENTATION-COMPOSITION](#presentation-composition--order-appearances-and-add-a-25d-view),
-   [MOUNT-RIDER-CUSTOMER](#mount-rider-customer--a-shipped-rider-controls-a-shipped-mount), [BRAIN](#brain--finish-truthful-fighter-attack-selection) and [ASSET-AUTHORING](#asset-authoring--edit-owned-sources-and-prepare-the-meaning-once).
+   [MOUNT-RIDER-CUSTOMER](#mount-rider-customer--a-shipped-rider-controls-a-shipped-mount) and [ASSET-AUTHORING](#asset-authoring--edit-owned-sources-and-prepare-the-meaning-once).
    These are bounded rows, not a second priority list.
 
 Moved to [`tracks.md`](tracks.md#moved-from-the-queue-2026-11-27) on
@@ -1636,7 +1636,7 @@ at 2 h after 1155 tests; fixed the same day):**
   wherever there are assets.
 - The barrow vacuum's suction is a third push move. The push population
   test lists it, and says the `displacement_value` band was not measured
-  with it (BRAIN: measure, or confirm the vacuum's brain never scores it).
+  with it (the fighter-brain plan: measure, or confirm the vacuum's brain never scores it).
 - `check_ldtk_uid_leak.py`: three worlds reclaimed (map `7cad5bf`); what
   allocates the leaked uids is not yet found.
 - The tests the timed-out run did not reach were run on their own (592
@@ -2144,261 +2144,6 @@ witness and existing replay path. Source-model probes from the review do not
 close those gates. Preserve prepared dispatch, bound suppliers and WASM
 starting-image reuse; measure a changed cost before claiming an improvement.
 
-### BRAIN — finish truthful fighter attack selection
-
-**Owner:** [fighter brain](engine/fighter-brain.md) for action selection and
-recovery execution. The [tactical-intent experiment](engine/fighter-tactical-intent.md)
-remains paused.
-
-**Next recovery work when this lane is selected:** [REC1](engine/fighter-brain.md#rec1--execute-the-recovery-after-the-move-starts)
-now guides the mounted Admiral through actual returns to stage support.
-The 2026-12-05 check covers both sides and a short lease. The follower
-checks the direct path when it passes a waypoint. The remaining work uses
-ACT1's action identity and native release facts to retain and replan the
-selected attempt. REC2 and REC3 still own forecast fidelity and live
-motion inputs.
-
-**State:** whiff memory, startup-as-first-live-hit, pure-counter valuation,
-stop-distance and coast-distance features are implemented. The 2026-10-13
-Sanic rung-5 run left the stage under grounded attack momentum. That is
-answered: a grounded move with `MoveGates::stops_at_ledge` holds at the
-floor's end (2026-11-19), and Sanic's roll is the committed roll of Q181
-(SANIC-ROLL, 2026-11-26). Re-run rung 5 before treating it as a brain
-defect, and do not add a fixed-range or stale-view brain workaround.
-
-**Rung 5 re-run (2026-11-29):** `smash_cpu_report match-report 60 sanic
---opponent pointed_polygon --level 5 --runs 3`, traced with
-`AMBITION_MATCH_REPORT_TRACE_TICKS=1 … --runs 1 --first-run N`. The ledge
-holds, and Sanic still loses stocks he was not knocked out of, so it is a
-brain defect now, in recovery rather than approach:
-- run 0, KO at tick 915 at 8%: `blue_streak` from x=203 hits and carries
-  him right; the move ends near x=582 at about 13 px a tick, and he drifts
-  51 ticks with no move and no way-home attempt to the blast line at
-  x≈1040;
-- run 2, KO at tick 810 at 23%: from the ground at x=432 he jumps left at
-  run speed (about 515 px/s, no move), passes the edge near tick 768 and
-  falls to the bottom blast line with no move at all.
-The report's `recovery` count (2–5–5 per run) shows he does start way-home
-moves in other states; what is missing is a recovery after his own
-momentum leaves the stage.
-
-**Cause found and fixed (2026-11-29): the movement kernel, not the brain.**
-Sanic rides `MotionModel::SurfaceMomentum`, whose step set `on_ground` and
-never ran the landing-class refresh the axis model runs. So a spent
-`spring_launch` stayed spent through every landing (charges 0 at grounded
-t655, t740, t830 in run 0) until a hit or a respawn. `lifting_candidates`
-then offered no route, and the lens answered `no-route-found` honestly.
-The crawler model had the same gap; both now refresh when supported
-(`kernel.rs::refresh_on_support`). Re-run, 3 × 60 s: `recovery` 13–16–17,
-run 0 has no KO.
-
-**Level throws (2026-11-29):** the frame-data fold kept only RISING `Set`
-impulses, so `blue_streak` (860, 0) read as a move that carries its owner
-nowhere, and the brain pressed it with 180 px of floor left. The fold now
-keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
-`throws_itself_away` asks the lens from where any throw lets go. Re-run:
-`blue_streak` no longer leaves the stage; damage 54–111–125.
-
-**Still open, both traced (Sanic loses 4 stocks in 3 × 60 s):**
-- **Grounded jump with carry (3 of 4).** The momentum model runs him at
-  700–850 px/s; he jumps (or lands and re-hops) and the carry crosses the
-  whole stage and a side blast line with no hit. Rollouts are off at every
-  rung (`fighter_brain_ladder.ron`), so the rollout's movement veto never
-  runs, and `walks_off` prices Approach/Dash/Retreat/Dodge but not
-  Jump/ShortHop. Next: a takeoff check through the lens. The lens now
-  flies each body by its own model (`BrainSnapshot::motion_model` →
-  `BodyKit::model`); before that it flew Sanic as an axis body. Re-run on
-  the same seeds: Sanic loses 2 stocks, not 4. One of the two is an aerial
-  `blue_streak` heading left: the throw check asked and the lens answered
-  *regained via `spring_launch`*, which is plausible; the loss was
-  EXECUTION. **Fixed 2026-11-29:** a Smash/Special press with no charge
-  policy still armed a hold of startup + `FULL_HOLD_TICKS`, called a no-op
-  because it does nothing to the body, but a hold in flight blocks arming
-  any other press. After `blue_streak` the hold had 62 ticks left while he
-  flew off, and the endorsed `spring_launch` was chosen six times and never
-  pressed. Now a press with no charge policy holds nothing. Re-run 3 × 60 s:
-  every endorsed `spring_launch` starts (37/37, was 38/44), and one Sanic
-  stock is lost per three runs, as before.
-  ⚠ `match_report`'s `KOs` column counts any damage reset to 0, including
-  the match restarting inside the window (both seats reset at t1 standing
-  on the stage). Count stock losses from positions, not from that column.
-- **Still open:** Sanic is never in `Recovery` while flying off at 800+
-  px/s over the stage (Advantage/Neutral until past the edge), so the way
-  home starts late. Tried and reverted 2026-11-29: upgrading any airborne
-  body the lens says does not get back by drifting alone to `Recovery` made
-  it worse (1 → 6 stocks lost in 3 × 60 s, two out the TOP at 0%). The lens
-  endorsed `spring_launch` from (97, 110) over the stage; the real body rose
-  325 px and left through the top line. Checked: the lens's gravity (1150)
-  and death line (`-400..1040 × -240..720`) match the game's exactly, so
-  the lens is not grossly wrong; from y≈88 an 880 px/s rise peaks about
-  337 px up, right at the top line, and the lens passed it by a few pixels.
-  ⇒ A way home whose verdict is that close should not be endorsed from over
-  the stage. **Landed instead (2026-11-29):** only the STEERING is upgraded.
-  An airborne body the lens says does not get back by drifting alone takes
-  `Recover` as its movement (over the floor that brakes toward its centre),
-  and the way home is still pressed from `Recovery` alone. 6 × 60 s: Sanic
-  loses 2 stocks, was 4.
-- **Fixed 2026-11-29:** `spring_launch` pressed from the GROUND at run
-  speed kept 400+ px/s of run: its `Set (0, -880)` was written to `vel`,
-  which a riding momentum body republishes from its tangential speed. A
-  momentum owner's authored impulse now goes through the launch gateway
-  (`stage_launch`, flinchless), which ends the ride for an off-surface burst.
-  Not yet seen in a measured run: no grounded spring at speed occurred in
-  6 × 60 s (3 stocks lost, 2 before; noise at this sample).
-- ⚠ Flake seen once under the parallel `smash` filter:
-  `smash_ride::a_mounted_launch_carries_the_same_travel_as_an_unmounted_one`
-  panicked at `expect("the victim has kinematics")`; it passes alone with
-  and without the change above.
-- **Autolink drop (1 of 4, and run 1's t874).** `polygon_rising_edge`
-  catches him for two of four pulses and drops him with the pulse's
-  velocity (carry plus up to 900 px/s correction): about 1000 px/s, out the
-  top or side at 4%. `AutolinkFollow` says the victim *"is free the instant
-  the pulses stop"*, so the written velocity stays. Combat feel, not brain.
-  Re-measured 2026-12-02 after two recovery-lens fixes (an offstage body
-  perceives the room's solids; an armed search runs until its body lands or
-  leaves the world). With both off and both on, in one build, the report is
-  nearly unchanged: KOs 0–1–1 both ways, way-home starts 6–7–11 against 5–7–11,
-  and run 0 identical. They do not touch this item. The way-home count is
-  below the 13–16–17 of 2026-11-29 for reasons that predate them.
-
-**Recovery forecast vs execution (2026-12-16,
-[REC2](engine/fighter-brain.md#rec2--execute-the-policy-the-forecast-evaluated)).**
-An endorsed route is now pressed with no execution jitter, as the lens
-searched it. It has no measured effect on stocks (10 self-losses with and
-without it in 48 fresh matches). Three mechanisms are traced and recorded
-there (corner touch counted as landing, overshooting drift, edge attacks
-judged at the decision tick). Every fix tried matched or barely beat
-shipped on fresh matches, so none is kept. ⚠ A 12-match sample cannot
-read these effects; the REC2 note gives the method (positions, self vs
-knocked, ≥48 fresh matches per variant).
-
-**The Admiral's shark losses (2026-12-16).** Perception read "ground
-below" for a body flush with the stage's side, which the kernel lets fall.
-That classified him as not recovering, and an air dodge then locked out his
-up-B. The footprint test is strict now: 60 fresh matches, 50 → 32 stock
-losses (p = 0.002). A tumble carried into the saddle also threw him off as
-launched; boarding now ends it: 72 fresh matches, 13 → 4 self-losses
-(p = 0.004). The causes are recorded under REC2 in
-[the fighter-brain plan](engine/fighter-brain.md).
-
-**Remaining roads, remeasure before implementing:**
-
-1. Projectile launch value: a ranged move has `launch: 0` although its hit
-   uses `HitKnockbackMagnitude::FeelScale`. Clarify the resolved launch and
-   hazard-coverage features against real kit choices.
-   **Re-measured and half done 2026-11-21.**
-   - The launch half: a `Ranged` beat fires the wielder's weapon, and
-     `RangedActionSpec::launch` (`base` + `growth` per percent, the volume
-     law) already states the shot's launch. Only the PCA's `pca_life_cannon`
-     states one (30, 0.76); every other shot deals the fixed nudge. Now
-     `MoveHazard::Spawned` carries it as `ShotLaunch` beside its damage
-     (`resolve_owners_ranged_action` fills it), and
-     `MoveFrameData::strongest_launch` folds it in like `strongest_hit`. The
-     kill-potential share reads it (witness
-     `a_shot_that_states_its_launch_earns_kill_potential`). Authored bolts,
-     seekers and bombs state `launch: None` until their params carry one.
-   - The coverage half, in the kill gate: a launcher has no volume, so
-     `coverage` is `None` and `reach_fit` is 0. Payoff is gated by frame
-     advantage alone, so only kill potential lost out: it was gated by
-     `reach_fit.max(frame_advantage)`, so a shot earned it only against a
-     committed foe. Now a `hazard_fit` (the led gap inside the hazard's
-     reach: admission's own question, with `reach_fit`'s falloff) joins
-     that gate. A fused bomb touches nobody on arrival and gets 0.
-   - `hazard_fit` does not feed the `reach_fit` feature. Measured and
-     rejected 2026-12-16: 48 fresh matches each, no effect on the Admiral
-     (12 better, 12 worse) or `projectile_polygon` (5 better, 8 worse), and
-     the census hardly moved. A shot is already pressed whenever it is the
-     only admitted attack, whatever its score (F6 in the fighter-brain
-     plan). A score floor for that press (press only above 0) was also
-     measured and rejected 2026-12-16: the menu changed, the stocks did
-     not (Admiral 20/19, `projectile_polygon` 18/16, Sanic 10/5 on 48
-     fresh matches each).
-2. Placed traps: resolve the hazardous region relative to the attacker,
-   rather than treating placement radius as attack reach.
-   **Done 2026-11-21:** `ThreatTravel::Placed` carries its region:
-   `at` (the authored offset, body-local) and `radius` (the blast). The old
-   scalar `reach` (`|offset.x| + blast`) is gone. `MoveHazard::reaches`
-   answers admission with that disc for a placed object, and with the reach
-   from the body for anything that flies. `reach()` is still "how far from
-   the body" (`|at| + radius`). On the polygon's shipped bomb, `(-16, 14)`
-   with a 56px blast, a foe 70px in front is no longer admitted and one
-   behind her is. Witness
-   `a_placed_bomb_reaches_its_own_region_not_a_radius_around_the_body`.
-   Traps still earn no strike payoff (`strikes_on_arrival` is false); pricing
-   stage control is a separate feature.
-3. Teleports: expose the resolved destination (`behind_nearest_foe`,
-   `behind_gap`, aim) to the attack offer.
-   **Re-measured 2026-11-21: no customer in shipped content.** Every
-   teleport is one of two kinds, and neither is an attack the offer prices
-   by where it lands:
-   - Aimed recoveries (`behind_nearest_foe: false`: robot `phase_shift`,
-     duelist A, the Director's up-B). The grid measured these off the
-     attack list (`options.rs`: 225%/223% with the move on no list,
-     against 27–39% admitted).
-   - Conditional responses: the Shadow Oni's teleport is a flow branch
-     that fires only after a blocked strike, and the Director's is his
-     counter's `response`, which `counter_value` already prices.
-
-   The work comes due when an authored move teleports as its approach (an
-   ambush that strikes after arriving). Then its coverage has to be measured
-   from the destination, and `options.rs`'s "WHAT IS OWED" note is where to
-   start.
-4. Difficulty ladder: measure `--rungs 3,4,6,7,8` and distinguish step size
-   from the missing L3 planning step; shipped rungs set `rollout_depth: 0`.
-   **Measured 2026-11-21** (`smash_tool ladder-rig --rungs 3,4,6,7,8
-   --paired --seeds 6 --character smash_george_booul --opponent
-   smash_george_booul`, the shipped 480 s clock, 48 bouts). Every row is
-   within spread: with 6 paired seeds, a row needs 6 of 6 to clear the bar.
-
-   | Pair | Verdict (per seed) | Survived, median (hi : lo) | Dealt % (hi : lo) |
-   |---|---|---|---|
-   | 4 vs 3 | higher, 5:1 (83%, p 0.219) | 132.9 : 135.1 s | 301 : 245 |
-   | 6 vs 4 | higher, 4:2 (67%, p 0.688) | 126.4 : 123.6 s | 271 : 251 |
-   | 7 vs 6 | even, 3:3 | 119.0 : 116.9 s | 316 : 255 |
-   | 8 vs 7 | higher, 5:1 (83%, p 0.219) | 93.0 : 92.3 s | 253 : 208 |
-
-   Every row ended 0:0 in stocks left. The higher rung dealt 8–24% more in
-   all four rows, the even 7-vs-6 row included, and bouts get shorter up the
-   ladder. Reading: each rung is a real but small step, smaller than the
-   bout-to-bout spread at 6 seeds. Every rung prints `rollout 0/0`, so the
-   disabled planning step (`rollout.rs` exists; the ladder rows switch it
-   off) is the same on both sides of every pair. It cannot be what separates
-   adjacent rungs. It is a question only about how high the top of the
-   ladder can go. The flat 7-vs-6 row matches the smallest authored gap: the
-   two rows share `fadv 0.60` and differ by 40 ms reaction, 40 apm, 0.04
-   noise and small weight steps.
-   Before 4d4b95f27, duelist_l2/l4/l7/l8 had no published policy, so any
-   `--rungs` run that named them was refused by the noise-seed guard. An
-   earlier short default run on this VM (2 seeds, 60 s) had the higher rung
-   outfight in 3v1, 5v3, 6v5 and 9v6.
-   **The planning step, measured 2026-11-21:** a ladder copy whose rung 9
-   is rung 8 with `rollout_depth: 12, rollout_k: 4` (the values the
-   decision tests use), run as `--ladder <copy> --rungs 8,9 --paired
-   --seeds 10`, George mirror, 480 s. Result: rollout on outfought off 6:4
-   (60%, p 0.754, within spread; with 10 seeds the bar is 9 of 10).
-   Survived 86.5 : 88.9 s, dealt 206 : 210%, peak 110.5 : 143.0%. Turned
-   on as it stands, L3 buys nothing this rig can see. That matches the
-   ladder file's own note: rollout stays zero "until rollout fidelity is
-   good enough". The top of the ladder will not rise by flipping the
-   field. Inside this George mirror experiment, a useful rollout needs
-   better fidelity before activation. That result does not test mounted
-   recovery or make rollout a prerequisite for REC1. Road 4 is measured;
-   more adjacent-pair seeds would only sharpen the step sizes.
-
-**Acceptance:** representative CPUs choose movement-compatible attacks
-across their authored kits without replacing attack admission with a second
-rule, a reach floor, or fighter-specific evaluator exceptions.
-
-**Acceptance status (2026-12-16):** the attack-selection half is met.
-Roads 1–4 are done, measured, or have no shipped customer. Two changes to
-attack choice (shot reach, a score floor for the press) changed the menu
-and did not change stocks on 48 fresh matches per character. One item is
-open: REC2's late calls after an edge attack (2 self-losses in 24 traced
-Admiral matches). **BRAIN closes** when a fix for that item shows a
-paired drop in self-losses on fresh matches, or when one more measured
-attempt fails. In the second case the item moves to the gated set, with
-the instrument it needs (several hundred matches per variant).
-
 ### MOUNT-RIDER-CUSTOMER — a shipped rider controls a shipped mount
 
 **Owner:** `body/brain_command.rs` (`MountedBrainCache`, the source-only
@@ -2784,6 +2529,18 @@ per room, review fixes) are at the
 [owner](engine/island-rollback-and-compact-peer-input.md#acceptance-closed-2026-12-15).
 The hosted half is
 [NET-AUTHORITY-EXPERIMENT](#net-authority-experiment--compare-hosted-world-replication-with-ggrs).
+
+### BRAIN — finish truthful fighter attack selection
+
+Done 2026-12-16. Representative CPUs choose movement-compatible attacks from
+their authored kits through attack admission, with no second rule, reach
+floor or fighter exception. Roads 1–4 are done, measured, or have no shipped
+customer. Three attack-choice changes were measured on 48–96 fresh matches
+each and rejected; the last BRAIN item (late calls after an edge attack) had
+one more measured attempt, which made the Admiral worse, and it waits in
+[REC2](engine/fighter-brain.md#rec2--execute-the-policy-the-forecast-evaluated)
+for an instrument of several hundred matches. The row's record is at
+[the fighter-brain plan](engine/fighter-brain.md#queue-record-brain-closed-2026-12-16).
 
 ### SEMANTIC-AUTHORABILITY — make correct changes require less nonlocal knowledge
 

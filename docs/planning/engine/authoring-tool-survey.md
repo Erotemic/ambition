@@ -19,6 +19,14 @@ The linked tool guides give the commands for each operation.
 | [Runtime captures](../../recipes/headless-room-verification.md) | Capture the game's render, live room state, art selection, and playable behavior. | Set up a capture with an input script. | Capture files are review products. |
 | [ECS architecture browser](../../../tools/ecs_architecture_browser/README.md) | Browse generated systems, components, usages, and source locations. | — | Builds an offline report for developers. |
 
+The [Worldbuilding Lab](../../../tools/experimental/ambition_worldbuilding_lab/README.md)
+compares theme and dimension proposals in an offline catalog. Keep it as a
+planning tool. Use the Inspector to browse the current worlds and rooms.
+The [procedural fit experiment](../../../tools/experimental/ambition_procedural_fit/README.md),
+[Sprite3D experiment](../../../tools/experimental/ambition_sprite3d_renderer/README.md),
+and robot component tool produce art studies and rig drafts. Use the registered
+sprite renderer to publish character assets.
+
 ## Shared views and owners
 
 The main overlap is in four views: asset discovery, published playback,

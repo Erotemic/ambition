@@ -417,6 +417,9 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
             log("Preparing the browser catalog from the existing index")
             catalog_page.write(out, current_catalog())
         page.copy(out, current_catalog().get("preflight_context"))
+        from .workbench import write_tools
+
+        write_tools(repo, out)
     content_inputs, fingerprint = sources.content_watch(repo, out, profile) if refresh_command else (set(), None)
 
     def catalog_built_at():

@@ -20,6 +20,7 @@
     },
     {
       "id": "scene-compose",
+      "url": "scene.html",
       "title": "Compose flat scenery and inspect spatial contacts",
       "owner": "tools/ambition_editor",
       "command": "python3 scripts/asset_inspector.py scene help",

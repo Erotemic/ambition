@@ -18,6 +18,21 @@ def test_discovery():
     assert sa.asset(ROOT,'noodly_cistern_plumbing')['size']==[1568,768]
 
 
+def test_room_context_shows_platforms_in_study_coordinates():
+    room = 'math_zeno_aqueduct'
+    placement = sa.scenery_rows(ROOT)[room]
+    project, level = sa._read_room(ROOT, 'math', room)
+    placed = sa._room_overlay(project, level)
+    draft = sa.request(ROOT, {'action': 'open', 'name': placement['recipe'],
+                             'world': 'math', 'room': room})
+    ox, oy = placement['origin']
+    assert any(row['kind'] == 'OneWayPlatform' for row in placed)
+    for in_room, in_study in zip(placed, draft['overlay'], strict=True):
+        x, y, w, h = in_room['rect']
+        assert in_study == {**in_room, 'rect': [x - ox, y + oy, w, h]}
+    assert 'overlay' not in draft['document']
+
+
 def test_edit_support_and_liquid():
     doc=sa.new(ROOT,'test_study',{})['document']
     r=sa.edit(ROOT,doc,[

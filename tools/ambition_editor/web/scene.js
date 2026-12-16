@@ -7,7 +7,7 @@
   const put = (id, value) => { $(id).value = value; };
   let doc = null, revision = null, loadedName = '', selected = '', dirty = false, busy = false;
   let report = null, images = null, assets = [], assetInfo = null, hidden = new Set(), history = [], drag = null;
-  let view = null;
+  let view = null, studyOverlay = [];
   try { view = new SceneView($('view')); } catch(e) { /* status shows it at first draw */ }
   function status(text, error=false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
   function modified(value) { dirty = value; $('dirty').textContent = value ? 'Unsaved draft' : ''; }
@@ -81,6 +81,7 @@
     status('Loading the scene…');
     const shown={...doc,cards:doc.cards.filter(c=>!hidden.has(c.band??'scenery'))};
     const geo=await api('geometry',{document:shown,known:view.known()});
+    geo.overlay=studyOverlay;
     await view.setGeometry(geo);
     const list=$('unsupported'); list.replaceChildren();
     for(const u of geo.unsupported){
@@ -100,28 +101,32 @@
   }
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const mapLink=(world,room)=>`index.html#item/${encodeURIComponent('world:'+world)}?room=${encodeURIComponent(room)}`;
+  const sceneLink=(study,world,room)=>`scene.html?scene=${encodeURIComponent(study)}&room=${encodeURIComponent(world+'/'+room)}`;
   /** A room's scenery as the game places it: read-only, from the room's cards. */
   async function openRoom(world,room){
     if(!view) throw Error('This browser has no WebGL2.');
     status(`Loading ${room}…`);
     const geo=await api('room_geometry',{world,room,known:view.known()});
-    doc=null;revision=null;loadedName='';modified(false);
+    doc=null;revision=null;loadedName='';studyOverlay=[];modified(false);
     $('save').disabled=$('undo').disabled=true; if(geo.study) $('scenes').value=geo.study;
     await view.setGeometry(geo);
     $('cards').replaceChildren(); for(const c of geo.cards) option($('cards'),c.id,c.id); $('bands').replaceChildren();
     $('unsupported').replaceChildren(); $('unsupported-title').textContent='Unsupported feet (studies only)';
     $('context').innerHTML=`Room <strong>${esc(room)}</strong> in ${esc(world)}, as the game places its scenery: ${geo.cards.length} cards, read-only (write it with <code>scenery.sh apply</code>).`
-      +(geo.study?` From the study <a href="scene.html?scene=${encodeURIComponent(geo.study)}">${esc(geo.study)}</a>.`:' No study dresses it.')
+      +(geo.study?` <a href="${sceneLink(geo.study,world,room)}">Edit the study with room collision</a>.`:' No study dresses it.')
       +` <a href="${mapLink(world,room)}">Show on the map</a>. Outlines: room (yellow), collision (blue), one-way (green), doors (pink).`;
     status(`${geo.cards.length} cards${geo.skipped.length?` · ${geo.skipped.length} cannot be drawn`:''}`);
   }
-  async function open(name,isNew=false){
+  async function open(name,isNew=false,roomContext=null){
     if(dirty&&!confirm('Discard unsaved changes?'))return;
-    const r=await api(isNew?'new':'open',{name});
+    const r=await api(isNew?'new':'open',{name,...roomContext});
     $('save').disabled=$('undo').disabled=false;
+    studyOverlay=r.overlay||[];
     const rooms=r.rooms||[];
-    $('context').innerHTML=rooms.length?`Dresses ${rooms.length} room${rooms.length>1?'s':''}: `+rooms.map(x=>
-      `<a href="scene.html?room=${encodeURIComponent(x.world+'/'+x.room)}">${esc(x.room)}</a> (<a href="${mapLink(x.world,x.room)}">map</a>)`).join(', '):'No room uses this study.';doc=r.document;revision=r.revision;loadedName=r.name;put('name',r.name);
+    $('context').innerHTML=(roomContext?`Showing LDtk collision from <strong>${esc(roomContext.room)}</strong>. `:'')
+      +(rooms.length?`Room context: ${rooms.map(x=>
+        `<a href="${sceneLink(name,x.world,x.room)}">${esc(x.room)}</a> (<a href="scene.html?room=${encodeURIComponent(x.world+'/'+x.room)}">as placed</a>)`).join(', ')}`:'No room uses this study.');
+    doc=r.document;revision=r.revision;loadedName=r.name;put('name',r.name);
     selected='';hidden.clear();history=[];put('yaw',doc.camera.yaw??0);put('pitch',doc.camera.pitch??0);put('projection',doc.camera.projection??'perspective');put('time',0);modified(isNew);refreshCards();$('preview').hidden=true;await draw();
   }
   async function inspect(target){
@@ -168,9 +173,11 @@
   });
   $('preview').addEventListener('pointercancel',()=>drag=null);
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
-  // `scene.html?scene=NAME` opens a scene directly (a link to share).
+  // A scene link can also select a room for its collision overlay.
   run(async()=>{await list();$('selected-fields').hidden=true;
     const params=new URLSearchParams(location.search), named=params.get('scene'), room=params.get('room');
-    if(room){const [world,id]=room.split('/');await openRoom(world,id);}
-    else if(named){put('scenes',named);await open(named);} else status('Open a scene or create a new draft.');});
+    const [world,id]=room?.split('/')||[];
+    if(named){put('scenes',named);await open(named,false,room?{world,room:id}:null);}
+    else if(room) await openRoom(world,id);
+    else status('Open a scene or create a new draft.');});
 })();

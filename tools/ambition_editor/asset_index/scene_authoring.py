@@ -18,6 +18,7 @@ import math
 from pathlib import Path
 import re
 import sys
+from itertools import groupby
 
 from .paths import replace_generated_file
 from .scene_preview import Assets, CARD_AXES, Card, parse_scene, render, write
@@ -36,7 +37,8 @@ CONTRACT = {
     'actions': {
         'compose': {'name': 'my_scene', 'create': True, 'settings': {'camera': {'view_height': 600}}, 'operations': [], 'write': False, 'preview': {'resolution': [960,540]}},
         'list': {}, 'assets': {'query': 'noodle water', 'limit': 30},
-        'asset': {'target': 'noodle_water_wave_cap'}, 'open': {'name': 'noodle_temple_sanctuary'},
+        'asset': {'target': 'noodle_water_wave_cap'},
+        'open': {'name': 'noodle_temple_sanctuary', 'world': 'noodle', 'room': 'noodly_nave'},
         'new': {'name': 'my_scene', 'settings': {'camera': {'target': [0, 0], 'view_height': 600}}},
         'edit': {'document': '<document returned by open/new/edit, or use name to read disk>', 'operations': [{'op': 'place', 'id': 'floor', 'target': 'noodle_sanctuary_pasta_foundation', 'pos': [0, -250, 0]}, {'op': 'place', 'id': 'column', 'target': 'noodle_sanctuary_rigatoni_column', 'pos': [0, 0, 0]}, {'op': 'snap', 'id': 'column', 'support': 'floor'}]},
         'geometry': {'name': 'noodle_temple_sanctuary', 'known': ['texture keys the caller holds']},
@@ -622,42 +624,64 @@ def _rgb(text, default=(1.0, 1.0, 1.0)):
     return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]
 
 
-def room_geometry(repo, world, room_id, known=()):
-    """What the browser draws for a room's scenery as the game places it: the
-    room's `SceneryCard`s at their room-space corners (scene coordinates:
-    x right, y up, z toward the camera; room y is down), each card's own haze,
-    and an overlay of the room's bounds, collision and doors. Read-only: a
-    room's cards are written by `scenery apply` from its study."""
+def _read_room(repo, world, room_id):
     document = json.loads(_world_path(repo, world).read_text())
     level = next((l for l in document.get('levels', []) if l.get('identifier') == room_id), None)
     if level is None:
         raise ValueError(f'No room {room_id!r} in {world}')
+    return document, level
+
+
+def _room_overlay(document, level, origin=(0, 0), depth=0):
+    tool = Path(__file__).resolve().parents[3] / 'tools' / 'ambition_ldtk_tools'
+    if str(tool) not in sys.path:
+        sys.path.insert(0, str(tool))
+    from ambition_ldtk_tools.room_support.geometry import ONE_WAY_VALUES, SOLID_VALUES, RoomGeometry
+
+    geometry = RoomGeometry.of(document, level)
+    ox, oy = origin
+    overlay = []
+
+    def add(kind, x, y, w, h):
+        overlay.append({'kind': kind, 'rect': [x - ox, oy - y, w, h], 'z': depth})
+
+    add('room', 0, 0, geometry.width, geometry.height)
+    if 'Collision' in geometry.layers:
+        cells, width, height, size = geometry.layers['Collision']
+        kinds = {value: 'Solid' if name in SOLID_VALUES else 'OneWayPlatform'
+                 for value, name in geometry.names['Collision'].items()
+                 if name in SOLID_VALUES or name in ONE_WAY_VALUES}
+        for y in range(height):
+            x = 0
+            for kind, run in groupby(kinds.get(value) for value in cells[y * width:(y + 1) * width]):
+                length = sum(1 for _ in run)
+                if kind:
+                    add(kind, x * size, y * size, length * size, size)
+                x += length
+
+    surfaces = {'solid': 'Solid', 'one-way': 'OneWayPlatform'}
+    for entity in geometry.entities:
+        kind = surfaces.get(entity.surface)
+        if entity.identifier in ('LoadingZone', 'EdgeExit'):
+            kind = 'LoadingZone'
+        if kind:
+            rect = entity.rect
+            add(kind, rect.x0, rect.y0, rect.w, rect.h)
+    return overlay
+
+
+def room_geometry(repo, world, room_id, known=()):
+    """Read a room's placed cards and overlay in room coordinates."""
+    document, level = _read_room(repo, world, room_id)
     load = shared_assets(repo)
-    cards, textures, skipped, overlay = [], {}, [], []
+    cards, textures, skipped = [], {}, []
     W, H = level['pxWid'], level['pxHei']
-    overlay.append({'kind': 'room', 'rect': [0, 0, W, H]})
     for layer in level.get('layerInstances') or []:
-        if layer.get('__type') == 'IntGrid' and layer.get('__identifier', '').lower() == 'collision':
-            # Collision cells, as row runs.
-            g, cw = layer['__gridSize'], layer['__cWid']
-            csv = layer.get('intGridCsv') or []
-            for r in range(layer['__cHei']):
-                c = 0
-                while c < cw:
-                    if csv[r * cw + c]:
-                        start = c
-                        while c < cw and csv[r * cw + c]:
-                            c += 1
-                        overlay.append({'kind': 'Solid', 'rect': [start * g, r * g, (c - start) * g, g]})
-                    c += 1
         for e in layer.get('entityInstances') or []:
-            name = e.get('__identifier')
+            if e.get('__identifier') != 'SceneryCard':
+                continue
             (x, y), w, h = e['px'], e.get('width', 0), e.get('height', 0)
             f = {fi['__identifier']: fi.get('__value') for fi in e.get('fieldInstances') or []}
-            if name in ('Solid', 'OneWayPlatform', 'LoadingZone'):
-                overlay.append({'kind': name, 'rect': [x, y, w, h], 'name': f.get('name') or f.get('id')})
-            if name != 'SceneryCard':
-                continue
             try:
                 info = asset(repo, f['kind'])
                 defaults = info['defaults']
@@ -700,7 +724,7 @@ def room_geometry(repo, world, room_id, known=()):
         'resolution': [1600, 900], 'background': [level.get('__bgColor') or '#2b2f36'] * 2,
         'fog': {'color': '#000000', 'distance': 1e9, 'max': 0}, 'ambient': [1, 1, 1],
         'cards': cards, 'textures': textures, 'skipped': skipped, 'solids': 0,
-        'overlay': [dict(o, rect=[o['rect'][0], -o['rect'][1], o['rect'][2], o['rect'][3]]) for o in overlay],
+        'overlay': _room_overlay(document, level),
         'unsupported': [],
     }
 
@@ -736,7 +760,15 @@ def request(repo, data, *, out=None):
         return room_geometry(repo,data['world'],data['room'],set(data.get('known',())))
     if action=='open':
         opened=read(repo,data['name'])
-        return opened|{'rooms':rooms_using(repo,data['name'])}
+        rooms = rooms_using(repo, data['name'])
+        if 'room' in data:
+            world, room = data['world'], data['room']
+            if {'world': world, 'room': room} not in rooms:
+                raise ValueError(f'{world}/{room} does not use {data["name"]}')
+            document, level = _read_room(repo, world, room)
+            placement = scenery_rows(repo)[room]
+            opened['overlay'] = _room_overlay(document, level, placement['origin'], placement.get('plane_z', 0))
+        return opened | {'rooms': rooms}
     if action=='new': return new(repo,data['name'],data.get('settings',{}))
     if action in ('edit','render'):
         base=read(repo,data['name']) if 'document' not in data else {'document':data['document']}

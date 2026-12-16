@@ -75,7 +75,13 @@ Open **Scene Composer** in the inspector, or link a scene directly:
 `scene.html?room=WORLD/ROOM` shows a room's scenery as the game places it,
 read from the room's SceneryCards (`room_geometry`), with the room's collision
 outlined; it is read-only, since `scenery.sh apply` writes it. A world's map in
-the inspector links to both. Choose a saved scene, then Open. The browser draws
+the inspector links to both. Select **Edit scenery with room collision** to
+open the study with the room bounds and authored collision on the study's
+play plane. Green lines mark the tops of one-way cell runs and platform
+entities. The overlay stays with the draft as you move cards. Saves change the study, and the scenery command
+applies the study to the room. **As placed** shows the result of the last
+application, including any placement rules configured for that room.
+Choose a saved scene, then Open. The browser draws
 the scene itself (WebGL) from the server's `geometry`: each card's world
 corners and frame, sent once per frame. Orbit (drag empty space or
 Alt-drag), pan (Shift- or right-drag) and zoom (wheel) cost no round trip;

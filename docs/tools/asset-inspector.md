@@ -12,6 +12,12 @@ related_docs:
 assets, source and generation evidence, known game uses, and asset reviews.
 It helps locate missing or stale products; it does not publish them.
 
+On the computer with your browser, start the Inspector with
+`./scripts/asset_inspector.py serve --host localhost --open`.
+Use **Tools** for specialist editor launch commands. From a room in
+**Worlds**, select **Edit scenery with room collision** to open its study
+with the LDtk platforms in view.
+
 ```bash
 python3 scripts/asset_inspector.py --help
 python3 scripts/asset_inspector.py status --current-game --needs-generation --json

@@ -176,8 +176,10 @@
       }
       // A room's bounds, collision and doors, on its play plane.
       if(this.showOverlay!==false) for(const o of this.geo.overlay||[]){
-        const [x,y,w,h]=o.rect; const rgba={room:[1,.86,.2,1],Solid:[.3,.85,1,.9],OneWayPlatform:[.4,1,.5,.9],LoadingZone:[1,.4,1,1]}[o.kind]||[1,1,1,1];
-        loop([[x,y,0],[x+w,y,0],[x+w,y-h,0],[x,y-h,0]],rgba,gl.LINE_LOOP);
+        const [x,y,w,h]=o.rect, z=o.z??0;
+        const rgba={room:[1,.86,.2,1],Solid:[.3,.85,1,.9],OneWayPlatform:[.4,1,.5,.9],LoadingZone:[1,.4,1,1]}[o.kind]||[1,1,1,1];
+        if(o.kind==='OneWayPlatform') loop([[x,y,z],[x+w,y,z]],rgba,gl.LINES);
+        else loop([[x,y,z],[x+w,y,z],[x+w,y-h,z],[x,y-h,z]],rgba,gl.LINE_LOOP);
       }
       const s=this.geo.cards.find(x=>x.id===this.selected); if(s) loop(s.corners,[1,.86,.46,1],gl.LINE_LOOP);
     }

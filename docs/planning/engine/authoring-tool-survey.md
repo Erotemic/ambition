@@ -48,22 +48,64 @@ routing, source rendering, and publication each have a clear owner.
 
 ## Room trial
 
-Use `math/math_zeno_aqueduct`. The current room contains 128 placed
+The trial used `math/math_zeno_aqueduct`. The room contains 128 placed
 cards at 13 depths and 79 one-way cells. Its source study is
-`math_zeno_aqueduct_overview`. Use the room bounds and platforms from
-LDtk in both editors. Move the same decorative card in each and compare
-the returned study coordinates and the preview around the adjacent
-platform. Keep the proposed move in a draft during the trial.
+`math_zeno_aqueduct_overview`. Both editors displayed the 143 study cards
+with the same LDtk bounds and surface overlay. The green line above the
+aqueduct marks a one-way deck from study X=1920 to X=3184 at Y=272.
+
+In Scene Composer, select **Edit scenery with room collision** from the
+room panel. The room overlay stays visible during edits. The trial moved
+`zeno-near-reeds-2` from `[2640, -62.68, 110]` to `[2664, 245, 110]`.
+At the new position the foreground reeds can cover the actor on the deck.
+The overlay stays on the play plane.
+
+Godot loaded the same data into native nodes with editable positions. A Godot
+script moved the card and saved the scene through `PackedScene`. The exporter
+returned one Scene Composer `set` operation. Applying it produced the same
+scene geometry as the browser edit. The trial used drafts. The room's LDtk file
+and the saved study kept their original values.
+
+Use Scene Composer for this room workflow. On the tested edit it shows
+the platform, the texture, and the placement in one view and uses the
+existing draft and save controls. The Godot trial shows that native
+gizmos could serve authors who need them. Adding Godot as a regular frontend
+would also require support for more properties, the browser's visible-card
+picking and support checks, and Ambition's placement and rendering rules.
+The trial exports translation. It measures round-trip geometry and
+shows the two previews. Interactive editing speed in Godot still needs
+a human trial.
 
 The repo has a pinned Godot 4.6.3 editor for the pose pilot. Godot's
-native scene editor and headless import are available for the trial.
-See the [Godot command line guide](https://docs.godotengine.org/en/4.6/tutorials/editor/command_line_tutorial.html)
+native scene editor opens the generated study. See the
+[Godot command line guide](https://docs.godotengine.org/en/4.6/tutorials/editor/command_line_tutorial.html)
 and the [text scene format](https://docs.godotengine.org/en/4.6/engine_details/file_formats/tscn.html).
+
+To make a new trial project, use the same Python environment as Asset
+Inspector. Use the path to your installed editor for `godot`.
+
+```sh
+pilot=.agent/scene_previews/zeno-godot
+mkdir -p .agent/scene_previews
+python3 tools/ambition_editor/godot_scene_trial.py \
+  math_zeno_aqueduct_overview math math_zeno_aqueduct "$pilot"
+godot --path "$pilot" --editor res://study.tscn
+```
+
+Select a card's parent under **Cards** and edit **Transform → Position**.
+Save the Godot scene, then run the export without the editor.
+
+```sh
+godot --path "$pilot" --headless --script res://export.gd
+```
+
+Open the study with its room context in Scene Composer. Paste the
+`operations` array from `placement-ops.json` into **Agent operations** and
+apply it to the draft. Use the Composer to review and save the result.
 
 ## Studio speed
 
-The current Studio pose link waits for the full set of character views
-before it starts the selected pose. The pose tab can request its rig and
-frames directly. Draw the character views when the author opens the Views
-tab. Keep the test to this path so the survey does not turn into a profiling
-campaign.
+The Studio pose link used to wait for the full set of character views
+before it started the selected pose. It now requests its rig and frames
+directly. A browser check opened Fia's roll without a request for spec views,
+then opened **Spec views** and received all eight in one request.

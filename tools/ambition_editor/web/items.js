@@ -391,17 +391,18 @@
 
   const roomAnchor = id => "room-" + String(id).replace(/[^A-Za-z0-9_-]/g, "_");
   const worldStem = item => item.id.slice(item.id.indexOf(":") + 1);
+  const studyLink = (item, room) => `scene.html?scene=${encodeURIComponent(room.scenery_recipe)}&room=${encodeURIComponent(worldStem(item) + "/" + room.id)}`;
   /** Links from a room to Scene Composer: the study that dresses it, and its scenery as the game places it. */
   function sceneryLinks(item, r) {
     const placed = r.scenery_cards ? `<a href="scene.html?room=${encodeURIComponent(worldStem(item) + "/" + r.id)}">As placed (${r.scenery_cards} cards)</a>` : "";
-    const study = r.scenery_recipe ? `<a href="scene.html?scene=${encodeURIComponent(r.scenery_recipe)}">Study</a>` : "";
+    const study = r.scenery_recipe ? `<a href="${studyLink(item, r)}">Edit study</a>` : "";
     return [study, placed].filter(Boolean).join(" · ");
   }
   function roomPanel(item, r) {
     const pv = item.preview, stem = worldStem(item);
     const music = [r.music_track && itemLink("music:" + r.music_track, r.music_track), r.fight_music_track && itemLink("music:" + r.fight_music_track, r.fight_music_track + " (fight)")].filter(Boolean).join(" · ");
     return `<h3>${esc(r.id)}</h3>
-      <p class="room-actions">${r.scenery_recipe ? `<a class="button" href="scene.html?scene=${encodeURIComponent(r.scenery_recipe)}">Scene composition: ${esc(r.scenery_recipe)}</a>` : ""}
+      <p class="room-actions">${r.scenery_recipe ? `<a class="button" href="${studyLink(item, r)}">Edit scenery with room collision</a>` : ""}
         ${r.scenery_cards ? `<a class="button" href="scene.html?room=${encodeURIComponent(stem + "/" + r.id)}">Scenery as placed in the room (${r.scenery_cards} cards)</a>` : ""}
         ${!r.scenery_recipe && !r.scenery_cards ? '<span class="empty">No layered scenery: the room shows its backdrop only.</span>' : ""}</p>
       ${pv?.rooms?.[r.id] ? `<a href="${esc(pv.rooms[r.id])}" title="Open the room full size"><img class="room-panel-thumb" src="${esc(pv.rooms[r.id])}" alt="Layout of ${esc(r.id)}"></a>` : ""}

@@ -188,6 +188,20 @@ impl RoomSet {
         &self.sources
     }
 
+    /// Get the address for direct travel, including a source's representative
+    /// room when the request names a catalog template.
+    pub fn travel_address<'a>(&self, target: &'a str) -> Option<std::borrow::Cow<'a, str>> {
+        use std::borrow::Cow;
+
+        if self.sources.owner_of(target).is_some() {
+            return Some(Cow::Borrowed(target));
+        }
+        self.room_index_by_id(target)?;
+        Some(self.sources.iter()
+            .find_map(|source| source.representative_address(target))
+            .map_or(Cow::Borrowed(target), Cow::Owned))
+    }
+
     /// The room at `address`: a catalog room by its authored id, or a room the
     /// source that owns the address resolves. The one road from an address
     /// to a definition.

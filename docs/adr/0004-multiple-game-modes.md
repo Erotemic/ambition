@@ -6,7 +6,7 @@ Accepted as a design constraint.
 
 ## Context
 
-Ambition may support a semi-linear metroidvania, pure platformer labs, roguelike/procedural runs, hybrid generated worlds, and debug/simulation modes. The exact product shape is still developing in `docs/brainstorms/` and `docs/vision/`.
+Ambition may support a semi-linear metroidvania, pure platformer labs, roguelike/procedural runs, hybrid generated worlds, and debug/simulation modes. The exact product shape is still developing in the separate private story repository (not assumed to be present here) and in `docs/vision/`.
 
 ## Decision
 

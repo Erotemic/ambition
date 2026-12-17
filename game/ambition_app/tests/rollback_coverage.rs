@@ -1069,7 +1069,11 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "ambition_content::overheard::OverheardPlayback",
-        "which overheard conversation the HUD is showing and how far it has got: presentation, played in Update from where the player stands and sent as `VfxMessage::Overheard` lines. The simulation never reads it; after a rewind the next frame picks up from the restored positions.",
+        "which overheard conversation is playing and how far it has got: presentation, played in Update from where the player stands and shown as `OverheardView`. The simulation never reads it; after a rewind the next frame picks up from the restored positions.",
+    ),
+    (
+        "ambition_content::overheard::OverheardView",
+        "the overheard line the dialogue box shows, derived in Update from `OverheardPlayback`: presentation that takes no input and that the simulation never reads.",
     ),
     (
         "ambition_platformer2d_shared_tangle::lifecycle::scene_presentation::ScenePresentation",

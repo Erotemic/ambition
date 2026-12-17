@@ -540,8 +540,6 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
             }
             // Drawn across the screen by the HUD (`hud::show_view_captions`).
             VfxMessage::Caption { .. } => {}
-            // Drawn in its box by the HUD (`hud::show_overheard_lines`).
-            VfxMessage::Overheard { .. } => {}
             VfxMessage::SpeechBubble { pos, text } => {
                 spawn_speech_bubble(&mut commands, spawn_scope, world, pos, &text, &bubble_font, bubble_quotes);
             }
@@ -2250,7 +2248,6 @@ pub fn install_fx_pipeline(app: &mut bevy::prelude::App) {
     // The caption over each local view (`VfxMessage::Caption`, a boss's last
     // word). Every frame, so a caption goes when its time is up.
     app.add_systems(Update, crate::hud::show_view_captions.run_if(session_world_exists));
-    app.add_systems(Update, crate::hud::show_overheard_lines.run_if(session_world_exists));
     app.add_systems(
         Update,
         (
@@ -2295,17 +2292,17 @@ mod install_tests {
         update
             .initialize(app.world_mut())
             .expect("the Update schedule initializes");
-        // Seventeen: the twelve registered systems plus the five
+        // Sixteen: the eleven registered systems plus the five
         // `apply_deferred` sync points Bevy inserts between chained members.
         // They cannot be filtered out, because without the `debug` feature
         // every system name is a placeholder. If Bevy changes its sync-point
         // policy, update this count.
         assert_eq!(
             update.systems_len(),
-            17,
+            16,
             "the FX pipeline lost a stage in the carve: 3 request systems + \
-             vfx_spawn_messages + the view captions + the overheard lines + 6 \
-             ageing systems, plus 5 Bevy sync points"
+             vfx_spawn_messages + the view captions + 6 ageing systems, plus 5 \
+             Bevy sync points"
         );
     }
 

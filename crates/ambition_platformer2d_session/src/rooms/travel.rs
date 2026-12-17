@@ -224,11 +224,10 @@ pub fn admit_room_travel(
             continue;
         }
         let set = rooms.rooms();
-        let catalog = set.room_index_by_id(&request.destination).and_then(|index| set.definition(index));
-        if catalog.is_none() && set.sources().owner_of(&request.destination).is_none() {
+        let Some(destination) = set.travel_address(&request.destination) else {
             answer(TravelOutcome::Refused(TravelRefusal::UnknownDestination));
             continue;
-        }
+        };
         if pending.peek().is_some() {
             if !ticketed {
                 continue;
@@ -244,6 +243,7 @@ pub fn admit_room_travel(
             continue;
         }
         let participant = driver.map(|driver| driver.0);
+        let catalog = set.room_index_by_id(&destination).and_then(|index| set.definition(index));
         let intent = match (&catalog, &request.arrive_through) {
             // An authored room: its spec is read, not made.
             (Some(destination), None) => {
@@ -264,10 +264,10 @@ pub fn admit_room_travel(
             (None, Some(zone)) => RoomTransitionIntent::through_zone(
                 request.body.clone(),
                 participant,
-                &request.destination,
+                &destination,
                 zone,
             ),
-            (None, None) => RoomTransitionIntent::to_spawn_of(request.body.clone(), participant, &request.destination),
+            (None, None) => RoomTransitionIntent::to_spawn_of(request.body.clone(), participant, &destination),
         };
         let kind = LifecycleIntent::Transition(intent);
         let admission = if ticketed {

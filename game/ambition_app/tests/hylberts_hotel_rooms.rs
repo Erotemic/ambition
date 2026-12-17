@@ -54,6 +54,47 @@ fn floor_zero_is_walked_from_the_lobby_into_its_end_rooms_and_back() {
     assert!(standing(&mut app).x > 1100.0, "back at the lobby's east end, not {:?}", standing(&mut app));
 }
 
+#[test]
+fn fast_travel_to_hotel_templates_keeps_their_doors_connected() {
+    use ambition_content::hotel::source::{authored, guest_address, HylbertHotel};
+    use ambition_platformer2d::platformer::{host_intents::write_host_intent, lifecycle::LiveBodyId};
+    use ambition_platformer2d::session::rooms::passage::ZonePassage;
+    use ambition_platformer2d::session::rooms::{RoomTravelRequested, TravelOutcome, TravelOutcomes, TravelTicket};
+
+    let mut app = a_session_in(LOBBY);
+    let apartment = guest_address(&HylbertHotel::girdle_room());
+    for (index, (map_room, live, door, next)) in [
+        ("math_hotel_room_goras", "hotel/guest/6", authored::ROOM_DOOR, GROUND),
+        (authored::COURTYARD, "hotel/courtyard/0", authored::COURTYARD_DOOR, apartment.as_str()),
+    ].into_iter().enumerate() {
+        for _ in 0..240 {
+            let body = primary_body(&mut app);
+            if app.world().get::<ZonePassage>(body).is_none() {
+                break;
+            }
+            app.update();
+        }
+        let body = primary_body(&mut app);
+        assert!(app.world().get::<ZonePassage>(body).is_none());
+        let subject = LiveBodyId::of_entity(app.world(), body).expect("the controlled body has an ID");
+        let ticket = TravelTicket(index as u64);
+        write_host_intent(app.world_mut(), RoomTravelRequested {
+            body: subject, destination: map_room.into(), arrive_through: None, ticket: Some(ticket),
+        });
+        for _ in 0..240 {
+            app.update();
+            if app.world().resource::<TravelOutcomes>().of(ticket).is_some_and(TravelOutcome::settled) {
+                break;
+            }
+        }
+        let outcome = app.world().resource::<TravelOutcomes>().of(ticket);
+        assert!(matches!(outcome, Some(TravelOutcome::Committed { .. })), "{map_room}: {outcome:?}");
+        settle(&mut app);
+        assert_eq!(live_room(&mut app), live);
+        go(&mut app, next, Some(door));
+    }
+}
+
 /// Hold one arrow key, and nothing else, until the live room is `target`:
 /// no jump, no up, no door. Returns the frames it took. Panics, naming where
 /// the body stood, if the room does not change.
@@ -248,8 +289,11 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
         guests.extend(characters.iter().cloned());
         let resolved = rooms.resolve(&address).unwrap();
         let mut kept = std::collections::BTreeMap::<String, std::collections::BTreeSet<String>>::new();
-        for prop in &resolved.spec().props {
-            if let Some(rest) = prop.name.strip_prefix("pick.") {
+        let spec = resolved.spec();
+        let names = spec.props.iter().map(|prop| prop.name.as_str())
+            .chain(spec.scenery.iter().map(|card| card.id.as_str()));
+        for name in names {
+            if let Some(rest) = name.strip_prefix("pick.") {
                 let mut parts = rest.split('.');
                 let (group, variant) = (parts.next().unwrap().to_string(), parts.next().unwrap().to_string());
                 kept.entry(group.clone()).or_default().insert(variant.clone());
@@ -259,7 +303,7 @@ fn named_guests_do_not_multiply_and_ordinary_rooms_vary_by_number() {
         for (group, variants) in &kept {
             assert_eq!(variants.len(), 1, "`{address}` keeps {variants:?} of `{group}`");
         }
-        assert_eq!(resolved.spec().props.iter().filter(|prop| prop.name.starts_with("pick.paper.")).count(), 1, "`{address}`: one wallpaper");
+        assert!(kept.contains_key("paper"), "`{address}` has wallpaper");
         if let Some(state) = label_text(&rooms, &address, "guest_room_state") {
             let luggage = resolved.spec().props.iter().any(|prop| prop.name.starts_with("pick.luggage."));
             assert_eq!(luggage, state == "Do not disturb", "`{address}`: {state}, luggage {luggage}");

@@ -265,6 +265,8 @@ pub(super) fn drawn_pieces(
     };
     let page_size = images.get(image)?.size().as_vec2();
     let cell = layouts.get(layout)?.textures.get(spec.flat_index_at(slot, frame))?.as_rect();
+    let first_texel = cell.min + Vec2::splat(0.5);
+    let last_texel = cell.max - Vec2::splat(0.5);
     let trim = spec.frame_trim_at(slot, frame);
     let logical = trim.logical.as_vec2().max(Vec2::ONE);
     let trimmed = Rect::from_corners(trim.offset.as_vec2() / logical, (trim.offset.as_vec2() + trim.trimmed.as_vec2()) / logical);
@@ -293,7 +295,11 @@ pub(super) fn drawn_pieces(
         };
         let on_card = Rect::new(left, cy0 + v0 * (cy1 - cy0), right, cy0 + v1 * (cy1 - cy0));
         let texel = |point: Vec2| cell.min + (point - trimmed.min) / trimmed.size().max(Vec2::splat(f32::EPSILON)) * cell.size();
-        let texels = Rect::from_corners(texel(shown.min), texel(shown.max));
+        // Sample inside the frame so the filter cannot blend in atlas padding.
+        let texels = Rect::from_corners(
+            texel(shown.min).clamp(first_texel, last_texel),
+            texel(shown.max).clamp(first_texel, last_texel),
+        );
         drawn.push(DrawnPiece { on_card, texels, flip_x: card.flip_x, image: image.clone(), page_size });
         // The skirt: from the art's last solid row (`foot`), under a piece
         // at the card's foot, that row stretched down past the card's box.
@@ -308,7 +314,10 @@ pub(super) fn drawn_pieces(
                 on_card: Rect::new(on_card.min.x, from, on_card.max.x, 1.0 + card.skirt / card.size.y.max(1.0)),
                 // The foot row's centre (`foot` names it): a full texel would
                 // let linear filtering fade the skirt into what is below it.
-                texels: Rect::new(texels.min.x, row - 0.01, texels.max.x, row + 0.01),
+                texels: Rect::new(
+                    texels.min.x, (row - 0.01).clamp(first_texel.y, last_texel.y),
+                    texels.max.x, (row + 0.01).clamp(first_texel.y, last_texel.y),
+                ),
                 flip_x: card.flip_x,
                 image: image.clone(),
                 page_size,

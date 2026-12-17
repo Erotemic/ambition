@@ -1,8 +1,8 @@
 // Overheard conversations (`src/overheard.rs`): people nearby talking to each
 // other. A scene plays when the player is within `earshot` px of every
-// speaker in one room; the player keeps control, each line shows in an
-// on-screen box and a bubble over its speaker, and walking away stops it. A
-// scene heard to the end does not play again this session.
+// speaker in one room; the player keeps control, each line shows in the
+// dialogue box (portrait, name, typed-out words, no controls), and walking away
+// stops it. A scene heard to the end does not play again this session.
 //
 // Lines are `(speaker character id, words)`. Every speaker of a line must be
 // in `speakers`.

@@ -70,6 +70,12 @@ pub trait RoomSource: Send + Sync + 'static {
     /// configuration and seed. The world fingerprint hashes it.
     fn identity(&self) -> String;
 
+    /// A playable address for a catalog template selected for direct travel.
+    /// Return `None` for catalog rooms that this source does not represent.
+    fn representative_address(&self, _template: &str) -> Option<String> {
+        None
+    }
+
     /// The room at `address`, which starts with [`Self::domain`]. `world` is
     /// the set that asks: its authored catalog holds the templates and their
     /// exits ([`RoomSet::definition_by_id`]).

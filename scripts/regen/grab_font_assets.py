@@ -10,11 +10,13 @@ _sys.path.insert(0, str(_Path(__file__).resolve().parents[2] / "scripts"))
 
 import argparse
 import hashlib
+import http.client
 import json
 import re
-import shutil
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
 import zipfile
 from dataclasses import dataclass
@@ -80,17 +82,50 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+#: A connection that sends nothing for this long has stalled: try it again.
+#: Without a timeout a stalled read waits forever and prints nothing.
+READ_TIMEOUT_SECONDS = 30
+ATTEMPTS = 4
+
+
 def download(url: str, destination: Path, *, force: bool) -> None:
     if destination.exists() and not force:
         console(f"[dim]using cached archive[/dim] {path_link(destination)}")
         return
     destination.parent.mkdir(parents=True, exist_ok=True)
-    console(f"[bold]downloading[/bold] {url}")
     tmp = destination.with_suffix(destination.suffix + ".tmp")
-    with urllib.request.urlopen(url) as response, tmp.open("wb") as file:
-        shutil.copyfileobj(response, file)
+    for attempt in range(1, ATTEMPTS + 1):
+        console(f"[bold]downloading[/bold] {url}" + (f" (attempt {attempt} of {ATTEMPTS})" if attempt > 1 else ""))
+        try:
+            with urllib.request.urlopen(url, timeout=READ_TIMEOUT_SECONDS) as response, tmp.open("wb") as file:
+                copy_with_progress(response, file)
+            break
+        except urllib.error.HTTPError as error:
+            tmp.unlink(missing_ok=True)
+            # A 4xx answer will not change on a retry.
+            if error.code < 500 or attempt == ATTEMPTS:
+                raise SystemExit(f"could not download {url}: HTTP {error.code} {error.reason}")
+            console(f"[yellow]retrying[/yellow] {url}: HTTP {error.code}")
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException) as error:
+            tmp.unlink(missing_ok=True)
+            if attempt == ATTEMPTS:
+                raise SystemExit(f"could not download {url} after {ATTEMPTS} attempts: {error}")
+            console(f"[yellow]retrying[/yellow] {url}: {error}")
+        time.sleep(2**attempt)
     tmp.replace(destination)
     console(f"[green]wrote[/green] {path_link(destination)}")
+
+
+def copy_with_progress(response, file) -> None:
+    """Copy the body, and say how far it has come at most once a second."""
+    total = int(response.headers.get("Content-Length") or 0)
+    done, said = 0, time.monotonic()
+    while chunk := response.read(1 << 16):
+        file.write(chunk)
+        done += len(chunk)
+        if time.monotonic() - said >= 1.0:
+            console(f"  {done / 1e6:.1f} MB" + (f" of {total / 1e6:.1f} MB" if total else ""))
+            said = time.monotonic()
 
 
 def iter_zip_names(zip_file: zipfile.ZipFile) -> Iterable[str]:

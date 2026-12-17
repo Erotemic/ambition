@@ -244,6 +244,10 @@ The table's buttons cannot then be clicked with `touch:`, so use their keys
 
 ## Known limitations
 
+The plan for several players (split screen and online), per-seat input
+and glyph prompts is
+[`../planning/engine/minigame-activities.md`](../planning/engine/minigame-activities.md).
+
 - Each pose is one of a few frames that a rig rendered. There is no blend
   between poses, and the motion between them is procedural: a hop, a squash,
   breath and sway.

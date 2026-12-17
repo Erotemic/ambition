@@ -126,6 +126,11 @@ fn corpse_of(byte: u8) -> Corpse {
 /// `seat` chooses the construction (the home-body recipe); `driver` is only
 /// the assignment the body was staged with. A later possession reaches the
 /// guest as a [`SeatPossessionRow`], not through this row (HP5).
+///
+/// `authored` is the host's `SpawnOrigin::Authored`: the room that declared
+/// the body and the declaration's id. A body an authored placement declared
+/// is built from that placement on the guest, through the lowering that
+/// built it on the host.
 #[derive(Component, Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SpawnRow {
     pub sim_id: String,
@@ -136,6 +141,14 @@ pub struct SpawnRow {
     pub npc: bool,
     pub seat: Option<u8>,
     pub driver: Option<u8>,
+    pub authored: Option<AuthoredAt>,
+}
+
+/// The room id and the declaration id of an authored body.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AuthoredAt {
+    pub room: String,
+    pub instance: String,
 }
 
 /// An NPC's life as the host has it: its plan, where it is in it and what it
@@ -575,13 +588,17 @@ fn write_spawn_rows(
             &CharacterForm,
             &BodyKinematics,
             Option<&ActorFaction>,
-            (Option<&DrivingParticipant>, Has<ambition_platformer2d_shared_tangle::markers::PlayerEntity>),
+            (
+                Option<&DrivingParticipant>,
+                Has<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
+                Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>,
+            ),
         ),
         (With<Replicated>, Without<SpawnRow>),
     >,
     states: Res<ambition_platformer2d_actor::control::possession::PossessionState>,
 ) {
-    for (body, id, feature, name, worn, kinematics, faction, (driver, home)) in &bodies {
+    for (body, id, feature, name, worn, kinematics, faction, (driver, home, origin)) in &bodies {
         let seat = home.then(|| possession_rows::home_seat(&states, body, driver)).flatten();
         // A player body has no feature id; an NPC body without one is not
         // something the staged-actor road can build.
@@ -600,6 +617,12 @@ fn write_spawn_rows(
             npc: faction == Some(&ActorFaction::Npc),
             seat: seat.map(|seat| seat.0),
             driver: driver.map(|driver| driver.0 .0),
+            authored: match origin {
+                Some(ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Authored { source, instance }) => {
+                    Some(AuthoredAt { room: source.clone(), instance: instance.clone() })
+                }
+                _ => None,
+            },
         });
     }
 }
@@ -674,27 +697,26 @@ fn build_spawned_bodies(
             }
             continue;
         }
-        // ⛔ A BODY AN AUTHORED PLACEMENT MADE IS REBUILT BY THAT PLACEMENT. The
-        // host built a townsperson through the placement's own lowering (the
-        // person road), which needs no locomotion; the enemy road below does.
-        // Built as an enemy, a person with no authored locomotion panicked
-        // the guest (the Lie-Down Inn's innkeeper, 2026-12-16). The guest
-        // reads the same authored record from its own room set.
-        let Some(rooms) = authored.rooms.as_deref() else {
-            continue;
-        };
-        if let Some((spec, record)) = rooms.rooms().iter().find_map(|spec| {
-            spec.placements
-                .iter()
-                .find(|record| SimId::placement(&record.id.0).as_str() == row.sim_id)
-                .map(|record| (spec, record.clone()))
-        }) {
-            commands.entity(root).insert(BuiltFromSpawnRow);
-            if let Some(driver) = row.driver {
-                commands.entity(root).insert(DrivingParticipant(PlayerSlot(driver)));
+        // ⛔ A BODY AN AUTHORED PLACEMENT DECLARED IS BUILT FROM THAT PLACEMENT,
+        // through the lowering that built it on the host. The staged-actor
+        // road below builds an enemy with a passive brain and requires
+        // authored locomotion: a placed townsperson has none, and built that
+        // way it panicked the guest (the Lie-Down Inn's innkeeper,
+        // 2026-12-16).
+        if let Some(at) = &row.authored {
+            let Some(rooms) = authored.rooms.as_deref() else {
+                continue;
+            };
+            if let Some(record) = rooms.definition_by_id(&at.room).and_then(|home| {
+                home.spec().placements.iter().find(|record| record.id.as_str() == at.instance).cloned()
+            }) {
+                commands.entity(root).insert(BuiltFromSpawnRow);
+                if let Some(driver) = row.driver {
+                    commands.entity(root).insert(DrivingParticipant(PlayerSlot(driver)));
+                }
+                placed.push((root, SimId::from_snapshot(row.sim_id.clone()), at.room.clone(), record));
+                continue;
             }
-            placed.push((root, SimId::placement(&record.id.0), spec, record));
-            continue;
         }
         let request = ambition_platformer2d_actor_spawn::SpawnActorRequest {
             id: row.feature.clone(),
@@ -765,11 +787,16 @@ fn build_spawned_bodies(
             relations: Vec::new(),
         })
         .collect();
-    for (_, _, spec, record) in placed {
+    for (_, _, room, record) in placed {
         let Some(lowering) = authored.lowering.as_deref() else {
             bevy::log::error!("a guest received an authored placement's body, but the placement capability is not installed");
             return;
         };
+        // Present: the row was placed only after its room resolved.
+        let Some(home) = authored.rooms.as_deref().and_then(|rooms| rooms.definition_by_id(&room)) else {
+            continue;
+        };
+        let spec = home.spec();
         let paths = ambition_platformer2d_world::rooms::kinematic_path_lookup(&spec.kinematic_paths);
         match lowering.plan_room(&spec.id, &paths, std::slice::from_ref(&record)) {
             Ok(plan) => rows.extend(ambition_platformer2d_construction::placement_requests(&plan, spec, &paths, prepared.get())),

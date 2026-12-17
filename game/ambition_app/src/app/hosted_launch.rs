@@ -157,6 +157,7 @@ fn report_the_link(
     seat: Option<Res<ambition_hosted_world::LocalSeat>>,
     asleep: Option<Res<ambition_hosted_world::SimulationAsleep>>,
     held: Query<(), With<ambition_hosted_world::BodyRow>>,
+    built: Query<(), With<ambition_hosted_world::BuiltFromSpawnRow>>,
 ) {
     let now = time.elapsed_secs();
     if now < *next {
@@ -169,10 +170,11 @@ fn report_the_link(
             eprintln!("ambition_app: hosted world: host, guests at seats {seats:?}");
         }
         HostedLaunch::Guest { .. } => eprintln!(
-            "ambition_app: hosted world: guest at seat {:?}, simulation {}, {} body row(s) held",
+            "ambition_app: hosted world: guest at seat {:?}, simulation {}, {} body row(s) held, {} built from spawn rows",
             seat.map(|seat| seat.0 .0),
             if asleep.is_some() { "asleep" } else { "awake" },
-            held.iter().count()
+            held.iter().count(),
+            built.iter().count()
         ),
     }
 }

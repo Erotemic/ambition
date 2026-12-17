@@ -983,12 +983,35 @@ replicon, renet and `HostedWorldPlugin`, and opens the UDP link: a host at
 startup, a guest once its own session has built its player's body. A guest
 that joined from the title menu had signed none of its bodies, so the
 host's player arrived as a second seat-0 body (fixed 2026-12-16).
+A body that an authored placement declared is built on the guest from that
+placement: its spawn row carries the host's `SpawnOrigin::Authored` (the room
+and the declaration), and the guest plans the record through the lowering
+that built it on the host. Built as a staged enemy, a placed townsperson with
+no authored locomotion panicked the guest (2026-12-16).
 A host seats its guests (`SeatsGuests`). A guest arms the gate at
 composition, simulates its own boot, and sleeps once it is connected and
 holds a live room (`sleep_once_connected`). Its own keyboard and pads, seat
 0, drive the seat the host gave it (`InputFromSeat`).
 
-Run on loopback (headless shown; the guest may boot in another room):
+The link check runs host and guest as two headless processes over loopback
+UDP, in several pairs of rooms, and fails on a panic, two bodies on one seat,
+a body the guest cannot build, or a guest with no seat or rows
+(`scripts/checks/check_hosted_world_link.py --build`). A headless guest boots
+straight into its room, so it does not take a windowed guest's road through
+the title menu.
+
+**Open (2026-12-16): a guest builds a crossing's rows into the room it is
+leaving.** The `inn-split` case fails. The host moves the guest's view to
+the inn before the guest's own session has crossed into it. The guest
+builds the inn's innkeeper from its row into the hub (its own seat's room
+at that moment). The hub then retires and removes the body, and the
+guest's own load of the inn builds an innkeeper that replication does not
+join, because replicon maps a host entity only at its arrival. The fix
+must build a row only into a live room of the definition the row names
+(`RoomNamed`), and let the host's copy win over a body that the guest's own
+room load builds later with the same `SimId`.
+
+Run on loopback by hand (headless shown; the guest may boot in another room):
 
 ```
 cargo build -p ambition_app --features hosted_world --bin ambition_game_bin

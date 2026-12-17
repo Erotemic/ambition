@@ -1,0 +1,239 @@
+//! Seat use for a driven body or a body that follows a routine.
+
+use super::life::{Life, LifeBook, place_named};
+use ambition_characters::actor::{BodyCombat, BodyHealth, CharacterForm};
+use ambition_characters::control::{ActingParticipant, DrivingParticipant};
+use ambition_combat::components::ActorDisposition;
+use ambition_platformer2d_core as ae;
+use ambition_platformer2d_interaction::{InteractOperation, InteractSelected, InteractSelection};
+use ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame;
+use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
+use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSpec};
+use bevy::ecs::query::QueryData;
+use bevy::prelude::*;
+use std::collections::{BTreeMap, BTreeSet};
+
+const REACH: f32 = 12.0;
+const TRANSITION: f32 = 0.6;
+
+#[derive(QueryData)]
+pub(crate) struct SeatBody {
+    kin: &'static ae::BodyKinematics,
+    ground: &'static ae::BodyGroundState,
+    health: &'static BodyHealth,
+    combat: Option<&'static BodyCombat>,
+    disposition: Option<&'static ActorDisposition>,
+    frame: Option<&'static ResolvedMotionFrame>,
+    driven: Has<DrivingParticipant>,
+}
+
+impl SeatBodyItem<'_, '_> {
+    pub(crate) fn feet(&self) -> Option<ae::Vec2> {
+        let down = self.frame.map_or(ae::Vec2::Y, ResolvedMotionFrame::down);
+        // These slots have a horizontal seat and a floor point below it.
+        (down.abs_diff_eq(ae::Vec2::Y, 0.001)
+            && self.ground.on_ground && self.health.alive()
+            && !self.combat.is_some_and(BodyCombat::is_knocked)
+            && !self.disposition.is_some_and(|disposition| disposition.is_hostile()))
+            .then(|| ae::Vec2::new(self.kin.pos.x, self.kin.aabb().max.y))
+    }
+
+    pub(crate) fn still(&self) -> bool {
+        self.kin.vel.length_squared() <= 1.0
+    }
+
+    pub(crate) fn routine_ready(&self) -> Option<(ae::Vec2, bool)> {
+        if self.driven {
+            return None;
+        }
+        Some((self.feet()?, self.still()))
+    }
+}
+
+/// A body that occupies a seat. Keep the claim until it stands or leaves.
+#[derive(Component, Clone, Debug, PartialEq)]
+pub struct ChairUse {
+    pub(crate) room: LiveRoomInstance,
+    pub(crate) slot: String,
+    floor: ae::Vec2,
+    elapsed: f32,
+    remaining: Option<f32>,
+    routine: bool,
+}
+
+impl ChairUse {
+    pub(crate) fn complete(&self) -> bool {
+        self.remaining.is_some_and(|left| left <= 0.0)
+    }
+
+    pub(crate) fn pose<'a>(&self, row: &'a str) -> (&'a str, f32, bool) {
+        if self.elapsed < TRANSITION {
+            ("chair_sit_down", self.elapsed, false)
+        } else if let Some(left) = self.remaining.filter(|left| *left <= TRANSITION) {
+            ("chair_stand_up", TRANSITION - left, false)
+        } else {
+            (row, self.elapsed - TRANSITION, true)
+        }
+    }
+
+    pub(crate) fn probe(&self) -> u64 {
+        ae::snapshot::checksum_bytes(format!("{self:?}").as_bytes())
+    }
+}
+
+pub(crate) fn place(room: &RoomSpec, slot: &str, focus: &str) -> Option<(ae::Vec2, ae::Vec2)> {
+    let floor = room.debug_labels.iter().find(|label| label.name == slot)?.payload.position;
+    Some((floor, place_named(room, focus, floor)?))
+}
+
+pub(crate) fn in_reach(feet: ae::Vec2, floor: ae::Vec2) -> bool {
+    feet.distance(floor) <= REACH
+}
+
+pub(crate) fn begin(
+    commands: &mut Commands, body: Entity, room: LiveRoomInstance, slot: &str,
+    (floor, focus): (ae::Vec2, ae::Vec2), duration: Option<f32>,
+) {
+    let chair = ChairUse {
+        room, slot: slot.to_owned(), floor, elapsed: 0.0,
+        remaining: duration.map(|duration| duration.max(2.0 * TRANSITION)),
+        routine: duration.is_some(),
+    };
+    commands.entity(body).insert(chair);
+    commands.queue(move |world: &mut World| {
+        let side = focus.x - floor.x;
+        if side.abs() > f32::EPSILON {
+            if let Some(mut kin) = world.get_mut::<ae::BodyKinematics>(body) {
+                kin.facing = side.signum();
+            }
+        }
+    });
+}
+
+pub(crate) fn advance(
+    mut commands: Commands,
+    time: Res<ambition_time::WorldTime>,
+    rooms: LiveRooms,
+    mut bodies: Query<(Entity, Option<SeatBody>, Option<&Life>, &mut ChairUse)>,
+) {
+    let dt = time.sim_dt();
+    for (entity, body, life, mut chair) in &mut bodies {
+        let seated = body.is_some_and(|body| {
+            body.still()
+                && (!chair.routine || life.is_some_and(|life| life.doing == super::life::Doing::Sitting))
+                && body.driven != chair.routine
+                && body.feet().is_some_and(|feet| in_reach(feet, chair.floor))
+        });
+        if !seated || rooms.of(entity) != Some(chair.room) {
+            commands.entity(entity).remove::<ChairUse>();
+            continue;
+        }
+        if dt <= 0.0 {
+            continue;
+        }
+        chair.elapsed += dt;
+        if let Some(left) = &mut chair.remaining {
+            *left = (*left - dt).max(0.0);
+        }
+        if chair.complete() && !chair.routine {
+            commands.entity(entity).remove::<ChairUse>();
+        }
+    }
+}
+
+#[derive(bevy::ecs::system::SystemParam)]
+/// Seat candidates for the same cut that selects the other Interact uses.
+pub struct SeatOptions<'w, 's> {
+    book: Option<Res<'w, LifeBook>>,
+    rooms: LiveRoomSpecs<'w, 's>,
+    bodies: Query<'w, 's, (SeatBody, &'static CharacterForm)>,
+    chairs: Query<'w, 's, (Entity, &'static ChairUse)>,
+    lives: Query<'w, 's, (Entity, &'static Life)>,
+}
+
+impl SeatOptions<'_, '_> {
+    pub(crate) fn seated(&self, body: Entity) -> bool {
+        self.chairs.contains(body)
+    }
+
+    pub(crate) fn selection(&self, body: Entity) -> Option<InteractSelected> {
+        let (_, chair) = self.chairs.get(body).ok()?;
+        (chair.elapsed >= TRANSITION && chair.remaining.is_none()).then_some(InteractSelected {
+            operation: InteractOperation::Stand,
+            target: None,
+        })
+    }
+
+    fn on_offer(&self, body: Entity) -> Option<(&BTreeMap<String, String>, &RoomSpec, LiveRoomInstance, ae::Vec2)> {
+        let book = self.book.as_deref()?;
+        let room = self.rooms.spec_of(body)?;
+        let slots = book.seats.get(&room.id)?;
+        let (at, character) = self.bodies.get(body).ok()?;
+        if !at.driven || !at.still() || !book.seated_rows.contains_key(character.id()) {
+            return None;
+        }
+        Some((slots, room, self.rooms.live().of(body)?, at.feet()?))
+    }
+
+    pub(crate) fn nearest(&self, body: Entity) -> Option<InteractSelected> {
+        let (slots, room, live, feet) = self.on_offer(body)?;
+        let (index, _) = slots.iter().enumerate()
+            .filter_map(|(index, (slot, focus))| {
+                let (floor, _) = place(room, slot, focus)?;
+                (in_reach(feet, floor) && !self.taken(live, slot))
+                    .then_some((index, feet.distance_squared(floor)))
+            })
+            .min_by(|a, b| a.1.total_cmp(&b.1))?;
+        Some(InteractSelected { operation: InteractOperation::Sit(index), target: None })
+    }
+
+    fn taken(&self, room: LiveRoomInstance, slot: &str) -> bool {
+        self.chairs.iter().any(|(_, chair)| chair.room == room && chair.slot == slot)
+            || self.lives.iter().any(|(body, life)| {
+                life.claim.as_deref() == Some(slot) && self.rooms.live().of(body) == Some(room)
+            })
+    }
+}
+
+pub(crate) fn press(
+    mut commands: Commands,
+    selection: Option<Res<InteractSelection>>,
+    mut acting: ActingParticipant,
+    mut queries: ParamSet<(SeatOptions, Query<&mut ChairUse>)>,
+    driven: Query<(Entity, &DrivingParticipant)>,
+) {
+    let Some(selection) = selection else { return };
+    let mut order: Vec<_> = driven.iter().map(|(body, driver)| (driver.0.0, body)).collect();
+    order.sort_unstable();
+    let mut claimed = BTreeSet::new();
+    for (_, body) in order {
+        if !acting.buffered_interact(body) {
+            continue;
+        }
+        match selection.of(body).map(|selected| selected.operation) {
+            Some(InteractOperation::Stand) => {
+                let mut chairs = queries.p1();
+                let Ok(mut chair) = chairs.get_mut(body) else { continue };
+                if chair.elapsed < TRANSITION || chair.remaining.is_some() {
+                    continue;
+                }
+                chair.remaining = Some(TRANSITION);
+            }
+            Some(InteractOperation::Sit(index)) => {
+                let options = queries.p0();
+                if options.seated(body) {
+                    continue;
+                }
+                let Some((slots, room, live, feet)) = options.on_offer(body) else { continue };
+                let Some((slot, focus)) = slots.iter().nth(index) else { continue };
+                let Some(points) = place(room, slot, focus) else { continue };
+                if !in_reach(feet, points.0) || options.taken(live, slot) || !claimed.insert((live, slot.clone())) {
+                    continue;
+                }
+                begin(&mut commands, body, live, slot, points, None);
+            }
+            _ => continue,
+        }
+        acting.consume_interact(body);
+    }
+}

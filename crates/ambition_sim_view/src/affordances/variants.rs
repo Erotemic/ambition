@@ -61,6 +61,8 @@ pub enum InteractVariant {
     Ride(Cow<'static, str>),
     /// The body is riding — the press gets off.
     Dismount,
+    Sit,
+    Stand,
     /// A door with a shut key lock: the press tries the key.
     Unlock,
     /// A door with its bars down: the press rattles them.
@@ -88,6 +90,8 @@ impl VariantLabel for InteractVariant {
             InteractVariant::ModeSwitch => "Mode Switch",
             InteractVariant::Ride(_) => "Ride",
             InteractVariant::Dismount => "Dismount",
+            InteractVariant::Sit => "Sit",
+            InteractVariant::Stand => "Stand",
             InteractVariant::Unlock => "Unlock",
             InteractVariant::Locked => "Locked",
             InteractVariant::Call => "Call",
@@ -109,6 +113,8 @@ impl VariantLabel for InteractVariant {
             InteractVariant::ModeSwitch => "interact.mode_switch",
             InteractVariant::Ride(_) => "interact.ride",
             InteractVariant::Dismount => "interact.dismount",
+            InteractVariant::Sit => "interact.sit",
+            InteractVariant::Stand => "interact.stand",
             InteractVariant::Unlock => "interact.unlock",
             InteractVariant::Locked => "interact.locked",
             InteractVariant::Call => "interact.call",

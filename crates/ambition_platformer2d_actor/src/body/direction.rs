@@ -1723,6 +1723,7 @@ pub fn pin_poses(
         (
             Entity,
             Option<&Posed>,
+            Option<(&super::seating::ChairUse, &CharacterForm)>,
             Option<(
                 &super::life::Life, &CharacterForm, &ae::BodyGroundState, &ae::BodyKinematics,
                 &ambition_characters::actor::BodyHealth,
@@ -1734,6 +1735,7 @@ pub fn pin_poses(
         bevy::prelude::Or<(
             bevy::prelude::With<Posed>,
             bevy::prelude::With<super::life::Life>,
+            bevy::prelude::With<super::seating::ChairUse>,
             bevy::prelude::With<ambition_sprite_sheet::character::PinnedRow>,
         )>,
     >,
@@ -1741,9 +1743,14 @@ pub fn pin_poses(
 ) {
     use ambition_sprite_sheet::character::PinnedRow;
     const TICK_S: f32 = 1.0 / 60.0;
-    for (body, posed, life, pinned) in &mut bodies {
+    for (body, posed, chair, life, pinned) in &mut bodies {
         let pose = posed.map(|posed| {
             (POSE_ROW_WRITER, posed.row.as_str(), tick.get().saturating_sub(posed.since) as f32 * TICK_S, posed.looping)
+        }).or_else(|| {
+            let (chair, character) = chair?;
+            let row = book.as_ref()?.seated_rows.get(character.id())?;
+            let (row, elapsed, looping) = chair.pose(row);
+            Some((ACTIVITY_ROW_WRITER, row, elapsed, looping))
         }).or_else(|| {
             let (life, character, ground, motion, health, combat, disposition) = life?;
             if !ground.on_ground || motion.vel.length_squared() > 1.0 || !health.alive()

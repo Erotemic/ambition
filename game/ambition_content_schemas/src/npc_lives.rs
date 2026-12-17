@@ -64,6 +64,12 @@ pub struct NpcLives {
     /// is done the tick it starts; `go_to` is done on arrival.
     #[serde(default)]
     pub holds: BTreeMap<String, f32>,
+    /// Seat points and their focus points, by room.
+    #[serde(default)]
+    pub seats: BTreeMap<String, BTreeMap<String, String>>,
+    /// Chair idle rows by character form.
+    #[serde(default)]
+    pub seated_rows: BTreeMap<String, String>,
 }
 
 fn problems(lives: &NpcLives) -> Vec<String> {
@@ -118,11 +124,8 @@ fn problems(lives: &NpcLives) -> Vec<String> {
             }
         }
         for (task, primitive) in &domain.primitive {
-            if primitive.action.verb == "sit"
-                && (!life.activity_rows.contains_key("sit")
-                    || primitive.action.target.as_ref().is_none_or(|target| target.trim().is_empty()))
-            {
-                problems.push(format!("`lives.{character}` needs a seated row and a named focus for `{task}`"));
+            if primitive.action.verb == "sit" && !lives.seated_rows.contains_key(character) {
+                problems.push(format!("`lives.{character}` needs a seated row for `{task}`"));
             }
             if primitive.action.verb == "say" {
                 let topic = primitive.action.target.clone().unwrap_or_default();
@@ -135,6 +138,18 @@ fn problems(lives: &NpcLives) -> Vec<String> {
     for (verb, hours) in &lives.holds {
         if !(hours.is_finite() && *hours >= 0.0) {
             problems.push(format!("`holds.{verb}` is {hours}; a hold is hours, 0 or more"));
+        }
+    }
+    for (room, seats) in &lives.seats {
+        for (slot, focus) in seats {
+            if room.trim().is_empty() || slot.trim().is_empty() || focus.trim().is_empty() {
+                problems.push(format!("`seats.{room}.{slot}` needs a room, a seat point, and a focus point"));
+            }
+        }
+    }
+    for (character, row) in &lives.seated_rows {
+        if row.trim().is_empty() {
+            problems.push(format!("`seated_rows.{character}` needs a row name"));
         }
     }
     problems

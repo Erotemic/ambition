@@ -127,6 +127,11 @@ where
         "actor.visit",
         |visit| visit.probe(),
     );
+    registrar.rollback_component_clone_probed::<crate::body::WitnessedThreat>(
+        OWNER,
+        "actor.witnessed_threat",
+        crate::body::WitnessedThreat::probe,
+    );
     // A direct crossing decided and waiting for its tick to be confirmed
     // under a room-rewinding host (XR4): part of its source room's history.
     registrar.rollback_component_clone_probed::<crate::body::crossing::DepartureDecided>(

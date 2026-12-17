@@ -1,23 +1,11 @@
-//! Rally: a body that fights beside another faction joins that faction's fight
-//! in a dangerous room, and goes back to its own mind when the fight ends.
+//! Rally: a body helps an ally in a dangerous room and returns to its own
+//! policy when the fight ends.
 //!
-//! ONE CONCERN, and it is a provocation by the fight rather than by a blow. A
-//! peaceful body that [`FactionRelations::fights_beside`] the player, in a room
-//! authored `dangerous` (`RoomMetadata::dangerous`), takes as its own a foe
-//! that has come to blows with the player (the player struck it, or it swings
-//! at the player now): the same in-place flip a provocation makes
-//! ([`provoke_actor_in_place`](crate::body::actors::provoke_actor_in_place)),
-//! so it fights with its own kit and its character's own fighting mind (its
-//! provoked policy), and holds a grudge against that foe.
-//!
-//! A rally is told apart from a provocation by the aggression MODE: a
-//! provocation sets `Hostile`, a rally keeps the body's own
-//! `RetaliatesWhenHit`. When the rallied body has no foe left, or its foe
-//! fights nobody on its side any more, this system ends the feud and restores
-//! its authored mind (`BrainCommand::restore_default`), which rebuilds around its authored
-//! home. No state of its own: everything it reads and writes already rewinds.
-//!
-//! Which rooms are dangerous and which factions ally are the game's content.
+//! A body can join a fight against an ally's foe or react when it sees an ally
+//! take damage. Both use the body's provoked policy and a grudge against
+//! that attacker. A rally keeps `RetaliatesWhenHit`; direct provocation sets
+//! `Hostile`. The game's room metadata and faction relations control
+//! eligibility.
 
 use std::collections::BTreeSet;
 
@@ -25,16 +13,44 @@ use bevy::prelude::*;
 
 use ambition_characters::actor::{ActorFaction, BodyHealth};
 use ambition_characters::control::brain_binding::BrainBinding;
+use ambition_characters::perception::Viewport;
 use ambition_combat::components::{
     ActorAggression, ActorDisposition, ActorTarget, AggressionMode, CenteredAabb, Grudge,
 };
+use ambition_combat::death_rules::OutOfPlay;
+use ambition_combat::events::HitSource;
 use ambition_combat::targeting::{effective_faction, FactionRelations};
+use ambition_damage::BodyHitResolved;
+use ambition_platformer2d_core::{BodyKinematics, DepthPlane, Vec2, replay_messages::ReplayMessageReader};
 use ambition_platformer2d_shared_tangle::lifecycle::{
     live_room_of, FeatureSimEntity, InRoomInstance, LiveBodyId, LiveRoomInstance,
 };
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
 use crate::body::BrainCommand;
+
+const WITNESSED_THREAT_TICKS: u64 = 180;
+
+#[derive(Component, Clone)]
+pub(crate) struct WitnessedThreat {
+    until: u64,
+}
+
+impl WitnessedThreat {
+    pub(crate) fn probe(&self) -> u64 {
+        self.until
+    }
+}
+
+struct WitnessedAttack {
+    attacker: Entity,
+    attacker_id: SimId,
+    attacker_at: Vec2,
+    victim: Entity,
+    victim_faction: ActorFaction,
+    victim_at: Vec2,
+    room: LiveRoomInstance,
+}
 
 struct FightParticipant {
     entity: Entity,
@@ -47,21 +63,23 @@ struct FightParticipant {
 }
 
 /// Rally each idle ally in a dangerous room to the nearest foe of its side
-/// that has come to blows with its side, and stand each rallied body down when
-/// its fight is over. A foe that only watches the player does not start a
-/// rally, so an ally stays talkable at its post until there is a fight.
+/// that has fought its side or injured a visible ally. Restore its authored
+/// policy when the fight ends.
 ///
 /// A body rallies only when it can fight: it has a kit (a melee or ranged
 /// verb, or a move) and its character resolves a provoked policy. A body with
 /// neither stays out of the fight, as it does when struck. It notices a foe
 /// only inside its fighting mind's `aggro_radius`.
 #[allow(clippy::type_complexity)]
-pub fn rally_allies_to_the_fight(
+pub(crate) fn rally_allies_to_the_fight(
     mut commands: Commands,
     prepared: ambition_characters::prepared::SessionCast,
     relations: Option<Res<FactionRelations>>,
     room_specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    senses: super::perception::SenseExtent,
+    tick: Option<Res<ambition_time::SimTick>>,
+    mut hits: ReplayMessageReader<BodyHitResolved>,
     mut brain_commands: MessageWriter<BrainCommand>,
     mut sources: Local<Vec<Entity>>,
     // Every body that can be a foe or a foe's quarry, players included.
@@ -69,7 +87,8 @@ pub fn rally_allies_to_the_fight(
         Entity,
         &ActorFaction,
         Option<&ambition_characters::control::DrivingParticipant>,
-        Option<&ambition_platformer2d_core::BodyKinematics>,
+        Option<&BodyKinematics>,
+        (Option<&SimId>, Option<&BodyHealth>, Has<OutOfPlay>, Option<&DepthPlane>),
     )>,
     mut sets: ParamSet<(
     Query<
@@ -105,6 +124,8 @@ pub fn rally_allies_to_the_fight(
             Option<&BrainBinding>,
             Option<(&CenteredAabb, &BodyHealth, Has<ActorTarget>, Option<&ambition_platformer2d_core::DepthPlane>)>,
             (Option<&crate::body::visit::Visit>, Option<&crate::body::errand::Errand>),
+            (Option<&WitnessedThreat>, Option<&ambition_characters::actor::BodyCombat>,
+                Option<&ambition_platformer2d_core::BodyShieldState>),
         ),
         (
             With<FeatureSimEntity>,
@@ -114,27 +135,66 @@ pub fn rally_allies_to_the_fight(
         ),
     >,
     Query<
-        (Entity, Option<&ActorTarget>, Option<&ActorAggression>, Option<&BrainBinding>),
+        (Entity, Option<&ActorTarget>, Option<&ActorAggression>, Option<&BrainBinding>, Has<WitnessedThreat>),
         (With<FeatureSimEntity>, Or<(With<ActorTarget>, With<BrainBinding>)>),
     >,
     )>,
 ) {
     let Some(relations) = relations else {
+        hits.read().for_each(drop);
         return;
     };
+    let now = tick.as_ref().map(|tick| tick.0);
+    let extent = senses.resolve();
+    let dangerous = |room| {
+        room_specs.as_ref().is_some_and(|specs| {
+            specs.definition_in(room)
+                .is_some_and(|definition| specs.rooms().spec(definition).metadata.dangerous)
+        })
+    };
+    let witnessed: Vec<_> = hits.read().filter_map(|hit| {
+        if extent.is_none() || Some(hit.observed_at) != now || hit.resolution.damage_applied() <= 0
+            || !matches!(hit.source, HitSource::Melee | HitSource::Contact)
+        {
+            return None;
+        }
+        let attacker = hit.attacker.filter(|attacker| *attacker != hit.body)?;
+        let room = hit.identity.room?;
+        if rooms.of(attacker) != Some(room) || rooms.of(hit.body) != Some(room) || !dangerous(room) {
+            return None;
+        }
+        let (_, _, _, Some(attacker_kin), (Some(attacker_id), health, out_of_play, plane)) = bodies.get(attacker).ok()? else {
+            return None;
+        };
+        if ambition_combat::util::body_is_untouchable(health, out_of_play, plane) {
+            return None;
+        }
+        let (_, faction, driver, Some(victim_kin), _) = bodies.get(hit.body).ok()? else {
+            return None;
+        };
+        Some(WitnessedAttack {
+            attacker,
+            attacker_id: attacker_id.clone(),
+            attacker_at: attacker_kin.pos,
+            victim: hit.body,
+            victim_faction: effective_faction(*faction, driver),
+            victim_at: victim_kin.pos,
+            room,
+        })
+    }).collect();
     // A rally can start with a target or grudge. A prior rally can end after both clear.
     sources.clear();
     let mut rallied = false;
-    for (entity, target, aggression, binding) in &sets.p2() {
+    for (entity, target, aggression, binding, witnessed_threat) in &sets.p2() {
         if target.is_some_and(|target| {
             target.entity.is_some() || aggression.and_then(|agg| agg.grudge).and_then(Grudge::body).is_some()
         }) {
             sources.push(entity);
         }
-        rallied |= binding.is_some_and(BrainBinding::is_provoked)
-            && aggression.is_some_and(|agg| matches!(agg.mode, AggressionMode::RetaliatesWhenHit { .. }));
+        rallied |= witnessed_threat || (binding.is_some_and(BrainBinding::is_provoked)
+            && aggression.is_some_and(|agg| matches!(agg.mode, AggressionMode::RetaliatesWhenHit { .. })));
     }
-    if sources.is_empty() && !rallied {
+    if sources.is_empty() && !rallied && witnessed.is_empty() {
         return;
     }
     // The foes this tick, in canonical order, so a tie in distance is decided
@@ -151,7 +211,7 @@ pub fn rally_allies_to_the_fight(
             // inside its own notice range. A foe that only points at a player
             // across the room is not in a fight yet.
             let engaged = target.entity.and_then(|quarry| {
-                let (_, _, _, kin) = bodies.get(quarry).ok()?;
+                let (_, _, _, kin, _) = bodies.get(quarry).ok()?;
                 let notice = policy?.0.aggro_radius;
                 (kin?.pos.distance_squared(aabb.center) <= notice * notice).then_some(quarry)
             });
@@ -178,18 +238,13 @@ pub fn rally_allies_to_the_fight(
         (None, Some(_)) => std::cmp::Ordering::Greater,
         (None, None) => a.entity.cmp(&b.entity),
     });
-    let recruit_rooms = room_specs.as_ref().map_or_else(BTreeSet::new, |specs| {
-        let mut fighting_rooms: BTreeSet<_> = candidates
-            .iter()
-            .filter(|candidate| candidate.blows.is_some())
-            .filter_map(|candidate| candidate.room)
-            .collect();
-        fighting_rooms.retain(|room| {
-            specs.definition_in(*room)
-                .is_some_and(|definition| specs.rooms().spec(definition).metadata.dangerous)
-        });
-        fighting_rooms
-    });
+    let recruit_rooms: BTreeSet<_> = candidates
+        .iter()
+        .filter(|candidate| candidate.blows.is_some())
+        .filter_map(|candidate| candidate.room)
+        .chain(witnessed.iter().map(|attack| attack.room))
+        .filter(|room| dangerous(*room))
+        .collect();
     if recruit_rooms.is_empty() && !rallied {
         return;
     }
@@ -197,7 +252,7 @@ pub fn rally_allies_to_the_fight(
         bodies
             .get(entity)
             .ok()
-            .map(|(_, faction, driver, _)| effective_faction(*faction, driver))
+            .map(|(_, faction, driver, _, _)| effective_faction(*faction, driver))
     };
 
     // Each foe a rallied body fights, and that body: the foe turns on it.
@@ -217,19 +272,34 @@ pub fn rally_allies_to_the_fight(
         binding,
         receiver,
         (visit, errand),
+        (witnessed_threat, combat, shield),
     ) in &mut sets.p1()
     {
         // A rally keeps the body's own retaliation mode; a passive body never
         // fights, and a provoked one (`Hostile`) is provocation's.
         if !matches!(aggression.mode, AggressionMode::RetaliatesWhenHit { .. }) {
+            if witnessed_threat.is_some() {
+                commands.entity(entity).remove::<WitnessedThreat>();
+            }
             continue;
         }
         let rallied = binding.is_some_and(BrainBinding::is_provoked);
+        if !rallied && witnessed_threat.is_some() {
+            commands.entity(entity).remove::<WitnessedThreat>();
+        }
 
         // THE FIGHT IS OVER: targeting found no foe and stood it down, or
         // its foe fights nobody on its side any more. Its feud ends with the
         // fight, and its authored mind comes back.
         let self_faction = faction_of(entity);
+        let recent_attack = witnessed_threat.zip(now).is_some_and(|(threat, now)| threat.until > now)
+            && aggression.grudge.and_then(Grudge::body).is_some_and(|foe| {
+                bodies.get(foe).is_ok_and(|(_, _, _, _, (_, health, out_of_play, plane))| {
+                    let room = rooms.of(entity);
+                    room.is_some() && room == rooms.of(foe)
+                        && !ambition_combat::util::body_is_untouchable(health, out_of_play, plane)
+                })
+            });
         let foe_still_fights = || aggression.grudge.and_then(Grudge::body).is_some_and(|foe| {
             candidates.iter().any(|candidate| {
                 candidate.entity == foe
@@ -241,9 +311,10 @@ pub fn rally_allies_to_the_fight(
                     })
             })
         });
-        if rallied && (disposition.is_peaceful() || !foe_still_fights()) {
+        if rallied && (disposition.is_peaceful() || (!recent_attack && !foe_still_fights())) {
             aggression.grudge = None;
             aggression.target = None;
+            commands.entity(entity).remove::<WitnessedThreat>();
             brain_commands.write(BrainCommand::restore_default(LiveBodyId::new(
                 sim_id.clone(),
                 live_room_of(stamp, root),
@@ -251,6 +322,9 @@ pub fn rally_allies_to_the_fight(
             continue;
         }
         if rallied {
+            if witnessed_threat.is_some() && !recent_attack {
+                commands.entity(entity).remove::<WitnessedThreat>();
+            }
             if let Some(foe) = aggression.grudge.and_then(Grudge::body) {
                 answered.push((foe, entity));
             }
@@ -294,11 +368,28 @@ pub fn rally_allies_to_the_fight(
             continue;
         }
         let reach_sq = policy.0.aggro_radius * policy.0.aggro_radius;
+        let seen_foe = extent
+            .filter(|_| !combat.is_some_and(|combat| combat.is_knocked()))
+            .filter(|_| !shield.is_some_and(|shield| shield.active))
+            .filter(|_| !witnessed.iter().any(|attack| attack.victim == entity))
+            .and_then(|extent| {
+                let view = Viewport::around(aabb.center, extent);
+                witnessed.iter().filter(|attack| {
+                    attack.room == self_room && attack.attacker != entity && attack.victim != entity
+                        && relations.is_allied(self_faction, attack.victim_faction)
+                        && view.contains(attack.attacker_at) && view.contains(attack.victim_at)
+                        && aabb.center.distance_squared(attack.attacker_at) <= reach_sq
+                }).min_by(|a, b| {
+                    aabb.center.distance_squared(a.attacker_at)
+                        .total_cmp(&aabb.center.distance_squared(b.attacker_at))
+                        .then_with(|| a.attacker_id.cmp(&b.attacker_id))
+                }).map(|attack| attack.attacker)
+            });
 
         // The nearest foe of its side, in its room and in its notice range,
         // that is fighting its side now.
         let mut best: Option<(Entity, f32)> = None;
-        for candidate in &candidates {
+        for candidate in candidates.iter().filter(|_| seen_foe.is_none()) {
             if candidate.entity == entity || candidate.room != Some(self_room) {
                 continue;
             }
@@ -317,12 +408,15 @@ pub fn rally_allies_to_the_fight(
             }
             best = Some((candidate.entity, d));
         }
-        let Some((foe, _)) = best else {
+        let Some(foe) = seen_foe.or_else(|| best.map(|(foe, _)| foe)) else {
             continue;
         };
 
         aggression.target = Some(foe);
         aggression.grudge = Some(Grudge::Body(foe));
+        if let Some(now) = now.filter(|_| seen_foe.is_some()) {
+            commands.entity(entity).insert(WitnessedThreat { until: now.saturating_add(WITNESSED_THREAT_TICKS) });
+        }
         answered.push((foe, entity));
         crate::body::actors::provoke_actor_in_place(
             &mut commands,

@@ -263,6 +263,14 @@ simulation truth. This is a future feature gate, not OBS2's completion bar.
 
 ### Witnessed actions and local response
 
+The first rally extension handles damaging melee and contact hits in
+rooms marked dangerous. An available body can rally to help a
+faction ally when both bodies involved in the hit are inside its
+perception extent and the attacker is in range. It uses its existing
+fighting policy and keeps a short-lived threat. Later work can add
+personal relationships, line-of-sight obstruction, delayed help, and
+retained knowledge for dialogue.
+
 Use the same observation path for actions by a participant-controlled body,
 an autonomous body, or a body under story direction. Start with a witness
 who sees one body attack another. Read the accepted result from the owning

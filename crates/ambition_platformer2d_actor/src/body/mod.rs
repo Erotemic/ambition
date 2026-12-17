@@ -66,7 +66,7 @@ pub mod navigation;
 pub mod perception;
 mod pet;
 mod rally;
-pub use rally::rally_allies_to_the_fight;
+pub(crate) use rally::{WitnessedThreat, rally_allies_to_the_fight};
 mod beat_cues;
 pub use beat_cues::play_beat_cues;
 mod reactions;

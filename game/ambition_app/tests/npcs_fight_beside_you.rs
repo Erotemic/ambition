@@ -20,10 +20,11 @@ use ambition_app::Platformer2dSimHarness;
 use ambition_platformer2d::actor::{ActorFaction, ActorPolicy};
 use ambition_platformer2d::character::AutonomousSource;
 use ambition_platformer2d::character::BrainBinding;
-use ambition_platformer2d::characters::actor::CharacterForm;
-use ambition_platformer2d::combat::components::{ActorAggression, ActorDisposition, ActorTarget};
+use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
+use ambition_platformer2d::combat::components::{ActiveCombatant, ActorAggression, ActorDisposition, ActorTarget, Grudge};
+use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
 use ambition_platformer2d::combat::moveset::{ActorMoveset, MeleeSwingQuery, MovePlayback};
-use ambition_platformer2d::engine_core::BodyKinematics;
+use ambition_platformer2d::engine_core::{Aabb, BodyKinematics, Vec2};
 use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use bevy::prelude::{Entity, World};
@@ -93,6 +94,68 @@ fn place_a_raptor_at(sim: &mut Platformer2dSimHarness, at: (f32, f32), id: &str)
     let world = sim.world_mut();
     let mut q = world.query::<(Entity, &ambition_platformer2d::combat::components::FeatureId)>();
     q.iter(world).find(|(_, fid)| fid.as_str() == id).map(|(e, _)| e).expect("the raptor is placed")
+}
+
+#[test]
+fn a_witness_helps_an_ally_and_keeps_its_own_attacker_in_view() {
+    for (controlled, defending) in [(false, false), (true, false), (false, true)] {
+        let mut sim = fixed_60hz_room_sim("primeval_trailhead");
+        sim.step_n(base(), 30);
+        let ranger = the_npc(sim.world_mut(), BRANDVOLD);
+        let at = sim.world().get::<BodyKinematics>(ranger).unwrap().pos;
+        let ally = place_a_raptor_at(&mut sim, (at.x + 56.0, at.y), "witness_ally");
+        sim.world_mut().entity_mut(ally).insert((ActorFaction::Npc, ActorAggression::passive(), ActiveCombatant));
+
+        let attacker = if controlled {
+            sim.teleport_player((at.x + 80.0, at.y));
+            the_player(sim.world_mut())
+        } else {
+            place_a_raptor_at(&mut sim, (at.x - 80.0, at.y), "witness_enemy")
+        };
+        let own_attacker = defending.then(|| {
+            place_a_raptor_at(&mut sim, (at.x - 56.0, at.y), "witness_other_enemy")
+        });
+        sim.rebase_rollback_history().unwrap();
+        if let Some(other) = own_attacker {
+            sim.world_mut().write_message(ambition_platformer2d::combat::events::ActorStimulus::Challenged {
+                actor: ranger,
+                challenger: Some(other),
+            });
+        }
+
+        let before = sim.world().get::<BodyHealth>(ally).unwrap().current();
+        let ally_at = sim.world().get::<BodyKinematics>(ally).unwrap().pos;
+        sim.world_mut().write_message(HitEvent {
+            origin: None,
+            properties: Default::default(),
+            contact: None,
+            volume: Aabb::new(ally_at, Vec2::splat(16.0)).into(),
+            pieces: Vec::new(),
+            damage: 1,
+            source: HitSource::Melee,
+            attacker: Some(attacker),
+            room: None,
+            target: HitTarget::Body(ally),
+            mode: HitMode::Knockback,
+            knockback: None,
+            status: None,
+            ignored_targets: Vec::new(),
+            strike_sfx: None,
+            attacker_move_instance: None,
+        });
+        sim.step_n(base(), 2);
+
+        let world = sim.world();
+        assert!(
+            world.get::<BodyHealth>(ally).unwrap().current() < before,
+            "the ally must take damage before the ranger can witness it",
+        );
+        assert_eq!(
+            world.get::<ActorAggression>(ranger).unwrap().grudge,
+            Some(Grudge::Body(own_attacker.unwrap_or(attacker))),
+            "controlled attacker: {controlled}, already defending: {defending}",
+        );
+    }
 }
 
 /// Dlamini is struck three times by the player and fights back: hostile, with

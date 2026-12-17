@@ -2110,13 +2110,13 @@ Nagisa the Gatekeeper: *tok, tok* The geta go once round the ring.
     Nagisa: I have. On a day off I would rather walk down to the sea.
 ===
 
-title: hall_npc_ninja_kagero
+title: hall_npc_ninja_morinu
 ---
-Kagero: You did not sneak in. You arrived incorrectly.
+Morinu: You did not sneak in. You arrived incorrectly.
 -> What do you do?
-    Kagero: A spirit is a debt. I collect.
+    Morinu: A spirit is a debt. I collect.
 -> Can you teach me to sneak?
-    Kagero: Step where the noise isn't. You stepped where it was. Twice.
+    Morinu: Step where the noise isn't. You stepped where it was. Twice.
 ===
 
 title: hall_npc_steel_man

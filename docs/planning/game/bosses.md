@@ -412,7 +412,7 @@ ordering and mirrored turns. A `SpiritAura` may add a screen-space ripple
 but the encounter must work with shaders disabled. The head grows to
 176 x 212, then 1.15x and 1.3x at later phases, and shrinks as the spirit
 leaves; published texel density is intentionally lower for the large
-impostor cell. Kagero (`npc_ninja_kagero`) is a separate red-eyed ninja
+impostor cell. Morinu (`npc_ninja_morinu`) is a separate red-eyed ninja
 with a white scarf and paper talismans, **not** the Shadow Oni Leader.
 Her authored lines include "Noisy one. Even the dead heard you." and
 "It was a dog once. Set it free, ripple-foot." Preserve dialogue
@@ -434,8 +434,8 @@ continuity if her combat role changes.
    segments or teleport into the final arena. While warded, alternating
    ghost-fire lunges and marked lightning drive the player **forward**
    along the escape path, not backward; body contact alone is not damage.
-4. **Kagero's spell.** In the final hall, when the wolf has followed within
-   range, Kagero appears and casts talismans (`cast` / `ward_bound` /
+4. **Morinu's spell.** In the final hall, when the wolf has followed within
+   range, Morinu appears and casts talismans (`cast` / `ward_bound` /
    `dispel`) to extinguish its blue ward. She does not physically cut the
    head. She departs on her line; her older three-hit attack proposal is
    superseded by this spell.
@@ -448,8 +448,8 @@ continuity if her combat role changes.
    open before the correct state change.
 
 **The last stand (art, Jon 2026-11-11).** At its last hit point it bursts
-unhurtable again, Kagero's great seal holds it, and the next blow kills it in
-hell's fire. Built 2026-11-11: held at one health from Kagero's first spell, it
+unhurtable again, Morinu's great seal holds it, and the next blow kills it in
+hell's fire. Built 2026-11-11: held at one health from Morinu's first spell, it
 bursts in `ssj2_full`; she comes back with her great seal (`great_seal`, the
 volley `great_seal_volley`); the Inugami draws the ring round its head
 (`great_seal_wrap`, then `great_seal_hold` while it lies guttered, sized from
@@ -467,9 +467,9 @@ away in `hellfire_death`, held to its empty last frame. In the chase it wears
 - `wolfenstein_inugami` row `hellfire_death` (28 x 70 ms): struck, hell's
   fire burns it from its chin up, it goes up in embers and pale wisps, and
   the last frame is empty. The old `death` row is unchanged.
-- `ninja_kagero` row `great_seal` (16 x 80 ms): her seal opens round her
+- `ninja_morinu` row `great_seal` (16 x 80 ms): her seal opens round her
   with ten talismans, and she throws them at 0.66-0.9 of the row.
-- Effect sheet `kagero_great_seal` (320 px square frames): `great_seal_volley`
+- Effect sheet `morinu_great_seal` (320 px square frames): `great_seal_volley`
   (12 x 30 ms, played as `ofuda_volley`), `great_seal_wrap` (14 x 45 ms, the
   ring closes round the head), `great_seal_hold` (12 x 70 ms, a loop) and
   `great_seal_break` (12 x 45 ms, the ring bursts and burns). The ring is 0.8

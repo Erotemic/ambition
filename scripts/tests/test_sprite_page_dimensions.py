@@ -94,7 +94,7 @@ RATCHET = {
     # left. Over 4096 6 -> 38 and over 2048 168 -> 263, recalibrated: content
     # published since 11-28, every page under 8192: the liquid pools (21 pages
     # 4196 px wide, 100 px over), the circular saws and the ravioli saw (6244),
-    # the exotic void and sine FX strips, the rotelle mechanics, Kagero's seal.
+    # the exotic void and sine FX strips, the rotelle mechanics, Morinu's seal.
     # 2026-12-08: 263 -> 264 over 2048 px. One NEW sheet: the amoeboid elder's
     # part page (2240 x 1817), one of the four new amoeboid characters.
     # 2026-12-11: 264 -> 278 over 2048 px. Fourteen NEW sheets, every page under

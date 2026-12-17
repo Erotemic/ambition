@@ -70,7 +70,7 @@ npc_companion_dog
 npc_dog_honey
 npc_dog_roadie
 npc_dog_bezoar
-npc_ninja_kagero
+npc_ninja_morinu
 
 [Scientists]
 npc_charley_beagle_svg

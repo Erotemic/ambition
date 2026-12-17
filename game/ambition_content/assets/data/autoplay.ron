@@ -33,7 +33,7 @@
     ),
     // The Wolfenstein fight end to end, for a developer (Jon, 2026-11-19):
     // Wolfenstein, his head risen as the Inugami, its chase to the final
-    // hall, Kagero's spell, its finish and death. `examples/inugami_e2e.rs`
+    // hall, Morinu's spell, its finish and death. `examples/inugami_e2e.rs`
     // runs it headless and reports where the sequence stalls;
     // `AMBITION_AUTOPLAY=wolfenstein` plays it in the window.
     "wolfenstein": (

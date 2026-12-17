@@ -25412,9 +25412,9 @@
                     80,
                 ],
                 fields: (
-                    character_id: "npc_ninja_kagero",
+                    character_id: "npc_ninja_morinu",
                     prompt: "Inspect",
-                    dialogue_id: "hall_npc_ninja_kagero",
+                    dialogue_id: "hall_npc_ninja_morinu",
                     patrol_radius: 0,
                     brain_override: "stand_still",
                 ),

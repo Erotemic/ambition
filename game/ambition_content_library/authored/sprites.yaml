@@ -122,7 +122,7 @@ tween_rows:
   ninja_heavy: [idle, walk, fight_idle, fight_walk, front]
   ninja_heavy_bare_arms: [idle, walk, fight_idle, fight_walk, front]
   ninja_heavy_eye_band: [idle, walk, fight_idle, fight_walk, front]
-  ninja_kagero: [idle, dash, hang, fight_idle, fight_walk]
+  ninja_morinu: [idle, dash, hang, fight_idle, fight_walk]
   ninja_shadow_duelist: [idle, walk, run, fall, dash, fight_idle, fight_walk, front]
   ninja_shadow_duelist_blue_scarf: [idle, walk, run, fall, dash, fight_idle, fight_walk, front]
   ninja_shadow_duelist_eye_band: [idle, walk, run, fall, dash, fight_idle, fight_walk, front]

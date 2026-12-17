@@ -45,8 +45,8 @@
 //! hitodama kindle round it (`warded`): while they burn it cannot be hurt,
 //! and they are what make you run. It crashes through the arena's wall and
 //! hunts you down the drop and west under the castle to the final hall, the
-//! room's end farthest from where it rose. There Kagero comes to your aid
-//! (`crate::kagero`): her spell breaks the ward, and you fight it there.
+//! room's end farthest from where it rose. There Morinu comes to your aid
+//! (`crate::morinu`): her spell breaks the ward, and you fight it there.
 //!
 //! When it dies the fire goes out of it, the spirit leaves as a wisp, and
 //! his own head drops to the floor.
@@ -272,13 +272,13 @@ const SHAKE_DIVE: f32 = 9.0;
 const SHAKE_HOWL: f32 = 5.0;
 const SHAKE_TEAR: f32 = 6.0;
 
-/// Kagero comes to your aid when it has howled over the final hall and you
+/// Morinu comes to your aid when it has howled over the final hall and you
 /// are in it (Jon, 2026-10-24: "The ninja is who dispels the flames and lets
-/// you fight once you reach the end of the hall"; `crate::kagero`). She comes
+/// you fight once you reach the end of the hall"; `crate::morinu`). She comes
 /// beside you, `ALLY_BESIDE` toward it, `ALLY_OVER` over your middle, and no
 /// nearer a wall of the hall than `ALLY_WALL`: her lines are drawn over her,
 /// in view. Her spell holds it from when she comes; it breaks its ward at
-/// `kagero::DISPEL_AT_S` and shakes itself free over `DISPEL_S`.
+/// `morinu::DISPEL_AT_S` and shakes itself free over `DISPEL_S`.
 const ALLY_BESIDE: f32 = 70.0;
 const ALLY_OVER: f32 = 30.0;
 const ALLY_WALL: f32 = 220.0;
@@ -298,13 +298,13 @@ const WARD_FIRE: [f32; 4] = [0.45, 0.75, 1.0, 1.0];
 const SPARK: [f32; 4] = [1.0, 0.93, 0.72, 1.0];
 const ARC: [f32; 4] = [0.66, 0.84, 1.0, 1.0];
 const DUST: [f32; 4] = [0.74, 0.70, 0.66, 1.0];
-/// Kagero's talismans: white paper.
+/// Morinu's talismans: white paper.
 const PAPER: [f32; 4] = [0.98, 0.96, 0.88, 1.0];
 /// Her talismans pasted on it (a `worn_gear` row): from when her spell breaks
 /// its ward until its spirit leaves it, they say it can be hurt (Jon,
 /// 2026-10-29: "the ghost will get pasted with a few talismans, and that will
 /// be an additional visual cue that the boss is vulnerable again").
-pub const SEALED: &str = "kagero_ofuda";
+pub const SEALED: &str = "morinu_ofuda";
 
 /// Its howl, a described one (the SFX renderer's `howl` mode), at three
 /// sizes: lower as it grows (Jon, 2026-10-21: "pitch shift them down for the
@@ -438,7 +438,7 @@ record! {
     32 dying_scale: f32,
     /// Its howl when it comes into the final hall: seconds into it.
     33 appear: Option<f32>,
-    /// Kagero: whether it has called her (once).
+    /// Morinu: whether it has called her (once).
     35 ally_called: bool,
     /// The run to the final hall after its transition: seconds into it.
     36 run: Option<f32>,
@@ -467,7 +467,7 @@ record! {
     48 run_dir: f32,
     /// Its ward of blue fire is lit: no blow hurts it.
     49 warded: bool,
-    /// Kagero's spell holds it: seconds since she came.
+    /// Morinu's spell holds it: seconds since she came.
     50 binding: Option<f32>,
     /// The storm's marks on the floor (their x), and the floor's line.
     51 marks: Vec<f32> [max 3],
@@ -493,7 +493,7 @@ record! {
     61 run_pace: f32,
     62 run_forward: [f32; 2],
     /// Its finish: brought to the last of its strength in the final hall, it
-    /// bursts into its invincible fire again and Kagero seals it. Seconds
+    /// bursts into its invincible fire again and Morinu seals it. Seconds
     /// into it.
     66 finish: Option<f32>,
     /// Her great seal has struck: the next blow ends it, in hellfire.
@@ -540,7 +540,7 @@ impl Conductor {
         self.woke
     }
 
-    /// It has called Kagero to your aid, for tests and inspectors.
+    /// It has called Morinu to your aid, for tests and inspectors.
     pub fn ally_called(&self) -> bool {
         self.ally_called
     }
@@ -822,15 +822,15 @@ fn held_at(
 
 /// Its finish (Jon, 2026-11-11: "'Killing' him or bringing him to 1 health
 /// after this should trigger a cutscene. IW should burst into his invincible
-/// state again with full blue AND green SSJ2 lightning and then [Kagero]
+/// state again with full blue AND green SSJ2 lightning and then [Morinu]
 /// should come and cast a bigger talisman spell, tell the player he is weak
 /// and strike now, and then the next strike cinematically kills the boss").
 /// Held at one health from her first spell, it bursts into its fire with its
 /// lightning (`ssj2_full`) for `FINISH_CALL_S`, then calls her back; her
-/// great seal lands `kagero::GREAT_SEAL_AT_S` later, it shakes free of its
+/// great seal lands `morinu::GREAT_SEAL_AT_S` later, it shakes free of its
 /// fire (`dispel`), and falls guttered: the next blow kills it.
 const FINISH_CALL_S: f32 = 1.4;
-const FINISH_SEAL_S: f32 = FINISH_CALL_S + crate::kagero::GREAT_SEAL_AT_S;
+const FINISH_SEAL_S: f32 = FINISH_CALL_S + crate::morinu::GREAT_SEAL_AT_S;
 /// It rises a little as it bursts.
 const FINISH_RISE: f32 = 40.0;
 /// Its lightning, both his colours and the spirit's green.
@@ -844,7 +844,7 @@ const CHASE_RING: &str = "ward_ring_green";
 /// fall.
 const HELLFIRE_ROW: &str = "hellfire_death";
 const HELLFIRE_S: f32 = 28.0 * 0.07;
-/// Her great seal's ring of talismans (`kagero_great_seal`): it closes round
+/// Her great seal's ring of talismans (`morinu_great_seal`): it closes round
 /// the head as her seal strikes, holds while it lies guttered, and bursts and
 /// burns with the killing blow. The ring is `SEAL_RING` of the effect's
 /// square across, drawn a little wider than the head.
@@ -894,13 +894,13 @@ const RING_BEAT_S: f32 = RING_TURN_S / 4.0;
 
 /// Its ward's spirits, a layer over its row on the ward's own clock: they
 /// catch while it kindles, circle while it burns, and are blown out when
-/// Kagero's spell breaks it. Each ring row starts its spirits where the
+/// Morinu's spell breaks it. Each ring row starts its spirits where the
 /// last left them, so they circle on through every row the head is drawn
 /// in (Jon, 2026-10-25: the ring "jumping where one warded row hands over
 /// to the next").
 fn ward_layer(c: &Conductor) -> Option<(&'static str, f32, bool)> {
     let w = c.ward_t?;
-    let at_dispel = crate::kagero::DISPEL_AT_S;
+    let at_dispel = crate::morinu::DISPEL_AT_S;
     if let Some(b) = c.binding.filter(|b| *b >= at_dispel) {
         // Its spirits were on a beat when she cast (she is called on one):
         // the row starts them there, and its own clock is past it by as much
@@ -1159,7 +1159,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 
     // ── Which part of which move is live ──
     // While it runs you to the hall, howls over it and waits there warded
-    // for Kagero, and while her spell holds it, its pattern waits. (Its
+    // for Morinu, and while her spell holds it, its pattern waits. (Its
     // pattern let in between them started a pounce that her spell cut off,
     // and the pounce's window put it 196 px down in one tick: measured
     // 2026-10-24.)
@@ -1431,13 +1431,13 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         }
     }
 
-    // ── Kagero comes to your aid in the final hall: her spell breaks its ward ──
+    // ── Morinu comes to your aid in the final hall: her spell breaks its ward ──
     // Measured from its face: swollen to fill the passage it stalks you from
     // farther off, and you are as near it.
     let near = (at.x - target.x).abs() - half.x < ALLY_NEAR;
     // She is called on a beat of the ward's ring, so her spell breaks it with
     // its spirits where its `ward_ring_dispel` row starts them.
-    let on_beat = c.ward_t.is_none_or(|w| (w + crate::kagero::DISPEL_AT_S).rem_euclid(RING_BEAT_S) < dt);
+    let on_beat = c.ward_t.is_none_or(|w| (w + crate::morinu::DISPEL_AT_S).rem_euclid(RING_BEAT_S) < dt);
     if c.arrived && c.warded && !c.ally_called && c.appear.is_none() && in_final_hall(target.x) && near && on_beat {
         c.ally_called = true;
         c.binding = Some(0.0);
@@ -1445,20 +1445,20 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         let x = within(target.x + toward_it * ALLY_BESIDE, hall.left + ALLY_WALL, hall.right - ALLY_WALL);
         let y = within(target.y - ALLY_OVER, top, hall.floor - 80.0);
         inv.submit::<BossSummonPort>(BossSummon {
-            label: "kagero".into(),
+            label: "morinu".into(),
             serial: Vec::new(),
             position: [x, y],
-            half_size: crate::kagero::HALF_SIZE,
-            character_id: crate::kagero::KAGERO_ID.into(),
+            half_size: crate::morinu::HALF_SIZE,
+            character_id: crate::morinu::MORINU_ID.into(),
             health: Some(ALLY_HEALTH),
             keeps_contact_damage: false,
             side: SummonSide::Player,
-            holds: vec![crate::kagero::VISIT.into()],
+            holds: vec![crate::morinu::VISIT.into()],
         })?;
     }
     if let Some(b) = c.binding {
         let b = b + dt;
-        let at_dispel = crate::kagero::DISPEL_AT_S;
+        let at_dispel = crate::morinu::DISPEL_AT_S;
         if b >= at_dispel && b - dt < at_dispel {
             // The ward breaks: its blows land from here, and her talismans
             // stay on it to say so.
@@ -1528,15 +1528,15 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             let x = within(target.x + toward_it * ALLY_BESIDE, hall.left + ALLY_WALL, hall.right - ALLY_WALL);
             let y = within(target.y - ALLY_OVER, top, hall.floor - 80.0);
             inv.submit::<BossSummonPort>(BossSummon {
-                label: "kagero_great_seal".into(),
+                label: "morinu_great_seal".into(),
                 serial: Vec::new(),
                 position: [x, y],
-                half_size: crate::kagero::HALF_SIZE,
-                character_id: crate::kagero::KAGERO_ID.into(),
+                half_size: crate::morinu::HALF_SIZE,
+                character_id: crate::morinu::MORINU_ID.into(),
                 health: Some(ALLY_HEALTH),
                 keeps_contact_damage: false,
                 side: SummonSide::Player,
-                holds: vec![crate::kagero::GREAT_SEAL.into()],
+                holds: vec![crate::morinu::GREAT_SEAL.into()],
             })?;
         }
         if crossed(FINISH_SEAL_S) {
@@ -1950,7 +1950,7 @@ fn drawn_row(c: &Conductor, part: Option<Part>) -> (&'static str, f32, bool) {
     }
     if let Some(t) = c.binding {
         // Her spell holds it, then its ward breaks.
-        let at = crate::kagero::DISPEL_AT_S;
+        let at = crate::morinu::DISPEL_AT_S;
         return if t < at { ("ward_bound", t, true) } else { span("dispel", 0.0, 12.0, 0.075, (t - at) / DISPEL_S) };
     }
     if let Some(t) = c.rearing {

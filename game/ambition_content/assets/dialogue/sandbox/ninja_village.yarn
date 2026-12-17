@@ -19,7 +19,7 @@ Sato: Good morning. Wait a moment, let me sweep these leaves away from the ring.
     Sato: Couriers, pilgrims, merchants. Some bow to the ring. Most of them are only dizzy.
 -> Is the ring sacred?
     Sato: Some of the older villagers leave offerings here. I leave room for them when I sweep.
--> Do you know Kagero?
+-> Do you know Morinu?
     Sato: The one with the white scarf? Only by reputation. Hayashi says she works alone.
     Sato: People mention her when they talk about the castle. They usually lower their voices.
 -> Good morning.
@@ -76,7 +76,7 @@ Daichi: Stand back! I am about to perform the Thousand Leaf Step! ...I am still 
     Daichi: Part one, the dummies. Part two, the examiner. Part three, the forms. I have never seen part three.
 -> Does calling out a move help you learn it?
     Daichi: How else will anyone know it was a move? A move nobody hears is just exercise.
--> Have you seen Kagero fight?
+-> Have you seen Morinu fight?
     Daichi: No. Ren says she hunts spirits and never announces her moves.
     Daichi: I practiced fighting without shouting yesterday. I fell off a roof. Ume heard me land.
     Daichi: She wanted to know if I was finally practising quietly. I said yes.
@@ -157,7 +157,7 @@ Sensei Hayashi: Welcome to the village dojo. You came to take the rank exam. Eve
     Sensei Hayashi: Walk onto the exam floor. Part one: break the dummies. Part two: the examiner. If you lose, ring the bell and begin again. There is no shame in the bell.
 -> Can a robot take it?
     Sensei Hayashi: Of course. Let me know if the examiner uses a hold that is dangerous to your joints.
--> Does Kagero train here?
+-> Does Morinu train here?
     Sensei Hayashi: No. I've seen what she does with a paper talisman. I wouldn't know where to begin teaching it.
 -> Later.
 <<else>>
@@ -188,4 +188,19 @@ Ren: You want to take the exam? Fine. Do not expect me to cheer. I only cheer fo
 <<else>>
     <<stop>>
 <<endif>>
+===
+
+title: ninja_village_morinu
+---
+Morinu: The door was not locked. That is the whole welcome.
+-> Who are you?
+    Morinu: Morinu. I hunt the things the regime makes, and I teach when I am here. The dogs do not need an introduction.
+-> The dogs are yours?
+    Morinu: Honey, Roadie, Bezoar. They were here before me and they will judge you before I do.
+-> Do you hunt alone?
+    Morinu: I work alone. The dogs keep me company. That is not the same as a partner.
+-> Are the dogs always this calm?
+    Morinu: Calmer than you. Watch Roadie's ears. That is how she says she agrees.
+-> I should go.
+    Morinu: The door is that way. It was never locked.
 ===

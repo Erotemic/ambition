@@ -36,7 +36,7 @@ pub struct InugamiView {
     pub intro: Option<f32>,
     /// Its rise is over: it fights.
     pub woke: bool,
-    /// It has called Kagero to your aid.
+    /// It has called Morinu to your aid.
     pub ally_called: bool,
     /// Its ward of blue fire is lit: no blow hurts it.
     pub warded: bool,

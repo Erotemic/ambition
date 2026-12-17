@@ -27,7 +27,7 @@ and reviewing them is `docs/authoring/anti-llmism-style-guide.md`.
 | Passenger records and Castle Godwin | Ines, Okafor, the General, Fretjaw, Alice and the manifest clerk | Requests for names are surfacing from different offices; characters differ in how they handle them | Identify the requester, the person at risk, and the legal limits of sharing a list before any embassy storyline |
 | Gnu-ton's gravity works | Wen, Rahimi, Reyes | Work in the Science dimension can be dangerous; residents have partial, occupation-specific evidence | Connect field anomalies and power budgets to a real authored area, without declaring the station incident Gnu-ton's fault |
 | Shipment security and piracy | Admiral, Bess, Zorlack 65536, the Duelist | The old wars are over; Roo raids freight arriving in PVN, and Zorlack is guarding a shipment while awaiting news of jobs in the Business Dimension | Develop their own ambitions and the commercial rivalry independently of the Mockingbird |
-| Kagero and Castle Godwin | Sato, Daichi, Hayashi, Duelist, Shadow Oni | Kagero is spoken of as independent of the village dojo; a few people have heard where she went | Optional recognition after her actual boss-fight appearance, keyed to a reliable event if one is authored |
+| Morinu and Castle Godwin | Sato, Daichi, Hayashi, Duelist, Shadow Oni | Morinu is spoken of as independent of the village dojo; a few people have heard where she went | Optional recognition after her actual boss-fight appearance, keyed to a reliable event if one is authored |
 | The wrong-list raid and safer maps | Alice, Bob, Oiler, the clerk, the gate janitor | The wrong address has visible paperwork and human consequences; the cartographers protect routes ([level 1](level-1.md)) | Trace one document through the institutions; keep the creator's unfinished sentence unresolved |
 | A future friendship | (none in level 1) | Fia is not named in the intro: her full name is a later reveal, and the character may be reworked or cut ([level 1](level-1.md)) | Introduce Fia in person through repairs and trust, rather than an explanatory speech |
 | Local character relationships | Lark, Bram, Jory, Ume, Ren, Daichi, Gus Pell | Residents know and annoy one another; a town has routines when the player is absent | Add small stateful callbacks if those interactions become playable |
@@ -65,7 +65,7 @@ whose original layout uses jump-to-subnode menus.
    become release content.
 3. Avoid revealing the creator's unfinished sentence. Give the player clues
    about the raid and its records, not an answer that cancels the mystery.
-4. The Ninja dojo does **not** own Kagero. GNU-ton's gameplay works are in the
+4. The Ninja dojo does **not** own Morinu. GNU-ton's gameplay works are in the
    **Science dimension**, with the orbital station, per the current gate-network
    and boss-fight plans.
 5. Distinguish a claimed total of seventeen dimensions from **seventeen known

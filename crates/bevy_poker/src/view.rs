@@ -53,6 +53,8 @@ pub struct TableView {
     pub to_act: Option<Seat>,
     /// The hero's turn: what it may do.
     pub hero_turn: Option<LegalActions>,
+    /// The viewer's seat plays itself: it never has a turn to answer.
+    pub autopilot: bool,
     pub hero: Option<Seat>,
     /// The winning five cards of the last award with a showdown.
     pub winning_cards: Vec<Card>,
@@ -135,7 +137,7 @@ impl TableView {
             }
             PokerEvent::ToAct { legal } => {
                 self.to_act = Some(legal.seat);
-                self.hero_turn = (Some(legal.seat) == self.hero).then_some(*legal);
+                self.hero_turn = (Some(legal.seat) == self.hero && !self.autopilot).then_some(*legal);
                 for (i, s) in self.seats.iter_mut().enumerate() {
                     s.thinking = i == legal.seat && Some(i) != self.hero;
                 }

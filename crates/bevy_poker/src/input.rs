@@ -38,6 +38,7 @@ pub(crate) fn read_input(
     clock: Res<crate::motion::PresentationClock>,
     time: Res<Time<Real>>,
     mut held: Local<f32>,
+    mut down_before: Local<Vec<KeyCode>>,
 ) {
     let Some(session) = session else {
         wheel.clear();
@@ -50,7 +51,14 @@ pub(crate) fn read_input(
     let bb = session.spec.stakes.big_blind;
     let turn = view.hero_turn;
     let mut controls: Vec<Control> = Vec::new();
-    let key = |k: KeyCode| keys.just_pressed(k);
+    // A key counts when it goes down: seen as `just_pressed`, as held now and
+    // not before, or as let go without ever being seen held. Input written
+    // straight into `ButtonInput` (a test driver, another system in Update)
+    // can come and go between two of these reads.
+    let before = std::mem::replace(&mut *down_before, keys.get_pressed().copied().collect());
+    let key = |k: KeyCode| {
+        keys.just_pressed(k) || (keys.pressed(k) && !before.contains(&k)) || (keys.just_released(k) && !before.contains(&k))
+    };
     if key(KeyCode::KeyF) {
         controls.push(Control::Fold);
     }

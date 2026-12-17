@@ -87,82 +87,89 @@ pub const CARD_SIZE: Vec2 = Vec2::new(125.0, 175.0);
 
 impl TableLayout {
     /// The standard layout for `seats` seats with the hero at `hero` (or no
-    /// hero: everyone sits around the far side).
+    /// hero: everyone sits across the far side).
+    ///
+    /// The viewer sits at the near edge, which is below the screen. The other
+    /// seats sit in a row across the far side, behind the rail, as people
+    /// across a card table do; a seat further out to the side is nearer the
+    /// viewer, so it sits lower and is drawn larger.
     pub fn standard(seats: usize, hero: Option<usize>) -> TableLayout {
-        let felt_center = Vec2::new(0.0, -70.0);
-        let felt_radii = Vec2::new(820.0, 330.0);
+        let felt_center = Vec2::new(0.0, -235.0);
+        let felt_radii = Vec2::new(900.0, 290.0);
+        let rail = Vec2::new(954.0, 323.0);
         let others: Vec<usize> = (0..seats).filter(|&s| Some(s) != hero).collect();
         let n = others.len().max(1);
-        // The far side of the table, from the hero's left around to its right:
-        // the seats after the hero, in turn order, so play passes left to right.
+        // From the hero's left to its right: the seats after the hero, in
+        // turn order, so play passes left to right across the far side.
         let order: Vec<usize> = match hero {
             Some(h) => (1..seats).map(|i| (h + i) % seats).collect(),
             None => others.clone(),
         };
+        let board_y = felt_center.y + 32.0;
+        let pot = Vec2::new(0.0, board_y + 112.0);
+        let spread = match n {
+            1 => 0.0,
+            2 => 0.42,
+            3 => 0.62,
+            _ => 0.7,
+        };
         let mut layouts: Vec<Option<SeatLayout>> = vec![None; seats];
         for (i, &seat) in order.iter().enumerate() {
-            // Angle across the far half of the ellipse: from 200 degrees (far
-            // left, lower) to -20 (far right, lower).
-            let t = if n == 1 { 0.5 } else { i as f32 / (n - 1) as f32 };
-            let spread = match n {
-                1 => 0.0,
-                2 => 0.55,
-                3 => 0.78,
-                _ => 0.92,
-            };
-            let angle = std::f32::consts::PI * (0.5 + spread * (0.5 - t) * 1.25);
-            let on_rim = felt_center + Vec2::new(angle.cos() * felt_radii.x, angle.sin() * felt_radii.y);
-            let inward = (felt_center - on_rim).normalize_or_zero();
-            let side = angle.cos();
-            // A seat further around the side sits closer to the viewer: larger.
-            let nearness = 1.0 - angle.sin().clamp(0.0, 1.0);
-            let scale = 1.0 + 0.18 * nearness;
+            let t = if n == 1 { 0.0 } else { i as f32 / (n - 1) as f32 * 2.0 - 1.0 };
+            let x = t * spread * rail.x;
+            let along = (1.0 - (x / rail.x).powi(2)).max(0.0).sqrt();
+            let rim_y = felt_center.y + rail.y * along;
+            let nearness = 1.0 - along;
+            let scale = 1.0 + 0.35 * nearness;
+            // Toward the middle of the table, across.
+            let toward = if x.abs() < 1.0 { 1.0 } else { -x.signum() };
+            let cards = Vec2::new(x * 0.94, rim_y - 108.0 - 30.0 * nearness);
             layouts[seat] = Some(SeatLayout {
-                anchor: on_rim + Vec2::new(side * 40.0, 60.0 + 10.0 * nearness),
+                anchor: Vec2::new(x, rim_y),
                 scale,
-                facing: if side > 0.15 { -1.0 } else { 1.0 },
-                cards: on_rim + inward * 95.0 + Vec2::new(0.0, -10.0),
-                card_scale: 0.55 + 0.08 * nearness,
-                stack: on_rim + inward * 70.0 + Vec2::new(side * 115.0 + if side.abs() < 0.2 { 120.0 } else { 0.0 }, -18.0),
-                bet: on_rim + inward * 190.0,
-                plate: on_rim + Vec2::new(0.0, -2.0) + inward * 8.0,
+                facing: toward,
+                cards,
+                card_scale: 0.6 + 0.12 * nearness,
+                stack: cards + Vec2::new(-toward * 140.0, -6.0),
+                bet: cards.lerp(pot, 0.5),
+                // Beside the character at its chest, on the side away from
+                // the middle: clear of its hands, its cards and its bets.
+                plate: Vec2::new(x - toward * 175.0 * scale, rim_y + 70.0),
                 gaze: felt_center,
-                button: on_rim + inward * 140.0 + Vec2::new(-side * 70.0 - if side.abs() < 0.2 { 80.0 } else { 0.0 }, 0.0),
-                speech: on_rim + Vec2::new(side * -40.0, 330.0 * scale),
+                button: cards + Vec2::new(toward * 30.0, -100.0),
+                speech: Vec2::new(x + toward * 60.0, rim_y + 360.0 * scale),
                 hero: false,
             });
         }
         if let Some(h) = hero {
-            let near = felt_center + Vec2::new(0.0, -felt_radii.y);
             layouts[h] = Some(SeatLayout {
-                anchor: near + Vec2::new(0.0, -200.0),
+                anchor: Vec2::new(0.0, -600.0),
                 scale: 1.0,
                 facing: 1.0,
-                cards: Vec2::new(0.0, -400.0),
-                card_scale: 1.4,
-                stack: near + Vec2::new(-300.0, 70.0),
-                bet: near + Vec2::new(0.0, 150.0),
-                plate: near + Vec2::new(-300.0, -10.0),
+                cards: Vec2::new(0.0, -420.0),
+                card_scale: 1.3,
+                stack: Vec2::new(-330.0, -430.0),
+                bet: Vec2::new(0.0, -300.0),
+                plate: Vec2::new(-560.0, -470.0),
                 gaze: felt_center,
-                button: near + Vec2::new(210.0, 95.0),
-                speech: near + Vec2::new(0.0, 200.0),
+                button: Vec2::new(250.0, -330.0),
+                speech: Vec2::new(-560.0, -400.0),
                 hero: true,
             });
         }
-        let board_y = felt_center.y + 20.0;
-        let board_card_scale = 0.9;
-        let step = CARD_SIZE.x * board_card_scale + 16.0;
+        let board_card_scale = 0.82;
+        let step = CARD_SIZE.x * board_card_scale + 14.0;
         let board = std::array::from_fn(|i| Vec2::new((i as f32 - 2.0) * step, board_y));
         TableLayout {
             felt_center,
             felt_radii,
             board,
             board_card_scale,
-            pot: Vec2::new(0.0, board_y + CARD_SIZE.y * board_card_scale * 0.5 + 70.0),
-            deck: felt_center + Vec2::new(felt_radii.x * 0.62, 40.0),
+            pot,
+            deck: Vec2::new(-430.0, board_y - 95.0),
             seats: layouts.into_iter().map(|l| l.expect("every seat laid out")).collect(),
-            hero_cards: [Vec2::new(-80.0, -425.0), Vec2::new(80.0, -425.0)],
-            hero_card_scale: 1.45,
+            hero_cards: [Vec2::new(-70.0, -432.0), Vec2::new(70.0, -432.0)],
+            hero_card_scale: 1.24,
         }
     }
 
@@ -191,7 +198,7 @@ impl TableLayout {
 
     pub fn deck_pose(&self) -> Transform {
         Transform::from_xyz(self.deck.x, self.deck.y, depth::CARDS_ON_TABLE + 5.0)
-            .with_rotation(Quat::from_rotation_z(0.25))
-            .with_scale(Vec3::splat(0.5))
+            .with_rotation(Quat::from_rotation_z(-0.06))
+            .with_scale(Vec3::splat(self.board_card_scale * 0.92))
     }
 }

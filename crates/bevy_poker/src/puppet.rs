@@ -1,0 +1,508 @@
+//! Seated characters: a sheet of posed frames, played by channels.
+//!
+//! A host gives each character a [`PuppetSheet`]: an atlas of frames cut to
+//! what shows above the table, each with its table line (where the rail meets
+//! the character) and its hands, and clips that name the frames of each pose
+//! of the [`PuppetPose`] vocabulary. The way into a pose is its frames in
+//! order; the way out is the same frames backward, so every pose starts and
+//! ends at rest.
+//!
+//! A seat's [`Puppet`] plays several channels at once:
+//!
+//! - the body: one pose at a time, entered and left through its frames, held
+//!   for as long as the table's moment lasts;
+//! - the face: blinks at random, and talks (its talk frames in turn) while
+//!   the seat has words in a bubble;
+//! - breath and sway: a slow rise and a small rock, always;
+//! - a hop and a squash for big moments.
+//!
+//! What a puppet does comes from the table's [`PokerReaction`]s; a seat that
+//! hears another speak turns to listen. The chips a seat bets leave from its
+//! hand ([`SeatHands`]), at the moment its push arrives.
+
+use std::collections::HashMap;
+
+use bevy::prelude::*;
+use bevy::sprite::Anchor;
+use bevy_poker_core::Seat;
+use rand::{Rng, SeedableRng};
+use rand_chacha::ChaCha8Rng;
+use serde::Deserialize;
+
+use crate::layout::{depth, TableLayout};
+use crate::motion::PresentationClock;
+use crate::scene::{SeatPresenter, TableLayer};
+use crate::session::PokerSession;
+use crate::{PokerReaction, ReactionKind, SeatSpeech};
+
+/// The poses a seated character has. Each is entered from rest.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PuppetPose {
+    Rest,
+    /// A hand to the chin, eyes up: working it out.
+    Think,
+    /// Head down over its cards.
+    Peek,
+    /// A hand out over the table: chips going in.
+    Push,
+    /// A knuckle on the table: a check.
+    Knock,
+    /// The cards flicked away.
+    Fold,
+    Win,
+    Lose,
+    /// Both hands out: the cards turned over.
+    Reveal,
+    /// Forward, attentive: listening, sizing someone up.
+    LeanIn,
+}
+
+impl PuppetPose {
+    pub const ALL: [PuppetPose; 10] = [
+        PuppetPose::Rest,
+        PuppetPose::Think,
+        PuppetPose::Peek,
+        PuppetPose::Push,
+        PuppetPose::Knock,
+        PuppetPose::Fold,
+        PuppetPose::Win,
+        PuppetPose::Lose,
+        PuppetPose::Reveal,
+        PuppetPose::LeanIn,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            PuppetPose::Rest => "rest",
+            PuppetPose::Think => "think",
+            PuppetPose::Peek => "peek",
+            PuppetPose::Push => "push",
+            PuppetPose::Knock => "knock",
+            PuppetPose::Fold => "fold",
+            PuppetPose::Win => "win",
+            PuppetPose::Lose => "lose",
+            PuppetPose::Reveal => "reveal",
+            PuppetPose::LeanIn => "lean_in",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<PuppetPose> {
+        PuppetPose::ALL.into_iter().find(|p| p.name() == name)
+    }
+}
+
+/// One frame of a sheet, in atlas pixels.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PuppetFrame {
+    pub rect: (u32, u32, u32, u32),
+    /// The table line under the character, from the frame's top left.
+    pub anchor: (f32, f32),
+    pub near_hand: (f32, f32),
+    pub far_hand: (f32, f32),
+}
+
+/// A pose's frames: the way in, ending at the pose; and the frames that
+/// stand in for the last while it blinks or talks.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PuppetClip {
+    pub name: String,
+    pub frames: Vec<usize>,
+    #[serde(default)]
+    pub blink: Option<usize>,
+    #[serde(default)]
+    pub talk: Vec<usize>,
+}
+
+/// A sheet as written by an art tool: see the module.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PuppetSheetDef {
+    pub character: String,
+    pub frame_size: (u32, u32),
+    pub frames: Vec<PuppetFrame>,
+    pub clips: Vec<PuppetClip>,
+}
+
+/// A character's sheet, ready to draw.
+#[derive(Clone, Debug)]
+pub struct PuppetSheet {
+    pub image: Handle<Image>,
+    pub frames: Vec<PuppetFrame>,
+    pub clips: HashMap<PuppetPose, PuppetClip>,
+    /// Canvas units per atlas pixel at a seat's scale 1.
+    pub scale: f32,
+    /// The art faces right (+1) or left (-1).
+    pub facing: f32,
+}
+
+impl PuppetSheet {
+    pub fn new(image: Handle<Image>, def: PuppetSheetDef, scale: f32) -> Self {
+        let clips = def.clips.into_iter().filter_map(|c| PuppetPose::from_name(&c.name).map(|p| (p, c))).collect();
+        Self { image, frames: def.frames, clips, scale, facing: 1.0 }
+    }
+
+    /// Parse a sheet from its RON text.
+    pub fn from_ron(image: Handle<Image>, text: &str, scale: f32) -> Result<Self, ron::error::SpannedError> {
+        Ok(Self::new(image, ron::from_str(text)?, scale))
+    }
+
+    fn clip(&self, pose: PuppetPose) -> Option<&PuppetClip> {
+        self.clips.get(&pose).or_else(|| self.clips.get(&PuppetPose::Rest))
+    }
+}
+
+/// Sheets by presenter key ([`crate::PresenterSpec::Host`]).
+#[derive(Resource, Default, Clone, Debug)]
+pub struct PuppetLibrary(pub HashMap<String, PuppetSheet>);
+
+/// Where each seat's hands are now, and where its pushing hand will be, in
+/// canvas units: for things that should leave from a hand.
+#[derive(Resource, Default, Clone, Debug)]
+pub struct SeatHands {
+    pub near: HashMap<Seat, Vec2>,
+    pub push: HashMap<Seat, Vec2>,
+}
+
+/// How long a pose's way in takes, at speed 1.
+const STEP_SECONDS: f32 = 0.05;
+
+/// Where a puppet is in its pose.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PosePhase {
+    /// At rest, nothing asked.
+    Idle,
+    Entering,
+    Holding,
+    Leaving,
+}
+
+/// A seated character's channels.
+#[derive(Component, Debug)]
+pub struct Puppet {
+    pub seat: Seat,
+    pub key: String,
+    /// The pose being shown, how far into it (0 rest, 1 the pose), and
+    /// whether it is on its way in, held, or on its way out.
+    pub pose: PuppetPose,
+    pub level: f32,
+    pub phase_of_pose: PosePhase,
+    /// What comes next: each pose and how long to hold it. A hold of
+    /// `f32::INFINITY` stays until something else is asked.
+    pub queue: Vec<(PuppetPose, f32)>,
+    pub held: f32,
+    pub hold: f32,
+    pub blink_in: f32,
+    pub blinking: f32,
+    pub talking: f32,
+    pub talk_clock: f32,
+    pub hop: f32,
+    pub squash: f32,
+    pub squash_vel: f32,
+    pub time: f32,
+    pub phase: f32,
+    pub out_of_hand: bool,
+    rng: ChaCha8Rng,
+}
+
+impl Puppet {
+    pub fn new(seat: Seat, key: String, seed: u64) -> Self {
+        let mut rng = ChaCha8Rng::seed_from_u64(seed ^ (seat as u64).wrapping_mul(0x9e37_79b9));
+        Self {
+            seat,
+            key,
+            pose: PuppetPose::Rest,
+            level: 0.0,
+            phase_of_pose: PosePhase::Idle,
+            queue: Vec::new(),
+            held: 0.0,
+            hold: 0.0,
+            blink_in: rng.gen_range(0.8..3.0),
+            blinking: 0.0,
+            talking: 0.0,
+            talk_clock: 0.0,
+            hop: 0.0,
+            squash: 0.0,
+            squash_vel: 0.0,
+            time: 0.0,
+            phase: rng.gen_range(0.0..std::f32::consts::TAU),
+            out_of_hand: false,
+            rng,
+        }
+    }
+
+    /// Show `pose` for `hold` seconds after it arrives, replacing what was
+    /// waiting.
+    pub fn act(&mut self, pose: PuppetPose, hold: f32) {
+        if self.pose == pose && matches!(self.phase_of_pose, PosePhase::Entering | PosePhase::Holding) {
+            // Already there or on its way: hold anew.
+            self.queue.clear();
+            self.held = 0.0;
+            self.hold = hold;
+            return;
+        }
+        self.queue = vec![(pose, hold)];
+    }
+
+    /// Poses one after another, each held for its time.
+    pub fn act_sequence(&mut self, steps: &[(PuppetPose, f32)]) {
+        self.queue = steps.to_vec();
+    }
+
+    /// A squash and a stretch, `strength` 0 to 1.
+    pub fn bounce(&mut self, strength: f32) {
+        self.squash_vel += 9.0 * strength;
+    }
+
+    pub fn jump(&mut self) {
+        self.hop = 1.0;
+    }
+
+    /// Advance by `dt` seconds of presentation time; `steps` is how many
+    /// frames the current pose's way in has.
+    fn advance(&mut self, dt: f32, steps: usize) {
+        self.time += dt;
+        let rate = 1.0 / (STEP_SECONDS * steps.max(1) as f32);
+        if self.phase_of_pose == PosePhase::Idle && !self.queue.is_empty() {
+            let (pose, hold) = self.queue.remove(0);
+            self.pose = pose;
+            self.hold = hold;
+            self.held = 0.0;
+            // Rest needs no way in: it is held at once.
+            self.phase_of_pose = if pose == PuppetPose::Rest { PosePhase::Holding } else { PosePhase::Entering };
+            self.level = if pose == PuppetPose::Rest { 1.0 } else { 0.0 };
+        }
+        match self.phase_of_pose {
+            PosePhase::Idle => {}
+            PosePhase::Entering => {
+                if !self.queue.is_empty() {
+                    self.phase_of_pose = PosePhase::Leaving;
+                } else {
+                    self.level += dt * rate;
+                    if self.level >= 1.0 {
+                        self.level = 1.0;
+                        self.phase_of_pose = PosePhase::Holding;
+                    }
+                }
+            }
+            PosePhase::Holding => {
+                self.held += dt;
+                if !self.queue.is_empty() || self.held >= self.hold {
+                    self.phase_of_pose = PosePhase::Leaving;
+                }
+            }
+            PosePhase::Leaving => {
+                self.level -= dt * rate * if self.pose == PuppetPose::Rest { 100.0 } else { 1.1 };
+                if self.level <= 0.0 {
+                    self.level = 0.0;
+                    self.pose = PuppetPose::Rest;
+                    self.phase_of_pose = PosePhase::Idle;
+                }
+            }
+        }
+        // Blinks, at random, quick.
+        self.blink_in -= dt;
+        if self.blink_in <= 0.0 {
+            self.blinking = 0.12;
+            self.blink_in = self.rng.gen_range(2.2..5.5);
+            if self.rng.gen_bool(0.2) {
+                // Sometimes twice.
+                self.blink_in = 0.3;
+            }
+        }
+        self.blinking = (self.blinking - dt).max(0.0);
+        self.talking = (self.talking - dt).max(0.0);
+        self.talk_clock += dt;
+        self.hop = (self.hop - dt * 2.4).max(0.0);
+        // A spring for the squash.
+        let accel = -90.0 * self.squash - 9.0 * self.squash_vel;
+        self.squash_vel += accel * dt;
+        self.squash += self.squash_vel * dt;
+    }
+
+    /// The frame to draw now.
+    fn frame(&self, sheet: &PuppetSheet) -> usize {
+        let resting = self.pose == PuppetPose::Rest || self.level <= 0.0;
+        let clip = if resting { sheet.clip(PuppetPose::Rest) } else { sheet.clip(self.pose) };
+        let Some(clip) = clip else { return 0 };
+        if resting || self.level >= 1.0 {
+            if self.talking > 0.0 && !clip.talk.is_empty() {
+                let i = (self.talk_clock / 0.11) as usize;
+                // Every other beat the mouth closes.
+                if i % 2 == 1 {
+                    return clip.talk[(i / 2) % clip.talk.len()];
+                }
+            }
+            if self.blinking > 0.0 {
+                if let Some(b) = clip.blink {
+                    return b;
+                }
+            }
+            return *clip.frames.last().unwrap_or(&0);
+        }
+        let n = clip.frames.len();
+        let i = ((self.level * n as f32).ceil() as usize).clamp(1, n) - 1;
+        clip.frames[i]
+    }
+}
+
+/// The sprite child that draws a puppet.
+#[derive(Component)]
+pub(crate) struct PuppetBody;
+
+/// Give each hosted seat with a sheet its puppet.
+pub(crate) fn attach_puppets(
+    mut commands: Commands,
+    library: Option<Res<PuppetLibrary>>,
+    layer: Option<Res<TableLayer>>,
+    session: Option<Res<PokerSession>>,
+    presenters: Query<(Entity, &SeatPresenter), Without<Puppet>>,
+) {
+    let (Some(library), Some(layer), Some(session)) = (library, layer, session) else { return };
+    for (entity, presenter) in &presenters {
+        let Some(sheet) = library.0.get(&presenter.key) else { continue };
+        commands.entity(entity).insert(Puppet::new(presenter.seat, presenter.key.clone(), session.spec.seed)).with_children(|p| {
+            p.spawn((
+                PuppetBody,
+                layer.0.clone(),
+                Sprite { image: sheet.image.clone(), ..default() },
+                Anchor::BOTTOM_CENTER,
+                Transform::default(),
+            ));
+        });
+    }
+}
+
+/// Turn the table's reactions and speech into poses.
+pub(crate) fn direct_puppets(
+    mut reactions: MessageReader<PokerReaction>,
+    mut speech: MessageReader<SeatSpeech>,
+    mut puppets: Query<&mut Puppet>,
+) {
+    for reaction in reactions.read() {
+        for mut puppet in &mut puppets {
+            if puppet.seat != reaction.seat {
+                continue;
+            }
+            use PuppetPose as P;
+            match reaction.kind {
+                ReactionKind::ReceivedCards => {
+                    puppet.out_of_hand = false;
+                    puppet.act_sequence(&[(P::Rest, 0.25), (P::Peek, 0.9)]);
+                }
+                ReactionKind::Considering { deliberation } => {
+                    if deliberation > 0.45 {
+                        puppet.act(P::Think, 0.4 + 1.1 * deliberation);
+                    } else {
+                        puppet.act(P::LeanIn, 0.3 + 0.6 * deliberation);
+                    }
+                }
+                ReactionKind::Checked => {
+                    puppet.act_sequence(&[(P::Knock, 0.06), (P::Rest, 0.02), (P::Knock, 0.1)]);
+                    puppet.bounce(0.15);
+                }
+                ReactionKind::Called { all_in, .. } => {
+                    puppet.act(P::Push, 0.35);
+                    if all_in {
+                        puppet.bounce(0.6);
+                    }
+                }
+                ReactionKind::Bet { all_in, big, .. } => {
+                    puppet.act_sequence(&[(P::LeanIn, 0.08), (P::Push, if big { 0.55 } else { 0.35 })]);
+                    puppet.bounce(if all_in { 1.0 } else if big { 0.5 } else { 0.2 });
+                }
+                ReactionKind::FacedBet { big, .. } => {
+                    if big && !puppet.out_of_hand {
+                        puppet.act(P::LeanIn, 0.7);
+                        puppet.bounce(0.25);
+                    }
+                }
+                ReactionKind::Folded => {
+                    puppet.out_of_hand = true;
+                    puppet.act(P::Fold, 0.45);
+                }
+                ReactionKind::Revealed { strong } => {
+                    puppet.act(P::Reveal, if strong { 1.3 } else { 0.9 });
+                    if strong {
+                        puppet.bounce(0.4);
+                    }
+                }
+                ReactionKind::Won { big, .. } => {
+                    puppet.act(P::Win, if big { 2.2 } else { 1.4 });
+                    puppet.jump();
+                    puppet.bounce(if big { 0.9 } else { 0.5 });
+                }
+                ReactionKind::Lost => puppet.act(P::Lose, 1.5),
+                ReactionKind::Eliminated => puppet.act(P::Lose, f32::INFINITY),
+            }
+        }
+    }
+    for line in speech.read() {
+        for mut puppet in &mut puppets {
+            if puppet.seat == line.seat {
+                puppet.talking = line.seconds * 0.85;
+                puppet.talk_clock = 0.0;
+            } else if puppet.pose == PuppetPose::Rest && puppet.queue.is_empty() {
+                // The others turn to listen.
+                puppet.act(PuppetPose::LeanIn, line.seconds * 0.6);
+            }
+        }
+    }
+}
+
+/// Advance every puppet and draw its frame.
+#[allow(clippy::type_complexity)]
+pub(crate) fn play_puppets(
+    clock: Res<PresentationClock>,
+    library: Option<Res<PuppetLibrary>>,
+    layout: Option<Res<TableLayout>>,
+    mut hands: ResMut<SeatHands>,
+    mut puppets: Query<(&mut Puppet, &SeatPresenter, &Children, &mut Transform), Without<PuppetBody>>,
+    mut bodies: Query<(&mut Sprite, &mut Anchor, &mut Transform), With<PuppetBody>>,
+) {
+    let (Some(library), Some(layout)) = (library, layout) else { return };
+    let dt = if clock.finish_all { 1.0 } else { clock.delta };
+    for (mut puppet, presenter, children, mut root) in &mut puppets {
+        let Some(sheet) = library.0.get(&puppet.key) else { continue };
+        let steps = sheet.clip(puppet.pose).map_or(1, |c| c.frames.len());
+        puppet.advance(dt, steps);
+        let index = puppet.frame(sheet);
+        let Some(frame) = sheet.frames.get(index) else { continue };
+        let seat = &layout.seats[presenter.seat];
+        let scale = sheet.scale * presenter.scale;
+        let flip = presenter.facing * sheet.facing < 0.0;
+        let (x, y, w, h) = frame.rect;
+        // The anchor as Bevy's (-0.5..0.5, +y up) from the table line.
+        let ax = frame.anchor.0 / w as f32 - 0.5;
+        let ay = 0.5 - frame.anchor.1 / h as f32;
+        let t = puppet.time + puppet.phase;
+        let breath = (t * std::f32::consts::TAU / 3.4).sin();
+        let sway = (t * std::f32::consts::TAU / 5.7).sin();
+        let hop = {
+            let u = puppet.hop;
+            // A hop up and down over its second, twice for a big win.
+            (u * std::f32::consts::PI * 2.0).sin().abs() * u * 26.0
+        };
+        let sq = puppet.squash.clamp(-0.6, 0.6);
+        root.translation = Vec3::new(seat.anchor.x, seat.anchor.y + hop, depth::CHARACTER);
+        root.rotation = Quat::from_rotation_z(sway * 0.008 * presenter.facing);
+        root.scale = Vec3::new(1.0 - 0.06 * sq, 1.0 + 0.012 * breath + 0.08 * sq, 1.0);
+        for child in children.iter() {
+            if let Ok((mut sprite, mut anchor, mut transform)) = bodies.get_mut(child) {
+                sprite.rect = Some(Rect::new(x as f32, y as f32, (x + w) as f32, (y + h) as f32));
+                sprite.custom_size = Some(Vec2::new(w as f32, h as f32) * scale);
+                sprite.flip_x = flip;
+                *anchor = Anchor(Vec2::new(if flip { -ax } else { ax }, ay));
+                transform.translation.z = 0.0;
+            }
+        }
+        let to_canvas = |p: (f32, f32), anchor: (f32, f32)| {
+            let dx = (p.0 - anchor.0) * scale * if flip { -1.0 } else { 1.0 };
+            let dy = -(p.1 - anchor.1) * scale;
+            Vec2::new(seat.anchor.x + dx, seat.anchor.y + dy)
+        };
+        hands.near.insert(presenter.seat, to_canvas(frame.near_hand, frame.anchor));
+        if let Some(push) = sheet.clips.get(&PuppetPose::Push).and_then(|c| c.frames.last()).and_then(|i| sheet.frames.get(*i)) {
+            hands.push.insert(presenter.seat, to_canvas(push.near_hand, push.anchor));
+        }
+    }
+}

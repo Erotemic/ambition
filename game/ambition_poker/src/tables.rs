@@ -115,7 +115,7 @@ pub(crate) fn speak_reactions(
     mut reactions: MessageReader<PokerReaction>,
     session: Option<Res<PokerSession>>,
     mut speech: MessageWriter<SeatSpeech>,
-    time: Res<Time<Real>>,
+    clock: Res<bevy_poker::motion::PresentationClock>,
     mut quiet_until: Local<f32>,
     mut rng: Local<Option<ChaCha8Rng>>,
 ) {
@@ -124,7 +124,7 @@ pub(crate) fn speak_reactions(
         return;
     };
     let rng = rng.get_or_insert_with(|| ChaCha8Rng::seed_from_u64(session.spec.seed ^ 0x5a1_00));
-    let now = time.elapsed_secs();
+    let now = clock.elapsed;
     for reaction in reactions.read() {
         if now < *quiet_until {
             continue;

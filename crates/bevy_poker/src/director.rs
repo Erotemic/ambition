@@ -9,7 +9,7 @@
 use std::collections::VecDeque;
 
 use bevy::prelude::*;
-use bevy_poker_core::{ActionKind, PokerEvent, Seat, Street};
+use bevy_poker_core::{ActionKind, PokerEvent, Street};
 
 use crate::motion::PresentationClock;
 use crate::view::{Beat, TableView};
@@ -90,11 +90,6 @@ fn next_beat(queue: &mut VecDeque<Beat>) -> Option<Beat> {
     Some(Beat::Deal { order })
 }
 
-/// Whether the beat stops the director for the human.
-fn waits_for_hero(beat: &Beat, hero: Option<Seat>) -> bool {
-    matches!(beat, Beat::Event(PokerEvent::ToAct { legal }) if Some(legal.seat) == hero)
-}
-
 pub(crate) fn direct(
     mut director: ResMut<Director>,
     mut view: ResMut<TableView>,
@@ -121,8 +116,9 @@ pub(crate) fn direct(
             break;
         };
         let length = beat_seconds(&beat, &view);
-        let stops = waits_for_hero(&beat, view.hero);
         view.apply(&beat);
+        // The human's turn, now shown: wait for the answer.
+        let stops = view.hero_turn.is_some();
         let seconds = if skipping { 0.0 } else { length };
         director.wait = if skipping { 0.0 } else { director.wait.max(0.0) + length };
         director.busy = director.busy.max(seconds);

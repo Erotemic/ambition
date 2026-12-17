@@ -17,6 +17,7 @@ pub mod director;
 pub mod input;
 pub mod layout;
 pub mod motion;
+pub mod puppet;
 pub mod scene;
 pub mod session;
 pub mod skin;
@@ -29,6 +30,7 @@ use bevy_poker_core::{Chips, Seat};
 
 pub use director::{Director, Presented};
 pub use layout::{SeatLayout, TableLayout};
+pub use puppet::{Puppet, PuppetLibrary, PuppetPose, PuppetSheet, SeatHands};
 pub use scene::{SeatPresenter, TableCamera};
 pub use session::{
     PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec, PokerView, PresenterSpec, SeatKind, SeatSpec,
@@ -114,6 +116,7 @@ impl Plugin for PokerPlugin {
             .init_resource::<TableView>()
             .init_resource::<ui::BetSize>()
             .init_resource::<input::PokerInputDefaults>()
+            .init_resource::<puppet::SeatHands>()
             .add_message::<StartPokerSession>()
             .add_message::<PokerCommand>()
             .add_message::<PokerSessionFinished>()
@@ -132,8 +135,12 @@ impl Plugin for PokerPlugin {
                         .chain()
                         .in_set(PokerSystems::Input),
                     session::drive.in_set(PokerSystems::Drive),
-                    (director::direct, scene::draw_beats).chain().in_set(PokerSystems::Present),
+                    (director::direct, scene::draw_beats, puppet::attach_puppets, puppet::direct_puppets)
+                        .chain()
+                        .in_set(PokerSystems::Present),
                     (
+                        puppet::play_puppets,
+                        scene::show_after,
                         motion::run_motions,
                         scene::run_flips,
                         scene::land_chips,

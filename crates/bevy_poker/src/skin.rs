@@ -94,6 +94,9 @@ pub struct PokerSkin {
     pub backdrop_size: Vec2,
     pub backdrop_color: Color,
     pub dealer_button: Handle<Image>,
+    pub dealer_button_size: Vec2,
+    /// Text drawn over the dealer button, for art that has none of its own.
+    pub dealer_button_label: Option<String>,
     /// A soft round light, for glows and the turn marker.
     pub glow: Handle<Image>,
     /// A rounded panel drawn white (tinted), sliced at `panel_border`: name
@@ -133,11 +136,25 @@ impl PokerSkin {
         Sprite { image: self.back.clone(), custom_size: Some(crate::layout::CARD_SIZE), ..default() }
     }
 
-    /// Split an amount into chips, largest first.
+    /// Split an amount into chips, largest first, as a dealer would stack
+    /// it: in a denomination there are at least four of, so a stack reads as
+    /// towers rather than one big chip, and in no more than 60 chips.
     pub fn chips_for(&self, amount: Chips) -> Vec<usize> {
+        let denominations = &self.chips.denominations;
+        let mut start = denominations.iter().position(|(value, _)| *value > 0 && amount / value >= 4).unwrap_or(denominations.len().saturating_sub(1));
+        loop {
+            let chips = Self::greedy(denominations, start, amount);
+            if chips.len() <= 60 || start == 0 {
+                return chips;
+            }
+            start -= 1;
+        }
+    }
+
+    fn greedy(denominations: &[(Chips, Color)], start: usize, amount: Chips) -> Vec<usize> {
         let mut left = amount;
         let mut out = Vec::new();
-        for (i, (value, _)) in self.chips.denominations.iter().enumerate() {
+        for (i, (value, _)) in denominations.iter().enumerate().skip(start) {
             while left >= *value && *value > 0 {
                 out.push(i);
                 left -= value;
@@ -378,6 +395,8 @@ pub fn placeholder_skin(images: &mut Assets<Image>) -> PokerSkin {
         backdrop_size: Vec2::new(2400.0, 1400.0),
         backdrop_color: Color::srgb(0.16, 0.09, 0.05),
         dealer_button,
+        dealer_button_size: Vec2::new(64.0, 52.0),
+        dealer_button_label: Some("D".into()),
         glow,
         font: default(),
         display_font: default(),

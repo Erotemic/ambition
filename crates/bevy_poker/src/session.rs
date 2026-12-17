@@ -22,6 +22,10 @@ pub enum SeatKind {
     Human,
     Computer(Personality),
     Custom(StrategyFactory),
+    /// The viewer's seat, played by the computer: its cards are shown and the
+    /// table is drawn from it, but nobody is asked to act. For showcases,
+    /// attract modes and scenes the story plays out.
+    Autopilot(StrategyFactory),
 }
 
 impl std::fmt::Debug for SeatKind {
@@ -30,6 +34,7 @@ impl std::fmt::Debug for SeatKind {
             SeatKind::Human => write!(f, "Human"),
             SeatKind::Computer(p) => write!(f, "Computer({})", p.name),
             SeatKind::Custom(_) => write!(f, "Custom"),
+            SeatKind::Autopilot(_) => write!(f, "Autopilot"),
         }
     }
 }
@@ -112,7 +117,7 @@ pub struct PokerSessionSpec {
 
 impl PokerSessionSpec {
     pub fn new(seats: Vec<SeatSpec>, stakes: Stakes, seed: u64) -> Self {
-        let hero = seats.iter().position(|s| matches!(s.kind, SeatKind::Human));
+        let hero = seats.iter().position(|s| matches!(s.kind, SeatKind::Human | SeatKind::Autopilot(_)));
         Self {
             seats,
             stakes,
@@ -127,8 +132,14 @@ impl PokerSessionSpec {
         }
     }
 
+    /// The viewer's seat: the human's, or the one on autopilot.
     pub fn hero(&self) -> Option<Seat> {
-        self.seats.iter().position(|s| matches!(s.kind, SeatKind::Human))
+        self.seats.iter().position(|s| matches!(s.kind, SeatKind::Human | SeatKind::Autopilot(_)))
+    }
+
+    /// The viewer's seat is played by the computer.
+    pub fn autopilot(&self) -> bool {
+        self.seats.iter().any(|s| matches!(s.kind, SeatKind::Autopilot(_)))
     }
 
     pub fn table_config(&self) -> TableConfig {
@@ -197,7 +208,7 @@ impl PokerSession {
                 .map(|s| match &s.kind {
                     SeatKind::Human => SeatPlayer::Human,
                     SeatKind::Computer(p) => SeatPlayer::Computer(Box::new(PersonalityStrategy::new(p.clone()))),
-                    SeatKind::Custom(make) => SeatPlayer::Computer(make()),
+                    SeatKind::Custom(make) | SeatKind::Autopilot(make) => SeatPlayer::Computer(make()),
                 })
                 .collect(),
         );
@@ -226,7 +237,7 @@ pub(crate) fn drive(
     mut commands: Commands,
     session: Option<ResMut<PokerSession>>,
     mut director: ResMut<Director>,
-    view: Res<TableView>,
+    mut view: ResMut<TableView>,
     mut orders: MessageReader<PokerCommand>,
     mut clock: ResMut<crate::motion::PresentationClock>,
 ) {
@@ -244,7 +255,12 @@ pub(crate) fn drive(
                     continue;
                 }
                 match session.table.act(hero, action) {
-                    Ok(events) => session.present(&mut director, events),
+                    Ok(events) => {
+                        // The turn is answered: the director, which waits while
+                        // the hero has a turn, goes on to present the answer.
+                        view.hero_turn = None;
+                        session.present(&mut director, events);
+                    }
                     Err(error) => warn!("poker: the table refused {action:?}: {error}"),
                 }
             }

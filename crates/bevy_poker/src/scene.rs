@@ -190,21 +190,24 @@ pub(crate) fn open_table(
         pose.translation += Vec3::new(i as f32 * 1.5, i as f32 * 2.0, i as f32 * 0.01);
         commands.spawn((owned.clone(), skin.back_sprite(), pose));
     }
-    commands.spawn((
+    let mut button = commands.spawn((
         owned.clone(),
         DealerButton,
-        Sprite { image: skin.dealer_button.clone(), custom_size: Some(Vec2::new(64.0, 52.0)), ..default() },
+        Sprite { image: skin.dealer_button.clone(), custom_size: Some(skin.dealer_button_size), ..default() },
         Transform::from_xyz(layout.deck.x, layout.deck.y - 60.0, depth::CHIPS + 4.0),
-    ))
-    .with_children(|b| {
-        b.spawn((
-            layer.clone(),
-            Text2d::new("D"),
-            TextFont { font: skin.display_font.clone(), font_size: 24.0.into(), ..default() },
-            TextColor(Color::srgb(0.12, 0.1, 0.09)),
-            Transform::from_xyz(0.0, 4.0, 0.1),
-        ));
-    });
+    ));
+    if let Some(label) = &skin.dealer_button_label {
+        let label = label.clone();
+        button.with_children(|b| {
+            b.spawn((
+                layer.clone(),
+                Text2d::new(label),
+                TextFont { font: skin.display_font.clone(), font_size: 24.0.into(), ..default() },
+                TextColor(Color::srgb(0.12, 0.1, 0.09)),
+                Transform::from_xyz(0.0, 4.0, 0.1),
+            ));
+        });
+    }
 
     for (seat, spec_seat) in spec.seats.iter().enumerate() {
         let s = &layout.seats[seat];
@@ -309,14 +312,16 @@ pub(crate) fn open_table(
 
     let names = spec.seats.iter().map(|s| s.name.clone()).collect();
     let stacks = spec.seats.iter().map(|s| s.stack).collect();
-    commands.insert_resource(TableView::new(names, stacks, hero));
+    let mut view = TableView::new(names, stacks, hero);
+    view.autopilot = spec.autopilot();
+    commands.insert_resource(view);
     commands.insert_resource(layout);
     commands.insert_resource(TableLayer(layer));
     commands.insert_resource(session);
 }
 
 fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, layer: &RenderLayers, seat: Seat, at: Vec2, name: &str) {
-    let size = Vec2::new(230.0, 70.0);
+    let size = Vec2::new(200.0, 60.0);
     commands
         .spawn((
             TableOwned,
@@ -341,17 +346,17 @@ fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, layer: &RenderLayers, 
                 layer.clone(),
                 Label::PlateName(seat),
                 Text2d::new(name.to_owned()),
-                TextFont { font: skin.display_font.clone(), font_size: 24.0.into(), ..default() },
+                TextFont { font: skin.display_font.clone(), font_size: 22.0.into(), ..default() },
                 TextColor(skin.palette.plate_text),
-                Transform::from_xyz(0.0, 13.0, 0.1),
+                Transform::from_xyz(0.0, 11.0, 0.1),
             ));
             p.spawn((
                 layer.clone(),
                 Label::PlateStack(seat),
                 Text2d::new(""),
-                TextFont { font: skin.font.clone(), font_size: 22.0.into(), ..default() },
+                TextFont { font: skin.font.clone(), font_size: 20.0.into(), ..default() },
                 TextColor(skin.palette.gold),
-                Transform::from_xyz(0.0, -15.0, 0.1),
+                Transform::from_xyz(0.0, -13.0, 0.1),
             ));
             p.spawn((
                 layer.clone(),
@@ -489,6 +494,7 @@ pub(crate) fn draw_beats(
     mut piles: Query<(&mut ChipPile, &Transform), Without<TableCard>>,
     mut audio: MessageWriter<PokerAudioCue>,
     mut reactions: MessageWriter<PokerReaction>,
+    hands: Res<crate::puppet::SeatHands>,
 ) {
     let (Some(skin), Some(layout), Some(layer)) = (skin, layout, layer) else {
         beats.clear();
@@ -549,7 +555,11 @@ pub(crate) fn draw_beats(
                 }
                 PokerEvent::Acted { seat, kind, put_in, street_total, all_in, .. } => {
                     if *put_in > 0 {
-                        move_chips(&mut commands, &stage, &mut piles, PileKind::Stack(*seat), PileKind::Bet(*seat), *put_in, 0.08 * fit, 0.34 * fit);
+                        // A seated character pushes them in: they leave its hand
+                        // as the push arrives.
+                        let hand = hands.push.get(seat).copied();
+                        let delay = if hand.is_some() { if matches!(kind, ActionKind::Call) { 0.2 } else { 0.3 } } else { 0.08 };
+                        move_chips_from(&mut commands, &stage, &mut piles, PileKind::Stack(*seat), hand, PileKind::Bet(*seat), *put_in, delay * fit, 0.3 * fit);
                     }
                     match kind {
                         ActionKind::Fold => {
@@ -692,11 +702,29 @@ pub(crate) fn draw_beats(
 
 /// Fly `amount` chips from one pile to another.
 #[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)]
 fn move_chips(
     commands: &mut Commands,
     stage: &Stage,
     piles: &mut Query<(&mut ChipPile, &Transform), Without<TableCard>>,
     from: PileKind,
+    to: PileKind,
+    amount: Chips,
+    delay: f32,
+    duration: f32,
+) {
+    move_chips_from(commands, stage, piles, from, None, to, amount, delay, duration);
+}
+
+/// Move chips from one pile to another; `hand`, if given, is where they
+/// leave from instead of the pile: they appear there when they set off.
+#[allow(clippy::too_many_arguments)]
+fn move_chips_from(
+    commands: &mut Commands,
+    stage: &Stage,
+    piles: &mut Query<(&mut ChipPile, &Transform), Without<TableCard>>,
+    from: PileKind,
+    hand: Option<Vec2>,
     to: PileKind,
     amount: Chips,
     delay: f32,
@@ -714,6 +742,7 @@ fn move_chips(
         }
     }
     let (Some(start), Some(end)) = (start, end) else { return };
+    let start = hand.map_or(start, |h| h.extend(start.z));
     let chips = stage.skin.chips_for(amount);
     let from_pose = Transform::from_translation(start.with_z(depth::FLYING));
     let to_pose = Transform::from_translation(end.with_z(depth::FLYING));
@@ -722,9 +751,10 @@ fn move_chips(
             TableOwned,
             stage.layer.clone(),
             ChipFlight { to, amount },
-            Motion::new(from_pose, to_pose, duration).delay(delay).arc(30.0).ease(Ease::OutCubic),
+            Motion::new(from_pose, to_pose, duration).delay(delay).arc(if hand.is_some() { 12.0 } else { 30.0 }).ease(Ease::OutCubic),
             from_pose,
-            Visibility::default(),
+            if hand.is_some() { Visibility::Hidden } else { Visibility::default() },
+            ShowAfter(delay),
         ))
         .with_children(|f| {
             for (i, d) in chips.iter().take(6).enumerate() {
@@ -733,6 +763,24 @@ fn move_chips(
                 f.spawn((stage.layer.clone(), sprite, Transform::from_xyz((i % 2) as f32 * 6.0 - 3.0, i as f32 * stage.skin.chips.rise, i as f32 * 0.01)));
             }
         });
+}
+
+/// Something hidden until its motion sets off.
+#[derive(Component)]
+pub(crate) struct ShowAfter(pub f32);
+
+pub(crate) fn show_after(
+    mut commands: Commands,
+    clock: Res<PresentationClock>,
+    mut hidden: Query<(Entity, &mut ShowAfter, &mut Visibility)>,
+) {
+    for (entity, mut after, mut visibility) in &mut hidden {
+        after.0 -= if clock.finish_all { f32::INFINITY } else { clock.delta };
+        if after.0 <= 0.0 {
+            *visibility = Visibility::Inherited;
+            commands.entity(entity).remove::<ShowAfter>();
+        }
+    }
 }
 
 /// Chips land: add them to their pile.
@@ -786,11 +834,12 @@ pub(crate) fn draw_piles(
                 let col = (c % per_row) as f32;
                 let row = (c / per_row) as f32;
                 let x = (col - (per_row.min(columns.len()) as f32 - 1.0) * 0.5) * size.x * 0.95 + row * size.x * 0.45;
-                let y = -row * size.y * 0.55;
+                // Later rows stand behind the first, a little higher.
+                let y = row * size.y * 0.42;
                 for k in 0..*n {
                     let mut sprite = skin.chip_sprite(*d);
                     sprite.custom_size = Some(size);
-                    p.spawn((layer.0.clone(), sprite, Transform::from_xyz(x, y + k as f32 * skin.chips.rise, row * -0.5 + k as f32 * 0.01 + c as f32 * 0.001)));
+                    p.spawn((layer.0.clone(), sprite, Transform::from_xyz(x, y + k as f32 * skin.chips.rise, row * -0.5 + k as f32 * 0.01 - c as f32 * 0.001)));
                 }
             }
         });
@@ -966,9 +1015,9 @@ pub(crate) fn show_speech(
     }
 }
 
-pub(crate) fn age_bubbles(mut commands: Commands, time: Res<Time<Real>>, mut bubbles: Query<(Entity, &mut Bubble), Without<Fade>>) {
+pub(crate) fn age_bubbles(mut commands: Commands, clock: Res<PresentationClock>, mut bubbles: Query<(Entity, &mut Bubble), Without<Fade>>) {
     for (entity, mut bubble) in &mut bubbles {
-        bubble.left -= time.delta_secs();
+        bubble.left -= clock.delta;
         if bubble.left <= 0.0 {
             commands.entity(entity).insert(Fade { delay: 0.0, duration: 0.3, elapsed: 0.0 });
         }

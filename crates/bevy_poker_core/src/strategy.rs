@@ -267,3 +267,61 @@ impl Strategy for CallingStation {
         Decision { action, deliberation: 0.0, confidence: 0.5, bluff: false }
     }
 }
+
+/// A strategy that plays a script: each turn it takes the next scripted step,
+/// and when the script is spent (or a step is not legal at that moment) it
+/// plays `then`. For authored scenes, tutorials and showcases.
+///
+/// A step that cannot be taken as written is mended rather than dropped: a
+/// check facing a bet calls, a call with nothing to call checks, a raise is
+/// clamped into the legal sizes, and a raise when none is legal calls.
+pub struct Scripted {
+    steps: std::collections::VecDeque<ScriptStep>,
+    then: Box<dyn Strategy>,
+}
+
+/// One scripted turn: the action and how long the seat appears to think.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ScriptStep {
+    pub action: PlayerAction,
+    /// 0 (at once) to 1 (a long think).
+    pub deliberation: f32,
+}
+
+impl Scripted {
+    pub fn new(steps: impl IntoIterator<Item = ScriptStep>, then: Box<dyn Strategy>) -> Self {
+        Self { steps: steps.into_iter().collect(), then }
+    }
+
+    /// Steps from actions, each with the same deliberation.
+    pub fn actions(actions: impl IntoIterator<Item = PlayerAction>, deliberation: f32, then: Box<dyn Strategy>) -> Self {
+        Self::new(actions.into_iter().map(|action| ScriptStep { action, deliberation }), then)
+    }
+
+    fn mend(action: PlayerAction, legal: &LegalActions) -> PlayerAction {
+        if legal.allows(action) {
+            return action;
+        }
+        let passive = if legal.can_check { PlayerAction::Check } else { PlayerAction::Call };
+        match action {
+            PlayerAction::Fold => PlayerAction::Fold,
+            PlayerAction::Check | PlayerAction::Call => passive,
+            PlayerAction::RaiseTo(to) => legal.clamp_raise(to).unwrap_or(passive),
+            PlayerAction::AllIn => legal.clamp_raise(legal.all_in_to()).unwrap_or(passive),
+        }
+    }
+}
+
+impl Strategy for Scripted {
+    fn decide(&mut self, obs: &Observation, legal: &LegalActions, rng: &mut ChaCha8Rng) -> Decision {
+        match self.steps.pop_front() {
+            Some(step) => Decision {
+                action: Self::mend(step.action, legal),
+                deliberation: step.deliberation.clamp(0.0, 1.0),
+                confidence: 0.5,
+                bluff: false,
+            },
+            None => self.then.decide(obs, legal, rng),
+        }
+    }
+}

@@ -17,11 +17,14 @@ pub struct PresentationClock {
     pub elapsed: f32,
     /// Finish every motion now.
     pub finish_all: bool,
+    /// Seconds each frame stands for, instead of the frame's real time: for
+    /// recordings, where a frame takes as long as its readback.
+    pub fixed_step: Option<f32>,
 }
 
 impl Default for PresentationClock {
     fn default() -> Self {
-        Self { speed: 1.0, delta: 0.0, elapsed: 0.0, finish_all: false }
+        Self { speed: 1.0, delta: 0.0, elapsed: 0.0, finish_all: false, fixed_step: None }
     }
 }
 
@@ -220,7 +223,7 @@ pub struct Pulse {
 pub struct RestScale(pub Vec3);
 
 pub(crate) fn tick_clock(time: Res<Time<Real>>, mut clock: ResMut<PresentationClock>) {
-    clock.delta = time.delta_secs() * clock.speed;
+    clock.delta = clock.fixed_step.unwrap_or_else(|| time.delta_secs()) * clock.speed;
     clock.elapsed += clock.delta;
 }
 

@@ -22,7 +22,7 @@ pub use cards::{Card, Rank, Suit};
 pub use deal::AuthoredDeal;
 pub use hand::{best_hand, describe_holding, HandCategory, HandValue};
 pub use observation::{Observation, PublicSeat};
-pub use strategy::{estimate_equity, CallingStation, Decision, Personality, PersonalityStrategy, Strategy};
+pub use strategy::{estimate_equity, CallingStation, Decision, Personality, PersonalityStrategy, ScriptStep, Scripted, Strategy};
 pub use table::{
     ActionKind, Chips, LegalActions, PlayerAction, PokerEvent, Pot, PublicAction, RaiseBounds, Seat, SeatConfig,
     SessionEnd, SessionLimits, SessionOutcome, Stakes, Street, Table, TableConfig, TableError, TablePhase,

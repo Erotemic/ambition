@@ -9,6 +9,8 @@
 //! characters of [`tables`], and their reactions are lines from the same
 //! place.
 
+pub mod puppets;
+pub mod showcase;
 pub mod skin;
 pub mod tables;
 
@@ -34,15 +36,38 @@ impl Plugin for AmbitionPokerPlugin {
         app.world_mut()
             .get_resource_or_insert_with(ShellRouteCatalog::default)
             .register(ShellRouteSpec::new(POKER_ROUTE, POKER_EXPERIENCE));
-        app.world_mut().get_resource_or_insert_with(ShellExperienceRegistry::default).register(
-            ExperienceRegistration::new(POKER_EXPERIENCE, "Saloon Poker", POKER_ROUTE)
-                .with_description("Texas Hold'em at the saloon with Scout, Fia, Galwah and a card shark"),
-        );
+        app.world_mut()
+            .get_resource_or_insert_with(ShellRouteCatalog::default)
+            .register(ShellRouteSpec::new(showcase::SHOWCASE_ROUTE, showcase::SHOWCASE_EXPERIENCE));
+        {
+            let mut registry = app.world_mut().get_resource_or_insert_with(ShellExperienceRegistry::default);
+            registry.register(
+                ExperienceRegistration::new(POKER_EXPERIENCE, "Saloon Poker", POKER_ROUTE)
+                    .with_description("Texas Hold'em at the saloon with Scout, Fia, Galwah and a card shark"),
+            );
+            registry.register(
+                ExperienceRegistration::new(showcase::SHOWCASE_EXPERIENCE, "Saloon Poker: showcase", showcase::SHOWCASE_ROUTE)
+                    .with_description("The poker table's characters and motions, played from a script"),
+            );
+        }
+        app.init_resource::<showcase::Showcase>();
         app.init_resource::<RouteTable>();
-        app.add_systems(Startup, skin::install_skin);
+        // `AMBITION_POKER_STEP=0.0333`: each frame is that many seconds of the
+        // table, whatever it took to draw; for recordings.
+        if let Some(step) = std::env::var("AMBITION_POKER_STEP").ok().and_then(|s| s.trim().parse::<f32>().ok()) {
+            app.world_mut().resource_mut::<bevy_poker::motion::PresentationClock>().fixed_step = Some(step);
+        }
+        app.add_systems(Startup, (skin::install_skin, puppets::install_puppets));
         app.add_systems(
             Update,
             (sit_down_on_arrival, leave_when_closed, tables::speak_reactions).before(bevy_poker::PokerSystems::Input),
+        );
+        app.add_systems(
+            Update,
+            (showcase::run_showcase, showcase::keep_dealing)
+                .chain()
+                .after(bevy_poker::PokerSystems::Present)
+                .before(bevy_poker::PokerSystems::Draw),
         );
     }
 }
@@ -53,29 +78,35 @@ struct RouteTable {
     activation: Option<u64>,
 }
 
-fn active_poker_activation(router: &ShellRouter) -> Option<u64> {
+/// The active route, if it is one of the poker routes: its activation, and
+/// whether it is the showcase.
+fn active_poker_activation(router: &ShellRouter) -> Option<(u64, bool)> {
     router
         .active
         .as_ref()
-        .filter(|active| active.route_id.as_str() == POKER_ROUTE)
-        .map(|active| active.activation_id.0)
+        .filter(|active| [POKER_ROUTE, showcase::SHOWCASE_ROUTE].contains(&active.route_id.as_str()))
+        .map(|active| (active.activation_id.0, active.route_id.as_str() == showcase::SHOWCASE_ROUTE))
 }
 
-/// Arriving at the route opens the demonstration table.
+/// Arriving at a route opens its table: the demonstration table, or the
+/// showcase.
 fn sit_down_on_arrival(
     router: Option<Res<ShellRouter>>,
     session: Option<Res<PokerSession>>,
     mut opened: ResMut<RouteTable>,
+    mut showcase: ResMut<showcase::Showcase>,
     mut start: MessageWriter<StartPokerSession>,
 ) {
-    let Some(activation) = router.as_deref().and_then(active_poker_activation) else {
+    let Some((activation, is_showcase)) = router.as_deref().and_then(active_poker_activation) else {
         return;
     };
     if session.is_some() || opened.activation == Some(activation) {
         return;
     }
     opened.activation = Some(activation);
-    start.write(StartPokerSession(tables::demo_table(tables::session_seed())));
+    *showcase = showcase::Showcase { active: is_showcase, ..default() };
+    let spec = if is_showcase { showcase::showcase_table() } else { tables::demo_table(tables::session_seed()) };
+    start.write(StartPokerSession(spec));
 }
 
 /// Closing the route's table goes home.

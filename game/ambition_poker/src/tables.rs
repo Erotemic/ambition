@@ -1,11 +1,17 @@
 //! Who sits at Ambition's tables, how they play, and what they say.
 //!
-//! The demonstration table seats the player with Scout, Fia, Galwah and the
-//! card shark. Their personalities and lines are provisional: table talk for
-//! a game of cards, not story. Scout makes sounds rather than speeches.
+//! The player sits at the table as a character of its own: Scout by default
+//! (`AMBITION_POKER_AVATAR` picks another of [`CHARACTERS`]), and the others
+//! sit across from it. Who the player is, where it sits and who controls a
+//! seat are separate: the avatar is a presenter, the near corner is the
+//! layout's, and the human kind is the seat's.
+//!
+//! Personalities and lines are provisional: table talk for a game of cards,
+//! not story. Scout makes sounds rather than speeches.
 
 use bevy::prelude::*;
 use bevy_poker::core::{Personality, Seat, Stakes};
+use bevy_poker::layout::{HeroCorner, TableLayout};
 use bevy_poker::{PokerReaction, PokerSession, PokerSessionSpec, PresenterSpec, ReactionKind, SeatSpec, SeatSpeech};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
@@ -34,18 +40,68 @@ pub fn session_seed() -> u64 {
     })
 }
 
-/// The player and the four characters, 1,000 chips each at 10/20.
-pub fn demo_table(seed: u64) -> PokerSessionSpec {
-    let mut seats = vec![SeatSpec::human("You", 1000)];
-    for c in &CHARACTERS {
+/// The player's character when nothing else says: Scout.
+pub const DEFAULT_AVATAR: &str = "player_robot_v3";
+
+/// A character of [`CHARACTERS`], by id.
+pub fn character(id: &str) -> Option<&'static TableCharacter> {
+    CHARACTERS.iter().find(|c| c.id == id)
+}
+
+/// Every character but the player's.
+pub fn opponents(avatar: &str) -> impl Iterator<Item = &'static TableCharacter> + '_ {
+    CHARACTERS.iter().filter(move |c| c.id != avatar)
+}
+
+/// The player's character for a demonstration table: `AMBITION_POKER_AVATAR`
+/// (a character's id or name, any case) if it names one, else Scout.
+pub fn avatar() -> &'static TableCharacter {
+    let wanted = std::env::var("AMBITION_POKER_AVATAR").unwrap_or_default();
+    let wanted = wanted.trim();
+    if wanted.is_empty() {
+        return character(DEFAULT_AVATAR).expect("Scout plays cards");
+    }
+    CHARACTERS.iter().find(|c| c.id.eq_ignore_ascii_case(wanted) || c.name.eq_ignore_ascii_case(wanted)).unwrap_or_else(|| {
+        let known: Vec<&str> = CHARACTERS.iter().map(|c| c.id).collect();
+        warn!("poker: AMBITION_POKER_AVATAR={wanted} is none of {known:?}; the player is Scout");
+        character(DEFAULT_AVATAR).expect("Scout plays cards")
+    })
+}
+
+/// The player's seat, drawn as `avatar`.
+pub fn hero_seat(avatar: &TableCharacter, stack: u32) -> SeatSpec {
+    SeatSpec::human(avatar.name, stack).presented_by(PresenterSpec::Host(avatar.id.to_owned())).tinted(avatar.color)
+}
+
+/// The player as `avatar` and the other characters, 1,000 chips each at 10/20.
+pub fn demo_table(seed: u64, avatar: &TableCharacter) -> PokerSessionSpec {
+    let mut seats = vec![hero_seat(avatar, 1000)];
+    for c in opponents(avatar.id) {
         seats.push(
             SeatSpec::computer(c.name, 1000, (c.personality)())
                 .presented_by(PresenterSpec::Host(c.id.to_owned()))
                 .tinted(c.color),
         );
     }
+    // `AMBITION_POKER_OPPONENTS=n` (1 to 5) sets how many sit across, for
+    // looking at the table with each count; strangers without art fill seats
+    // past the characters.
+    if let Some(n) = std::env::var("AMBITION_POKER_OPPONENTS").ok().and_then(|n| n.trim().parse::<usize>().ok()) {
+        let n = n.clamp(1, 5);
+        seats.truncate(n + 1);
+        for (name, personality) in [("Drifter", Personality::loose()), ("Prospector", Personality::conservative())] {
+            if seats.len() <= n {
+                seats.push(SeatSpec::computer(name, 1000, personality).tinted(Color::srgb(0.45, 0.4, 0.3)));
+            }
+        }
+    }
+    let count = seats.len();
     let mut spec = PokerSessionSpec::new(seats, Stakes { small_blind: 10, big_blind: 20 }, seed);
-    spec.first_button = Some((seed % 5) as Seat);
+    spec.first_button = Some((seed % count as u64) as Seat);
+    // `AMBITION_POKER_CORNER=right` seats the player at the near right.
+    if std::env::var("AMBITION_POKER_CORNER").is_ok_and(|c| c.trim().eq_ignore_ascii_case("right")) {
+        spec.layout = Some(TableLayout::with_corner(count, Some(0), HeroCorner::NearRight));
+    }
     spec
 }
 

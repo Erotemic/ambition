@@ -220,39 +220,38 @@ pub(crate) fn open_table(
 
     for (seat, spec_seat) in spec.seats.iter().enumerate() {
         let s = &layout.seats[seat];
-        if !s.hero {
-            match &spec_seat.presenter {
-                PresenterSpec::Medallion => {
-                    commands
-                        .spawn((
-                            owned.clone(),
-                            Sprite { image: skin.glow.clone(), color: spec_seat.color.with_alpha(0.0), custom_size: Some(Vec2::splat(10.0)), ..default() },
-                            Transform::from_xyz(s.anchor.x, s.anchor.y, depth::CHARACTER),
-                            SeatPresenter { seat, key: String::new(), facing: s.facing, scale: s.scale },
-                        ))
-                        .with_children(|m| {
-                            m.spawn((
-                                layer.clone(),
-                                Sprite { image: skin.panel.clone(), color: spec_seat.color, custom_size: Some(Vec2::splat(150.0 * s.scale)), ..default() },
-                                Transform::from_xyz(0.0, 110.0 * s.scale, 0.0),
-                            ));
-                            m.spawn((
-                                layer.clone(),
-                                Text2d::new(spec_seat.name.chars().next().map(String::from).unwrap_or_default()),
-                                TextFont { font: skin.display_font.clone(), font_size: (84.0 * s.scale).into(), ..default() },
-                                TextColor(Color::srgb(0.12, 0.08, 0.05)),
-                                Transform::from_xyz(0.0, 110.0 * s.scale, 0.1),
-                            ));
-                        });
-                }
-                PresenterSpec::Host(key) => {
-                    commands.spawn((
+        // Every seat has its character, the human's too.
+        match &spec_seat.presenter {
+            PresenterSpec::Medallion => {
+                commands
+                    .spawn((
                         owned.clone(),
-                        Transform::from_xyz(s.anchor.x, s.anchor.y, depth::CHARACTER),
-                        Visibility::default(),
-                        SeatPresenter { seat, key: key.clone(), facing: s.facing, scale: s.scale },
-                    ));
-                }
+                        Sprite { image: skin.glow.clone(), color: spec_seat.color.with_alpha(0.0), custom_size: Some(Vec2::splat(10.0)), ..default() },
+                        Transform::from_xyz(s.anchor.x, s.anchor.y, s.depth),
+                        SeatPresenter { seat, key: String::new(), facing: s.facing, scale: s.scale },
+                    ))
+                    .with_children(|m| {
+                        m.spawn((
+                            layer.clone(),
+                            Sprite { image: skin.panel.clone(), color: spec_seat.color, custom_size: Some(Vec2::splat(150.0 * s.scale)), ..default() },
+                            Transform::from_xyz(0.0, 110.0 * s.scale, 0.0),
+                        ));
+                        m.spawn((
+                            layer.clone(),
+                            Text2d::new(spec_seat.name.chars().next().map(String::from).unwrap_or_default()),
+                            TextFont { font: skin.display_font.clone(), font_size: (84.0 * s.scale).into(), ..default() },
+                            TextColor(Color::srgb(0.12, 0.08, 0.05)),
+                            Transform::from_xyz(0.0, 110.0 * s.scale, 0.1),
+                        ));
+                    });
+            }
+            PresenterSpec::Host(key) => {
+                commands.spawn((
+                    owned.clone(),
+                    Transform::from_xyz(s.anchor.x, s.anchor.y, s.depth),
+                    Visibility::default(),
+                    SeatPresenter { seat, key: key.clone(), facing: s.facing, scale: s.scale },
+                ));
             }
         }
         spawn_plate(&mut commands, &skin, &layer, seat, s.plate, &spec_seat.name);
@@ -305,9 +304,13 @@ pub(crate) fn open_table(
             Text2d::new(""),
             TextFont { font: skin.display_font.clone(), font_size: 30.0.into(), ..default() },
             TextColor(skin.palette.gold),
-            // Over the hero's left card: clear of the board to the right and
-            // of the action bar.
-            Transform::from_xyz(layout.hero_cards[0].x, layout.hero_cards[1].y + 150.0, depth::FLYING - 4.0),
+            // Over the hero's cards, on the side away from its character:
+            // clear of its face, of the board and of the action bar.
+            Transform::from_xyz(
+                layout.hero_cards[0].lerp(layout.hero_cards[1], if layout.hero_corner == crate::layout::HeroCorner::NearLeft { 0.75 } else { 0.25 }).x,
+                layout.hero_cards[1].y + 150.0,
+                depth::FLYING - 4.0,
+            ),
             TextLayout::justify(Justify::Center),
         ));
     }
@@ -577,6 +580,11 @@ pub(crate) fn draw_beats(
                     if let PokerEvent::ToAct { legal } = event {
                         if Some(legal.seat) == stage.hero {
                             audio.write(PokerAudioCue::YourTurn);
+                            // The human's character weighs it up while the
+                            // human decides: the same look for every hand.
+                            if !view.autopilot {
+                                reactions.write(PokerReaction { seat: legal.seat, kind: ReactionKind::Considering { deliberation: 0.6 } });
+                            }
                         }
                     }
                 }

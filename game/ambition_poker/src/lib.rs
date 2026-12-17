@@ -117,7 +117,7 @@ fn sit_down_on_arrival(
     }
     opened.activation = Some(activation);
     *showcase = showcase::Showcase { active: is_showcase, ..default() };
-    let spec = if is_showcase { showcase::showcase_table() } else { tables::demo_table(tables::session_seed()) };
+    let spec = if is_showcase { showcase::showcase_table() } else { tables::demo_table(tables::session_seed(), tables::avatar()) };
     pending.0 = Some(spec);
 }
 

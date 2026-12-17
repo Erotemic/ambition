@@ -62,7 +62,7 @@ fn on_finished(mut done: MessageReader<PokerSessionFinished>) { /* outcome, log 
 
 | `SeatKind` | Who plays |
 |---|---|
-| `Human` | The viewer, through the action bar. |
+| `Human` | The viewer, through the action bar. Its seat has a character like the others. |
 | `Computer(strategy)` | A built-in personality, or your own `Strategy`. |
 | `Custom(factory)` | A strategy made by a factory. Use this for a `Scripted` seat that plays authored steps, then a personality. |
 | `Autopilot(factory)` | The viewer's seat, played by the computer. The viewer sees its cards; it never gets a turn. Showcases and recordings use it. |
@@ -76,7 +76,8 @@ Four personalities ship: `conservative` (tight and passive), `aggressive`
 Send `PokerCommand` messages: `Act(action)`, `Leave` (fold now if it is
 your turn, else fold your next turn; the session ends after the hand),
 `Skip` (show the rest of the current presentation at once), `SetSpeed`,
-`DealNext` and `Close`. Skip and speed change only the presentation. The
+`DealNext`, `Close` and `ToggleFace` (the human's character's face set on
+or off). Skip and speed change only the presentation. The
 table has already decided the hand; a test checks that the event log at 1×,
 16× and skipped is the same.
 
@@ -95,7 +96,8 @@ frame the same amount of table time, for recordings that repeat exactly.
 A seat with `PresenterSpec::Host(key)` is drawn by the puppet in the
 `PuppetLibrary` under that key. A `PuppetSheet` (RON plus an atlas) holds:
 - frames, each with an anchor point and hand points;
-- clips for each `PuppetPose`: Rest, Think, Peek, Push, Knock, Fold, Reveal, Win, Lose, LeanIn. Each clip has a blink frame and talk frames.
+- clips for each `PuppetPose`: Rest, Think, Peek, Push, Knock, Fold, Reveal, Win, Lose, LeanIn, and FaceSwitch for a character with a face set. Each clip has a blink frame and talk frames;
+- optional face sets (`faces`): a twin of every frame with another face, and the frames of the change into it (`enter`) and out of it (`leave`), at the FaceSwitch pose. Scout's poker face (its visor dark) is one.
 
 The plugin loads the RON as a `PuppetSheetDef` asset from a `*.puppet.ron`
 file (`PuppetSheetLoader`). Make the sheet with
@@ -105,7 +107,8 @@ A `Puppet` plays several channels at the same time:
 - the pose (enter, hold, leave);
 - blinks;
 - talk while a bubble shows;
-- breath, sway, a hop and a squash spring.
+- breath, sway, a hop and a squash spring;
+- the face set (`Puppet::set_face`): the puppet goes to its FaceSwitch pose, plays the change, and then draws every frame by its twin.
 
 Reactions select poses, for example: a bet pushes chips, a check knocks, a
 fold throws the cards, the others lean in to listen. Bet chips leave the
@@ -122,16 +125,22 @@ puppet gets a medallion in its colour.
 - the fonts and the palette.
 
 `placeholder_skin` draws a complete plain skin with no asset files.
-`TableLayout` places the seats; `TableLayout::standard(n)` arranges 2 to 9
-seats around an oval table seen from the hero's chair.
+`TableLayout` places the seats. `TableLayout::standard(n, hero)` puts the
+human's seat at the near left corner of an oval table, with its character
+turned to the middle, its cards large in front of it, its chips and the
+action bar beyond them. The other seats sit across the far side, away from
+that corner. `TableLayout::with_corner(n, hero, HeroCorner::NearRight)`
+mirrors it. The human's character draws in front of the felt and behind the
+near rail (`depth::HERO_CHARACTER`). Its puppet reacts to the same public
+events as the others, so the picture never shows the strength of its cards.
 
 ### Input
 
 The default bindings:
 - keys F, C or Space, R or Enter, and A (fold, check or call, raise, all in);
 - the arrows and the mouse wheel (bet size);
-- keys 1 to 3 (bet presets), S (skip), Tab (speed) and L (leave);
-- the pad: East, South, North, a held West for all in, the D-pad, the triggers, Select and Start;
+- keys 1 to 3 (bet presets), S (skip), Tab (speed), L (leave) and V (face set);
+- the pad: East, South, North, a held West for all in, the D-pad, the triggers, Select, Start and the right stick click (face set);
 - the mouse and touch on the buttons.
 
 To use your own mapping, insert `PokerInputDefaults(false)` and write

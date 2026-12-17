@@ -1,7 +1,9 @@
 # Saloon poker
 
-Ambition has a Texas Hold'em table: the player sits down with Galwah, Fia,
-Scout and the Card Shark at the back table of the Wet Whistle saloon. The
+Ambition has a Texas Hold'em table: the player sits down as Scout with
+Galwah, Fia and the Card Shark at the back table of the Wet Whistle saloon.
+Scout sits at the near left corner of the table, turned toward the middle,
+with its cards, chips, name and controls beside it. The
 table is the reusable `bevy_poker` plugin (see
 [its README](../../crates/bevy_poker/README.md)). The crate
 `game/ambition_poker` gives the plugin Ambition's art, characters, sounds,
@@ -16,13 +18,18 @@ routes and story commands.
 | From the title screen | The launcher lists "Saloon Poker" and "Saloon Poker: showcase" |
 | In the story | Frontier, the Wet Whistle: talk to Elias Crane, ask "Is there a card game in this town?", then "Deal me in." |
 | A replay of one deal sequence | `AMBITION_POKER_SEED=1234 ./run_game.sh poker` |
+| Another character as the player | `AMBITION_POKER_AVATAR=fia ./run_game.sh poker` (an id or a name: `npc_galwah`, `fia`, `card_shark`, ...). The others sit across. |
+| Fewer or more players across | `AMBITION_POKER_OPPONENTS=1` to `5`. Players past the three characters are strangers with medallions. |
+| The player at the near right | `AMBITION_POKER_CORNER=right` |
 | A recording | `AMBITION_POKER_STEP=<seconds>` makes each app frame that much table time (see Captures) |
 
 The showcase plays the same every time:
-1. Each character sits idle, then takes every pose of the vocabulary with a caption.
+1. Each character sits idle, then takes every pose of the vocabulary with a
+   caption. Then Scout switches its visor off (its poker face) and on again.
 2. A short talk, during which the others lean in to listen.
-3. Three hands from the viewer's seat, on autopilot:
-   - a raise, calls, a fold, a check-raise and a river showdown;
+3. Three hands from Scout's seat, on autopilot:
+   - a raise, calls, a fold, a check-raise behind a dark visor and a river
+     showdown;
    - an all-in with a side pot;
    - a hand the computer players play as they like.
 
@@ -38,6 +45,7 @@ The showcase plays the same every time:
 | Skip the presentation | S, Enter (not your turn) | South (not your turn) | Skip |
 | Speed (1×, 2×, 4×) | Tab | Start | 1× button |
 | Leave after this hand | L | Select | Leave table |
+| Poker face on or off | V | Right stick click (R3) | Poker face button |
 
 While a table is open it owns the players' input (the `poker` input
 context, above the pause menu). The world's menu does not open under it.
@@ -51,9 +59,10 @@ open. Each table has:
 - optional `max_hands`;
 - an optional chip `target` for the player.
 
-A character the player is playing as does not also sit across the table:
-when the player is Scout, the Wet Whistle table seats Galwah, Fia and the
-Card Shark.
+The player sits as the character it is playing as. If that character does
+not play cards, the player sits as Scout. That character does not also sit
+across the table: when the player is Scout, the Wet Whistle table seats
+Galwah, Fia and the Card Shark.
 
 | Command | Effect |
 |---|---|
@@ -79,15 +88,44 @@ change to them.
 
 ## Characters
 
-| Seat | Character | Personality | Rig the sheet is drawn from |
-|---|---|---|---|
-| 1 | Galwah | analytical | person rig, seated |
-| 2 | Fia | conservative | chargen pose kit (emotions, visemes) |
-| 3 | Scout | loose | robot v3 (chibi) |
-| 4 | Card Shark | aggressive | part scene, side view |
+| Character | Personality (as a computer player) | Rig the sheet is drawn from |
+|---|---|---|
+| Scout (the player) | loose | robot v3 (chibi) |
+| Galwah | analytical | his CharGen study, three-quarter view |
+| Fia | conservative | chargen pose kit (emotions, visemes) |
+| Card Shark | aggressive | part scene, side view |
 
 `game/ambition_poker/src/tables.rs` holds the table talk and the
 personalities. These are provisional and are not canon.
+
+### The player's character
+
+The player's seat is a seat like the others: it has a character, a puppet
+and the same poses. Three things are separate:
+- who the character is: the seat's presenter (`PresenterSpec::Host(id)`);
+- where it sits: the layout puts the human's seat at a near corner
+  (`HeroCorner`);
+- who plays it: the seat's kind (`SeatKind::Human`, or `Autopilot` in the
+  showcase).
+
+The player's character moves on the table's public events only: it peeks
+at its cards after the deal, thinks at its turn, knocks to check, pushes
+chips to bet, throws its cards to fold, and wins or loses at the showdown.
+Nothing it shows comes from the strength of its cards. The computer players
+read only their observations, never the picture.
+
+### Scout's poker face
+
+Scout can switch its visor off: the screen goes black, with no eyes. Press
+V (pad R3) or the Poker face button beside Scout's name; press it again to
+switch the visor on. Scout puts a hand to its headphone, the eyes squash
+into one bright line, the line becomes a dot and the dot goes out. Switched
+on, the screen lights from a dot to a line to the eyes. While the visor is
+off, every pose and blink keeps its body and has a black screen.
+
+The sheet holds the effect as a face set (`poker_face`): a twin of each
+frame with the screen dark, and the frames of the change. A character with
+no face set has no Poker face button.
 
 ## Art and sound
 
@@ -150,6 +188,11 @@ The table's buttons cannot then be clicked with `touch:`, so use their keys
 - The characters show from the chest up, behind the far rail. They are
   smaller in the frame than the characters in Poker Night, where the table is
   a narrow strip in the foreground.
+- The player's character is the same three-quarter art as the others, drawn
+  larger at the near corner. The table does not turn it toward the camera
+  more than its art does.
+- With five or more players across (strangers past the three characters),
+  name plates come close to their neighbours.
 - All pots share one pile of chips. The label gives each side pot's amount,
   but not who can win it.
 - The table has no stake in the player's wallet. A win changes only flags.

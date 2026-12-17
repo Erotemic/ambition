@@ -27,7 +27,7 @@ use bevy_poker::{PokerCommand, PokerSession, PokerSessionFinished, PokerSessionS
 use crate::skin::PendingTable;
 use serde::Deserialize;
 
-use crate::tables::{session_seed, CHARACTERS};
+use crate::tables::{character, hero_seat, session_seed, DEFAULT_AVATAR};
 
 /// A table a story can open.
 #[derive(Clone, Debug, Deserialize)]
@@ -58,13 +58,15 @@ impl PokerTables {
 }
 
 impl TableDef {
-    /// The session: the player and the table's characters, without the one
-    /// the player is (`playing_as`): a character does not sit across from
+    /// The session: the player, drawn as the character it is playing as
+    /// (`playing_as`; Scout if that one does not play cards), and the table's
+    /// characters without that one: a character does not sit across from
     /// itself.
     pub fn spec(&self, seed: u64, playing_as: Option<&str>) -> PokerSessionSpec {
-        let mut seats = vec![SeatSpec::human("You", self.stack)];
-        for id in self.characters.iter().filter(|id| Some(id.as_str()) != playing_as) {
-            let Some(c) = CHARACTERS.iter().find(|c| c.id == id) else {
+        let avatar = playing_as.and_then(character).or_else(|| character(DEFAULT_AVATAR)).expect("Scout plays cards");
+        let mut seats = vec![hero_seat(avatar, self.stack)];
+        for id in self.characters.iter().filter(|id| id.as_str() != avatar.id) {
+            let Some(c) = character(id) else {
                 warn!("poker: table {} names {id}, who does not play cards", self.id);
                 continue;
             };

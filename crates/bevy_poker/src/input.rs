@@ -95,6 +95,9 @@ pub(crate) fn read_input(
     if key(KeyCode::KeyL) {
         controls.push(Control::Leave);
     }
+    if key(KeyCode::KeyV) {
+        controls.push(Control::Face);
+    }
     for scroll in wheel.read() {
         if scroll.y > 0.0 {
             controls.push(Control::More);
@@ -137,6 +140,9 @@ pub(crate) fn read_input(
         }
         if press(GamepadButton::Start) {
             controls.push(Control::Speed);
+        }
+        if press(GamepadButton::RightThumb) {
+            controls.push(Control::Face);
         }
         holding_x |= pad.pressed(GamepadButton::West);
     }

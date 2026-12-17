@@ -3,11 +3,13 @@
 //! `AMBITION_BOOT_ROUTE=poker_showcase` opens it. It plays in three parts:
 //!
 //! 1. a gallery: every character takes each pose of the vocabulary at once,
-//!    named in a caption, after a moment of sitting idle;
+//!    named in a caption, after a moment of sitting idle; then Scout, the
+//!    player's character, switches its visor off for a poker face and on
+//!    again;
 //! 2. a conversation: four lines, the others turning to listen;
-//! 3. scripted hands from the viewer's seat, on autopilot: a raise, calls,
-//!    a fold, a check-raise and a river showdown; then an all-in with a side
-//!    pot; then a hand the computer players play as they like.
+//! 3. scripted hands from Scout's seat, on autopilot: a raise, calls, a
+//!    check-raise behind a dark visor and a river showdown; then an all-in
+//!    with a side pot; then a hand the computer players play as they like.
 //!
 //! The deal, the actions and the lines are authored, so a recording shows
 //! the same table each time (`AMBITION_POKER_STEP` fixes the clock).
@@ -17,9 +19,12 @@ use std::sync::Arc;
 use bevy::prelude::*;
 use bevy_poker::core::{AuthoredDeal, Personality, PersonalityStrategy, PlayerAction, ScriptStep, Scripted, Stakes};
 use bevy_poker::scene::TableLayer;
-use bevy_poker::{PokerCommand, PokerSession, PokerSessionSpec, PokerSkin, PresenterSpec, Puppet, PuppetPose, SeatKind, SeatSpec, SeatSpeech, TableOwned, TableView};
+use bevy_poker::{
+    PokerCommand, PokerSession, PokerSessionSpec, PokerSkin, PresenterSpec, Puppet, PuppetLibrary, PuppetPose, SeatKind, SeatSpec, SeatSpeech, TableOwned,
+    TableView,
+};
 
-use crate::tables::CHARACTERS;
+use crate::tables::{character, opponents, DEFAULT_AVATAR};
 
 pub const SHOWCASE_ROUTE: &str = "poker_showcase";
 pub const SHOWCASE_EXPERIENCE: &str = "saloon_poker_showcase";
@@ -32,42 +37,33 @@ fn scripted(steps: Vec<ScriptStep>, then: Personality) -> bevy_poker::session::S
     Arc::new(move || Box::new(Scripted::new(steps.clone(), Box::new(PersonalityStrategy::new(then.clone())))))
 }
 
-/// The showcase table: the viewer on autopilot and the four characters, each
-/// with its script for the first two hands.
+/// The showcase table: Scout on autopilot in the player's seat, and the
+/// three others, each with its script for the first two hands.
 pub fn showcase_table() -> PokerSessionSpec {
     use PlayerAction as A;
-    // Seats: 0 the viewer, 1 Galwah, 2 Fia, 3 Scout, 4 the card shark. The
-    // card shark has the first button, so the viewer posts the small blind.
-    let scripts: [Vec<ScriptStep>; 5] = [
-        // Hand 1: call the raise, check the flop, fold to the raise. Hand 2: fold.
-        vec![step(A::Call, 0.3), step(A::Check, 0.2), step(A::Fold, 0.4), step(A::Fold, 0.2)],
+    // Seats: 0 Scout, 1 Galwah, 2 Fia, 3 the card shark. The card shark has
+    // the first button, so Scout posts the small blind.
+    let scripts: [Vec<ScriptStep>; 4] = [
+        // Scout: calls with fives, checks the flop and raises the bet with its
+        // set, checks the turn, bets the river; moves all in with ace-seven.
+        vec![step(A::Call, 0.2), step(A::Check, 0.3), step(A::RaiseTo(260), 0.5), step(A::Check, 0.2), step(A::RaiseTo(300), 0.4), step(A::AllIn, 0.4)],
         // Galwah: defends his blind, checks, folds after a long think; folds hand 2.
         vec![step(A::Call, 0.8), step(A::Check, 0.6), step(A::Fold, 1.0), step(A::Fold, 0.6)],
         // Fia: raises with ace-king, bets the flop, calls the raise, checks,
-        // checks, calls the river; calls the all-in with queens.
-        vec![
-            step(A::RaiseTo(60), 0.5),
-            step(A::RaiseTo(100), 0.4),
-            step(A::Call, 0.9),
-            step(A::Check, 0.3),
-            step(A::Check, 0.4),
-            step(A::Call, 1.0),
-            step(A::Call, 1.0),
-        ],
-        // Scout: calls with fives, raises its set, checks, bets the river;
-        // moves all in with ace-seven.
-        vec![step(A::Call, 0.2), step(A::RaiseTo(260), 0.3), step(A::Check, 0.2), step(A::RaiseTo(300), 0.3), step(A::AllIn, 0.4)],
-        // The card shark: folds, then calls the all-in with kings.
-        vec![step(A::Fold, 0.3), step(A::Call, 0.9)],
+        // calls the river; calls the all-in with queens.
+        vec![step(A::RaiseTo(60), 0.5), step(A::RaiseTo(100), 0.4), step(A::Call, 0.9), step(A::Check, 0.3), step(A::Call, 1.0), step(A::Call, 1.0)],
+        // The card shark: folds; then limps with kings and calls the all-in.
+        vec![step(A::Fold, 0.3), step(A::Call, 0.4), step(A::Call, 0.9)],
     ];
+    let scout = character(DEFAULT_AVATAR).expect("Scout plays cards");
     let mut seats = vec![SeatSpec {
-        name: "You".into(),
+        name: scout.name.into(),
         stack: 1000,
         kind: SeatKind::Autopilot(scripted(scripts[0].clone(), Personality::analytical())),
-        presenter: PresenterSpec::Medallion,
-        color: Color::srgb(0.5, 0.6, 0.8),
+        presenter: PresenterSpec::Host(scout.id.to_owned()),
+        color: scout.color,
     }];
-    for (i, c) in CHARACTERS.iter().enumerate() {
+    for (i, c) in opponents(DEFAULT_AVATAR).enumerate() {
         seats.push(SeatSpec {
             name: c.name.into(),
             stack: 1000,
@@ -77,10 +73,10 @@ pub fn showcase_table() -> PokerSessionSpec {
         });
     }
     let mut spec = PokerSessionSpec::new(seats, Stakes { small_blind: 10, big_blind: 20 }, 2026);
-    spec.first_button = Some(4);
+    spec.first_button = Some(3);
     spec.deals = vec![
-        AuthoredDeal::parse(&["7c 2d", "9h 8h", "Ah Kd", "5s 5h", "Qc 3d"], "Kh 5c Td 2s 9c").expect("the first showcase deal parses"),
-        AuthoredDeal::parse(&["8d 3c", "Jc 4h", "Qs Qh", "Ac 7s", "Kc Ks"], "Kd 9s 2h 6c Qd").expect("the second showcase deal parses"),
+        AuthoredDeal::parse(&["5s 5h", "9h 8h", "Ah Kd", "Qc 3d"], "Kh 5c Td 2s 9c").expect("the first showcase deal parses"),
+        AuthoredDeal::parse(&["Ac 7s", "Jc 4h", "Qs Qh", "Kc Ks"], "Kd 9s 2h 6c Qd").expect("the second showcase deal parses"),
     ];
     spec.limits.max_hands = Some(3);
     spec.limits.end_when_hero_busts = false;
@@ -89,7 +85,7 @@ pub fn showcase_table() -> PokerSessionSpec {
     spec
 }
 
-const GALLERY: [(PuppetPose, &str); 9] = [
+const GALLERY: [(PuppetPose, &str); 11] = [
     (PuppetPose::Think, "Think: working the hand out"),
     (PuppetPose::Peek, "Inspect: a look at the cards"),
     (PuppetPose::Knock, "Check: a knock on the table"),
@@ -99,6 +95,8 @@ const GALLERY: [(PuppetPose, &str); 9] = [
     (PuppetPose::Reveal, "Reveal: the cards shown"),
     (PuppetPose::Win, "Win"),
     (PuppetPose::Lose, "Lose"),
+    (PuppetPose::FaceSwitch, "Poker face: Scout's visor off"),
+    (PuppetPose::FaceSwitch, "And on again"),
 ];
 
 const IDLE: f32 = 2.5;
@@ -109,8 +107,8 @@ const LINE: f32 = 2.8;
 const CONVERSATION: [(usize, &str); 4] = [
     (1, "Galwah has computed the odds. Shall we begin?"),
     (2, "You computed them last week too. You lost."),
-    (3, "*eager beeping*"),
-    (4, "Cards, friends. Let's see some cards."),
+    (0, "*eager beeping*"),
+    (3, "Cards, friends. Let's see some cards."),
 ];
 
 /// Where the showcase is.
@@ -120,6 +118,8 @@ pub(crate) struct Showcase {
     pub time: f32,
     pub shown: Option<usize>,
     pub dealt: bool,
+    /// Scout's visor in the hands: 0 on, 1 switched off for hand 1, 2 on again.
+    pub face_step: u8,
 }
 
 #[derive(Component)]
@@ -139,6 +139,7 @@ pub(crate) fn run_showcase(
     mut captions: Query<&mut Text2d, With<Caption>>,
     mut speech: MessageWriter<SeatSpeech>,
     mut orders: MessageWriter<PokerCommand>,
+    library: Option<Res<PuppetLibrary>>,
 ) {
     if !showcase.active {
         return;
@@ -147,6 +148,7 @@ pub(crate) fn run_showcase(
         showcase.time = 0.0;
         showcase.shown = None;
         showcase.dealt = false;
+        showcase.face_step = 0;
         return;
     };
     if captions.is_empty() {
@@ -193,7 +195,15 @@ pub(crate) fn run_showcase(
         showcase.shown = Some(moment);
         if (1..=GALLERY.len()).contains(&moment) {
             let pose = GALLERY[moment - 1].0;
+            if pose == PuppetPose::FaceSwitch {
+                // Only the player's character: the others have no face set.
+                let on = GALLERY[..moment - 1].iter().filter(|(p, _)| *p == PuppetPose::FaceSwitch).count() % 2 == 0;
+                set_hero_face(&mut puppets, library.as_deref(), view.hero, on);
+            }
             for mut puppet in &mut puppets {
+                if pose == PuppetPose::FaceSwitch {
+                    continue;
+                }
                 // A beat apart, so the gallery shows the poses, not a drill.
                 let after = 0.08 * puppet.seat as f32;
                 puppet.act_sequence(&[(PuppetPose::Rest, after), (pose, POSE - 0.9 - after)]);
@@ -210,10 +220,33 @@ pub(crate) fn run_showcase(
             orders.write(PokerCommand::DealNext);
         }
     }
+    // In hand 1 Scout hides its face for the check-raise; it shows it again
+    // when hand 2 is dealt.
+    let want = match view.hand {
+        1 if showcase.dealt && view.board.len() >= 3 => 1,
+        h if h >= 2 => 2,
+        _ => showcase.face_step,
+    };
+    if want > showcase.face_step {
+        showcase.face_step = want;
+        set_hero_face(&mut puppets, library.as_deref(), view.hero, want == 1);
+    }
     for mut caption in &mut captions {
         if caption.0 != text {
             caption.0 = text.clone();
         }
+    }
+}
+
+fn set_hero_face(puppets: &mut Query<&mut Puppet>, library: Option<&PuppetLibrary>, hero: Option<usize>, on: bool) {
+    let Some(library) = library else { return };
+    for mut puppet in puppets.iter_mut() {
+        if Some(puppet.seat) != hero {
+            continue;
+        }
+        let Some(sheet) = library.0.get(&puppet.key) else { continue };
+        let face = on.then(|| sheet.faces.first().map(|f| f.name.clone())).flatten();
+        puppet.set_face(face, sheet);
     }
 }
 

@@ -14,7 +14,11 @@
 //! - the face: blinks at random, and talks (its talk frames in turn) while
 //!   the seat has words in a bubble;
 //! - breath and sway: a slow rise and a small rock, always;
-//! - a hop and a squash for big moments.
+//! - a hop and a squash for big moments;
+//! - a face set the player turns on and off ([`PuppetFaceDef`]): Scout's
+//!   poker face is its visor switched off. The switch is a pose of its own
+//!   ([`PuppetPose::FaceSwitch`]); at it the face goes through its frames of
+//!   change, and from then on every frame is drawn by its twin in the set.
 //!
 //! What a puppet does comes from the table's [`PokerReaction`]s; a seat that
 //! hears another speak turns to listen. The chips a seat bets leave from its
@@ -57,10 +61,12 @@ pub enum PuppetPose {
     Reveal,
     /// Forward, attentive: listening, sizing someone up.
     LeanIn,
+    /// A hand to the face: a face set going on or off.
+    FaceSwitch,
 }
 
 impl PuppetPose {
-    pub const ALL: [PuppetPose; 10] = [
+    pub const ALL: [PuppetPose; 11] = [
         PuppetPose::Rest,
         PuppetPose::Think,
         PuppetPose::Peek,
@@ -71,6 +77,7 @@ impl PuppetPose {
         PuppetPose::Lose,
         PuppetPose::Reveal,
         PuppetPose::LeanIn,
+        PuppetPose::FaceSwitch,
     ];
 
     pub fn name(self) -> &'static str {
@@ -85,6 +92,7 @@ impl PuppetPose {
             PuppetPose::Lose => "lose",
             PuppetPose::Reveal => "reveal",
             PuppetPose::LeanIn => "lean_in",
+            PuppetPose::FaceSwitch => "face_switch",
         }
     }
 
@@ -115,6 +123,19 @@ pub struct PuppetClip {
     pub talk: Vec<usize>,
 }
 
+/// Another face for the whole sheet, which the player turns on and off.
+#[derive(Clone, Debug, Deserialize)]
+pub struct PuppetFaceDef {
+    pub name: String,
+    /// The pose the switch is made in (`face_switch`).
+    pub switch: String,
+    /// The twin of every frame of the sheet, by frame index.
+    pub frames: Vec<usize>,
+    /// At the switch pose: the face changing into this set, and back out.
+    pub enter: Vec<usize>,
+    pub leave: Vec<usize>,
+}
+
 /// A sheet as written by an art tool: see the module. A host loads one with
 /// the asset server from a `*.puppet.ron` file ([`PuppetSheetLoader`]).
 #[derive(Asset, TypePath, Clone, Debug, Deserialize)]
@@ -123,6 +144,8 @@ pub struct PuppetSheetDef {
     pub frame_size: (u32, u32),
     pub frames: Vec<PuppetFrame>,
     pub clips: Vec<PuppetClip>,
+    #[serde(default)]
+    pub faces: Vec<PuppetFaceDef>,
 }
 
 /// A character's sheet, ready to draw.
@@ -131,6 +154,7 @@ pub struct PuppetSheet {
     pub image: Handle<Image>,
     pub frames: Vec<PuppetFrame>,
     pub clips: HashMap<PuppetPose, PuppetClip>,
+    pub faces: Vec<PuppetFaceDef>,
     /// Canvas units per atlas pixel at a seat's scale 1.
     pub scale: f32,
     /// The art faces right (+1) or left (-1).
@@ -140,7 +164,7 @@ pub struct PuppetSheet {
 impl PuppetSheet {
     pub fn new(image: Handle<Image>, def: PuppetSheetDef, scale: f32) -> Self {
         let clips = def.clips.into_iter().filter_map(|c| PuppetPose::from_name(&c.name).map(|p| (p, c))).collect();
-        Self { image, frames: def.frames, clips, scale, facing: 1.0 }
+        Self { image, frames: def.frames, clips, faces: def.faces, scale, facing: 1.0 }
     }
 
     /// Parse a sheet from its RON text.
@@ -150,6 +174,10 @@ impl PuppetSheet {
 
     fn clip(&self, pose: PuppetPose) -> Option<&PuppetClip> {
         self.clips.get(&pose).or_else(|| self.clips.get(&PuppetPose::Rest))
+    }
+
+    pub fn face(&self, name: &str) -> Option<&PuppetFaceDef> {
+        self.faces.iter().find(|f| f.name == name)
     }
 }
 
@@ -187,6 +215,15 @@ pub struct SeatHands {
 
 /// How long a pose's way in takes, at speed 1.
 const STEP_SECONDS: f32 = 0.07;
+/// How long each frame of a face's change shows.
+const FACE_STEP_SECONDS: f32 = 0.075;
+
+/// A face changing: into `to` (or back to the character's own face).
+#[derive(Clone, Debug)]
+struct FaceChange {
+    to: Option<String>,
+    elapsed: f32,
+}
 
 /// Where a puppet is in its pose.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -223,6 +260,11 @@ pub struct Puppet {
     pub time: f32,
     pub phase: f32,
     pub out_of_hand: bool,
+    /// The face set drawn now (`None`: the character's own face), the one
+    /// asked for, and the change between them.
+    pub face: Option<String>,
+    pub face_wanted: Option<String>,
+    face_change: Option<FaceChange>,
     rng: ChaCha8Rng,
 }
 
@@ -248,6 +290,9 @@ impl Puppet {
             time: 0.0,
             phase: rng.gen_range(0.0..std::f32::consts::TAU),
             out_of_hand: false,
+            face: None,
+            face_wanted: None,
+            face_change: None,
             rng,
         }
     }
@@ -270,6 +315,32 @@ impl Puppet {
         self.queue = steps.to_vec();
     }
 
+    /// Ask for face set `face` (`None`: the character's own face). The
+    /// puppet makes the switch in its own pose, after what it is doing.
+    pub fn set_face(&mut self, face: Option<String>, sheet: &PuppetSheet) {
+        if face == self.face_wanted {
+            return;
+        }
+        if face.as_deref().is_some_and(|f| sheet.face(f).is_none()) {
+            return;
+        }
+        self.face_wanted = face;
+        let frames = self.change_frames(sheet).map_or(0, |f| f.len());
+        let hold = frames as f32 * FACE_STEP_SECONDS + 0.15;
+        self.queue.retain(|(p, _)| *p != PuppetPose::FaceSwitch);
+        self.queue.push((PuppetPose::FaceSwitch, hold));
+    }
+
+    /// The frames of the change asked for now: into the wanted set, or out
+    /// of the shown one.
+    fn change_frames<'s>(&self, sheet: &'s PuppetSheet) -> Option<&'s [usize]> {
+        match (&self.face_wanted, &self.face) {
+            (Some(to), _) => sheet.face(to).map(|f| f.enter.as_slice()),
+            (None, Some(from)) => sheet.face(from).map(|f| f.leave.as_slice()),
+            (None, None) => None,
+        }
+    }
+
     /// A squash and a stretch, `strength` 0 to 1.
     pub fn bounce(&mut self, strength: f32) {
         self.squash_vel += 9.0 * strength;
@@ -281,8 +352,24 @@ impl Puppet {
 
     /// Advance by `dt` seconds of presentation time; `steps` is how many
     /// frames the current pose's way in has.
-    fn advance(&mut self, dt: f32, steps: usize) {
+    fn advance(&mut self, dt: f32, steps: usize, changes: usize) {
         self.time += dt;
+        // The face changes once the hand is at the face.
+        let at_switch = self.pose == PuppetPose::FaceSwitch && self.phase_of_pose == PosePhase::Holding;
+        if self.face != self.face_wanted && self.face_change.is_none() && at_switch {
+            self.face_change = Some(FaceChange { to: self.face_wanted.clone(), elapsed: 0.0 });
+        }
+        if let Some(change) = &mut self.face_change {
+            change.elapsed += dt;
+            // Done, or cut short by another pose: the face is the new one.
+            if change.elapsed >= changes as f32 * FACE_STEP_SECONDS || !at_switch {
+                self.face = change.to.clone();
+                self.face_change = None;
+            }
+        } else if self.face != self.face_wanted && self.pose != PuppetPose::FaceSwitch && !self.queue.iter().any(|(p, _)| *p == PuppetPose::FaceSwitch) {
+            // Something else took the switch's place in the queue: ask again.
+            self.queue.push((PuppetPose::FaceSwitch, changes as f32 * FACE_STEP_SECONDS + 0.15));
+        }
         let rate = 1.0 / (STEP_SECONDS * steps.max(1) as f32);
         if self.phase_of_pose == PosePhase::Idle && !self.queue.is_empty() {
             let (pose, hold) = self.queue.remove(0);
@@ -341,8 +428,23 @@ impl Puppet {
         self.squash += self.squash_vel * dt;
     }
 
-    /// The frame to draw now.
+    /// The frame to draw now, in the face shown.
     fn frame(&self, sheet: &PuppetSheet) -> usize {
+        if let Some(change) = &self.face_change {
+            if let Some(frames) = self.change_frames(sheet).filter(|f| !f.is_empty()) {
+                let i = (change.elapsed / FACE_STEP_SECONDS) as usize;
+                return frames[i.min(frames.len() - 1)];
+            }
+        }
+        let own = self.own_frame(sheet);
+        match self.face.as_deref().and_then(|f| sheet.face(f)) {
+            Some(face) => face.frames.get(own).copied().unwrap_or(own),
+            None => own,
+        }
+    }
+
+    /// The frame to draw now in the character's own face.
+    fn own_frame(&self, sheet: &PuppetSheet) -> usize {
         let resting = self.pose == PuppetPose::Rest || self.level <= 0.0;
         let clip = if resting { sheet.clip(PuppetPose::Rest) } else { sheet.clip(self.pose) };
         let Some(clip) = clip else { return 0 };
@@ -474,6 +576,34 @@ pub(crate) fn direct_puppets(
     }
 }
 
+/// The human's character puts its face set on or takes it off
+/// ([`crate::PokerCommand::ToggleFace`]): the first set its sheet has.
+pub(crate) fn toggle_faces(
+    mut commands: MessageReader<crate::PokerCommand>,
+    session: Option<Res<PokerSession>>,
+    library: Option<Res<PuppetLibrary>>,
+    mut puppets: Query<&mut Puppet>,
+) {
+    let (Some(session), Some(library)) = (session, library) else {
+        commands.clear();
+        return;
+    };
+    for command in commands.read() {
+        if !matches!(command, crate::PokerCommand::ToggleFace) {
+            continue;
+        }
+        for mut puppet in &mut puppets {
+            if Some(puppet.seat) != session.hero {
+                continue;
+            }
+            let Some(sheet) = library.0.get(&puppet.key) else { continue };
+            let Some(set) = sheet.faces.first() else { continue };
+            let next = if puppet.face_wanted.is_some() { None } else { Some(set.name.clone()) };
+            puppet.set_face(next, sheet);
+        }
+    }
+}
+
 /// Advance every puppet and draw its frame.
 #[allow(clippy::type_complexity)]
 pub(crate) fn play_puppets(
@@ -489,7 +619,8 @@ pub(crate) fn play_puppets(
     for (mut puppet, presenter, children, mut root) in &mut puppets {
         let Some(sheet) = library.0.get(&puppet.key) else { continue };
         let steps = sheet.clip(puppet.pose).map_or(1, |c| c.frames.len());
-        puppet.advance(dt, steps);
+        let changes = puppet.change_frames(sheet).map_or(0, |f| f.len());
+        puppet.advance(dt, steps, changes);
         let index = puppet.frame(sheet);
         let Some(frame) = sheet.frames.get(index) else { continue };
         let seat = &layout.seats[presenter.seat];
@@ -508,7 +639,7 @@ pub(crate) fn play_puppets(
             (u * std::f32::consts::PI * 2.0).sin().abs() * u * 26.0
         };
         let sq = puppet.squash.clamp(-0.6, 0.6);
-        root.translation = Vec3::new(seat.anchor.x, seat.anchor.y + hop, depth::CHARACTER);
+        root.translation = Vec3::new(seat.anchor.x, seat.anchor.y + hop, seat.depth);
         root.rotation = Quat::from_rotation_z(sway * 0.008 * presenter.facing);
         root.scale = Vec3::new(1.0 - 0.06 * sq, 1.0 + 0.012 * breath + 0.08 * sq, 1.0);
         for child in children.iter() {
@@ -554,6 +685,11 @@ pub(crate) fn hold_cards(
     let (Some(skin), Some(layout), Some(layer)) = (skin, layout, layer) else { return };
     for puppet in &puppets {
         let seat = puppet.seat;
+        // The human's cards stay face up in front of it, large: it looks
+        // down at them where they lie.
+        if layout.seats.get(seat).is_some_and(|s| s.hero) {
+            continue;
+        }
         let Some(state) = view.seats.get(seat) else { continue };
         let Some(hand) = hands.near.get(&seat).copied() else { continue };
         let mine = |card: &crate::scene::TableCard| matches!(card.slot, crate::scene::CardSlot::Hole { seat: s, .. } if s == seat);

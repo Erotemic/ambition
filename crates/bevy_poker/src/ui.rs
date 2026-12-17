@@ -81,10 +81,17 @@ pub enum Control {
     Skip,
     Leave,
     Close,
+    /// The human's character's face set on or off (Scout's poker face).
+    Face,
 }
 
 #[derive(Component)]
 pub(crate) struct ActionBar;
+
+/// The face set's button, by the human's name plate: only for a character
+/// that has a face set.
+#[derive(Component)]
+pub(crate) struct FaceButton;
 
 #[derive(Component)]
 pub(crate) struct SizerRow;
@@ -148,8 +155,14 @@ pub(crate) fn build_controls(
     skin: Option<Res<PokerSkin>>,
     layer: Option<Res<TableLayer>>,
     session: Option<Res<PokerSession>>,
+    layout: Option<Res<crate::layout::TableLayout>>,
 ) {
     let (Some(camera), Some(skin), Some(_layer), Some(session)) = (cameras.iter().next(), skin, layer, session) else { return };
+    // The bar is on the hero's side of the table, beyond its cards.
+    let right = layout.is_none_or(|l| l.hero_corner == crate::layout::HeroCorner::NearLeft);
+    let bar_x: fn(Val) -> Node = if right { |v| Node { right: v, ..default() } } else { |v| Node { left: v, ..default() } };
+    let (bar_corner, bar_align) = if right { (1.0, AlignItems::FlexEnd) } else { (-1.0, AlignItems::FlexStart) };
+    let face_x: fn(Val) -> Node = if right { |v| Node { left: v, ..default() } } else { |v| Node { right: v, ..default() } };
     let p = skin.palette.clone();
     let font = skin.display_font.clone();
     let text = move |s: &str, size: f32, color: Color| {
@@ -205,14 +218,13 @@ pub(crate) fn build_controls(
             TableOwned,
             UiTargetCamera(camera),
             ActionBar,
-            ViewScaled { corner: Vec2::new(1.0, 1.0) },
+            ViewScaled { corner: Vec2::new(bar_corner, 1.0) },
             Node {
                 position_type: PositionType::Absolute,
-                right: Val::Px(24.0),
                 bottom: Val::Px(20.0),
                 flex_direction: FlexDirection::Column,
-                align_items: AlignItems::FlexEnd,
-                ..default()
+                align_items: bar_align,
+                ..bar_x(Val::Px(24.0))
             },
             Visibility::Hidden,
             children![
@@ -265,16 +277,46 @@ pub(crate) fn build_controls(
         },
         children![small(Control::Speed, "1×"), small(Control::Skip, "Skip >>"), small(Control::Leave, "Leave table")],
     ));
+    if session.hero.is_some() {
+        // In the hero's corner, beside its name plate.
+        commands.spawn((
+            TableOwned,
+            UiTargetCamera(camera),
+            ViewScaled { corner: Vec2::new(-bar_corner, 1.0) },
+            Node { position_type: PositionType::Absolute, bottom: Val::Px(8.0), ..face_x(Val::Px(10.0)) },
+            children![(
+                FaceButton,
+                Control::Face,
+                Button,
+                Node {
+                    height: Val::Px(48.0),
+                    padding: UiRect::horizontal(Val::Px(12.0)),
+                    flex_direction: FlexDirection::Column,
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    border: UiRect::all(Val::Px(1.5)),
+                    border_radius: BorderRadius::all(Val::Px(9.0)),
+                    display: Display::None,
+                    ..default()
+                },
+                BackgroundColor(p.button),
+                BorderColor::from(p.plate_edge.with_alpha(0.7)),
+                children![
+                    (ControlText::Label(Control::Face), text("Poker face", 19.0, p.button_text)),
+                    (KeyHint, text("V · pad R3", 12.0, p.plate_dim)),
+                ],
+            )],
+        ));
+    }
     commands.spawn((
         TableOwned,
         UiTargetCamera(camera),
         ResultPanel,
         // Where the action bar was: the characters' faces stay in view for
         // their last reactions.
-        ViewScaled { corner: Vec2::new(1.0, 1.0) },
+        ViewScaled { corner: Vec2::new(bar_corner, 1.0) },
         Node {
             position_type: PositionType::Absolute,
-            right: Val::Px(24.0),
             bottom: Val::Px(20.0),
             width: Val::Px(440.0),
             padding: UiRect::all(Val::Px(14.0)),
@@ -282,7 +324,7 @@ pub(crate) fn build_controls(
             align_items: AlignItems::Center,
             border: UiRect::all(Val::Px(3.0)),
             border_radius: BorderRadius::all(Val::Px(18.0)),
-            ..default()
+            ..bar_x(Val::Px(24.0))
         },
         BackgroundColor(p.plate.with_alpha(0.96)),
         BorderColor::from(p.gold),
@@ -321,10 +363,17 @@ pub(crate) fn update_controls(
     mut texts: Query<(&ControlText, &mut Text)>,
     mut buttons: Query<(&Control, &Interaction, &mut BackgroundColor, &mut Node)>,
     skin: Option<Res<PokerSkin>>,
+    puppets: Query<&crate::puppet::Puppet>,
+    library: Option<Res<crate::puppet::PuppetLibrary>>,
 ) {
     let (Some(session), Some(skin)) = (session, skin) else { return };
     let p = &skin.palette;
     let turn = view.hero_turn;
+    // The hero's character, if its sheet has a face set: is it on?
+    let face = puppets.iter().find(|pp| Some(pp.seat) == view.hero).and_then(|pp| {
+        let sheet = library.as_ref()?.0.get(&pp.key)?;
+        (!sheet.faces.is_empty()).then_some(pp.face_wanted.is_some())
+    });
     if let Some(legal) = turn {
         let key = (view.hand, legal.current_bet, legal.stack);
         if bet.turn != Some(key) {
@@ -366,6 +415,7 @@ pub(crate) fn update_controls(
                 None => continue,
             },
             ControlText::Label(Control::Speed) => format!("{}×", clock.speed.round() as u32),
+            ControlText::Label(Control::Face) => if face == Some(true) { "Show face" } else { "Poker face" }.to_owned(),
             ControlText::Amount => amount(bet.to),
             ControlText::Title => match view.session_over.as_ref().map(|o| &o.end) {
                 Some(SessionEnd::LastStanding { winner }) if Some(*winner) == view.hero => "You cleaned out the table!".to_owned(),
@@ -402,6 +452,7 @@ pub(crate) fn update_controls(
             (Control::AllIn, Some(l)) => l.allows(PlayerAction::AllIn) && l.stack > l.to_call,
             (Control::Raise, Some(l)) => l.raise.is_some(),
             (Control::Fold, Some(l)) => !l.can_check,
+            (Control::Face, _) => face.is_some() && view.session_over.is_none(),
             _ => true,
         };
         node.display = if allowed { Display::Flex } else { Display::None };
@@ -472,5 +523,6 @@ pub fn control_order(control: Control, turn: Option<LegalActions>, bet: &mut Bet
         Control::Skip => Some(PokerCommand::Skip),
         Control::Leave => Some(PokerCommand::Leave),
         Control::Close => Some(PokerCommand::Close),
+        Control::Face => Some(PokerCommand::ToggleFace),
     }
 }

@@ -172,6 +172,10 @@ pub enum PokerCommand {
     DealNext,
     /// Close the table now and remove it, whatever its state.
     Close,
+    /// Turn the human's character's face set on or off (Scout's poker face:
+    /// its visor dark). Only the picture changes: no seat sees the human's
+    /// face, as no seat sees its cards.
+    ToggleFace,
 }
 
 /// A session has finished and its table is closed.
@@ -282,6 +286,7 @@ pub(crate) fn drive(
             PokerCommand::SetSpeed(speed) => clock.speed = speed.clamp(0.1, 16.0),
             PokerCommand::DealNext => session.deal_asked = true,
             PokerCommand::Close => commands.queue(close_table),
+            PokerCommand::ToggleFace => {}
         }
     }
     // Computer seats act at once: their thinking is a beat, not a delay.

@@ -30,7 +30,7 @@ use bevy_poker_core::{Chips, Seat};
 
 pub use director::{Director, Presented};
 pub use layout::{SeatLayout, TableLayout};
-pub use puppet::{Puppet, PuppetLibrary, PuppetPose, PuppetSheet, PuppetSheetDef, PuppetSheetLoader, SeatHands};
+pub use puppet::{Puppet, PuppetFaceDef, PuppetLibrary, PuppetPose, PuppetSheet, PuppetSheetDef, PuppetSheetLoader, SeatHands};
 pub use scene::{SeatPresenter, TableCamera};
 pub use session::{
     PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec, PokerView, PresenterSpec, SeatKind, SeatSpec,
@@ -149,7 +149,7 @@ impl Plugin for PokerPlugin {
                         .chain()
                         .in_set(PokerSystems::Input),
                     session::drive.in_set(PokerSystems::Drive),
-                    (director::direct, scene::draw_beats, puppet::attach_puppets, puppet::direct_puppets)
+                    (director::direct, scene::draw_beats, puppet::attach_puppets, puppet::direct_puppets, puppet::toggle_faces)
                         .chain()
                         .in_set(PokerSystems::Present),
                     (

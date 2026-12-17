@@ -674,8 +674,8 @@
         // Goes only where it is sent (a visit, an errand) and stays there: the
         // brain of a character that lives an authored day (`npc_lives.ron`).
         "keeps_to_its_tasks": Roam(
-            speed: 48.0,
-            trot_speed: 80.0,
+            speed: 40.0,
+            trot_speed: 40.0,
             rest_min_s: 1000000.0,
             rest_max_s: 1000000.0,
             company: 0.0,

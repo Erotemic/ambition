@@ -15,10 +15,10 @@
 //! 3. Its transition: its ward kindles, it crashes the arena's wall, and it
 //!    hunts the robot out of the arena, down the drop and west to the final
 //!    hall, on its heels the whole way.
-//! 4. It comes into the final hall and howls; Kagero comes, her spell breaks
+//! 4. It comes into the final hall and howls; Morinu comes, her spell breaks
 //!    its ward and her talismans stay on it; she goes.
 //! 5. It fights in the hall to the last of its strength; it bursts into its
-//!    fire, Kagero's great seal strikes, and the next blow ends it in
+//!    fire, Morinu's great seal strikes, and the next blow ends it in
 //!    hellfire, and the cage of the lever up the old drain opens. The route
 //!    completes.
 //!
@@ -80,12 +80,12 @@ fn conductor(world: &World, head: Option<Entity>) -> Option<Conductor> {
     ambition_content::bosses::inugami::conductor_record(world, head?)
 }
 
-fn kagero(world: &mut World) -> Option<ae::Vec2> {
+fn morinu(world: &mut World) -> Option<ae::Vec2> {
     use ambition_platformer2d::characters::actor::CharacterForm;
     world
         .query::<(&CharacterForm, &ae::BodyKinematics)>()
         .iter(world)
-        .find(|(form, _)| form.id() == "npc_ninja_kagero")
+        .find(|(form, _)| form.id() == "npc_ninja_morinu")
         .map(|(_, kin)| kin.pos)
 }
 
@@ -107,7 +107,7 @@ struct State {
     wolf: Boss,
     head: Boss,
     c: Option<Conductor>,
-    kagero: Option<ae::Vec2>,
+    morinu: Option<ae::Vec2>,
     player: ae::Vec2,
     completed: bool,
     pilot: String,
@@ -133,9 +133,9 @@ const STEPS: &[Step] = &[
     Step { name: "it crashes the arena's wall", within: 60 * 10, done: |s| s.c().is_some_and(|c| c.crashed) },
     Step { name: "it hunts you", within: 60 * 10, done: |s| s.c().is_some_and(|c| c.running()) },
     Step { name: "it comes into the final hall", within: 60 * 120, done: |s| s.c().is_some_and(|c| c.arrived) },
-    Step { name: "Kagero comes", within: 60 * 30, done: |s| s.kagero.is_some() },
+    Step { name: "Morinu comes", within: 60 * 30, done: |s| s.morinu.is_some() },
     Step { name: "her spell breaks its ward", within: 60 * 15, done: |s| s.c().is_some_and(|c| !c.warded()) && !s.head.guarded },
-    Step { name: "Kagero goes", within: 60 * 15, done: |s| s.kagero.is_none() },
+    Step { name: "Morinu goes", within: 60 * 15, done: |s| s.morinu.is_none() },
     Step { name: "it bursts into its finish", within: 60 * 120, done: |s| s.c().is_some_and(|c| c.finish.is_some()) },
     Step { name: "her great seal leaves it open", within: 60 * 20, done: |s| s.c().is_some_and(|c| c.exposed) },
     Step { name: "the killing blow", within: 60 * 60, done: |s| s.head.entity.is_some() && !s.head.alive },
@@ -148,7 +148,7 @@ fn row(tick: u64, s: &State) -> String {
     let c = s.c();
     format!(
         "t={:>6.2}s player=({:>7.1},{:>7.1}) wolf[{:?} hp {}/{}] head[{:?} hp {}/{} at ({:>7.1},{:>7.1}) size ({:>5.0},{:>5.0}) guard={}] \
-         pilot={} c[woke={} warded={} run={:?} crashed={} arrived={} appear={:?} ally={} binding={:?} finish={:?} exposed={} scale={:.2} pace={:.0}] kagero={:?}",
+         pilot={} c[woke={} warded={} run={:?} crashed={} arrived={} appear={:?} ally={} binding={:?} finish={:?} exposed={} scale={:.2} pace={:.0}] morinu={:?}",
         tick as f32 / 60.0,
         s.player.x, s.player.y,
         s.wolf.phase, s.wolf.hp, s.wolf.max,
@@ -157,7 +157,7 @@ fn row(tick: u64, s: &State) -> String {
         c.is_some_and(|c| c.woke()), c.is_some_and(|c| c.warded()), c.and_then(|c| c.run), c.is_some_and(|c| c.crashed),
         c.is_some_and(|c| c.arrived), c.and_then(|c| c.appear), c.is_some_and(|c| c.ally_called()), c.and_then(|c| c.binding),
         c.and_then(|c| c.finish), c.is_some_and(|c| c.exposed), c.map_or(0.0, |c| c.scale), c.map_or(0.0, |c| c.run_pace),
-        s.kagero,
+        s.morinu,
     )
 }
 
@@ -192,7 +192,7 @@ fn main() {
         let mut s = State {
             wolf: boss(world, WOLFENSTEIN_ID),
             head: boss(world, INUGAMI_ID),
-            kagero: kagero(world),
+            morinu: morinu(world),
             player: player(world).0,
             completed: world.get_resource::<ambition_content::autoplay::Itinerary>().is_some_and(|it| it.completed),
             cage_open: world

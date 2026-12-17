@@ -75,10 +75,10 @@ mod tests {
             tracks,
             vec![("giant_gnu", "head"), ("gnu_ton_scholar_fighter", "head"), ("player_robot_v3", "head")]
         );
-        // The game's gear, by the pack file: the helmet, and Kagero's
+        // The game's gear, by the pack file: the helmet, and Morinu's
         // talismans pasted on the Inugami (4dc7fa1d0).
         let mut gear: Vec<String> = manifest.entries().map(|entry| entry.id.clone()).collect();
         gear.sort();
-        assert_eq!(gear, vec!["kagero_ofuda".to_owned(), "space_helmet".to_owned()]);
+        assert_eq!(gear, vec!["morinu_ofuda".to_owned(), "space_helmet".to_owned()]);
     }
 }

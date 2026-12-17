@@ -5,7 +5,7 @@ Duelist: The Leader is meditating. Try not to slam the door. What do you want?
     <<jump ninja_duelist__1>>
 -> What do you know about Badely?
     <<jump ninja_duelist__2>>
--> Have you heard of Kagero?
+-> Have you heard of Morinu?
     Duelist: The woman with the white scarf. Shadow Oni has never given her orders. Doubt she'd take any.
 -> Carry on.
 ===
@@ -35,8 +35,8 @@ Shadow Oni: You came in without invitation. I have not decided whether that was 
     <<jump ninja_leader__2>>
 -> Are you at war with the pirates?
     <<jump ninja_leader__3>>
--> Does Kagero belong to your dojo?
-    <<jump ninja_leader__kagero>>
+-> Does Morinu belong to your dojo?
+    <<jump ninja_leader__morinu>>
 -> Open the arena door.
 ===
 
@@ -97,9 +97,9 @@ Ninja Heavy: I stand between the cargo and the boarders. The captain asked me to
 -> Carry on.
 ===
 
-title: ninja_leader__kagero
+title: ninja_leader__morinu
 ---
-Shadow Oni: Kagero went after the spirits at Castle Godwin. I offered her two of my people. She declined.
+Shadow Oni: Morinu went after the spirits at Castle Godwin. I offered her two of my people. She declined.
 Shadow Oni: We sent bandages anyway. No idea if she took them.
 -> Ask another question.
     <<jump ninja_leader>>

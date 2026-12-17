@@ -1,4 +1,4 @@
-//! Kagero's visit: a ninja comes to your aid in the Inugami's final hall.
+//! Morinu's visit: a ninja comes to your aid in the Inugami's final hall.
 //!
 //! Jon (2026-10-21): "I also want a ninja to come to your aid in the fight,
 //! appear on screen and do a few hits on the boss and then fly off the screen
@@ -9,7 +9,7 @@
 //! once you reach the end of the hall", and "The ninja uses a spell to dispel
 //! the blue flames protecting the boss."
 //!
-//! Kagero hunts the spirits the regime makes. She followed the inugami into
+//! Morinu hunts the spirits the regime makes. She followed the inugami into
 //! Castle Godwin. The Inugami's conductor calls her once, when it has hunted
 //! you into its final hall (`crate::inugami`): it summons her on your side,
 //! beside you, and she holds [`VISIT`] from birth. This module performs her
@@ -50,19 +50,19 @@ use ambition_extension_sdk::{
 use bevy_math::Vec2;
 
 /// Her character.
-pub const KAGERO_ID: &str = "npc_ninja_kagero";
+pub const MORINU_ID: &str = "npc_ninja_morinu";
 
 /// The status she holds from birth: the module that performs her visit.
-pub const VISIT: &str = "ambition.kagero_visit";
+pub const VISIT: &str = "ambition.morinu_visit";
 
 /// The status she holds from birth when she comes back for its finish.
-pub const GREAT_SEAL: &str = "ambition.kagero_great_seal";
+pub const GREAT_SEAL: &str = "ambition.morinu_great_seal";
 
 /// Her body box, world px (half extents).
 pub const HALF_SIZE: [f32; 2] = [14.0, 30.0];
 
 /// The beats of her visit, s. Each row is as long as its frames on her sheet
-/// (the renderer's `ninja_kagero`).
+/// (the renderer's `ninja_morinu`).
 const ARRIVE_S: f32 = 6.0 * 0.062;
 /// Her smoke, her sound and her first line come this long after her birth.
 const CUE_AFTER_S: f32 = 0.05;
@@ -87,7 +87,7 @@ const DRIFT: f32 = 12.0;
 const CATCH_S: f32 = 0.18;
 /// The longest she is reeled before she is dismissed.
 const REEL_S: f32 = 1.6;
-/// Her talismans in flight (`ninja_kagero_vfx`): five, along the effect's
+/// Her talismans in flight (`ninja_morinu_vfx`): five, along the effect's
 /// +X, crossing `VOLLEY_SPAN` of its square. It is played midway to the head,
 /// turned to it and scaled to the distance, and lasts `FLY_S`.
 pub const VOLLEY_FX: &str = "ofuda_volley";
@@ -133,7 +133,7 @@ pub const LINE_FINISH: &str = "One blow. Make it yours.";
 
 record! {
     /// Her visit, so far.
-    pub struct Visit = SchemaKey::new(crate::PROVIDER, "kagero.visit", 3);
+    pub struct Visit = SchemaKey::new(crate::PROVIDER, "morinu.visit", 3);
     /// Gameplay seconds since she came.
     1 age: f32,
     /// The beat she is in ([`Beat`]) and the seconds she has been in it.
@@ -191,7 +191,7 @@ impl Visit {
 
 pub fn module() -> ModuleDescriptor {
     ModuleDescriptor {
-        key: ModuleKey::new(crate::PROVIDER, "kagero"),
+        key: ModuleKey::new(crate::PROVIDER, "morinu"),
         api: API_VERSION,
         code: CodeIdentity::StaticNative {
             build: None,
@@ -318,7 +318,7 @@ pub fn volley(from: Vec2, to: Vec2) -> Effect {
     volley_of(VOLLEY_FX, from, to)
 }
 
-/// Her great seal's ten talismans in flight (`kagero_great_seal`), played as
+/// Her great seal's ten talismans in flight (`morinu_great_seal`), played as
 /// her five are. Where they strike, the Inugami draws their ring round it
 /// (it knows its own size).
 pub const GREAT_VOLLEY_FX: &str = "great_seal_volley";

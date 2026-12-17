@@ -1277,7 +1277,7 @@ shared value preparation are sufficient until source proves otherwise.
    loose assets and library assets. The card view draws the back picture
    behind the wearer and the front picture above its anchor part.
    An Ultra fixture shows Scout's helmet on a rig drawn from parts and
-   Kagero's talismans on the Inugami drawn as one image.
+   Morinu's talismans on the Inugami drawn as one image.
 
    Portal carry includes worn gear in the wearer's capture and includes the
    gear's bounds when it sizes that capture. A held item has its own portal

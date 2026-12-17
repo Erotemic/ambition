@@ -93,9 +93,9 @@ fn every_cue_the_mockingbird_plays_has_a_recipe() {
 }
 
 /// The Inugami's own sounds (its howl at each size, and the rest), and those
-/// of Kagero, whom it calls.
+/// of Morinu, whom it calls.
 #[test]
-fn every_cue_the_inugami_and_kagero_play_has_a_recipe() {
+fn every_cue_the_inugami_and_morinu_play_has_a_recipe() {
     if !recipes().is_dir() {
         eprintln!("no SFX recipes at {}: nothing to compare", recipes().display());
         return;
@@ -103,11 +103,11 @@ fn every_cue_the_inugami_and_kagero_play_has_a_recipe() {
     let ids = recipe_ids();
     let missing: Vec<&str> = ambition_content_modules::inugami::SOUNDS
         .iter()
-        .chain(ambition_content_modules::kagero::SOUNDS.iter())
+        .chain(ambition_content_modules::morinu::SOUNDS.iter())
         .copied()
         .filter(|cue| !ids.contains(*cue))
         .collect();
-    assert!(missing.is_empty(), "cues the Inugami or Kagero play with no recipe, which play silence: {missing:?}");
+    assert!(missing.is_empty(), "cues the Inugami or Morinu play with no recipe, which play silence: {missing:?}");
 }
 
 /// The `id` of every recipe under `sounds/active`, at any depth: a VFX's

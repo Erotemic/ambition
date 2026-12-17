@@ -15026,14 +15026,14 @@
             hall: ["ORDER RECEIVED. ORDER RELAYED. ORDER RECEIVED.", "Nobody asks the uplink what it thinks."],
         ),
         ),
-        // Kagero: the kunoichi who hunts the spirits the regime makes (Jon,
+        // Morinu: the kunoichi who hunts the spirits the regime makes (Jon,
         // 2026-10-21: a ninja comes to your aid in the Inugami's fight, a few
         // cuts, and she goes up her line). The Inugami summons her on your
         // side; her module performs her visit (`ambition_content_modules::
-        // kagero`). She flies: her line carries her.
-        "npc_ninja_kagero": (
-            display_name: "Kagero",
-            manifest: "sprites/full/ninja_kagero_spritesheet.ron",
+        // morinu`). She flies: her line carries her.
+        "npc_ninja_morinu": (
+            display_name: "Morinu",
+            manifest: "sprites/full/ninja_morinu_spritesheet.ron",
             tier: Basement,
             body_kind: Floating,
             // 165 cm.
@@ -15049,7 +15049,7 @@
             on_hit: ["Tch. Watch the noise.", "Not me, ripple-foot. It."],
             hall: ["You did not sneak in. You arrived incorrectly.", "A spirit is a debt. I collect."],
         ),
-        hall_dialogue_id: Some("hall_npc_ninja_kagero"),
+        hall_dialogue_id: Some("hall_npc_ninja_morinu"),
         ),
         // The Iron Trooper: the regime's heavy, in riveted plate, with a chain
         // gun (a held item, not his drawing). He stands back and fires; close

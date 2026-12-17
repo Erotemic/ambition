@@ -189,11 +189,13 @@ pub(crate) fn open_pending_table(
     if art.is_some_and(|art| !art.settled) {
         return;
     }
-    if let Some(mut spec) = pending.0.take() {
+    if let Some(spec) = pending.0.take() {
         #[cfg(feature = "card_view")]
-        {
+        let spec = {
+            let mut spec = spec;
             spec.view.presentation = presentation(renderer.as_deref());
-        }
+            spec
+        };
         start.write(StartPokerSession(spec));
     }
 }

@@ -11,6 +11,14 @@ use bevy_poker::PokerAudioCue;
 const DEAL_TAKES: [&str; 3] = ["poker.card.deal", "poker.card.deal.2", "poker.card.deal.3"];
 const FLIP_TAKES: [&str; 3] = ["poker.card.flip", "poker.card.flip.2", "poker.card.flip.3"];
 
+/// Every sound effect the table plays: the route allows these.
+pub(crate) fn ids() -> impl Iterator<Item = SfxId> {
+    DEAL_TAKES.into_iter().chain(FLIP_TAKES).chain([
+        "poker.card.shuffle", "poker.card.reveal", "poker.check", "poker.card.fold", "poker.chip.bet",
+        "poker.chip.clack", "poker.chip.gather", "poker.chip.all_in", "poker.win", "poker.turn", "poker.session_over",
+    ]).map(SfxId::from_static)
+}
+
 /// The sound effect for a cue, and how loud (0 to 1); `take` counts the
 /// cues played, to choose among takes.
 fn sound(cue: PokerAudioCue, take: usize) -> (&'static str, f32) {

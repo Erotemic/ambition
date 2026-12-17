@@ -177,6 +177,7 @@ another machine with `./scripts/sync_assets.sh --from <host>`.
 | Seated sheets | renderer target `poker_seated` | `sprites/full/poker/<id>.png` and `<id>.puppet.ron` | (the same run) |
 | The Rye display font | the fonts producer (`authored/fonts.json`) | `fonts/bundled/Rye-Regular.ttf`, catalog id `font.poker_display` | `python3 scripts/regen/grab_font_assets.py` |
 | Sound cues `poker.*` | `game/ambition_poker/art/make_poker_sfx.py` writes recipes to `tools/ambition_sfx_renderer/sounds/active/` | `audio/sfx.bank` | `python3 game/ambition_poker/art/make_poker_sfx.py && ./scripts/regen/sfx.sh` |
+| Songs `poker_*` | the music renderer's `dev/compose_poker_*.py` (scores in `scores/active/`) | `audio/music/generated/poker_*` | `./scripts/regen/music.sh --only-missing` |
 
 The card and chip cues are synthesized. Their shapes (the share of energy
 in each band, the attack and the decay) were matched by measurement to
@@ -185,6 +186,26 @@ are references only and are not in the game
 (`tools/ambition_sfx_renderer/docs/references.md`). Each card that is dealt
 sounds as it lands, and the deal and flip sounds each have three takes, so a
 deal of many cards is not one sound repeated.
+
+### Music
+
+The saloon's card-table band plays four original songs. `ambition_poker::music`
+chooses one from the table as presented:
+
+| Song | Id | When |
+|---|---|---|
+| Ante Up | `poker_ante_up` | A table theme. The form is a deck: 52 bars, four suits of 13 (twelve bars of tune, then the deal), the tune passed from the fiddle to the harmonica, the banjo and the piano. |
+| The Tell | `poker_the_tell` | The other table theme. The guitar twitches in the bar before each key change; once, the key stays (a bluff). |
+| All In | `poker_all_in` | From an all-in to the next deal. A five-note ostinato (the board) runs against the bar; the band enters as the flop, turn, river and showdown. |
+| Full House | `poker_full_house` | When the player wins the table. 5/4 in three and two: every bar is a three-note figure and a pair. |
+
+The table themes take turns, five hands each. The poker routes declare
+their sound (`FrontendAudioProfile`): these songs, the `poker.*` sound
+effects and the menu sounds. A route that declares nothing gets the
+launcher's sound, which allows only the menu sounds. At a table in the
+world, the room's music plays.
+
+The composers share the band in the renderer's `dev/saloon_band.py`.
 
 The targets are in `tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/props/`.
 `poker_saloon` letters the cards in Rye and Abril Fatface (OFL). It pins each

@@ -301,7 +301,7 @@ fn apply_frontend_music_policy(
         entry_policy: MusicEntryPolicy::ContinueCompatible,
         phase_policy: MusicPhasePolicy::default(),
         priority: 0,
-        crossfade_s: 0.22,
+        crossfade_s: selection.preferred_crossfade_s().unwrap_or(0.22),
         completed_state: None,
     }));
 }

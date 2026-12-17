@@ -55,20 +55,34 @@ def tone(name, start, dur, hz, gain=-16.0, wave="sine", attack=0.3):
 
 
 def clack(prefix, start, rng, gain=0.0):
-    """A clay chip landing on another: a click and two short ringing tones."""
+    """A clay chip landing on another: a very high click and two short rings,
+    nearly all of it above 4 kHz, gone in about 30 ms."""
     pitch = rng.uniform(0.92, 1.08)
     return [
-        noise(f"{prefix}_click", start, 9, color="white", gain=-14 + gain, hz=4200 * pitch, q=1.2),
-        tone(f"{prefix}_ring", start, 38, 2350 * pitch, gain=-20 + gain),
-        tone(f"{prefix}_ring2", start, 26, 3720 * pitch, gain=-25 + gain),
+        noise(f"{prefix}_click", start, 6, color="white", gain=-12 + gain, hz=7000 * pitch, q=1.0),
+        tone(f"{prefix}_ring", start, 22, 5200 * pitch, gain=-21 + gain),
+        tone(f"{prefix}_ring2", start, 14, 7900 * pitch, gain=-25 + gain),
     ]
 
 
 def snap(prefix, start, rng, gain=0.0, bright=1.0):
-    """A card's edge: a bright, dry snap with a little paper under it."""
+    """A card set down: a bright snap (most of it above 4 kHz), the paper
+    under it, and a small thud of the felt; all gone in about 60 ms."""
     return [
-        noise(f"{prefix}_snap", start, 14, color="white", gain=-12 + gain, hz=3000 * bright * rng.uniform(0.9, 1.1), q=0.8),
-        noise(f"{prefix}_paper", start + 2, 34, color="pink", gain=-22 + gain, hz=1500, q=0.6),
+        noise(f"{prefix}_snap", start, 14, color="white", gain=-5 + gain, hz=5500 * bright * rng.uniform(0.9, 1.1), q=0.7),
+        noise(f"{prefix}_paper", start + 1, 22, color="pink", gain=-20 + gain, hz=1100, q=0.6),
+        noise(f"{prefix}_thud", start, 24, color="brown", gain=-21 + gain, hz=180, q=0.7),
+    ]
+
+
+def slide(prefix, start, rng, gain=0.0):
+    """A card dealt across the felt: a soft low thump where it lands (most of
+    it under 400 Hz) and a short hiss of its edge; about 45 ms."""
+    pitch = rng.uniform(0.9, 1.12)
+    return [
+        noise(f"{prefix}_felt", start, 44, color="brown", gain=-8 + gain, hz=110 * pitch, q=0.7, attack=4),
+        noise(f"{prefix}_body", start + 2, 30, color="pink", gain=-17 + gain, hz=300 * pitch, q=0.7),
+        noise(f"{prefix}_edge", start, 26, color="white", gain=-24 + gain, hz=6000 * pitch, q=0.6, attack=6),
     ]
 
 
@@ -94,35 +108,53 @@ def cue(cid, duration, layers, seed, post=None):
 def cues():
     rng = random.Random(77)
     out = []
-    # A card leaves the deck and lands: a slide and a soft snap.
-    out.append(cue("poker.card.deal", 150, [noise("slide", 0, 90, color="pink", gain=-16, hz=2600, q=0.5)] + snap("land", 92, rng, gain=-4), 4101))
-    # A card turned over: one crisp snap.
-    out.append(cue("poker.card.flip", 70, snap("flip", 0, rng, bright=1.2), 4102))
-    # Two cards flipped onto the felt at a showdown, a beat apart.
-    out.append(cue("poker.card.reveal", 200, snap("a", 0, rng, bright=1.1) + snap("b", 95, rng, bright=1.15), 4103))
-    # The riffle: snaps close together, faster in the middle, then the
-    # bridge, a soft rush.
+    # A card leaves the deck and lands: one cue per card, three takes, so a
+    # deal of many cards is not one sound repeated.
+    for take, seed in (("", 4101), (".2", 4121), (".3", 4122)):
+        out.append(cue(f"poker.card.deal{take}", 110, slide("land", 6, rng), seed))
+    # A card turned over and set down: a snap, three takes.
+    for take, seed in (("", 4102), (".2", 4123), (".3", 4124)):
+        out.append(cue(f"poker.card.flip{take}", 90, snap("flip", 0, rng, bright=rng.uniform(0.95, 1.1)), seed))
+    # The cards shown at a showdown: fanned out (a rising whirr of edges in
+    # the low mids), then set down.
+    layers = []
+    for i in range(9):
+        at = 30 + 260 * (1 - (1 - i / 8) ** 1.6)
+        layers.append(noise(f"fan{i}", at, 40, color="pink", gain=-20 + 1.2 * i, hz=260 * rng.uniform(0.85, 1.15), q=0.7, attack=8))
+    layers += snap("down", 330, rng, gain=-2)
+    out.append(cue("poker.card.reveal", 420, layers, 4103))
+    # The riffle: bursts of bright snaps over a low body of the cards, three
+    # passes, then the bridge, a soft rush.
     layers = []
     t = 0.0
-    for i in range(22):
-        layers += snap(f"r{i}", t, rng, gain=-8 + rng.uniform(-2, 1), bright=rng.uniform(0.8, 1.1))
-        t += 26 - 12 * (1 - abs(i - 11) / 11)
-    layers.append(noise("bridge", t + 20, 220, color="pink", gain=-16, hz=1800, q=0.5))
+    for burst in range(3):
+        for i in range(9):
+            layers += snap(f"r{burst}_{i}", t, rng, gain=-9 + rng.uniform(-2, 1) + 0.4 * i, bright=rng.uniform(1.1, 1.4))
+            t += 11 + rng.uniform(-2, 2)
+        layers.append(noise(f"body{burst}", t - 100, 110, color="brown", gain=-3, hz=110, q=0.6, attack=20))
+        t += 140
+    layers.append(noise("bridge", t, 220, color="pink", gain=-18, hz=3600, q=0.5, attack=30))
     out.append(cue("poker.card.shuffle", int(t + 260), layers, 4104))
-    # Cards tossed away: a whisk of air across the felt.
-    out.append(cue("poker.card.fold", 220, [noise("whisk", 0, 200, color="pink", gain=-12, hz=1900, q=0.4, attack=40)] + snap("drop", 150, rng, gain=-10, bright=0.8), 4105))
+    # Cards shoved away across the felt: a bright scrape (mostly above
+    # 1.5 kHz) that swells and fades over about 0.35 s, then they stop.
+    out.append(cue("poker.card.fold", 420, [
+        noise("scrape", 0, 330, color="white", gain=-13, hz=5000, q=1.2, attack=60, hp=2000),
+        noise("scrape2", 120, 220, color="white", gain=-17, hz=3000, q=1.2, attack=30, hp=1800),
+    ] + snap("stop", 300, rng, gain=-8, bright=0.9), 4105))
     # One chip set down.
     out.append(cue("poker.chip.clack", 80, clack("one", 0, rng), 4106))
-    # A bet: a few chips set down in a quick run.
-    layers = []
-    for i, at in enumerate([0, 32, 58, 90]):
+    # A bet: a few chips set down on the stack in a quick run, a soft knock
+    # of the stack on the felt under them.
+    layers = [noise("stack", 0, 40, color="brown", gain=-4, hz=220, q=0.7)]
+    for i, at in enumerate([0, 30, 52, 82]):
         layers += clack(f"c{i}", at, rng, gain=-1.5 * i)
     out.append(cue("poker.chip.bet", 160, layers, 4107))
-    # The pot gathered: a slide of chips on felt, many clacks under it.
-    layers = [noise("slide", 0, 380, color="brown", gain=-14, hz=900, q=0.5, attack=30)]
-    for i in range(14):
-        layers += clack(f"g{i}", rng.uniform(20, 380), rng, gain=-6 - rng.uniform(0, 5))
-    out.append(cue("poker.chip.gather", 460, layers, 4108))
+    # The pot gathered: chips raked over the felt (a low rumble, most of
+    # the energy) with many clicks over it.
+    layers = [noise("rake", 0, 480, color="brown", gain=0, hz=250, q=0.6, attack=40)]
+    for i in range(16):
+        layers += clack(f"g{i}", rng.uniform(20, 440), rng, gain=-12 - rng.uniform(0, 5))
+    out.append(cue("poker.chip.gather", 540, layers, 4108))
     # All in: a stack pushed over, a low thump and a cascade.
     layers = [tone("thump", 0, 160, 70, gain=-10), noise("push", 0, 260, color="brown", gain=-12, hz=700, q=0.5, attack=20)]
     for i in range(20):

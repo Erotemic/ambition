@@ -101,7 +101,9 @@ personalities. These are provisional and are not canon.
 ### The player's character
 
 The player's seat is a seat like the others: it has a character, a puppet
-and the same poses. Three things are separate:
+and the same poses. A nameboard runs along the bottom of the player's
+corner, in front of the character's waist. It holds the name, the stack and
+the Poker face button. Three things are separate:
 - who the character is: the seat's presenter (`PresenterSpec::Host(id)`);
 - where it sits: the layout puts the human's seat at a near corner
   (`HeroCorner`);
@@ -117,7 +119,7 @@ read only their observations, never the picture.
 ### Scout's poker face
 
 Scout can switch its visor off: the screen goes black, with no eyes. Press
-V (pad R3) or the Poker face button beside Scout's name; press it again to
+V (pad R3) or the Poker face button on Scout's nameboard; press it again to
 switch the visor on. Scout puts a hand to its headphone, the eyes squash
 into one bright line, the line becomes a dot and the dot goes out. Switched
 on, the screen lights from a dot to a line to the eyes. While the visor is
@@ -139,7 +141,15 @@ another machine with `./scripts/sync_assets.sh --from <host>`.
 | Cards, chips, table, rail, room, dealer button | renderer target `poker_saloon` | `sprites/full/poker/*.png` | `./scripts/regen/sprites.sh --target poker_saloon --target poker_seated` |
 | Seated sheets | renderer target `poker_seated` | `sprites/full/poker/<id>.png` and `<id>.puppet.ron` | (the same run) |
 | The Rye display font | the fonts producer (`authored/fonts.json`) | `fonts/bundled/Rye-Regular.ttf`, catalog id `font.poker_display` | `python3 scripts/regen/grab_font_assets.py` |
-| Sound cues `poker.*` | `game/ambition_poker/art/make_poker_sfx.py` writes recipes to `tools/ambition_sfx_renderer/sounds/active/` | `audio/sfx.bank` | `python3 game/ambition_poker/art/make_poker_sfx.py && ./scripts/regen/sfx.sh --only-missing` |
+| Sound cues `poker.*` | `game/ambition_poker/art/make_poker_sfx.py` writes recipes to `tools/ambition_sfx_renderer/sounds/active/` | `audio/sfx.bank` | `python3 game/ambition_poker/art/make_poker_sfx.py && ./scripts/regen/sfx.sh` |
+
+The card and chip cues are synthesized. Their shapes (the share of energy
+in each band, the attack and the decay) were matched by measurement to
+recordings of real cards and clay chips (Kenney's Casino Audio, CC0), which
+are references only and are not in the game
+(`tools/ambition_sfx_renderer/docs/references.md`). Each card that is dealt
+sounds as it lands, and the deal and flip sounds each have three takes, so a
+deal of many cards is not one sound repeated.
 
 The targets are in `tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/props/`.
 `poker_saloon` letters the cards in Rye and Abril Fatface (OFL). It pins each
@@ -198,4 +208,5 @@ The table's buttons cannot then be clicked with `touch:`, so use their keys
 - The table has no stake in the player's wallet. A win changes only flags.
 - When the presentation runs on real time, a slow frame moves the table on
   in large steps. Recordings use `AMBITION_POKER_STEP`.
-- No person has listened to the sound cues: their levels were measured.
+- No person has listened to the sound cues: their shapes and levels were
+  measured against the reference recordings.

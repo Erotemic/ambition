@@ -47,6 +47,7 @@ pub struct TableOwned;
 #[derive(Message, Clone, Copy, Debug, PartialEq)]
 pub enum PokerAudioCue {
     Shuffle,
+    /// Cards landing where they were dealt: one cue as each card lands.
     Deal { cards: usize },
     Flip,
     Reveal,

@@ -113,6 +113,13 @@ pub struct TableLayout {
     pub hero_card_scale: f32,
     #[serde(default)]
     pub hero_corner: HeroCorner,
+    /// The hero's nameboard: a panel across the bottom of its corner, in
+    /// front of its character's waist, which holds its name plate and its
+    /// face button. A seated sheet is cut a little under the table line;
+    /// the near rail does not cover that cut at a near corner, the board
+    /// does.
+    #[serde(default)]
+    pub hero_board: Option<Rect>,
 }
 
 /// The height of a card in canvas units at `card_scale` 1.
@@ -202,6 +209,7 @@ impl TableLayout {
             let (a, b) = (mirror(-440.0), mirror(-272.0));
             [Vec2::new(a.min(b), -400.0), Vec2::new(a.max(b), -400.0)]
         };
+        let mut hero_board = None;
         if let Some(h) = hero {
             let x = mirror(-700.0);
             let along = (1.0 - (x / rail.x).powi(2)).max(0.0).sqrt();
@@ -216,9 +224,8 @@ impl TableLayout {
                 stack: Vec2::new(mirror(-150.0), -462.0),
                 // Toward the pot from its chips, under the board.
                 bet: Vec2::new(mirror(-80.0), -335.0),
-                // On the rail, under its character's near hand: the corner
-                // keeps the face set's button.
-                plate: Vec2::new(mirror(-627.0), -500.0),
+                // On its nameboard, beside the face set's button.
+                plate: Vec2::new(mirror(-640.0), -492.0),
                 gaze: felt_center,
                 // Between its cards and its bets.
                 button: Vec2::new(mirror(-150.0), -298.0),
@@ -227,6 +234,10 @@ impl TableLayout {
                 hero: true,
                 depth: depth::HERO_CHARACTER,
             });
+            // Past the frame's edge and bottom, for wider and taller windows;
+            // its top edge just over the character's table line.
+            let top = felt_center.y - rail.y * along + 30.0 - 16.0;
+            hero_board = Some(Rect::new(mirror(-1300.0), -800.0, mirror(-548.0), top));
         }
         let board_card_scale = 0.82;
         let step = CARD_SIZE.x * board_card_scale + 14.0;
@@ -244,6 +255,7 @@ impl TableLayout {
             hero_cards,
             hero_card_scale: 1.24,
             hero_corner: corner,
+            hero_board,
         }
     }
 

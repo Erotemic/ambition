@@ -254,6 +254,23 @@ pub(crate) fn open_table(
                 ));
             }
         }
+        if s.hero {
+            if let Some(board) = layout.hero_board {
+                // The nameboard: a brass edge and a dark wood face.
+                let slicer = || SpriteImageMode::Sliced(TextureSlicer { border: BorderRect::all(skin.panel_border), ..default() });
+                let at = board.center();
+                commands.spawn((
+                    owned.clone(),
+                    Sprite { image: skin.panel.clone(), color: skin.palette.plate_edge, custom_size: Some(board.size() + Vec2::splat(8.0)), image_mode: slicer(), ..default() },
+                    Transform::from_xyz(at.x, at.y, depth::PLATES - 3.0),
+                ));
+                commands.spawn((
+                    owned.clone(),
+                    Sprite { image: skin.panel.clone(), color: skin.palette.plate.with_alpha(1.0), custom_size: Some(board.size()), image_mode: slicer(), ..default() },
+                    Transform::from_xyz(at.x, at.y, depth::PLATES - 2.0),
+                ));
+            }
+        }
         spawn_plate(&mut commands, &skin, &layer, seat, s.plate, &spec_seat.name);
         commands.spawn((
             owned.clone(),
@@ -547,6 +564,11 @@ pub(crate) fn draw_beats(
                         let face = hole.map(|h| h[round]);
                         let card = spawn_card(&mut commands, stage.skin, stage.layer, CardSlot::Hole { seat: *seat, index: round }, face, deck);
                         commands.entity(card).insert(Motion::new(deck, to, 0.32 * fit).delay(delay).arc(26.0));
+                        // Each card sounds as it lands, not the deal as one. A
+                        // skipped deal lands at once: one sound for all of it.
+                        if fit > 0.0 || (round == 0 && i == 0) {
+                            commands.spawn((TableOwned, DelayedCue { cue: PokerAudioCue::Deal { cards: 1 }, after: delay + 0.3 * fit }));
+                        }
                         if Some(*seat) == stage.hero && face.is_some() {
                             // The viewer's own cards turn over once both have arrived.
                             let reveal_at = ((2 * n) as f32 * 0.09 + 0.3 + round as f32 * 0.08) * fit;
@@ -555,7 +577,6 @@ pub(crate) fn draw_beats(
                         }
                     }
                 }
-                audio.write(PokerAudioCue::Deal { cards: n * 2 });
                 for (seat, _) in order {
                     reactions.write(PokerReaction { seat: *seat, kind: ReactionKind::ReceivedCards });
                 }
@@ -662,9 +683,9 @@ pub(crate) fn draw_beats(
                             Motion::new(deck, to, travel).delay(delay).ease(Ease::OutCubic).arc(20.0),
                             Flip::new(true, delay + travel + 0.04 * fit, 0.26 * fit),
                         ));
+                        commands.spawn((TableOwned, DelayedCue { cue: PokerAudioCue::Deal { cards: 1 }, after: delay + travel * 0.9 }));
                         commands.spawn((TableOwned, DelayedCue { cue: PokerAudioCue::Flip, after: delay + travel + 0.12 * fit }));
                     }
-                    audio.write(PokerAudioCue::Deal { cards: dealt.len() });
                 }
                 PokerEvent::Returned { seat, amount } => {
                     let from = if piles.iter().any(|(p, _)| p.kind == PileKind::Bet(*seat) && p.shown >= *amount) {

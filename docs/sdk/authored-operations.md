@@ -269,6 +269,19 @@ move a two-state room to its next state: balanced, corrupt, pure
 - `flags_written` (Applied): the flags are written to the save
 - `<room>` (Name): the id of the room whose state changes
 
+### `poker.leave `
+
+get the player up from the poker table after this hand
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+
+### `poker.sit <table>`
+
+sit the player down at a poker table over the game; the flags poker.<table>.won, .lost or .left say how it went
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<table>` (Name): the table's id in the poker tables data
+
 ### `set_piece.blink <name> <period> <seconds>`
 
 turn the room's props of a name on and off, as stage lights flash

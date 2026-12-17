@@ -131,7 +131,17 @@ impl Plugin for PokerPlugin {
             .add_systems(
                 Update,
                 (
-                    (motion::tick_clock, scene::open_table, ui::build_controls, ui::press_controls, input::read_input)
+                    (
+                        motion::tick_clock,
+                        scene::open_table,
+                        ui::build_controls,
+                        ui::press_controls,
+                        // Only where there is a keyboard and a mouse to read.
+                        input::read_input.run_if(
+                            resource_exists::<ButtonInput<KeyCode>>
+                                .and_then(resource_exists::<bevy::ecs::message::Messages<bevy::input::mouse::MouseWheel>>),
+                        ),
+                    )
                         .chain()
                         .in_set(PokerSystems::Input),
                     session::drive.in_set(PokerSystems::Drive),
@@ -141,6 +151,7 @@ impl Plugin for PokerPlugin {
                     (
                         puppet::play_puppets,
                         scene::show_after,
+                        scene::play_delayed_cues,
                         motion::run_motions,
                         scene::run_flips,
                         scene::land_chips,
@@ -153,11 +164,14 @@ impl Plugin for PokerPlugin {
                         scene::show_speech,
                         scene::age_bubbles,
                         ui::update_controls,
+                        ui::scale_controls,
                     )
                         .chain()
                         .in_set(PokerSystems::Draw),
                 ),
-            );
+            )
+            // The ribbon fits the line's layout, made in this frame's PostUpdate.
+            .add_systems(PostUpdate, scene::fit_result_ribbon.after(bevy::sprite::update_text2d_layout));
     }
 }
 

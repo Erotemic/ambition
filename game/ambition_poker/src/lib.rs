@@ -9,9 +9,11 @@
 //! characters of [`tables`], and their reactions are lines from the same
 //! place.
 
+pub mod in_world;
 pub mod puppets;
 pub mod showcase;
 pub mod skin;
+pub mod sounds;
 pub mod tables;
 
 use bevy::prelude::*;
@@ -52,19 +54,22 @@ impl Plugin for AmbitionPokerPlugin {
         }
         app.init_resource::<showcase::Showcase>();
         app.init_resource::<RouteTable>();
+        in_world::publish(app);
         // `AMBITION_POKER_STEP=0.0333`: each frame is that many seconds of the
         // table, whatever it took to draw; for recordings.
         if let Some(step) = std::env::var("AMBITION_POKER_STEP").ok().and_then(|s| s.trim().parse::<f32>().ok()) {
             app.world_mut().resource_mut::<bevy_poker::motion::PresentationClock>().fixed_step = Some(step);
         }
         app.add_systems(Startup, (skin::install_skin, puppets::install_puppets));
+        app.add_systems(Update, in_world::claim_input.in_set(ambition_platformer2d::input::InputSet::ResolveContext));
         app.add_systems(
             Update,
-            (sit_down_on_arrival, leave_when_closed, tables::speak_reactions).before(bevy_poker::PokerSystems::Input),
+            (sit_down_on_arrival, leave_when_closed, tables::speak_reactions, in_world::hold_the_world, in_world::stand_up)
+                .before(bevy_poker::PokerSystems::Input),
         );
         app.add_systems(
             Update,
-            (showcase::run_showcase, showcase::keep_dealing)
+            (showcase::run_showcase, showcase::keep_dealing, sounds::play_cues)
                 .chain()
                 .after(bevy_poker::PokerSystems::Present)
                 .before(bevy_poker::PokerSystems::Draw),

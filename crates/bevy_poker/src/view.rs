@@ -55,12 +55,17 @@ pub struct TableView {
     pub hero_turn: Option<LegalActions>,
     /// The viewer's seat plays itself: it never has a turn to answer.
     pub autopilot: bool,
+    /// The viewer asked to leave: the driver folds its turns until the hand
+    /// ends, so it has none to answer.
+    pub leaving: bool,
     pub hero: Option<Seat>,
     /// The winning five cards of the last award with a showdown.
     pub winning_cards: Vec<Card>,
     pub winners: Vec<Seat>,
     /// A line about the hand's result.
     pub result: Option<String>,
+    /// The hand's awards so far: the winners, the chips, the hand's name.
+    awards: Vec<(Vec<Seat>, Chips, Option<String>)>,
     pub session_over: Option<SessionOutcome>,
 }
 
@@ -109,6 +114,7 @@ impl TableView {
                 self.winning_cards.clear();
                 self.winners.clear();
                 self.result = None;
+                self.awards.clear();
                 self.to_act = None;
                 self.hero_turn = None;
                 for (i, s) in self.seats.iter_mut().enumerate() {
@@ -137,7 +143,7 @@ impl TableView {
             }
             PokerEvent::ToAct { legal } => {
                 self.to_act = Some(legal.seat);
-                self.hero_turn = (Some(legal.seat) == self.hero && !self.autopilot).then_some(*legal);
+                self.hero_turn = (Some(legal.seat) == self.hero && !self.autopilot && !self.leaving).then_some(*legal);
                 for (i, s) in self.seats.iter_mut().enumerate() {
                     s.thinking = i == legal.seat && Some(i) != self.hero;
                 }
@@ -205,16 +211,28 @@ impl TableView {
                         self.winning_cards = hand.best_five.clone();
                     }
                 }
-                let names: Vec<&str> = shares.iter().map(|(s, _)| self.seats[*s].name.as_str()).collect();
-                let line = match (hand, names.len()) {
-                    (Some(hand), 1) => format!("{} wins {} with {}", names[0], amount, hand.describe()),
-                    (Some(hand), _) => format!("{} split {} with {}", names.join(" and "), amount, hand.describe()),
-                    (None, _) => format!("{} takes {}", names.join(" and "), amount),
-                };
-                self.result = Some(match &self.result {
-                    Some(previous) => format!("{previous}\n{line}"),
-                    None => line,
-                });
+                // A side pot to the same winners with the same hand joins
+                // the main pot's line: one line per distinct award.
+                let winners: Vec<Seat> = shares.iter().map(|(s, _)| *s).collect();
+                let described = hand.as_ref().map(|h| h.describe());
+                match self.awards.iter_mut().find(|a| a.0 == winners && a.2 == described) {
+                    Some(award) => award.1 += amount,
+                    None => self.awards.push((winners, *amount, described)),
+                }
+                let lines: Vec<String> = self
+                    .awards
+                    .iter()
+                    .map(|(winners, amount, hand)| {
+                        let names: Vec<&str> = winners.iter().map(|s| self.seats[*s].name.as_str()).collect();
+                        let amount = amount_text(*amount);
+                        match (hand, names.len()) {
+                            (Some(hand), 1) => format!("{} wins {amount} with {hand}", names[0]),
+                            (Some(hand), _) => format!("{} split {amount} with {hand}", names.join(" and ")),
+                            (None, _) => format!("{} takes {amount}", names.join(" and ")),
+                        }
+                    })
+                    .collect();
+                self.result = Some(lines.join("\n"));
                 if self.middle == 0 {
                     self.pots.clear();
                 }
@@ -237,4 +255,17 @@ impl TableView {
             }
         }
     }
+}
+
+/// `12,500`: chips as the table writes them.
+pub fn amount_text(amount: Chips) -> String {
+    let digits = amount.to_string();
+    let mut out = String::new();
+    for (i, ch) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(ch);
+    }
+    out
 }

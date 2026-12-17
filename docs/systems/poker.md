@@ -1,0 +1,130 @@
+# Saloon poker
+
+Ambition has a Texas Hold'em table: the player sits down with Galwah, Fia,
+Scout and the Card Shark at the back table of the Wet Whistle saloon. The
+table is the reusable `bevy_poker` plugin (see
+[its README](../../crates/bevy_poker/README.md)). The crate
+`game/ambition_poker` gives the plugin Ambition's art, characters, sounds,
+routes and story commands.
+
+## Launch
+
+| What | Command |
+|---|---|
+| The table, from the start | `./run_game.sh poker` (`AMBITION_BOOT_ROUTE=poker_table`) |
+| The showcase | `./run_game.sh poker-showcase` (`AMBITION_BOOT_ROUTE=poker_showcase`) |
+| From the title screen | The launcher lists "Saloon Poker" and "Saloon Poker: showcase" |
+| In the story | Frontier, the Wet Whistle: talk to Elias Crane, ask "Is there a card game in this town?", then "Deal me in." |
+| A replay of one deal sequence | `AMBITION_POKER_SEED=1234 ./run_game.sh poker` |
+| A recording | `AMBITION_POKER_STEP=0.0333` makes each frame 1/30 s of table time |
+
+The showcase plays the same every time:
+1. Each character sits idle, then takes every pose of the vocabulary with a caption.
+2. A short talk, during which the others lean in to listen.
+3. Three hands from the viewer's seat, on autopilot:
+   - a raise, calls, a fold, a check-raise and a river showdown;
+   - an all-in with a side pot;
+   - a hand the computer players play as they like.
+
+## Controls
+
+| Action | Keyboard | Pad | Mouse or touch |
+|---|---|---|---|
+| Fold | F | East (B) | Fold button |
+| Check or call | C, Space | South (A) | Call button |
+| Raise to the sized bet | R, Enter | North (Y) | Raise button |
+| All in | A | Hold West (X) | All In button |
+| Bet size | Arrows, wheel; 1, 2, 3 for min, ½ pot, pot | D-pad; triggers for ½ pot, pot | − and + buttons, presets |
+| Skip the presentation | S, Enter (not your turn) | South (not your turn) | Skip |
+| Speed (1×, 2×, 4×) | Tab | Start | 1× button |
+| Leave after this hand | L | Select | Leave table |
+
+While a table is open it owns the players' input (the `poker` input
+context, above the pause menu). The world's menu does not open under it.
+
+## Tables in the story
+
+`game/ambition_poker/assets/data/tables.ron` lists the tables a story can
+open. Each table has:
+- the characters who sit at it (character ids);
+- the stakes and each player's starting stack;
+- optional `max_hands`;
+- an optional chip `target` for the player.
+
+| Command | Effect |
+|---|---|
+| `poker.sit <table>` | Open the table over the game. The world holds still (`GameMode::Cutscene`) until the table closes. The command refuses an unknown table, and it refuses when the player is already seated. |
+| `poker.leave` | The player leaves after this hand. |
+
+Yarn: `<<command "poker.sit" "wet_whistle">>`. Rhai:
+`this.command("poker.sit wet_whistle")`.
+
+When the table closes, the player is back in the room, and these flags are
+set:
+- `poker.<table>.played`;
+- exactly one of `poker.<table>.won`, `poker.<table>.lost` or `poker.<table>.left`.
+
+The player won if they reached the target or were the last player with chips,
+or if they left the table with more chips than they brought. A later line
+can read a flag, for example
+`verdict("world.flag_set", "poker.wet_whistle.won")`. Elias's line in
+`frontier.yarn` does this.
+
+`docs/sdk/authored-operations.md` lists both commands. Regenerate it after a
+change to them.
+
+## Characters
+
+| Seat | Character | Personality | Rig the sheet is drawn from |
+|---|---|---|---|
+| 1 | Galwah | analytical | person rig, seated |
+| 2 | Fia | conservative | chargen pose kit (emotions, visemes) |
+| 3 | Scout | loose | robot v3 (chibi) |
+| 4 | Card Shark | aggressive | part scene, side view |
+
+`game/ambition_poker/src/tables.rs` holds the table talk and the
+personalities. These are provisional and are not canon.
+
+## Art and sound
+
+| Asset | Made by | Command |
+|---|---|---|
+| Cards, chips, table, rail, room, dealer button | `game/ambition_poker/art/make_saloon_art.py` | `tools/ambition_sprite2d_renderer/.venv/bin/python game/ambition_poker/art/make_saloon_art.py` |
+| Seated sheets (`assets/seated/<id>.png` + `.ron`) | `game/ambition_poker/art/render_seated.py` | `tools/ambition_sprite2d_renderer/.venv/bin/python game/ambition_poker/art/render_seated.py` |
+| Sound cues `poker.*` | `game/ambition_poker/art/make_poker_sfx.py` writes recipes to `tools/ambition_sfx_renderer/sounds/active/` | `python3 game/ambition_poker/art/make_poker_sfx.py && ./scripts/regen/sfx.sh --only-missing` |
+
+The crate compiles the art into the binary, so the table needs no asset files
+at run time. The fonts are Rye and Abril Fatface, licensed under the OFL
+(`assets/fonts/`).
+
+## Captures
+
+`capture_scene` photographs the table:
+
+```bash
+AMBITION_POKER_STEP=0.05 target/debug/capture_scene --route poker_showcase out/s.png 1280x720 \
+    --warmup 30 --frames 90 --stride 20
+target/debug/capture_scene frontier_wet_whistle player out/ww.png 1280x720 --include-ui \
+    --save-flag frontier_prospector_met --warmup 120 \
+    --press hold:right,wait:40,release:right,wait:10,f,wait:60,down,wait:10,down,wait:10,enter,wait:60,enter,wait:40,enter,wait:60,enter,wait:240
+```
+
+Under `--include-ui`, a room capture points the table's camera at the image.
+The table's buttons cannot then be clicked with `touch:`, so use their keys
+(`--press` knows `l`, `r` and `s`).
+
+## Known limitations
+
+- Each pose is one of a few frames that a rig rendered. There is no blend
+  between poses, and the motion between them is procedural: a hop, a squash,
+  breath and sway.
+- The characters do not hold cards in their hands. Their cards lie on the felt
+  in front of them, and the Peek pose lifts no cards.
+- A character's face does not follow the action with its eyes. Gaze is part
+  of the pose.
+- The win hop and the lean-in are procedural, so they look the same for every
+  character.
+- The table has no stake in the player's wallet. A win changes only flags.
+- When the presentation runs on real time, a slow frame moves the table on
+  in large steps. Recordings use `AMBITION_POKER_STEP`.
+- No person has listened to the sound cues: their levels were measured.

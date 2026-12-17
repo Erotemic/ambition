@@ -116,6 +116,17 @@ title: frontier_prospector
     -> How did the Marshal end up with all those mechanical parts?
         Elias: Accident at the cracking tower, back when he was a plain rooster on a plain farm. So they say.
         Elias: Then the company built him back up out of the parts they had. I'd have asked for fewer guns.
+    -> Is there a card game in this town?
+        <<if verdict("world.flag_set", "poker.wet_whistle.won") == "satisfied">>
+            Elias: You know there is. You took the shark's hat money last time. He's been sulking.
+        <<else>>
+            Elias: The back table. Hold'em, ten and twenty. The fellow in the hat deals himself friendly, so watch his hands.
+        <<endif>>
+        -> Deal me in.
+            Elias: Pull up a chair. I'll hold your coat.
+            <<command "poker.sit" "wet_whistle">>
+        -> Another time.
+            Elias: The cards'll wait. They always do.
     -> ‹go›
 <<elseif verdict("world.flag_set", "frontier_prospector_met") == "not_satisfied">>
     <<command "world.set_flag" "frontier_prospector_met" true>>

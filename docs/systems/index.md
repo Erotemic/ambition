@@ -46,6 +46,7 @@ presenting their findings as current architecture.
 | Bosses | [Boss profiles](boss-behavior-profiles.md), [Encounter architecture](boss-encounter-architecture.md) |
 | Wearables | [Worn gear](worn-gear.md) |
 | Factions | [Factions](factions.md) |
+| Card games | [Saloon poker](poker.md) |
 
 To locate current implementation symbols and test ownership, use
 `python scripts/agent_query.py "<system>"`. Do not treat an archived plan or

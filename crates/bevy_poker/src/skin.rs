@@ -143,12 +143,30 @@ impl PokerSkin {
         let denominations = &self.chips.denominations;
         let mut start = denominations.iter().position(|(value, _)| *value > 0 && amount / value >= 4).unwrap_or(denominations.len().saturating_sub(1));
         loop {
-            let chips = Self::greedy(denominations, start, amount);
+            let mut chips = Self::greedy(denominations, start, amount);
             if chips.len() <= 60 || start == 0 {
+                Self::vary(denominations, &mut chips);
                 return chips;
             }
             start -= 1;
         }
+    }
+
+    /// A pile of one colour reads as a block: break two of its chips into
+    /// the next smaller chip, when that makes a short column.
+    fn vary(denominations: &[(Chips, Color)], chips: &mut Vec<usize>) {
+        let Some(&top) = chips.first() else { return };
+        if chips.len() < 4 || chips.iter().any(|&d| d != top) {
+            return;
+        }
+        let Some((value, _)) = denominations.get(top) else { return };
+        let Some((smaller, _)) = denominations.get(top + 1).filter(|(v, _)| *v > 0) else { return };
+        let each = 2 * value / smaller;
+        if 2 * value % smaller != 0 || each > 10 {
+            return;
+        }
+        chips.truncate(chips.len() - 2);
+        chips.extend(std::iter::repeat_n(top + 1, each as usize));
     }
 
     fn greedy(denominations: &[(Chips, Color)], start: usize, amount: Chips) -> Vec<usize> {

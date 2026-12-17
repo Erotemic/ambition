@@ -2098,6 +2098,7 @@ fn install_room_capture(app: &mut App) {
             request_capture.after(sync_parallax_layers),
             adopt_menu_camera,
             adopt_late_main_cameras,
+            adopt_overlay_cameras,
             finish_after_capture,
             fail_after_timeout,
             fail_when_the_shell_refuses_the_route,
@@ -2242,9 +2243,13 @@ fn parse_key(name: &str) -> Result<KeyCode, String> {
         // The menu keys: `i` opens the inventory cube, `tab` the map.
         "i" => Ok(KeyCode::KeyI),
         "tab" => Ok(KeyCode::Tab),
+        // The poker table's raise, skip and leave keys.
+        "l" => Ok(KeyCode::KeyL),
+        "r" => Ok(KeyCode::KeyR),
+        "s" => Ok(KeyCode::KeyS),
         other => Err(format!(
             "--press does not know the key '{other}'. Known: up, down, left, \
-                 right, enter, space, escape, z, x, c, a, d, e, f, g, i, tab, wait, wait:N, \
+                 right, enter, space, escape, z, x, c, a, d, e, f, g, i, tab, l, r, s, wait, wait:N, \
                  hold:KEY, release:KEY, touch:XxY"
         )),
     }
@@ -3769,6 +3774,34 @@ fn adopt_menu_camera(
         commands
             .entity(entity)
             .insert((want.clone(), Msaa::Off, AdoptedCaptureCamera));
+    }
+}
+
+/// Point an overlay camera that a story opens over the room (a poker table,
+/// a minigame) at the capture image under `--include-ui`. Such a camera draws
+/// to the window, so without this the capture shows the room under it.
+fn adopt_overlay_cameras(
+    mut commands: Commands,
+    config: Res<SceneCaptureConfig>,
+    target: Option<Res<SceneCaptureTarget>>,
+    mut cameras: Query<
+        (Entity, &mut RenderTarget, Option<&mut Projection>),
+        (Without<MainCamera>, Without<CardViewCamera>),
+    >,
+) {
+    let (true, Some(target)) = (config.include_ui, target) else {
+        return;
+    };
+    for (entity, mut output, projection) in &mut cameras {
+        if !matches!(&*output, RenderTarget::Window(_)) {
+            continue;
+        }
+        *output = RenderTarget::Image(ImageRenderTarget::from(target.image.clone()));
+        // Bevy measures the target only when the projection changes.
+        if let Some(mut projection) = projection {
+            projection.set_changed();
+        }
+        commands.entity(entity).try_insert(Msaa::Off);
     }
 }
 

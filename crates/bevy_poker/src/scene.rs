@@ -4,7 +4,7 @@
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera::{ClearColorConfig, ScalingMode};
 use bevy::prelude::*;
-use bevy::sprite::{Anchor, BorderRect, SliceScaleMode, SpriteImageMode, TextureSlicer};
+use bevy::sprite::{BorderRect, SliceScaleMode, SpriteImageMode, TextureSlicer};
 use bevy::text::{Justify, TextBounds};
 use bevy_poker_core::{ActionKind, Card, Chips, PokerEvent, Seat};
 
@@ -109,6 +109,10 @@ pub struct DealerButton;
 #[derive(Component)]
 pub struct WinGlow;
 
+/// The dark band behind the result line.
+#[derive(Component)]
+pub struct ResultRibbon;
+
 #[derive(Component)]
 pub struct Bubble {
     pub left: f32,
@@ -118,12 +122,17 @@ pub struct Bubble {
 pub(crate) fn open_table(
     mut commands: Commands,
     mut starts: MessageReader<StartPokerSession>,
-    mut images: ResMut<Assets<Image>>,
+    images: Option<ResMut<Assets<Image>>>,
     skin: Option<Res<PokerSkin>>,
     existing: Option<Res<PokerSession>>,
     mut clock: ResMut<PresentationClock>,
 ) {
     let Some(StartPokerSession(spec)) = starts.read().last().cloned() else { return };
+    // A table is drawn: an app with no images (a headless tool) cannot open one.
+    let Some(mut images) = images else {
+        warn!("poker: this app draws no images, so it cannot open a table");
+        return;
+    };
     if existing.is_some() {
         warn!("poker: a table is already open; close it before opening another");
         return;
@@ -287,7 +296,7 @@ pub(crate) fn open_table(
         TextFont { font: skin.display_font.clone(), font_size: 32.0.into(), ..default() },
         TextColor(skin.palette.felt_text),
         TextLayout::justify(Justify::Center),
-        Transform::from_xyz(layout.pot.x, layout.pot.y + 58.0, depth::CHIPS + 20.0),
+        Transform::from_xyz(layout.pot.x, layout.pot.y + 96.0, depth::CHIPS + 20.0),
     ));
     if hero.is_some() {
         commands.spawn((
@@ -296,10 +305,26 @@ pub(crate) fn open_table(
             Text2d::new(""),
             TextFont { font: skin.display_font.clone(), font_size: 30.0.into(), ..default() },
             TextColor(skin.palette.gold),
-            Transform::from_xyz(layout.hero_cards[1].x + 200.0, layout.hero_cards[1].y + 60.0, depth::HERO_CARDS + 5.0),
-            Anchor::CENTER_LEFT,
+            // Over the hero's cards: the action bar is to their right.
+            Transform::from_xyz((layout.hero_cards[0].x + layout.hero_cards[1].x) * 0.5, layout.hero_cards[1].y + 135.0, depth::HERO_CARDS + 5.0),
+            TextLayout::justify(Justify::Center),
         ));
     }
+    // The result reads over a dark ribbon: it crosses the felt and the tops
+    // of the hero's cards.
+    let result_at = Vec2::new(layout.board[2].x, layout.board[2].y - CARD_SIZE.y * 0.5 - 40.0);
+    commands.spawn((
+        owned.clone(),
+        ResultRibbon,
+        Sprite {
+            image: skin.panel.clone(),
+            color: skin.palette.plate.with_alpha(0.0),
+            custom_size: Some(Vec2::new(600.0, 60.0)),
+            image_mode: SpriteImageMode::Sliced(TextureSlicer { border: BorderRect::all(skin.panel_border), ..default() }),
+            ..default()
+        },
+        Transform::from_xyz(result_at.x, result_at.y, depth::FLYING - 6.0),
+    ));
     commands.spawn((
         owned.clone(),
         Label::Result,
@@ -307,7 +332,7 @@ pub(crate) fn open_table(
         TextFont { font: skin.display_font.clone(), font_size: 34.0.into(), ..default() },
         TextColor(skin.palette.gold),
         TextLayout::justify(Justify::Center),
-        Transform::from_xyz(layout.board[2].x, layout.board[2].y - CARD_SIZE.y * 0.5 - 40.0, depth::FLYING - 5.0),
+        Transform::from_xyz(result_at.x, result_at.y, depth::FLYING - 5.0),
     ));
 
     let names = spec.seats.iter().map(|s| s.name.clone()).collect();
@@ -321,7 +346,7 @@ pub(crate) fn open_table(
 }
 
 fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, layer: &RenderLayers, seat: Seat, at: Vec2, name: &str) {
-    let size = Vec2::new(200.0, 60.0);
+    let size = Vec2::new(216.0, 68.0);
     commands
         .spawn((
             TableOwned,
@@ -346,25 +371,25 @@ fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, layer: &RenderLayers, 
                 layer.clone(),
                 Label::PlateName(seat),
                 Text2d::new(name.to_owned()),
-                TextFont { font: skin.display_font.clone(), font_size: 22.0.into(), ..default() },
+                TextFont { font: skin.display_font.clone(), font_size: 25.0.into(), ..default() },
                 TextColor(skin.palette.plate_text),
-                Transform::from_xyz(0.0, 11.0, 0.1),
+                Transform::from_xyz(0.0, 13.0, 0.1),
             ));
             p.spawn((
                 layer.clone(),
                 Label::PlateStack(seat),
                 Text2d::new(""),
-                TextFont { font: skin.font.clone(), font_size: 20.0.into(), ..default() },
+                TextFont { font: skin.font.clone(), font_size: 23.0.into(), ..default() },
                 TextColor(skin.palette.gold),
-                Transform::from_xyz(0.0, -13.0, 0.1),
+                Transform::from_xyz(0.0, -15.0, 0.1),
             ));
             p.spawn((
                 layer.clone(),
                 Label::PlateAction(seat),
                 Text2d::new(""),
-                TextFont { font: skin.display_font.clone(), font_size: 22.0.into(), ..default() },
+                TextFont { font: skin.display_font.clone(), font_size: 24.0.into(), ..default() },
                 TextColor(skin.palette.accent),
-                Transform::from_xyz(0.0, -size.y * 0.5 - 16.0, 0.1),
+                Transform::from_xyz(0.0, -size.y * 0.5 - 18.0, 0.1),
             ));
         });
 }
@@ -490,7 +515,7 @@ pub(crate) fn draw_beats(
     layout: Option<Res<TableLayout>>,
     layer: Option<Res<TableLayer>>,
     view: Res<TableView>,
-    cards: Query<(Entity, &mut TableCard, &Transform), Without<DealerButton>>,
+    mut cards: Query<(Entity, &mut TableCard, &Transform), Without<DealerButton>>,
     mut piles: Query<(&mut ChipPile, &Transform), Without<TableCard>>,
     mut audio: MessageWriter<PokerAudioCue>,
     mut reactions: MessageWriter<PokerReaction>,
@@ -522,6 +547,7 @@ pub(crate) fn draw_beats(
                             // The viewer's own cards turn over once both have arrived.
                             let reveal_at = ((2 * n) as f32 * 0.09 + 0.3 + round as f32 * 0.08) * fit;
                             commands.entity(card).insert(Flip::new(true, reveal_at, 0.26 * fit));
+                            commands.spawn((TableOwned, DelayedCue { cue: PokerAudioCue::Flip, after: reveal_at + 0.1 * fit }));
                         }
                     }
                 }
@@ -622,6 +648,7 @@ pub(crate) fn draw_beats(
                             Motion::new(deck, to, travel).delay(delay).ease(Ease::OutCubic).arc(20.0),
                             Flip::new(true, delay + travel + 0.04 * fit, 0.26 * fit),
                         ));
+                        commands.spawn((TableOwned, DelayedCue { cue: PokerAudioCue::Flip, after: delay + travel + 0.12 * fit }));
                     }
                     audio.write(PokerAudioCue::Deal { cards: dealt.len() });
                 }
@@ -634,12 +661,15 @@ pub(crate) fn draw_beats(
                     move_chips(&mut commands, &stage, &mut piles, from, PileKind::Stack(*seat), *amount, 0.0, 0.34 * fit);
                     audio.write(PokerAudioCue::ChipsBet { amount: *amount });
                 }
-                PokerEvent::Revealed { seat, hand, .. } => {
-                    for (entity, card, transform) in cards.iter() {
+                PokerEvent::Revealed { seat, hand, cards: shown } => {
+                    for (entity, mut card, transform) in cards.iter_mut() {
                         let CardSlot::Hole { seat: s, index } = card.slot else { continue };
                         if s != *seat || card.face_up {
                             continue;
                         }
+                        // The viewer was dealt this card face down and blank:
+                        // now it has a face.
+                        card.face = Some(shown[index]);
                         // Lift the cards toward the middle and turn them over, a
                         // little larger so the hand reads from across the table.
                         let mut to = layout.seat_card(*seat, index);
@@ -765,6 +795,31 @@ fn move_chips_from(
         });
 }
 
+/// A sound for a moment later in a beat: a card turning over when it lands.
+#[derive(Component)]
+pub(crate) struct DelayedCue {
+    pub cue: PokerAudioCue,
+    pub after: f32,
+}
+
+pub(crate) fn play_delayed_cues(
+    mut commands: Commands,
+    clock: Res<PresentationClock>,
+    mut cues: Query<(Entity, &mut DelayedCue)>,
+    mut audio: MessageWriter<PokerAudioCue>,
+) {
+    for (entity, mut cue) in &mut cues {
+        cue.after -= if clock.finish_all { f32::INFINITY } else { clock.delta };
+        if cue.after <= 0.0 {
+            // A skip shows everything at once: no burst of sounds for it.
+            if !clock.finish_all {
+                audio.write(cue.cue);
+            }
+            commands.entity(entity).despawn();
+        }
+    }
+}
+
 /// Something hidden until its motion sets off.
 #[derive(Component)]
 pub(crate) struct ShowAfter(pub f32);
@@ -818,17 +873,18 @@ pub(crate) fn draw_piles(
             commands.entity(*child).despawn();
         }
         let chips = skin.chips_for(pile.shown);
-        // Columns by denomination, at most ten chips each, side by side.
+        // Columns by denomination, side by side. The pot lies wide and low:
+        // its label stands above it.
+        let (tallest, per_row, most) = if pile.kind == PileKind::Pot { (8, 5, 10) } else { (10, 3, 8) };
         let mut columns: Vec<(usize, usize)> = Vec::new();
         for d in chips {
             match columns.last_mut() {
-                Some((den, n)) if *den == d && *n < 10 => *n += 1,
+                Some((den, n)) if *den == d && *n < tallest => *n += 1,
                 _ => columns.push((d, 1)),
             }
         }
-        columns.truncate(8);
+        columns.truncate(most);
         let size = skin.chips.size;
-        let per_row = if matches!(pile.kind, PileKind::Pot) { 4 } else { 3 };
         commands.entity(entity).with_children(|p| {
             for (c, (d, n)) in columns.iter().enumerate() {
                 let col = (c % per_row) as f32;
@@ -846,17 +902,7 @@ pub(crate) fn draw_piles(
     }
 }
 
-fn amount_text(amount: Chips) -> String {
-    let digits = amount.to_string();
-    let mut out = String::new();
-    for (i, ch) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
-}
+use crate::view::amount_text;
 
 /// Keep the words on the table in step with the view.
 #[allow(clippy::type_complexity)]
@@ -887,7 +933,10 @@ pub(crate) fn write_labels(
                     let dots = ((clock.elapsed * 3.0) as usize % 3) + 1;
                     ".".repeat(dots)
                 } else if let Some(hand) = &s.revealed {
-                    hand.describe()
+                    // The full name when it fits under the plate ("Three
+                    // Queens"), else its kind ("Two Pair").
+                    let full = hand.describe();
+                    if full.len() <= 16 { full } else { hand.category.name().to_owned() }
                 } else {
                     match s.last_action {
                         Some((_, _, true)) => "ALL IN".to_owned(),
@@ -915,6 +964,8 @@ pub(crate) fn write_labels(
                     format!("Pot {}", amount_text(total))
                 }
             }
+            // The result line names the hands; the plate keeps the hero's.
+            Label::HeroHand if view.result.is_some() => String::new(),
             Label::HeroHand => match view.hero.and_then(|h| view.seats[h].cards.map(|c| (h, c))) {
                 Some((_, [Some(a), Some(b)])) => bevy_poker_core::describe_holding(&[a, b], &view.board),
                 _ => String::new(),
@@ -970,22 +1021,22 @@ pub(crate) fn show_speech(
     skin: Option<Res<PokerSkin>>,
     layout: Option<Res<TableLayout>>,
     layer: Option<Res<TableLayer>>,
-    bubbles: Query<(Entity, &Bubble, &ChildOf)>,
-    presenters: Query<&SeatPresenter>,
 ) {
     let (Some(skin), Some(layout), Some(layer)) = (skin, layout, layer) else {
         lines.clear();
         return;
     };
-    let _ = (&bubbles, &presenters);
     for line in lines.read() {
         let Some(s) = layout.seats.get(line.seat) else { continue };
-        let width = 340.0;
-        let at = s.speech;
-        let x = at.x.clamp(-CANVAS.x * 0.5 + width * 0.5 + 20.0, CANVAS.x * 0.5 - width * 0.5 - 20.0);
+        let width = 400.0;
         let text_len = line.text.chars().count() as f32;
-        let lines_needed = (text_len * 13.0 / (width - 40.0)).ceil().max(1.0);
-        let height = 30.0 + lines_needed * 30.0;
+        let lines_needed = (text_len * 15.5 / (width - 40.0)).ceil().max(1.0);
+        let height = 34.0 + lines_needed * 36.0;
+        // Inside the frame, and under the row of buttons at its top.
+        let mut at = s.speech;
+        at.x = at.x.clamp(-CANVAS.x * 0.5 + width * 0.5 + 20.0, CANVAS.x * 0.5 - width * 0.5 - 20.0);
+        at.y = at.y.min(CANVAS.y * 0.5 - 110.0 - height * 0.5);
+        let x = at.x;
         commands
             .spawn((
                 TableOwned,
@@ -1005,7 +1056,7 @@ pub(crate) fn show_speech(
                 b.spawn((
                     layer.0.clone(),
                     Text2d::new(line.text.clone()),
-                    TextFont { font: skin.font.clone(), font_size: 24.0.into(), ..default() },
+                    TextFont { font: skin.font.clone(), font_size: 29.0.into(), ..default() },
                     TextColor(skin.palette.bubble_text),
                     TextLayout::justify(Justify::Center),
                     TextBounds { width: Some(width - 36.0), height: None },
@@ -1020,6 +1071,31 @@ pub(crate) fn age_bubbles(mut commands: Commands, clock: Res<PresentationClock>,
         bubble.left -= clock.delta;
         if bubble.left <= 0.0 {
             commands.entity(entity).insert(Fade { delay: 0.0, duration: 0.3, elapsed: 0.0 });
+        }
+    }
+}
+
+/// Fit the result ribbon to its line; without a line it is clear. (Size and
+/// colour, not visibility: this runs after the frame's visibility is decided.)
+pub(crate) fn fit_result_ribbon(
+    skin: Option<Res<PokerSkin>>,
+    lines: Query<(&Label, &Text2d, &bevy::text::TextLayoutInfo)>,
+    mut ribbons: Query<&mut Sprite, With<ResultRibbon>>,
+) {
+    let Some(skin) = skin else { return };
+    let Some((_, text, info)) = lines.iter().find(|(label, ..)| matches!(label, Label::Result)) else { return };
+    // The layout is in physical pixels, which a `Text2d` draws at
+    // `1 / scale_factor` table units each.
+    let size = info.size / info.scale_factor.max(1e-3);
+    let shown = !text.0.is_empty() && size.x > 0.0;
+    for mut sprite in &mut ribbons {
+        let color = skin.palette.plate.with_alpha(if shown { 0.92 } else { 0.0 });
+        if sprite.color != color {
+            sprite.color = color;
+        }
+        let want = Some(size + Vec2::new(56.0, 22.0));
+        if shown && sprite.custom_size != want {
+            sprite.custom_size = want;
         }
     }
 }

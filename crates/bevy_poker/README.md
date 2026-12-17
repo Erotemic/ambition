@@ -1,0 +1,154 @@
+# bevy_poker
+
+A Texas Hold'em table for Bevy 0.19: no-limit Hold'em for two to nine seats,
+with computer players, a staged presentation of cards, chips and seated
+characters, and controls for mouse, keyboard, gamepad and touch.
+
+The crate does not know the game that uses it. The host supplies the look
+(`PokerSkin`), the characters (`PuppetLibrary`), the sounds (it plays
+`PokerAudioCue`s) and the words (`SeatSpeech`).
+
+## Two crates
+
+| Crate | Concern |
+|---|---|
+| `bevy_poker_core` | The rules, with no Bevy. A `Table` holds the authoritative state. `legal_actions` says what the seat to act may do. `act` applies an action and returns the `PokerEvent`s it caused, in order. The table also holds seeded or authored deals, observations and computer strategies. |
+| `bevy_poker` | The Bevy plugin: the session driver, the director that presents events one beat at a time, the scene, the puppets, the controls. |
+
+### The rules engine
+
+The rules are those of [chironaut](https://crates.io/crates/chironaut) 0.5. It
+handles side pots, odd chips, the minimum raise, and a short all-in that does
+not reopen the betting. Chironaut shuffles with `thread_rng` and has no seed,
+so `bevy_poker_core` replaces the deck after each deal with its own deck: a
+ChaCha deck from the session seed, or an `AuthoredDeal`. It does this through
+Chironaut's validated snapshot round-trip. The same seed and the same actions
+give the same session. Our own types wrap the engine, so it can be replaced
+without a change to the public API.
+
+### Hidden information
+
+A computer player receives an `Observation`: its own cards and the public
+state. It never receives the `Table`. The `analytical` personality estimates
+its equity by Monte Carlo against unknown hands. The view (`TableView`) knows
+only the events the viewer has been shown. Other seats' cards stay unknown in
+it until a showdown reveals them.
+
+## Using it
+
+```rust
+app.add_plugins(bevy_poker::PokerPlugin);
+
+let seats = vec![
+    SeatSpec::human("You", 1000),
+    SeatSpec::computer("Ada", 1000, Personality::analytical()),
+    SeatSpec::computer("Bo", 1000, Personality::aggressive()),
+];
+let spec = PokerSessionSpec::new(seats, Stakes { small_blind: 10, big_blind: 20 }, seed);
+commands.write_message(StartPokerSession(spec));
+
+// Later: the session ended and the player closed the table.
+fn on_finished(mut done: MessageReader<PokerSessionFinished>) { /* outcome, log */ }
+```
+
+`PokerSessionSpec` also sets:
+- the first button;
+- authored deals, one per hand (`AuthoredDeal::parse(&["Ah Kd", ...], "Kh 5c Td 2s 9c")`);
+- `SessionLimits`: the maximum number of hands, a chip target for the hero, and whether the session ends when the hero busts;
+- the presentation speed;
+- `auto_deal`.
+
+### Seat kinds
+
+| `SeatKind` | Who plays |
+|---|---|
+| `Human` | The viewer, through the action bar. |
+| `Computer(strategy)` | A built-in personality, or your own `Strategy`. |
+| `Custom(factory)` | A strategy made by a factory. Use this for a `Scripted` seat that plays authored steps, then a personality. |
+| `Autopilot(factory)` | The viewer's seat, played by the computer. The viewer sees its cards; it never gets a turn. Showcases and recordings use it. |
+
+Four personalities ship: `conservative` (tight and passive), `aggressive`
+(loose, aggressive, bluffs), `analytical` (equity, pot odds, position) and
+`loose` (a calling station).
+
+### Commands
+
+Send `PokerCommand` messages: `Act(action)`, `Leave` (fold now if it is
+your turn, else fold your next turn; the session ends after the hand),
+`Skip` (show the rest of the current presentation at once), `SetSpeed`,
+`DealNext` and `Close`. Skip and speed change only the presentation. The
+table has already decided the hand; a test checks that the event log at 1×,
+16× and skipped is the same.
+
+### Presentation
+
+The `Director` turns events into `Beat`s and plays them. The view
+(`TableView`) is a function of the beats played so far. Systems in
+`PokerSystems::Draw` move the scene to match the view. The presentation
+stops at the human's turn and continues when the action is given.
+
+`PresentationClock` runs the presentation. Set `fixed_step` to make each
+frame the same amount of table time, for recordings that repeat exactly.
+
+### Characters
+
+A seat with `PresenterSpec::Host(key)` is drawn by the puppet in the
+`PuppetLibrary` under that key. A `PuppetSheet` (RON plus an atlas) holds:
+- frames, each with an anchor point and hand points;
+- clips for each `PuppetPose`: Rest, Think, Peek, Push, Knock, Fold, Reveal, Win, Lose, LeanIn. Each clip has a blink frame and talk frames.
+
+A `Puppet` plays several channels at the same time:
+- the pose (enter, hold, leave);
+- blinks;
+- talk while a bubble shows;
+- breath, sway, a hop and a squash spring.
+
+Reactions select poses, for example: a bet pushes chips, a check knocks, a
+fold throws the cards, the others lean in to listen. Bet chips leave the
+pusher's hand point (`SeatHands`) at the moment of the push. A seat without a
+puppet gets a medallion in its colour.
+
+### Look
+
+`PokerSkin` holds:
+- the card faces (an atlas or drawn faces) and the card back;
+- the chips, by denomination;
+- the table, the rail in front and the room behind;
+- the dealer button;
+- the fonts and the palette.
+
+`placeholder_skin` draws a complete plain skin with no asset files.
+`TableLayout` places the seats; `TableLayout::standard(n)` arranges 2 to 9
+seats around an oval table seen from the hero's chair.
+
+### Input
+
+The default bindings:
+- keys F, C or Space, R or Enter, and A (fold, check or call, raise, all in);
+- the arrows and the mouse wheel (bet size);
+- keys 1 to 3 (bet presets), S (skip), Tab (speed) and L (leave);
+- the pad: East, South, North, a held West for all in, the D-pad, the triggers, Select and Start;
+- the mouse and touch on the buttons.
+
+To use your own mapping, insert `PokerInputDefaults(false)` and write
+`PokerCommand`s yourself.
+
+## Tests
+
+```bash
+cargo test -p bevy_poker_core -p bevy_poker
+cargo check -p bevy_poker_core -p bevy_poker --target wasm32-unknown-unknown
+```
+
+The core tests cover:
+- the minimum raise and reopening, and heads-up blind order;
+- side and split pots with odd chips;
+- a raise below the minimum, which the table refuses;
+- chip conservation after every event;
+- hidden information in observations;
+- seed determinism;
+- 40 sessions of up to 150 hands each, played by computer players only, with every chip kept;
+- elimination and leaving.
+
+The plugin test plays one seeded session headless at 1×, at 16× and
+skipped, and compares the three event logs.

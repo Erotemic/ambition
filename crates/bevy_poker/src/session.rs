@@ -266,8 +266,14 @@ pub(crate) fn drive(
             }
             PokerCommand::Leave => {
                 if let Some(hero) = session.hero {
+                    view.leaving = true;
                     match session.table.leave(hero) {
-                        Ok(events) => session.present(&mut director, events),
+                        Ok(events) => {
+                            // Leaving folds a hand the hero was to act in; the
+                            // turn is answered.
+                            view.hero_turn = None;
+                            session.present(&mut director, events);
+                        }
                         Err(error) => warn!("poker: could not leave: {error}"),
                     }
                 }
@@ -282,6 +288,17 @@ pub(crate) fn drive(
     for _ in 0..64 {
         let TablePhase::Acting { seat } = session.table.phase().clone() else { break };
         if session.players.is_human(seat) {
+            // A hero on the way out folds each turn until the hand ends.
+            if Some(seat) == session.hero && session.table.hero_leaving() {
+                match session.table.act(seat, PlayerAction::Fold) {
+                    Ok(events) => session.present(&mut director, events),
+                    Err(error) => {
+                        error!("poker: the leaving hero could not fold: {error}");
+                        break;
+                    }
+                }
+                continue;
+            }
             break;
         }
         let Some(decision) = session.players.decide(&session.table, seat) else { break };

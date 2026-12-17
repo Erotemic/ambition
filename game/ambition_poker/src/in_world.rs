@@ -1,0 +1,193 @@
+//! Poker in the world: a story sits the player down at a table, and reads
+//! how it went.
+//!
+//! `poker.sit <table>` opens a table of `assets/data/tables.ron` over the
+//! game. While the player sits, the world holds still (a cutscene mode: no
+//! simulation, no gameplay input). When the session is over and the table
+//! closes, the world goes on, and the story's flags say what happened:
+//! `poker.<table>.played`, and one of `poker.<table>.won`, `.lost` or
+//! `.left`. `poker.leave` gets the player up from the table.
+//!
+//! A Yarn line sits the player down with `<<command "poker.sit" "wet_whistle">>`,
+//! a Rhai script with `this.command("poker.sit wet_whistle")`.
+
+use ambition_platformer2d::combat::events::SetFlagsRequested;
+use ambition_platformer2d::input::participant::{context_priority, ContextClaim, InputContextId};
+use ambition_platformer2d::input::{InputParticipant, ParticipantContexts};
+use ambition_platformer2d::platformer::authored_logic::{
+    AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ParamKind, ParamSpec, PublishCommand,
+};
+use ambition_platformer2d::platformer::schedule::GameMode;
+use bevy::prelude::*;
+use bevy_poker::core::{SessionEnd, Stakes};
+use bevy_poker::{PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec, PresenterSpec, SeatSpec, StartPokerSession};
+use serde::Deserialize;
+
+use crate::tables::{session_seed, CHARACTERS};
+
+/// A table a story can open.
+#[derive(Clone, Debug, Deserialize)]
+pub struct TableDef {
+    pub id: String,
+    pub name: String,
+    pub characters: Vec<String>,
+    pub stakes: (u32, u32),
+    pub stack: u32,
+    #[serde(default)]
+    pub max_hands: Option<u32>,
+    #[serde(default)]
+    pub target: Option<u32>,
+}
+
+/// Every table, from `assets/data/tables.ron`.
+#[derive(Resource, Clone, Debug)]
+pub struct PokerTables(pub Vec<TableDef>);
+
+impl PokerTables {
+    pub fn load() -> Self {
+        Self(ron::from_str(include_str!("../assets/data/tables.ron")).expect("tables.ron parses"))
+    }
+
+    pub fn get(&self, id: &str) -> Option<&TableDef> {
+        self.0.iter().find(|t| t.id == id)
+    }
+}
+
+impl TableDef {
+    /// The session: the player and the table's characters.
+    pub fn spec(&self, seed: u64) -> PokerSessionSpec {
+        let mut seats = vec![SeatSpec::human("You", self.stack)];
+        for id in &self.characters {
+            let Some(c) = CHARACTERS.iter().find(|c| c.id == id) else {
+                warn!("poker: table {} names {id}, who does not play cards", self.id);
+                continue;
+            };
+            seats.push(
+                SeatSpec::computer(c.name, self.stack, (c.personality)())
+                    .presented_by(PresenterSpec::Host(c.id.to_owned()))
+                    .tinted(c.color),
+            );
+        }
+        let mut spec = PokerSessionSpec::new(seats, Stakes { small_blind: self.stakes.0, big_blind: self.stakes.1 }, seed);
+        spec.limits.max_hands = self.max_hands;
+        spec.limits.hero_target = self.target;
+        spec
+    }
+}
+
+/// The table a story opened, while it is open.
+#[derive(Resource, Default, Debug)]
+pub struct SeatedInWorld {
+    pub table: Option<String>,
+    pub stack: u32,
+}
+
+const TABLE: ParamSpec = ParamSpec { name: "table", kind: ParamKind::Name, summary: "the table's id in the poker tables data" };
+
+pub(crate) fn publish(app: &mut App) {
+    app.insert_resource(PokerTables::load());
+    app.init_resource::<SeatedInWorld>();
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("poker", "sit"),
+            summary: "sit the player down at a poker table over the game; the flags poker.<table>.won, .lost or .left say how it went",
+            params: &[TABLE],
+        },
+        sit,
+    );
+    app.publish_command(
+        CommandDescriptor { id: CommandId::new("poker", "leave"), summary: "get the player up from the poker table after this hand", params: &[] },
+        leave,
+    );
+}
+
+fn sit(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+    let Some(id) = args[0].as_name() else {
+        return CommandOutcome::refused("`table` must be a name");
+    };
+    let Some(def) = world.resource::<PokerTables>().get(id).cloned() else {
+        let known: Vec<String> = world.resource::<PokerTables>().0.iter().map(|t| t.id.clone()).collect();
+        return CommandOutcome::refused(format!("no poker table `{id}`; the tables are {known:?}"));
+    };
+    if world.contains_resource::<PokerSession>() || world.resource::<SeatedInWorld>().table.is_some() {
+        return CommandOutcome::refused("the player is already at a poker table");
+    }
+    world.write_message(StartPokerSession(def.spec(session_seed())));
+    *world.resource_mut::<SeatedInWorld>() = SeatedInWorld { table: Some(def.id.clone()), stack: def.stack };
+    CommandOutcome::Done
+}
+
+fn leave(world: &mut World, _: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+    if !world.contains_resource::<PokerSession>() {
+        return CommandOutcome::refused("the player is not at a poker table");
+    }
+    world.write_message(PokerCommand::Leave);
+    CommandOutcome::Done
+}
+
+/// While the player sits at a story's table, the world holds still. Asked
+/// every frame: a dialogue that ends after it sat the player down sets the
+/// world playing again.
+pub(crate) fn hold_the_world(
+    seated: Res<SeatedInWorld>,
+    mode: Option<Res<State<GameMode>>>,
+    next: Option<ResMut<NextState<GameMode>>>,
+) {
+    let (Some(mode), Some(mut next)) = (mode, next) else { return };
+    if seated.table.is_some() && *mode.get() != GameMode::Cutscene {
+        next.set(GameMode::Cutscene);
+    }
+}
+
+/// The table's input context. While a table is open it owns the local
+/// players' input: the world's menu (and its on-screen Menu button, drawn
+/// under the table) does not open behind it. Above the pause menu, below the
+/// developer tools.
+pub const POKER_CONTEXT: InputContextId = InputContextId("poker");
+const POKER_PRIORITY: i32 = context_priority::PAUSE + 2;
+
+/// Claim the players' input while a table is open; give it back when it closes.
+pub(crate) fn claim_input(session: Option<Res<PokerSession>>, mut participants: Query<&mut ParticipantContexts, With<InputParticipant>>) {
+    let open = session.is_some();
+    for mut contexts in &mut participants {
+        // Touch the component only when the claim moves.
+        if contexts.is_declared(POKER_CONTEXT) != open {
+            contexts.sync(ContextClaim::capturing(POKER_CONTEXT, POKER_PRIORITY), open);
+        }
+    }
+}
+
+/// The table closed: record how it went and let the world go on.
+pub(crate) fn stand_up(
+    mut seated: ResMut<SeatedInWorld>,
+    mut finished: MessageReader<PokerSessionFinished>,
+    mut flags: MessageWriter<SetFlagsRequested>,
+    next: Option<ResMut<NextState<GameMode>>>,
+) {
+    let mut next = next;
+    for done in finished.read() {
+        let Some(table) = seated.table.take() else { continue };
+        let ending = match &done.outcome {
+            Some(outcome) => {
+                let stack = done.hero.and_then(|h| outcome.stacks.get(h).copied()).unwrap_or(0);
+                match outcome.end {
+                    SessionEnd::HeroLeft => "left",
+                    SessionEnd::TargetReached => "won",
+                    SessionEnd::LastStanding { winner } if Some(winner) == done.hero => "won",
+                    _ if stack > seated.stack => "won",
+                    _ => "lost",
+                }
+            }
+            None => "left",
+        };
+        let mut changes = vec![(format!("poker.{table}.played"), true)];
+        for kind in ["won", "lost", "left"] {
+            changes.push((format!("poker.{table}.{kind}"), kind == ending));
+        }
+        info!("poker: the player stood up from {table}: {ending}");
+        flags.write(SetFlagsRequested { changes, reply: None, written: None });
+        if let Some(next) = next.as_mut() {
+            next.set(GameMode::Playing);
+        }
+    }
+}

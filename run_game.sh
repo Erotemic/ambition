@@ -242,6 +242,10 @@ Launch targets (mode aliases):
                           measured only once the cast is released
                           (ambition_app_tools/smash_match_profile). Windowed by
                           default; --headless steps it with no window at all.
+  poker                   Saloon Poker: the game host booted straight to the
+                          Hold'em table (AMBITION_BOOT_ROUTE=poker_table).
+  poker-showcase          The poker table's showcase: every pose, a talk and
+                          three scripted hands (AMBITION_BOOT_ROUTE=poker_showcase).
   twintrack, twin-track,
   twintrack-demo          TwinTrack's standalone shell — the two-seat
                           split-screen round trip (ambition_demo_twintrack_app).
@@ -490,6 +494,15 @@ while [[ $# -gt 0 ]]; do
             target_pkg="ambition_app_tools"
             target_bin="smash_match_profile"
             target_kind="match_profile"
+            ;;
+        poker|saloon-poker)
+            # The host game, booted to the table's route.
+            export AMBITION_BOOT_ROUTE="${AMBITION_BOOT_ROUTE:-poker_table}"
+            alias_boot_route=1
+            ;;
+        poker-showcase)
+            export AMBITION_BOOT_ROUTE="${AMBITION_BOOT_ROUTE:-poker_showcase}"
+            alias_boot_route=1
             ;;
         twintrack|twin-track|twintrack-demo)
             target_pkg="ambition_demo_twintrack_app"
@@ -798,6 +811,9 @@ if [[ "$print_plan" -eq 1 ]]; then
     for runtime_assignment in "${launcher_config_applied[@]}"; do
         printf 'runtime_env=%s\n' "$runtime_assignment"
     done
+    if [[ -n "${alias_boot_route:-}" ]]; then
+        printf 'runtime_env=AMBITION_BOOT_ROUTE=%s\n' "$AMBITION_BOOT_ROUTE"
+    fi
     if [[ "$autoplay" -eq 1 ]]; then
         printf 'runtime_env=AMBITION_AUTOPLAY=%s\n' "$AMBITION_AUTOPLAY"
         if [[ "$target_bin" != "mary_o_demo" ]]; then

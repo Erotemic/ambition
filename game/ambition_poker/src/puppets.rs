@@ -34,7 +34,9 @@ const SHEETS: [(&str, &[u8], &str, f32); 4] = {
     ]
 };
 
-pub(crate) fn install_puppets(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
+pub(crate) fn install_puppets(mut commands: Commands, images: Option<ResMut<Assets<Image>>>) {
+    // A headless app draws nothing, and needs no sheets.
+    let Some(mut images) = images else { return };
     let mut library = PuppetLibrary::default();
     for (id, png, ron, scale) in SHEETS {
         let image = Image::from_buffer(

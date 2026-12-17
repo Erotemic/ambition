@@ -32,7 +32,9 @@ fn png(images: &mut Assets<Image>, bytes: &[u8]) -> Handle<Image> {
     images.add(image)
 }
 
-pub(crate) fn install_skin(mut commands: Commands, mut images: ResMut<Assets<Image>>, mut fonts: ResMut<Assets<Font>>) {
+pub(crate) fn install_skin(mut commands: Commands, images: Option<ResMut<Assets<Image>>>, fonts: Option<ResMut<Assets<Font>>>) {
+    // A headless app draws nothing, and needs no skin.
+    let (Some(mut images), Some(mut fonts)) = (images, fonts) else { return };
     // The plain skin supplies the glow and the panel, which are shapes.
     let mut skin = placeholder_skin(&mut images);
     let rye = fonts.add(Font::from_bytes(include_bytes!("../assets/fonts/Rye-Regular.ttf").to_vec()));

@@ -100,6 +100,32 @@ pub(crate) enum ControlText {
     Detail,
 }
 
+/// A control panel that grows and shrinks with the view, as the table does,
+/// and keeps its `corner` (-1 to 1 on each axis, y down) where it is.
+#[derive(Component, Clone, Copy)]
+pub(crate) struct ViewScaled {
+    pub corner: Vec2,
+}
+
+/// The design view: the controls are drawn for 1280 by 720.
+const DESIGN_VIEW: Vec2 = Vec2::new(1280.0, 720.0);
+
+/// Scale the controls with the table camera's view, so that on a small screen
+/// the bar stays beside the cards and does not cover them.
+pub(crate) fn scale_controls(cameras: Query<&Camera, With<TableCamera>>, mut panels: Query<(&ViewScaled, &mut UiTransform)>) {
+    let Some(view) = cameras.iter().find_map(|c| c.logical_viewport_size()) else { return };
+    let s = (view / DESIGN_VIEW).min_element().clamp(0.62, 1.4);
+    for (scaled, mut transform) in &mut panels {
+        // A node scales about its centre; this shift (in its own size) puts
+        // the corner back.
+        let shift = scaled.corner * (1.0 - s) * 50.0;
+        let want = UiTransform { scale: Vec2::splat(s), translation: Val2::percent(shift.x, shift.y), ..default() };
+        if *transform != want {
+            *transform = want;
+        }
+    }
+}
+
 /// Build the controls once the table's camera exists.
 pub(crate) fn build_controls(
     mut commands: Commands,
@@ -164,6 +190,7 @@ pub(crate) fn build_controls(
             TableOwned,
             UiTargetCamera(camera),
             ActionBar,
+            ViewScaled { corner: Vec2::new(1.0, 1.0) },
             Node {
                 position_type: PositionType::Absolute,
                 right: Val::Px(24.0),
@@ -213,6 +240,7 @@ pub(crate) fn build_controls(
     commands.spawn((
         TableOwned,
         UiTargetCamera(camera),
+        ViewScaled { corner: Vec2::new(1.0, -1.0) },
         Node {
             position_type: PositionType::Absolute,
             right: Val::Px(16.0),
@@ -226,6 +254,7 @@ pub(crate) fn build_controls(
         TableOwned,
         UiTargetCamera(camera),
         ResultPanel,
+        ViewScaled { corner: Vec2::ZERO },
         Node {
             position_type: PositionType::Absolute,
             left: Val::Percent(50.0),

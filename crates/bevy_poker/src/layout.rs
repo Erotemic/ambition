@@ -131,10 +131,11 @@ impl TableLayout {
                 cards,
                 card_scale: 0.6 + 0.12 * nearness,
                 stack: cards + Vec2::new(-toward * 140.0, -6.0),
-                bet: cards.lerp(pot, 0.5),
+                bet: cards.lerp(pot, 0.38) + Vec2::new(0.0, -12.0),
                 // Beside the character at its chest, on the side away from
                 // the middle: clear of its hands, its cards and its bets.
-                plate: Vec2::new(x - toward * 175.0 * scale, rim_y + 70.0),
+                // Inside the frame: the view is the table's width.
+                plate: Vec2::new((x - toward * 175.0 * scale).clamp(-850.0, 850.0), rim_y + 70.0),
                 gaze: felt_center,
                 button: cards + Vec2::new(toward * 30.0, -100.0),
                 speech: Vec2::new(x + toward * 60.0, rim_y + 360.0 * scale),
@@ -142,18 +143,20 @@ impl TableLayout {
             });
         }
         if let Some(h) = hero {
+            // The hero's corner is the left of the near rail: the action
+            // bar takes the right.
             layouts[h] = Some(SeatLayout {
-                anchor: Vec2::new(0.0, -600.0),
+                anchor: Vec2::new(-330.0, -600.0),
                 scale: 1.0,
                 facing: 1.0,
-                cards: Vec2::new(0.0, -420.0),
+                cards: Vec2::new(-330.0, -420.0),
                 card_scale: 1.3,
-                stack: Vec2::new(-330.0, -430.0),
-                bet: Vec2::new(0.0, -300.0),
-                plate: Vec2::new(-560.0, -470.0),
+                stack: Vec2::new(-590.0, -440.0),
+                bet: Vec2::new(-150.0, -290.0),
+                plate: Vec2::new(-780.0, -480.0),
                 gaze: felt_center,
-                button: Vec2::new(250.0, -330.0),
-                speech: Vec2::new(-560.0, -400.0),
+                button: Vec2::new(-60.0, -330.0),
+                speech: Vec2::new(-600.0, -300.0),
                 hero: true,
             });
         }
@@ -166,9 +169,9 @@ impl TableLayout {
             board,
             board_card_scale,
             pot,
-            deck: Vec2::new(-430.0, board_y - 95.0),
+            deck: Vec2::new(-460.0, board_y),
             seats: layouts.into_iter().map(|l| l.expect("every seat laid out")).collect(),
-            hero_cards: [Vec2::new(-70.0, -432.0), Vec2::new(70.0, -432.0)],
+            hero_cards: [Vec2::new(-400.0, -432.0), Vec2::new(-260.0, -432.0)],
             hero_card_scale: 1.24,
         }
     }

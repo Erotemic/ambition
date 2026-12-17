@@ -856,6 +856,32 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "poker.leave",
+      "kind": "command",
+      "outcomes": [],
+      "params": [],
+      "published_at": "game/ambition_poker/src/in_world.rs",
+      "summary": "get the player up from the poker table after this hand"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "poker.sit",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "table",
+          "summary": "the table's id in the poker tables data"
+        }
+      ],
+      "published_at": "game/ambition_poker/src/in_world.rs",
+      "summary": "sit the player down at a poker table over the game; the flags poker.<table>.won, .lost or .left say how it went"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "set_piece.blink",
       "kind": "command",
       "outcomes": [],
@@ -1602,6 +1628,7 @@
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "30115996ec213bc1",
     "game/ambition_content/src/intro/workshop.rs": "4c999207cd3f1025",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
-    "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d"
+    "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d",
+    "game/ambition_poker/src/in_world.rs": "e7e6604d3a051566"
   }
 }

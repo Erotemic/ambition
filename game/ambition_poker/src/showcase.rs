@@ -155,7 +155,7 @@ pub(crate) fn run_showcase(
             layer.0.clone(),
             Caption,
             Text2d::new(""),
-            TextFont { font: skin.display_font.clone(), font_size: 40.0.into(), ..default() },
+            TextFont { font: skin.display_font.clone(), font_size: 32.0.into(), ..default() },
             TextColor(skin.palette.gold),
             TextLayout::justify(Justify::Center),
             Transform::from_xyz(0.0, 500.0, bevy_poker::layout::depth::BUBBLES + 5.0),
@@ -184,9 +184,9 @@ pub(crate) fn run_showcase(
         "Talk and listen".to_owned()
     } else {
         match view.hand {
-            0 | 1 => "Hand 1: raise, call, fold, check-raise, showdown".to_owned(),
+            0 | 1 => "Hand 1: a check-raise, a showdown".to_owned(),
             2 => "Hand 2: all in, a side pot".to_owned(),
-            _ => "Hand 3: the computer players play as they like".to_owned(),
+            _ => "Hand 3: free play".to_owned(),
         }
     };
     if showcase.shown != Some(moment) {

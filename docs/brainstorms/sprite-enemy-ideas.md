@@ -1,4 +1,0 @@
-
-* Dropbears
-
-* Bouba / Kiki

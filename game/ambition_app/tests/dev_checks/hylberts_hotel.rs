@@ -237,6 +237,20 @@ fn the_gram_reapers_basis_grows_and_keeps_a_dependent_line_each_phase() {
         }
         found
     }
+    /// Form the next basis, noting each row the Reaper wears meanwhile.
+    fn formed_wearing(app: &mut App, count: usize, rows: &mut std::collections::BTreeSet<String>) -> Vec<(Entity, ae::Vec2)> {
+        use ambition_platformer2d::sprite_sheet::character::PinnedRow;
+        for _ in 0..900 {
+            app.update();
+            let (boss, ..) = reaper(app);
+            if let Some(row) = app.world().get::<PinnedRow>(boss).and_then(|pin| pin.rows.first()) {
+                rows.insert(row.clone());
+            }
+            let nodes = crystals(app);
+            if guarded(app) && nodes.len() == count && !reaper(app).2 { return nodes; }
+        }
+        panic!("no guarded basis of {count} crystals formed");
+    }
     fn formed(app: &mut App, count: usize) -> Vec<(Entity, ae::Vec2)> {
         for _ in 0..900 {
             app.update();
@@ -308,13 +322,17 @@ fn the_gram_reapers_basis_grows_and_keeps_a_dependent_line_each_phase() {
     for _ in 0..10 { app.update(); }
     wound_to(&mut app, 22);
 
-    let second = formed(&mut app, 5);
+    let mut rows = std::collections::BTreeSet::new();
+    let second = formed_wearing(&mut app, 5, &mut rows);
+    assert!(rows.contains("phase_shift"), "the lock into Phase II plays `phase_shift` (wore {rows:?})");
     let second_lines = lines(&second);
     assert_eq!(second_lines.len(), 1, "Phase II has one line of three");
     weaken_on(&mut app, &second, second_lines[0]);
     wound_to(&mut app, 9);
 
-    let third = formed(&mut app, 6);
+    rows.clear();
+    let third = formed_wearing(&mut app, 6, &mut rows);
+    assert!(rows.contains("ascend"), "the lock into the enrage plays `ascend` (wore {rows:?})");
     let third_lines = lines(&third);
     assert_eq!(third_lines.len(), 2, "the enrage has two lines of three");
     weaken_on(&mut app, &third, third_lines[1]);

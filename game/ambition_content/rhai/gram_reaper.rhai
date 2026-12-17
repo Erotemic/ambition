@@ -20,6 +20,7 @@ fn declare() {
                 #{ tag: 12, name: "drive", kind: "bool" },
                 #{ tag: 13, name: "glide_s", kind: "f32" },
                 #{ tag: 14, name: "wisp_s", kind: "f32" },
+                #{ tag: 15, name: "shift_s", kind: "f32" },
             ] },
             #{ key: "gram_reaper.basis", fields: [
                 #{ tag: 1, name: "stage", kind: "text 12", initial: "absent" },
@@ -28,6 +29,7 @@ fn declare() {
                 #{ tag: 4, name: "positions", kind: #{ seq: 6, of: "vec2" } },
                 #{ tag: 6, name: "origin", kind: "vec2" },
                 #{ tag: 7, name: "axis", kind: "vec2" },
+                #{ tag: 8, name: "guides", kind: #{ seq: 4, of: "vec2" } },
             ] },
         ],
         entries: [#{
@@ -364,6 +366,17 @@ fn formation(cx, f, c, w, s, count) {
     }
 }
 
+// The authored lines of a formation, as pairs of end crystals: the column
+// pair of Phase I, the line of three of Phase II, both lines of the enrage.
+fn formation_guides(points) {
+    switch points.len() {
+        3 => [points[0], points[1]],
+        5 => [points[0], points[2]],
+        6 => [points[0], points[2], points[3], points[5]],
+        _ => [],
+    }
+}
+
 fn formation_fits(points, b) {
     for i in 0..points.len() {
         let at = points[i];
@@ -445,53 +458,47 @@ fn on_line(a, b, p, tol) {
     abs((p[0]-a[0])*d[1] - (p[1]-a[1])*d[0]) / l <= tol
 }
 
-// The lines the live crystals make that could leave him rank deficient: each
-// line through two live crystals that holds every crystal still standing, or
-// (while more stand) an authored set of three. `[from, to, members]`.
-fn dependent_lines(points) {
-    let lines = [];
-    let n = points.len();
-    if n == 2 { return [[points[0], points[1], 2]]; }
-    for i in 0..n {
-        for j in (i+1)..n {
-            let members = 0;
-            let first = true;
-            for k in 0..n {
-                if on_line(points[i], points[j], points[k], 6.0) {
-                    if k < j && k != i { first = false; }
-                    members += 1;
-                }
-            }
-            // Count each line once, from its first two members.
-            if first && members >= 3 { lines.push([points[i], points[j], members]); }
-        }
-    }
-    lines
+// A line through `a` and `b` drawn across the hall: faint while other
+// crystals still hold the plane, gold when its crystals are all that is left,
+// brighter as his chest nears it. It shows where to bring him.
+fn guide_line(key, a, c, only, origin, floor) {
+    let d = [c[0]-a[0], c[1]-a[1]];
+    let l = sqrt(d[0]*d[0]+d[1]*d[1]);
+    if l < 0.001 { return (); }
+    let u = [d[0]/l, d[1]/l];
+    let reach = 420.0;
+    let from = [a[0]-u[0]*reach, a[1]-u[1]*reach];
+    let to = [a[0]+u[0]*reach, a[1]+u[1]*reach];
+    let gap = abs((origin[0]-a[0])*u[1] - (origin[1]-a[1])*u[0]);
+    let near = max(0.0, 1.0 - gap / 160.0);
+    let glow = if only { [0.98, 0.84, 0.42, 0.30 + 0.55*near] }
+               else { [0.58, 0.80, 1.0, 0.14 + 0.16*near] };
+    link(key, clip_floor(from, to, floor), clip_floor(to, from, floor), glow)
 }
 
-// A dependent set's line drawn through the hall: faint while other crystals
-// still hold the plane, bright when it is all that is left, brighter as his
-// chest nears it. It shows where to bring him.
-fn kernel_lines(boss, origin, points) {
+// The formation's authored lines while two or more of their crystals stand,
+// and the last two crystals' line wherever they stand.
+fn kernel_lines(boss, origin, points, guides) {
     let requests = [];
-    let lines = dependent_lines(points);
-    let b = basis_bounds(boss);
-    for i in 0..lines.len() {
-        let a = lines[i][0];
-        let c = lines[i][1];
-        let only = lines[i][2] == points.len();
-        let d = [c[0]-a[0], c[1]-a[1]];
-        let l = sqrt(d[0]*d[0]+d[1]*d[1]);
-        let u = [d[0]/l, d[1]/l];
-        // Reach from the floor up past the highest crystal.
-        let reach = 420.0;
-        let from = [a[0]-u[0]*reach, a[1]-u[1]*reach];
-        let to = [a[0]+u[0]*reach, a[1]+u[1]*reach];
-        let gap = abs((origin[0]-a[0])*u[1] - (origin[1]-a[1])*u[0]);
-        let near = max(0.0, 1.0 - gap / 160.0);
-        let glow = if only { [0.98, 0.84, 0.42, 0.30 + 0.55*near] }
-                   else { [0.58, 0.80, 1.0, 0.10 + 0.12*near] };
-        requests.push(link("basis.kernel." + i, clip_floor(from, to, b.floor), clip_floor(to, from, b.floor), glow));
+    let floor = basis_bounds(boss).floor;
+    let shown = false;
+    let i = 0;
+    while i + 1 < guides.len() {
+        let a = guides[i];
+        let c = guides[i+1];
+        let members = 0;
+        for p in points { if on_line(a, c, p, 6.0) { members += 1; } }
+        if members >= 2 {
+            let only = members == points.len();
+            if only { shown = true; }
+            let line = guide_line("basis.kernel." + i, a, c, only, origin, floor);
+            if line != () { requests.push(line); }
+        }
+        i += 2;
+    }
+    if points.len() == 2 && !shown {
+        let line = guide_line("basis.kernel.last", points[0], points[1], true, origin, floor);
+        if line != () { requests.push(line); }
     }
     requests
 }
@@ -631,6 +638,7 @@ fn basis_step(basis, boss, roster, new_phase, dt) {
         basis.stage = "absent";
         basis.age = 0.0;
         basis.positions = [];
+        basis.guides = [];
         return #{ basis: basis, active: false, guarded: false, slots: [], requests: requests };
     }
     if new_phase {
@@ -656,6 +664,7 @@ fn basis_step(basis, boss, roster, new_phase, dt) {
         basis.stage = "forming";
         basis.age = 0.0;
         basis.positions = basis_positions(boss, basis_count(roster, boss));
+        basis.guides = formation_guides(basis.positions);
         basis.origin = origin;
         requests += formation_tell(basis.positions);
     } else {
@@ -673,6 +682,7 @@ fn basis_step(basis, boss, roster, new_phase, dt) {
         basis.stage = "forming";
         basis.age = 0.0;
         basis.positions = basis_positions(boss, basis_count(roster, boss));
+        basis.guides = formation_guides(basis.positions);
         basis.origin = origin;
         requests += formation_tell(basis.positions);
     }
@@ -717,7 +727,7 @@ fn basis_step(basis, boss, roster, new_phase, dt) {
             if slots[i] != () { basis.positions[i] = slots[i]; }
         }
         requests += basis_links(boss, slots);
-        requests += kernel_lines(boss, origin, live_points(slots));
+        requests += kernel_lines(boss, origin, live_points(slots), basis.guides);
     }
     #{ basis: basis, active: active, guarded: guarded, slots: slots, requests: requests }
 }
@@ -766,6 +776,33 @@ fn perform() {
     this.state.basis = guard.basis;
     requests += guard.requests;
     requests.push(request("boss_guard", #{ guarded: guard.guarded }));
+    // A phase lock plays its transition row through: `phase_shift` into
+    // Phase II, `ascend` into the enrage, while the new basis forms.
+    let shift = if roster == () || !boss.between_phases || !boss.alive || boss.driven { () }
+                else if roster.phase == "phase1" || roster.phase == "transition" { "phase_shift" }
+                else if roster.phase == "phase2" || roster.phase == "stagger" { "ascend" }
+                else { () };
+    if shift != () {
+        if !cut.transition {
+            cut.shift_s = 0.0;
+            requests.push(request("burst", #{ at: boss.position, count: 22, speed: 235.0,
+                color: [0.68, 0.39, 1.0, 1.0], kind: "spark" }));
+            requests.push(request("sound", #{ cue: "enemy.gram_reaper.notice", at: boss.position }));
+            requests.push(request("camera_shake", #{ amplitude_px: 6.0 }));
+        }
+        cut.shift_s += this.dt;
+        if cut.drive {
+            requests.push(request("boss_drive", #{}));
+            cut.drive = false;
+        }
+        requests.push(beats::pose(shift, min(cut.shift_s, 1.075)));
+        cut.pinned = true;
+        cut.transition = true;
+        this.state.beat = beat;
+        this.state.cut = cut;
+        this.requests = requests;
+        return;
+    }
     // A skipped warning must never turn into an untelegraphed strike when
     // the nodes reappear. Possessed attacks retain their normal controls.
     if frame.started { cut.cast_allowed = guard.guarded || boss.driven; }

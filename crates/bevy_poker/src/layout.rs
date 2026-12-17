@@ -155,10 +155,11 @@ impl TableLayout {
                 cards: Vec2::new(-330.0, -420.0),
                 card_scale: 1.3,
                 stack: Vec2::new(-590.0, -440.0),
-                bet: Vec2::new(-150.0, -290.0),
+                // Below the board, right of the hero's cards.
+                bet: Vec2::new(-110.0, -320.0),
                 plate: Vec2::new(-780.0, -480.0),
                 gaze: felt_center,
-                button: Vec2::new(-60.0, -330.0),
+                button: Vec2::new(60.0, -330.0),
                 speech: Vec2::new(-600.0, -300.0),
                 hero: true,
             });

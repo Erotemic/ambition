@@ -305,8 +305,9 @@ pub(crate) fn open_table(
             Text2d::new(""),
             TextFont { font: skin.display_font.clone(), font_size: 30.0.into(), ..default() },
             TextColor(skin.palette.gold),
-            // Over the hero's cards: the action bar is to their right.
-            Transform::from_xyz((layout.hero_cards[0].x + layout.hero_cards[1].x) * 0.5, layout.hero_cards[1].y + 150.0, depth::FLYING - 4.0),
+            // Over the hero's left card: clear of the board to the right and
+            // of the action bar.
+            Transform::from_xyz(layout.hero_cards[0].x, layout.hero_cards[1].y + 150.0, depth::FLYING - 4.0),
             TextLayout::justify(Justify::Center),
         ));
     }
@@ -596,7 +597,12 @@ pub(crate) fn draw_beats(
                                     to.translation = to.translation.lerp(center, 0.55);
                                     to.translation.z = depth::CARDS_ON_TABLE - 1.0;
                                     to.rotate_z(0.6);
-                                    commands.entity(entity).insert((Motion::new(*transform, to, 0.35 * fit).arc(18.0).then_despawn(), Fade { delay: 0.1 * fit, duration: 0.3 * fit, elapsed: 0.0 }));
+                                    // Thrown when the arm is out: its Fold pose takes about 0.2 s.
+                                    let throw = 0.2 * fit;
+                                    commands.entity(entity).insert((
+                                        Motion::new(*transform, to, 0.35 * fit).delay(throw).arc(18.0).then_despawn(),
+                                        Fade { delay: throw + 0.1 * fit, duration: 0.3 * fit, elapsed: 0.0 },
+                                    ));
                                 }
                             }
                             audio.write(PokerAudioCue::Fold);

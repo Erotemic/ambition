@@ -194,7 +194,9 @@ pub(crate) fn run_showcase(
         if (1..=GALLERY.len()).contains(&moment) {
             let pose = GALLERY[moment - 1].0;
             for mut puppet in &mut puppets {
-                puppet.act(pose, POSE - 0.9);
+                // A beat apart, so the gallery shows the poses, not a drill.
+                let after = 0.08 * puppet.seat as f32;
+                puppet.act_sequence(&[(PuppetPose::Rest, after), (pose, POSE - 0.9 - after)]);
                 if matches!(pose, PuppetPose::Win) {
                     puppet.jump();
                     puppet.bounce(0.8);

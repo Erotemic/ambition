@@ -164,7 +164,7 @@ pub struct SeatHands {
 }
 
 /// How long a pose's way in takes, at speed 1.
-const STEP_SECONDS: f32 = 0.05;
+const STEP_SECONDS: f32 = 0.07;
 
 /// Where a puppet is in its pose.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -598,11 +598,15 @@ pub(crate) fn shade_out_of_hand(
     view: Res<crate::TableView>,
     puppets: Query<(&Puppet, &Children)>,
     mut bodies: Query<&mut Sprite, With<PuppetBody>>,
+    cards: Query<&crate::scene::TableCard>,
 ) {
     let rate = if clock.finish_all { 1.0 } else { (clock.delta * 4.0).min(1.0) };
     for (puppet, children) in &puppets {
         let Some(state) = view.seats.get(puppet.seat) else { continue };
-        let out = state.folded || (state.busted && !state.in_hand);
+        // A fold darkens once its cards have left the table, not as the arm
+        // goes out.
+        let cards_gone = !cards.iter().any(|c| matches!(c.slot, crate::scene::CardSlot::Hole { seat, .. } if seat == puppet.seat));
+        let out = (state.folded && cards_gone) || (state.busted && !state.in_hand);
         let target = if out { 0.6 } else { 1.0 };
         for child in children.iter() {
             let Ok(mut sprite) = bodies.get_mut(child) else { continue };

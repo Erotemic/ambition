@@ -269,12 +269,13 @@ pub(crate) fn build_controls(
         TableOwned,
         UiTargetCamera(camera),
         ResultPanel,
-        ViewScaled { corner: Vec2::ZERO },
+        // Where the action bar was: the characters' faces stay in view for
+        // their last reactions.
+        ViewScaled { corner: Vec2::new(1.0, 1.0) },
         Node {
             position_type: PositionType::Absolute,
-            left: Val::Percent(50.0),
-            top: Val::Percent(30.0),
-            margin: UiRect::left(Val::Px(-260.0)),
+            right: Val::Px(24.0),
+            bottom: Val::Px(20.0),
             width: Val::Px(520.0),
             padding: UiRect::all(Val::Px(26.0)),
             flex_direction: FlexDirection::Column,

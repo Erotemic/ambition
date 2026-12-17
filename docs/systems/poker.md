@@ -16,7 +16,7 @@ routes and story commands.
 | From the title screen | The launcher lists "Saloon Poker" and "Saloon Poker: showcase" |
 | In the story | Frontier, the Wet Whistle: talk to Elias Crane, ask "Is there a card game in this town?", then "Deal me in." |
 | A replay of one deal sequence | `AMBITION_POKER_SEED=1234 ./run_game.sh poker` |
-| A recording | `AMBITION_POKER_STEP=0.0333` makes each frame 1/30 s of table time |
+| A recording | `AMBITION_POKER_STEP=<seconds>` makes each app frame that much table time (see Captures) |
 
 The showcase plays the same every time:
 1. Each character sits idle, then takes every pose of the vocabulary with a caption.
@@ -112,6 +112,13 @@ target/debug/capture_scene frontier_wet_whistle player out/ww.png 1280x720 --inc
     --save-flag frontier_prospector_met --warmup 120 \
     --press hold:right,wait:40,release:right,wait:10,f,wait:60,down,wait:10,down,wait:10,enter,wait:60,enter,wait:40,enter,wait:60,enter,wait:240
 ```
+
+A film (`--frames N --stride 1`) takes a shot after each readback
+returns, about every 4 app frames on this machine. The table's clock moves
+on every app frame. For a 30 fps film at normal speed, set
+`AMBITION_POKER_STEP=0.008333` (1/120 s); for one third speed, `0.002778`.
+Check the cadence before trusting a film: two events a known time apart
+must be the right number of shots apart.
 
 Under `--include-ui`, a room capture points the table's camera at the image.
 The table's buttons cannot then be clicked with `touch:`, so use their keys

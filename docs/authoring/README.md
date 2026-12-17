@@ -8,6 +8,7 @@ those sources instead of edited directly.
 - [Content decisions](content-decisions.md) — property-specific approvals, delegated requirements, placeholders and rejections.
 - [Narrative guide](narrative-guide.md) — dialogue, character voice,
   writing conventions, and narrative content.
+- [Visual language](visual-language.md) — colour, shape, and motion for game effects.
 - [Anti-LLMism style guide](anti-llmism-style-guide.md) — concrete rules
   for player-facing writing; its hard bans are scoped to dialogue.
 - [Content pack validation](../recipes/validating-a-content-pack.md) —

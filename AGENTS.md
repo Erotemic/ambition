@@ -249,8 +249,18 @@ explicit option for performance measurements.
 ### Generated assets
 
 **Do not commit binary files to any repository or submodule.** This includes
-WebP images and all other binary asset formats. Keep binary assets outside
+WebP images, fonts and all other binary asset formats. Keep binary assets outside
 Git tracking. Commit text sources, generation recipes, and metadata only.
+`scripts/checks/check_no_tracked_binaries.py` enforces this (gate job "no
+binary files tracked by Git").
+
+**The build and the game must not depend on an untracked file.** A producer
+makes the content, the content library publishes it, and the game loads it
+through the asset system. That is the road that Steam Deck, Android, web and
+the single executable read. Do not copy generated files into a crate or embed
+them in a binary. Before you add the first asset of a new kind or a new game,
+read [`docs/recipes/adding-an-asset.md`](docs/recipes/adding-an-asset.md). Then
+make sure that a clean checkout can build after only the producers run.
 
 Large runtime assets are generated from small authored sources and are intentionally git-ignored.
 

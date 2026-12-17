@@ -1,6 +1,6 @@
 ---
 status: current
-last_verified: 2026-11-10
+last_verified: 2026-12-17
 related_docs:
   - docs/concepts/content-and-provider-boundaries.md
   - docs/tools/sprite-publication.md
@@ -50,6 +50,69 @@ For a missing generated product:
 The target publisher selects immutable bundles. Consult
 [sprite publication](../tools/sprite-publication.md) for the distinction
 between an unregistered asset, a stale publication and an absent local file.
+
+## Add new generated art
+
+Generated art is a target of the sprite renderer. Do not write a script that
+saves images into a crate, and do not embed images in a binary with
+`include_bytes!`. A file that Git ignores is not on the other machines and
+devices. The worked example is the saloon poker art:
+`tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/props/poker_saloon.py`
+and `poker_seated.py`.
+
+1. Add a module in `targets/<category>/`. Discovery registers it. It declares:
+   - `TARGET_NAME`: the name that `sprites.sh --target` uses;
+   - `SHEET_FILES`: every file that `render` writes. Data sidecars are
+     permitted, for example `<id>.puppet.ron`;
+   - `INSTALL_SUBDIR`: the folder under `sprites/full/`, for example `poker`;
+   - `PUBLICATION_TIERS`: `["full"]` when the game uses the files at one size,
+     or when a sidecar holds pixel coordinates. The default is all four tiers.
+   - `render(out_dir, **opts)`: write the files and return their paths.
+2. Draw with `blending_draw`, not `ImageDraw.Draw`
+   (`tests/test_no_raw_imagedraw.py`).
+3. Publish all new targets in one run:
+   `./scripts/regen/sprites.sh --target <a> --target <b>`.
+4. Commit the target in the renderer submodule, push it, and commit the pin.
+
+A target renders from a snapshot of its own sources. It cannot read the
+products of other producers, such as published fonts. Pin an input from
+outside the repository in the module: give its URL and its SHA-256, and cache
+it outside the checkout (`poker_saloon.FONTS` does this).
+
+## Add a font
+
+Add a row to `game/ambition_content_library/authored/fonts.json`, with the
+URL and the SHA-256 of a zip archive, or of one font file with `license_url`
+and `license_sha256`. Add a catalog entry of kind `Font` in
+`authored/catalog.json` (for example `font.poker_display`). Then run
+`python3 scripts/regen/grab_font_assets.py`. Do not commit the font file.
+
+## Load a product from game code
+
+Resolve the library path, then load it with the asset server. This is the
+same road on desktop, web, Android, Steam Deck and the single executable.
+
+```rust
+let path = catalog.try_image_path_for_load("sprites/full/poker/cards.png");
+let data = catalog.try_library_path_for_load("sprites/full/poker/npc_fia.puppet.ron", AssetKind::RonData);
+let font = catalog.try_path_for_load(&AssetId::new("font.poker_display"));
+let handle: Handle<Image> = asset_server.load(path?);
+```
+
+`catalog` is the `Platformer2dAssetCatalog` resource. A product can be
+missing: the producer did not run, or the content did not sync. The game
+must stay playable with a placeholder. Write one warning that gives the
+command that publishes the product (see `ambition_poker::skin`).
+
+## Check before you commit
+
+```bash
+git clean -ndX <crate>                                  # ignored files in the crate: there must be none it needs
+python3 scripts/checks/check_no_tracked_binaries.py     # no binary is tracked, in any repository
+```
+
+A symlink or an empty file is not a binary. Do not use the file extension to
+decide: `git ls-files -s` shows mode `120000` for a symlink.
 
 ## Breakable prop sheets
 

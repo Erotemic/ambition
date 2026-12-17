@@ -830,6 +830,12 @@ def slow_python_checker_jobs() -> list[Job]:
             "doc links (active KB)",
             [sys.executable, "scripts/checks/check_doc_links.py"],
         ),
+        # Binary content is generated and synced, never committed; this reads
+        # the superproject and every submodule at its pin.
+        Job(
+            "no binary files tracked by Git",
+            [sys.executable, "scripts/checks/check_no_tracked_binaries.py"],
+        ),
         # ⛔⛤ **IT LIVES HERE AND NOT ONLY IN `--maintenance`, AND PUTTING IT
         # THERE FIRST WAS THE MISTAKE.** I registered this in
         # `build_maintenance_jobs`, saw `--maintenance` go 8/8, and read that as

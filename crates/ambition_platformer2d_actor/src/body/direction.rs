@@ -1752,8 +1752,8 @@ pub fn pin_poses(
             {
                 return None;
             }
-            let (row, elapsed) = book.as_ref()?.activity_pose(character.id(), life, clock.as_deref()?, cycle.as_deref()?)?;
-            Some((ACTIVITY_ROW_WRITER, row, elapsed, true))
+            let (row, elapsed, looping) = book.as_ref()?.activity_pose(character.id(), life, clock.as_deref()?, cycle.as_deref()?)?;
+            Some((ACTIVITY_ROW_WRITER, row, elapsed, looping))
         });
         let owns = |pin: &PinnedRow| pin.written_by(POSE_ROW_WRITER) || pin.written_by(ACTIVITY_ROW_WRITER);
         match (pose, pinned) {

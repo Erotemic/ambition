@@ -224,6 +224,7 @@ mod a_rebuilt_creator_mints_past_its_retained_child;
 mod two_riders_revive_onto_one_saddle;
 mod nikobolt_lives_his_day;
 mod tallow_runs_the_inn;
+mod hobford_table_gathering;
 mod two_scientists_share_one_bench;
 mod a_scientists_plan_is_interrupted;
 mod a_third_character_joins_a_conversation;

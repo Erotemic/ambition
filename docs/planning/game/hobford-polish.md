@@ -30,6 +30,11 @@ the counter to the common-room table, tidies it, and returns to the
 counter. She makes one round after opening and another before supper.
 The schedule names the two work points. The room sets their positions.
 
+The five adventurers meet at the Drover's Rest in the evening. Each member
+walks to a named stool, sits facing the table, then stands and leaves the
+table. Each seat has one claim. This is the first preparation scene for
+periodic adventures.
+
 - **First trip.** Goose can leave his fishing spot at the Millstream and
   visit the Drover's Rest while Mrs. Tallow works. Use the existing outdoor
   edge exit and inn door. In a second map layout, move the inn entrance and

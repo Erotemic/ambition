@@ -18,6 +18,8 @@
 //!   thing another body holds is a lost claim: the body lets go of what it
 //!   held and plans again at once, from what it now sees.
 //! - `release <thing>` lets go of it.
+//! - `sit <focus>` uses the claimed seat at the body's feet. Face the named
+//!   focus and keep the claim until the body gets up or leaves the seat.
 //! - `say <topic>` speaks the line the life authors for the topic (a speech
 //!   bubble over the body). A topic with no line stops the plan.
 //! - a verb the book declares in `holds` (`use`, `rest`) holds the body at
@@ -68,6 +70,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use ambition_characters::actor::CharacterForm;
+use ambition_characters::actor::{BodyCombat, BodyHealth};
+use ambition_characters::control::DrivingParticipant;
+use ambition_combat::components::ActorDisposition;
 use ambition_life_planning::{Facts, Refusal, Step};
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
@@ -90,6 +95,10 @@ pub const CLAIM: &str = "claim";
 pub const RELEASE: &str = "release";
 /// The verb that speaks a line the life authors.
 pub const SAY: &str = "say";
+/// The verb that seats a body at its claimed place.
+pub const SIT: &str = "sit";
+const SEAT_REACH: f32 = 12.0;
+const SEAT_TRANSITION_SECONDS: f64 = 0.6;
 /// The verbs the executor carries out itself; any other must be a declared
 /// hold.
 pub const ENGINE_VERBS: [&str; 4] = [GO_TO, CLAIM, RELEASE, SAY];
@@ -132,13 +141,29 @@ impl LifeBook {
         life: &Life,
         clock: &ambition_time::DayClock,
         cycle: &ambition_time::DayCycle,
-    ) -> Option<(&'a str, f32)> {
-        let Doing::Holding { until } = life.doing else { return None };
+    ) -> Option<(&'a str, f32, bool)> {
         let verb = &life.steps.first()?.action.verb;
         let row = self.lives.get(character)?.activity_rows.get(verb)?;
-        let length = hold_seconds(*self.holds.get(verb)?, cycle);
         let now = day_seconds(clock, cycle);
-        (now < until).then(|| (row.as_str(), (now - until + length).max(0.0) as f32))
+        match life.doing {
+            Doing::Holding { until } if now < until => {
+                let length = hold_seconds(*self.holds.get(verb)?, cycle);
+                Some((row, (now - until + length).max(0.0) as f32, true))
+            }
+            Doing::Sitting { since, until, .. } if now < until => {
+                let transition = SEAT_TRANSITION_SECONDS.min((until - since) * 0.5);
+                let elapsed = (now - since).max(0.0);
+                let remaining = until - now;
+                if elapsed < transition {
+                    Some(("chair_sit_down", elapsed as f32, false))
+                } else if remaining <= transition {
+                    Some(("chair_stand_up", (transition - remaining) as f32, false))
+                } else {
+                    Some((row, (elapsed - transition) as f32, true))
+                }
+            }
+            _ => None,
+        }
     }
 }
 
@@ -236,6 +261,8 @@ pub enum Doing {
     GoingTo(ae::Vec2),
     /// At the task until this time (seconds of the clock since day 0).
     Holding { until: f64 },
+    /// On a seat from entry to exit.
+    Sitting { since: f64, until: f64, seat: ae::Vec2 },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -259,6 +286,8 @@ pub enum LifeStop {
     Unsupported(String),
     /// A `say` topic the life authors no line for.
     NothingToSay(String),
+    /// The body cannot sit at this place.
+    SeatUnavailable(String),
 }
 
 impl LifeStop {
@@ -528,6 +557,8 @@ struct Look<'a> {
     /// kept under.
     place: Option<String>,
     here: ae::Vec2,
+    /// The feet of a body that can sit, and whether the body is still.
+    seat_ready: Option<(ae::Vec2, bool)>,
     /// Where a speech bubble over the body goes.
     speaks_at: ae::Vec2,
     visit: Option<&'a Visit>,
@@ -570,6 +601,13 @@ pub fn live_lives(
             Option<&super::journey::Journey>,
             Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
             Option<&ambition_characters::control::brain_binding::BrainBinding>,
+        ),
+        (
+            Option<&ae::BodyGroundState>,
+            Option<&BodyHealth>,
+            Option<&BodyCombat>,
+            Option<&ActorDisposition>,
+            bevy::prelude::Has<DrivingParticipant>,
         ),
     )>,
     journeys: Option<Res<super::journey::Journeys>>,
@@ -625,17 +663,27 @@ pub fn live_lives(
         bodies.iter().map(|(body, _, worn, ..)| (worn.id().to_string(), body)).collect();
     order.sort();
     for (character, body) in order {
-        let Ok((_, mut life, _, kinematics, visit, errand, (posed, leaving, journey, sim_id, binding))) = bodies.get_mut(body) else { continue };
+        let Ok((_, mut life, _, kinematics, visit, errand, (posed, leaving, journey, sim_id, binding),
+            (ground, health, combat, disposition, driven))) = bodies.get_mut(body) else { continue };
         // A journey under way owns where the body is and where it goes: a
         // body a room just built with a journey record has it before its
         // `Journey` component is back (`resume_journeys`).
         let journeying = journey.is_some_and(|journey| journey.outcome == super::journey::JourneyOutcome::Pending)
             || sim_id.zip(journeys.as_ref()).is_some_and(|(id, journeys)| journeys.records.contains_key(id));
+        let can_sit = ground.is_some_and(|ground| ground.on_ground)
+            && health.is_some_and(|health| health.alive())
+            && !driven
+            && !combat.is_some_and(BodyCombat::is_knocked)
+            && !disposition.is_some_and(|disposition| disposition.is_hostile());
         let look = Look {
             body,
             room: rooms.of(body),
             place: specs.spec_of(body).map(|room| room.id.clone()),
             here: kinematics.pos,
+            seat_ready: can_sit.then(|| (
+                ae::Vec2::new(kinematics.pos.x, kinematics.aabb().max.y),
+                kinematics.vel.length_squared() <= 1.0,
+            )),
             speaks_at: kinematics.pos + ae::Vec2::new(0.0, -kinematics.size().y * 0.72 - 16.0),
             visit,
             spec: book.lives.get(&character),
@@ -672,7 +720,7 @@ pub fn live_lives(
         if conversation.as_ref().is_some_and(|conversation| conversation.holds(body)) {
             continue;
         }
-        let new_hour = life.planned_in != Some((clock.day, hour));
+        let new_hour = life.planned_in != Some((clock.day, hour)) && !matches!(life.doing, Doing::Sitting { .. });
         let seen_change = life.doing == Doing::Idle
             && look.spec.is_some_and(|spec| {
                 spec.observes
@@ -908,6 +956,10 @@ fn plan_an_hour_away(
     // this ends.
     loop {
         let plan = domain.plan(&life.facts).ok()?;
+        if plan.iter().any(|step| step.action.verb == SIT) {
+            // A seat needs a body and a valid place in a live room.
+            return None;
+        }
         let held = held_by(&plan, book);
         let over = held
             .iter()
@@ -1102,6 +1154,34 @@ fn carry_out(
                 }
                 finish_step(life, book);
             }
+            Doing::Starting if step.action.verb == SIT => {
+                let seat = life.claim.as_deref().and_then(|seat| {
+                    specs.spec_of(body).and_then(|room| place_named(room, seat, look.here))
+                });
+                let focus = specs.spec_of(body).and_then(|room| place_named(room, &target, look.here));
+                let length = book.holds.get(SIT).copied().filter(|length| length.is_finite() && *length > 0.0);
+                let support = look.spec.is_some_and(|spec| spec.activity_rows.contains_key(SIT));
+                let contact = seat.zip(look.seat_ready).filter(|(seat, (feet, _))| seat.distance(*feet) <= SEAT_REACH);
+                let (Some((seat, (_, still))), Some(focus), Some(length), true) = (contact, focus, length, support) else {
+                    let name = life.claim.clone().unwrap_or(target);
+                    facts.release(body, look.room, life);
+                    stop(life, LifeStop::SeatUnavailable(name));
+                    return Carried::Waits;
+                };
+                if !still {
+                    return Carried::Waits;
+                }
+                let side = focus.x - seat.x;
+                if side.abs() > f32::EPSILON {
+                    commands.queue(move |world: &mut World| {
+                        if let Some(mut kinematics) = world.get_mut::<ae::BodyKinematics>(body) {
+                            kinematics.facing = side.signum();
+                        }
+                    });
+                }
+                life.doing = Doing::Sitting { since: now, until: now + hold_seconds(length, cycle), seat };
+                return Carried::Waits;
+            }
             Doing::Starting => {
                 if !book.holds.contains_key(&step.action.verb) {
                     let verb = step.action.verb.clone();
@@ -1145,6 +1225,18 @@ fn carry_out(
                 if now < until {
                     return Carried::Waits;
                 }
+                finish_step(life, book);
+            }
+            Doing::Sitting { until, seat, .. } => {
+                if !look.seat_ready.is_some_and(|(feet, still)| still && feet.distance(seat) <= SEAT_REACH) {
+                    facts.release(body, look.room, life);
+                    stop(life, LifeStop::Interrupted(SIT.into()));
+                    return Carried::Waits;
+                }
+                if now < until {
+                    return Carried::Waits;
+                }
+                facts.release(body, look.room, life);
                 finish_step(life, book);
             }
         }
@@ -1463,6 +1555,7 @@ mod tests {
             room: None,
             place: None,
             here: ae::Vec2::ZERO,
+            seat_ready: None,
             speaks_at: ae::Vec2::ZERO,
             visit: None,
             spec: Some(&spec),
@@ -1517,6 +1610,7 @@ mod tests {
                 room: None,
                 place: None,
                 here: ae::Vec2::ZERO,
+                seat_ready: None,
                 speaks_at: ae::Vec2::ZERO,
                 visit: None,
                 spec: Some(spec),
@@ -1616,6 +1710,7 @@ mod tests {
             room: None,
             place: Some("coil_lab".into()),
             here: ae::Vec2::ZERO,
+            seat_ready: None,
             speaks_at: ae::Vec2::ZERO,
             visit: None,
             spec: Some(&spec),

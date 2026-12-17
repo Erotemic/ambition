@@ -10,6 +10,7 @@ plans, and per-character state. The planner chooses a sequence of steps; the
 body executor performs those steps through the existing actor/navigation
 systems. The two Eureka scientists use this system for their lab routines.
 Mrs. Tallow uses it for her rounds at the Drover's Rest.
+The five Hobford adventurers use it for their evening table visit.
 
 ## Where to author and implement
 
@@ -46,6 +47,7 @@ planner inside the actor.
 | `go_to` | Start a `Visit` to a named place in the room; complete on arrival or replan on failure |
 | `claim` / `release` | Reserve or free a named object for one body in a live room |
 | `say` | Speak the authored topic in a bubble; a missing line stops the plan |
+| `sit` | Use the claimed seat at the body's feet, face the named focus, and release the seat after standing up or leaving |
 | `use`, `rest`, or another declared `holds` verb | Spend the authored amount of game time, then apply its facts; **no underlying object interaction is performed** |
 | Unknown undeclared verb | Refuse during validation or stop with `Unsupported` |
 
@@ -67,6 +69,21 @@ The ledger is rollback state and is persisted to save data when changed.
 A fresh game resets it. `daily` facts (for example, `ate=false` and
 `talked=false`) reinitialize at the day boundary while cumulative facts can
 continue across days.
+
+## Sitting at a table
+
+Place a named floor point at each stool and a focus point at the table.
+The routine claims one seat, walks to its floor point, then uses `sit` with
+the focus point as its target. It gives `sit` a duration in `holds` and a
+seated idle row in `activity_rows`. The body uses `chair_sit_down` and
+`chair_stand_up` for the transitions. Author each transition at 0.6 seconds.
+The pose keeps the feet on the floor. Set the stool height to the seat
+contact of the character's pose. Check the contact in the room.
+
+The live room holds one claim per seat. A conversation, scene direction,
+or displacement can end the activity and free the seat. Missed hours in
+unloaded rooms skip the sitting plan. In Hobford each member has a seat
+assignment and can arrive separately during the evening window.
 
 ## Extending the behavior
 

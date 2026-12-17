@@ -118,6 +118,12 @@ fn problems(lives: &NpcLives) -> Vec<String> {
             }
         }
         for (task, primitive) in &domain.primitive {
+            if primitive.action.verb == "sit"
+                && (!life.activity_rows.contains_key("sit")
+                    || primitive.action.target.as_ref().is_none_or(|target| target.trim().is_empty()))
+            {
+                problems.push(format!("`lives.{character}` needs a seated row and a named focus for `{task}`"));
+            }
             if primitive.action.verb == "say" {
                 let topic = primitive.action.target.clone().unwrap_or_default();
                 if !life.lines.contains_key(&topic) {

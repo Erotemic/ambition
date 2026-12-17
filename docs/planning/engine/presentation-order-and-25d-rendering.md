@@ -650,6 +650,18 @@ away. It does not start while egui holds the pointer
 can orbit with either lens. `capture_scene --card-orbit YAW,PITCH` films an
 orbited view. Guards: `card_view::orbit::tests`.
 
+**One gesture for every 2.5D view (2026-12-17).** The gesture and the
+orbit's limits are the engine crate `bevy_card_orbit`, which has no game
+dependency. A host marks each camera that can orbit with `CardOrbitCamera`
+(the entity that keeps its `CardViewOrbit`, its base rotation and roll, and
+whether it shows depth now) and composes the orbit after
+`CardOrbitSystems`. The game's card view keeps the orbit on the view
+(`aim_card_orbits`); the poker table (`bevy_poker`, `spatial` feature)
+keeps it on its own camera. Install it with `bevy_card_orbit::install`, so
+that two hosts in one app share one reader. `capture_scene --card-orbit`
+orbits every such camera, the poker table's too. Guards:
+`bevy_card_orbit` tests.
+
 The existing cube menu already composes 3D and 2D cameras. Preserve its
 target format, MSAA, clear/order and color-composition lessons. Prove the
 pilot in one real window with both views; separate offscreen images alone

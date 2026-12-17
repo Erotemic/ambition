@@ -20,6 +20,14 @@ use crate::{PokerAudioCue, PokerReaction, ReactionKind, SeatSpeech, TableOwned};
 #[derive(Component)]
 pub struct TableCamera;
 
+/// The table camera's lens: the whole canvas, and more on the longer side.
+pub(crate) fn table_projection() -> Projection {
+    Projection::Orthographic(OrthographicProjection {
+        scaling_mode: ScalingMode::AutoMin { min_width: CANVAS.x, min_height: CANVAS.y },
+        ..OrthographicProjection::default_2d()
+    })
+}
+
 /// The render layer of the live table, for anything spawned onto it.
 #[derive(Resource, Clone, Debug)]
 pub struct TableLayer(pub RenderLayers);
@@ -177,10 +185,7 @@ pub(crate) fn open_table(
         TableCamera,
         Camera2d,
         Camera { order: spec.view.camera_order, clear_color: ClearColorConfig::Custom(skin.backdrop_color), ..default() },
-        Projection::Orthographic(OrthographicProjection {
-            scaling_mode: ScalingMode::AutoMin { min_width: CANVAS.x, min_height: CANVAS.y },
-            ..OrthographicProjection::default_2d()
-        }),
+        table_projection(),
     ));
     // In depth: a 3D camera under this one, which draws the overlay
     // (`spatial::overlay_camera` moves it above).

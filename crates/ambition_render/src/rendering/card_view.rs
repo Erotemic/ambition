@@ -499,7 +499,7 @@ impl Plugin for CardViewPlugin {
         app.init_resource::<CardViewSettings>();
         app.init_resource::<CardMeshes>();
         app.init_resource::<CardRootDepths>();
-        app.init_resource::<orbit::CardOrbitPointerCaptured>();
+        bevy_card_orbit::install(app);
         paint_order::install(app);
         world_mesh::install(app);
         scenery_material::install(app);
@@ -512,8 +512,8 @@ impl Plugin for CardViewPlugin {
             Update,
             (
                 present_card_view_rigs,
-                orbit::orbit_card_views,
-                place_card_view_cameras,
+                orbit::aim_card_orbits.before(orbit::CardOrbitSystems),
+                place_card_view_cameras.after(orbit::CardOrbitSystems),
                 realize_card_bodies,
                 realize_card_sprite_bodies,
                 realize_card_held_art,

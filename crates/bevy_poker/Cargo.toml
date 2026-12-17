@@ -8,6 +8,8 @@ description = "A Texas Hold'em table for Bevy: event-paced presentation of cards
 
 [dependencies]
 bevy_poker_core = { path = "../bevy_poker_core" }
+# The middle-drag orbit the game's card view also uses (the `spatial` feature).
+bevy_card_orbit = { path = "../bevy_card_orbit", optional = true }
 # The table draws sprites, text and UI; it opens no window of its own.
 bevy = { version = "0.19.1", default-features = false, features = [
     "ui_api",
@@ -23,4 +25,4 @@ ron = { workspace = true }
 [features]
 # The table in depth: physical cards under a 3D camera, with the 2D camera as
 # the overlay (`spatial`). It needs Bevy's 3D materials.
-spatial = ["bevy/bevy_pbr"]
+spatial = ["bevy/bevy_pbr", "dep:bevy_card_orbit"]

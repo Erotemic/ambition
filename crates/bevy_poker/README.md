@@ -159,6 +159,14 @@ keep it there. The cards draw in the 2D order (by their sprite's z), not by
 Bevy's sort of blended meshes, and the 3D camera has `NoIndirectDrawing`:
 either one alone let a card go under the felt in some frames.
 
+To see the layers, hold the middle mouse button over the table and drag: the
+camera orbits about the canvas's middle. Turn the wheel while the button is
+held to zoom. A double middle click puts the camera back. The gesture is the
+engine crate `bevy_card_orbit`, which the game's card view also uses. While
+the camera is orbited, the overlay is drawn through the same eye and lens,
+on the plates' plane. While the middle button is held, the wheel does not
+change the bet.
+
 ### Input
 
 The default bindings:

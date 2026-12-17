@@ -151,9 +151,18 @@ the chips are cards at their depths under a 3D camera. The eye drifts
 slowly, so the room behind moves most, the characters across less, and
 Scout least. At the eye's rest, the picture is the flat picture. Names,
 plates, bubbles, the hand line and the controls stay flat, in front.
-`AMBITION_POKER_RENDERER` overrides the choice. The game's card view cannot
-draw the table: it draws the platformer world. So `bevy_poker` has its own
-presentation with the same rules (its `spatial` feature; see its README).
+`AMBITION_POKER_RENDERER` overrides the choice.
+
+A middle drag over the table orbits the camera to show the layers, the wheel
+then zooms, and a double middle click puts it back, as in the game's view.
+Both views read this gesture from one engine crate, `bevy_card_orbit`.
+`capture_scene --route poker_table --renderer perspective --card-orbit
+35,15` films an orbited table.
+
+The table and the game's view share the gesture and the rules, not the
+drawing code. The game's card view makes its cards from the platformer's
+bodies, rigs, rooms and portals. The table makes its cards from its plain
+sprites (`bevy_poker`, `spatial` feature; see its README).
 
 ## Art and sound
 

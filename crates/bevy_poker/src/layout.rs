@@ -173,7 +173,7 @@ impl TableLayout {
             board_card_scale,
             pot,
             // Left of the board, between the far-left seat's cards and the hero's.
-            deck: Vec2::new(-600.0, board_y - 40.0),
+            deck: Vec2::new(-600.0, board_y - 70.0),
             seats: layouts.into_iter().map(|l| l.expect("every seat laid out")).collect(),
             hero_cards: [Vec2::new(-425.0, -395.0), Vec2::new(-245.0, -395.0)],
             hero_card_scale: 1.24,

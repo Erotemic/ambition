@@ -980,7 +980,20 @@ pub(crate) fn write_labels(
         }
         if let Label::PlateAction(seat) = *label {
             let s = &view.seats[seat];
-            color.0 = if s.revealed.is_some() && view.winners.contains(&seat) { palette.gold } else if s.folded { palette.plate_dim } else { palette.accent };
+            // The action's colour says its kind at a glance: aggression
+            // warm, a call or check cool, all in gold.
+            color.0 = if s.revealed.is_some() && view.winners.contains(&seat) {
+                palette.gold
+            } else if s.folded {
+                palette.plate_dim
+            } else {
+                match s.last_action {
+                    Some((_, _, true)) => palette.gold,
+                    Some((ActionKind::Bet | ActionKind::Raise, ..)) => Color::srgb(1.0, 0.56, 0.4),
+                    Some((ActionKind::Call | ActionKind::Check, ..)) => Color::srgb(0.68, 0.86, 0.95),
+                    _ => palette.accent,
+                }
+            };
         }
     }
     for (plate, mut sprite) in &mut plates {

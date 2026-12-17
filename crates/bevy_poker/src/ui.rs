@@ -107,14 +107,29 @@ pub(crate) struct ViewScaled {
     pub corner: Vec2,
 }
 
+/// A button's key and pad hint: too small to read on a small screen, where
+/// it is left out.
+#[derive(Component)]
+pub(crate) struct KeyHint;
+
 /// The design view: the controls are drawn for 1280 by 720.
 const DESIGN_VIEW: Vec2 = Vec2::new(1280.0, 720.0);
 
 /// Scale the controls with the table camera's view, so that on a small screen
 /// the bar stays beside the cards and does not cover them.
-pub(crate) fn scale_controls(cameras: Query<&Camera, With<TableCamera>>, mut panels: Query<(&ViewScaled, &mut UiTransform)>) {
+pub(crate) fn scale_controls(
+    cameras: Query<&Camera, With<TableCamera>>,
+    mut panels: Query<(&ViewScaled, &mut UiTransform)>,
+    mut hints: Query<&mut Node, With<KeyHint>>,
+) {
     let Some(view) = cameras.iter().find_map(|c| c.logical_viewport_size()) else { return };
     let s = (view / DESIGN_VIEW).min_element().clamp(0.62, 1.4);
+    let display = if s < 0.85 { Display::None } else { Display::Flex };
+    for mut node in &mut hints {
+        if node.display != display {
+            node.display = display;
+        }
+    }
     for (scaled, mut transform) in &mut panels {
         // A node scales about its centre; this shift (in its own size) puts
         // the corner back.
@@ -159,7 +174,7 @@ pub(crate) fn build_controls(
             BorderColor::from(p.plate_edge),
             children![
                 (ControlText::Label(control), text(label, 24.0, p.button_text)),
-                (text(key, 14.0, p.plate_dim)),
+                (KeyHint, text(key, 14.0, p.plate_dim)),
             ],
         )
     };

@@ -128,6 +128,11 @@ The table's buttons cannot then be clicked with `touch:`, so use their keys
   of the pose.
 - The win hop and the lean-in are procedural, so they look the same for every
   character.
+- The characters show from the chest up, behind the far rail. They are
+  smaller in the frame than the characters in Poker Night, where the table is
+  a narrow strip in the foreground.
+- All pots share one pile of chips. The label gives each side pot's amount,
+  but not who can win it.
 - The table has no stake in the player's wallet. A win changes only flags.
 - When the presentation runs on real time, a slow frame moves the table on
   in large steps. Recordings use `AMBITION_POKER_STEP`.

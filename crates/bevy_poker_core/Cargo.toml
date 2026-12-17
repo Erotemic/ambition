@@ -1,0 +1,20 @@
+[package]
+name = "bevy_poker_core"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Texas Hold'em tables without Bevy: the authoritative state, ordered events, per-seat observations, legal actions and computer players."
+
+[dependencies]
+# The rules engine. Its shuffle is unseeded; `deal.rs` replaces the deck after
+# each `start_hand`, so a seed or an authored deal decides every card.
+chironaut = "0.5"
+rand = { version = "0.8", default-features = false, features = ["std"] }
+rand_chacha = "0.3"
+serde = { workspace = true }
+
+# The engine's unseeded shuffle reaches `getrandom` 0.2, which needs its
+# browser backend named on wasm. Our own cards never use it.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }

@@ -3704,6 +3704,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "bevy_poker_core"
+version = "0.1.0"
+dependencies = [
+ "chironaut",
+ "getrandom 0.2.17",
+ "rand 0.8.8",
+ "rand_chacha 0.3.1",
+ "serde",
+]
+
+[[package]]
 name = "bevy_post_process"
 version = "0.19.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4651,6 +4662,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "33f8be573a85f6c2bc1b8e43834c07e32f95e489b914bf856c0549c3c269cd0a"
 dependencies = [
  "rayon",
+]
+
+[[package]]
+name = "chironaut"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c724de199624aa1ae910b24ef55f17bb6931c6eafffaff8adf2c3fec01a1bbdd"
+dependencies = [
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

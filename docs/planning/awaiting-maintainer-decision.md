@@ -96,3 +96,83 @@ selection, and today's recovery stands until this is ruled. Owner: ACT3.
   a headless trace and a capture), and ACT3 lands in full against them.
 * **(c) Leave ACT3 below flagship work.** No episode until Smash floor
   recovery is selected; today's behaviour stays.
+
+## Q199 — Does the world keep running for a player who sits at a table, and can a seated body be hurt?
+
+**Context.** Today a seated poker player stops the world for every player
+(`hold_the_world` sets `GameMode::Cutscene`). The
+[minigame plan](engine/minigame-activities.md#d1-an-activity-is-a-claim-on-one-seat-not-a-game-mode)
+(D1) makes sitting a claim on one seat, so the world keeps running for the
+others. The seated body then stays in a live world. Not blocking: no queue
+row yet. Owner: D1 and MG2 in that plan.
+
+* **(a) The world runs; a table is safe.** A table stands only where no
+  hostile can reach (the saloon in a safe town). The seated body cannot be
+  hurt while it sits.
+* **(b) The world runs; a seated body can be hurt.** A hit stands the body
+  up: it folds the hand and keeps its chips.
+* **(c) The world runs; the body leaves the world.** While the player sits,
+  the body is out of the world (as through a door) and comes back when the
+  player stands up.
+
+What changes: (a) adds a placement rule for tables and no combat rule;
+(b) adds a hit reaction that ends the activity; (c) needs a custody rule
+for the body, as for room travel.
+
+## Q200 — How do players who share one screen keep their hands private?
+
+**Context.** Two local players at one poker table can see both halves of the
+screen. A split screen does not hide a hand. The
+[minigame plan](engine/minigame-activities.md#d4-hidden-information-on-one-screen)
+(D4) shows one shared table view when all the local seated players sit at
+one table. Not blocking. Owner: D4 and MG3 in that plan.
+
+* **(a) Hold to look.** Hole cards stay face down in every view. The owner
+  holds a button to lift them. The other player can look away.
+* **(b) Open hands.** On a shared screen the hands are face up, as a friendly
+  game. Online play keeps hands private.
+* **(c) Pass the controller.** One local player acts at a time behind a
+  cover screen ("pass to player 2").
+
+What changes: (a) adds one control and a lifted-card pose; (b) adds a table
+option and no control; (c) adds a cover screen and makes local turns
+serial.
+
+## Q201 — Online, what stops one player from holding a table without end?
+
+**Context.** Online, a guest's menu cannot stop the table for the other
+players (the online pause rule is not decided, and the hosted world's pause
+needs every guest to agree). A player who leaves the table open and walks
+away holds every other seat. Not blocking. Owner: D5 and MG4 in the
+[minigame plan](engine/minigame-activities.md#d5-online-the-host-owns-the-table).
+
+* **(a) A turn clock.** Each turn has a time limit. At the end of it, the
+  seat checks if it can and folds if it cannot. Menus never stop the table.
+* **(b) The table waits, and the others can vote.** The table waits for a
+  player in a menu. The other seated players can vote to fold that seat for
+  the hand.
+* **(c) A table setting**, with (a) or (b) as the default.
+
+What changes: (a) adds a clock to the table and its presentation; (b) adds
+a vote and a stalled state; (c) adds both and the setting.
+
+## Q202 — Can a rollback (GGRS) session offer a minigame with hidden information?
+
+**Context.** In a rollback session every peer simulates every input, so
+every peer holds the whole simulation. A poker table in the simulation lets
+every peer's client know every card. The hosted world does not have this
+problem: the host holds the table and sends each guest only that guest's
+view. Smash keeps rollback. Not blocking. Owner: D5 in the
+[minigame plan](engine/minigame-activities.md#d5-online-the-host-owns-the-table).
+
+* **(a) No.** A minigame with hidden information is online only in the
+  hosted world.
+* **(b) Yes, among friends.** The table is in the simulation. Every client
+  knows the deck, and a player can cheat only by reading memory. The game
+  says so.
+* **(c) Later, with a cryptographic shuffle** (mental poker), so that no peer
+  knows a card it may not see.
+
+What changes: (a) nothing to build for rollback; (b) puts the table under
+the determinism rules (a seeded deck, registered rollback state);
+(c) is a research project.

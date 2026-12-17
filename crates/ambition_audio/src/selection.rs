@@ -118,13 +118,18 @@ impl SfxAuthority {
 ///
 /// Explicit, not an exception to gameplay authority. A launcher, startup,
 /// loading, or select route may own one title track and a narrow menu-SFX
-/// allowlist. The provider supplies the source definitions; the declaration
+/// allowlist. A screen that changes its song as it is used (a card table
+/// between hands) also names the other tracks it may play
+/// ([`Self::with_tracks`]) and picks one with
+/// [`ActiveAudioSelection::prefer_track`]. The provider supplies the source definitions; the declaration
 /// picks the subset for that screen. Declarations live in
 /// [`FrontendAudioRegistry`], keyed by route.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FrontendAudioProfile {
     provider_id: String,
     title_track: Option<String>,
+    /// Tracks besides the title track that the screen may switch to.
+    tracks: BTreeSet<String>,
     sfx_ids: BTreeSet<SfxId>,
 }
 
@@ -138,12 +143,20 @@ impl FrontendAudioProfile {
         Self {
             provider_id,
             title_track: None,
+            tracks: BTreeSet::new(),
             sfx_ids: BTreeSet::new(),
         }
     }
 
     pub fn with_title_track(mut self, track_id: impl Into<String>) -> Self {
         self.title_track = Some(track_id.into());
+        self
+    }
+
+    /// Tracks the screen may switch to while it is open. The title track
+    /// plays first.
+    pub fn with_tracks(mut self, ids: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.tracks.extend(ids.into_iter().map(Into::into));
         self
     }
 
@@ -158,6 +171,10 @@ impl FrontendAudioProfile {
 
     pub fn title_track(&self) -> Option<&str> {
         self.title_track.as_deref()
+    }
+
+    pub fn tracks(&self) -> &BTreeSet<String> {
+        &self.tracks
     }
 
     pub fn sfx_ids(&self) -> &BTreeSet<SfxId> {
@@ -388,6 +405,8 @@ pub struct ActiveAudioAuthority {
     authorized_cues: BTreeSet<String>,
     sfx_sources: BTreeMap<PresentationSourceId, ActiveSfxSource>,
     preferred_track: Option<String>,
+    /// Seconds of crossfade into the preferred track, when a screen changed it.
+    preferred_crossfade_s: Option<f32>,
 }
 
 impl ActiveAudioSelection {
@@ -426,7 +445,7 @@ impl ActiveAudioSelection {
         sfx: Option<SfxRegistry>,
         bank_ids: BTreeSet<SfxId>,
     ) {
-        let explicit_music = profile.title_track.iter().cloned().collect();
+        let explicit_music = profile.title_track.iter().chain(&profile.tracks).cloned().collect();
         let explicit_sfx = profile.sfx_ids.clone();
         self.select_provider(
             AudioContextOwner::Frontend(activation_id),
@@ -508,6 +527,7 @@ impl ActiveAudioSelection {
             authorized_cues: BTreeSet::new(),
             sfx_sources: BTreeMap::from([(primary_sfx_source, primary)]),
             preferred_track,
+            preferred_crossfade_s: None,
         });
     }
 
@@ -581,6 +601,29 @@ impl ActiveAudioSelection {
             .sfx_sources
             .get(source)
             .map(|source| source.provider_id.as_str())
+    }
+
+    /// Switch the current context's preferred track (a frontend screen's
+    /// song) to `track_id`, crossfading over `crossfade_s` seconds. Only a
+    /// track the context's authority allows can be chosen; returns whether
+    /// it was. Choosing the track already preferred changes nothing.
+    pub fn prefer_track(&mut self, track_id: &str, crossfade_s: f32) -> bool {
+        let Some(authority) = self.current.as_mut() else {
+            return false;
+        };
+        if !authority.authorized_music.contains(track_id) {
+            return false;
+        }
+        if authority.preferred_track.as_deref() != Some(track_id) {
+            authority.preferred_track = Some(track_id.to_owned());
+            authority.preferred_crossfade_s = Some(crossfade_s.max(0.0));
+        }
+        true
+    }
+
+    /// The crossfade a screen asked for with [`Self::prefer_track`], if any.
+    pub fn preferred_crossfade_s(&self) -> Option<f32> {
+        self.current.as_ref().and_then(|authority| authority.preferred_crossfade_s)
     }
 
     pub fn preferred_track(&self) -> Option<&str> {

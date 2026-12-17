@@ -530,7 +530,11 @@ Do not promote these until the trigger exists:
   `crates/ambition_audio/src/selection.rs`) instead of a process-global music
   switch through `MusicDirectorState`. The route supplies authority and a
   goal to the [common music lifecycle](engine/music-programs-and-playback.md);
-  it does not install a second track executor. `provider` and `experience` share string
+  it does not install a second track executor. Inside one route, a screen
+  whose song changes as it is used can name its tracks
+  (`FrontendAudioProfile::with_tracks`) and choose one
+  (`ActiveAudioSelection::prefer_track`); the poker table does this
+  (`game/ambition_poker/src/music.rs`, 2026-12-17). `provider` and `experience` share string
   vocabulary by maintainer decision; do not start a rename from this item.
 - **Dormant `GatePortalRegistry` cluster:** a real authored gate-portal customer
   or maintainer decision that the feature is dead. Revalidate production

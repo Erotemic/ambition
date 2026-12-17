@@ -10,6 +10,7 @@
 //! place.
 
 pub mod in_world;
+pub mod music;
 pub mod puppets;
 pub mod showcase;
 pub mod skin;
@@ -60,6 +61,8 @@ impl Plugin for AmbitionPokerPlugin {
         if let Some(step) = std::env::var("AMBITION_POKER_STEP").ok().and_then(|s| s.trim().parse::<f32>().ok()) {
             app.world_mut().resource_mut::<bevy_poker::motion::PresentationClock>().fixed_step = Some(step);
         }
+        app.init_resource::<music::TableMusic>();
+        music::declare(app);
         app.init_resource::<skin::PendingTable>();
         app.add_systems(Startup, skin::load_saloon_art);
         app.add_systems(Update, in_world::claim_input.in_set(ambition_platformer2d::input::InputSet::ResolveContext));
@@ -76,7 +79,7 @@ impl Plugin for AmbitionPokerPlugin {
         );
         app.add_systems(
             Update,
-            (showcase::run_showcase, showcase::keep_dealing, sounds::play_cues)
+            (showcase::run_showcase, showcase::keep_dealing, sounds::play_cues, music::follow_the_table)
                 .chain()
                 .after(bevy_poker::PokerSystems::Present)
                 .before(bevy_poker::PokerSystems::Draw),
@@ -92,7 +95,7 @@ struct RouteTable {
 
 /// The active route, if it is one of the poker routes: its activation, and
 /// whether it is the showcase.
-fn active_poker_activation(router: &ShellRouter) -> Option<(u64, bool)> {
+pub(crate) fn active_poker_activation(router: &ShellRouter) -> Option<(u64, bool)> {
     router
         .active
         .as_ref()

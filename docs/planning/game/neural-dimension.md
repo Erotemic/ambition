@@ -4,7 +4,7 @@
 enemies listed below are in the game. What is under "Next" is not built.
 
 Jon (2026-11-24): "The Neural Dimension (both biological and artificial)".
-The roster note (`docs/brainstorms/story_and_world_directions_2026-11-18.md`)
+The roster note (the story repo's `story_and_world_directions_2026-11-18.md`)
 puts Neural with the worlds that emphasize encounters while still holding a
 society.
 

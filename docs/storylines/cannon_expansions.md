@@ -25,9 +25,9 @@ as standalone, declarative bullets so you can act on them one at a time. It is a
 - `‹CONTESTED›` — you explicitly flagged this as unresolved or wrong. Do **not**
   treat as settled; it's logged so it isn't lost.
 
-Sources: `docs/brainstorms/*`, `docs/planning/story-gameplay-progression-draft.md`,
+Sources: the story repo's `brainstorms/*`, `docs/planning/story-gameplay-progression-draft.md`,
 `docs/planning/hall-of-characters-and-character-catalog.md`,
-`docs/brainstorms/primary_ai_agency.md`.
+the story repo's `brainstorms/primary_ai_agency.md`.
 
 ---
 
@@ -318,15 +318,15 @@ Sources: `docs/brainstorms/*`, `docs/planning/story-gameplay-progression-draft.m
 ---
 
 ## Pointers (sources, for promotion checks)
-- `docs/brainstorms/original_brainstorm.md` — the only Jon-exclusive source; treat
+- the story repo's `brainstorms/original_brainstorm.md` — the only Jon-exclusive source; treat
   as verbatim throughout.
-- `docs/brainstorms/good_llm_ideas.md` — Jon's `NOTE:`/pushback blocks are verbatim;
+- the story repo's `brainstorms/good_llm_ideas.md` — Jon's `NOTE:`/pushback blocks are verbatim;
   the rest is LLM clay.
-- `docs/brainstorms/after_intro_brainstorm.md` — short blocks between `----` are Jon;
+- the story repo's `brainstorms/after_intro_brainstorm.md` — short blocks between `----` are Jon;
   long headed blocks are LLM.
-- `docs/brainstorms/llm_brainstorm.md` — LLM synthesis; quote-only for Jon lines.
+- the story repo's `brainstorms/llm_brainstorm.md` — LLM synthesis; quote-only for Jon lines.
 - `docs/planning/story-gameplay-progression-draft.md` — the Kernel hub, the wake →
   raid → escape → drain → gate-stack spine, the Alice/Bob/Eve/Mallory crypto-gang
   quest, "debug as a sense organ," clockwork-warden first boss.
-- `docs/brainstorms/primary_ai_agency.md` — ethical-funding axis, conduit-vs-
+- the story repo's `brainstorms/primary_ai_agency.md` — ethical-funding axis, conduit-vs-
   collaborator humans, mirrored-world topology, ability-as-theorem framing.

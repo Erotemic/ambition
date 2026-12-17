@@ -256,7 +256,7 @@ Witnessed in `app_it`: `at_his_enrage_gnu2_walks_into_the_hall_through_its_pair`
 `defeating_him_opens_the_arena_and_his_body_going_does_not_close_it` (his
 escort falls with him and the way opens). Ideas past this pass, Jon's
 scaling-portal fight among them, are in
-`docs/brainstorms/2026-11-21-gnu-ton-fight-ideas.md`.
+the story repo's `2026-11-21-gnu-ton-fight-ideas.md`.
 
 What step 2 needed first, measured 2026-11-19: no boss takes its body from a
 character entry (`BossSpawn` has no `character_id`; `BossProfile` names

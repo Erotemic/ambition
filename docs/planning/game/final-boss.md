@@ -4,10 +4,10 @@
 **Model:** GNU-ton's fight ([bosses](bosses.md#gnu-ton--standing-on-shoulders),
 [GNU-ton as a fighter](gnu-ton-fighter.md)): a rider who is the boss, on a
 giant that is a mount and a stage.
-**Sources:** `docs/brainstorms/original_brainstorm.md` (the "vibe kill", the
+**Sources** (story repo): `original_brainstorm.md` (the "vibe kill", the
 typed characters that fall on a climbing player, an agent that carries the
 Boss on its shoulders) and
-`docs/brainstorms/good_llm_ideas/creator_agents_and_endgame.md` (the Boss
+`good_llm_ideas/creator_agents_and_endgame.md` (the Boss
 acquiesces; "the bossofthegame is the bossofthegame until the day he dies or
 retires").
 

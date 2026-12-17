@@ -50,7 +50,6 @@ RETIRED_CRATE_NAMES = {
 # Records of what happened. Never rewritten.
 HISTORICAL_PREFIXES = (
     "docs/archive/",
-    "docs/brainstorms/",
     "docs/reviews/",
     "dev/journals/",
     "dev/benchmark-candidates/",

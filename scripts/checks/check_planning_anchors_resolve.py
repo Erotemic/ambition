@@ -60,7 +60,7 @@ def anchors(path: pathlib.Path) -> set[str]:
 
 #: The two trees whose contract is that every page is reachable: planning
 #: carries the control plane, recipes carry procedures with an index that
-#: promises to list them. Other trees (`docs/brainstorms`, `docs/storylines`)
+#: promises to list them. Other trees (`docs/storylines`)
 #: hold pages that are deliberately not linked from anywhere, and sweeping them
 #: would buy an amnesty list — which is how you hide what it exempts.
 TREE_ENTRY_POINTS = {

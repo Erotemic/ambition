@@ -3,7 +3,7 @@
 **State:** BEGUN. Three rooms, two biomes, five residents, the gate and the
 dimension's art are in the game. What is under "Next" is not built.
 
-Jon's direction (`docs/brainstorms/story_and_world_directions_2026-11-18.md`,
+Jon's direction (the story repo's `story_and_world_directions_2026-11-18.md`,
 "Business Dimension: everyone is doing business"): a maximalist world of
 businessmen doing business: Business College, business trips, deadlines,
 TPS reports, ledgers, corporate ladders, and the real costs too, worker

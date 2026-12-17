@@ -12,7 +12,7 @@ hat.
 
 The agents are the Boss's ([final boss](final-boss.md): Geppetto, Clause
 and Wren, one family with dark visors and two glowing eyes). The endgame
-brainstorm (`docs/brainstorms/good_llm_ideas/creator_agents_and_endgame.md`,
+brainstorm (the story repo's `good_llm_ideas/creator_agents_and_endgame.md`,
 non-canonical) calls Clause's smaller instances **subclauses**; the workers
 here are subclauses in hard hats. Geppetto also has three smaller instances on the site: the Planner, Builder and Tester. The same brainstorm's "unfinished world"
 (abandoned concepts surviving in the Void) is a direction for later, not

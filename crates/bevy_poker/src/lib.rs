@@ -162,6 +162,7 @@ impl Plugin for PokerPlugin {
                         scene::run_fades,
                         scene::show_card_faces,
                         scene::write_labels,
+                        scene::slide_result_aside,
                         scene::place_button,
                         scene::show_speech,
                         scene::age_bubbles,

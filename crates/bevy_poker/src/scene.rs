@@ -963,7 +963,10 @@ pub(crate) fn write_labels(
                 if shown > 0 { amount_text(shown) } else { String::new() }
             }
             Label::Pot => {
-                let total = view.pot_total();
+                // The middle and the bets that have landed: a bet counts when
+                // its chips arrive, not when it is announced.
+                let landed: Chips = piles.iter().filter(|p| matches!(p.kind, PileKind::Bet(_))).map(|p| p.shown).sum();
+                let total = view.middle + landed;
                 if total == 0 {
                     String::new()
                 } else if view.pots.len() > 1 {
@@ -1123,3 +1126,25 @@ pub(crate) fn fit_result_ribbon(
     }
 }
 
+
+/// At the session's end the result line moves left: the end panel takes the
+/// bottom right.
+pub(crate) fn slide_result_aside(
+    view: Res<TableView>,
+    layout: Option<Res<TableLayout>>,
+    mut lines: Query<(&Label, &mut Transform), Without<ResultRibbon>>,
+    mut ribbons: Query<&mut Transform, With<ResultRibbon>>,
+) {
+    let Some(layout) = layout else { return };
+    let x = if view.session_over.is_some() { layout.board[2].x - 300.0 } else { layout.board[2].x };
+    for (label, mut transform) in &mut lines {
+        if matches!(label, Label::Result) && transform.translation.x != x {
+            transform.translation.x = x;
+        }
+    }
+    for mut transform in &mut ribbons {
+        if transform.translation.x != x {
+            transform.translation.x = x;
+        }
+    }
+}

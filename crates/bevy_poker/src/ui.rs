@@ -276,8 +276,8 @@ pub(crate) fn build_controls(
             position_type: PositionType::Absolute,
             right: Val::Px(24.0),
             bottom: Val::Px(20.0),
-            width: Val::Px(520.0),
-            padding: UiRect::all(Val::Px(26.0)),
+            width: Val::Px(440.0),
+            padding: UiRect::all(Val::Px(14.0)),
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
             border: UiRect::all(Val::Px(3.0)),
@@ -288,8 +288,8 @@ pub(crate) fn build_controls(
         BorderColor::from(p.gold),
         Visibility::Hidden,
         children![
-            (ControlText::Title, text("", 40.0, p.gold)),
-            (ControlText::Detail, text("", 24.0, p.plate_text), Node { margin: UiRect::vertical(Val::Px(14.0)), ..default() }),
+            (ControlText::Title, text("", 34.0, p.gold)),
+            (ControlText::Detail, text("", 22.0, p.plate_text), Node { margin: UiRect::vertical(Val::Px(6.0)), ..default() }),
             button(Control::Close, "Leave the table", "Enter · pad A", p.button, 260.0),
         ],
     ));

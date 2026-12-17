@@ -1136,7 +1136,7 @@ pub(crate) fn slide_result_aside(
     mut ribbons: Query<&mut Transform, With<ResultRibbon>>,
 ) {
     let Some(layout) = layout else { return };
-    let x = if view.session_over.is_some() { layout.board[2].x - 300.0 } else { layout.board[2].x };
+    let x = if view.session_over.is_some() { layout.board[2].x - 440.0 } else { layout.board[2].x };
     for (label, mut transform) in &mut lines {
         if matches!(label, Label::Result) && transform.translation.x != x {
             transform.translation.x = x;

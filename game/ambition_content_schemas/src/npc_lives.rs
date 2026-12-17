@@ -39,6 +39,9 @@ pub struct LifeRow {
     pub lines: BTreeMap<String, String>,
     #[serde(default)]
     pub observes: BTreeMap<String, Observation>,
+    /// Animation rows for the character's timed activities.
+    #[serde(default)]
+    pub activity_rows: BTreeMap<String, String>,
 }
 
 /// A fact the world states, read when a body plans.
@@ -107,6 +110,13 @@ fn problems(lives: &NpcLives) -> Vec<String> {
     }
     for (character, life) in &lives.lives {
         let Some(domain) = lives.domains.get(&life.domain) else { continue };
+        for (verb, row) in &life.activity_rows {
+            let timed = lives.holds.get(verb).is_some_and(|hours| *hours > 0.0);
+            let used = domain.primitive.values().any(|task| task.action.verb == *verb);
+            if !timed || !used || row.trim().is_empty() {
+                problems.push(format!("`lives.{character}.activity_rows.{verb}` needs a row name and a timed verb in the domain"));
+            }
+        }
         for (task, primitive) in &domain.primitive {
             if primitive.action.verb == "say" {
                 let topic = primitive.action.target.clone().unwrap_or_default();

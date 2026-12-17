@@ -120,6 +120,26 @@ pub struct LifeSpec {
     pub lines: BTreeMap<String, String>,
     /// Facts read from the world when the body plans, by fact name.
     pub observes: BTreeMap<String, Observation>,
+    /// Animation rows for this body's timed activities.
+    pub activity_rows: BTreeMap<String, String>,
+}
+
+impl LifeBook {
+    /// The row and elapsed time for the current activity.
+    pub(crate) fn activity_pose<'a>(
+        &'a self,
+        character: &str,
+        life: &Life,
+        clock: &ambition_time::DayClock,
+        cycle: &ambition_time::DayCycle,
+    ) -> Option<(&'a str, f32)> {
+        let Doing::Holding { until } = life.doing else { return None };
+        let verb = &life.steps.first()?.action.verb;
+        let row = self.lives.get(character)?.activity_rows.get(verb)?;
+        let length = hold_seconds(*self.holds.get(verb)?, cycle);
+        let now = day_seconds(clock, cycle);
+        (now < until).then(|| (row.as_str(), (now - until + length).max(0.0) as f32))
+    }
 }
 
 /// A fact the world states, read when a body plans.
@@ -318,10 +338,14 @@ pub fn attach_lives(
     mut commands: Commands,
     book: Res<LifeBook>,
     ledger: Res<LifeLedger>,
+    specs: LiveRoomSpecs,
     bodies: Query<(Entity, &CharacterForm), Without<Life>>,
 ) {
     for (body, worn) in &bodies {
         if let Some(spec) = book.lives.get(worn.id()) {
+            if specs.spec_of(body).is_some_and(|room| room.metadata.gallery) {
+                continue;
+            }
             let life = ledger.rows.get(worn.id()).map_or_else(|| Life::new(spec), |row| Life::returning(spec, row));
             commands.entity(body).insert(life);
         }
@@ -573,7 +597,7 @@ pub fn live_lives(
         return;
     }
     let hour = clock.hour(&cycle).floor() as i64;
-    let now = f64::from(clock.day) * f64::from(cycle.day_length_s) + f64::from(clock.seconds);
+    let now = day_seconds(&clock, &cycle);
     // Build the presence lookup on the first observation that needs it.
     let presence = std::cell::OnceCell::new();
     let present = |room, character: &str| {
@@ -1135,8 +1159,16 @@ fn hold(life: &mut Life, book: &LifeBook, cycle: &ambition_time::DayCycle, now: 
     if hours <= 0.0 {
         return false;
     }
-    life.doing = Doing::Holding { until: now + f64::from(hours) / 24.0 * f64::from(cycle.day_length_s) };
+    life.doing = Doing::Holding { until: now + hold_seconds(hours, cycle) };
     true
+}
+
+fn hold_seconds(hours: f32, cycle: &ambition_time::DayCycle) -> f64 {
+    f64::from(hours) / 24.0 * f64::from(cycle.day_length_s)
+}
+
+fn day_seconds(clock: &ambition_time::DayClock, cycle: &ambition_time::DayCycle) -> f64 {
+    f64::from(clock.day) * f64::from(cycle.day_length_s) + f64::from(clock.seconds)
 }
 
 /// The ledger as the save keeps it: each row's facts as RON text.
@@ -1359,6 +1391,7 @@ mod tests {
             daily: Facts::new(),
             lines: BTreeMap::new(),
             observes: [("bench_free".to_string(), Observation::Free("bench".into()))].into(),
+            activity_rows: BTreeMap::new(),
         }
     }
 

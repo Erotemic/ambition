@@ -41,6 +41,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
                         daily: row.daily.clone(),
                         lines: row.lines.clone(),
                         observes,
+                        activity_rows: row.activity_rows.clone(),
                     })
             })
             .collect(),

@@ -25,6 +25,11 @@ repository's `docs/storylines/characters/hobford-residents.md` and the
 shipped dialogue for jobs and relationships. Discuss new permanent
 relationships and household assignments before they become game data.
 
+Mrs. Tallow has the first routine at the Drover's Rest. She walks from
+the counter to the common-room table, tidies it, and returns to the
+counter. She makes one round after opening and another before supper.
+The schedule names the two work points. The room sets their positions.
+
 - **First trip.** Goose can leave his fishing spot at the Millstream and
   visit the Drover's Rest while Mrs. Tallow works. Use the existing outdoor
   edge exit and inn door. In a second map layout, move the inn entrance and

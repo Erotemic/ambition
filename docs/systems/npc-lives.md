@@ -1,6 +1,6 @@
 ---
 status: current
-last_verified: 2026-11-10
+last_verified: 2026-12-17
 ---
 
 # NPC lives and authored schedules
@@ -8,8 +8,8 @@ last_verified: 2026-11-10
 Ambition's NPC-life system gives ordinary actor bodies recurring schedules,
 plans, and per-character state. The planner chooses a sequence of steps; the
 body executor performs those steps through the existing actor/navigation
-systems. The implementation is usable for the two Eureka-lab scientists; it
-is not a general world-object interaction system.
+systems. The two Eureka scientists use this system for their lab routines.
+Mrs. Tallow uses it for her rounds at the Drover's Rest.
 
 ## Where to author and implement
 
@@ -24,6 +24,12 @@ is not a general world-object interaction system.
   authored domains use the `ambition_htn` implementation.
 - `ambition_platformer2d_actor/src/body/life.rs` owns the `Life`
   executor, live-room claims, interruptions, offscreen catch-up, and ledger.
+
+A life can name an animation row for a timed verb in `activity_rows`.
+The animation uses the activity's elapsed time. It ends when the activity
+completes or a conversation stops the plan. A scene pose has priority.
+Mrs. Tallow uses this for her table rounds at the Drover's Rest. The
+routine names the table and counter work points. LDtk sets their positions.
 
 A `lives` entry identifies its character and planner `domain`. Its `facts`
 are ongoing personal state, `authored` holds the schedule configuration,

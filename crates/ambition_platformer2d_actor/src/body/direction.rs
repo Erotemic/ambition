@@ -403,6 +403,7 @@ const MODE: ParamSpec = ParamSpec {
 
 /// The name [`pin_poses`] writes its pins under.
 pub const POSE_ROW_WRITER: &str = "actor.pose";
+pub const ACTIVITY_ROW_WRITER: &str = "life.activity";
 
 /// A body an `actor.pose` put in a pose: the row, the tick the pose began
 /// (its clock), and whether the row loops. Rollback state; the drawn
@@ -1710,36 +1711,65 @@ fn beaten(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
     }
 }
 
-/// Draw each posed body with its pose's row, on the pose's own clock; and
-/// take the pin away when the pose ends. A pin another writer holds (a
-/// conductor's) is left alone; a body's rest row gives way to a pose.
-/// (sim, after the rest rows)
+/// Draw scene poses and timed activities on their own clocks. A scene pose
+/// has priority over an activity. Both can replace the rest row. Other
+/// writers keep their pins.
 pub fn pin_poses(
     tick: bevy::prelude::Res<ambition_time::SimTick>,
+    book: Option<bevy::prelude::Res<super::life::LifeBook>>,
+    clock: Option<bevy::prelude::Res<ambition_time::DayClock>>,
+    cycle: Option<bevy::prelude::Res<ambition_time::DayCycle>>,
     mut bodies: Query<
-        (Entity, Option<&Posed>, Option<&mut ambition_sprite_sheet::character::PinnedRow>),
-        bevy::prelude::Or<(bevy::prelude::With<Posed>, bevy::prelude::With<ambition_sprite_sheet::character::PinnedRow>)>,
+        (
+            Entity,
+            Option<&Posed>,
+            Option<(
+                &super::life::Life, &CharacterForm, &ae::BodyGroundState, &ae::BodyKinematics,
+                &ambition_characters::actor::BodyHealth,
+                Option<&ambition_characters::actor::BodyCombat>,
+                Option<&ambition_combat::components::ActorDisposition>,
+            )>,
+            Option<&mut ambition_sprite_sheet::character::PinnedRow>,
+        ),
+        bevy::prelude::Or<(
+            bevy::prelude::With<Posed>,
+            bevy::prelude::With<super::life::Life>,
+            bevy::prelude::With<ambition_sprite_sheet::character::PinnedRow>,
+        )>,
     >,
     mut commands: Commands,
 ) {
     use ambition_sprite_sheet::character::PinnedRow;
     const TICK_S: f32 = 1.0 / 60.0;
-    for (body, posed, pinned) in &mut bodies {
-        match (posed, pinned) {
-            (Some(posed), None) => {
+    for (body, posed, life, pinned) in &mut bodies {
+        let pose = posed.map(|posed| {
+            (POSE_ROW_WRITER, posed.row.as_str(), tick.get().saturating_sub(posed.since) as f32 * TICK_S, posed.looping)
+        }).or_else(|| {
+            let (life, character, ground, motion, health, combat, disposition) = life?;
+            if !ground.on_ground || motion.vel.length_squared() > 1.0 || !health.alive()
+                || combat.is_some_and(|combat| combat.is_knocked())
+                || disposition.is_some_and(|disposition| disposition.is_hostile())
+            {
+                return None;
+            }
+            let (row, elapsed) = book.as_ref()?.activity_pose(character.id(), life, clock.as_deref()?, cycle.as_deref()?)?;
+            Some((ACTIVITY_ROW_WRITER, row, elapsed, true))
+        });
+        let owns = |pin: &PinnedRow| pin.written_by(POSE_ROW_WRITER) || pin.written_by(ACTIVITY_ROW_WRITER);
+        match (pose, pinned) {
+            (Some((writer, row, elapsed, looping)), None) => {
                 let mut pin = PinnedRow::default();
-                pin.pin_as(POSE_ROW_WRITER, &[posed.row.as_str()], tick.get().saturating_sub(posed.since) as f32 * TICK_S, posed.looping);
+                pin.pin_as(writer, &[row], elapsed, looping);
                 commands.entity(body).try_insert(pin);
             }
-            (Some(posed), Some(mut pinned))
-                if pinned.written_by(POSE_ROW_WRITER)
+            (Some((writer, row, elapsed, looping)), Some(mut pinned))
+                if owns(&pinned)
                     || pinned.written_by(ambition_sprite_sheet::character::rest_row::REST_ROW_WRITER)
                     || !pinned.is_pinned() =>
             {
-                let elapsed = tick.get().saturating_sub(posed.since) as f32 * TICK_S;
-                pinned.pin_as(POSE_ROW_WRITER, &[posed.row.as_str()], elapsed, posed.looping);
+                pinned.pin_as(writer, &[row], elapsed, looping);
             }
-            (None, Some(mut pinned)) if pinned.written_by(POSE_ROW_WRITER) => pinned.clear(),
+            (None, Some(mut pinned)) if owns(&pinned) => pinned.clear(),
             _ => {}
         }
     }

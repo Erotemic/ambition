@@ -73,12 +73,55 @@
                 "talk": (effects: [Set("talked", Bool(true))], action: (verb: "say", target: Some("eureka_talk"))),
             },
         ),
+        "innkeeper_day": (
+            root: "run_inn",
+            compound: {
+                "run_inn": [
+                    (name: "before opening", when: [Lt("hour", Fact("open_hour"))], subtasks: ["rest"]),
+                    (name: "after closing", when: [Ge("hour", Fact("close_hour"))], subtasks: ["rest"]),
+                    (
+                        name: "prepare the common room",
+                        when: [Lt("hour", Fact("supper_hour")), Eq("first_round", Is(Bool(false)))],
+                        subtasks: ["check_table", "first_tidy", "serve"],
+                    ),
+                    (
+                        name: "make room for supper",
+                        when: [Ge("hour", Fact("supper_hour")), Eq("supper_round", Is(Bool(false)))],
+                        subtasks: ["check_table", "supper_tidy", "serve"],
+                    ),
+                    (name: "serve at the counter", subtasks: ["serve"]),
+                ],
+                "check_table": [
+                    (
+                        name: "go to the common-room table",
+                        when: [
+                            Ne("unreachable:inn_common_table_work", Is(Bool(true))),
+                            Ne("absent:inn_common_table_work", Is(Bool(true))),
+                        ],
+                        subtasks: ["walk_to_table"],
+                    ),
+                ],
+            },
+            primitive: {
+                "walk_to_table": (action: (verb: "go_to", target: Some("inn_common_table_work"))),
+                "first_tidy": (effects: [Set("first_round", Bool(true))], action: (verb: "tidy_table")),
+                "supper_tidy": (effects: [Set("supper_round", Bool(true))], action: (verb: "tidy_table")),
+                "serve": (action: (verb: "go_to", target: Some("inn_counter_service"))),
+                "rest": (action: (verb: "rest")),
+            },
+        ),
     },
     // Two scientists and one bench. Each keeps their own hours; whether
     // the bench is free and whether the other is in the lab are read from the
     // world when each plans, so one who finds the bench taken reads notes and
     // takes the bench when it is free.
     lives: {
+        "npc_valley_innkeeper": (
+            domain: "innkeeper_day",
+            authored: { "open_hour": Int(8), "supper_hour": Int(16), "close_hour": Int(22) },
+            daily: { "first_round": Bool(false), "supper_round": Bool(false) },
+            activity_rows: { "tidy_table": "tidy_surface" },
+        ),
         // Nikobolt keeps 8 to 18 and lunches at noon.
         "npc_science_nikobolt": (
             domain: "eureka_scientist_day",
@@ -140,5 +183,6 @@
         "use": 0.25,
         "rest": 1.0,
         "say": 0.05,
+        "tidy_table": 0.175,
     },
 )

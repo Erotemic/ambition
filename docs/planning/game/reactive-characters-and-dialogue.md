@@ -84,6 +84,35 @@ recognized fact the chosen later conversation needs. Do not persist every
 contact, tactical position or generated summary. The shared OBS2 changes
 make this future feature easier without selecting its product policy now.
 
+### Hobford residents who witness harm to a friend
+
+Use this as a proposed incident for the Hobford settlement playtest. A
+resident who sees a recognized actor injure or kill an established friend
+can change what they say, what they are willing to do with that actor, and
+what they do next. Use authored dialogue and decisions for the first case.
+Use the [shared observation and response
+rules](../engine/world-facts-observations-and-memory.md#witnessed-actions-and-local-response)
+for all controllers and factions.
+
+| Question | Proposed behavior |
+| --- | --- |
+| What happened? | Use accepted damage or a confirmed death. An attack that misses, a blocked hit, and a temporary knockdown give different evidence. Attribute the action to the source the observer could identify. |
+| Who knows? | Use the observer's admitted view at the time. A resident who sees somebody fall but cannot identify the source can react to the loss without blaming anyone. A resident who was elsewhere learns only through a later report, if the game supplies one. |
+| How does the resident respond? | An imp that attacks a friend can become an immediate threat to nearby witnesses. A witness who is already defending against another body can help when it is safe to do so. Another can warn others or help the injured friend. Afterward, a resident can speak about what happened, refuse friendly company or service, or change plans. An adventuring party can delay departure, return with a wounded member, or cancel an outing. |
+| How long does it matter? | Keep the specific incident knowledge and any lasting disposition it caused across room changes and save/load. Restore the applicable state on rollback or on a checkpoint that restores a time before the incident. A minor injury and a death can have different consequences. Set the duration and any reconciliation in character data. |
+
+In the first headless scenario, let an imp hurt a resident while a friend
+is free to help, a second is defending against another attacker, and a
+third is out of sight. The free friend can give the imp more attention.
+The occupied defender can handle its immediate danger and then reconsider
+help. The absent friend has no firsthand knowledge. Run the same
+incident with a participant-controlled attacker and the same conditions
+for witnessing it. Controller type alone must have no effect on the
+response. Use a recognized source to check later dialogue or disposition
+after a room change and save/load. Check that a confirmed death also
+changes an activity that required the deceased resident. Run the death
+case in a test scenario. It adds no fixed death to the story.
+
 ## A broadcast customer: QED-TV's evening news
 
 Will Force, the Science Horse, anchors the evening news of QED-TV in Eureka

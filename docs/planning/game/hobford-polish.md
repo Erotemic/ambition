@@ -14,6 +14,108 @@ applies are in the [level design guide](../../authoring/level-design-guide.md).
 
 Use the [Act Zero revision owner](act-zero-playtest.md) and [content decisions](../../authoring/content-decisions.md). The rescue-to-reunion softlock is the first actionable defect. The old layout, chest rewards and provisional sprite choices are not approvals.
 
+## Resident routines
+
+Hobford is the proposed first settlement for
+[Radiant routines and activities](../engine/radiant-npc-planning.md#settlement-routines-and-activities).
+Keep the residents' lives when the village changes. The level author places
+and connects homes, shops, workplaces, and public spaces, then marks where
+people can use seats, beds, and workstations. Use the separate story
+repository's `docs/storylines/characters/hobford-residents.md` and the
+shipped dialogue for jobs and relationships. Discuss new permanent
+relationships and household assignments before they become game data.
+
+- **First trip.** Goose can leave his fishing spot at the Millstream and
+  visit the Drover's Rest while Mrs. Tallow works. Use the existing outdoor
+  edge exit and inn door. In a second map layout, move the inn entrance and
+  its common-room seats. Use the same resident and routine data in both
+  layouts. Check that Scout can meet Goose along the way and that saving and
+  loading during the trip preserves his intention.
+- **First furniture activity.** Give Goose a usable chair or bench in the
+  inn. Check his approach, pose, seated contact, and stand-up motion.
+  Try an occupied seat and an interruption. For the next pose examples,
+  choose a resident and a bed from established housing, and show Kit doing
+  repair work at a bench. Check the entry, work or sleep, and exit in play.
+- **Next trips.** Kit can visit Temper for a part. Their route can test an
+  upper-street departure and an interior approach. Widdershins can keep
+  office hours with time to attend to other duties. A regular visit or a
+  shared meal can use the inn without assigning every resident an exact
+  timetable.
+
+### Inhabited-world playtest
+
+Run a visit in which Scout can do other things and return later. At normal
+game speed, it should be possible to notice that a person went somewhere
+for a reason. A resident at a workplace should be doing work the player
+can recognize. A regular should have a reason to stop at the inn. Two
+people meeting there should look and respond to each other. Let some
+places be quiet between activities. Use repeat visits to see that a
+resident is findable at a likely place and that the same scene does not
+start on every visit.
+
+| Playtest | What to look for |
+| --- | --- |
+| Pass the Millstream, then walk to the inn | See Goose on the road or arriving through the door. A change in his whereabouts is consistent with the time and distance travelled. Scout can pass him or stop to speak. After the interruption he can continue or choose an activity that still fits the time. |
+| Spend time at the inn and return at another part of the day | Tallow has work of her own. A resident can sit, share a short conversation, finish, and leave. If a seat is occupied, the new arrival waits or chooses another place. Dialogue and gestures vary with the activity and company. |
+| Watch work and rest up close | Kit's hands and tools meet the work at the bench. A seated body meets the chair or bench, and a sleeping body rests on the bed. Approach, facing, entry, and exit read at game scale. A blocked approach or an interruption leads to a clear response. |
+| Leave the area and return by a different route | Residents can continue while away from Scout. Their positions, conversations, and activity outcomes agree with the elapsed time. A room opening cannot duplicate a resident or make a second claim on the same seat. |
+| Cause an injury while a friend of the injured resident can see it | The witness can stop what they are doing and react. A later conversation or invitation can change. Compare with a friend who was elsewhere. See [witnessed harm](reactive-characters-and-dialogue.md#hobford-residents-who-witness-harm-to-a-friend). |
+| Move a door and replace the inn interior | The same routine data resolves the new entrance and available seats. A save made before the change can resolve the place again. The new route works for the resident's body. |
+
+Use the native headless simulation to check whereabouts, arrivals, claims,
+and interruption or recovery results. Use short play captures to review
+walking pace, turns, spacing, and furniture contact. Watch the whole action
+at game scale. Feet should stay planted during a pause, hands should meet
+the tools, and bodies should clear doorways and furniture when they turn or
+get up. Check that nearby residents can pass each other and start their
+actions at different times. Use the Medium quality preset for comparison.
+Keep the inspector out of the playtest view. A successful trace explains
+the result. The scene itself must show enough for a player to understand it
+without the trace.
+
+### Periodic adventures
+
+Use the approved party from the story repository's
+`docs/storylines/characters/hobford-adventurers.md`. Sir Cumference,
+Gordon, Duckworth, Cricket, and Jean-Claude earn a living by adventuring.
+The opening already gives them a recent salt-mine story. Keep that
+introduction. Treat a later short outing in the same vein as the proposed
+first recurring trip. Choose the site and cadence in playtest. Use their
+current reluctance to return to the Barrows when selecting destinations.
+
+1. **Prepare.** On an eligible day, the members can meet at the inn to
+   make a plan. Let players see preparations, for example Duckworth
+   checking supplies or Gordon packing bandages. Members can arrive
+   separately, and if someone is unavailable the party can delay the trip.
+2. **Go.** Let Scout see them leave town or meet them on a trail. Each
+   member uses its own movement and can wait at a crossing. Town dialogue
+   can say where the party went or when they expect to be back if the
+   speaker knows. Scout can also ignore the trip and keep exploring.
+3. **Do something at the site.** Start with one small objective such as
+   checking a passage or looking for a cache. Where Scout can reach the
+   party, show them attempt the objective through native actions. As their
+   kits support it, show complementary roles in danger. Duckworth can
+   cover an approach while another party member acts. Let conditions at
+   the site determine whether they can proceed or should turn back.
+4. **Come home.** Show the group return on the road and settle at the inn.
+   Use a short conversation that follows from what happened. They can
+   compare what they found, laugh about a small setback, or explain why
+   they turned back. After a period of rest and ordinary activity, they
+   can plan another trip. Keep ordinary outings independent of the opening
+   rescue, unique rewards, and major story changes.
+
+Prove the [shared activity and journey
+contract](../engine/radiant-npc-planning.md#shared-activities-and-expeditions)
+first with a meeting and return. For the full playtest, follow one outing
+from town to the site and back. Spend another outing elsewhere, then
+return to signs of what actually happened. On a separate run, block the
+route or make a member unavailable. Check that the group reports a delay
+or returns, and that save/load during the trip preserves where each member
+was going. The group should be able to depart again on a later eligible day
+without Scout starting a quest, entering its room, or choosing a line of
+dialogue. Check that the return records one outcome even if Scout visits
+the site and the inn several times.
+
 ## Jon's notes (2026-11-14, after playing level 1)
 
 1. **Gate, not ring.** The gate is a triangle: call it a gate.

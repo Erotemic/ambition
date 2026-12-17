@@ -1958,6 +1958,7 @@ dependencies = [
  "ambition_ui_nav",
  "ambition_vfx",
  "bevy",
+ "bevy_card_orbit",
  "fontique",
  "image",
  "wgpu",
@@ -2875,6 +2876,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "bevy_card_orbit"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+]
+
+[[package]]
 name = "bevy_clipboard"
 version = "0.19.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3722,6 +3730,7 @@ name = "bevy_poker"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "bevy_card_orbit",
  "bevy_poker_core",
  "rand 0.8.8",
  "rand_chacha 0.3.1",

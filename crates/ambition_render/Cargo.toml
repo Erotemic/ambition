@@ -22,7 +22,7 @@ input = ["ambition_sim_view/input"]
 portal_render = ["dep:ambition_portal2d_presentation"]
 # RV2: the optional orthographic 3D card view (`rendering::card_view`). It
 # needs Bevy's PBR meshes and materials, which a 2D-only build does not link.
-card_view = ["bevy/bevy_pbr"]
+card_view = ["bevy/bevy_pbr", "dep:bevy_card_orbit"]
 fracture = ["dep:ambition_platformer2d_physics_debris"]
 simulation_trails = ["ambition_sim_view/simulation"]
 
@@ -30,6 +30,8 @@ simulation_trails = ["ambition_sim_view/simulation"]
 ambition_platformer2d_physics_debris = { path = "../ambition_platformer2d_physics_debris", optional = true, features = ["secondary_motion"] }
 ambition_geometry_observation = { path = "../ambition_geometry_observation" }
 ambition_input = { path = "../ambition_input" }
+# The middle-drag orbit of the card view (shared with other 2.5D views).
+bevy_card_orbit = { path = "../bevy_card_orbit", optional = true }
 fontique = { version = "0.9", default-features = false }
 # OPTIONAL, and the ratchets are why. `image` is a PNG ENCODER and it is
 # only ever used by the offscreen `capture` module — a development tool. Landing

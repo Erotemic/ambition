@@ -29,6 +29,7 @@ const ALL_IN_HOLD: f32 = 0.6;
 pub(crate) fn read_input(
     defaults: Res<PokerInputDefaults>,
     keys: Res<ButtonInput<KeyCode>>,
+    mouse: Option<Res<ButtonInput<MouseButton>>>,
     mut wheel: MessageReader<MouseWheel>,
     pads: Query<&Gamepad>,
     view: Res<TableView>,
@@ -98,7 +99,13 @@ pub(crate) fn read_input(
     if key(KeyCode::KeyV) {
         controls.push(Control::Face);
     }
+    // With the middle button held, the wheel zooms the table in depth (an
+    // orbit), not the bet.
+    let orbiting = mouse.is_some_and(|mouse| mouse.pressed(MouseButton::Middle));
     for scroll in wheel.read() {
+        if orbiting {
+            continue;
+        }
         if scroll.y > 0.0 {
             controls.push(Control::More);
         } else if scroll.y < 0.0 {

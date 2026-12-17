@@ -745,18 +745,20 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
         if let Some(degrees) = config.card_orbit {
             // As a middle drag would leave every view: through the same
             // admission, so the film shows what a player can reach.
-            let orbit_every_view = move |mut commands: Commands, settings: Res<CardViewSettings>,
-                frames: Res<ambition_platformer2d::render::rendering::PresentedViewFrames>,
-                views: Query<Entity, (With<ambition_platformer2d::sim_view::LocalView>,
-                    Without<ambition_platformer2d::render::rendering::card_view::orbit::CardViewOrbit>)>| {
-                use ambition_platformer2d::render::rendering::card_view::{card_camera_base_rotation, orbit::CardViewOrbit};
-                for view in &views {
-                    let roll = frames.of(view).map_or(0.0, |frame| frame.roll_radians);
-                    let base = card_camera_base_rotation(&settings, roll);
+            // Every camera a middle drag can orbit (the game's views, a
+            // minigame's table), from its own base.
+            let orbit_every_view = move |mut commands: Commands,
+                cameras: Query<&ambition_platformer2d::render::rendering::card_view::orbit::CardOrbitCamera>,
+                orbits: Query<(), With<ambition_platformer2d::render::rendering::card_view::orbit::CardViewOrbit>>| {
+                use ambition_platformer2d::render::rendering::card_view::orbit::CardViewOrbit;
+                for aim in &cameras {
+                    if orbits.contains(aim.holder) {
+                        continue;
+                    }
                     let orbit = CardViewOrbit::default().dragged(
-                        Vec2::new(degrees.x.to_radians(), degrees.y.to_radians()), base, roll);
+                        Vec2::new(degrees.x.to_radians(), degrees.y.to_radians()), aim.base, aim.roll);
                     eprintln!("capture_scene: card orbit {orbit:?}");
-                    commands.entity(view).insert(orbit);
+                    commands.entity(aim.holder).try_insert(orbit);
                 }
             };
             app.add_systems(Update, orbit_every_view);
@@ -3176,7 +3178,7 @@ impl SceneCaptureConfig {
                 renderer,
                 renderer_at,
                 quality_at,
-                card_orbit: None,
+                card_orbit,
                 look_depth,
                 camera_zoom,
                 camera_roll,

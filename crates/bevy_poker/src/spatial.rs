@@ -15,6 +15,13 @@
 //! keeps its place while what is further away moves more: the room behind,
 //! the characters across, the table, and the player's character nearest.
 //!
+//! A middle drag over the table orbits the camera to show the layers, the
+//! wheel then zooms, and a double middle click puts it back, as in the
+//! game's card view: both read the gesture through [`bevy_card_orbit`].
+//! While the camera is orbited, the overlay is drawn through the same eye
+//! and lens, on the plates' plane, so that the plates and names stay near
+//! their characters.
+//!
 //! The cards are blended and do not write depth, so the draw order puts one
 //! in front of another. As in the game's card view, two things keep that
 //! order. The cards draw in the 2D order, by their sprite's z and then by the
@@ -40,6 +47,7 @@ use bevy::transform::TransformSystems;
 use crate::layout::{depth, CANVAS};
 use crate::motion::PresentationClock;
 use crate::scene::{TableCamera, TableLayer, TableOverlay};
+use bevy_card_orbit::{CardOrbitCamera, CardOrbitSystems, CardViewOrbit};
 use crate::session::TablePresentation;
 use crate::TableOwned;
 
@@ -114,6 +122,8 @@ pub struct PinnedCanvasProjection {
     pub eye: Vec3,
     /// Half the canvas window the view shows (at least the canvas).
     pub half: Vec2,
+    /// The orbit's zoom, in doublings: the window shrinks as it grows.
+    pub zoom_doublings: f32,
     pub near: f32,
     pub far: f32,
 }
@@ -121,11 +131,12 @@ pub struct PinnedCanvasProjection {
 impl PinnedCanvasProjection {
     fn window(&self, at: f32) -> (f32, f32, f32, f32) {
         let k = at / self.eye.z.max(1.0);
+        let half = self.half * (-self.zoom_doublings).exp2();
         (
-            (-self.half.x - self.eye.x) * k,
-            (self.half.x - self.eye.x) * k,
-            (-self.half.y - self.eye.y) * k,
-            (self.half.y - self.eye.y) * k,
+            (-half.x - self.eye.x) * k,
+            (half.x - self.eye.x) * k,
+            (-half.y - self.eye.y) * k,
+            (half.y - self.eye.y) * k,
         )
     }
 }
@@ -190,7 +201,7 @@ pub(crate) fn open_spatial(
         TablePresentation::Perspective { fov_degrees } => {
             let distance = rest_distance(fov_degrees, half);
             (
-                Projection::custom(PinnedCanvasProjection { eye: Vec3::new(0.0, 0.0, distance), half, near: 1.0, far: distance + 4000.0 }),
+                Projection::custom(PinnedCanvasProjection { eye: Vec3::new(0.0, 0.0, distance), half, zoom_doublings: 0.0, near: 1.0, far: distance + 4000.0 }),
                 distance,
             )
         }
@@ -204,7 +215,7 @@ pub(crate) fn open_spatial(
             3000.0,
         ),
     };
-    commands.spawn((
+    let camera = commands.spawn((
         TableOwned,
         TableCamera3d,
         layer.clone(),
@@ -217,30 +228,50 @@ pub(crate) fn open_spatial(
         NoIndirectDrawing,
         projection,
         Transform::from_xyz(0.0, 0.0, distance),
-    ));
+    )).id();
+    // The camera keeps its own orbit; it looks square on at the canvas.
+    commands.entity(camera).insert(CardOrbitCamera::held_by(camera));
     commands.insert_resource(SpatialTable { presentation, distance, quad });
 }
 
 /// The eye: at rest it looks at the canvas's middle; it drifts slowly, so
-/// that depth shows.
-pub(crate) fn drift_eye(
+/// that depth shows. A middle drag orbits it about the canvas's middle
+/// ([`CardViewOrbit`]), and the wheel then zooms the lens.
+pub(crate) fn place_eye(
     clock: Res<PresentationClock>,
     table: Option<ResMut<SpatialTable>>,
-    mut cameras: Query<(&mut Transform, &mut Projection), With<TableCamera3d>>,
+    mut cameras: Query<(&mut Transform, &mut Projection, Option<&CardViewOrbit>), With<TableCamera3d>>,
 ) {
     let Some(mut table) = table else { return };
-    let TablePresentation::Perspective { fov_degrees } = table.presentation else { return };
     let t = clock.elapsed;
     let sway = Vec2::new(46.0 * (t * std::f32::consts::TAU / 17.0).sin(), 14.0 * (t * std::f32::consts::TAU / 23.0).sin());
-    for (mut transform, mut projection) in &mut cameras {
-        let Projection::Custom(custom) = projection.as_mut() else { continue };
-        let Some(pinned) = custom.get_mut::<PinnedCanvasProjection>() else { continue };
-        let distance = rest_distance(fov_degrees, pinned.half);
-        pinned.eye = sway.extend(distance);
-        pinned.far = distance + 4000.0;
-        transform.translation = sway.extend(distance);
-        transform.rotation = Quat::IDENTITY;
-        table.distance = distance;
+    for (mut transform, mut projection, orbit) in &mut cameras {
+        let orbit = orbit.copied().unwrap_or_default();
+        let rotation = orbit.applied(Quat::IDENTITY, 0.0);
+        match (table.presentation, projection.as_mut()) {
+            (TablePresentation::Perspective { fov_degrees }, Projection::Custom(custom)) => {
+                let Some(pinned) = custom.get_mut::<PinnedCanvasProjection>() else { continue };
+                let distance = rest_distance(fov_degrees, pinned.half);
+                // In view space, so the window stays pinned about the
+                // canvas's middle however the camera is turned.
+                pinned.eye = sway.extend(distance);
+                pinned.zoom_doublings = orbit.zoom_doublings;
+                pinned.far = distance + 4000.0;
+                *transform = Transform::from_translation(rotation * sway.extend(distance)).with_rotation(rotation);
+                table.distance = distance;
+            }
+            (_, Projection::Orthographic(lens)) => {
+                let scale = (-orbit.zoom_doublings).exp2();
+                if lens.scale != scale {
+                    lens.scale = scale;
+                }
+                let placed = Transform::from_translation(rotation * Vec3::Z * table.distance).with_rotation(rotation);
+                if *transform != placed {
+                    *transform = placed;
+                }
+            }
+            _ => {}
+        }
     }
 }
 
@@ -379,18 +410,36 @@ pub(crate) fn mirror_sprites(
     }
 }
 
-/// The 2D camera draws the overlay over the 3D one.
-pub(crate) fn overlay_camera(table: Option<Res<SpatialTable>>, mut cameras: Query<&mut Camera, (With<TableCamera>, Without<TableCamera3d>)>, threed: Query<&Camera, With<TableCamera3d>>) {
+/// The 2D camera draws the overlay over the 3D one. While the 3D camera is
+/// orbited, the overlay is drawn through its eye and lens, on the plates'
+/// plane; at rest it is the flat canvas, exactly.
+#[allow(clippy::type_complexity)]
+pub(crate) fn overlay_camera(
+    table: Option<Res<SpatialTable>>,
+    mut overlays: Query<(&mut Camera, &mut Transform, &mut Projection), (With<TableCamera>, Without<TableCamera3d>)>,
+    threed: Query<(&Camera, &Transform, &Projection, Option<&CardViewOrbit>), With<TableCamera3d>>,
+    mut following: Local<bool>,
+) {
     if table.is_none() {
         return;
     }
-    let Some(base) = threed.iter().next().map(|c| c.order) else { return };
-    for mut camera in &mut cameras {
-        if camera.order != base + 1 || !matches!(camera.clear_color, ClearColorConfig::None) {
-            camera.order = base + 1;
+    let Some((base, eye, lens, orbit)) = threed.iter().next() else { return };
+    let orbited = orbit.is_some_and(|orbit| *orbit != CardViewOrbit::default());
+    for (mut camera, mut transform, mut projection) in &mut overlays {
+        if camera.order != base.order + 1 || !matches!(camera.clear_color, ClearColorConfig::None) {
+            camera.order = base.order + 1;
             camera.clear_color = ClearColorConfig::None;
         }
+        if orbited {
+            *projection = lens.clone();
+            *transform = Transform::from_translation(eye.translation + eye.rotation * Vec3::Z * depth::PLATES)
+                .with_rotation(eye.rotation);
+        } else if *following {
+            *projection = crate::scene::table_projection();
+            *transform = Transform::default();
+        }
     }
+    *following = orbited;
 }
 
 /// The paint order of the cards each table camera draws, in the render world.
@@ -432,7 +481,8 @@ fn paint_in_order(order: Res<PaintOrder>, views: Query<&ExtractedView>, mut phas
 }
 
 pub(crate) fn plugin(app: &mut App) {
-    app.add_systems(Update, (drift_eye, overlay_camera).in_set(crate::PokerSystems::Draw))
+    bevy_card_orbit::install(app);
+    app.add_systems(Update, (place_eye, overlay_camera).chain().in_set(crate::PokerSystems::Draw).after(CardOrbitSystems))
         .add_systems(
             PostUpdate,
             mirror_sprites
@@ -477,7 +527,7 @@ mod tests {
         // A point on the canvas plane projects to the same place from any eye.
         let point = Vec3::new(400.0, -200.0, 0.0);
         let project = |eye: Vec3| {
-            let p = PinnedCanvasProjection { eye, half: CANVAS * 0.5, near: 1.0, far: 9000.0 };
+            let p = PinnedCanvasProjection { eye, half: CANVAS * 0.5, zoom_doublings: 0.0, near: 1.0, far: 9000.0 };
             let clip = p.get_clip_from_view() * (point - eye).extend(1.0);
             clip.truncate().truncate() / clip.w
         };

@@ -1,0 +1,12 @@
+[package]
+name = "bevy_card_orbit"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Orbit a 2.5D camera to inspect its layers: a middle drag turns it, the wheel zooms it, a double middle click puts it back."
+
+[dependencies]
+# Input, windows and cameras; `ui_api` for `Interaction`, so that a press on
+# a UI button does not start an orbit.
+bevy = { version = "0.19.1", default-features = false, features = ["ui_api"] }

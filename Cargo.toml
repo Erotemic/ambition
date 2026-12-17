@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/ambition_htn",
+    "crates/bevy_card_orbit",
     "crates/bevy_poker_core",
     "crates/bevy_poker",
     "game/ambition_poker",

@@ -384,9 +384,10 @@ links to.
 
 - [`engine/minigame-activities.md`](engine/minigame-activities.md) —
   minigames that players enter from the world or a launcher route: seats,
-  per-seat input and glyph prompts, one presentation for each viewer,
-  hidden information, online play in the hosted world, and the pieces to
-  extract. Poker is the first customer. Proposed.
+  per-seat input and glyph prompts, one presentation for each viewer, open
+  hands and the peek on a shared screen, the table as rollback state, and
+  the pieces to extract. Poker is the first customer. Direction set
+  2026-12-17.
 - [`engine/music-programs-and-playback.md`](engine/music-programs-and-playback.md)
   — scoped musical goals, owned playback groups, prepared timing, and strict
   intro/loop/ending/layer recipes; completed MUS1–MUS4 and bounded follow-through.

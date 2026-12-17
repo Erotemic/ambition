@@ -705,6 +705,49 @@ changes floors. Before enabling timed object use in unloaded rooms, apply
 the actor-time, place, and capacity rules in
 [LIFE1 and LIFE2](#dormant-completion--execute-a-supported-prefix-of-the-plan).
 
+### Shared activities and expeditions
+
+A shared activity has one record for its participants, purpose, current
+phase, and outcome. Each resident keeps its own whereabouts and body
+action. For a meal the shared record can cover an invitation, arrival, and
+the time at the table. A recurring expedition also needs a departure
+window, a meeting place, a destination, and a return. Start with an
+authored choice of suitable destinations and outcomes. Use the
+[Hobford party](../game/hobford-polish.md#periodic-adventures) as the first
+expedition customer.
+
+- A shared goal supplies facts and commitments to the residents' HTN
+  plans. Before departure, check the availability and condition of the
+  required members, the route for each body, and the state of the
+  destination. Set the next eligible window from elapsed time and the
+  previous outcome. A delay or cancellation is valid. Entry into Scout's
+  room has no effect on the departure decision.
+- Use the existing `Journey` for each member. Agree on meeting points
+  before crossings or other legs where members can get separated. Give
+  early arrivals a place to wait. Let the group wait for a late member,
+  regroup after a detour, or turn back when the plan cannot continue.
+  Keep one owner for each member's current action. Close its commitment
+  when a quest takes control and let the group decide how to proceed.
+- Keep the group phase, per-member journey progress, and recorded outcome
+  through room loading and save/load. An unloaded leg consumes travel
+  time. An unattended expedition objective can record only an outcome
+  its authored rules can admit from known conditions and elapsed time.
+  Native combat, injury, loot transfer, and quest progress require their
+  owning systems to accept the result. Publish an outcome once so that
+  a room load, a return, or a repeated dialogue cannot grant it again.
+- On a live expedition, use the same bodies and native actions to carry
+  out the objective. Scout can meet the group at a rest point, on the
+  trail, or at the site. Dialogue can read the current phase and the
+  last recorded outcome. It should give the same account of a delay or
+  return regardless of which room Scout visits first.
+
+For diagnosis, read the selected HTN method and the reason for waiting,
+the resolved place or slot, the members' journey legs, and the source of
+the recorded outcome. Use that information to explain a playtest result.
+Test shared activity with a small group before a site needs five bodies
+in motion. Expand the authored party encounter when the start, separation,
+return, and save/load paths work with the normal room lifecycle.
+
 ## Acceptance
 
 For the original queue row, both scientists follow different authored schedules,

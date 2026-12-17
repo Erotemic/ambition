@@ -407,9 +407,10 @@ These are opportunities, not migration work.
 
 - ▢ **Settlement routines and activities.** Extend Radiant with stable
   resident and place IDs, flexible schedules, and body actions for seats,
-  beds, and workstations. The [Radiant plan](engine/radiant-npc-planning.md#settlement-routines-and-activities)
+  beds, and workstations. Use shared commitments for group activities and
+  recurring trips. The [Radiant plan](engine/radiant-npc-planning.md#settlement-routines-and-activities)
   describes the engine proposal. [Hobford](game/hobford-polish.md#resident-routines)
-  supplies the map-change and activity examples.
+  owns the settlement playtest and periodic party adventures.
 
 - ▢ **Strike pulse contact memory.** Prepare pulse membership and keep one
   history per occurrence/pulse instead of copying per-volume victim sets.

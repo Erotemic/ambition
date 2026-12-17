@@ -80,19 +80,42 @@ impl SeatSpec {
     }
 }
 
+/// How the table is drawn ([`crate::PokerView::presentation`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum TablePresentation {
+    /// Sprites in depth bands, one 2D camera.
+    #[default]
+    Plane,
+    /// Cards at physical depths, under a perspective eye that drifts (the
+    /// `spatial` feature; without it, the plane).
+    /// `fov_degrees` is the vertical field of view.
+    Perspective { fov_degrees: f32 },
+    /// Cards at physical depths, under an orthographic camera: the 2D
+    /// picture, with depth ordering.
+    Orthographic,
+}
+
+impl TablePresentation {
+    pub fn is_spatial(self) -> bool {
+        !matches!(self, TablePresentation::Plane)
+    }
+}
+
 /// Where the table renders: its camera and render layer.
 #[derive(Clone, Copy, Debug)]
 pub struct PokerView {
     /// The render layer every table entity is on.
     pub layer: usize,
     /// The table camera's order: above a host's own cameras when it draws over
-    /// a paused game.
+    /// a paused game. A spatial table's 3D camera takes this order and the 2D
+    /// overlay the next.
     pub camera_order: isize,
+    pub presentation: TablePresentation,
 }
 
 impl Default for PokerView {
     fn default() -> Self {
-        Self { layer: 23, camera_order: 50 }
+        Self { layer: 23, camera_order: 50, presentation: TablePresentation::Plane }
     }
 }
 
@@ -344,6 +367,8 @@ pub fn close_table(world: &mut World) {
     world.resource_mut::<Director>().queue.clear();
     *world.resource_mut::<Director>() = Director::default();
     *world.resource_mut::<TableView>() = TableView::default();
+    #[cfg(feature = "spatial")]
+    world.remove_resource::<crate::spatial::SpatialTable>();
     world.write_message(PokerSessionFinished { outcome, hero: session.hero, log: session.log });
 }
 

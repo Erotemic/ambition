@@ -4,7 +4,7 @@
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera::{ClearColorConfig, ScalingMode};
 use bevy::prelude::*;
-use bevy::sprite::{BorderRect, SliceScaleMode, SpriteImageMode, TextureSlicer};
+use bevy::sprite::{Anchor, BorderRect, SliceScaleMode, SpriteImageMode, TextureSlicer};
 use bevy::text::{Justify, TextBounds};
 use bevy_poker_core::{ActionKind, Card, Chips, PokerEvent, Seat};
 
@@ -109,9 +109,22 @@ pub struct DealerButton;
 #[derive(Component)]
 pub struct WinGlow;
 
+/// Drawn over the table, never in depth: a name plate's glow and the like.
+/// A spatial table draws these with its 2D camera, over its cards
+/// ([`crate::spatial`]); panels (sliced sprites) and text are overlay too.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct TableOverlay;
+
 /// The dark band behind the result line.
 #[derive(Component)]
 pub struct ResultRibbon;
+
+/// The ribbon under the hero's hand, in words.
+#[derive(Component)]
+pub struct HandRibbon;
+
+/// The hand ribbon's margin around its line.
+const HAND_RIBBON_PAD: Vec2 = Vec2::new(28.0, 10.0);
 
 #[derive(Component)]
 pub struct Bubble {
@@ -126,6 +139,7 @@ pub(crate) fn open_table(
     skin: Option<Res<PokerSkin>>,
     existing: Option<Res<PokerSession>>,
     mut clock: ResMut<PresentationClock>,
+    #[cfg(feature = "spatial")] meshes: Option<ResMut<Assets<Mesh>>>,
 ) {
     let Some(StartPokerSession(spec)) = starts.read().last().cloned() else { return };
     // A table is drawn: an app with no images (a headless tool) cannot open one.
@@ -168,6 +182,22 @@ pub(crate) fn open_table(
             ..OrthographicProjection::default_2d()
         }),
     ));
+    // In depth: a 3D camera under this one, which draws the overlay
+    // (`spatial::overlay_camera` moves it above).
+    #[cfg(feature = "spatial")]
+    if spec.view.presentation.is_spatial() {
+        match meshes {
+            Some(mut meshes) => crate::spatial::open_spatial(
+                &mut commands,
+                &mut meshes,
+                spec.view.presentation,
+                &layer,
+                spec.view.camera_order,
+                skin.backdrop_color,
+            ),
+            None => warn!("poker: this app has no meshes, so the table is drawn flat"),
+        }
+    }
     if let Some(backdrop) = &skin.backdrop {
         commands.spawn((
             owned.clone(),
@@ -271,10 +301,15 @@ pub(crate) fn open_table(
                 ));
             }
         }
-        spawn_plate(&mut commands, &skin, &layer, seat, s.plate, &spec_seat.name);
+        // A plate on the hero's nameboard fills it, and its action line
+        // would fall under the frame. The hero's hand line, its chips and
+        // the action bar say the same.
+        let action_line = !(s.hero && layout.hero_board.is_some());
+        spawn_plate(&mut commands, &skin, &layer, seat, s.plate, &spec_seat.name, action_line);
         commands.spawn((
             owned.clone(),
             TurnGlow(seat),
+            TableOverlay,
             Sprite { image: skin.glow.clone(), color: skin.palette.highlight.with_alpha(0.0), custom_size: Some(Vec2::new(420.0, 210.0)), ..default() },
             Transform::from_xyz(s.plate.x, s.plate.y, depth::PLATES - 1.0),
         ));
@@ -315,20 +350,38 @@ pub(crate) fn open_table(
         Transform::from_xyz(layout.pot.x, layout.pot.y + 96.0, depth::CHIPS + 20.0),
     ));
     if hero.is_some() {
+        // Between the board and the hero's cards, from the cards' outer edge
+        // toward the middle: clear of its character, of the board and of
+        // the action bar. A ribbon fitted to the line keeps it legible where
+        // it crosses a card's edge.
+        let (at, rightward) = layout.hero_hand_line();
+        let (anchor, justify, inset) = if rightward {
+            (Anchor::CENTER_LEFT, Justify::Left, HAND_RIBBON_PAD.x)
+        } else {
+            (Anchor::CENTER_RIGHT, Justify::Right, -HAND_RIBBON_PAD.x)
+        };
+        commands.spawn((
+            owned.clone(),
+            HandRibbon,
+            Sprite {
+                image: skin.panel.clone(),
+                color: skin.palette.plate.with_alpha(0.0),
+                custom_size: Some(Vec2::new(300.0, 40.0)),
+                image_mode: SpriteImageMode::Sliced(TextureSlicer { border: BorderRect::all(skin.panel_border), ..default() }),
+                ..default()
+            },
+            anchor,
+            Transform::from_xyz(at.x, at.y, depth::FLYING - 6.0),
+        ));
         commands.spawn((
             owned.clone(),
             Label::HeroHand,
             Text2d::new(""),
-            TextFont { font: skin.display_font.clone(), font_size: 30.0.into(), ..default() },
+            TextFont { font: skin.display_font.clone(), font_size: 26.0.into(), ..default() },
             TextColor(skin.palette.gold),
-            // Over the hero's cards, on the side away from its character:
-            // clear of its face, of the board and of the action bar.
-            Transform::from_xyz(
-                layout.hero_cards[0].lerp(layout.hero_cards[1], if layout.hero_corner == crate::layout::HeroCorner::NearLeft { 0.75 } else { 0.25 }).x,
-                layout.hero_cards[1].y + 150.0,
-                depth::FLYING - 4.0,
-            ),
-            TextLayout::justify(Justify::Center),
+            anchor,
+            Transform::from_xyz(at.x + inset, at.y, depth::FLYING - 4.0),
+            TextLayout::justify(justify),
         ));
     }
     // The result reads over a dark ribbon: it crosses the felt and the tops
@@ -366,7 +419,7 @@ pub(crate) fn open_table(
     commands.insert_resource(session);
 }
 
-fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, layer: &RenderLayers, seat: Seat, at: Vec2, name: &str) {
+fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, layer: &RenderLayers, seat: Seat, at: Vec2, name: &str, action_line: bool) {
     let size = Vec2::new(216.0, 68.0);
     commands
         .spawn((
@@ -404,14 +457,16 @@ fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, layer: &RenderLayers, 
                 TextColor(skin.palette.gold),
                 Transform::from_xyz(0.0, -15.0, 0.1),
             ));
-            p.spawn((
-                layer.clone(),
-                Label::PlateAction(seat),
-                Text2d::new(""),
-                TextFont { font: skin.display_font.clone(), font_size: 24.0.into(), ..default() },
-                TextColor(skin.palette.accent),
-                Transform::from_xyz(0.0, -size.y * 0.5 - 18.0, 0.1),
-            ));
+            if action_line {
+                p.spawn((
+                    layer.clone(),
+                    Label::PlateAction(seat),
+                    Text2d::new(""),
+                    TextFont { font: skin.display_font.clone(), font_size: 24.0.into(), ..default() },
+                    TextColor(skin.palette.accent),
+                    Transform::from_xyz(0.0, -size.y * 0.5 - 18.0, 0.1),
+                ));
+            }
         });
 }
 
@@ -766,7 +821,6 @@ pub(crate) fn draw_beats(
 }
 
 /// Fly `amount` chips from one pile to another.
-#[allow(clippy::too_many_arguments)]
 #[allow(clippy::too_many_arguments)]
 fn move_chips(
     commands: &mut Commands,
@@ -1130,28 +1184,39 @@ pub(crate) fn age_bubbles(mut commands: Commands, clock: Res<PresentationClock>,
     }
 }
 
-/// Fit the result ribbon to its line; without a line it is clear. (Size and
-/// colour, not visibility: this runs after the frame's visibility is decided.)
+/// Fit the result ribbon and the hand ribbon to their lines; without a line
+/// a ribbon is clear. (Size and colour, not visibility: this runs after the
+/// frame's visibility is decided.)
 pub(crate) fn fit_result_ribbon(
     skin: Option<Res<PokerSkin>>,
     lines: Query<(&Label, &Text2d, &bevy::text::TextLayoutInfo)>,
-    mut ribbons: Query<&mut Sprite, With<ResultRibbon>>,
+    mut results: Query<&mut Sprite, (With<ResultRibbon>, Without<HandRibbon>)>,
+    mut hands: Query<&mut Sprite, (With<HandRibbon>, Without<ResultRibbon>)>,
 ) {
     let Some(skin) = skin else { return };
-    let Some((_, text, info)) = lines.iter().find(|(label, ..)| matches!(label, Label::Result)) else { return };
-    // The layout is in physical pixels, which a `Text2d` draws at
-    // `1 / scale_factor` table units each.
-    let size = info.size / info.scale_factor.max(1e-3);
-    let shown = !text.0.is_empty() && size.x > 0.0;
-    for mut sprite in &mut ribbons {
-        let color = skin.palette.plate.with_alpha(if shown { 0.92 } else { 0.0 });
+    let fit = |sprite: &mut Sprite, line: Option<(&Text2d, &bevy::text::TextLayoutInfo)>, pad: Vec2, alpha: f32| {
+        // The layout is in physical pixels, which a `Text2d` draws at
+        // `1 / scale_factor` table units each.
+        let size = line.map_or(Vec2::ZERO, |(_, info)| info.size / info.scale_factor.max(1e-3));
+        let shown = line.is_some_and(|(text, _)| !text.0.is_empty()) && size.x > 0.0;
+        let color = skin.palette.plate.with_alpha(if shown { alpha } else { 0.0 });
         if sprite.color != color {
             sprite.color = color;
         }
-        let want = Some(size + Vec2::new(56.0, 22.0));
+        let want = Some(size + pad);
         if shown && sprite.custom_size != want {
             sprite.custom_size = want;
         }
+    };
+    let line = |kind: fn(&Label) -> bool| lines.iter().find(|(label, ..)| kind(label)).map(|(_, text, info)| (text, info));
+    if let Some(result) = line(|label| matches!(label, Label::Result)) {
+        for mut sprite in &mut results {
+            fit(&mut sprite, Some(result), Vec2::new(56.0, 22.0), 0.92);
+        }
+    }
+    let hand = line(|label| matches!(label, Label::HeroHand));
+    for mut sprite in &mut hands {
+        fit(&mut sprite, hand, HAND_RIBBON_PAD * 2.0, 0.85);
     }
 }
 

@@ -16,3 +16,8 @@ serde = { workspace = true }
 ron = { workspace = true }
 rand = { version = "0.8", default-features = false, features = ["std"] }
 rand_chacha = "0.3"
+
+[features]
+# The table follows the game's renderer: in depth when the game draws in
+# 2.5D (the card view), flat in 2D.
+card_view = ["bevy_poker/spatial", "ambition_platformer2d/card_view"]

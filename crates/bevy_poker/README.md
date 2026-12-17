@@ -130,11 +130,34 @@ human's seat at the near left corner of an oval table, with its character
 turned to the middle, its cards large in front of it, its chips and the
 action bar beyond them. The other seats sit across the far side, away from
 that corner. `TableLayout::with_corner(n, hero, HeroCorner::NearRight)`
-mirrors it. The human's character draws in front of the felt and behind the
-near rail (`depth::HERO_CHARACTER`). A nameboard (`TableLayout::hero_board`)
-covers its waist, where its sheet is cut, and holds its name plate. Its
-puppet reacts to the same public
-events as the others, so the picture never shows the strength of its cards.
+mirrors it. The human's character draws in front of the felt and of the
+near rail (`depth::HERO_CHARACTER`): it sits at the table, not in it. A
+nameboard (`TableLayout::hero_board`) covers its waist, where its sheet is
+cut, and holds its name plate and its face button. Its hand, in words, reads
+on a ribbon between the board and its cards (`TableLayout::hero_hand_line`).
+Its puppet reacts to the same public events as the others, so the picture
+never shows the strength of its cards.
+
+### Depth (the `spatial` feature)
+
+With the `spatial` feature (it adds `bevy/bevy_pbr`), a session can draw the
+table in depth. Set `PokerView::presentation`:
+- `TablePresentation::Plane` (the default): the 2D table.
+- `TablePresentation::Perspective { fov_degrees }`: the 2.5D table. Each
+  physical sprite (the room, the table and its rail, the characters, the
+  cards and the chips) is drawn as a card, a flat quad, at a physical depth
+  (`spatial::physical_depth`) under a 3D camera. A card is enlarged by its
+  distance, so from the eye's rest the picture is the 2D picture. The eye
+  drifts slowly, and the projection stays pinned to the canvas plane, so
+  that the room moves most and the hero's character least.
+- `TablePresentation::Orthographic`: the cards under a 3D camera with no
+  perspective.
+
+Text, name plates, bubbles, ribbons and the other panels stay flat on the
+2D camera, which draws over the 3D camera. Mark a sprite `TableOverlay` to
+keep it there. The cards draw in the 2D order (by their sprite's z), not by
+Bevy's sort of blended meshes, and the 3D camera has `NoIndirectDrawing`:
+either one alone let a card go under the felt in some frames.
 
 ### Input
 

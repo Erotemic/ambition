@@ -14,10 +14,11 @@
 | [`scene`](src/scene.rs) | The table as drawn: the room, the table, the seats, the cards and the chips, and how each presented beat moves them. |
 | [`session`](src/session.rs) | A session at the table: how a host starts one, the driver that advances the table, the commands a player gives, and the result the host receives. |
 | [`skin`](src/skin.rs) | The table's look: cards, chips, felt, rail, room, fonts and colours. |
+| [`spatial`](src/spatial.rs) | The table in depth: a 2.5D presentation (the `spatial` feature). |
 | [`ui`](src/ui.rs) | The player's controls: the action bar, the bet sizer, the speed and skip controls, and the end-of-session panel. |
 | [`view`](src/view.rs) | What the viewer has been shown so far: the table as the presented events leave it. |
 
-_10 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_11 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

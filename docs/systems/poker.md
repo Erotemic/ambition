@@ -2,8 +2,10 @@
 
 Ambition has a Texas Hold'em table: the player sits down as Scout with
 Galwah, Fia and the Card Shark at the back table of the Wet Whistle saloon.
-Scout sits at the near left corner of the table, turned toward the middle,
-with its cards, chips, name and controls beside it. The
+Scout sits at the near left corner of the table, in front of the near rail,
+turned toward the middle, with its cards, chips, name and controls beside
+it. The table follows the game's renderer: in the 2.5D (perspective) view it
+is drawn in depth too. The
 table is the reusable `bevy_poker` plugin (see
 [its README](../../crates/bevy_poker/README.md)). The crate
 `game/ambition_poker` gives the plugin Ambition's art, characters, sounds,
@@ -21,6 +23,7 @@ routes and story commands.
 | Another character as the player | `AMBITION_POKER_AVATAR=fia ./run_game.sh poker` (an id or a name: `npc_galwah`, `fia`, `card_shark`, ...). The others sit across. |
 | Fewer or more players across | `AMBITION_POKER_OPPONENTS=1` to `5`. Players past the three characters are strangers with medallions. |
 | The player at the near right | `AMBITION_POKER_CORNER=right` |
+| The table flat or in depth, whatever the game's renderer | `AMBITION_POKER_RENDERER=plane`, `perspective` or `orthographic` |
 | A recording | `AMBITION_POKER_STEP=<seconds>` makes each app frame that much table time (see Captures) |
 
 The showcase plays the same every time:
@@ -101,9 +104,12 @@ personalities. These are provisional and are not canon.
 ### The player's character
 
 The player's seat is a seat like the others: it has a character, a puppet
-and the same poses. A nameboard runs along the bottom of the player's
-corner, in front of the character's waist. It holds the name, the stack and
-the Poker face button. Three things are separate:
+and the same poses. The character draws in front of the felt and of the
+near rail. A nameboard runs along the bottom of the player's corner, in
+front of the character's waist. It holds the name, the stack and the Poker
+face button. The player's hand, in words ("Pocket Fives", "Three Fives"),
+reads on a ribbon between the board and the player's cards. Three things
+are separate:
 - who the character is: the seat's presenter (`PresenterSpec::Host(id)`);
 - where it sits: the layout puts the human's seat at a near corner
   (`HeroCorner`);
@@ -128,6 +134,26 @@ off, every pose and blink keeps its body and has a black screen.
 The sheet holds the effect as a face set (`poker_face`): a twin of each
 frame with the screen dark, and the frames of the change. A character with
 no face set has no Poker face button.
+
+## The table in depth
+
+The table follows the game's renderer (`CardViewSettings`, chosen when the
+table opens):
+
+| The game's view | The table |
+|---|---|
+| Perspective (the 2.5D view; the desktop default) | In depth, with perspective |
+| Orthographic 3D | In depth, with no perspective |
+| 2D (Steam Deck and mobile by default) | Flat |
+
+In depth, the room, the table and its rail, the characters, the cards and
+the chips are cards at their depths under a 3D camera. The eye drifts
+slowly, so the room behind moves most, the characters across less, and
+Scout least. At the eye's rest, the picture is the flat picture. Names,
+plates, bubbles, the hand line and the controls stay flat, in front.
+`AMBITION_POKER_RENDERER` overrides the choice. The game's card view cannot
+draw the table: it draws the platformer world. So `bevy_poker` has its own
+presentation with the same rules (its `spatial` feature; see its README).
 
 ## Art and sound
 
@@ -180,6 +206,8 @@ on every app frame. For a 30 fps film at normal speed, set
 Check the cadence before trusting a film: two events a known time apart
 must be the right number of shots apart.
 
+Add `--renderer perspective` to photograph the table in depth.
+
 Under `--include-ui`, a room capture points the table's camera at the image.
 The table's buttons cannot then be clicked with `touch:`, so use their keys
 (`--press` knows `l`, `r` and `s`).
@@ -201,6 +229,11 @@ The table's buttons cannot then be clicked with `touch:`, so use their keys
 - The player's character is the same three-quarter art as the others, drawn
   larger at the near corner. The table does not turn it toward the camera
   more than its art does.
+- In depth, the characters and cards are flat cards: depth moves them, but
+  does not turn them. The names, plates and bubbles stay flat in front, so
+  a plate moves a little against its character while the eye drifts.
+- The player's own last action has no line on its plate (the nameboard has
+  no room under the plate). Its chips and the action bar show it.
 - With five or more players across (strangers past the three characters),
   name plates come close to their neighbours.
 - All pots share one pile of chips. The label gives each side pot's amount,

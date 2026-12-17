@@ -140,6 +140,11 @@ fn compose_ambition_shell_host_inner(app: &mut App, initial_route: &str) {
     if installs("smash") {
         app.add_plugins(ambition_demo_smash::SmashExperiencePlugin);
     }
+    // Hold'em at the saloon: a route of its own, not a room.
+    #[cfg(feature = "render")]
+    if installs("poker") {
+        app.add_plugins(ambition_poker::AmbitionPokerPlugin);
+    }
 
     // The versus stage. Registered AFTER the providers because its fighters are
     // theirs: `mary_o` and `sanic` are registered by two different provider

@@ -200,6 +200,7 @@ dependencies = [
  "ambition_menu_kaleidoscope",
  "ambition_menu_opinions",
  "ambition_platformer2d",
+ "ambition_poker",
  "ambition_sim_harness",
  "ambition_sprite_part_format",
  "bevy",
@@ -1810,6 +1811,19 @@ dependencies = [
  "bevy_log",
  "bevy_tasks",
  "blake3",
+ "ron 0.11.0",
+ "serde",
+]
+
+[[package]]
+name = "ambition_poker"
+version = "0.1.0"
+dependencies = [
+ "ambition_platformer2d",
+ "bevy",
+ "bevy_poker",
+ "rand 0.8.8",
+ "rand_chacha 0.3.1",
  "ron 0.11.0",
  "serde",
 ]
@@ -3701,6 +3715,18 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-time",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "bevy_poker"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "bevy_poker_core",
+ "rand 0.8.8",
+ "rand_chacha 0.3.1",
+ "ron 0.11.0",
+ "serde",
 ]
 
 [[package]]

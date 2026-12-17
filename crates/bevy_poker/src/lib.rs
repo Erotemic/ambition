@@ -1,0 +1,158 @@
+//! A Texas Hold'em table for Bevy.
+//!
+//! Send [`StartPokerSession`] to sit down at a table. The table
+//! ([`bevy_poker_core`]) decides everything at once; the plugin presents what
+//! it decided one beat at a time ([`director`]), moving cards and chips across
+//! the table ([`scene`]), and stops at the human's turn for the action bar
+//! ([`ui`], [`input`]). When the session ends and the player closes the
+//! table, the host receives [`PokerSessionFinished`].
+//!
+//! The host chooses the look ([`skin::PokerSkin`]), the seats' places
+//! ([`layout::TableLayout`]), and who sits where. It hears sound cues
+//! ([`PokerAudioCue`]) and character reactions ([`PokerReaction`]) to play its
+//! own sounds and animations, and it may give a seat words to say
+//! ([`SeatSpeech`]). Nothing here knows the host's game.
+
+pub mod director;
+pub mod input;
+pub mod layout;
+pub mod motion;
+pub mod scene;
+pub mod session;
+pub mod skin;
+pub mod ui;
+pub mod view;
+
+use bevy::prelude::*;
+pub use bevy_poker_core as core;
+use bevy_poker_core::{Chips, Seat};
+
+pub use director::{Director, Presented};
+pub use layout::{SeatLayout, TableLayout};
+pub use scene::{SeatPresenter, TableCamera};
+pub use session::{
+    PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec, PokerView, PresenterSpec, SeatKind, SeatSpec,
+    StartPokerSession,
+};
+pub use skin::PokerSkin;
+pub use view::{Beat, TableView};
+
+/// Everything the plugin spawns for a table; removed when it closes.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct TableOwned;
+
+/// A sound the table wants played, at the moment its thing happens.
+#[derive(Message, Clone, Copy, Debug, PartialEq)]
+pub enum PokerAudioCue {
+    Shuffle,
+    Deal { cards: usize },
+    Flip,
+    Reveal,
+    Check,
+    Fold,
+    ChipsBet { amount: Chips },
+    ChipsLand,
+    Gather,
+    AllIn,
+    Win { amount: Chips },
+    YourTurn,
+    SessionOver,
+}
+
+/// What a seat's character has reason to react to.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ReactionKind {
+    ReceivedCards,
+    /// It is thinking about its action; `deliberation` 0 (obvious) to 1 (close).
+    Considering { deliberation: f32 },
+    Checked,
+    Called { amount: Chips, all_in: bool },
+    Bet { to: Chips, all_in: bool, big: bool },
+    /// Another seat bet or raised into it.
+    FacedBet { by: Seat, big: bool },
+    Folded,
+    Revealed { strong: bool },
+    Won { amount: Chips, big: bool },
+    Lost,
+    Eliminated,
+}
+
+/// A seat's character should react.
+#[derive(Message, Clone, Copy, Debug, PartialEq)]
+pub struct PokerReaction {
+    pub seat: Seat,
+    pub kind: ReactionKind,
+}
+
+/// Words for a seat to say, shown in a bubble for `seconds`.
+#[derive(Message, Clone, Debug, PartialEq)]
+pub struct SeatSpeech {
+    pub seat: Seat,
+    pub text: String,
+    pub seconds: f32,
+}
+
+/// The order of the table's work in a frame.
+#[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PokerSystems {
+    /// Read input and commands; open a table.
+    Input,
+    /// Advance the table.
+    Drive,
+    /// Present beats and draw them.
+    Present,
+    /// Everything drawn from the view.
+    Draw,
+}
+
+pub struct PokerPlugin;
+
+impl Plugin for PokerPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<motion::PresentationClock>()
+            .init_resource::<Director>()
+            .init_resource::<TableView>()
+            .init_resource::<ui::BetSize>()
+            .init_resource::<input::PokerInputDefaults>()
+            .add_message::<StartPokerSession>()
+            .add_message::<PokerCommand>()
+            .add_message::<PokerSessionFinished>()
+            .add_message::<Presented>()
+            .add_message::<PokerAudioCue>()
+            .add_message::<PokerReaction>()
+            .add_message::<SeatSpeech>()
+            .configure_sets(
+                Update,
+                (PokerSystems::Input, PokerSystems::Drive, PokerSystems::Present, PokerSystems::Draw).chain(),
+            )
+            .add_systems(
+                Update,
+                (
+                    (motion::tick_clock, scene::open_table, ui::build_controls, ui::press_controls, input::read_input)
+                        .chain()
+                        .in_set(PokerSystems::Input),
+                    session::drive.in_set(PokerSystems::Drive),
+                    (director::direct, scene::draw_beats).chain().in_set(PokerSystems::Present),
+                    (
+                        motion::run_motions,
+                        scene::run_flips,
+                        scene::land_chips,
+                        scene::draw_piles,
+                        motion::run_pulses,
+                        scene::run_fades,
+                        scene::show_card_faces,
+                        scene::write_labels,
+                        scene::place_button,
+                        scene::show_speech,
+                        scene::age_bubbles,
+                        ui::update_controls,
+                    )
+                        .chain()
+                        .in_set(PokerSystems::Draw),
+                ),
+            );
+    }
+}
+
+#[cfg(test)]
+mod tests;

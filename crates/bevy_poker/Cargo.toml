@@ -1,0 +1,21 @@
+[package]
+name = "bevy_poker"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "A Texas Hold'em table for Bevy: event-paced presentation of cards and chips, seated characters, an action bar, and skins a host supplies."
+
+[dependencies]
+bevy_poker_core = { path = "../bevy_poker_core" }
+# The table draws sprites, text and UI; it opens no window of its own.
+bevy = { version = "0.19.1", default-features = false, features = [
+    "ui_api",
+    "2d_bevy_render",
+    "ui_bevy_render",
+    "png",
+] }
+rand = { version = "0.8", default-features = false, features = ["std"] }
+rand_chacha = "0.3"
+serde = { workspace = true }
+ron = { workspace = true }

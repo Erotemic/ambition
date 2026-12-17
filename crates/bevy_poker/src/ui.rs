@@ -1,0 +1,431 @@
+//! The player's controls: the action bar, the bet sizer, the speed and skip
+//! controls, and the end-of-session panel.
+//!
+//! The bar shows only what the table allows at the player's turn, with the
+//! cost of a call and the size of a raise on the buttons themselves. Keys and
+//! pad buttons are printed on each button.
+
+use bevy::prelude::*;
+use bevy::ui::UiTargetCamera;
+use bevy_poker_core::{Chips, LegalActions, PlayerAction, SessionEnd};
+
+use crate::scene::{TableCamera, TableLayer};
+use crate::session::{PokerCommand, PokerSession};
+use crate::skin::PokerSkin;
+use crate::view::TableView;
+use crate::TableOwned;
+
+/// The raise the bar offers, as a street total.
+#[derive(Resource, Default, Clone, Copy, Debug)]
+pub struct BetSize {
+    pub to: Chips,
+    /// The turn it was set for: reset at each new turn.
+    pub turn: Option<(u32, Chips, Chips)>,
+    /// Pot-sized presets round to this (the big blind).
+    pub unit: Chips,
+}
+
+impl BetSize {
+    /// Move by `steps` big blinds, inside the legal bounds.
+    pub fn nudge(&mut self, legal: &LegalActions, big_blind: Chips, steps: i64) {
+        let Some(r) = legal.raise else { return };
+        let to = (i64::from(self.to) + steps * i64::from(big_blind)).clamp(i64::from(r.min_to), i64::from(r.max_to));
+        self.to = to as Chips;
+    }
+
+    pub fn preset(&mut self, legal: &LegalActions, preset: Preset) {
+        let Some(r) = legal.raise else { return };
+        let call_total = legal.current_bet;
+        let pot_after_call = legal.pot + legal.to_call;
+        let to = match preset {
+            Preset::Min => r.min_to,
+            Preset::HalfPot => call_total + pot_after_call / 2,
+            Preset::Pot => call_total + pot_after_call,
+            Preset::Max => r.max_to,
+        };
+        self.to = match preset {
+            Preset::Min | Preset::Max => to,
+            _ => round_to(to, self.unit),
+        }
+        .clamp(r.min_to, r.max_to);
+    }
+}
+
+/// `amount` to the nearest multiple of `unit`: sizes a person would choose.
+fn round_to(amount: Chips, unit: Chips) -> Chips {
+    if unit <= 1 {
+        return amount;
+    }
+    (amount + unit / 2) / unit * unit
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Preset {
+    Min,
+    HalfPot,
+    Pot,
+    Max,
+}
+
+/// What a control does.
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub enum Control {
+    Fold,
+    CheckCall,
+    Raise,
+    AllIn,
+    Less,
+    More,
+    Preset(Preset),
+    Speed,
+    Skip,
+    Leave,
+    Close,
+}
+
+#[derive(Component)]
+pub(crate) struct ActionBar;
+
+#[derive(Component)]
+pub(crate) struct SizerRow;
+
+#[derive(Component)]
+pub(crate) struct ResultPanel;
+
+#[derive(Component, Clone, Copy)]
+pub(crate) enum ControlText {
+    Label(Control),
+    Amount,
+    Title,
+    Detail,
+}
+
+/// Build the controls once the table's camera exists.
+pub(crate) fn build_controls(
+    mut commands: Commands,
+    cameras: Query<Entity, Added<TableCamera>>,
+    skin: Option<Res<PokerSkin>>,
+    layer: Option<Res<TableLayer>>,
+    session: Option<Res<PokerSession>>,
+) {
+    let (Some(camera), Some(skin), Some(_layer), Some(session)) = (cameras.iter().next(), skin, layer, session) else { return };
+    let p = skin.palette.clone();
+    let font = skin.display_font.clone();
+    let text = move |s: &str, size: f32, color: Color| {
+        (Text::new(s), TextFont { font: font.clone(), font_size: size.into(), ..default() }, TextColor(color))
+    };
+    let button = |control: Control, label: &str, key: &str, color: Color, width: f32| {
+        (
+            control,
+            Button,
+            Node {
+                width: Val::Px(width),
+                height: Val::Px(64.0),
+                margin: UiRect::all(Val::Px(5.0)),
+                flex_direction: FlexDirection::Column,
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                border: UiRect::all(Val::Px(2.0)),
+                border_radius: BorderRadius::all(Val::Px(12.0)),
+                ..default()
+            },
+            BackgroundColor(color),
+            BorderColor::from(p.plate_edge),
+            children![
+                (ControlText::Label(control), text(label, 24.0, p.button_text)),
+                (text(key, 14.0, p.plate_dim)),
+            ],
+        )
+    };
+    let small = |control: Control, label: &str| {
+        (
+            control,
+            Button,
+            Node {
+                min_width: Val::Px(58.0),
+                height: Val::Px(40.0),
+                margin: UiRect::all(Val::Px(3.0)),
+                padding: UiRect::horizontal(Val::Px(10.0)),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                border: UiRect::all(Val::Px(1.5)),
+                border_radius: BorderRadius::all(Val::Px(9.0)),
+                ..default()
+            },
+            BackgroundColor(p.button),
+            BorderColor::from(p.plate_edge.with_alpha(0.7)),
+            children![(ControlText::Label(control), text(label, 19.0, p.button_text))],
+        )
+    };
+
+    // The bar: bottom right, above the player's cards' right side.
+    if session.hero.is_some() {
+        commands.spawn((
+            TableOwned,
+            UiTargetCamera(camera),
+            ActionBar,
+            Node {
+                position_type: PositionType::Absolute,
+                right: Val::Px(24.0),
+                bottom: Val::Px(20.0),
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::FlexEnd,
+                ..default()
+            },
+            Visibility::Hidden,
+            children![
+                (
+                    SizerRow,
+                    Node { flex_direction: FlexDirection::Row, align_items: AlignItems::Center, ..default() },
+                    children![
+                        small(Control::Preset(Preset::Min), "Min"),
+                        small(Control::Preset(Preset::HalfPot), "1/2 Pot"),
+                        small(Control::Preset(Preset::Pot), "Pot"),
+                        small(Control::Less, "-"),
+                        (
+                            Node {
+                                min_width: Val::Px(110.0),
+                                height: Val::Px(40.0),
+                                margin: UiRect::all(Val::Px(3.0)),
+                                justify_content: JustifyContent::Center,
+                                align_items: AlignItems::Center,
+                                border_radius: BorderRadius::all(Val::Px(9.0)),
+                                ..default()
+                            },
+                            BackgroundColor(p.plate),
+                            children![(ControlText::Amount, text("", 24.0, p.gold))],
+                        ),
+                        small(Control::More, "+"),
+                    ],
+                ),
+                (
+                    Node { flex_direction: FlexDirection::Row, ..default() },
+                    children![
+                        button(Control::Fold, "Fold", "F · pad B", p.fold, 130.0),
+                        button(Control::CheckCall, "Check", "C · pad A", p.button, 170.0),
+                        button(Control::Raise, "Raise", "R · pad Y", p.raise, 190.0),
+                        button(Control::AllIn, "All In", "A · hold X", Color::srgb(0.42, 0.22, 0.1), 130.0),
+                    ],
+                ),
+            ],
+        ));
+    }
+    commands.spawn((
+        TableOwned,
+        UiTargetCamera(camera),
+        Node {
+            position_type: PositionType::Absolute,
+            right: Val::Px(16.0),
+            top: Val::Px(14.0),
+            flex_direction: FlexDirection::Row,
+            ..default()
+        },
+        children![small(Control::Speed, "1×"), small(Control::Skip, "Skip >>"), small(Control::Leave, "Leave table")],
+    ));
+    commands.spawn((
+        TableOwned,
+        UiTargetCamera(camera),
+        ResultPanel,
+        Node {
+            position_type: PositionType::Absolute,
+            left: Val::Percent(50.0),
+            top: Val::Percent(30.0),
+            margin: UiRect::left(Val::Px(-260.0)),
+            width: Val::Px(520.0),
+            padding: UiRect::all(Val::Px(26.0)),
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::Center,
+            border: UiRect::all(Val::Px(3.0)),
+            border_radius: BorderRadius::all(Val::Px(18.0)),
+            ..default()
+        },
+        BackgroundColor(p.plate.with_alpha(0.96)),
+        BorderColor::from(p.gold),
+        Visibility::Hidden,
+        children![
+            (ControlText::Title, text("", 40.0, p.gold)),
+            (ControlText::Detail, text("", 24.0, p.plate_text), Node { margin: UiRect::vertical(Val::Px(14.0)), ..default() }),
+            button(Control::Close, "Leave the table", "Enter · pad A", p.button, 260.0),
+        ],
+    ));
+}
+
+fn amount(n: Chips) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, ch) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(ch);
+    }
+    out
+}
+
+/// Show the bar at the player's turn, with the right words on it.
+#[allow(clippy::type_complexity)]
+pub(crate) fn update_controls(
+    view: Res<TableView>,
+    session: Option<Res<PokerSession>>,
+    mut bet: ResMut<BetSize>,
+    clock: Res<crate::motion::PresentationClock>,
+    director: Res<crate::director::Director>,
+    mut bars: Query<&mut Visibility, (With<ActionBar>, Without<ResultPanel>, Without<SizerRow>)>,
+    mut sizers: Query<&mut Visibility, (With<SizerRow>, Without<ActionBar>, Without<ResultPanel>)>,
+    mut panels: Query<&mut Visibility, (With<ResultPanel>, Without<ActionBar>, Without<SizerRow>)>,
+    mut texts: Query<(&ControlText, &mut Text)>,
+    mut buttons: Query<(&Control, &Interaction, &mut BackgroundColor, &mut Node)>,
+    skin: Option<Res<PokerSkin>>,
+) {
+    let (Some(session), Some(skin)) = (session, skin) else { return };
+    let p = &skin.palette;
+    let turn = view.hero_turn;
+    if let Some(legal) = turn {
+        let key = (view.hand, legal.current_bet, legal.stack);
+        if bet.turn != Some(key) {
+            bet.turn = Some(key);
+            // Start at a raise of about two thirds of the pot, a common size.
+            let pot_after_call = legal.pot + legal.to_call;
+            bet.unit = session.spec.stakes.big_blind;
+            bet.to = legal
+                .raise
+                .map_or(0, |r| round_to(legal.current_bet + pot_after_call * 2 / 3, bet.unit).clamp(r.min_to, r.max_to));
+            if legal.raise.is_some() && legal.raise_is_bet && legal.current_bet == 0 {
+                bet.to = bet.to.max(session.spec.stakes.big_blind);
+            }
+        }
+    }
+    for mut v in &mut bars {
+        *v = if turn.is_some() { Visibility::Inherited } else { Visibility::Hidden };
+    }
+    for mut v in &mut sizers {
+        *v = if turn.is_some_and(|l| l.raise.is_some_and(|r| r.min_to < r.max_to)) { Visibility::Inherited } else { Visibility::Hidden };
+    }
+    for mut v in &mut panels {
+        *v = if view.session_over.is_some() && director.idle() { Visibility::Inherited } else { Visibility::Hidden };
+    }
+    for (which, mut text) in &mut texts {
+        let want = match which {
+            ControlText::Label(Control::CheckCall) => match turn {
+                Some(l) if l.can_check => "Check".to_owned(),
+                Some(l) if l.to_call >= l.stack => format!("Call {} (all in)", amount(l.to_call)),
+                Some(l) => format!("Call {}", amount(l.to_call)),
+                None => continue,
+            },
+            ControlText::Label(Control::Raise) => match turn {
+                Some(l) if l.raise.is_some() => {
+                    let word = if l.raise_is_bet { "Bet" } else { "Raise to" };
+                    format!("{word} {}", amount(bet.to))
+                }
+                Some(_) => "Raise".to_owned(),
+                None => continue,
+            },
+            ControlText::Label(Control::Speed) => format!("{}×", clock.speed.round() as u32),
+            ControlText::Amount => amount(bet.to),
+            ControlText::Title => match view.session_over.as_ref().map(|o| &o.end) {
+                Some(SessionEnd::LastStanding { winner }) if Some(*winner) == view.hero => "You cleaned out the table!".to_owned(),
+                Some(SessionEnd::LastStanding { winner }) => format!("{} takes the table", view.seats[*winner].name),
+                Some(SessionEnd::HeroBusted) => "You're out of chips".to_owned(),
+                Some(SessionEnd::HeroLeft) => "You leave the table".to_owned(),
+                Some(SessionEnd::TargetReached) => "You hit your mark".to_owned(),
+                Some(SessionEnd::HandLimit) => "Last hand dealt".to_owned(),
+                None => continue,
+            },
+            ControlText::Detail => match (&view.session_over, view.hero) {
+                (Some(outcome), Some(hero)) => {
+                    let start = session.spec.seats[hero].stack;
+                    let now = outcome.stacks[hero];
+                    let delta = i64::from(now) - i64::from(start);
+                    format!(
+                        "{} hands played.\nYou {} {} chips.",
+                        outcome.hands_played,
+                        if delta >= 0 { "won" } else { "lost" },
+                        amount(delta.unsigned_abs() as Chips)
+                    )
+                }
+                (Some(outcome), None) => format!("{} hands played.", outcome.hands_played),
+                _ => continue,
+            },
+            _ => continue,
+        };
+        if text.0 != want {
+            text.0 = want;
+        }
+    }
+    for (control, interaction, mut color, mut node) in &mut buttons {
+        let allowed = match (control, turn) {
+            (Control::AllIn, Some(l)) => l.allows(PlayerAction::AllIn) && l.stack > l.to_call,
+            (Control::Raise, Some(l)) => l.raise.is_some(),
+            (Control::Fold, Some(l)) => !l.can_check,
+            _ => true,
+        };
+        node.display = if allowed { Display::Flex } else { Display::None };
+        let base = match control {
+            Control::Fold => p.fold,
+            Control::Raise => p.raise,
+            Control::AllIn => Color::srgb(0.42, 0.22, 0.1),
+            _ => p.button,
+        };
+        color.0 = match interaction {
+            Interaction::Pressed => base.mix(&Color::WHITE, 0.25),
+            Interaction::Hovered => base.mix(&p.button_hover, 0.5).mix(&Color::WHITE, 0.08),
+            Interaction::None => base,
+        };
+    }
+}
+
+/// Clicks and taps on the controls.
+pub(crate) fn press_controls(
+    pressed: Query<(&Control, &Interaction), Changed<Interaction>>,
+    view: Res<TableView>,
+    session: Option<Res<PokerSession>>,
+    mut bet: ResMut<BetSize>,
+    mut orders: MessageWriter<PokerCommand>,
+    clock: Res<crate::motion::PresentationClock>,
+) {
+    let Some(session) = session else { return };
+    for (control, interaction) in &pressed {
+        if *interaction != Interaction::Pressed {
+            continue;
+        }
+        if let Some(order) = control_order(*control, view.hero_turn, &mut bet, session.spec.stakes.big_blind, clock.speed) {
+            orders.write(order);
+        }
+    }
+}
+
+/// What a control asks of the table. Shared by clicks, keys and pads.
+pub fn control_order(control: Control, turn: Option<LegalActions>, bet: &mut BetSize, big_blind: Chips, speed: f32) -> Option<PokerCommand> {
+    match control {
+        Control::Fold => turn.map(|_| PokerCommand::Act(PlayerAction::Fold)),
+        Control::CheckCall => turn.map(|l| PokerCommand::Act(if l.can_check { PlayerAction::Check } else { PlayerAction::Call })),
+        Control::Raise => turn.and_then(|l| l.clamp_raise(bet.to)).map(PokerCommand::Act),
+        Control::AllIn => turn.filter(|l| l.allows(PlayerAction::AllIn)).map(|_| PokerCommand::Act(PlayerAction::AllIn)),
+        Control::Less => {
+            if let Some(l) = turn {
+                bet.nudge(&l, big_blind, -1);
+            }
+            None
+        }
+        Control::More => {
+            if let Some(l) = turn {
+                bet.nudge(&l, big_blind, 1);
+            }
+            None
+        }
+        Control::Preset(preset) => {
+            if let Some(l) = turn {
+                bet.preset(&l, preset);
+            }
+            None
+        }
+        Control::Speed => Some(PokerCommand::SetSpeed(match speed.round() as u32 {
+            1 => 2.0,
+            2 => 4.0,
+            _ => 1.0,
+        })),
+        Control::Skip => Some(PokerCommand::Skip),
+        Control::Leave => Some(PokerCommand::Leave),
+        Control::Close => Some(PokerCommand::Close),
+    }
+}

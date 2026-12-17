@@ -1,0 +1,25 @@
+# `bevy_poker` — module map
+
+<!-- BEGIN generated module map (scripts/measure/modules_md.py) -->
+
+**bevy_poker** — A Texas Hold'em table for Bevy.
+
+| Module | Its ONE concern (from the module's own `//!` header) |
+|---|---|
+| [`director`](src/director.rs) | The director: plays the table's events one beat at a time. |
+| [`input`](src/input.rs) | Keys and pads. |
+| [`layout`](src/layout.rs) | Where things sit at the table: a fixed design canvas, the table's shape, and each seat's anchors. |
+| [`motion`](src/motion.rs) | Motion: an entity travels from one pose to another along an eased arc. |
+| [`scene`](src/scene.rs) | The table as drawn: the room, the table, the seats, the cards and the chips, and how each presented beat moves them. |
+| [`session`](src/session.rs) | A session at the table: how a host starts one, the driver that advances the table, the commands a player gives, and the result the host receives. |
+| [`skin`](src/skin.rs) | The table's look: cards, chips, felt, rail, room, fonts and colours. |
+| [`ui`](src/ui.rs) | The player's controls: the action bar, the bet sizer, the speed and skip controls, and the end-of-session panel. |
+| [`view`](src/view.rs) | What the viewer has been shown so far: the table as the presented events leave it. |
+
+_9 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+
+<!-- END generated module map -->
+
+## Notes
+
+_Hand-written notes live here and survive regeneration: the crate's authoritative state, its seams, and anything the module headers cannot say._

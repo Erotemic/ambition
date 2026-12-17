@@ -354,14 +354,19 @@ mod tests {
 
     /// The packager (`scripts/package/package_single_exe.py`) writes the layout and
     /// this module reads it: two programs, one layout. This file is the bytes
-    /// the packager writes for a small tree, and the Python arm
+    /// the packager writes for a small tree, as hex text, and the Python arm
     /// `test_the_writer_makes_the_bytes_the_game_reads` proves that it is. A
     /// change to the layout on one side fails one of the two arms.
     #[test]
     fn the_packager_s_bundle_reads_back() {
         let dir = tempfile::tempdir().expect("a temp dir");
         let exe = dir.path().join("game");
-        std::fs::write(&exe, include_bytes!("../tests/data/exe_bundle_golden.bin")).expect("the file is written");
+        let hex: Vec<u8> = include_str!("../tests/data/exe_bundle_golden.hex").bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+        let golden: Vec<u8> = hex
+            .chunks(2)
+            .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).expect("hex is ASCII"), 16).expect("the golden file is hex"))
+            .collect();
+        std::fs::write(&exe, golden).expect("the file is written");
         let bundle = ExeBundle::open(&exe).expect("the file is read").expect("the file carries a bundle");
         assert_eq!(
             bundle.paths().collect::<Vec<_>>(),

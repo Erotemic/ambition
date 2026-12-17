@@ -3,7 +3,8 @@
 `scripts/package/package_single_exe.py` writes the asset tree after the program, and
 `crates/ambition_asset_manager/src/exe_bundle.rs` reads it. Two programs in two
 languages hold the one layout, so one small file holds it for both:
-`crates/ambition_asset_manager/tests/data/exe_bundle_golden.bin`. The arm here
+`crates/ambition_asset_manager/tests/data/exe_bundle_golden.hex` (the bytes as hex
+text). The arm here
 proves the writer makes those bytes, and the Rust arm
 `the_packager_s_bundle_reads_back` proves the reader reads them. A change to
 the layout on one side fails one of the two.
@@ -17,7 +18,7 @@ import sys
 import pytest
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-GOLDEN = REPO / "crates" / "ambition_asset_manager" / "tests" / "data" / "exe_bundle_golden.bin"
+GOLDEN = REPO / "crates" / "ambition_asset_manager" / "tests" / "data" / "exe_bundle_golden.hex"
 
 sys.path.insert(0, str(REPO / "scripts"))
 _spec = importlib.util.spec_from_file_location(
@@ -51,7 +52,7 @@ def test_the_writer_makes_the_bytes_the_game_reads(tmp_path):
     program, sources = write_tree(tmp_path)
     out = tmp_path / "out" / "game"
     packager.write_single_exe(program, sources, out)
-    assert out.read_bytes() == GOLDEN.read_bytes()
+    assert out.read_bytes() == bytes.fromhex(GOLDEN.read_text())
 
 
 def test_the_bundle_reads_back_as_the_tree_that_went_in(tmp_path):

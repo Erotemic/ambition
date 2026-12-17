@@ -237,6 +237,8 @@ def cmd_door(args, rest):
 def cmd_terrain(args, rest):
     if args.terrain_action == "paint":
         return _delegate("ambition_ldtk_tools.terrain", rest)
+    if args.terrain_action == "palette":
+        return _delegate("ambition_ldtk_tools.terrain", ["--palette-only", *rest])
     return _todo(f"terrain {args.terrain_action}")
 
 
@@ -606,6 +608,11 @@ def build_parser() -> argparse.ArgumentParser:
         "paint",
         help="Add the painted layers if missing and paint a level's cells from a "
         "JSON spec. Usage: terrain paint <spec.json> --ldtk <file>",
+    )
+    terrain_sub.add_parser(
+        "palette",
+        help="Write the palette tileset image the editor draws the painted layers "
+        "with, beside the world. Git does not keep it. Usage: terrain palette --ldtk <file>",
     )
     sp_terrain.set_defaults(func=cmd_terrain)
 

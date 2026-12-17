@@ -151,7 +151,13 @@ authors any polyline the engine can ride.
 # Add the layers (and palette tileset) if missing, then replace a level's cells:
 PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools terrain paint \
   cells.json --ldtk <world.ldtk>     # {"level_id": ..., "layers": {"Terrain": [[cx, cy, value], ...]}}
+# Only write the palette tileset image (terrain_palette.png) beside the world:
+PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools terrain palette --ldtk <world.ldtk>
 ```
+
+`terrain_palette.png` is the image the editor draws the painted layers with.
+The game does not read it, and Git does not keep it: `terrain paint` writes
+it, and `terrain palette` writes it alone.
 
 Scripts that draw a level from key points use `terrain.ground` / `band` /
 `ceiling` (a rasterizer that picks the nearest palette staircase) and

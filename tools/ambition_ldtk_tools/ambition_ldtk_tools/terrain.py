@@ -509,9 +509,18 @@ def main(argv: list[str] | None = None) -> int:
     from ambition_ldtk_tools.ldtk.io import load_project, write_project
 
     ap = argparse.ArgumentParser(prog="terrain paint")
-    ap.add_argument("spec", type=Path)
+    ap.add_argument("spec", type=Path, nargs="?")
     ap.add_argument("--ldtk", type=Path, required=True)
+    # `terrain palette`: only the editor's tileset image, which Git does not keep.
+    ap.add_argument("--palette-only", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
+    if args.palette_only:
+        grid = int(load_project(args.ldtk).get("defaultGridSize", 16))
+        render_palette_png(args.ldtk.parent / PALETTE_PNG, grid)
+        print(f"wrote {args.ldtk.parent / PALETTE_PNG}")
+        return 0
+    if args.spec is None:
+        ap.error("terrain paint needs a spec")
     spec = json.loads(args.spec.read_text())
     project = load_project(args.ldtk)
     ensure_painted_layers(project, args.ldtk)

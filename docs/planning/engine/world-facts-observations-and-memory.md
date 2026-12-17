@@ -261,6 +261,52 @@ reception meaning and causal world commit for cross-room commitment.
 Do not persist `WorldMemory`, every contact, or a model-generated summary as
 simulation truth. This is a future feature gate, not OBS2's completion bar.
 
+### Witnessed actions and local response
+
+Use the same observation path for actions by a participant-controlled body,
+an autonomous body, or a body under story direction. Start with a witness
+who sees one body attack another. Read the accepted result from the owning
+action or damage system. Use perception to establish what this witness
+could see and whether it could identify the source. A witness can notice
+danger without knowing who caused it. A blocked attack can show an
+immediate threat. A claim of injury or death requires that outcome.
+
+Use the witness's relationship to each body. Friendship, a crew bond, or
+a duty to protect can give a reason to help. A shared faction can provide
+a default. An authored relationship can give two witnesses in that
+faction different reasons to act. The same rules can apply to adventurers
+protecting a friend, an imp defending its crew, or a guard helping a
+resident. A later activity can use the same boundary to respond to an
+observed rescue or other act of help.
+
+Use the resulting observation in the current threat and action decision.
+An imp that attacks a friend can become a higher-priority threat to the
+witness. A witness under immediate attack can keep defending itself and
+reconsider help when it has an opening. A witness that cannot safely
+intervene can warn others, help the injured body, or withdraw if its
+policy permits. Consider danger to the witness and the victim, the
+witness's current action, and whether it can reach or help the victim.
+Re-evaluate when conditions change. Let the extra urgency expire when
+the threat or evidence is no longer current. Reuse native action
+admission and stable ordering when targets have the same priority.
+
+Threat priority applies to the current situation. A lasting change in
+trust or dialogue requires retained knowledge of a specific incident
+and a relationship policy that uses it. The current rally and
+`Grudge::Body` paths can direct a body toward a live opponent. Use them
+and the existing perception and targeting paths to locate the point
+where help can be considered alongside self-defense. Keep actual injury
+evidence separate from rally's inference of a fight. Use Radiant for
+changes to the resident's activity after the immediate danger passes.
+Keep incident data with the affected observers who need it. A replay or
+room load must count the same incident once.
+
+Start with the [Hobford case](../game/reactive-characters-and-dialogue.md#hobford-residents-who-witness-harm-to-a-friend).
+Demonstrate the same response path with autonomous and participant
+attackers. This scope needs local assistance and one retained knowledge
+case. Additional kinds of observations and consequences can use their
+own outcomes and readers as they are added.
+
 ## Why this matters
 
 - reactive dialogue without giant quest-stage switches;

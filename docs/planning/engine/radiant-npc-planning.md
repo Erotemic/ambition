@@ -659,7 +659,10 @@ Use [witnessed harm](../game/reactive-characters-and-dialogue.md#hobford-residen
 as an input to routine interruption and later decisions. Pass the
 observer's admitted knowledge and disposition to the planner. The
 [observation and memory plan](world-facts-observations-and-memory.md#a-later-incident-customer-must-choose-what-survives)
-owns how a character learns and retains that information.
+owns how a character learns and retains that information. The
+[local response policy](world-facts-observations-and-memory.md#witnessed-actions-and-local-response)
+can interrupt a routine when an immediate threat needs the body. Replan
+from the outcome when the body can resume its routine.
 
 ### Furniture, poses, and tasks
 

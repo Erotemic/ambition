@@ -17,7 +17,7 @@ Use this hierarchy:
 3. `docs/current/` records active state and risks; `docs/planning/` records proposals, experiments, execution selection, and open questions.
 4. `docs/concepts/` records durable terms, invariants, edit protocols, and validation anchors.
 5. `docs/systems/`, `docs/recipes/`, `docs/tools/`, and `docs/mechanics/` contain current focused docs.
-6. `docs/brainstorms/` stays active as idea incubation.
+6. Design idea incubation lives in the separate private story repository, not in this repo; do not assume that repository is cloned or accessible.
 7. `dev/` stores engineering memory: postmortems and benchmark traps.
 8. `.agent/` stores generated indexes.
 9. `docs/archive/` stores historical evidence only.
@@ -38,6 +38,10 @@ Separate in every architectural review:
 When new evidence or maintainer direction contradicts an old ADR, amend or supersede it *in place* and update linked planning rather than layering an unacknowledged contradiction. Correct implementation-status claims before using them as a planning premise. `docs/planning/queue.md` remains the execution selector; a proposed ADR or research plan does not silently enqueue a refactor.
 
 New proposals [ADR 0035](0035-distributed-multiplayer-without-required-services.md) through [ADR 0039](0039-evidence-based-crate-boundaries.md) record the 2026-10-26 architectural reassessment. Their proposed mechanisms do not change the shipped system by virtue of being written.
+
+## 2026-12-16 amendment: design incubation moved to the story repository
+
+`docs/brainstorms/` was removed from this repo (commit `b0e6929d35`). Design idea incubation now lives in the maintainer's separate private story repository. This repo does not assume that repository is cloned or accessible; references to it are descriptive, never path links or load steps. Decision item 6 is amended in place per the in-place amendment rule above.
 
 ## Consequences
 

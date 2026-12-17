@@ -53,8 +53,7 @@ If planning and code disagree about current reality, the code wins and the plan
 should be updated in the same commit that discovers the drift.
 
 Superseded docs are deleted, not archived. Git history keeps them. Do not
-recreate `docs/current/` or `docs/archive/`. Brainstorms under
-`docs/brainstorms/` are design incubation space; agents do not write there.
+recreate `docs/current/` or `docs/archive/`.
 
 ## Project stance
 
@@ -356,7 +355,7 @@ Documentation routing:
 * procedures/workflows → `docs/recipes/`
 * author-time tools → `docs/tools/`
 * active plan and tasking → `docs/planning/`
-* Human-only incubation → `docs/brainstorms/`
+* Design incubation → the separate private story repository (external; not assumed present)
 * superseded notes → delete them; Git history keeps them
 * engineering memory from bugs and traps → `dev/`
 

@@ -120,7 +120,7 @@ const SFX_CATCH: &str = "vfx.pirate_admiral.grapple_catch";
 pub const SOUNDS: [&str; 4] = [SFX_ARRIVE, SFX_THROW, SFX_LINE, SFX_CATCH];
 
 /// What she says when she comes, and when she goes. The ninjas call the
-/// robot by its noise (`docs/brainstorms/llm_brainstorm.md`: "noisy one",
+/// robot by its noise (story-repo brainstorm notes: "noisy one",
 /// "ripple-foot").
 pub const LINE_ARRIVE: &str = "Noisy one. Even the dead heard you.";
 pub const LINE_CAST: &str = "Burn out, borrowed fire!";

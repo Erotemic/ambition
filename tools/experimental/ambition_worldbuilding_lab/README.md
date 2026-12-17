@@ -158,8 +158,6 @@ mean a good level or story.
 - Do not add a philosophy dimension or an abstract between-world hub.
 - It is valid for two worlds to share a culture, idea, or historical influence.
 - A tentative candidate remains tentative until the maintainer makes a choice.
-- The tool must not write into `docs/brainstorms/`. That directory preserves
-  authored brainstorming history.
 
 See [the planning owner document](../../../docs/planning/game/computational-dimension-design-lab.md)
 for the design workflow and future work.

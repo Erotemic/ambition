@@ -59,7 +59,7 @@ comparison, not a claim that the original topology remains current.
 6. Do not infer a gate connection from theme-vector proximity.
 7. Keep source provenance and approval status visible. An LLM proposal is not
    a maintainer decision. A plan entry is not proof of shipped content.
-8. Do not edit `docs/brainstorms/`, current canon, gate addresses, or
+8. Do not edit current canon, gate addresses, or
    `docs/planning/queue.md` as part of numerical exploration.
 
 ## How to use the tool for one design cycle
@@ -192,8 +192,9 @@ and record why.
 
 Related material:
 
-- [`docs/brainstorms/original_brainstorm.md`](../../brainstorms/original_brainstorm.md)
-- [`docs/brainstorms/good_llm_ideas/original_notes.md`](../../brainstorms/good_llm_ideas/original_notes.md)
+- The original brainstorm and early LLM notes (`original_brainstorm.md`,
+  `good_llm_ideas/original_notes.md`) live in the separate private story
+  repository; this repo does not assume that repository is cloned.
 - [`docs/planning/game/world-composition.md`](world-composition.md)
 - [`docs/planning/game/open-world-roadmap.md`](open-world-roadmap.md)
 - [`docs/concepts/brainstorms-design-incubation.md`](../../concepts/brainstorms-design-incubation.md)

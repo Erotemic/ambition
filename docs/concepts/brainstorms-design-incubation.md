@@ -5,34 +5,30 @@ aliases:
   - storylines
   - design incubation
   - idea backbone
-implemented_by:
-  - docs/brainstorms/
 related_docs:
-  - docs/brainstorms/README.md
   - docs/planning/vision.md
-last_verified: 2026-05-17
+  - docs/adr/0001-source-of-truth-docs.md
+last_verified: 2026-12-16
 ---
 
 # Brainstorms and design incubation
 
 ## Definition
 
-`docs/brainstorms/` is active design incubation. It preserves the ideas that give Ambition life before they harden into current implementation docs, ADRs, features, or TODOs.
+Design incubation happens in the maintainer's separate private story repository, not in this repository. This repo once carried an incubation tree (`docs/brainstorms/`); it was removed when design brainstorming moved to the story repo. The story repo is private and may not be cloned or accessible on this machine. Nothing in this repo may depend on reading it.
 
 ## Core invariants
 
-- Brainstorms are alive, not historical material.
-- Brainstorms can be provisional without being stale.
-- Current implementation docs and ADRs govern code behavior; brainstorms supply direction, concepts, themes, and possibility space.
-- Story and world ideas should not force bespoke engine behavior until promoted into reusable primitives or explicit implementation docs.
+- Incubation material is alive, not historical. It lives in the story repo and is not copied into this repo's current-behavior docs.
+- Current implementation docs and ADRs here govern code behavior; the story repo supplies direction, concepts, themes, and possibility space.
+- Story and world ideas do not force bespoke engine behavior here until promoted into reusable primitives or explicit implementation docs.
+- References to the story repo are descriptive only. No doc, script, or build step in this repo may assume the story repo exists at any path.
 
 ## Edit protocol
 
-1. Keep speculative language when an idea is not implemented.
-2. When an idea becomes current behavior, promote it into `docs/planning/` (a slice in tracks.md), `docs/concepts/`, a focused system doc, or an ADR.
-3. Link back to the brainstorm when preserving design lineage matters.
-4. Do not bulk-move or delete brainstorms as part of documentation cleanup.
+1. Keep speculative language in the story repo when an idea is not implemented here.
+2. When an idea becomes current behavior in this repo, promote it into `docs/planning/` (a slice in tracks.md), `docs/concepts/`, a focused system doc, or an ADR. When design lineage matters, cite the story-repo origin by file name in prose, not as a path link.
 
 ## Validation
 
-Documentation-only. Check links and make sure current-behavior claims live outside brainstorms when they become authoritative.
+Documentation-only. Check that no doc in this repo treats the story repo as present, cloned, or readable, and that current-behavior claims live outside incubation material.

@@ -60,7 +60,7 @@ def inventory(repo: Path) -> dict:
 
     candidates = sorted({row['path'] for row in scripts} | {path for row in supported for path in row['requires']})
     result = subprocess.run(['git', 'grep', '-n', '-F', '-f', '-',
-                             '--', '.', ':!docs/brainstorms', ':!dev/journals'], input='\n'.join(candidates),
+                             '--', '.', ':!dev/journals'], input='\n'.join(candidates),
                             cwd=repo, text=True, capture_output=True)
     return {'commands': supported, 'scripts': scripts,
             'cargo_bins': [dict(row, status='active' if any(command.get('binary') == row['name'] for command in supported) else 'unknown') for row in bins],

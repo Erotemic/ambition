@@ -85,8 +85,7 @@ compatibility. Use upstream API documentation for the resolved version. Do
 not use version numbers in brainstorms, journals, or dated plans as current
 dependency facts.
 
-Brainstorms under `docs/brainstorms/` belong to the maintainer and are not
-agent writing targets. `dev/` holds engineering history; generated `.agent/`
+`dev/` holds engineering history; generated `.agent/`
 indexes help find code but do not override it.
 
 `docs/current/` is retired. `docs/vision/` holds auxiliary notes only. Superseded docs are deleted rather than archived and can be read from Git history.

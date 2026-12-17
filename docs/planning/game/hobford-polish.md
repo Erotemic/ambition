@@ -59,6 +59,7 @@ start on every visit.
 | Spend time at the inn and return at another part of the day | Tallow has work of her own. A resident can sit, share a short conversation, finish, and leave. If a seat is occupied, the new arrival waits or chooses another place. Dialogue and gestures vary with the activity and company. |
 | Watch work and rest up close | Kit's hands and tools meet the work at the bench. A seated body meets the chair or bench, and a sleeping body rests on the bed. Approach, facing, entry, and exit read at game scale. A blocked approach or an interruption leads to a clear response. |
 | Leave the area and return by a different route | Residents can continue while away from Scout. Their positions, conversations, and activity outcomes agree with the elapsed time. A room opening cannot duplicate a resident or make a second claim on the same seat. |
+| Cause an injury while a friend of the injured resident can see it | The witness can stop what they are doing and react. A later conversation or invitation can change. Compare with a friend who was elsewhere. See [witnessed harm](reactive-characters-and-dialogue.md#hobford-residents-who-witness-harm-to-a-friend). |
 | Move a door and replace the inn interior | The same routine data resolves the new entrance and available seats. A save made before the change can resolve the place again. The new route works for the resident's body. |
 
 Use the native headless simulation to check whereabouts, arrivals, claims,

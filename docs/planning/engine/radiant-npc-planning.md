@@ -655,6 +655,12 @@ through the same action owner. Follow the [travel ownership
 contract](scripted-travel-and-navigation-execution.md#tr3--give-a-visit-one-admitted-owner).
 When the override ends, plan from the resident's current place and time.
 
+Use [witnessed harm](../game/reactive-characters-and-dialogue.md#hobford-residents-who-witness-harm-to-a-friend)
+as an input to routine interruption and later decisions. Pass the
+observer's admitted knowledge and disposition to the planner. The
+[observation and memory plan](world-facts-observations-and-memory.md#a-later-incident-customer-must-choose-what-survives)
+owns how a character learns and retains that information.
+
 ### Furniture, poses, and tasks
 
 Give a usable object one or more slots. A slot specifies the activity, an

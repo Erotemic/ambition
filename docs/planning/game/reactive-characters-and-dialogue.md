@@ -84,6 +84,28 @@ recognized fact the chosen later conversation needs. Do not persist every
 contact, tactical position or generated summary. The shared OBS2 changes
 make this future feature easier without selecting its product policy now.
 
+### Hobford residents who witness harm to a friend
+
+Use this as a proposed incident for the Hobford settlement playtest. A
+resident who sees a recognized actor injure or kill an established friend
+can change what they say, what they are willing to do with that actor, and
+what they do next. Use authored dialogue and decisions for the first case.
+
+| Question | Proposed behavior |
+| --- | --- |
+| What happened? | Use accepted damage or a confirmed death. An attack that misses, a blocked hit, and a temporary knockdown give different evidence. Attribute the action to the source the observer could identify. |
+| Who knows? | Use the observer's admitted view at the time. A resident who sees somebody fall but cannot identify the source can react to the loss without blaming anyone. A resident who was elsewhere learns only through a later report, if the game supplies one. |
+| How does the resident respond? | Use the established relationship, severity, and immediate danger. One person can help their friend or leave to get help. Another can defend them. Afterward, they can speak about what happened, refuse friendly company or service, or change plans. An adventuring party can delay departure, return with a wounded member, or cancel an outing. |
+| How long does it matter? | Keep the specific incident knowledge and any lasting disposition it caused across room changes and save/load. Restore the applicable state on rollback or on a checkpoint that restores a time before the incident. A minor injury and a death can have different consequences. Set the duration and any reconciliation in character data. |
+
+The first headless test should compare a witness who recognizes the source
+with a friend who is out of sight. Check that the witness reacts in the
+moment and speaks or acts differently after a room change and save/load.
+Check that the absent friend has no firsthand knowledge. Use a nonfatal
+injury first, then check that an accepted death leads to a different
+result and changes any activity that required the deceased resident. Run
+the death case in a test scenario. It adds no fixed death to the story.
+
 ## A broadcast customer: QED-TV's evening news
 
 Will Force, the Science Horse, anchors the evening news of QED-TV in Eureka

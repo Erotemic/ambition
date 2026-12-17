@@ -7,7 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`in_world`](src/in_world.rs) | Poker in the world: a story sits the player down at a table, and reads how it went. |
-| [`puppets`](src/puppets.rs) | The seated characters: their sheets, drawn by `art/render_seated.py` from each character's own rig. |
+| [`puppets`](src/puppets.rs) | The seated characters: the sprite renderer's `poker_seated` target draws each from the character's own rig, and the library publishes the sheet as `sprites/full/poker/<id>.png` and `<id>.puppet.ron` ([`crate::skin`] loads them). |
 | [`showcase`](src/showcase.rs) | The showcase: the table's characters and motions, the same every time. |
 | [`skin`](src/skin.rs) | The saloon skin: the table's look in Ambition. |
 | [`sounds`](src/sounds.rs) | The table's sounds: each of the plugin's cues played as one of Ambition's sound effects. |

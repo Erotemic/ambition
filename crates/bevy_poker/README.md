@@ -97,6 +97,10 @@ A seat with `PresenterSpec::Host(key)` is drawn by the puppet in the
 - frames, each with an anchor point and hand points;
 - clips for each `PuppetPose`: Rest, Think, Peek, Push, Knock, Fold, Reveal, Win, Lose, LeanIn. Each clip has a blink frame and talk frames.
 
+The plugin loads the RON as a `PuppetSheetDef` asset from a `*.puppet.ron`
+file (`PuppetSheetLoader`). Make the sheet with
+`PuppetSheet::new(image, def, scale)`.
+
 A `Puppet` plays several channels at the same time:
 - the pose (enter, hold, leave);
 - blinks;

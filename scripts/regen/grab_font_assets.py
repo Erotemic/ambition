@@ -42,6 +42,10 @@ class FontSource:
     extracts: tuple[tuple[str, str], ...]
     license_candidates: tuple[str, ...]
     archive_sha256: str
+    # A source whose `url` is one font file, not a zip, names its license
+    # file the same way: `archive_sha256` is then the font's own hash.
+    license_url: str | None = None
+    license_sha256: str | None = None
 
 
 def font_sources() -> tuple[FontSource, ...]:
@@ -170,6 +174,9 @@ def grab_fonts(out_dir: Path, cache_dir: Path, *, force: bool, dry_run: bool) ->
             download(source.url, archive_path, force=force)
             if sha256_file(archive_path) != source.archive_sha256:
                 raise ValueError(f"Font archive hash differs from the authored policy: {archive_path}")
+            if not source.url.endswith(".zip"):
+                manifest["sources"].append(grab_single_file(source, archive_path, out_dir, cache_dir, force=force))
+                continue
             source_entry: dict[str, object] = {
                 "name": source.name,
                 "url": source.url,
@@ -204,6 +211,32 @@ def grab_fonts(out_dir: Path, cache_dir: Path, *, force: bool, dry_run: bool) ->
     write_bytes(manifest_path, (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode())
     console(f"[green]manifest[/green] {path_link(manifest_path)}")
     return 0
+
+
+def grab_single_file(source: FontSource, font_path: Path, out_dir: Path, cache_dir: Path, *, force: bool) -> dict:
+    """A source that is one font file and its license file, not an archive."""
+    if [basename for basename, _ in source.extracts] != [font_path.name] or not source.license_url:
+        raise ValueError(f"{source.name}: a single-file source extracts its own file and names a license_url")
+    destination = out_dir / source.extracts[0][1]
+    data = font_path.read_bytes()
+    if force or not destination.is_file() or destination.read_bytes() != data:
+        write_bytes(destination, data)
+        console(f"[green]font[/green] {font_path.name} -> {path_link(destination)}")
+    license_cache = cache_dir / f"{safe_name(source.name)}-{Path(source.license_url).name}"
+    download(source.license_url, license_cache, force=force)
+    if sha256_file(license_cache) != source.license_sha256:
+        raise ValueError(f"Font license hash differs from the authored policy: {license_cache}")
+    license_destination = out_dir / "licenses" / f"{safe_name(source.name)}-OFL.txt"
+    write_bytes(license_destination, license_cache.read_bytes())
+    return {
+        "name": source.name,
+        "url": source.url,
+        "homepage": source.homepage,
+        "license": source.license_name,
+        "archive_sha256": source.archive_sha256,
+        "files": [{"path": str(destination), "sha256": sha256_file(destination), "status": "wrote"}],
+        "license_file": {"path": str(license_destination), "sha256": sha256_file(license_destination), "license_url": source.license_url},
+    }
 
 
 def safe_name(name: str) -> str:

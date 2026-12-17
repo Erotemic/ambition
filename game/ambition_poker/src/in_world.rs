@@ -22,7 +22,9 @@ use ambition_platformer2d::platformer::authored_logic::{
 use ambition_platformer2d::platformer::schedule::GameMode;
 use bevy::prelude::*;
 use bevy_poker::core::{SessionEnd, Stakes};
-use bevy_poker::{PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec, PresenterSpec, SeatSpec, StartPokerSession};
+use bevy_poker::{PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec, PresenterSpec, SeatSpec};
+
+use crate::skin::PendingTable;
 use serde::Deserialize;
 
 use crate::tables::{session_seed, CHARACTERS};
@@ -113,11 +115,11 @@ fn sit(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOu
         let known: Vec<String> = world.resource::<PokerTables>().0.iter().map(|t| t.id.clone()).collect();
         return CommandOutcome::refused(format!("no poker table `{id}`; the tables are {known:?}"));
     };
-    if world.contains_resource::<PokerSession>() || world.resource::<SeatedInWorld>().table.is_some() {
+    if world.contains_resource::<PokerSession>() || world.resource::<SeatedInWorld>().table.is_some() || world.resource::<PendingTable>().0.is_some() {
         return CommandOutcome::refused("the player is already at a poker table");
     }
     let playing_as = player_character(world);
-    world.write_message(StartPokerSession(def.spec(session_seed(), playing_as.as_deref())));
+    world.resource_mut::<PendingTable>().0 = Some(def.spec(session_seed(), playing_as.as_deref()));
     *world.resource_mut::<SeatedInWorld>() = SeatedInWorld { table: Some(def.id.clone()), stack: def.stack };
     CommandOutcome::Done
 }

@@ -30,7 +30,7 @@ use bevy_poker_core::{Chips, Seat};
 
 pub use director::{Director, Presented};
 pub use layout::{SeatLayout, TableLayout};
-pub use puppet::{Puppet, PuppetLibrary, PuppetPose, PuppetSheet, SeatHands};
+pub use puppet::{Puppet, PuppetLibrary, PuppetPose, PuppetSheet, PuppetSheetDef, PuppetSheetLoader, SeatHands};
 pub use scene::{SeatPresenter, TableCamera};
 pub use session::{
     PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec, PokerView, PresenterSpec, SeatKind, SeatSpec,
@@ -111,6 +111,10 @@ pub struct PokerPlugin;
 
 impl Plugin for PokerPlugin {
     fn build(&self, app: &mut App) {
+        // A headless app has no asset server, and draws no puppets.
+        if app.world().contains_resource::<AssetServer>() {
+            app.init_asset::<PuppetSheetDef>().register_asset_loader(PuppetSheetLoader);
+        }
         app.init_resource::<motion::PresentationClock>()
             .init_resource::<Director>()
             .init_resource::<TableView>()

@@ -17,7 +17,7 @@ pub mod sounds;
 pub mod tables;
 
 use bevy::prelude::*;
-use bevy_poker::{PokerPlugin, PokerSession, PokerSessionFinished, StartPokerSession};
+use bevy_poker::{PokerPlugin, PokerSession, PokerSessionFinished};
 
 use ambition_platformer2d::game_shell::{
     ExperienceRegistration, ShellCommand, ShellExperienceRegistry, ShellRouteCatalog, ShellRouteSpec, ShellRouter,
@@ -60,11 +60,18 @@ impl Plugin for AmbitionPokerPlugin {
         if let Some(step) = std::env::var("AMBITION_POKER_STEP").ok().and_then(|s| s.trim().parse::<f32>().ok()) {
             app.world_mut().resource_mut::<bevy_poker::motion::PresentationClock>().fixed_step = Some(step);
         }
-        app.add_systems(Startup, (skin::install_skin, puppets::install_puppets));
+        app.init_resource::<skin::PendingTable>();
+        app.add_systems(Startup, skin::load_saloon_art);
         app.add_systems(Update, in_world::claim_input.in_set(ambition_platformer2d::input::InputSet::ResolveContext));
         app.add_systems(
             Update,
-            (sit_down_on_arrival, leave_when_closed, tables::speak_reactions, in_world::hold_the_world, in_world::stand_up)
+            (
+                (sit_down_on_arrival, skin::settle_saloon_art, skin::open_pending_table).chain(),
+                leave_when_closed,
+                tables::speak_reactions,
+                in_world::hold_the_world,
+                in_world::stand_up,
+            )
                 .before(bevy_poker::PokerSystems::Input),
         );
         app.add_systems(
@@ -100,7 +107,7 @@ fn sit_down_on_arrival(
     session: Option<Res<PokerSession>>,
     mut opened: ResMut<RouteTable>,
     mut showcase: ResMut<showcase::Showcase>,
-    mut start: MessageWriter<StartPokerSession>,
+    mut pending: ResMut<skin::PendingTable>,
 ) {
     let Some((activation, is_showcase)) = router.as_deref().and_then(active_poker_activation) else {
         return;
@@ -111,7 +118,7 @@ fn sit_down_on_arrival(
     opened.activation = Some(activation);
     *showcase = showcase::Showcase { active: is_showcase, ..default() };
     let spec = if is_showcase { showcase::showcase_table() } else { tables::demo_table(tables::session_seed()) };
-    start.write(StartPokerSession(spec));
+    pending.0 = Some(spec);
 }
 
 /// Closing the route's table goes home.

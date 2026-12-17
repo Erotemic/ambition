@@ -1,72 +1,184 @@
 //! The saloon skin: the table's look in Ambition.
 //!
-//! The art is drawn by `art/make_saloon_art.py` into `assets/saloon/` and
-//! compiled into the crate, so the table needs no asset files at run time.
-//! Names and numbers use Rye, a Western display face (OFL, in
-//! `assets/fonts/`); the rest uses Ambition's product font.
+//! The sprite renderer draws the art (targets `poker_saloon` and
+//! `poker_seated`), and the content library publishes it under
+//! `sprites/full/poker/`. Names and numbers use Rye, a Western display face
+//! (OFL) that the fonts producer fetches (catalog id `font.poker_display`); the
+//! rest uses Ambition's product font. The art loads through the asset server,
+//! like the rest of the game's art, so every platform reads it the same way.
+//!
+//! A table opens only after its art has settled: each file loaded or failed
+//! ([`SaloonArt`]). What failed keeps the plain skin of `bevy_poker`, and a
+//! seat whose sheet failed gets a medallion; one warning names the commands
+//! that publish the art.
 
-use bevy::asset::RenderAssetUsages;
-use bevy::image::{CompressedImageFormats, ImageSampler, ImageType};
+use bevy::asset::UntypedAssetId;
 use bevy::prelude::*;
 use bevy::text::FontSource;
 use bevy_poker::skin::{placeholder_skin, CardFaces, ChipArt, Palette};
+use bevy_poker::{PokerSessionSpec, PuppetLibrary, PuppetSheet, PuppetSheetDef, StartPokerSession};
 
+use ambition_platformer2d::asset_manager::{platformer_assets::Platformer2dAssetCatalog, AssetId, AssetKind};
 use ambition_platformer2d::render::ui_fonts::PRODUCT_FAMILY;
 
-macro_rules! saloon_png {
-    ($name:literal) => {
-        include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/saloon/", $name))
+use crate::puppets::SHEETS;
+
+/// Where the library publishes the saloon's art.
+const ART_DIR: &str = "sprites/full/poker";
+
+/// The chips by denomination, largest first.
+const CHIPS: [u32; 6] = [1000, 500, 100, 25, 5, 1];
+
+/// The saloon's art as the asset server loads it, and whether it has settled.
+#[derive(Resource)]
+pub(crate) struct SaloonArt {
+    images: Vec<(String, Option<Handle<Image>>)>,
+    rye: Option<Handle<Font>>,
+    sheets: Vec<(&'static str, f32, Option<Handle<Image>>, Option<Handle<PuppetSheetDef>>)>,
+    settled: bool,
+}
+
+/// A table waiting for its art.
+#[derive(Resource, Default)]
+pub(crate) struct PendingTable(pub(crate) Option<PokerSessionSpec>);
+
+fn image_files() -> Vec<String> {
+    let mut files: Vec<String> = ["cards", "card_back", "table", "rail_front", "room", "dealer_button"].map(String::from).into();
+    files.extend(CHIPS.map(|value| format!("chip_{value}")));
+    files
+}
+
+/// Ask the asset server for the art. A headless app (no asset server) draws
+/// nothing and needs none.
+pub(crate) fn load_saloon_art(mut commands: Commands, server: Option<Res<AssetServer>>, catalog: Option<Res<Platformer2dAssetCatalog>>) {
+    let Some(server) = server else { return };
+    if catalog.is_none() {
+        warn!("poker: no asset catalog; the table uses the plain skin");
+    }
+    let path = |file: &str, kind: AssetKind| catalog.as_deref().and_then(|c| c.try_library_path_for_load(&format!("{ART_DIR}/{file}"), kind));
+    let images = image_files().into_iter().map(|name| {
+        let handle = path(&format!("{name}.png"), AssetKind::Image).map(|p| server.load(p));
+        (name, handle)
+    });
+    let sheets = SHEETS.iter().map(|&(id, scale)| {
+        let image = path(&format!("{id}.png"), AssetKind::Image).map(|p| server.load(p));
+        let def = path(&format!("{id}.puppet.ron"), AssetKind::RonData).map(|p| server.load(p));
+        (id, scale, image, def)
+    });
+    let rye = catalog.as_deref().and_then(|c| c.try_path_for_load(&AssetId::new("font.poker_display"))).map(|p| server.load(p));
+    commands.insert_resource(SaloonArt { images: images.collect(), rye, sheets: sheets.collect(), settled: false });
+}
+
+/// Once every file has loaded or failed, build the skin and the puppets
+/// from what loaded.
+pub(crate) fn settle_saloon_art(
+    mut commands: Commands,
+    art: Option<ResMut<SaloonArt>>,
+    server: Option<Res<AssetServer>>,
+    mut images: Option<ResMut<Assets<Image>>>,
+    defs: Option<Res<Assets<PuppetSheetDef>>>,
+) {
+    let (Some(mut art), Some(server), Some(images), Some(defs)) = (art, server, images.as_mut(), defs) else { return };
+    if art.settled {
+        return;
+    }
+    let loaded = |id: UntypedAssetId| server.is_loaded(id);
+    let settled = |id: UntypedAssetId| server.is_loaded(id) || server.load_state(id).is_failed();
+    let pending = art.images.iter().filter_map(|(_, h)| h.as_ref().map(|h| h.id().untyped()))
+        .chain(art.rye.iter().map(|h| h.id().untyped()))
+        .chain(art.sheets.iter().flat_map(|(_, _, i, d)| [i.as_ref().map(|h| h.id().untyped()), d.as_ref().map(|h| h.id().untyped())]).flatten())
+        .any(|id| !settled(id));
+    if pending {
+        return;
+    }
+    art.settled = true;
+
+    // What did not load, for one warning at the end.
+    let missing = std::cell::RefCell::new(Vec::<String>::new());
+    let take = |name: &str, handle: &Option<Handle<Image>>| match handle {
+        Some(h) if loaded(h.id().untyped()) => Some(h.clone()),
+        _ => {
+            missing.borrow_mut().push(format!("{name}.png"));
+            None
+        }
     };
-}
+    let image = |name: &str| art.images.iter().find(|(n, _)| n == name).and_then(|(_, h)| h.clone());
 
-fn png(images: &mut Assets<Image>, bytes: &[u8]) -> Handle<Image> {
-    let image = Image::from_buffer(
-        bytes,
-        ImageType::Extension("png"),
-        CompressedImageFormats::NONE,
-        true,
-        ImageSampler::linear(),
-        RenderAssetUsages::RENDER_WORLD,
-    )
-    .expect("the saloon art is PNG");
-    images.add(image)
-}
-
-pub(crate) fn install_skin(mut commands: Commands, images: Option<ResMut<Assets<Image>>>, fonts: Option<ResMut<Assets<Font>>>) {
-    // A headless app draws nothing, and needs no skin.
-    let (Some(mut images), Some(mut fonts)) = (images, fonts) else { return };
-    // The plain skin supplies the glow and the panel, which are shapes.
-    let mut skin = placeholder_skin(&mut images);
-    let rye = fonts.add(Font::from_bytes(include_bytes!("../assets/fonts/Rye-Regular.ttf").to_vec()));
+    // The plain skin supplies the glow and the panel, which are shapes, and
+    // stands in for any art that did not load.
+    let mut skin = placeholder_skin(images);
     skin.font = FontSource::Family(PRODUCT_FAMILY.into());
-    skin.display_font = FontSource::Handle(rye);
-
-    skin.faces = CardFaces::Atlas { image: png(&mut images, saloon_png!("cards.png")), cell: UVec2::new(250, 350), gap: UVec2::splat(4) };
-    skin.back = png(&mut images, saloon_png!("card_back.png"));
-    let chips: [(u32, &[u8]); 6] = [
-        (1000, saloon_png!("chip_1000.png")),
-        (500, saloon_png!("chip_500.png")),
-        (100, saloon_png!("chip_100.png")),
-        (25, saloon_png!("chip_25.png")),
-        (5, saloon_png!("chip_5.png")),
-        (1, saloon_png!("chip_1.png")),
-    ];
-    skin.chips = ChipArt {
-        image: skin.chips.image.clone(),
-        coloured: chips.iter().map(|(_, bytes)| png(&mut images, bytes)).collect(),
-        denominations: chips.iter().map(|(value, _)| (*value, Color::WHITE)).collect(),
-        size: Vec2::new(48.0, 38.0),
-        rise: 5.0,
-    };
-    skin.table = png(&mut images, saloon_png!("table.png"));
-    skin.table_size = Vec2::new(2000.0, 760.0);
-    skin.rail_front = Some(png(&mut images, saloon_png!("rail_front.png")));
-    skin.backdrop = Some(png(&mut images, saloon_png!("room.png")));
-    skin.backdrop_size = Vec2::new(2400.0, 1400.0);
+    match &art.rye {
+        Some(rye) if loaded(rye.id().untyped()) => skin.display_font = FontSource::Handle(rye.clone()),
+        _ => {
+            missing.borrow_mut().push("Rye (font.poker_display)".into());
+            skin.display_font = FontSource::Family(PRODUCT_FAMILY.into());
+        }
+    }
+    if let Some(cards) = take("cards", &image("cards")) {
+        skin.faces = CardFaces::Atlas { image: cards, cell: UVec2::new(250, 350), gap: UVec2::splat(4) };
+    }
+    if let Some(back) = take("card_back", &image("card_back")) {
+        skin.back = back;
+    }
+    let chips: Vec<_> = CHIPS.iter().filter_map(|value| take(&format!("chip_{value}"), &image(&format!("chip_{value}"))).map(|h| (*value, h))).collect();
+    if chips.len() == CHIPS.len() {
+        skin.chips = ChipArt {
+            image: skin.chips.image.clone(),
+            coloured: chips.iter().map(|(_, h)| h.clone()).collect(),
+            denominations: chips.iter().map(|(value, _)| (*value, Color::WHITE)).collect(),
+            size: Vec2::new(48.0, 38.0),
+            rise: 5.0,
+        };
+    }
+    if let Some(table) = take("table", &image("table")) {
+        skin.table = table;
+        skin.table_size = Vec2::new(2000.0, 760.0);
+        skin.rail_front = take("rail_front", &image("rail_front"));
+    }
+    if let Some(room) = take("room", &image("room")) {
+        skin.backdrop = Some(room);
+        skin.backdrop_size = Vec2::new(2400.0, 1400.0);
+    }
     skin.backdrop_color = Color::srgb(0.1, 0.05, 0.03);
-    skin.dealer_button = png(&mut images, saloon_png!("dealer_button.png"));
-    skin.dealer_button_size = Vec2::new(70.0, 55.0);
-    skin.dealer_button_label = None;
+    if let Some(button) = take("dealer_button", &image("dealer_button")) {
+        skin.dealer_button = button;
+        skin.dealer_button_size = Vec2::new(70.0, 55.0);
+        skin.dealer_button_label = None;
+    }
     skin.palette = Palette { felt_text: Color::srgba(0.97, 0.93, 0.8, 0.95), ..Palette::default() };
     commands.insert_resource(skin);
+
+    let mut library = PuppetLibrary::default();
+    for (id, scale, image, def) in &art.sheets {
+        let image = take(id, image);
+        let def = def.as_ref().filter(|d| loaded(d.id().untyped())).and_then(|d| defs.get(d));
+        if def.is_none() {
+            missing.borrow_mut().push(format!("{id}.puppet.ron"));
+        }
+        if let Some((image, def)) = image.zip(def) {
+            library.0.insert((*id).to_owned(), PuppetSheet::new(image, def.clone(), *scale));
+        }
+    }
+    commands.insert_resource(library);
+
+    let missing = missing.into_inner();
+    if !missing.is_empty() {
+        warn!(
+            "poker: the table uses stand-ins for {} file(s) of saloon art ({}). Publish it with \
+             `python3 scripts/regen/grab_font_assets.py && ./scripts/regen/sprites.sh --target poker_saloon --target poker_seated`.",
+            missing.len(),
+            missing.join(", ")
+        );
+    }
+}
+
+/// Open a waiting table once the art has settled (at once in a headless app).
+pub(crate) fn open_pending_table(mut pending: ResMut<PendingTable>, art: Option<Res<SaloonArt>>, mut start: MessageWriter<StartPokerSession>) {
+    if art.is_some_and(|art| !art.settled) {
+        return;
+    }
+    if let Some(spec) = pending.0.take() {
+        start.write(StartPokerSession(spec));
+    }
 }

@@ -22,6 +22,7 @@
 
 use std::collections::HashMap;
 
+use bevy::asset::{io::Reader, AssetLoader, LoadContext};
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
 use bevy_poker_core::Seat;
@@ -114,8 +115,9 @@ pub struct PuppetClip {
     pub talk: Vec<usize>,
 }
 
-/// A sheet as written by an art tool: see the module.
-#[derive(Clone, Debug, Deserialize)]
+/// A sheet as written by an art tool: see the module. A host loads one with
+/// the asset server from a `*.puppet.ron` file ([`PuppetSheetLoader`]).
+#[derive(Asset, TypePath, Clone, Debug, Deserialize)]
 pub struct PuppetSheetDef {
     pub character: String,
     pub frame_size: (u32, u32),
@@ -148,6 +150,26 @@ impl PuppetSheet {
 
     fn clip(&self, pose: PuppetPose) -> Option<&PuppetClip> {
         self.clips.get(&pose).or_else(|| self.clips.get(&PuppetPose::Rest))
+    }
+}
+
+/// Reads a `*.puppet.ron` file as a [`PuppetSheetDef`].
+#[derive(Default, TypePath)]
+pub struct PuppetSheetLoader;
+
+impl AssetLoader for PuppetSheetLoader {
+    type Asset = PuppetSheetDef;
+    type Settings = ();
+    type Error = Box<dyn std::error::Error + Send + Sync>;
+
+    async fn load(&self, reader: &mut dyn Reader, _: &(), _: &mut LoadContext<'_>) -> Result<PuppetSheetDef, Self::Error> {
+        let mut bytes = Vec::new();
+        reader.read_to_end(&mut bytes).await?;
+        Ok(ron::de::from_bytes(&bytes)?)
+    }
+
+    fn extensions(&self) -> &[&str] {
+        &["puppet.ron"]
     }
 }
 

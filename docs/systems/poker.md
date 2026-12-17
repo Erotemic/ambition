@@ -91,15 +91,27 @@ personalities. These are provisional and are not canon.
 
 ## Art and sound
 
-| Asset | Made by | Command |
-|---|---|---|
-| Cards, chips, table, rail, room, dealer button | `game/ambition_poker/art/make_saloon_art.py` | `tools/ambition_sprite2d_renderer/.venv/bin/python game/ambition_poker/art/make_saloon_art.py` |
-| Seated sheets (`assets/seated/<id>.png` + `.ron`) | `game/ambition_poker/art/render_seated.py` | `tools/ambition_sprite2d_renderer/.venv/bin/python game/ambition_poker/art/render_seated.py` |
-| Sound cues `poker.*` | `game/ambition_poker/art/make_poker_sfx.py` writes recipes to `tools/ambition_sfx_renderer/sounds/active/` | `python3 game/ambition_poker/art/make_poker_sfx.py && ./scripts/regen/sfx.sh --only-missing` |
+The game does not keep the art in Git. The producers make it, the content
+library publishes it, and the game loads it through the asset server, as it
+loads all other art. A checkout gets the art from its producers, or from
+another machine with `./scripts/sync_assets.sh --from <host>`.
 
-The crate compiles the art into the binary, so the table needs no asset files
-at run time. The fonts are Rye and Abril Fatface, licensed under the OFL
-(`assets/fonts/`).
+| Asset | Made by | Published as | Command |
+|---|---|---|---|
+| Cards, chips, table, rail, room, dealer button | renderer target `poker_saloon` | `sprites/full/poker/*.png` | `./scripts/regen/sprites.sh --target poker_saloon --target poker_seated` |
+| Seated sheets | renderer target `poker_seated` | `sprites/full/poker/<id>.png` and `<id>.puppet.ron` | (the same run) |
+| The Rye display font | the fonts producer (`authored/fonts.json`) | `fonts/bundled/Rye-Regular.ttf`, catalog id `font.poker_display` | `python3 scripts/regen/grab_font_assets.py` |
+| Sound cues `poker.*` | `game/ambition_poker/art/make_poker_sfx.py` writes recipes to `tools/ambition_sfx_renderer/sounds/active/` | `audio/sfx.bank` | `python3 game/ambition_poker/art/make_poker_sfx.py && ./scripts/regen/sfx.sh --only-missing` |
+
+The targets are in `tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/props/`.
+`poker_saloon` letters the cards in Rye and Abril Fatface (OFL). It pins each
+font by URL and SHA-256, and keeps the files in
+`~/.cache/ambition_sprite2d_renderer/fonts/`.
+
+A table opens when its art has settled: each file has loaded or failed.
+When a file is missing, the plain skin of `bevy_poker` takes its place, a
+seat without a sheet gets a medallion, and one warning names the commands
+above.
 
 ## Captures
 

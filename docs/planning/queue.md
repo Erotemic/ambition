@@ -741,7 +741,7 @@ fixed height and stacked apart; the giants die and stomp with their arms on;
 a boss's body is its kin box and its frame is drawn from it (GNU2 stood 184
 under the floor), with the cells 320 deeper; three apple trees on one-way
 islands in `gnu_ton_shoulders`, each with three real apples that ripen,
-fall and grow again. Ideas past this: `docs/brainstorms/2026-11-21-gnu-ton-fight-ideas.md`.
+fall and grow again. Ideas past this: the story repo's `2026-11-21-gnu-ton-fight-ideas.md`.
 
 **Rollback check 2026-12-04 (`fbeff84519`):** The report at frame 331
 predates the change to one pose writer for conducted riders. The current
@@ -1150,10 +1150,10 @@ subagent on this"); design page `game/final-boss.md`. Request (Jon,
 2026-11-12): the bossofthegame fight mirrors GNU-ton's, in that he stands on
 the shoulders of giants. The giant is a square robot with an electric guitar.
 It is the final boss of the game, so it is grand. A gate address goes directly
-to the boss dimension. Brainstorm notes: `docs/brainstorms/original_brainstorm.md`
+to the boss dimension. Brainstorm notes (story repo): `original_brainstorm.md`
 (the 4th-wall "vibe kill", typed characters falling on a climbing player, an
 agent carrying the Boss on its shoulders) and
-`docs/brainstorms/good_llm_ideas/creator_agents_and_endgame.md` (the Boss
+`good_llm_ideas/creator_agents_and_endgame.md` (the Boss
 acquiesces rather than dies; "until the day he dies, or retires").
 
 **Design:** [`game/final-boss.md`](game/final-boss.md) (2026-11-12): the

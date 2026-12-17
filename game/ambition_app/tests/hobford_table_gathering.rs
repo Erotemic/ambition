@@ -2,14 +2,37 @@
 
 use crate::common::{base, fixed_60hz_room_sim};
 use ambition_platformer2d::actors::body::life::{Life, Value, place_named};
+use ambition_platformer2d::actors::body::seating::ChairUse;
 use ambition_platformer2d::characters::actor::CharacterForm;
+use ambition_platformer2d::characters::actor::Landmark;
+use ambition_platformer2d::combat::body_landmarks::{BodyLandmarks, LandmarkPose};
 use ambition_platformer2d::engine_core::{BodyKinematics, Vec2};
 use ambition_platformer2d::sprite_sheet::character::PinnedRow;
-use ambition_platformer2d::time::{DayClock, DayCycle};
-use bevy::prelude::Entity;
+use ambition_platformer2d::interaction_runtime::{InteractOperation, InteractSelection};
+use bevy::{ecs::system::SystemState, prelude::{Entity, World}};
+
+fn stool_points(world: &World, body: Entity, name: &str) -> (Vec2, Vec2) {
+    use ambition_platformer2d::sprite_sheet::{SpriteContent, prop_sheets::PropSheets};
+    let room = ambition_platformer2d::world::rooms::live_room_spec_of(world, body).unwrap();
+    let stool = room.props.iter().find(|prop| prop.name == name).expect("the stool is a placed prop");
+    let frame = world.resource::<PropSheets>()
+        .contact_frame(world.resource::<SpriteContent>(), &stool.kind, stool.draw, stool.size).unwrap();
+    let point = |name| stool.pos + Vec2::from_angle(stool.rotation_radians).rotate(frame.point(name, stool.flip_y).unwrap());
+    (point("contact:approach"), point("contact:seat"))
+}
+
+fn assert_contact(world: &mut World, body: Entity, expected: Vec2) {
+    let mut state = SystemState::<BodyLandmarks>::new(world);
+    let kin = world.get::<BodyKinematics>(body).unwrap().clone();
+    let offset = world.get::<PinnedRow>(body).unwrap().world_offset;
+    let hip = state.get(world).unwrap().in_world(body, Landmark::Seat,
+        LandmarkPose::Row { chain: &["chair_sit_idle"], elapsed_s: 0.0, looping: true }, &kin)
+        .unwrap().unwrap();
+    assert!((hip + offset).distance(expected) < 0.05, "contact {} must meet {expected}", hip + offset);
+}
 
 #[test]
-fn the_adventurers_take_separate_seats_and_leave_the_table() {
+fn the_adventurers_gather_when_scout_takes_a_preferred_seat() {
     let mut sim = fixed_60hz_room_sim("hobford_plough");
     sim.step(base());
     let party = [
@@ -24,19 +47,28 @@ fn the_adventurers_take_separate_seats_and_leave_the_table() {
         let body = world.query::<(Entity, &CharacterForm)>().iter(world)
             .find(|(_, worn)| worn.id() == character).unwrap().0;
         let room = ambition_platformer2d::world::rooms::live_room_spec_of(world, body).unwrap();
-        let name = format!("inn_party_seat_{slot}");
+        let name = if slot == "one" { "inn_party_seat_guest".to_owned() } else { format!("inn_party_seat_{slot}") };
         let seat = place_named(room, &name, Vec2::ZERO).unwrap();
-        let focus = place_named(room, "inn_party_table_focus", Vec2::ZERO).unwrap();
+        let focus = place_named(room, "inn_party_table", Vec2::ZERO).unwrap();
         let standing = place_named(room, &format!("inn_party_standing_{slot}"), Vec2::ZERO).unwrap();
         (body, name, seat, focus, standing)
     });
-    let cycle = *sim.world().resource::<DayCycle>();
-    *sim.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 17.0);
-
+    let scout = crate::common::walk::the_player(sim.world_mut());
+    let (preferred, _) = stool_points(sim.world(), scout, "inn_party_seat_one");
+    let half = sim.world().get::<BodyKinematics>(scout).unwrap().size().y * 0.5;
+    sim.teleport_player((preferred.x, preferred.y - half));
+    sim.step_n(base(), 8);
+    assert!(matches!(
+        sim.world().resource::<InteractSelection>().of(scout).map(|selected| selected.operation),
+        Some(InteractOperation::Sit(_))
+    ));
+    sim.step(ambition_app::AgentAction { interact: true, ..base() });
+    sim.step(base());
+    assert!(sim.world().get::<ChairUse>(scout).is_some());
     let mut entered = [false; 5];
     let mut stood = [false; 5];
     let mut gathered = false;
-    for _ in 0..3300 {
+    for _ in 0..4200 {
         sim.step(base());
         let world = sim.world();
         let mut seated = 0;
@@ -56,15 +88,22 @@ fn the_adventurers_take_separate_seats_and_leave_the_table() {
                 Some("chair_stand_up") => stood[index] = true,
                 _ => {}
             }
-            if life.facts.get("met") == Some(&Value::Bool(true))
+            if life.facts.get("daytime_met") == Some(&Value::Bool(true))
                 && life.claim.is_none() && (motion.pos.x - standing.x).abs() < 12.0
             {
                 returned += 1;
             }
         }
-        gathered |= seated == crew.len();
+        if seated == crew.len() && !gathered {
+            gathered = true;
+            for (body, name, ..) in &crew {
+                let (_, contact) = stool_points(sim.world(), *body, name);
+                assert_contact(sim.world_mut(), *body, contact);
+            }
+        }
         if returned == crew.len() {
             assert!(gathered && entered.iter().all(|seen| *seen) && stood.iter().all(|seen| *seen));
+            assert!(sim.world().get::<ChairUse>(scout).is_some(), "the party left Scout in the occupied seat");
             return;
         }
     }
@@ -72,4 +111,42 @@ fn the_adventurers_take_separate_seats_and_leave_the_table() {
         eprintln!("{character}: {:?} {:?}", sim.world().get::<BodyKinematics>(body), sim.world().get::<Life>(body));
     }
     panic!("the party did not finish the meeting: entered={entered:?} stood={stood:?} gathered={gathered}");
+}
+
+#[test]
+fn scout_sits_and_stands_at_stools_of_different_heights() {
+    let mut sim = fixed_60hz_room_sim("hobford_plough");
+    sim.step(base());
+    let scout = crate::common::walk::the_player(sim.world_mut());
+    let half = sim.world().get::<BodyKinematics>(scout).unwrap().size().y * 0.5;
+    let operation = |world: &bevy::prelude::World| {
+        world.resource::<InteractSelection>().of(scout).map(|selected| selected.operation)
+    };
+    let pinned = |world: &bevy::prelude::World, name: &str| {
+        world.get::<PinnedRow>(scout).is_some_and(|row| row.rows == [name])
+    };
+
+    let stools = ["inn_party_seat_guest", "inn_common_stool_left"];
+    let points = stools.map(|slot| stool_points(sim.world(), scout, slot));
+    assert_ne!(points[0].0.y - points[0].1.y, points[1].0.y - points[1].1.y);
+    for (approach, seat) in points {
+        sim.teleport_player((approach.x + 4.0, approach.y - half));
+        sim.step_n(base(), 8);
+        assert!(matches!(operation(sim.world()), Some(InteractOperation::Sit(_))));
+        sim.step(ambition_app::AgentAction { interact: true, ..base() });
+        sim.step(base());
+        assert!(sim.world().get::<ChairUse>(scout).is_some());
+        assert!(pinned(sim.world(), "chair_sit_down"));
+        sim.step_n(base(), 45);
+        assert_eq!(operation(sim.world()), Some(InteractOperation::Stand));
+        assert!(pinned(sim.world(), "chair_sit_idle"));
+        assert_contact(sim.world_mut(), scout, seat);
+
+        sim.step(ambition_app::AgentAction { interact: true, ..base() });
+        sim.step(base());
+        assert!(pinned(sim.world(), "chair_stand_up"));
+        sim.step_n(base(), 45);
+        assert!(sim.world().get::<ChairUse>(scout).is_none());
+        assert!(matches!(operation(sim.world()), Some(InteractOperation::Sit(_))));
+    }
 }

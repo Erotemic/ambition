@@ -46,6 +46,8 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
             })
             .collect(),
         holds: lives.holds.clone(),
+        seats: lives.seats.clone(),
+        seated_rows: lives.seated_rows.clone(),
     }
 }
 

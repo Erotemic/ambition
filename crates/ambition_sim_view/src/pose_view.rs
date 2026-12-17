@@ -333,6 +333,8 @@ impl ReactionHold {
 #[derive(bevy::prelude::Component, Clone, Debug)]
 pub struct BodyPoseView {
     pub pos: ambition_platformer2d_core::Vec2,
+    /// Displacement of the drawing from the body's position.
+    pub pose_offset: ambition_platformer2d_core::Vec2,
     pub vel: ambition_platformer2d_core::Vec2,
     /// Current collision AABB size (crouch/morph compaction included).
     pub size: ambition_platformer2d_core::Vec2,
@@ -598,6 +600,7 @@ impl Default for BodyPoseView {
     fn default() -> Self {
         Self {
             pos: ambition_platformer2d_core::Vec2::ZERO,
+            pose_offset: ambition_platformer2d_core::Vec2::ZERO,
             vel: ambition_platformer2d_core::Vec2::ZERO,
             size: ambition_platformer2d_core::Vec2::ONE,
             base_size: ambition_platformer2d_core::Vec2::ONE,
@@ -1146,6 +1149,7 @@ pub(crate) fn rebuild_body_pose_views(
         let distance_gait = crate::ClipRequest::distance_gait(pose_clock, anim, free);
         let next = BodyPoseView {
             pos: kinematics.pos,
+            pose_offset: pinned.map_or(ambition_platformer2d_core::Vec2::ZERO, |pin| pin.world_offset),
             vel: kinematics.vel,
             size: kinematics.canonical_size,
             base_size: base,

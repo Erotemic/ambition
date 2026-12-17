@@ -115,8 +115,13 @@
             compound: {
                 "visit_with_the_party": [
                     (
-                        name: "gather at the inn table",
-                        when: [Ge("hour", Is(Int(17))), Lt("hour", Is(Int(19))), Eq("met", Is(Bool(false)))],
+                        name: "take a daytime break at the inn table",
+                        when: [Ge("hour", Is(Int(8))), Lt("hour", Is(Int(17))), Ne("daytime_met", Is(Bool(true)))],
+                        subtasks: ["join_the_table"],
+                    ),
+                    (
+                        name: "gather again in the evening",
+                        when: [Ge("hour", Is(Int(17))), Lt("hour", Is(Int(22))), Ne("met", Is(Bool(true)))],
                         subtasks: ["join_the_table"],
                     ),
                     (name: "stay in the common room", subtasks: ["leave_the_table"]),
@@ -129,7 +134,7 @@
                             Ne("absent:inn_party_seat_one", Is(Bool(true))),
                             Ne("unreachable:inn_party_seat_one", Is(Bool(true))),
                         ],
-                        subtasks: ["claim_one", "approach_one", "sit_with_the_party", "stand_at_one"],
+                        subtasks: ["approach_one", "claim_one", "sit_with_the_party", "stand_at_one"],
                     ),
                     (
                         name: "take seat two",
@@ -138,7 +143,7 @@
                             Ne("absent:inn_party_seat_two", Is(Bool(true))),
                             Ne("unreachable:inn_party_seat_two", Is(Bool(true))),
                         ],
-                        subtasks: ["claim_two", "approach_two", "sit_with_the_party", "stand_at_two"],
+                        subtasks: ["approach_two", "claim_two", "sit_with_the_party", "stand_at_two"],
                     ),
                     (
                         name: "take seat three",
@@ -147,7 +152,7 @@
                             Ne("absent:inn_party_seat_three", Is(Bool(true))),
                             Ne("unreachable:inn_party_seat_three", Is(Bool(true))),
                         ],
-                        subtasks: ["claim_three", "approach_three", "sit_with_the_party", "stand_at_three"],
+                        subtasks: ["approach_three", "claim_three", "sit_with_the_party", "stand_at_three"],
                     ),
                     (
                         name: "take seat four",
@@ -156,7 +161,7 @@
                             Ne("absent:inn_party_seat_four", Is(Bool(true))),
                             Ne("unreachable:inn_party_seat_four", Is(Bool(true))),
                         ],
-                        subtasks: ["claim_four", "approach_four", "sit_with_the_party", "stand_at_four"],
+                        subtasks: ["approach_four", "claim_four", "sit_with_the_party", "stand_at_four"],
                     ),
                     (
                         name: "take seat five",
@@ -165,7 +170,16 @@
                             Ne("absent:inn_party_seat_five", Is(Bool(true))),
                             Ne("unreachable:inn_party_seat_five", Is(Bool(true))),
                         ],
-                        subtasks: ["claim_five", "approach_five", "sit_with_the_party", "stand_at_five"],
+                        subtasks: ["approach_five", "claim_five", "sit_with_the_party", "stand_at_five"],
+                    ),
+                    (
+                        name: "use the spare stool",
+                        when: [
+                            Eq("spare_free", Is(Bool(true))),
+                            Ne("absent:inn_party_seat_guest", Is(Bool(true))),
+                            Ne("unreachable:inn_party_seat_guest", Is(Bool(true))),
+                        ],
+                        subtasks: ["approach_guest", "claim_guest", "sit_with_the_party", "leave_the_table"],
                     ),
                     (name: "wait for a seat", subtasks: []),
                 ],
@@ -176,11 +190,19 @@
                     (name: "return to standing place four", when: [Eq("slot", Is(Sym("four")))], subtasks: ["stand_at_four"]),
                     (name: "return to standing place five", when: [Eq("slot", Is(Sym("five")))], subtasks: ["stand_at_five"]),
                 ],
+                "sit_with_the_party": [
+                    (name: "sit during the daytime break", when: [Lt("hour", Is(Int(17)))], subtasks: ["sit_in_the_day"]),
+                    (name: "sit in the evening", subtasks: ["sit_in_the_evening"]),
+                ],
             },
             primitive: {
-                "sit_with_the_party": (
+                "sit_in_the_day": (
+                    effects: [Set("daytime_met", Bool(true))],
+                    action: (verb: "sit"),
+                ),
+                "sit_in_the_evening": (
                     effects: [Set("met", Bool(true))],
-                    action: (verb: "sit", target: Some("inn_party_table_focus")),
+                    action: (verb: "sit"),
                 ),
                 "claim_one": (action: (verb: "claim", target: Some("inn_party_seat_one"))),
                 "approach_one": (action: (verb: "go_to", target: Some("inn_party_seat_one"))),
@@ -197,6 +219,8 @@
                 "claim_five": (action: (verb: "claim", target: Some("inn_party_seat_five"))),
                 "approach_five": (action: (verb: "go_to", target: Some("inn_party_seat_five"))),
                 "stand_at_five": (action: (verb: "go_to", target: Some("inn_party_standing_five"))),
+                "approach_guest": (action: (verb: "go_to", target: Some("inn_party_seat_guest"))),
+                "claim_guest": (action: (verb: "claim", target: Some("inn_party_seat_guest"))),
             },
         ),
     },
@@ -208,37 +232,32 @@
         "npc_fantasy_knight": (
             domain: "inn_adventurer_day",
             authored: {"slot": Sym("one")},
-            daily: {"met": Bool(false)},
-            observes: {"seat_free": Free("inn_party_seat_one")},
-            activity_rows: {"sit": "chair_sit_idle"},
+            daily: {"daytime_met": Bool(false), "met": Bool(false)},
+            observes: {"seat_free": Free("inn_party_seat_one"), "spare_free": Free("inn_party_seat_guest")},
         ),
         "npc_hobford_gordon": (
             domain: "inn_adventurer_day",
             authored: {"slot": Sym("two")},
-            daily: {"met": Bool(false)},
-            observes: {"seat_free": Free("inn_party_seat_two")},
-            activity_rows: {"sit": "chair_sit_idle"},
+            daily: {"daytime_met": Bool(false), "met": Bool(false)},
+            observes: {"seat_free": Free("inn_party_seat_two"), "spare_free": Free("inn_party_seat_guest")},
         ),
         "npc_hobford_duckworth": (
             domain: "inn_adventurer_day",
             authored: {"slot": Sym("three")},
-            daily: {"met": Bool(false)},
-            observes: {"seat_free": Free("inn_party_seat_three")},
-            activity_rows: {"sit": "chair_sit_idle"},
+            daily: {"daytime_met": Bool(false), "met": Bool(false)},
+            observes: {"seat_free": Free("inn_party_seat_three"), "spare_free": Free("inn_party_seat_guest")},
         ),
         "npc_hobford_cricket": (
             domain: "inn_adventurer_day",
             authored: {"slot": Sym("four")},
-            daily: {"met": Bool(false)},
-            observes: {"seat_free": Free("inn_party_seat_four")},
-            activity_rows: {"sit": "chair_sit_idle"},
+            daily: {"daytime_met": Bool(false), "met": Bool(false)},
+            observes: {"seat_free": Free("inn_party_seat_four"), "spare_free": Free("inn_party_seat_guest")},
         ),
         "npc_hobford_jean_claude": (
             domain: "inn_adventurer_day",
             authored: {"slot": Sym("five")},
-            daily: {"met": Bool(false)},
-            observes: {"seat_free": Free("inn_party_seat_five")},
-            activity_rows: {"sit": "chair_sit_idle"},
+            daily: {"daytime_met": Bool(false), "met": Bool(false)},
+            observes: {"seat_free": Free("inn_party_seat_five"), "spare_free": Free("inn_party_seat_guest")},
         ),
         "npc_valley_innkeeper": (
             domain: "innkeeper_day",
@@ -298,6 +317,26 @@
                 "partner_here": Present("npc_science_nikobolt"),
             },
         ),
+    },
+    seats: {
+        "hobford_plough": {
+            "inn_common_stool_left": "hobford_plough_table",
+            "inn_common_stool_right": "hobford_plough_table",
+            "inn_party_seat_one": "inn_party_table",
+            "inn_party_seat_two": "inn_party_table",
+            "inn_party_seat_three": "inn_party_table",
+            "inn_party_seat_four": "inn_party_table",
+            "inn_party_seat_five": "inn_party_table",
+            "inn_party_seat_guest": "inn_party_table",
+        },
+    },
+    seated_rows: {
+        "player_robot_v3": "chair_sit_idle",
+        "npc_fantasy_knight": "chair_sit_idle",
+        "npc_hobford_gordon": "chair_sit_idle",
+        "npc_hobford_duckworth": "chair_sit_idle",
+        "npc_hobford_cricket": "chair_sit_idle",
+        "npc_hobford_jean_claude": "chair_sit_idle",
     },
     // The timed tasks: a use (an experiment, a meal) takes a quarter of an
     // hour of the day, a rest an hour, a line a few minutes. The executor

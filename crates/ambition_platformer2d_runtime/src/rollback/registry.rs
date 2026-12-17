@@ -537,7 +537,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // (ledge-interaction.md L2).
 // 604 -> 605: The maneuver state keeps which way a ground roll runs
 // (`dodge_roll_back`), so its endlag draws the back roll's row.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 605;
+// 605 -> 606: `actor.chair_use` keeps the seat and its pose clock. An NPC
+// life waits for the chair action to finish.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 606;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

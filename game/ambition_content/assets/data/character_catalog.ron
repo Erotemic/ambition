@@ -674,8 +674,8 @@
         // Goes only where it is sent (a visit, an errand) and stays there: the
         // brain of a character that lives an authored day (`npc_lives.ron`).
         "keeps_to_its_tasks": Roam(
-            speed: 48.0,
-            trot_speed: 80.0,
+            speed: 40.0,
+            trot_speed: 40.0,
             rest_min_s: 1000000.0,
             rest_max_s: 1000000.0,
             company: 0.0,
@@ -6020,7 +6020,7 @@
         ),
         hall_dialogue_id: Some("hall_npc_fsm_noodling"),
         ),
-        // ===== The Noodle incarnations (12-05 art; docs/brainstorms/
+        // ===== The Noodle incarnations (12-05 art; the story repo's
         // 2026-11-28-story-breadth-fia-and-divine-providence.md). Hall exhibits
         // until their fights are designed: standing, peaceful, boss-tagged.
         "son_of_noodle": (

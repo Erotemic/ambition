@@ -67,6 +67,7 @@ pub mod perception;
 mod pet;
 mod rally;
 pub(crate) use rally::{WitnessedThreat, rally_allies_to_the_fight};
+pub mod seating;
 mod beat_cues;
 pub use beat_cues::play_beat_cues;
 mod reactions;
@@ -451,6 +452,10 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         app.add_systems(
             sim,
             (
+                crate::body::seating::advance.run_if(any_with_component::<crate::body::seating::ChairUse>),
+                crate::body::seating::press
+                    .after(ambition_platformer2d_interaction::InteractSelectionSet)
+                    .run_if(|book: Res<crate::body::life::LifeBook>| !book.seats.is_empty()),
                 crate::body::life::attach_lives.run_if(|book: Res<crate::body::life::LifeBook>| !book.lives.is_empty()),
                 crate::body::life::live_lives.run_if(any_with_component::<crate::body::life::Life>),
                 crate::body::life::put_returning_lives.run_if(any_with_component::<crate::body::life::Life>),

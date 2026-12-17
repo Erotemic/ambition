@@ -205,6 +205,11 @@ where
         "actor.life",
         |life| life.probe(),
     );
+    registrar.rollback_component_clone_probed::<crate::body::seating::ChairUse>(
+        OWNER,
+        "actor.chair_use",
+        |chair| chair.probe(),
+    );
     // Each character's life as its body last lived it: what a body built
     // again in a room that comes back catches up from.
     registrar.rollback_resource_clone_checksum::<crate::body::life::LifeLedger>(

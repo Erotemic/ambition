@@ -144,8 +144,8 @@ New anecdotes and local relationships are editable dialogue proposals.
 
 Related story sources: `docs/storylines/cannon.md`,
 `docs/storylines/cannon-elevated.md`, `docs/storylines/cannon_expansions.md`,
-`docs/brainstorms/the_fia_arc.md`,
-`docs/brainstorms/good_llm_ideas/gates_morality_and_the_nazi_embassy.md`,
+the story repo's `the_fia_arc.md` and
+`good_llm_ideas/gates_morality_and_the_nazi_embassy.md`,
 `docs/planning/game/gate-network.md`, and `docs/planning/game/bosses.md`.
 
 ## World dialogue pass (2026-11-27)

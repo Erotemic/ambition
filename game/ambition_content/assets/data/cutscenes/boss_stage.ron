@@ -68,7 +68,7 @@
             ),
             // The departure answers at the crossing, or says why it was
             // refused; either way the scene goes on.
-            Attempt(line: "actor.leave_through @boss boss_stage_green_door keeps_to_its_tasks", seconds_at_most: 24.0),
+            Attempt(line: "actor.leave_through @boss boss_stage_green_door goes_on_its_way", seconds_at_most: 24.0),
             CameraRelease(seconds: 0.8),
         ],
         seen_flag: None,

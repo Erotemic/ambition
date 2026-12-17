@@ -10,7 +10,7 @@ plans, and per-character state. The planner chooses a sequence of steps; the
 body executor performs those steps through the existing actor/navigation
 systems. The two Eureka scientists use this system for their lab routines.
 Mrs. Tallow uses it for her rounds at the Drover's Rest.
-The five Hobford adventurers use it for their evening table visit.
+The five Hobford adventurers use it for their daytime and evening table visits.
 
 ## Where to author and implement
 
@@ -73,17 +73,22 @@ continue across days.
 ## Sitting at a table
 
 Place a named floor point at each stool and a focus point at the table.
-The routine claims one seat, walks to its floor point, then uses `sit` with
-the focus point as its target. It gives `sit` a duration in `holds` and a
-seated idle row in `activity_rows`. The body uses `chair_sit_down` and
-`chair_stand_up` for the transitions. Author each transition at 0.6 seconds.
+In `seats`, list each seat point and its focus by room name. The routine
+claims the seat, walks to its floor point, then uses `sit` for the duration
+in `holds`. A driven body can use Interact at a free seat. Use Interact
+again to stand. The same action keeps the seat occupied for both controllers.
+
+In `seated_rows`, name the seated idle row for each supported form. The
+body uses `chair_sit_down` and `chair_stand_up` for the transitions.
+Author each transition at 0.6 seconds.
 The pose keeps the feet on the floor. Set the stool height to the seat
 contact of the character's pose. Check the contact in the room.
 
 The live room holds one claim per seat. A conversation, scene direction,
 or displacement can end the activity and free the seat. Missed hours in
-unloaded rooms skip the sitting plan. In Hobford each member has a seat
-assignment and can arrive separately during the evening window.
+unloaded rooms skip the sitting plan. In Hobford each member approaches a
+preferred seat and claims it on arrival. If another body takes it first,
+the member can take the spare stool. Scout can use any free stool.
 
 ## Extending the behavior
 

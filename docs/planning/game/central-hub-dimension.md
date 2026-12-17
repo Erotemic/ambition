@@ -5,8 +5,8 @@ in the game. What is under "Next" is not built.
 
 Jon (2026-11-24): "The Central Hub Dimension (Home of the Gate Authority)".
 What the lore already says about the Authority
-(`docs/brainstorms/good_llm_ideas/gate_frontier_war_and_world_tone.md`,
-`docs/brainstorms/2026-11-20-hobford-gates-and-frontier.md`,
+(the story repo's `good_llm_ideas/gate_frontier_war_and_world_tone.md` and
+`2026-11-20-hobford-gates-and-frontier.md`,
 `docs/storylines/cannon_expansions.md` F10):
 
 - The official public network routes through a central hub. The Authority

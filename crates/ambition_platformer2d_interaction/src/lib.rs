@@ -296,6 +296,10 @@ pub enum InteractOperation {
     Locked,
     /// Get off what the body rides. No target body.
     Dismount,
+    /// Sit at the selected index in the room's ordered seats.
+    Sit(usize),
+    /// Stand from the body's chair.
+    Stand,
     /// The door the body stands in is shut by its mechanism, and the press
     /// calls it (a lift's landing). No target body.
     Call,

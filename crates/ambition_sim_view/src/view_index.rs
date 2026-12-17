@@ -364,6 +364,7 @@ pub fn rebuild_feature_view_index(
                 // `RidingOn` outlives the mount's death): its order block.
                 Option<&ambition_mount::RidingOn>,
                 bevy::prelude::Has<ambition_mount::Mounted>,
+                Option<&ambition_sprite_sheet::character::PinnedRow>,
             ),
         ),
         // Bosses carry the shared actor read-models (`ActorDisposition` etc., written at
@@ -585,7 +586,7 @@ pub fn rebuild_feature_view_index(
         sprite_offset,
         respawn_grace,
         body_mode,
-        (playback, line_anchor, limb, bond_start, depth_plane, entity, out_of_the_world, death_beat, riding, mounted),
+        (playback, line_anchor, limb, bond_start, depth_plane, entity, out_of_the_world, death_beat, riding, mounted, pin),
     ) in &actors
     {
         // ONE actor kind. "enemy vs NPC vs training-dummy" was never a render
@@ -700,7 +701,11 @@ pub fn rebuild_feature_view_index(
                     combat_state,
                     respawn_grace,
                 ),
-                sprite_offset: sprite_offset.map(|o| o.0),
+                sprite_offset: {
+                    let offset = sprite_offset.map_or(ae::Vec2::ZERO, |o| o.0)
+                        + pin.map_or(ae::Vec2::ZERO, |pin| pin.world_offset);
+                    (offset != ae::Vec2::ZERO).then_some(offset)
+                },
                 room: live.of(entity),
                 order: {
                     let (body, seat) = riding.filter(|_| mounted)

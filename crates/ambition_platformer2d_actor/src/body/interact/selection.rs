@@ -100,6 +100,8 @@ impl InteractTargets<'_, '_> {
 /// controlled subject (the primary player on the startup frame).
 ///
 /// The precedence, stated here and nowhere else:
+/// A body in a chair stands up. A body at a seat point can sit unless it
+/// stands in a door. Other interactions use this order.
 /// 1. what the press reaches (a body, a switch, a chest: [`InteractTargets::chosen`]);
 /// 2. for a body that rides, the door it stands in, before getting off (the
 ///    one press would otherwise both leave and bail, and the mount stay
@@ -124,6 +126,7 @@ pub fn select_interactions(
         Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
     )>,
     targets: InteractTargets,
+    seats: super::super::seating::SeatOptions,
     // A mount is offered when the mount domain's board law admits the pair,
     // which includes one execution scope: a mount at the same coordinates in
     // another live room is not beside the body.
@@ -144,6 +147,9 @@ pub fn select_interactions(
     mut out: ResMut<InteractSelection>,
 ) {
     let selected_for = |body: Entity| -> Option<InteractSelected> {
+        if seats.seated(body) {
+            return seats.selection(body);
+        }
         let (kin, step, frame) = bodies.get(body).ok()?;
         let room = rooms.as_ref().and_then(|rooms| rooms.live().of(body));
         let reach = InteractReach::of(kin, step, frame, room, geometry.as_deref().and_then(|geometry| geometry.motion_for(body, room)));
@@ -178,7 +184,8 @@ pub fn select_interactions(
                 .or_else(use_door)
                 .or(Some(InteractSelected { operation: InteractOperation::Dismount, target: None }))
         } else {
-            target.or_else(ride).or_else(use_door)
+            let seat = door.is_none().then(|| seats.nearest(body)).flatten();
+            seat.or(target).or_else(ride).or_else(use_door)
         }
     };
     let subject = controlled.and_then(|subject| subject.0).or_else(|| primary.single().ok());

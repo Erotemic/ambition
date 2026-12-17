@@ -688,8 +688,17 @@ Share activity names and pose roles. Author the contact and motion for
 each body form that needs it. Check feet and seat contact, lying position,
 facing, hand or tool contact, and space to leave at game scale.
 
-The animator's current sit sequence is for [bodies that sit on the
-ground](../../../crates/ambition_sprite_sheet/src/character/animator.rs).
+The Drover's Rest seats use placed props. The prop art gives the
+`contact:approach` and `contact:seat` frame anchors. The chair pose gives
+the `seat` landmark under the body.
+Use the prop's position, size, and orientation to put its contacts in the
+room. Align the seated drawing to that contact. Keep the body's movement
+position at the approach so it can stand and walk from the floor.
+
+Place usable furniture as props. Keep independent furniture out of wall
+and backdrop art. Use the furniture's named placement as the routine
+destination.
+
 The current [`actor.pose` command](../../../crates/ambition_platformer2d_actor/src/body/direction.rs)
 directs the body and suspends its life. A furniture activity needs a pose
 owned by the activity and a native occupancy result. The animator draws

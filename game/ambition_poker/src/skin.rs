@@ -180,11 +180,43 @@ pub(crate) fn settle_saloon_art(
 }
 
 /// Open a waiting table once the art has settled (at once in a headless app).
-pub(crate) fn open_pending_table(mut pending: ResMut<PendingTable>, art: Option<Res<SaloonArt>>, mut start: MessageWriter<StartPokerSession>) {
+pub(crate) fn open_pending_table(
+    mut pending: ResMut<PendingTable>,
+    art: Option<Res<SaloonArt>>,
+    mut start: MessageWriter<StartPokerSession>,
+    #[cfg(feature = "card_view")] renderer: Option<Res<ambition_platformer2d::render::rendering::card_view::CardViewSettings>>,
+) {
     if art.is_some_and(|art| !art.settled) {
         return;
     }
-    if let Some(spec) = pending.0.take() {
+    if let Some(mut spec) = pending.0.take() {
+        #[cfg(feature = "card_view")]
+        {
+            spec.view.presentation = presentation(renderer.as_deref());
+        }
         start.write(StartPokerSession(spec));
+    }
+}
+
+/// The table is drawn as the game is: in depth under the 2.5D renderer, with
+/// its lens; flat under the 2D one. `AMBITION_POKER_RENDERER` (`plane`,
+/// `orthographic` or `perspective`) overrides it, to compare the two.
+#[cfg(feature = "card_view")]
+fn presentation(settings: Option<&ambition_platformer2d::render::rendering::card_view::CardViewSettings>) -> bevy_poker::TablePresentation {
+    use ambition_platformer2d::render::rendering::card_view::{CardProjection, CardViewMode};
+    use bevy_poker::TablePresentation as P;
+    let fov = settings.map_or(22.0, |s| s.perspective_fov);
+    match std::env::var("AMBITION_POKER_RENDERER").ok().as_deref().map(str::trim) {
+        Some("plane" | "2d") => return P::Plane,
+        Some("orthographic") => return P::Orthographic,
+        Some("perspective") => return P::Perspective { fov_degrees: fov },
+        _ => {}
+    }
+    match settings {
+        Some(s) if matches!(s.mode, CardViewMode::SideOn | CardViewMode::Gameplay) => match s.projection {
+            CardProjection::Perspective => P::Perspective { fov_degrees: fov },
+            CardProjection::Orthographic => P::Orthographic,
+        },
+        _ => P::Plane,
     }
 }

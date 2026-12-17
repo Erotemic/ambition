@@ -4715,7 +4715,13 @@ fn request_capture(
     let Some(target) = target else {
         return;
     };
+    // A spatial renderer's shot waits for its card camera, but a shell route
+    // (a launcher game such as the poker table) has none: it draws with its
+    // own cameras.
+    let card_view_expected =
+        config.route.is_none() || card_cameras.iter().any(|(camera, _)| camera.is_active);
     if renderer.is_some_and(|renderer| renderer.mode != CardViewMode::Plane)
+        && card_view_expected
         && !card_cameras.iter().any(|(camera, output)| {
             camera.is_active && camera.physical_target_size().is_some()
                 && output.as_image() == Some(&target.image)

@@ -19,3 +19,8 @@ rand = { version = "0.8", default-features = false, features = ["std"] }
 rand_chacha = "0.3"
 serde = { workspace = true }
 ron = { workspace = true }
+
+[features]
+# The table in depth: physical cards under a 3D camera, with the 2D camera as
+# the overlay (`spatial`). It needs Bevy's 3D materials.
+spatial = ["bevy/bevy_pbr"]

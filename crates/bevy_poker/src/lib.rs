@@ -21,6 +21,8 @@ pub mod puppet;
 pub mod scene;
 pub mod session;
 pub mod skin;
+#[cfg(feature = "spatial")]
+pub mod spatial;
 pub mod ui;
 pub mod view;
 
@@ -32,7 +34,7 @@ pub use director::{Director, Presented};
 pub use layout::{SeatLayout, TableLayout};
 pub use puppet::{Puppet, PuppetFaceDef, PuppetLibrary, PuppetPose, PuppetSheet, PuppetSheetDef, PuppetSheetLoader, SeatHands};
 pub use scene::{SeatPresenter, TableCamera};
-pub use session::{
+pub use session::{TablePresentation, 
     PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec, PokerView, PresenterSpec, SeatKind, SeatSpec,
     StartPokerSession,
 };
@@ -180,6 +182,10 @@ impl Plugin for PokerPlugin {
             )
             // The ribbon fits the line's layout, made in this frame's PostUpdate.
             .add_systems(PostUpdate, scene::fit_result_ribbon.after(bevy::sprite::update_text2d_layout));
+        #[cfg(feature = "spatial")]
+        if app.world().contains_resource::<AssetServer>() {
+            spatial::plugin(app);
+        }
     }
 }
 

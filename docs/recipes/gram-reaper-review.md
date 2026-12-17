@@ -8,24 +8,26 @@ Bosses has a practice copy at `hall_gram_reaper_arena`.
 
 - **The Reaper.** The Reaper closes the gap during breaks between attacks.
   He raises the scythe before Graph Cut and charges the crystals before Edge
-  Volley. The first complete attack can break his own basis. This shows
-  Scout the opening.
-- **The Constellation.** Scout can break any of the three crystals. The
-  Reaper uses the crystals for Edge Volley. Each crystal shows the line of
-  its next pulse. Projection marks the floor stroke and the perpendicular
-  column before it strikes. A glyph shows where the Reaper will appear
-  after Transpose.
-- **Rank Deficiency.** The Null Space warning marks two danger regions and
-  the clear space between them. The same formation still protects the
-  Reaper. Each of its three crystals supplies one required part of his
-  defense.
+  Volley. Graph Cut's hit shape is the drawn blade's, published with the
+  sheet (`attack_side`'s hitbox): a stale sheet without it leaves the scythe
+  harmless.
+- **The basis.** His guard is the vectors from his chest to the live
+  crystals, measured where he stands now. It holds while they span the
+  plane. Phase I raises three (a column pair and one off it), Phase II five
+  (a falling line of three and two off it), the enrage six (a column of
+  three and a falling line of three). Every crystal is within a jump of the
+  floor, and the line that can weaken him is drawn on the far side from him.
+- **Rank deficiency.** Break the crystals off a line, then bring him onto
+  it: the rest no longer spans the plane, the basis shatters and the gold
+  core opens. Any two crystals make such a line, so a basis worn down to two
+  always has a way in. A guide line runs through each line of crystals,
+  faint while others hold the plane and gold when it is all that is left,
+  brighter as his chest nears it. One crystal left opens him at once. He
+  never breaks his own basis.
 
-Break a crystal, then attack the Reaper while he shows the large gold
-core. His body accepts damage during the opening. The growing marks show
-where new crystals will form. The guard returns when all three new bodies
-are present and alive. The graph and aura use that same decision.
-Two of the crystals form near the floor. The third is within jump reach.
-The fight uses the floor and ledges that are already in the room.
+Attack the Reaper while the gold core pulses. His body accepts damage during
+the opening. The growing marks show where new crystals will form. The guard
+returns when every new crystal is present and alive.
 
 ## Run and record
 

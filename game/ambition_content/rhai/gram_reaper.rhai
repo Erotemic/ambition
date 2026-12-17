@@ -20,15 +20,16 @@ fn declare() {
                 #{ tag: 12, name: "drive", kind: "bool" },
                 #{ tag: 13, name: "glide_s", kind: "f32" },
                 #{ tag: 14, name: "wisp_s", kind: "f32" },
+                #{ tag: 15, name: "shift_s", kind: "f32" },
             ] },
             #{ key: "gram_reaper.basis", fields: [
                 #{ tag: 1, name: "stage", kind: "text 12", initial: "absent" },
                 #{ tag: 2, name: "generation", kind: "u32" },
                 #{ tag: 3, name: "age", kind: "f32" },
-                #{ tag: 4, name: "positions", kind: #{ seq: 3, of: "vec2" } },
-                #{ tag: 5, name: "demonstrated", kind: "bool" },
+                #{ tag: 4, name: "positions", kind: #{ seq: 6, of: "vec2" } },
                 #{ tag: 6, name: "origin", kind: "vec2" },
                 #{ tag: 7, name: "axis", kind: "vec2" },
+                #{ tag: 8, name: "guides", kind: #{ seq: 4, of: "vec2" } },
             ] },
         ],
         entries: [#{
@@ -40,7 +41,7 @@ fn declare() {
                        "conducted_pose", "boss_drive",
                        "boss_guard", "sound", "burst", "camera_shake", "lightning", "effect",
                        "boss_summon", "dismiss_summon", "lightning_aura"],
-            limit: 64,
+            limit: 128,
         }],
     }
 }
@@ -256,18 +257,19 @@ fn transpose_omen(cut, progress) {
      link("reaper.transpose.ca", c,a,glow)]
 }
 
-// The three large, cyan-white diamonds are actual targetable bodies. The
-// smaller violet nodes in attack artwork are only transient cast geometry.
-// This record is rollback state; the roster, not a spawn request or a timer,
-// is the evidence that a complete basis exists.
-fn live_basis(roster, generation) {
-    let slots = [(), (), ()];
+// The large, cyan-white diamonds are actual targetable bodies. The smaller
+// violet nodes in attack artwork are only transient cast geometry. This
+// record is rollback state; the roster, not a spawn request or a timer, is the
+// evidence that a complete basis exists. `n` is the formation's size.
+fn live_basis(roster, generation, n) {
+    let slots = [];
+    for i in 0..n { slots.push(()); }
     if roster != () {
         for member in roster.summons {
             if member.label == "reaper_basis" && member.serial.len() == 2 &&
                member.serial[0] == generation && member.alive {
                 let slot = member.serial[1];
-                if slot >= 0 && slot < 3 { slots[slot] = member.position; }
+                if slot >= 0 && slot < n { slots[slot] = member.position; }
             }
         }
     }
@@ -275,59 +277,149 @@ fn live_basis(roster, generation) {
 }
 
 fn complete_basis(slots) {
-    slots[0] != () && slots[1] != () && slots[2] != ()
+    if slots.len() == 0 { return false; }
+    for at in slots { if at == () { return false; } }
+    true
 }
 
-fn dismiss_basis(generation) {
+fn live_points(slots) {
+    let points = [];
+    for at in slots { if at != () { points.push(at); } }
+    points
+}
+
+fn dismiss_basis(generation, n) {
     let requests = [];
-    for i in 0..3 {
+    for i in 0..n {
         requests.push(request("dismiss_summon", #{ label: "reaper_basis", serial: [generation, i] }));
     }
     requests
 }
 
-// The basis is three vectors from the origin: where the Reaper's chest was
-// when it formed. Two crystals lie on one ray through the origin (dependent),
-// the third off it. The basis guards him while the live crystals still span
-// the plane: breaking either of the pair leaves a basis, breaking the lone
-// independent crystal (or two of the three) leaves it rank deficient.
-// The crystals are reachable from the floor and stay where they formed,
-// including across a transposition.
+// The basis is the vectors from the Reaper's chest to each live crystal,
+// measured where he is NOW. It guards him while they span the plane. Every
+// formation is built so that some crystals lie on one line (a dependent set):
+// break the others and bring him onto that line, and what is left of his
+// basis no longer spans: he weakens. Any two crystals are such a line, so a
+// basis worn down to two always has a way in; the authored sets of three let
+// a player who reads the geometry stop breaking sooner.
 fn basis_origin(boss) {
     [boss.position[0], boss.position[1]-boss.size[1]*0.18]
 }
 
-fn basis_positions(boss) {
+// How many crystals each part of the fight raises. A phase lock forms the
+// basis of the phase it leads into, while the label still names the old one.
+fn basis_count(roster, boss) {
+    if roster == () { return 3; }
+    let ahead = boss.between_phases;
+    switch roster.phase {
+        "phase1" => if ahead { 5 } else { 3 },
+        "transition" => 5,
+        "phase2" | "stagger" => if ahead { 6 } else { 5 },
+        "enrage" => 6,
+        _ => 3,
+    }
+}
+
+fn basis_bounds(boss) {
     let floor = if boss.hall != () { boss.hall.floor }
                 else { min(boss.room[1]-24.0, boss.position[1]+boss.size[1]*0.5+90.0) };
     let left = if boss.hall != () { boss.hall.left+32.0 } else { 32.0 };
     let right = if boss.hall != () { boss.hall.right-32.0 } else { boss.room[0]-32.0 };
-    let o = basis_origin(boss);
-    let near = boss.size[0]*0.5+38.0;
-    for preferred in (if right-o[0] > o[0]-left { [1.0, -1.0] } else { [-1.0, 1.0] }) {
-        for reach in [1.9, 1.6, 1.4] {
-            let v = [preferred*near, -22.0];
-            let pair = [[o[0]+v[0], o[1]+v[1]], [o[0]+v[0]*reach, o[1]+v[1]*reach]];
-            let lone = [o[0]-preferred*near*0.9, o[1]-50.0];
-            if fits(pair[0], left, right, floor) && fits(pair[1], left, right, floor) && fits(lone, left, right, floor) {
-                return [pair[0], pair[1], lone];
-            }
+    #{ floor: floor, left: left, right: right }
+}
+
+// Crystals on one line through `at`, tilted `deg` from level (90 is a
+// column), at the given offsets along it.
+fn dependent_line(at, deg, offsets) {
+    let r = deg * 3.14159 / 180.0;
+    let d = [cos(r), -sin(r)];
+    let points = [];
+    for k in offsets { points.push([at[0]+d[0]*k, at[1]+d[1]*k]); }
+    points
+}
+
+// A line of three that falls away from his chest band `c` toward `dir`: he
+// lines up where it meets the band, past its end, and the guide line shows
+// the spot.
+fn falling_line(x, c, dir) {
+    dependent_line([x, c], if dir > 0.0 { -20.0 } else { 200.0 }, [60.0, 150.0, 240.0])
+}
+
+// The formation for `count` crystals with spread `w`. `s` points from where he
+// stands toward the far half of the hall: the line that weakens him is drawn
+// there, so the player has to bring him to it. Every crystal is within a
+// jump of the floor `f`; `c` is his chest when he stands on it.
+fn formation(cx, f, c, w, s, count) {
+    switch count {
+        // Phase I: a column pair, and one crystal off it. Break the lone one
+        // and catch him passing the column.
+        3 => [[cx + s*w*0.45, f - 50.0], [cx + s*w*0.45, f - 120.0], [cx - s*w*0.45, f - 95.0]],
+        // Phase II: a falling line of three, and two crystals off it.
+        5 => falling_line(cx + s*w*0.15, c, s)
+             + [[cx - s*w*0.55, f - 60.0], [cx - s*w*0.15, f - 140.0]],
+        // Enrage: a column of three and a falling line of three. Clear one
+        // line, and the other is his weakness.
+        6 => [[cx + s*w*0.62, f - 40.0], [cx + s*w*0.62, f - 90.0], [cx + s*w*0.62, f - 140.0]]
+             + falling_line(cx - s*w*0.18, c, -s),
+        _ => [],
+    }
+}
+
+// The authored lines of a formation, as pairs of end crystals: the column
+// pair of Phase I, the line of three of Phase II, both lines of the enrage.
+fn formation_guides(points) {
+    switch points.len() {
+        3 => [points[0], points[1]],
+        5 => [points[0], points[2]],
+        6 => [points[0], points[2], points[3], points[5]],
+        _ => [],
+    }
+}
+
+fn formation_fits(points, b) {
+    for i in 0..points.len() {
+        let at = points[i];
+        if at[0] < b.left || at[0] > b.right || at[1] < 32.0 || at[1] > b.floor-30.0 || at[1] < b.floor-150.0 {
+            return false;
+        }
+        for j in (i+1)..points.len() {
+            let o = points[j];
+            if (at[0]-o[0])*(at[0]-o[0]) + (at[1]-o[1])*(at[1]-o[1]) < 46.0*46.0 { return false; }
         }
     }
-    // A cramped room: no formation (the basis stays open; never unwinnable).
+    true
+}
+
+fn basis_positions(boss, count) {
+    let b = basis_bounds(boss);
+    let cx = (b.left + b.right) * 0.5;
+    // His chest when he stands on the floor: where he is when he lines up.
+    let c = b.floor - boss.size[1]*0.68 - 2.0;
+    let s = if boss.position[0] > cx { -1.0 } else { 1.0 };
+    let half = (b.right - b.left) * 0.5 - boss.size[0]*0.5;
+    for spread in [1.0, 0.85, 0.7, 0.55] {
+        for side in [s, -s] {
+            let points = formation(cx, b.floor, c, max(120.0, half*spread), side, count);
+            if points.len() == count && formation_fits(points, b) { return points; }
+        }
+    }
+    // A smaller hall raises a smaller basis; a cramped one none (never
+    // unwinnable: the basis stays open).
+    if count > 3 { return basis_positions(boss, if count == 6 { 5 } else { 3 }); }
     []
 }
 
-fn fits(at, left, right, floor) {
-    at[0] >= left && at[0] <= right && at[1] >= 32.0 && at[1] <= floor-20.0
-}
-
 // The rank of the live crystals' vectors from `origin`: 2 when they span the
-// plane, 1 when they all lie on one line through it, 0 when none is left.
+// plane, 1 when they all lie on one line through it, 0 when none is left. A
+// crystal at the chest itself adds no direction.
 fn span_rank(origin, slots) {
     let vs = [];
     for at in slots {
-        if at != () { vs.push([at[0]-origin[0], at[1]-origin[1]]); }
+        if at != () {
+            let v = [at[0]-origin[0], at[1]-origin[1]];
+            if v[0]*v[0]+v[1]*v[1] > 36.0 { vs.push(v); }
+        }
     }
     if vs.len() == 0 { return 0; }
     for i in 0..vs.len() {
@@ -356,6 +448,66 @@ fn span_axis(origin, slots) {
         }
     }
     [0.0, 0.0]
+}
+
+// Whether `p` lies on the line through `a` and `b`, within `tol` px.
+fn on_line(a, b, p, tol) {
+    let d = [b[0]-a[0], b[1]-a[1]];
+    let l = sqrt(d[0]*d[0]+d[1]*d[1]);
+    if l < 0.001 { return false; }
+    abs((p[0]-a[0])*d[1] - (p[1]-a[1])*d[0]) / l <= tol
+}
+
+// A line through `a` and `b` drawn across the hall: faint while other
+// crystals still hold the plane, gold when its crystals are all that is left,
+// brighter as his chest nears it. It shows where to bring him.
+fn guide_line(key, a, c, only, origin, floor) {
+    let d = [c[0]-a[0], c[1]-a[1]];
+    let l = sqrt(d[0]*d[0]+d[1]*d[1]);
+    if l < 0.001 { return (); }
+    let u = [d[0]/l, d[1]/l];
+    let reach = 420.0;
+    let from = [a[0]-u[0]*reach, a[1]-u[1]*reach];
+    let to = [a[0]+u[0]*reach, a[1]+u[1]*reach];
+    let gap = abs((origin[0]-a[0])*u[1] - (origin[1]-a[1])*u[0]);
+    let near = max(0.0, 1.0 - gap / 160.0);
+    let glow = if only { [0.98, 0.84, 0.42, 0.30 + 0.55*near] }
+               else { [0.58, 0.80, 1.0, 0.14 + 0.16*near] };
+    link(key, clip_floor(from, to, floor), clip_floor(to, from, floor), glow)
+}
+
+// The formation's authored lines while two or more of their crystals stand,
+// and the last two crystals' line wherever they stand.
+fn kernel_lines(boss, origin, points, guides) {
+    let requests = [];
+    let floor = basis_bounds(boss).floor;
+    let shown = false;
+    let i = 0;
+    while i + 1 < guides.len() {
+        let a = guides[i];
+        let c = guides[i+1];
+        let members = 0;
+        for p in points { if on_line(a, c, p, 6.0) { members += 1; } }
+        if members >= 2 {
+            let only = members == points.len();
+            if only { shown = true; }
+            let line = guide_line("basis.kernel." + i, a, c, only, origin, floor);
+            if line != () { requests.push(line); }
+        }
+        i += 2;
+    }
+    if points.len() == 2 && !shown {
+        let line = guide_line("basis.kernel.last", points[0], points[1], true, origin, floor);
+        if line != () { requests.push(line); }
+    }
+    requests
+}
+
+// Keep a guide line's end off the floor's underside.
+fn clip_floor(p, other, floor) {
+    if p[1] <= floor { return p; }
+    let t = (floor - other[1]) / (p[1] - other[1]);
+    [other[0] + (p[0]-other[0])*t, floor]
 }
 
 // The aura collapsing onto the subspace that is left: parallel strands of the
@@ -403,9 +555,9 @@ fn forming_links(positions, progress) {
 }
 
 fn break_basis(boss, positions, generation) {
-    let requests = dismiss_basis(generation);
+    let requests = dismiss_basis(generation, positions.len());
     for at in positions {
-        requests.push(request("burst", #{ at: at, count: 12, speed: 155.0,
+        requests.push(request("burst", #{ at: at, count: 10, speed: 155.0,
             color: [0.63,0.90,1.0,1.0], kind: "shard" }));
         requests.push(request("effect", #{ at: at, fx: "magic_seal_break", scale: 0.75, angle: 0.0 }));
     }
@@ -419,7 +571,7 @@ fn break_basis(boss, positions, generation) {
 
 fn severed_links(boss, positions, progress) {
     let requests = [];
-    let chest = [boss.position[0], boss.position[1]-boss.size[1]*0.18];
+    let chest = basis_origin(boss);
     for i in 0..positions.len() {
         let at = positions[i];
         let inwards = [at[0] + (chest[0]-at[0])*progress, at[1] + (chest[1]-at[1])*progress];
@@ -432,13 +584,15 @@ fn severed_links(boss, positions, progress) {
 // These are non-damaging presentation leases, renewed only when protected.
 fn basis_links(boss, slots) {
     let requests = [];
-    for i in 0..3 {
-        if slots[i] == () { continue; }
+    let live = [];
+    for i in 0..slots.len() { if slots[i] != () { live.push(i); } }
+    for n in 0..live.len() {
+        let i = live[n];
         requests.push(request("lightning", #{ key: "basis.feed."+i.to_string(),
             from: #{ world: slots[i] }, to: #{ body: [0.0,-boss.size[1]*0.18] },
             look: "tether", glow: [0.56,0.88,1.0,0.76], hold_s: 0.025 }));
-        let next = slots[(i+1)%3];
-        if next == () { continue; }
+        if live.len() < 3 { continue; }
+        let next = slots[live[(n+1)%live.len()]];
         requests.push(request("lightning", #{ key: "basis.edge."+i.to_string(),
             from: #{ world: slots[i] }, to: #{ world: next },
             look: "tether", glow: [0.48,0.61,1.0,0.32], hold_s: 0.025 }));
@@ -449,7 +603,25 @@ fn basis_links(boss, slots) {
     requests
 }
 
-fn basis_step(basis, boss, roster, self_break, new_phase, dt) {
+// The gold core, open to attack: it beats like a heart, so it reads as the
+// place to hit even while his frame is held.
+fn core_pulse(boss, age) {
+    let beat = 0.5 + 0.5*sin(age * 6.2832 * 1.6);
+    let s = 0.80 + 0.35*beat;
+    let requests = [request("lightning_aura", #{ key: "core.pulse", center: [0.0, -boss.size[1]*0.16],
+        half: [30.0*s, 34.0*s], look: "aura",
+        glow: [1.0, 0.78, 0.30, 0.35 + 0.45*beat], hold_s: 0.03 })];
+    // A spray of gold on each beat's rise.
+    let phase = (age * 1.6) % 1.0;
+    let before = ((age - 0.017) * 1.6) % 1.0;
+    if age > 0.05 && phase < before {
+        requests.push(request("burst", #{ at: basis_origin(boss), count: 6, speed: 70.0,
+            color: [1.0, 0.82, 0.36, 1.0], kind: "spark" }));
+    }
+    requests
+}
+
+fn basis_step(basis, boss, roster, new_phase, dt) {
     let requests = [];
     let active = boss.alive && boss.awake && !boss.driven && !boss.invulnerable &&
                  !boss.between_phases && boss.room != ();
@@ -457,37 +629,43 @@ fn basis_step(basis, boss, roster, self_break, new_phase, dt) {
     // attack. Intrinsic intro immunity remains encounter-owned.
     let intro = roster != () && (roster.phase == "intro" || boss.between_phases)
                 && boss.alive && !boss.driven && boss.room != ();
+    let n = basis.positions.len();
     // The basis can form during a phase lock. Remove it on defeat or possession.
     if !active && !intro {
         if basis.stage == "ready" || basis.stage == "await" {
-            requests += dismiss_basis(basis.generation);
+            requests += dismiss_basis(basis.generation, n);
         }
         basis.stage = "absent";
         basis.age = 0.0;
         basis.positions = [];
-        return #{ basis: basis, active: false, guarded: false, requests: requests };
+        basis.guides = [];
+        return #{ basis: basis, active: false, guarded: false, slots: [], requests: requests };
     }
     if new_phase {
         if basis.stage == "ready" || basis.stage == "await" {
-            requests += dismiss_basis(basis.generation);
+            requests += dismiss_basis(basis.generation, n);
         }
         basis.stage = "absent";
     }
-    let slots = live_basis(roster, basis.generation);
-    if basis.stage == "ready" && (span_rank(basis.origin, slots) < 2 || self_break) {
+    // Measured from where his chest is now: walking onto a dependent line is
+    // what leaves the rest of the basis without a span.
+    let origin = basis_origin(boss);
+    let slots = live_basis(roster, basis.generation, n);
+    if basis.stage == "ready" && span_rank(origin, slots) < 2 {
         // The basis fails when what is left of it no longer spans the plane.
         // Remaining satellites shatter in the same beat, and the aura
         // collapses onto the subspace they span; no hidden timer sets immunity.
-        basis.axis = if self_break { [0.0, 0.0] } else { span_axis(basis.origin, slots) };
+        basis.origin = origin;
+        basis.axis = span_axis(origin, slots);
         requests += break_basis(boss, basis.positions, basis.generation);
-        if self_break { basis.demonstrated = true; }
         basis.stage = "open";
         basis.age = 0.0;
     } else if basis.stage == "absent" {
         basis.stage = "forming";
         basis.age = 0.0;
-        basis.positions = basis_positions(boss);
-        basis.origin = basis_origin(boss);
+        basis.positions = basis_positions(boss, basis_count(roster, boss));
+        basis.guides = formation_guides(basis.positions);
+        basis.origin = origin;
         requests += formation_tell(basis.positions);
     } else {
         basis.age += dt;
@@ -497,23 +675,24 @@ fn basis_step(basis, boss, roster, self_break, new_phase, dt) {
     if basis.stage == "open" && basis.age < 0.24 {
         requests += severed_links(boss, basis.positions, basis.age / 0.24);
     }
-    if basis.stage == "open" && basis.age < 0.6 && basis.positions.len() == 3 {
+    if basis.stage == "open" && basis.age < 0.6 && basis.positions.len() >= 3 {
         requests += collapse_aura(boss, basis.origin, basis.axis, basis.age / 0.6);
     }
     if basis.stage == "open" && basis.age >= 3.40 {
         basis.stage = "forming";
         basis.age = 0.0;
-        basis.positions = basis_positions(boss);
-        basis.origin = basis_origin(boss);
+        basis.positions = basis_positions(boss, basis_count(roster, boss));
+        basis.guides = formation_guides(basis.positions);
+        basis.origin = origin;
         requests += formation_tell(basis.positions);
     }
     if basis.stage == "forming" && basis.age < 0.80 {
         requests += forming_links(basis.positions, basis.age / 0.80);
     }
     if basis.stage == "forming" && basis.age >= 0.80 {
-        if basis.positions.len() == 3 {
+        if basis.positions.len() >= 3 {
             basis.generation += 1;
-            for i in 0..3 {
+            for i in 0..basis.positions.len() {
                 requests.push(request("boss_summon", #{ label: "reaper_basis", serial: [basis.generation,i],
                     position: basis.positions[i], half_size: [21.0,21.0], character_id: "gram_reaper_basis_node",
                     health: 2, side: "boss", keeps_contact_damage: false }));
@@ -527,7 +706,8 @@ fn basis_step(basis, boss, roster, self_break, new_phase, dt) {
         }
     }
     // A new generation cannot be satisfied by the previous generation.
-    slots = live_basis(roster, basis.generation);
+    n = basis.positions.len();
+    slots = live_basis(roster, basis.generation, n);
     if basis.stage == "await" {
         if complete_basis(slots) {
             basis.stage = "ready";
@@ -535,20 +715,21 @@ fn basis_step(basis, boss, roster, self_break, new_phase, dt) {
             requests.push(request("burst", #{ at: boss.position, count: 14, speed: 110.0,
                 color: [0.55,0.86,1.0,1.0], kind: "spark" }));
         } else if basis.age >= 0.50 {
-            requests += dismiss_basis(basis.generation);
+            requests += dismiss_basis(basis.generation, n);
             basis.stage = "open";
             basis.age = 2.70;
         }
     }
-    let guarded = basis.stage == "ready" && span_rank(basis.origin, slots) == 2;
+    let guarded = basis.stage == "ready" && span_rank(origin, slots) == 2;
     if guarded {
         // Track the crystals where they are; a broken one keeps its last place.
-        for i in 0..3 {
+        for i in 0..n {
             if slots[i] != () { basis.positions[i] = slots[i]; }
         }
         requests += basis_links(boss, slots);
+        requests += kernel_lines(boss, origin, live_points(slots), basis.guides);
     }
-    #{ basis: basis, active: active, guarded: guarded, requests: requests }
+    #{ basis: basis, active: active, guarded: guarded, slots: slots, requests: requests }
 }
 
 fn glide(boss, slots, dt, cut) {
@@ -588,16 +769,40 @@ fn perform() {
     let cut = this.state.cut;
     let requests = this.requests;
     let roster = this.observe.boss_roster;
-    // The first phase demonstrates the rule: the Reaper overextends and
-    // shatters his own basis at the end of an admitted damaging attack.
-    // Later phases require the player to break a satellite.
-    let self_break = roster != () && roster.phase == "phase1" && !this.state.basis.demonstrated && cut.cast_allowed &&
-                     frame.entered && beat.stage == "recovery" && pose_for(beat.key) != ();
+    // He weakens only when what is left of his basis stops spanning the
+    // plane where he stands: never on his own, never on a timer.
     let new_phase = boss.between_phases && !cut.transition;
-    let guard = basis_step(this.state.basis, boss, roster, self_break, new_phase, this.dt);
+    let guard = basis_step(this.state.basis, boss, roster, new_phase, this.dt);
     this.state.basis = guard.basis;
     requests += guard.requests;
     requests.push(request("boss_guard", #{ guarded: guard.guarded }));
+    // A phase lock plays its transition row through: `phase_shift` into
+    // Phase II, `ascend` into the enrage, while the new basis forms.
+    let shift = if roster == () || !boss.between_phases || !boss.alive || boss.driven { () }
+                else if roster.phase == "phase1" || roster.phase == "transition" { "phase_shift" }
+                else if roster.phase == "phase2" || roster.phase == "stagger" { "ascend" }
+                else { () };
+    if shift != () {
+        if !cut.transition {
+            cut.shift_s = 0.0;
+            requests.push(request("burst", #{ at: boss.position, count: 22, speed: 235.0,
+                color: [0.68, 0.39, 1.0, 1.0], kind: "spark" }));
+            requests.push(request("sound", #{ cue: "enemy.gram_reaper.notice", at: boss.position }));
+            requests.push(request("camera_shake", #{ amplitude_px: 6.0 }));
+        }
+        cut.shift_s += this.dt;
+        if cut.drive {
+            requests.push(request("boss_drive", #{}));
+            cut.drive = false;
+        }
+        requests.push(beats::pose(shift, min(cut.shift_s, 1.075)));
+        cut.pinned = true;
+        cut.transition = true;
+        this.state.beat = beat;
+        this.state.cut = cut;
+        this.requests = requests;
+        return;
+    }
     // A skipped warning must never turn into an untelegraphed strike when
     // the nodes reappear. Possessed attacks retain their normal controls.
     if frame.started { cut.cast_allowed = guard.guarded || boss.driven; }
@@ -635,6 +840,7 @@ fn perform() {
         let elapsed = if guard.basis.stage == "open" { min(0.85,guard.basis.age) }
                       else { 0.85 };
         requests.push(beats::pose("exposed", elapsed));
+        requests += core_pulse(boss, guard.basis.age);
         cut.pinned = true;
         cut.transition = boss.between_phases;
         this.state.beat = beat;
@@ -737,10 +943,21 @@ fn perform() {
             if strike {
                 requests.push(request("held_art_strike", #{ slot: 0, generation: beat.generation,
                     damage: 9, knockback: 0.92 }));
-                if frame.entered { requests.push(request("sound", #{ cue: "enemy.gram_reaper.swing", at: boss.position })); }
+                if frame.entered {
+                    requests.push(request("sound", #{ cue: "enemy.gram_reaper.swing", at: boss.position }));
+                    // The cut lands where the blade comes down, in front of
+                    // him, after the blade has passed: nothing ahead of it.
+                    let at = [boss.position[0] + cut.side*96.0, cut.ground_y + boss.size[1]*0.30];
+                    requests.push(request("effect", #{ at: at, fx: "air_slice", scale: 1.35,
+                        angle: if cut.side < 0.0 { 3.14159 } else { 0.0 } }));
+                    requests.push(request("burst", #{ at: at, count: 10, speed: 190.0,
+                        color: [0.84, 0.55, 1.0, 1.0], kind: "streak" }));
+                    requests.push(request("camera_shake", #{ amplitude_px: 3.0 }));
+                }
             }
         } else if beat.key == "reaper_edge_volley" {
-            let positions = if guard.guarded { guard.basis.positions }
+            let live = live_points(guard.slots);
+            let positions = if guard.guarded && live.len() > 0 { live }
                             else { [[boss.position[0]+cut.side*40.0, boss.position[1]]] };
             requests += volley(frame, cut, positions);
         } else {

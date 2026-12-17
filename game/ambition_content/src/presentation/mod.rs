@@ -15,6 +15,7 @@
 
 pub mod cell_fields;
 pub mod deep_dream;
+mod fia_aura;
 pub mod fsm_sauce;
 pub mod gate_terminal;
 pub mod hotel_express;
@@ -58,6 +59,7 @@ impl Plugin for AmbitionPresentationPlugin {
         app.add_plugins(vanity_card_made_this_meme::MadeThisMemeCardPlugin);
         cell_fields::install(app);
         deep_dream::install(app);
+        fia_aura::install(app);
         gate_terminal::install(app);
         hotel_express::install(app);
         hotel_lift::install(app);
@@ -118,6 +120,7 @@ mod tests {
         app.add_plugins((MinimalPlugins, AssetPlugin::default()))
             .init_asset::<bevy::shader::Shader>();
         deep_dream::install(&mut app);
+        fia_aura::install(&mut app);
         fsm_sauce::install(&mut app);
         mockingbird_sky::install(&mut app);
         optical_camouflage::install(&mut app);

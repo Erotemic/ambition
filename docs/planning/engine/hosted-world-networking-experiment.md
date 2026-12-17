@@ -979,7 +979,10 @@ Built with the `hosted_world` feature (off by default, so a shipped build
 links no networking), the game takes `--host-world PORT` or
 `--join-world ADDRESS` (`game/ambition_app/src/app/hosted_launch.rs`). Either
 composes the simulation on the fixed 60 Hz host instead of GGRS, adds
-replicon, renet and `HostedWorldPlugin`, and opens the UDP link at startup.
+replicon, renet and `HostedWorldPlugin`, and opens the UDP link: a host at
+startup, a guest once its own session has built its player's body. A guest
+that joined from the title menu had signed none of its bodies, so the
+host's player arrived as a second seat-0 body (fixed 2026-12-16).
 A host seats its guests (`SeatsGuests`). A guest arms the gate at
 composition, simulates its own boot, and sleeps once it is connected and
 holds a live room (`sleep_once_connected`). Its own keyboard and pads, seat

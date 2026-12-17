@@ -12,9 +12,9 @@
 //! body, correcting it by replaying its room when the host's rows say
 //! otherwise (`ambition_hosted_world::PredictsOwnBody`).
 //!
-//! A guest may boot anywhere: until it has a body of its own it watches the
-//! host's player, and its own room lifecycle builds the room that player is
-//! in. A guest's bodies meet the host's by `SimId`.
+//! A guest may boot anywhere. It joins once its own session has built its
+//! player's body, so that the host's bodies meet the guest's by `SimId`
+//! (`join_once_the_session_has_a_body`).
 //! The owner is `docs/planning/engine/hosted-world-networking-experiment.md`.
 
 use std::net::SocketAddr;
@@ -80,9 +80,9 @@ pub fn compose_hosted_world(app: &mut App, launch: HostedLaunch) {
         HostedWorldPlugin { role },
     ));
     app.insert_resource(launch);
-    app.add_systems(Startup, open_the_link);
     match role {
         HostedRole::Host => {
+            app.add_systems(Startup, open_the_link);
             app.insert_resource(ambition_hosted_world::SeatsGuests);
             // A guest's input is predicted, and its room rewound when a late
             // input differs (SIMULATION-ISLANDS).
@@ -90,6 +90,7 @@ pub fn compose_hosted_world(app: &mut App, launch: HostedLaunch) {
         }
         HostedRole::Guest => {
             ambition_hosted_world::arm_the_guest_gate(app);
+            app.add_systems(Update, join_once_the_session_has_a_body);
             app.insert_resource(ambition_hosted_world::InputFromSeat(
                 ambition_platformer2d::characters::control::PlayerSlot(0),
             ));
@@ -121,6 +122,30 @@ fn open_the_link(world: &mut World) {
             std::process::exit(2);
         }
     }
+}
+
+/// A guest joins once its own session has built its player's body.
+///
+/// ⛔ NOT AT STARTUP. A guest's bodies meet the host's by `SimId`: the guest
+/// signs each body it built before replication's receive
+/// (`sign_own_bodies`), and a host entity with that signature continues into
+/// it. A guest that joined from the title menu had signed nothing. It built
+/// the host's player as a second body, and then its own session built its own,
+/// so two bodies held seat 0 and the seat drove nothing (2026-12-16).
+fn join_once_the_session_has_a_body(
+    world: &mut World,
+    mut joined: Local<bool>,
+    mut player: Local<Option<QueryState<(), With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>>>,
+) {
+    if *joined {
+        return;
+    }
+    let player = player.get_or_insert_with(|| world.query_filtered());
+    if player.iter(world).next().is_none() {
+        return;
+    }
+    *joined = true;
+    open_the_link(world);
 }
 
 /// Once a second: who this end is linked to, and what a guest holds.

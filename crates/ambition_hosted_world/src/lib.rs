@@ -624,6 +624,23 @@ struct HomeBodyRecipe<'w, 's> {
     seated: Query<'w, 's, (Entity, &'static DrivingParticipant, Option<&'static InRoomInstance>), With<BodyKinematics>>,
 }
 
+/// The authored placements a guest rebuilds a placed body from: its own
+/// session's room set, and the lowering that built the body on the host.
+/// `Option`, so that a frame with no single session root defers the rows and
+/// does not skip the whole builder.
+#[derive(bevy::ecs::system::SystemParam)]
+struct AuthoredPlacements<'w, 's> {
+    rooms: Option<
+        Single<
+            'w,
+            's,
+            &'static ambition_platformer2d_world::rooms::RoomSet,
+            With<ambition_platformer2d_shared_tangle::lifecycle::SessionRoot>,
+        >,
+    >,
+    lowering: Option<Res<'w, ambition_platformer2d_construction::placements::PlacementLoweringRegistry>>,
+}
+
 /// Build each replicated body the guest does not hold from its spawn row,
 /// into the replicated entity: a player's through its session's home-body
 /// recipe, any other as a staged-actor row committed by the construction
@@ -639,6 +656,7 @@ fn build_spawned_bodies(
     prepared: ambition_characters::prepared::SessionCast,
     active_session: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::ActiveSessionScope>>,
     home: HomeBodyRecipe,
+    authored: AuthoredPlacements,
 ) {
     let Some(session) =
         ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::for_optional_active_session(active_session.as_deref())
@@ -646,6 +664,7 @@ fn build_spawned_bodies(
         return;
     };
     let mut staged = Vec::new();
+    let mut placed = Vec::new();
     for (root, row, at) in &rows {
         if let Some(seat) = row.seat {
             if build_player_body(&mut commands, &sprite_content, session, active_session.as_deref(), &home, root, row, seat, at) {
@@ -653,6 +672,28 @@ fn build_spawned_bodies(
                     .entity(root)
                     .insert((SimId::from_snapshot(row.sim_id.clone()), BuiltFromSpawnRow));
             }
+            continue;
+        }
+        // ⛔ A BODY AN AUTHORED PLACEMENT MADE IS REBUILT BY THAT PLACEMENT. The
+        // host built a townsperson through the placement's own lowering (the
+        // person road), which needs no locomotion; the enemy road below does.
+        // Built as an enemy, a person with no authored locomotion panicked
+        // the guest (the Lie-Down Inn's innkeeper, 2026-12-16). The guest
+        // reads the same authored record from its own room set.
+        let Some(rooms) = authored.rooms.as_deref() else {
+            continue;
+        };
+        if let Some((spec, record)) = rooms.rooms().iter().find_map(|spec| {
+            spec.placements
+                .iter()
+                .find(|record| SimId::placement(&record.id.0).as_str() == row.sim_id)
+                .map(|record| (spec, record.clone()))
+        }) {
+            commands.entity(root).insert(BuiltFromSpawnRow);
+            if let Some(driver) = row.driver {
+                commands.entity(root).insert(DrivingParticipant(PlayerSlot(driver)));
+            }
+            placed.push((root, SimId::placement(&record.id.0), spec, record));
             continue;
         }
         let request = ambition_platformer2d_actor_spawn::SpawnActorRequest {
@@ -677,7 +718,7 @@ fn build_spawned_bodies(
         }
         staged.push((root, SimId::from_snapshot(row.sim_id.clone()), request));
     }
-    if staged.is_empty() {
+    if staged.is_empty() && placed.is_empty() {
         return;
     }
     let Some(registry) = registry else {
@@ -706,9 +747,12 @@ fn build_spawned_bodies(
     let services = ambition_platformer2d_construction::ActorConstructionServices { context };
     // The rows are the host's: their identity is the host's, and the host
     // planned any hands as rows of their own, so each row is one body.
-    let roots: std::collections::BTreeMap<SimId, Entity> =
-        staged.iter().map(|(root, id, _)| (id.clone(), *root)).collect();
-    let rows: Vec<_> = staged
+    let roots: std::collections::BTreeMap<SimId, Entity> = staged
+        .iter()
+        .map(|(root, id, _)| (id.clone(), *root))
+        .chain(placed.iter().map(|(root, id, ..)| (id.clone(), *root)))
+        .collect();
+    let mut rows: Vec<_> = staged
         .into_iter()
         .map(|(_, sim_id, request)| ambition_platformer2d_construction::ActorConstructionRequest {
             origin: c::SpawnOrigin::ProviderStaged {
@@ -721,6 +765,17 @@ fn build_spawned_bodies(
             relations: Vec::new(),
         })
         .collect();
+    for (_, _, spec, record) in placed {
+        let Some(lowering) = authored.lowering.as_deref() else {
+            bevy::log::error!("a guest received an authored placement's body, but the placement capability is not installed");
+            return;
+        };
+        let paths = ambition_platformer2d_world::rooms::kinematic_path_lookup(&spec.kinematic_paths);
+        match lowering.plan_room(&spec.id, &paths, std::slice::from_ref(&record)) {
+            Ok(plan) => rows.extend(ambition_platformer2d_construction::placement_requests(&plan, spec, &paths, prepared.get())),
+            Err(error) => bevy::log::error!("a guest could not plan the authored placement `{}`: {error}", record.id.0),
+        }
+    }
     let scope = c::ConstructionScope::in_generation(c::ContentBinding::RuntimeDynamic, None);
     let built = ambition_platformer2d_construction::ActorConstructionPlan::prepare_in_lane(
         scope.clone(),

@@ -51,6 +51,10 @@ open. Each table has:
 - optional `max_hands`;
 - an optional chip `target` for the player.
 
+A character the player is playing as does not also sit across the table:
+when the player is Scout, the Wet Whistle table seats Galwah, Fia and the
+Card Shark.
+
 | Command | Effect |
 |---|---|
 | `poker.sit <table>` | Open the table over the game. The world holds still (`GameMode::Cutscene`) until the table closes. The command refuses an unknown table, and it refuses when the player is already seated. |
@@ -118,8 +122,8 @@ The table's buttons cannot then be clicked with `touch:`, so use their keys
 - Each pose is one of a few frames that a rig rendered. There is no blend
   between poses, and the motion between them is procedural: a hop, a squash,
   breath and sway.
-- The characters do not hold cards in their hands. Their cards lie on the felt
-  in front of them, and the Peek pose lifts no cards.
+- A character holds its cards only while it peeks, just after the deal. The
+  rest of the time its cards lie on the felt in front of it.
 - A character's face does not follow the action with its eyes. Gaze is part
   of the pose.
 - The win hop and the lean-in are procedural, so they look the same for every

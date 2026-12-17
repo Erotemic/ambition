@@ -150,6 +150,8 @@ impl Plugin for PokerPlugin {
                         .in_set(PokerSystems::Present),
                     (
                         puppet::play_puppets,
+                        puppet::hold_cards,
+                        puppet::shade_out_of_hand,
                         scene::show_after,
                         scene::play_delayed_cues,
                         motion::run_motions,

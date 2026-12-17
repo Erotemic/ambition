@@ -387,7 +387,10 @@ pub(crate) fn direct_puppets(
             match reaction.kind {
                 ReactionKind::ReceivedCards => {
                     puppet.out_of_hand = false;
-                    puppet.act_sequence(&[(P::Rest, 0.25), (P::Peek, 0.9)]);
+                    // A look once the cards are down (a deal of five seats
+                    // lands in about a second), not all at once.
+                    let wait = 0.9 + 0.13 * (puppet.seat % 5) as f32;
+                    puppet.act_sequence(&[(P::Rest, wait), (P::Peek, 1.3)]);
                 }
                 ReactionKind::Considering { deliberation } => {
                     if deliberation > 0.45 {
@@ -503,6 +506,111 @@ pub(crate) fn play_puppets(
         hands.near.insert(presenter.seat, to_canvas(frame.near_hand, frame.anchor));
         if let Some(push) = sheet.clips.get(&PuppetPose::Push).and_then(|c| c.frames.last()).and_then(|i| sheet.frames.get(*i)) {
             hands.push.insert(presenter.seat, to_canvas(push.near_hand, push.anchor));
+        }
+    }
+}
+
+/// The two cards in a seated character's near hand while it peeks at them.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct HeldCards(pub Seat);
+
+/// A peeking character lifts its cards off the felt into its hand: the felt
+/// cards hide and two backs show at the hand. Only cards at rest are lifted,
+/// so a card still in flight from the deck lands first.
+#[allow(clippy::type_complexity)]
+pub(crate) fn hold_cards(
+    mut commands: Commands,
+    skin: Option<Res<crate::PokerSkin>>,
+    layout: Option<Res<TableLayout>>,
+    layer: Option<Res<TableLayer>>,
+    view: Res<crate::TableView>,
+    hands: Res<SeatHands>,
+    puppets: Query<&Puppet>,
+    mut held: Query<(&HeldCards, &mut Transform, &mut Visibility)>,
+    mut felt: Query<(&crate::scene::TableCard, &mut Visibility, Has<crate::motion::Motion>), Without<HeldCards>>,
+) {
+    let (Some(skin), Some(layout), Some(layer)) = (skin, layout, layer) else { return };
+    for puppet in &puppets {
+        let seat = puppet.seat;
+        let Some(state) = view.seats.get(seat) else { continue };
+        let Some(hand) = hands.near.get(&seat).copied() else { continue };
+        let mine = |card: &crate::scene::TableCard| matches!(card.slot, crate::scene::CardSlot::Hole { seat: s, .. } if s == seat);
+        let peeking = puppet.pose == PuppetPose::Peek && puppet.level > 0.6 && puppet.phase_of_pose != PosePhase::Leaving;
+        let settled = felt.iter().filter(|(card, ..)| mine(card)).all(|(card, _, moving)| !moving && !card.face_up);
+        let holding = peeking && settled && state.cards.is_some() && !state.folded && state.revealed.is_none();
+
+        let scale = layout.seats.get(seat).map_or(0.6, |s| s.card_scale) * 0.9;
+        let at = Vec3::new(hand.x, hand.y + CARD_SIZE_Y * scale * 0.25, depth::CHARACTER_HANDS);
+        let mut found = false;
+        for (cards, mut transform, mut visibility) in &mut held {
+            if cards.0 != seat {
+                continue;
+            }
+            found = true;
+            transform.translation = at;
+            transform.scale = Vec3::splat(scale);
+            let want = if holding { Visibility::Inherited } else { Visibility::Hidden };
+            if *visibility != want {
+                *visibility = want;
+            }
+        }
+        if !found {
+            // Two backs fanned in the hand; the near one in front.
+            commands
+                .spawn((
+                    crate::TableOwned,
+                    layer.0.clone(),
+                    HeldCards(seat),
+                    Transform::from_translation(at).with_scale(Vec3::splat(scale)),
+                    Visibility::Hidden,
+                ))
+                .with_children(|hand| {
+                    for (i, (dx, turn)) in [(-14.0, 0.14), (14.0, -0.1)].into_iter().enumerate() {
+                        hand.spawn((
+                            layer.0.clone(),
+                            skin.back_sprite(),
+                            Transform::from_xyz(dx, 0.0, i as f32 * 0.1).with_rotation(Quat::from_rotation_z(turn * puppet_facing(&layout, seat))),
+                        ));
+                    }
+                });
+        }
+        for (card, mut visibility, _) in &mut felt {
+            if !mine(card) {
+                continue;
+            }
+            let want = if holding { Visibility::Hidden } else { Visibility::Inherited };
+            if *visibility != want {
+                *visibility = want;
+            }
+        }
+    }
+}
+
+const CARD_SIZE_Y: f32 = crate::layout::CARD_SIZE.y;
+
+fn puppet_facing(layout: &TableLayout, seat: Seat) -> f32 {
+    layout.seats.get(seat).map_or(1.0, |s| s.facing)
+}
+
+/// A seat out of the hand sits back in shadow: folded, or out of chips.
+pub(crate) fn shade_out_of_hand(
+    clock: Res<PresentationClock>,
+    view: Res<crate::TableView>,
+    puppets: Query<(&Puppet, &Children)>,
+    mut bodies: Query<&mut Sprite, With<PuppetBody>>,
+) {
+    let rate = if clock.finish_all { 1.0 } else { (clock.delta * 4.0).min(1.0) };
+    for (puppet, children) in &puppets {
+        let Some(state) = view.seats.get(puppet.seat) else { continue };
+        let out = state.folded || (state.busted && !state.in_hand);
+        let target = if out { 0.6 } else { 1.0 };
+        for child in children.iter() {
+            let Ok(mut sprite) = bodies.get_mut(child) else { continue };
+            let now = sprite.color.to_srgba().red;
+            let next = now + (target - now) * rate;
+            if (next - now).abs() > 1e-4 {
+                sprite.color = Color::srgb(next, next, next);
+            }
         }
     }
 }

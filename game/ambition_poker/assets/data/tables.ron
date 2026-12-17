@@ -1,7 +1,8 @@
 // The tables a story can sit the player down at (`poker.sit <id>`).
 //
 // `characters`: who sits across the table, by character id; each plays its
-// own way (`tables.rs` CHARACTERS). `stack`: everyone's chips at the start.
+// own way (`tables.rs` CHARACTERS); the character the player is playing as
+// does not sit. `stack`: everyone's chips at the start.
 // `max_hands` and `target` end the session early: after that many hands, or
 // when the player holds that many chips. When it ends, the story reads the
 // flags `poker.<id>.played` and one of `poker.<id>.won`, `poker.<id>.lost`,

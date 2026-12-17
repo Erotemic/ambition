@@ -123,15 +123,18 @@ impl TableLayout {
             let scale = 1.0 + 0.35 * nearness;
             // Toward the middle of the table, across.
             let toward = if x.abs() < 1.0 { 1.0 } else { -x.signum() };
-            let cards = Vec2::new(x * 0.94, rim_y - 108.0 - 30.0 * nearness);
+            // A seat straight across keeps the middle clear for the pot and
+            // its label: its cards to one side, its stack to the other.
+            let across = x.abs() < 1.0;
+            let cards = if across { Vec2::new(130.0, rim_y - 108.0) } else { Vec2::new(x * 0.94, rim_y - 108.0 - 30.0 * nearness) };
             layouts[seat] = Some(SeatLayout {
                 anchor: Vec2::new(x, rim_y),
                 scale,
                 facing: toward,
                 cards,
                 card_scale: 0.6 + 0.12 * nearness,
-                stack: cards + Vec2::new(-toward * 140.0, -6.0),
-                bet: cards.lerp(pot, 0.38) + Vec2::new(0.0, -12.0),
+                stack: if across { Vec2::new(-130.0, cards.y - 6.0) } else { cards + Vec2::new(-toward * 140.0, -6.0) },
+                bet: if across { cards + Vec2::new(0.0, -70.0) } else { cards.lerp(pot, 0.38) + Vec2::new(0.0, -12.0) },
                 // Beside the character at its chest, on the side away from
                 // the middle: clear of its hands, its cards and its bets.
                 // Inside the frame: the view is the table's width.
@@ -169,9 +172,10 @@ impl TableLayout {
             board,
             board_card_scale,
             pot,
-            deck: Vec2::new(-460.0, board_y),
+            // Left of the board, between the far-left seat's cards and the hero's.
+            deck: Vec2::new(-600.0, board_y - 40.0),
             seats: layouts.into_iter().map(|l| l.expect("every seat laid out")).collect(),
-            hero_cards: [Vec2::new(-400.0, -432.0), Vec2::new(-260.0, -432.0)],
+            hero_cards: [Vec2::new(-425.0, -395.0), Vec2::new(-245.0, -395.0)],
             hero_card_scale: 1.24,
         }
     }
@@ -181,7 +185,7 @@ impl TableLayout {
         let s = &self.seats[seat];
         if s.hero {
             let at = self.hero_cards[index];
-            let tilt = if index == 0 { 0.07 } else { -0.07 };
+            let tilt = if index == 0 { 0.1 } else { -0.09 };
             return Transform::from_xyz(at.x, at.y, depth::HERO_CARDS + index as f32)
                 .with_rotation(Quat::from_rotation_z(tilt))
                 .with_scale(Vec3::splat(self.hero_card_scale));

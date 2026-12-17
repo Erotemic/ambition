@@ -11,6 +11,8 @@
 //! A Yarn line sits the player down with `<<command "poker.sit" "wet_whistle">>`,
 //! a Rhai script with `this.command("poker.sit wet_whistle")`.
 
+use ambition_platformer2d::characters::actor::CharacterForm;
+use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
 use ambition_platformer2d::combat::events::SetFlagsRequested;
 use ambition_platformer2d::input::participant::{context_priority, ContextClaim, InputContextId};
 use ambition_platformer2d::input::{InputParticipant, ParticipantContexts};
@@ -54,10 +56,12 @@ impl PokerTables {
 }
 
 impl TableDef {
-    /// The session: the player and the table's characters.
-    pub fn spec(&self, seed: u64) -> PokerSessionSpec {
+    /// The session: the player and the table's characters, without the one
+    /// the player is (`playing_as`): a character does not sit across from
+    /// itself.
+    pub fn spec(&self, seed: u64, playing_as: Option<&str>) -> PokerSessionSpec {
         let mut seats = vec![SeatSpec::human("You", self.stack)];
-        for id in &self.characters {
+        for id in self.characters.iter().filter(|id| Some(id.as_str()) != playing_as) {
             let Some(c) = CHARACTERS.iter().find(|c| c.id == id) else {
                 warn!("poker: table {} names {id}, who does not play cards", self.id);
                 continue;
@@ -112,9 +116,16 @@ fn sit(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOu
     if world.contains_resource::<PokerSession>() || world.resource::<SeatedInWorld>().table.is_some() {
         return CommandOutcome::refused("the player is already at a poker table");
     }
-    world.write_message(StartPokerSession(def.spec(session_seed())));
+    let playing_as = player_character(world);
+    world.write_message(StartPokerSession(def.spec(session_seed(), playing_as.as_deref())));
     *world.resource_mut::<SeatedInWorld>() = SeatedInWorld { table: Some(def.id.clone()), stack: def.stack };
     CommandOutcome::Done
+}
+
+/// The character the first player's body is.
+fn player_character(world: &mut World) -> Option<String> {
+    let mut bodies = world.query::<(&DrivingParticipant, &CharacterForm)>();
+    bodies.iter(world).find(|(driver, _)| driver.0 == PlayerSlot(0)).map(|(_, form)| form.id().to_owned())
 }
 
 fn leave(world: &mut World, _: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {

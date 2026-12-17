@@ -4888,7 +4888,15 @@ fn fail_after_timeout(
         let tick = first.saturating_add(offset);
         u32::try_from(tick).unwrap_or(u32::MAX)
     });
+    // A sequence takes its shots' strides, and each shot's readback a few
+    // frames more; a long film would time out without them.
+    let sequence = if config.at_tick.is_some() {
+        0
+    } else {
+        u32::try_from(config.frames).unwrap_or(u32::MAX).saturating_mul(config.stride.saturating_add(4))
+    };
     let budget = config.warmup_frames.max(1).max(last_tick)
+        .saturating_add(sequence)
         .saturating_add(runtime.press_frames)
         .saturating_add(ROUTE_CAMERA_GRACE_FRAMES);
     if runtime.frames > budget || runtime.wait_frames > 600 {

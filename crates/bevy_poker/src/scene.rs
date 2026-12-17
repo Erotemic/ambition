@@ -259,7 +259,7 @@ pub(crate) fn open_table(
         commands.spawn((
             owned.clone(),
             TurnGlow(seat),
-            Sprite { image: skin.glow.clone(), color: skin.palette.highlight.with_alpha(0.0), custom_size: Some(Vec2::new(360.0, 180.0)), ..default() },
+            Sprite { image: skin.glow.clone(), color: skin.palette.highlight.with_alpha(0.0), custom_size: Some(Vec2::new(420.0, 210.0)), ..default() },
             Transform::from_xyz(s.plate.x, s.plate.y, depth::PLATES - 1.0),
         ));
         for kind in [crate::scene::PileKind::Stack(seat), crate::scene::PileKind::Bet(seat)] {
@@ -306,7 +306,7 @@ pub(crate) fn open_table(
             TextFont { font: skin.display_font.clone(), font_size: 30.0.into(), ..default() },
             TextColor(skin.palette.gold),
             // Over the hero's cards: the action bar is to their right.
-            Transform::from_xyz((layout.hero_cards[0].x + layout.hero_cards[1].x) * 0.5, layout.hero_cards[1].y + 135.0, depth::HERO_CARDS + 5.0),
+            Transform::from_xyz((layout.hero_cards[0].x + layout.hero_cards[1].x) * 0.5, layout.hero_cards[1].y + 150.0, depth::FLYING - 4.0),
             TextLayout::justify(Justify::Center),
         ));
     }
@@ -914,11 +914,14 @@ pub(crate) fn write_labels(
     mut glows: Query<(&TurnGlow, &mut Sprite), Without<Plate>>,
     clock: Res<PresentationClock>,
     piles: Query<&ChipPile>,
+    table_cards: Query<&TableCard>,
 ) {
     let Some(skin) = skin else { return };
     if view.seats.is_empty() {
         return;
     }
+    // The hand's name waits for the cards to turn over.
+    let hero_face_up = table_cards.iter().any(|c| c.face_up && matches!(c.slot, CardSlot::Hole { seat, .. } if Some(seat) == view.hero));
     let palette = &skin.palette;
     for (label, mut text, mut color) in &mut labels {
         let want = match *label {
@@ -965,7 +968,7 @@ pub(crate) fn write_labels(
                 }
             }
             // The result line names the hands; the plate keeps the hero's.
-            Label::HeroHand if view.result.is_some() => String::new(),
+            Label::HeroHand if view.result.is_some() || !hero_face_up => String::new(),
             Label::HeroHand => match view.hero.and_then(|h| view.seats[h].cards.map(|c| (h, c))) {
                 Some((_, [Some(a), Some(b)])) => bevy_poker_core::describe_holding(&[a, b], &view.board),
                 _ => String::new(),
@@ -987,7 +990,8 @@ pub(crate) fn write_labels(
     }
     for (glow, mut sprite) in &mut glows {
         let on = view.to_act == Some(glow.0) || view.winners.contains(&glow.0);
-        let pulse = 0.35 + 0.15 * (clock.elapsed * 4.0).sin();
+        // Whose turn it is should read from across the room.
+        let pulse = 0.62 + 0.22 * (clock.elapsed * 4.0).sin();
         let target = if on { pulse } else { 0.0 };
         let a = sprite.color.alpha();
         sprite.color = sprite.color.with_alpha(a + (target - a) * 0.2);
@@ -1099,3 +1103,4 @@ pub(crate) fn fit_result_ribbon(
         }
     }
 }
+

@@ -48,9 +48,13 @@ fn image_files() -> Vec<String> {
     files
 }
 
-/// Ask the asset server for the art. A headless app (no asset server) draws
-/// nothing and needs none.
-pub(crate) fn load_saloon_art(mut commands: Commands, server: Option<Res<AssetServer>>, catalog: Option<Res<Platformer2dAssetCatalog>>) {
+/// Load the saloon art. The display font requires a registered font asset type.
+pub(crate) fn load_saloon_art(
+    mut commands: Commands,
+    server: Option<Res<AssetServer>>,
+    catalog: Option<Res<Platformer2dAssetCatalog>>,
+    fonts: Option<Res<Assets<Font>>>,
+) {
     let Some(server) = server else { return };
     if catalog.is_none() {
         warn!("poker: no asset catalog; the table uses the plain skin");
@@ -65,7 +69,9 @@ pub(crate) fn load_saloon_art(mut commands: Commands, server: Option<Res<AssetSe
         let def = path(&format!("{id}.puppet.ron"), AssetKind::RonData).map(|p| server.load(p));
         (id, scale, image, def)
     });
-    let rye = catalog.as_deref().and_then(|c| c.try_path_for_load(&AssetId::new("font.poker_display"))).map(|p| server.load(p));
+    let rye = fonts.as_ref().and(catalog.as_deref())
+        .and_then(|catalog| catalog.try_path_for_load(&AssetId::new("font.poker_display")))
+        .map(|path| server.load(path));
     commands.insert_resource(SaloonArt { images: images.collect(), rye, sheets: sheets.collect(), settled: false });
 }
 

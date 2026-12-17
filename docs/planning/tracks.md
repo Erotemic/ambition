@@ -405,6 +405,12 @@ These are opportunities, not migration work.
   framework is selected. Owner:
   [LIFE1/LIFE2](engine/radiant-npc-planning.md#dormant-completion--execute-a-supported-prefix-of-the-plan).
 
+- ▢ **Settlement routines and activities.** Extend Radiant with stable
+  resident and place IDs, flexible schedules, and body actions for seats,
+  beds, and workstations. The [Radiant plan](engine/radiant-npc-planning.md#settlement-routines-and-activities)
+  describes the engine proposal. [Hobford](game/hobford-polish.md#resident-routines)
+  supplies the map-change and activity examples.
+
 - ▢ **Strike pulse contact memory.** Prepare pulse membership and keep one
   history per occurrence/pulse instead of copying per-volume victim sets.
   The deeper audit found supported overlapping/skipped-window counterexamples,

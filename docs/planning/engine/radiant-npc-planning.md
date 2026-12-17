@@ -3,6 +3,8 @@
 **State:** Initial capability built: slices 1–7 have completion receipts below.
 The dormant-completion refinement and live task-ownership correction are
 planned and remain separately selectable.
+The proposed [settlement extension](#settlement-routines-and-activities) uses
+Hobford to test routines and activities across a map redesign.
 This page owns the plan for
 [RADIANT-NPC-HTN](../queue.md#radiant-npc-htn--authored-npc-lives-and-replaceable-planning---done-2026-11-17).
 **Related:** [agentic character runtime](agentic-character-runtime.md) (the
@@ -598,9 +600,114 @@ hourly policy and cheap schedule placement. The
 [open-world activity contract](open-world-runtime-and-residency.md#activity-policy-and-deterministic-inputs)
 owns the larger suspension/reconstruction choice.
 
+## Settlement routines and activities
+
+The [Hobford pilot](../game/hobford-polish.md#resident-routines) is a proposed
+extension of Radiant. Residents travel, work, eat, rest, shop, and spend time
+together while Scout is elsewhere. The same systems must support other
+settlements. Keep `ambition_htn` behind `LifePlanner`. In the current system,
+`Life` resolves local names or `room:place` targets. [Autonomous character
+travel](autonomous-character-travel.md) already carries a `Journey` across
+rooms with `Visit` and native crossings.
+
+### Resident and place identity
+
+- Give each named resident a stable ID independent of its LDtk placement.
+  Use that ID to keep its life and to find its current body occurrence.
+  Several occurrences can use the same character definition.
+- Put household membership, work assignments, relationships, and routine
+  preferences in game data. A routine can ask for its own bedroom, its
+  assigned workplace, a local market, or a known person's residence.
+- Give each place a stable ID. LDtk binds the place to rooms and entrances
+  and marks where bodies can do activities. A place can include several
+  rooms or floors. A map edit can move the bindings while the resident and
+  place IDs stay the same.
+- Save durable changes such as a move to a different home or a change of
+  employer. Keep the resident's logical whereabouts and active intention.
+  Resolve a journey again if the map bindings change. Put a returning body
+  at a valid point for its last known place or route leg. If the place no
+  longer exists, use an authored fallback and report the failed binding.
+- Resolve the place first, then find an available activity slot the body can
+  reach. Use `EdgeExit` for outdoor room joins, doors for building thresholds,
+  and the shared navigator for steps and platforms. Check the route for the
+  resident's body and movement abilities. Prefer ordinary walking routes.
+  If a destination is closed, occupied, or out of reach, the routine can try
+  another slot or route, wait, or select a different activity.
+  See [Level connections](../../concepts/level-connections.md).
+
+### Time, company, and story
+
+Use broad time windows for work, meals, and rest. Let a resident choose an
+available activity during free time and keep it until it ends, conditions
+change, or a higher-priority commitment needs the body. Use stable ordering
+and deterministic variation. Reuse HTN methods for activity choice and
+recovery. Decide from events and time windows so the planner can stay idle
+between decisions.
+
+For an initial shared activity, available residents can meet at a table or
+stop to talk. Confirm that the participants and any required seats are
+available before the activity starts. Use authored relationships for planned
+visits and invitations. A greeting can occur without changing a relationship.
+
+RON owns routine data. Rust owns destination resolution, slot reservations,
+execution, and outcomes. Yarn and Rhai can request a temporary story override
+through the same action owner. Follow the [travel ownership
+contract](scripted-travel-and-navigation-execution.md#tr3--give-a-visit-one-admitted-owner).
+When the override ends, plan from the resident's current place and time.
+
+### Furniture, poses, and tasks
+
+Give a usable object one or more slots. A slot specifies the activity, an
+approach point, the body contact point and facing, and the space needed to
+enter and leave. A chair has one seat. A bench can have several seats. A bed
+has a lying position and an accessible side. A workstation has a position
+and can specify where hands or tools contact it. Body size and available
+poses help determine which slots the body can use.
+
+The native body action approaches and claims the slot, checks entry, and
+starts the activity. It owns the occupied state and the result. On exit or
+interruption it releases the claim and gives the body a clear path to
+resume movement. Check what happens when furniture breaks, a quest takes
+control, or another body wants the same slot. Reuse the body action for
+resident, player, and story control.
+
+Author entry, loop or hold, and exit poses. A chair or bench needs sit
+down, seated idle, and stand up. A bed needs lie down, sleep, wake, and get
+up. A workstation needs a task pose, visible work, and a return to ordinary
+movement. Use the existing character animation and rig publication paths.
+Share activity names and pose roles. Author the contact and motion for
+each body form that needs it. Check feet and seat contact, lying position,
+facing, hand or tool contact, and space to leave at game scale.
+
+The animator's current sit sequence is for [bodies that sit on the
+ground](../../../crates/ambition_sprite_sheet/src/character/animator.rs).
+The current [`actor.pose` command](../../../crates/ambition_platformer2d_actor/src/body/direction.rs)
+directs the body and suspends its life. A furniture activity needs a pose
+owned by the activity and a native occupancy result. The animator draws
+the admitted pose. Apply completion effects from the native result. For a
+missing pose or an incompatible body, use a supported activity such as
+resting while standing, or report that the slot is unavailable.
+
+### Simulation detail
+
+| Resident state | Proposed execution |
+| --- | --- |
+| Onscreen or able to affect live bodies | Use full movement, local navigation, activity execution, and animation. |
+| Nearby and offscreen | Reduce the rate of routine decisions and navigation updates where safe. Keep the same body and physics while it can affect the live room. |
+| Unloaded room | Keep logical whereabouts, journey leg and progress, and activity state. Advance travel and eligible activities from elapsed simulation time without loading the route. |
+
+Use the same resident identity and intention at each level. When a room
+loads, resume a resident at a valid point for its current route leg or
+activity so Scout can meet it on the way. The existing dormant journey
+estimate uses straight distances. Check the return point against the
+resident's accessible supports, particularly where a leg crosses a gap or
+changes floors. Before enabling timed object use in unloaded rooms, apply
+the actor-time, place, and capacity rules in
+[LIFE1 and LIFE2](#dormant-completion--execute-a-supported-prefix-of-the-plan).
+
 ## Acceptance
 
-From the queue row: both scientists follow different authored schedules,
+For the original queue row, both scientists follow different authored schedules,
 share an exclusive lab affordance, react and replan, persist on departure and
 re-entry, explain their plans, and stay correct under save/reload and hosted
 authority. Their activity policies change without an engine-host compile. No

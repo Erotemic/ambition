@@ -14,6 +14,34 @@ applies are in the [level design guide](../../authoring/level-design-guide.md).
 
 Use the [Act Zero revision owner](act-zero-playtest.md) and [content decisions](../../authoring/content-decisions.md). The rescue-to-reunion softlock is the first actionable defect. The old layout, chest rewards and provisional sprite choices are not approvals.
 
+## Resident routines
+
+Hobford is the proposed first settlement for
+[Radiant routines and activities](../engine/radiant-npc-planning.md#settlement-routines-and-activities).
+Keep the residents' lives when the village changes. The level author places
+and connects homes, shops, workplaces, and public spaces, then marks where
+people can use seats, beds, and workstations. Use the separate story
+repository's `docs/storylines/characters/hobford-residents.md` and the
+shipped dialogue for jobs and relationships. Discuss new permanent
+relationships and household assignments before they become game data.
+
+- **First trip.** Goose can leave his fishing spot at the Millstream and
+  visit the Drover's Rest while Mrs. Tallow works. Use the existing outdoor
+  edge exit and inn door. In a second map layout, move the inn entrance and
+  its common-room seats. Use the same resident and routine data in both
+  layouts. Check that Scout can meet Goose along the way and that saving and
+  loading during the trip preserves his intention.
+- **First furniture activity.** Give Goose a usable chair or bench in the
+  inn. Check his approach, pose, seated contact, and stand-up motion.
+  Try an occupied seat and an interruption. For the next pose examples,
+  choose a resident and a bed from established housing, and show Kit doing
+  repair work at a bench. Check the entry, work or sleep, and exit in play.
+- **Next trips.** Kit can visit Temper for a part. Their route can test an
+  upper-street departure and an interior approach. Widdershins can keep
+  office hours with time to attend to other duties. A regular visit or a
+  shared meal can use the inn without assigning every resident an exact
+  timetable.
+
 ## Jon's notes (2026-11-14, after playing level 1)
 
 1. **Gate, not ring.** The gate is a triangle: call it a gate.

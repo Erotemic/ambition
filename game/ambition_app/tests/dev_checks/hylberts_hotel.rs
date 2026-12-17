@@ -91,6 +91,237 @@ fn the_haunted_guests_can_hurt_a_body_in_the_gallery() {
     panic!("the haunted guests never hurt the body beside them");
 }
 
+/// The Reaper's basis is the vectors from his chest to the live crystals,
+/// measured where he stands. Phase I raises a column pair and one crystal off
+/// it: break that one and he stays guarded until his chest comes onto the
+/// column's line, where the pair no longer spans the plane.
+#[test]
+#[ignore = "dev check: Gram Reaper rank deficiency on a dependent pair"]
+fn the_gram_reaper_weakens_when_he_lines_up_with_a_dependent_pair() {
+    use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter};
+    use ambition_platformer2d::characters::actor::BodyHealth;
+    use ambition_platformer2d::combat::components::FeatureId;
+    use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
+    use bevy::prelude::{App, Entity};
+
+    fn guarded(app: &mut App) -> bool {
+        let world = app.world_mut();
+        let mut bosses = world.query::<(&BossConfig, &BossEncounter)>();
+        bosses.iter(world).any(|(c, s)| c.id == REAPER && s.guarded)
+    }
+    fn crystals(app: &mut App) -> Vec<(Entity, ae::Vec2)> {
+        let world = app.world_mut();
+        let mut nodes = world.query::<(Entity, &FeatureId, &BodyHealth, &ae::BodyKinematics)>();
+        nodes.iter(world).filter_map(|(entity, id, hp, body)| {
+            (id.0.starts_with(&format!("reaper_basis:{REAPER}:")) && hp.alive()).then_some((entity, body.pos))
+        }).collect()
+    }
+    fn reaper(app: &mut App) -> Option<Entity> {
+        let world = app.world_mut();
+        let mut bosses = world.query::<(Entity, &BossConfig, &BodyHealth)>();
+        bosses.iter(world).find_map(|(entity, config, hp)| {
+            (config.id == REAPER && !hp.health.invulnerable.any()).then_some(entity)
+        })
+    }
+    let mut app = a_session_in(REAPER_HALL);
+    protect_the_walker(&mut app);
+    // Placed, not walked: this checks the basis, and the walk into this hall
+    // is the other Reaper checks' (they report it when it fails).
+    {
+        let world = app.world_mut();
+        let mut q = world.query_filtered::<&mut ae::BodyKinematics, ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>();
+        for mut body in q.iter_mut(world) {
+            body.pos = ae::Vec2::new(680.0, 672.0);
+        }
+    }
+    let mut formed = Vec::new();
+    for _ in 0..600 {
+        if guarded(&mut app) && reaper(&mut app).is_some() {
+            formed = crystals(&mut app);
+            break;
+        }
+        app.update();
+    }
+    assert_eq!(formed.len(), 3, "Phase I raises three crystals");
+    // The pair shares a column; the lone crystal stands off it.
+    let lone = (0..3).find(|&i| (0..3).filter(|&j| j != i)
+        .all(|j| (formed[j].1.x - formed[i].1.x).abs() > 20.0)).expect("one crystal stands off the column");
+    let column_x = formed[(lone + 1) % 3].1.x;
+    let boss = reaper(&mut app).unwrap();
+    let at = formed[lone].1;
+    app.world_mut().write_message(HitEvent { status: None, origin: None,
+        properties: Default::default(), contact: None, pieces: Vec::new(),
+        volume: ae::Aabb::new(at, ae::Vec2::splat(21.0)).into(),
+        damage: 99, source: HitSource::Melee, attacker: None, room: None,
+        target: HitTarget::Body(formed[lone].0), mode: HitMode::Knockback, knockback: None,
+        ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
+    });
+    // Off the column's line, the pair still spans the plane.
+    for _ in 0..20 {
+        app.update();
+        let x = app.world().get::<ae::BodyKinematics>(boss).unwrap().pos.x;
+        if (x - column_x).abs() > 60.0 {
+            assert!(guarded(&mut app), "a pair that spans the plane must still guard him (he is at x {x}, the column at {column_x})");
+        }
+    }
+    assert_eq!(crystals(&mut app).len(), 2, "the lone crystal broke and the pair stands");
+    // Bring his chest onto the column: the pair is one line through him.
+    let mut opened = false;
+    for _ in 0..30 {
+        app.world_mut().get_mut::<ae::BodyKinematics>(boss).unwrap().pos.x = column_x;
+        app.update();
+        if !guarded(&mut app) {
+            opened = true;
+            break;
+        }
+    }
+    assert!(opened, "lined up with the dependent pair, the Reaper must weaken");
+    assert!(crystals(&mut app).is_empty(), "the rest of a failed basis shatters with it");
+}
+
+/// Each phase raises a larger basis with crystals on shared lines: five in
+/// Phase II (one line of three), six in the enrage (two lines of three).
+/// Breaking only the crystals off a line, then bringing him onto it, weakens
+/// him; the rest of the line need not be touched.
+#[test]
+#[ignore = "dev check: Gram Reaper formations grow with the phases"]
+fn the_gram_reapers_basis_grows_and_keeps_a_dependent_line_each_phase() {
+    use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter};
+    use ambition_platformer2d::characters::actor::BodyHealth;
+    use ambition_platformer2d::combat::components::FeatureId;
+    use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
+    use bevy::prelude::{App, Entity};
+
+    fn guarded(app: &mut App) -> bool {
+        let world = app.world_mut();
+        let mut bosses = world.query::<(&BossConfig, &BossEncounter)>();
+        bosses.iter(world).any(|(c, s)| c.id == REAPER && s.guarded)
+    }
+    fn crystals(app: &mut App) -> Vec<(Entity, ae::Vec2)> {
+        let world = app.world_mut();
+        let mut nodes = world.query::<(Entity, &FeatureId, &BodyHealth, &ae::BodyKinematics)>();
+        nodes.iter(world).filter_map(|(entity, id, hp, body)| {
+            (id.0.starts_with(&format!("reaper_basis:{REAPER}:")) && hp.alive()).then_some((entity, body.pos))
+        }).collect()
+    }
+    fn reaper(app: &mut App) -> (Entity, i32, bool) {
+        let world = app.world_mut();
+        let mut bosses = world.query::<(Entity, &BossConfig, &BodyHealth)>();
+        bosses.iter(world).find_map(|(entity, config, hp)| {
+            (config.id == REAPER).then_some((entity, hp.current(), hp.health.invulnerable.any()))
+        }).expect("the Reaper is here")
+    }
+    fn hit(app: &mut App, body: Entity, damage: i32) {
+        let at = app.world().get::<ae::BodyKinematics>(body).unwrap().pos;
+        app.world_mut().write_message(HitEvent { status: None, origin: None,
+            properties: Default::default(), contact: None, pieces: Vec::new(),
+            volume: ae::Aabb::new(at, ae::Vec2::splat(21.0)).into(),
+            damage, source: HitSource::Melee, attacker: None, room: None,
+            target: HitTarget::Body(body), mode: HitMode::Knockback, knockback: None,
+            ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
+        });
+    }
+    fn collinear(a: ae::Vec2, b: ae::Vec2, c: ae::Vec2) -> bool {
+        let d = b - a;
+        ((c - a).x * d.y - (c - a).y * d.x).abs() / d.length() < 6.0
+    }
+    /// The sets of three crystals on one line.
+    fn lines(points: &[(Entity, ae::Vec2)]) -> Vec<[usize; 3]> {
+        let mut found = Vec::new();
+        for i in 0..points.len() {
+            for j in i + 1..points.len() {
+                for k in j + 1..points.len() {
+                    if collinear(points[i].1, points[j].1, points[k].1) { found.push([i, j, k]); }
+                }
+            }
+        }
+        found
+    }
+    fn formed(app: &mut App, count: usize) -> Vec<(Entity, ae::Vec2)> {
+        for _ in 0..900 {
+            app.update();
+            let nodes = crystals(app);
+            if guarded(app) && nodes.len() == count && !reaper(app).2 { return nodes; }
+        }
+        let nodes: Vec<ae::Vec2> = crystals(app).into_iter().map(|(_, at)| at).collect();
+        let (_, hp, locked) = reaper(app);
+        panic!("no guarded basis of {count} crystals formed (have {nodes:?}, guarded {}, hp {hp}, locked {locked})", guarded(app));
+    }
+    /// Break every crystal off `keep`'s line, check the line still guards him
+    /// off it, then bring his chest onto it.
+    fn weaken_on(app: &mut App, nodes: &[(Entity, ae::Vec2)], keep: [usize; 3]) {
+        for (i, (node, _)) in nodes.iter().enumerate() {
+            if !keep.contains(&i) { hit(app, *node, 99); }
+        }
+        for _ in 0..4 { app.update(); }
+        assert_eq!(crystals(app).len(), 3, "the line of three stands");
+        let (boss, ..) = reaper(app);
+        let (a, b) = (nodes[keep[0]].1, nodes[keep[2]].1);
+        let off = |app: &mut App| {
+            let body = app.world().get::<ae::BodyKinematics>(boss).unwrap();
+            let chest = body.pos - ae::Vec2::new(0.0, body.size().y * 0.18);
+            let d = b - a;
+            ((chest - a).x * d.y - (chest - a).y * d.x).abs() / d.length()
+        };
+        if off(app) > 40.0 {
+            assert!(guarded(app), "three crystals on a line he is off still span the plane");
+        }
+        for _ in 0..30 {
+            let body = app.world().get::<ae::BodyKinematics>(boss).unwrap();
+            let chest_y = body.pos.y - body.size().y * 0.18;
+            let x = a.x + (chest_y - a.y) * (b.x - a.x) / (b.y - a.y);
+            let x = if (b.y - a.y).abs() < 1.0 { body.pos.x } else { x };
+            app.world_mut().get_mut::<ae::BodyKinematics>(boss).unwrap().pos.x = x;
+            app.update();
+            if !guarded(app) { return; }
+        }
+        panic!("on the line of three (off by {}), the Reaper did not weaken", off(app));
+    }
+    /// Wound him to `hp`, or until a phase change makes him untouchable.
+    fn wound_to(app: &mut App, hp: i32) {
+        let (_, start, _) = reaper(app);
+        for _ in 0..90 {
+            let (boss, now, locked) = reaper(app);
+            if now <= hp || (locked && now < start) { return; }
+            hit(app, boss, (now - hp).min(4));
+            for _ in 0..3 { app.update(); }
+        }
+        let (_, now, locked) = reaper(app);
+        panic!("the open Reaper did not fall to {hp} (from {start}: now {now}, locked {locked}, guarded {})", guarded(app));
+    }
+
+    let mut app = a_session_in(REAPER_HALL);
+    protect_the_walker(&mut app);
+    {
+        let world = app.world_mut();
+        let mut q = world.query_filtered::<&mut ae::BodyKinematics, ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>();
+        for mut body in q.iter_mut(world) {
+            body.pos = ae::Vec2::new(680.0, 672.0);
+        }
+    }
+    let first = formed(&mut app, 3);
+    assert!(lines(&first).is_empty(), "Phase I's three crystals are not one line");
+    // Open him (two broken leaves one: rank one wherever he stands) and
+    // carry him into Phase II (65% of 34).
+    hit(&mut app, first[0].0, 99);
+    hit(&mut app, first[1].0, 99);
+    for _ in 0..10 { app.update(); }
+    wound_to(&mut app, 22);
+
+    let second = formed(&mut app, 5);
+    let second_lines = lines(&second);
+    assert_eq!(second_lines.len(), 1, "Phase II has one line of three");
+    weaken_on(&mut app, &second, second_lines[0]);
+    wound_to(&mut app, 9);
+
+    let third = formed(&mut app, 6);
+    let third_lines = lines(&third);
+    assert_eq!(third_lines.len(), 2, "the enrage has two lines of three");
+    weaken_on(&mut app, &third, third_lines[1]);
+    let (_, before, _) = reaper(&mut app);
+    wound_to(&mut app, before - 2);
+}
+
 #[test]
 #[ignore = "dev check: Gram Reaper live guard, node destruction, and reconstitution"]
 fn a_complete_live_basis_is_required_for_the_gram_reapers_guard() {

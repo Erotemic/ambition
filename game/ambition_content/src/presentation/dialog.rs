@@ -111,9 +111,10 @@ impl Plugin for AmbitionDialogUiPlugin {
         app.add_plugins(ambition_platformer2d::sprite_sheet::SpriteContentPlugin)
             .init_resource::<AmbitionDialogPortraitCatalog>()
             .init_resource::<AmbitionDialogBoxes>()
+            .init_resource::<AmbitionOverheardBox>()
             .add_systems(
                 Update,
-                (sync_ambition_dialog_ui, advance_ambition_dialog_portrait)
+                (sync_ambition_dialog_ui, sync_ambition_overheard_ui, advance_ambition_dialog_portrait)
                     .chain()
                     .in_set(DialogPresentationSet),
             );
@@ -124,6 +125,11 @@ impl Plugin for AmbitionDialogUiPlugin {
 /// [`DialogOverlayRoot`].
 #[derive(Component)]
 pub struct AmbitionDialogOverlayRoot;
+
+/// The root of the overheard line's box ([`crate::overheard::OverheardView`]).
+/// Not a [`DialogOverlayRoot`]: no conversation runs behind it.
+#[derive(Component)]
+pub struct AmbitionOverheardRoot;
 
 #[derive(Component)]
 pub struct AmbitionDialogPanel;
@@ -172,6 +178,23 @@ pub struct AmbitionDialogScrollThumb;
 /// (SIMULATION-ISLANDS N3).
 #[derive(Resource, Default)]
 struct AmbitionDialogBoxes(std::collections::HashMap<DialogBoxSource, AmbitionDialogBox>);
+
+/// The overheard line's box: drawn while a line is up and no conversation's
+/// box is.
+#[derive(Resource, Default)]
+struct AmbitionOverheardBox {
+    drawn: AmbitionDialogBox,
+    shown: bool,
+}
+
+/// Which box a pass draws.
+#[derive(Clone, Copy)]
+enum BoxRole {
+    /// A conversation's: it names its seat and the controls that advance it.
+    Dialog(DialogBoxSource),
+    /// An overheard line's: the same panel, asking nothing of the player.
+    Overheard,
+}
 
 #[derive(Default)]
 struct AmbitionDialogBox {
@@ -422,36 +445,51 @@ impl DialogChoiceWindow {
     }
 }
 
+/// What every box reads to draw itself: its art, words, colours and fonts.
+#[derive(bevy::ecs::system::SystemParam)]
+struct BoxInputs<'w> {
+    sprite_content: Res<'w, ambition_platformer2d::sprite_sheet::SpriteContent>,
+    ui_fonts: Option<Res<'w, UiFonts>>,
+    character_catalog: Res<'w, CharacterCatalog>,
+    portrait_catalog: Res<'w, AmbitionDialogPortraitCatalog>,
+    // What providers REGISTERED, so a character that named a portrait TARGET in
+    // Rust speaks with the face it asked for. `Option` because a composition
+    // that registers nothing has no registry to read, not because the authority
+    // is optional.
+    declared_characters: ambition_platformer2d::characters::prepared::SessionCast<'w>,
+    // The loader, and which button pictures are published here: a hint draws
+    // a control's picture only when its file is there, and its name otherwise.
+    asset_server: Option<Res<'w, AssetServer>>,
+    asset_catalog: Option<Res<'w, ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog>>,
+    // Which portrait product to load (Q84): the tier the sprite budget loads.
+    quality: Option<Res<'w, ambition_persistence::settings::ResolvedVisualQuality>>,
+    // The box's colours (`dialog_look` in `ambition_rules.ron`) and its words
+    // (`ambition_text.ron`).
+    tuning: Res<'w, crate::tuning::AmbitionTuning>,
+    pack: Res<'w, crate::pack::SelectedContentPack>,
+}
+
+impl BoxInputs<'_> {
+    /// Whether anything every box reads changed since the last pass.
+    fn changed(&self) -> bool {
+        self.ui_fonts.as_ref().is_some_and(|fonts| fonts.is_changed())
+            || self.character_catalog.is_changed()
+            || self.portrait_catalog.is_changed()
+            || self.sprite_content.is_changed()
+            || self.quality.as_ref().is_some_and(|quality| quality.is_changed())
+            || self.tuning.is_changed()
+            || self.pack.is_changed()
+    }
+}
+
 fn sync_ambition_dialog_ui(
-    sprite_content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
     mut commands: Commands,
     views: DialogViews,
     overlays: Query<(Entity, Option<&DialogBoxSource>), With<DialogOverlayRoot>>,
     surface: ParticipantSurface,
     mut boxes: ResMut<AmbitionDialogBoxes>,
-    ui_fonts: Option<Res<UiFonts>>,
-    character_catalog: Res<CharacterCatalog>,
-    portrait_catalog: Res<AmbitionDialogPortraitCatalog>,
-    // What providers REGISTERED, so a character that named a portrait TARGET in
-    // Rust speaks with the face it asked for. `Option` because a composition
-    // that registers nothing has no registry to read, not because the authority
-    // is optional.
-    declared_characters: ambition_platformer2d::characters::prepared::SessionCast,
-    // The loader, and which button pictures are published here: a hint draws
-    // a control's picture only when its file is there, and its name otherwise.
-    (asset_server, asset_catalog): (
-        Option<Res<AssetServer>>,
-        Option<Res<ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog>>,
-    ),
-    // Which portrait product to load (Q84): the tier the sprite budget loads.
-    quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
-    // The box's colours (`dialog_look` in `ambition_rules.ron`) and its words
-    // (`ambition_text.ron`).
-    tuning: Res<crate::tuning::AmbitionTuning>,
-    pack: Res<crate::pack::SelectedContentPack>,
+    inputs: BoxInputs,
 ) {
-    let portrait_registry =
-        ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(&sprite_content).portraits();
     // A box whose view is gone goes with it.
     for (entity, source) in &overlays {
         if views.of(source.copied().unwrap_or_default()).is_none() {
@@ -459,36 +497,96 @@ fn sync_ambition_dialog_ui(
         }
     }
     boxes.0.retain(|source, _| views.of(*source).is_some());
-    let shared_inputs_changed = ui_fonts.as_ref().is_some_and(|fonts| fonts.is_changed())
-        || character_catalog.is_changed()
-        || portrait_catalog.is_changed()
-        || sprite_content.is_changed()
-        || quality.as_ref().is_some_and(|quality| quality.is_changed())
-        || tuning.is_changed()
-        || pack.is_changed();
+    let shared_inputs_changed = inputs.changed();
     for (source, dialogue, view_changed) in views.iter() {
-    let state = boxes.0.entry(source).or_default();
-    let rect = surface.rect(dialogue.input_owner);
-    let layout_changed = state.viewport != rect;
-    if layout_changed {
-        state.viewport = rect;
-    }
-    if !(view_changed || layout_changed || shared_inputs_changed) {
-        continue;
-    }
-    for (entity, root) in &overlays {
-        if root.copied().unwrap_or_default() == source {
-            commands.entity(entity).despawn();
+        let state = boxes.0.entry(source).or_default();
+        let rect = surface.rect(dialogue.input_owner);
+        let layout_changed = state.viewport != rect;
+        if layout_changed {
+            state.viewport = rect;
+        }
+        if !(view_changed || layout_changed || shared_inputs_changed) {
+            continue;
+        }
+        for (entity, root) in &overlays {
+            if root.copied().unwrap_or_default() == source {
+                commands.entity(entity).despawn();
+            }
+        }
+        match rect {
+            Some(rect) if dialogue.active => {
+                spawn_ambition_box(&mut commands, &inputs, &surface, BoxRole::Dialog(source), dialogue, rect, state);
+            }
+            _ => state.playback.clear(),
         }
     }
-    if !dialogue.active || rect.is_none() {
-        state.playback.clear();
-        continue;
+}
+
+/// Draw the overheard line ([`crate::overheard::OverheardView`]) in the
+/// dialogue box's panel, over the primary player's view, while no
+/// conversation's box is up.
+fn sync_ambition_overheard_ui(
+    mut commands: Commands,
+    overheard: Option<Res<crate::overheard::OverheardView>>,
+    views: DialogViews,
+    roots: Query<Entity, With<AmbitionOverheardRoot>>,
+    surface: ParticipantSurface,
+    mut state: ResMut<AmbitionOverheardBox>,
+    inputs: BoxInputs,
+) {
+    let Some(overheard) = overheard else {
+        return;
+    };
+    let shown = overheard.0.active && !views.iter().any(|(_, view, _)| view.active);
+    let rect = surface.rect(Some(ambition_input::InputOwner::Primary));
+    let layout_changed = state.drawn.viewport != rect;
+    if layout_changed {
+        state.drawn.viewport = rect;
     }
+    if !(overheard.is_changed() || layout_changed || shown != state.shown || inputs.changed()) {
+        return;
+    }
+    state.shown = shown;
+    for entity in &roots {
+        commands.entity(entity).despawn();
+    }
+    match rect {
+        Some(rect) if shown => {
+            spawn_ambition_box(&mut commands, &inputs, &surface, BoxRole::Overheard, &overheard.0, rect, &mut state.drawn);
+        }
+        _ => state.drawn.playback.clear(),
+    }
+}
+
+/// Spawn one box: the panel, its portrait and name, the words, and for a
+/// conversation its choices and input hint.
+fn spawn_ambition_box(
+    commands: &mut Commands,
+    inputs: &BoxInputs,
+    surface: &ParticipantSurface,
+    role: BoxRole,
+    dialogue: &DialogView,
+    rect: Rect,
+    state: &mut AmbitionDialogBox,
+) {
+    let BoxInputs {
+        sprite_content,
+        ui_fonts,
+        character_catalog,
+        portrait_catalog,
+        declared_characters,
+        asset_server,
+        asset_catalog,
+        quality,
+        tuning,
+        pack,
+    } = inputs;
+    let interactive = matches!(role, BoxRole::Dialog(_));
+    let portrait_registry =
+        ambition_platformer2d::sprite_sheet::baked_sheet_rons::current(sprite_content).portraits();
     let portrait_playback = &mut state.playback;
     let choice_window_start = &mut state.choice_window_start;
 
-    let rect = rect.unwrap();
     let profile = DialogLayoutProfile::for_viewport(rect.size());
     let look = &tuning.0.dialog_look;
     let text = lowered_ambition_text(pack.get())
@@ -579,7 +677,7 @@ fn sync_ambition_dialog_ui(
             })
     };
 
-    commands
+    let mut overlay = commands
         .spawn((
             {
                 let mut node = Node {
@@ -609,11 +707,13 @@ fn sync_ambition_dialog_ui(
                 node
             },
             ZIndex(45),
-            DialogOverlayRoot,
-            AmbitionDialogOverlayRoot,
-            source,
             Name::new("Ambition Dialogue Overlay Root"),
-        ))
+        ));
+    match role {
+        BoxRole::Dialog(source) => overlay.insert((DialogOverlayRoot, AmbitionDialogOverlayRoot, source)),
+        BoxRole::Overheard => overlay.insert(AmbitionOverheardRoot),
+    };
+    overlay
         .with_children(|root| {
             root.spawn((
                 Node {
@@ -643,11 +743,14 @@ fn sync_ambition_dialog_ui(
                     portrait_source_rect,
                     &monogram,
                     accent,
-                    &format!(
-                        "{} · {}",
-                        speaker_label,
-                        dialog_owner_label(dialogue.input_owner)
-                    ),
+                    &match role {
+                        BoxRole::Dialog(_) => format!(
+                            "{} · {}",
+                            speaker_label,
+                            dialog_owner_label(dialogue.input_owner)
+                        ),
+                        BoxRole::Overheard => speaker_label.to_owned(),
+                    },
                     &profile,
                     &dialog_font,
                     look,
@@ -698,90 +801,92 @@ fn sync_ambition_dialog_ui(
                     );
                 }
 
-                let pieces = input_hint_pieces(&dialogue, &text);
-                // Each control the seat presses, as its picture when one is
-                // published here.
-                let glyphs: Vec<Option<(Handle<Image>, String)>> = pieces
-                    .iter()
-                    .map(|piece| match piece {
-                        HintPiece::Control { glyph: Some(path), .. } => asset_catalog
-                            .as_deref()
-                            .and_then(|catalog| catalog.try_image_path_for_load(path))
-                            .zip(asset_server.as_deref())
-                            .map(|(load, server)| {
-                                let image = ambition_sprite_sheet::game_assets::load_sheet_image(Some(&sprite_content), server, "input glyph", load);
-                                (image, path.clone())
-                            }),
-                        _ => None,
-                    })
-                    .collect();
-                let hint = hint_words(&pieces);
-                panel
-                    .spawn((
-                        Node {
-                            width: Val::Percent(100.0),
-                            min_height: Val::Px(24.0),
-                            flex_shrink: 0.0,
-                            justify_content: JustifyContent::FlexEnd,
-                            align_items: AlignItems::Center,
-                            flex_wrap: FlexWrap::Wrap,
-                            ..default()
-                        },
-                        AmbitionDialogFooter,
-                        Name::new("Dialogue Input Hint"),
-                    ))
-                    .with_children(|footer| {
-                        if glyphs.iter().any(Option::is_some) {
-                            // Words and pictures in a row: a text node cannot
-                            // hold an image.
-                            // A height only: a long key's cap is wider (Esc,
-                            // Space), and the picture keeps its own shape.
-                            let glyph_height = Val::Px((profile.hint_font_size * 1.6).round());
-                            for (piece, glyph) in pieces.iter().zip(glyphs) {
-                                match (piece, glyph) {
-                                    (piece, Some((image, path))) => {
-                                        let mut glyph = footer.spawn((
-                                            ImageNode::new(image),
-                                            Node { height: glyph_height, margin: UiRect::horizontal(Val::Px(2.0)), flex_shrink: 0.0, ..default() },
-                                            AmbitionDialogHintGlyph { path },
-                                        ));
-                                        if let HintPiece::Control { press: Some(press), .. } = piece {
-                                            glyph.insert(*press);
-                                        }
-                                    }
-                                    (piece, None) => {
-                                        let words = piece.words();
-                                        if !words.is_empty() {
-                                            footer.spawn((
-                                                Text::new(words),
-                                                dialog_font(profile.hint_font_size, UiFontWeight::Regular),
-                                                TextColor(rgb(look.hint_ink)),
-                                                TextLayout::new(Justify::Right, LineBreak::NoWrap),
+                // A conversation's controls; an overheard line asks for none.
+                if interactive {
+                    let pieces = input_hint_pieces(&dialogue, &text);
+                    // Each control the seat presses, as its picture when one is
+                    // published here.
+                    let glyphs: Vec<Option<(Handle<Image>, String)>> = pieces
+                        .iter()
+                        .map(|piece| match piece {
+                            HintPiece::Control { glyph: Some(path), .. } => asset_catalog
+                                .as_deref()
+                                .and_then(|catalog| catalog.try_image_path_for_load(path))
+                                .zip(asset_server.as_deref())
+                                .map(|(load, server)| {
+                                    let image = ambition_sprite_sheet::game_assets::load_sheet_image(Some(&sprite_content), server, "input glyph", load);
+                                    (image, path.clone())
+                                }),
+                            _ => None,
+                        })
+                        .collect();
+                    let hint = hint_words(&pieces);
+                    panel
+                        .spawn((
+                            Node {
+                                width: Val::Percent(100.0),
+                                min_height: Val::Px(24.0),
+                                flex_shrink: 0.0,
+                                justify_content: JustifyContent::FlexEnd,
+                                align_items: AlignItems::Center,
+                                flex_wrap: FlexWrap::Wrap,
+                                ..default()
+                            },
+                            AmbitionDialogFooter,
+                            Name::new("Dialogue Input Hint"),
+                        ))
+                        .with_children(|footer| {
+                            if glyphs.iter().any(Option::is_some) {
+                                // Words and pictures in a row: a text node cannot
+                                // hold an image.
+                                // A height only: a long key's cap is wider (Esc,
+                                // Space), and the picture keeps its own shape.
+                                let glyph_height = Val::Px((profile.hint_font_size * 1.6).round());
+                                for (piece, glyph) in pieces.iter().zip(glyphs) {
+                                    match (piece, glyph) {
+                                        (piece, Some((image, path))) => {
+                                            let mut glyph = footer.spawn((
+                                                ImageNode::new(image),
+                                                Node { height: glyph_height, margin: UiRect::horizontal(Val::Px(2.0)), flex_shrink: 0.0, ..default() },
+                                                AmbitionDialogHintGlyph { path },
                                             ));
+                                            if let HintPiece::Control { press: Some(press), .. } = piece {
+                                                glyph.insert(*press);
+                                            }
+                                        }
+                                        (piece, None) => {
+                                            let words = piece.words();
+                                            if !words.is_empty() {
+                                                footer.spawn((
+                                                    Text::new(words),
+                                                    dialog_font(profile.hint_font_size, UiFontWeight::Regular),
+                                                    TextColor(rgb(look.hint_ink)),
+                                                    TextLayout::new(Justify::Right, LineBreak::NoWrap),
+                                                ));
+                                            }
                                         }
                                     }
                                 }
+                                return;
                             }
-                            return;
-                        }
-                        footer.spawn((
-                            Text::new(hint),
-                            dialog_font(profile.hint_font_size, UiFontWeight::Regular),
-                            TextColor(rgb(look.hint_ink)),
-                            TextLayout::new(Justify::Right, LineBreak::WordBoundary),
-                            Node {
-                                width: Val::Percent(100.0),
-                                min_width: Val::Px(0.0),
-                                max_width: Val::Percent(100.0),
-                                flex_shrink: 0.0,
-                                ..default()
-                            },
-                            AmbitionDialogContinueHint,
-                        ));
-                    });
+                            footer.spawn((
+                                Text::new(hint),
+                                dialog_font(profile.hint_font_size, UiFontWeight::Regular),
+                                TextColor(rgb(look.hint_ink)),
+                                TextLayout::new(Justify::Right, LineBreak::WordBoundary),
+                                Node {
+                                    width: Val::Percent(100.0),
+                                    min_width: Val::Px(0.0),
+                                    max_width: Val::Percent(100.0),
+                                    flex_shrink: 0.0,
+                                    ..default()
+                                },
+                                AmbitionDialogContinueHint,
+                            ));
+                        });
+                }
             });
         });
-    }
 }
 
 /// A piece of the box's input hint: words, or a control the seat presses.
@@ -862,9 +967,11 @@ fn advance_ambition_dialog_portrait(
     time: Option<Res<Time>>,
     views: DialogViews,
     mut boxes: ResMut<AmbitionDialogBoxes>,
+    mut overheard: ResMut<AmbitionOverheardBox>,
     mut images: Query<(Entity, &mut ImageNode), With<AmbitionDialogPortraitImage>>,
     parents: Query<&ChildOf>,
     roots: Query<&DialogBoxSource, With<DialogOverlayRoot>>,
+    overheard_roots: Query<(), With<AmbitionOverheardRoot>>,
 ) {
     let Some(time) = time else {
         return;
@@ -874,16 +981,33 @@ fn advance_ambition_dialog_portrait(
         if !views.of(*source).is_some_and(|view| view.active) {
             state.playback.clear();
         } else if state.playback.tick(time.delta_secs()) {
-            moved.push((*source, state.playback.current_rect()));
+            moved.push((Some(*source), state.playback.current_rect()));
         }
+    }
+    if overheard.shown && overheard.drawn.playback.tick(time.delta_secs()) {
+        moved.push((None, overheard.drawn.playback.current_rect()));
     }
     if moved.is_empty() {
         return;
     }
-    // Each portrait follows its own box's clip.
+    // Each portrait follows its own box's clip: a conversation's by its
+    // source, the overheard line's as `None`.
     for (image_entity, mut image) in &mut images {
-        let source = parents.iter_ancestors(image_entity).find_map(|ancestor| roots.get(ancestor).ok().copied());
-        if let Some((_, rect)) = moved.iter().find(|(moved, _)| Some(*moved) == source) {
+        let mut owner = None;
+        for ancestor in parents.iter_ancestors(image_entity) {
+            if let Ok(source) = roots.get(ancestor) {
+                owner = Some(Some(*source));
+                break;
+            }
+            if overheard_roots.contains(ancestor) {
+                owner = Some(None);
+                break;
+            }
+        }
+        let Some(owner) = owner else {
+            continue;
+        };
+        if let Some((_, rect)) = moved.iter().find(|(moved, _)| *moved == owner) {
             image.rect = *rect;
         }
     }
@@ -1638,6 +1762,37 @@ mod tests {
             .query_filtered::<&Text, With<AmbitionDialogPortraitMonogram>>();
         let monogram = monograms.single(app.world()).expect("one monogram");
         assert_eq!(monogram.0, "AL");
+    }
+
+    /// An overheard line is the dialogue box itself (panel, portrait, name,
+    /// words) without its controls, and gives way to a conversation's box.
+    #[test]
+    fn an_overheard_line_is_the_dialogue_box_without_its_controls() {
+        let mut app = App::new();
+        app.insert_resource(DialogView::default());
+        app.insert_resource(portrait_catalog_fixture());
+        app.insert_resource(crate::overheard::OverheardView(DialogView { can_close: false, ..active_view() }));
+        app.add_plugins(AmbitionDialogUiPlugin);
+        app.update();
+
+        let count = |app: &mut App, f: fn(&mut World) -> usize| f(app.world_mut());
+        let overheard = |world: &mut World| world.query_filtered::<(), With<AmbitionOverheardRoot>>().iter(world).count();
+        let conversation = |world: &mut World| world.query_filtered::<(), With<DialogOverlayRoot>>().iter(world).count();
+        let panels = |world: &mut World| world.query_filtered::<(), With<AmbitionDialogPanel>>().iter(world).count();
+        let footers = |world: &mut World| world.query_filtered::<(), With<AmbitionDialogFooter>>().iter(world).count();
+        assert_eq!(count(&mut app, overheard), 1);
+        assert_eq!(count(&mut app, conversation), 0, "no conversation runs behind an overheard line");
+        assert_eq!(count(&mut app, panels), 1, "it is the dialogue box's panel");
+        assert_eq!(count(&mut app, footers), 0, "it asks nothing of the player");
+        let mut monograms = app.world_mut().query_filtered::<&Text, With<AmbitionDialogPortraitMonogram>>();
+        assert_eq!(monograms.single(app.world()).expect("one portrait").0, "AL");
+
+        // A conversation opens: its box takes the place.
+        app.insert_resource(active_view());
+        app.update();
+        assert_eq!(count(&mut app, overheard), 0);
+        assert_eq!(count(&mut app, conversation), 1);
+        assert_eq!(count(&mut app, panels), 1);
     }
 
     #[test]

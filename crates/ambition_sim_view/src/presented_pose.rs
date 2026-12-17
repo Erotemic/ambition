@@ -434,7 +434,7 @@ pub fn resize_shift(before: Vec2, now: Vec2, down: Vec2) -> Vec2 {
 /// no phase, so a consumer is always correct — just not smoothed.
 #[inline]
 pub fn draw_pos(pose: &BodyPoseView, presented: Option<&PresentedPose>) -> Vec2 {
-    presented.map_or(pose.pos, |presented| presented.presented())
+    presented.map_or(pose.pos, |presented| presented.presented()) + pose.pose_offset
 }
 
 /// Could a body carrying `vel` have travelled `from → to` in `ticks` ticks under

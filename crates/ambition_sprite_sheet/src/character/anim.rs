@@ -734,6 +734,8 @@ pub struct PinnedRow {
     /// do. A body that fires its eye laser while it walks keeps walking.
     /// `false`: the row is the whole body ([`Self::pin_over_legs`] sets it).
     pub over_legs: bool,
+    /// World displacement of the drawn pose.
+    pub world_offset: bevy::math::Vec2,
 }
 
 /// A named row a part-drawn body wears over the row it is drawn in, with its
@@ -767,6 +769,7 @@ impl PinnedRow {
         self.phase = false;
         self.writer = None;
         self.over_legs = false;
+        self.world_offset = bevy::math::Vec2::ZERO;
     }
 
     /// [`Self::pin`] on `phase` (`0.0` to `1.0`) of the owner of the rows: a
@@ -816,6 +819,7 @@ impl PinnedRow {
         self.rows.clear();
         self.writer = None;
         self.over_legs = false;
+        self.world_offset = bevy::math::Vec2::ZERO;
     }
 
     pub fn is_pinned(&self) -> bool {

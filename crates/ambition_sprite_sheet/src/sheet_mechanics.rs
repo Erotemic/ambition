@@ -57,10 +57,11 @@ fn write_row(out: &mut Vec<u8>, row: &SheetRow) {
     put_u32(out, row.duration_ms);
     put_f32(out, row.duration_secs);
     put_opt(out, row.mirror_of.as_ref(), |out, mirror| put_str(out, mirror));
-    // The standing surfaces of each frame are a simulation input
-    // (`crate::surfaces`): their anchors, and no other anchor of a rect.
+    // The simulation reads surface ends and interaction contacts.
     let surfaces: Vec<_> = row.rects.iter().enumerate().filter_map(|(frame, rect)| {
-        let anchors: Vec<_> = rect.anchors.iter().filter(|(key, _)| crate::surfaces::surface_end(key).is_some()).collect();
+        let anchors: Vec<_> = rect.anchors.iter().filter(|(key, _)| {
+            crate::surfaces::surface_end(key).is_some() || key.starts_with("contact:")
+        }).collect();
         (!anchors.is_empty()).then_some((frame, anchors))
     }).collect();
     put_seq(out, &surfaces, |out, (frame, anchors)| {

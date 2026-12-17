@@ -16,7 +16,7 @@ use bevy::sprite::Anchor;
 use bevy::sprite_render::ColorMaterial;
 use super::planar_mesh::PreparedPlanarMesh;
 use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
-use ambition_sprite_sheet::prop_sheets::PropSheets;
+use ambition_sprite_sheet::prop_sheets::{PropSheets, draw_geometry as prop_sprite_geometry};
 
 use super::label_layout::WorldLabelFamily;
 use super::nameplates::DoorNameplateSource;
@@ -31,7 +31,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 };
 use ambition_platformer2d_world::rooms::{LoadingZone, LoadingZoneActivation, PropDraw, PropSpec, ZoneWay};
 use ambition_sprite_sheet::character::{
-    build_character_presentation, build_character_presentation_with_render_size, feet_anchor_for,
+    build_character_presentation, build_character_presentation_with_render_size,
     CharacterAnimator,
 };
 use ambition_sprite_sheet::game_assets::{self, entity_sprite, entity_sprite_or_color, GameAssets};
@@ -416,22 +416,6 @@ pub fn spawn_room_visuals(
 /// Scenery scales the frame so the sheet's art lands on the collider, which
 /// leaves only the crop's transparent margin. Built world takes the box exactly,
 /// centred, because a feet anchor would slide a block off its surface.
-pub(crate) fn prop_sprite_geometry(
-    draw: PropDraw,
-    spec: &ambition_sprite_sheet::character::CharacterSheetSpec,
-    collision: BVec2,
-) -> (BVec2, Anchor) {
-    if draw.fills_box() {
-        // Built world lines up with the geometry, to the pixel.
-        (collision, Anchor::CENTER)
-    } else {
-        (
-            ambition_sprite_sheet::character::sprite_render_size(spec, collision),
-            feet_anchor_for(spec, collision),
-        )
-    }
-}
-
 /// How Bevy draws a column that tiles in a box `size`: the cap at the top,
 /// the end at the bottom, and whole tiles between them
 /// ([`ambition_sprite_sheet::character::ColumnSlices::fill`]).

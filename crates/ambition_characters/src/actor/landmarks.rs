@@ -41,11 +41,13 @@ pub enum Landmark {
     Eye,
     /// The point where a rider's feet meet the mount.
     Saddle,
+    /// The surface contact under a seated body.
+    Seat,
 }
 
 impl Landmark {
     /// Every landmark, in slot order.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::HandNear,
         Self::HandFar,
         Self::Head,
@@ -53,6 +55,7 @@ impl Landmark {
         Self::FootFar,
         Self::Eye,
         Self::Saddle,
+        Self::Seat,
     ];
 
     /// The rig attachment that answers this landmark on a rigged body.
@@ -65,6 +68,7 @@ impl Landmark {
             Self::FootFar => FOOT_FAR,
             Self::Eye => EYE,
             Self::Saddle => SADDLE,
+            Self::Seat => "seat",
         }
     }
 

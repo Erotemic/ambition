@@ -121,6 +121,32 @@ pub struct PropSheetSource {
 pub struct PropSheets(Vec<(String, PropSheetSource)>, Vec<String>, std::collections::BTreeMap<String, Vec<String>>);
 
 impl PropSheets {
+    /// The full-quality sheet and draw parameters for a placed prop.
+    pub fn contact_frame<'a>(
+        &self,
+        content: &'a crate::SpriteContent,
+        kind: &str,
+        draw: ambition_entity_catalog::prop_appearance::PropDraw,
+        size: bevy::math::Vec2,
+    ) -> Option<PropContactFrame<'a>> {
+        let (_, source) = self.0.iter().find(|(known, _)| known == kind)?;
+        if source.repeat_width.is_some() {
+            return None;
+        }
+        let record = crate::character::sheets::record_for_sheet_key(content, &source.target)?;
+        let rest = record.rows.iter().find(|row| row.animation == "idle")?.rects.first()?;
+        let (size, origin) = if draw.fills_box() {
+            (size, bevy::sprite::Anchor::CENTER)
+        } else {
+            let spec = crate::character::sheets::spec_from_record(record, &source.tuning);
+            if spec.column_slices().is_some() {
+                return None;
+            }
+            draw_geometry(draw, &spec, size)
+        };
+        Some(PropContactFrame { anchors: &rest.anchors, size, origin: origin.0 })
+    }
+
     /// Add the sheet for `kind`. A kind has one sheet, so a second row for
     /// the same kind is a composition error.
     pub fn register(&mut self, kind: impl Into<String>, source: PropSheetSource) {
@@ -197,6 +223,39 @@ impl PropSheets {
         }));
         self.2.insert(world_provider.to_string(), rows.keys().cloned().collect());
         Ok(previous.into_iter().filter(|kind| !rows.contains_key(kind)).collect())
+    }
+}
+
+/// Size and origin of the quad for a placed prop.
+pub fn draw_geometry(
+    draw: ambition_entity_catalog::prop_appearance::PropDraw,
+    spec: &crate::character::CharacterSheetSpec,
+    size: bevy::math::Vec2,
+) -> (bevy::math::Vec2, bevy::sprite::Anchor) {
+    if draw.fills_box() {
+        (size, bevy::sprite::Anchor::CENTER)
+    } else {
+        (crate::character::sprite_render_size(spec, size), crate::character::feet_anchor_for(spec, size))
+    }
+}
+
+/// Named contact points in the first frame of a placed prop.
+pub struct PropContactFrame<'a> {
+    anchors: &'a std::collections::BTreeMap<String, crate::NormPoint>,
+    size: bevy::math::Vec2,
+    origin: bevy::math::Vec2,
+}
+
+impl PropContactFrame<'_> {
+    /// The point from the placement center, before rotation.
+    pub fn point(&self, name: &str, flip_y: bool) -> Option<bevy::math::Vec2> {
+        let at = self.anchors.get(name)?;
+        if !(0.0..=1.0).contains(&at.x) || !(0.0..=1.0).contains(&at.y) {
+            return None;
+        }
+        let y = if flip_y { 1.0 - at.y } else { at.y };
+        let origin_y = if flip_y { -self.origin.y } else { self.origin.y };
+        Some(bevy::math::Vec2::new(at.x - 0.5 - self.origin.x, y - 0.5 + origin_y) * self.size)
     }
 }
 

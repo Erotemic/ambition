@@ -1719,11 +1719,12 @@ pub fn pin_poses(
     book: Option<bevy::prelude::Res<super::life::LifeBook>>,
     clock: Option<bevy::prelude::Res<ambition_time::DayClock>>,
     cycle: Option<bevy::prelude::Res<ambition_time::DayCycle>>,
+    landmarks: Option<ambition_combat::body_landmarks::BodyLandmarks>,
     mut bodies: Query<
         (
             Entity,
             Option<&Posed>,
-            Option<(&super::seating::ChairUse, &CharacterForm)>,
+            Option<(&super::seating::ChairUse, &CharacterForm, &ae::BodyKinematics)>,
             Option<(
                 &super::life::Life, &CharacterForm, &ae::BodyGroundState, &ae::BodyKinematics,
                 &ambition_characters::actor::BodyHealth,
@@ -1745,12 +1746,15 @@ pub fn pin_poses(
     const TICK_S: f32 = 1.0 / 60.0;
     for (body, posed, chair, life, pinned) in &mut bodies {
         let pose = posed.map(|posed| {
-            (POSE_ROW_WRITER, posed.row.as_str(), tick.get().saturating_sub(posed.since) as f32 * TICK_S, posed.looping)
+            (POSE_ROW_WRITER, posed.row.as_str(), tick.get().saturating_sub(posed.since) as f32 * TICK_S, posed.looping, ae::Vec2::ZERO)
         }).or_else(|| {
-            let (chair, character) = chair?;
+            let (chair, character, kin) = chair?;
             let row = book.as_ref()?.seated_rows.get(character.id())?;
+            let landmarks = landmarks.as_ref()?;
+            let contact = super::seating::seat_contact(landmarks, body, row)?;
+            let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?);
             let (row, elapsed, looping) = chair.pose(row);
-            Some((ACTIVITY_ROW_WRITER, row, elapsed, looping))
+            Some((ACTIVITY_ROW_WRITER, row, elapsed, looping, offset))
         }).or_else(|| {
             let (life, character, ground, motion, health, combat, disposition) = life?;
             if !ground.on_ground || motion.vel.length_squared() > 1.0 || !health.alive()
@@ -1760,21 +1764,23 @@ pub fn pin_poses(
                 return None;
             }
             let (row, elapsed, looping) = book.as_ref()?.activity_pose(character.id(), life, clock.as_deref()?, cycle.as_deref()?)?;
-            Some((ACTIVITY_ROW_WRITER, row, elapsed, looping))
+            Some((ACTIVITY_ROW_WRITER, row, elapsed, looping, ae::Vec2::ZERO))
         });
         let owns = |pin: &PinnedRow| pin.written_by(POSE_ROW_WRITER) || pin.written_by(ACTIVITY_ROW_WRITER);
         match (pose, pinned) {
-            (Some((writer, row, elapsed, looping)), None) => {
+            (Some((writer, row, elapsed, looping, offset)), None) => {
                 let mut pin = PinnedRow::default();
                 pin.pin_as(writer, &[row], elapsed, looping);
+                pin.world_offset = offset;
                 commands.entity(body).try_insert(pin);
             }
-            (Some((writer, row, elapsed, looping)), Some(mut pinned))
+            (Some((writer, row, elapsed, looping, offset)), Some(mut pinned))
                 if owns(&pinned)
                     || pinned.written_by(ambition_sprite_sheet::character::rest_row::REST_ROW_WRITER)
                     || !pinned.is_pinned() =>
             {
                 pinned.pin_as(writer, &[row], elapsed, looping);
+                pinned.world_offset = offset;
             }
             (None, Some(mut pinned)) if owns(&pinned) => pinned.clear(),
             _ => {}

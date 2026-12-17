@@ -9,6 +9,7 @@ use ambition_platformer2d_interaction::{InteractOperation, InteractSelected, Int
 use ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSpec};
+use ambition_sprite_sheet::{SpriteContent, prop_sheets::PropSheets};
 use bevy::ecs::query::QueryData;
 use bevy::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -56,6 +57,7 @@ pub struct ChairUse {
     pub(crate) room: LiveRoomInstance,
     pub(crate) slot: String,
     floor: ae::Vec2,
+    contact: ae::Vec2,
     elapsed: f32,
     remaining: Option<f32>,
     routine: bool,
@@ -76,14 +78,40 @@ impl ChairUse {
         }
     }
 
+    pub(crate) fn align(&self, body_contact: ae::Vec2) -> ae::Vec2 {
+        let entry = (self.elapsed / TRANSITION).min(1.0);
+        let exit = self.remaining.map_or(1.0, |left| (left / TRANSITION).min(1.0));
+        let weight = entry.min(exit);
+        (self.contact - body_contact) * (weight * weight * (3.0 - 2.0 * weight))
+    }
+
     pub(crate) fn probe(&self) -> u64 {
         ae::snapshot::checksum_bytes(format!("{self:?}").as_bytes())
     }
 }
 
-pub(crate) fn place(room: &RoomSpec, slot: &str, focus: &str) -> Option<(ae::Vec2, ae::Vec2)> {
-    let floor = room.debug_labels.iter().find(|label| label.name == slot)?.payload.position;
-    Some((floor, place_named(room, focus, floor)?))
+#[derive(bevy::ecs::system::SystemParam)]
+pub(crate) struct SeatPlaces<'w> {
+    sheets: Option<Res<'w, PropSheets>>,
+    sprites: Option<Res<'w, SpriteContent>>,
+}
+
+pub(crate) struct SeatPlace {
+    pub(crate) floor: ae::Vec2,
+    contact: ae::Vec2,
+    focus: ae::Vec2,
+}
+
+impl SeatPlaces<'_> {
+    pub(crate) fn get(&self, room: &RoomSpec, slot: &str, focus: &str) -> Option<SeatPlace> {
+        let prop = room.props.iter().find(|prop| prop.name == slot || prop.id == slot)?;
+        let frame = self.sheets.as_ref()?.contact_frame(self.sprites.as_deref()?, &prop.kind, prop.draw, prop.size)?;
+        let rotation = ae::Vec2::from_angle(prop.rotation_radians);
+        let point = |name| Some(prop.pos + rotation.rotate(frame.point(name, prop.flip_y)?));
+        let floor = point("contact:approach")?;
+        let contact = point("contact:seat")?;
+        (contact.y < floor.y).then_some(SeatPlace { floor, contact, focus: place_named(room, focus, floor)? })
+    }
 }
 
 pub(crate) fn in_reach(feet: ae::Vec2, floor: ae::Vec2) -> bool {
@@ -92,10 +120,10 @@ pub(crate) fn in_reach(feet: ae::Vec2, floor: ae::Vec2) -> bool {
 
 pub(crate) fn begin(
     commands: &mut Commands, body: Entity, room: LiveRoomInstance, slot: &str,
-    (floor, focus): (ae::Vec2, ae::Vec2), duration: Option<f32>,
+    SeatPlace { floor, contact, focus }: SeatPlace, duration: Option<f32>,
 ) {
     let chair = ChairUse {
-        room, slot: slot.to_owned(), floor, elapsed: 0.0,
+        room, slot: slot.to_owned(), floor, contact, elapsed: 0.0,
         remaining: duration.map(|duration| duration.max(2.0 * TRANSITION)),
         routine: duration.is_some(),
     };
@@ -149,6 +177,8 @@ pub struct SeatOptions<'w, 's> {
     bodies: Query<'w, 's, (SeatBody, &'static CharacterForm)>,
     chairs: Query<'w, 's, (Entity, &'static ChairUse)>,
     lives: Query<'w, 's, (Entity, &'static Life)>,
+    places: SeatPlaces<'w>,
+    landmarks: Option<ambition_combat::body_landmarks::BodyLandmarks<'w, 's>>,
 }
 
 impl SeatOptions<'_, '_> {
@@ -169,9 +199,10 @@ impl SeatOptions<'_, '_> {
         let room = self.rooms.spec_of(body)?;
         let slots = book.seats.get(&room.id)?;
         let (at, character) = self.bodies.get(body).ok()?;
-        if !at.driven || !at.still() || !book.seated_rows.contains_key(character.id()) {
+        if !at.driven || !at.still() {
             return None;
         }
+        seat_contact(self.landmarks.as_ref()?, body, book.seated_rows.get(character.id())?)?;
         Some((slots, room, self.rooms.live().of(body)?, at.feet()?))
     }
 
@@ -179,7 +210,7 @@ impl SeatOptions<'_, '_> {
         let (slots, room, live, feet) = self.on_offer(body)?;
         let (index, _) = slots.iter().enumerate()
             .filter_map(|(index, (slot, focus))| {
-                let (floor, _) = place(room, slot, focus)?;
+                let floor = self.places.get(room, slot, focus)?.floor;
                 (in_reach(feet, floor) && !self.taken(live, slot))
                     .then_some((index, feet.distance_squared(floor)))
             })
@@ -226,8 +257,8 @@ pub(crate) fn press(
                 }
                 let Some((slots, room, live, feet)) = options.on_offer(body) else { continue };
                 let Some((slot, focus)) = slots.iter().nth(index) else { continue };
-                let Some(points) = place(room, slot, focus) else { continue };
-                if !in_reach(feet, points.0) || options.taken(live, slot) || !claimed.insert((live, slot.clone())) {
+                let Some(points) = options.places.get(room, slot, focus) else { continue };
+                if !in_reach(feet, points.floor) || options.taken(live, slot) || !claimed.insert((live, slot.clone())) {
                     continue;
                 }
                 begin(&mut commands, body, live, slot, points, None);
@@ -236,4 +267,16 @@ pub(crate) fn press(
         }
         acting.consume_interact(body);
     }
+}
+
+pub(crate) fn seat_contact(
+    landmarks: &ambition_combat::body_landmarks::BodyLandmarks,
+    body: Entity,
+    row: &str,
+) -> Option<ae::Vec2> {
+    landmarks.in_rig_space(
+        body,
+        ambition_characters::actor::Landmark::Seat,
+        ambition_combat::body_landmarks::LandmarkPose::Row { chain: &[row], elapsed_s: 0.0, looping: true },
+    )
 }

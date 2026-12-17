@@ -600,6 +600,7 @@ pub(crate) fn live_lives(
     mut ledger: ResMut<LifeLedger>,
     tick: Option<Res<ambition_time::SimTick>>,
     mut observed_characters: Local<BTreeSet<String>>,
+    (seats, landmarks): (seating::SeatPlaces, Option<ambition_combat::body_landmarks::BodyLandmarks>),
 ) {
     if book.is_changed() {
         observed_characters.clear();
@@ -654,13 +655,17 @@ pub(crate) fn live_lives(
         // `Journey` component is back (`resume_journeys`).
         let journeying = journey.is_some_and(|journey| journey.outcome == super::journey::JourneyOutcome::Pending)
             || sim_id.zip(journeys.as_ref()).is_some_and(|(id, journeys)| journeys.records.contains_key(id));
+        let seat_ready = seat_body.and_then(|seat| {
+            let row = book.seated_rows.get(&character)?;
+            seating::seat_contact(landmarks.as_ref()?, body, row)?;
+            seat.routine_ready()
+        });
         let look = Look {
             body,
             room: rooms.of(body),
             place: specs.spec_of(body).map(|room| room.id.clone()),
             here: kinematics.pos,
-            seat_ready: seat_body.filter(|_| book.seated_rows.contains_key(&character))
-                .and_then(|body| body.routine_ready()),
+            seat_ready,
             chair,
             speaks_at: kinematics.pos + ae::Vec2::new(0.0, -kinematics.size().y * 0.72 - 16.0),
             visit,
@@ -733,11 +738,11 @@ pub(crate) fn live_lives(
             life.because = Some(why);
             replan(&mut commands, &mut life, &book, &mut facts, &look, hour);
         }
-        if carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look) == Carried::LostClaim {
+        if carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look, &seats) == Carried::LostClaim {
             // Plan again at once, from what the body now sees; once a tick.
             life.because = life.stopped.clone();
             replan(&mut commands, &mut life, &book, &mut facts, &look, hour);
-            let _ = carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look);
+            let _ = carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look, &seats);
         }
     }
     // The bookings this tick's catch-ups made, kept for the bodies that come
@@ -1055,6 +1060,7 @@ fn carry_out(
     specs: &LiveRoomSpecs,
     facts: &mut RoomFacts,
     look: &Look,
+    seats: &seating::SeatPlaces,
 ) -> Carried {
     let body = look.body;
     // Each pass either waits (return) or finishes a step; a plan's steps are
@@ -1090,7 +1096,13 @@ fn carry_out(
                 return Carried::Waits;
             }
             Doing::Starting if step.action.verb == GO_TO => {
-                let Some(place) = specs.spec_of(body).and_then(|room| place_named(room, &target, look.here)) else {
+                let Some(place) = specs.spec_of(body).and_then(|room| {
+                    if let Some(focus) = book.seats.get(&room.id).and_then(|slots| slots.get(&target)) {
+                        seats.get(room, &target, focus).map(|seat| seat.floor)
+                    } else {
+                        place_named(room, &target, look.here)
+                    }
+                }) else {
                     stop(life, LifeStop::NoPlace(target));
                     return Carried::Waits;
                 };
@@ -1136,11 +1148,11 @@ fn carry_out(
                 let seat = life.claim.as_deref();
                 let points = seat.zip(specs.spec_of(body)).and_then(|(seat, room)| {
                     let focus = book.seats.get(&room.id)?.get(seat)?;
-                    seating::place(room, seat, focus)
+                    seats.get(room, seat, focus)
                 });
                 let length = book.holds.get(SIT).copied().filter(|length| length.is_finite() && *length > 0.0);
                 let contact = points.zip(look.seat_ready)
-                    .filter(|((floor, _), (feet, _))| seating::in_reach(*feet, *floor));
+                    .filter(|(seat, (feet, _))| seating::in_reach(*feet, seat.floor));
                 let (Some((points, (_, still))), Some(room), Some(seat), Some(length)) = (contact, look.room, seat, length) else {
                     let name = life.claim.clone().unwrap_or(target);
                     facts.release(body, look.room, life);

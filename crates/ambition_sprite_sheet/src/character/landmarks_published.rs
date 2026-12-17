@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 /// The hand slots use the convention of the canonical view. A track named
 /// `right_hand` or `left_hand` identifies the hand across views. The paint
 /// order can change during a pose or when the body turns.
-pub const LANDMARK_TRACKS: [&[&str]; 7] = [
+pub const LANDMARK_TRACKS: [&[&str]; 8] = [
     &["near_hand", "front_hand", "right_hand"],
     &["far_hand", "back_hand", "left_hand"],
     &["head"],
@@ -25,10 +25,11 @@ pub const LANDMARK_TRACKS: [&[&str]; 7] = [
     &["far_foot", "back_foot"],
     &[],
     &[],
+    &[],
 ];
 
 /// The authored point names, in semantic slot order.
-pub const LANDMARK_NAMES: [&str; 7] = ["hand_near", "hand_far", "head", "foot_near", "foot_far", "eye", "saddle"];
+pub const LANDMARK_NAMES: [&str; 8] = ["hand_near", "hand_far", "head", "foot_near", "foot_far", "eye", "saddle", "seat"];
 
 /// The landmark points of one frame, by slot, in sheet pixels from the feet.
 pub type BakedLandmarkFrame = [Option<(f32, f32)>; LANDMARK_TRACKS.len()];

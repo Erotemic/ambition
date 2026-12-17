@@ -320,12 +320,14 @@
     },
     seats: {
         "hobford_plough": {
-            "inn_party_seat_one": "inn_party_table_focus",
-            "inn_party_seat_two": "inn_party_table_focus",
-            "inn_party_seat_three": "inn_party_table_focus",
-            "inn_party_seat_four": "inn_party_table_focus",
-            "inn_party_seat_five": "inn_party_table_focus",
-            "inn_party_seat_guest": "inn_party_table_focus",
+            "inn_common_stool_left": "hobford_plough_table",
+            "inn_common_stool_right": "hobford_plough_table",
+            "inn_party_seat_one": "inn_party_table",
+            "inn_party_seat_two": "inn_party_table",
+            "inn_party_seat_three": "inn_party_table",
+            "inn_party_seat_four": "inn_party_table",
+            "inn_party_seat_five": "inn_party_table",
+            "inn_party_seat_guest": "inn_party_table",
         },
     },
     seated_rows: {

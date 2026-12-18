@@ -167,6 +167,67 @@ impl SeatActiveDevices {
     }
 }
 
+/// Which seat each local device belongs to: the rules the active-device
+/// detector marks by, for any surface that reads one seat's devices.
+#[cfg(feature = "input")]
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct SeatDeviceOwners<'w, 's> {
+    offer: Option<Res<'w, crate::seating::LocalSeatOffer>>,
+    keyboard_owner: Option<Res<'w, crate::sources::KeyboardOwner>>,
+    topology: Option<Res<'w, crate::local_seats::LocalSeatTopology>>,
+    participants: Query<
+        'w,
+        's,
+        (
+            &'static crate::participant::InputParticipant,
+            &'static leafwing_input_manager::prelude::InputMap<crate::InputAction>,
+        ),
+    >,
+}
+
+#[cfg(feature = "input")]
+impl SeatDeviceOwners<'_, '_> {
+    /// The seat of the keyboard-and-mouse bundle: its exclusive owner if the
+    /// session named one, else the primary. `None` means nobody: a frozen plan
+    /// with no keyboard channel uses only pads.
+    ///
+    /// A frozen plan decides this, as it decides seat devices
+    /// (`assign_local_seat_devices`). Otherwise a plan that puts the keyboard
+    /// on channel 1 would light channel 0's prompts and use channel 0's
+    /// control filters.
+    pub fn keyboard_seat(&self) -> Option<u8> {
+        let declared = self.topology.as_deref().and_then(|topology| topology.declared_channels().cloned());
+        match &declared {
+            Some(plan) => plan.keyboard_channel().map(|id| id.slot()),
+            None => Some(
+                crate::sources::keyboard_owner_for(
+                    self.offer.as_deref().map(|offer| offer.policy()).unwrap_or_default(),
+                    self.keyboard_owner.as_deref().copied().unwrap_or_default(),
+                    self.participants.iter().len(),
+                )
+                .unwrap_or(crate::participant::ParticipantId::PRIMARY)
+                .slot(),
+            ),
+        }
+    }
+
+    /// The seat whose map is associated with `pad`. With one seat, every pad
+    /// is the primary's: the seat follows the pad its player uses. With more,
+    /// a pad no seat holds is a spare: `None`.
+    pub fn pad_seat(&self, pad: Entity) -> Option<u8> {
+        let holder = self
+            .participants
+            .iter()
+            .find(|(_, map)| map.gamepad() == Some(pad))
+            .map(|(participant, _)| participant.id.slot());
+        match holder {
+            Some(slot) => Some(slot),
+            None if self.participants.iter().len() < 2 => Some(crate::participant::ParticipantId::PRIMARY.slot()),
+            None => None,
+        }
+    }
+}
+
 /// Detect the most recent genuine input per seat.
 ///
 /// Within one frame, later checks win: keyboard, then mouse, then pads, then
@@ -187,38 +248,11 @@ pub fn update_seat_active_devices(
     mut cursor_moved: MessageReader<CursorMoved>,
     touches: Option<Res<bevy::input::touch::Touches>>,
     pads: Query<(Entity, &Gamepad, Option<&Name>)>,
-    offer: Option<Res<crate::seating::LocalSeatOffer>>,
-    keyboard_owner: Option<Res<crate::sources::KeyboardOwner>>,
-    topology: Option<Res<crate::local_seats::LocalSeatTopology>>,
-    participants: Query<(
-        &crate::participant::InputParticipant,
-        &leafwing_input_manager::prelude::InputMap<crate::InputAction>,
-    )>,
+    owners: SeatDeviceOwners,
     mut devices: ResMut<SeatActiveDevices>,
 ) {
-    let seat_count = participants.iter().len();
-    // The keyboard-and-mouse bundle's seat: its exclusive owner if the session
-    // named one, else the primary. A frozen plan decides this, as it decides
-    // seat devices (`assign_local_seat_devices`). Otherwise a plan that puts the
-    // keyboard on channel 1 would light channel 0's prompts and use channel 0's
-    // control filters.
-    let declared = topology
-        .as_deref()
-        .and_then(|topology| topology.declared_channels().cloned());
-    let keyboard_seat = match &declared {
-        // A plan with no keyboard channel gives `None` (nobody): the match uses
-        // only pads, so a keypress belongs to no fighter's seat.
-        Some(plan) => plan.keyboard_channel().map(|id| id.slot()),
-        None => Some(
-            crate::sources::keyboard_owner_for(
-                offer.map(|offer| offer.policy()).unwrap_or_default(),
-                keyboard_owner.map(|owner| *owner).unwrap_or_default(),
-                seat_count,
-            )
-            .unwrap_or(crate::participant::ParticipantId::PRIMARY)
-            .slot(),
-        ),
-    };
+    // In a pads-only match a keypress belongs to no fighter's seat.
+    let keyboard_seat = owners.keyboard_seat();
 
     // Keyboard: any key newly pressed this frame.
     if let (Some(keys), Some(keyboard_seat)) = (keys.as_deref(), keyboard_seat) {
@@ -255,15 +289,7 @@ pub fn update_seat_active_devices(
         if !button && !axis {
             continue;
         }
-        let holder = participants
-            .iter()
-            .find(|(_, map)| map.gamepad() == Some(pad_entity))
-            .map(|(participant, _)| participant.id.slot());
-        let seat = match holder {
-            Some(slot) => slot,
-            None if seat_count < 2 => crate::participant::ParticipantId::PRIMARY.slot(),
-            None => continue,
-        };
+        let Some(seat) = owners.pad_seat(pad_entity) else { continue };
         let style = gamepad_style_of(pad.vendor_id(), name.map(|name| name.as_str()));
         devices.mark(seat, ActiveDevice::Gamepad(style));
     }

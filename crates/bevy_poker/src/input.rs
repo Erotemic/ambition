@@ -7,8 +7,12 @@
 //! cannot disagree.
 //!
 //! All-in from a pad is a hold, not a press: one stray tap should not stake
-//! the whole stack. A host with its own input mapping turns the reader off
-//! ([`PokerInputDefaults`]) and writes [`crate::PokerCommand`]s itself.
+//! the whole stack. The pad's Start and stick clicks stay free, because a
+//! host commonly opens its menus with them.
+//!
+//! [`PokerInputSource`] says which devices the reader reads, and whether it
+//! reads now: a host narrows it to one player's devices, and stops it while
+//! another surface (a pause menu) has that player's input.
 
 use bevy::input::gamepad::{Gamepad, GamepadButton};
 use bevy::input::mouse::MouseWheel;
@@ -18,13 +22,28 @@ use crate::session::{PokerCommand, PokerSession};
 use crate::ui::{control_order, BetSize, Control, Preset};
 use crate::view::TableView;
 
-/// Whether the plugin reads the keyboard, mouse wheel and pads itself.
-#[derive(Resource, Clone, Copy, Debug)]
-pub struct PokerInputDefaults(pub bool);
+/// What the plugin's reader reads, and whether it reads now. The default
+/// reads the keyboard, the mouse wheel and every pad: one player at the
+/// computer. A host that reads input itself uses [`Self::off`] and writes
+/// [`crate::PokerCommand`]s.
+#[derive(Resource, Clone, Debug, PartialEq)]
+pub struct PokerInputSource {
+    pub reading: bool,
+    /// The keyboard and the mouse wheel.
+    pub keyboard: bool,
+    /// The pads to read; `None` reads every pad.
+    pub pads: Option<Vec<Entity>>,
+}
 
-impl Default for PokerInputDefaults {
+impl Default for PokerInputSource {
     fn default() -> Self {
-        Self(true)
+        Self { reading: true, keyboard: true, pads: None }
+    }
+}
+
+impl PokerInputSource {
+    pub fn off() -> Self {
+        Self { reading: false, keyboard: false, pads: Some(Vec::new()) }
     }
 }
 
@@ -129,8 +148,8 @@ impl Default for PokerBindings {
             pad(B::LeftTrigger, &[Preset(self::Preset::HalfPot)]),
             pad(B::RightTrigger, &[Preset(self::Preset::Pot)]),
             pad(B::Select, &[Leave]),
-            pad(B::Start, &[Speed]),
-            pad(B::RightThumb, &[Face]),
+            pad(B::LeftTrigger2, &[Speed]),
+            pad(B::RightTrigger2, &[Face]),
         ])
     }
 }
@@ -143,29 +162,45 @@ impl PokerBindings {
     }
 }
 
+/// The reader's memory between frames.
+#[derive(Default)]
+pub(crate) struct ReaderMemory {
+    /// The keys down last frame.
+    down_before: Vec<KeyCode>,
+    /// How long the hold binding has been held.
+    held: f32,
+    /// A hold counts only when it began while the reader was reading: a
+    /// button held through a menu does not stake the stack when it closes.
+    hold_armed: bool,
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn read_input(
-    defaults: Res<PokerInputDefaults>,
+    source: Res<PokerInputSource>,
     bindings: Res<PokerBindings>,
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Option<Res<ButtonInput<MouseButton>>>,
     mut wheel: MessageReader<MouseWheel>,
-    pads: Query<&Gamepad>,
+    pads: Query<(Entity, &Gamepad)>,
     view: Res<TableView>,
     session: Option<Res<PokerSession>>,
     mut bet: ResMut<BetSize>,
     mut orders: MessageWriter<PokerCommand>,
     clock: Res<crate::motion::PresentationClock>,
     time: Res<Time<Real>>,
-    mut held: Local<f32>,
-    mut down_before: Local<Vec<KeyCode>>,
+    mut memory: Local<ReaderMemory>,
 ) {
     let Some(session) = session else {
         wheel.clear();
         return;
     };
-    if !defaults.0 {
+    // Every frame, reading or not: a key held when reading starts (the key
+    // that closed a menu) is not a press.
+    let before = std::mem::replace(&mut memory.down_before, keys.get_pressed().copied().collect());
+    if !source.reading {
         wheel.clear();
+        memory.held = 0.0;
+        memory.hold_armed = false;
         return;
     }
     let bb = session.spec.stakes.big_blind;
@@ -176,16 +211,17 @@ pub(crate) fn read_input(
     // not before, or as let go without ever being seen held. Input written
     // straight into `ButtonInput` (a test driver, another system in Update)
     // can come and go between two of these reads.
-    let before = std::mem::replace(&mut *down_before, keys.get_pressed().copied().collect());
     let key = |k: KeyCode| {
         keys.just_pressed(k) || (keys.pressed(k) && !before.contains(&k)) || (keys.just_released(k) && !before.contains(&k))
     };
+    let read_pads = || pads.iter().filter(|(entity, _)| source.pads.as_ref().is_none_or(|only| only.contains(entity))).map(|(_, pad)| pad);
     let mut holding = None;
     for binding in &bindings.0 {
         let Some(control) = binding.control_now(my_turn, over) else { continue };
         let (down, pressed) = match binding.press {
+            Press::Key(_) if !source.keyboard => continue,
             Press::Key(k) => (keys.pressed(k), key(k)),
-            Press::Button(b) => (pads.iter().any(|pad| pad.pressed(b)), pads.iter().any(|pad| pad.just_pressed(b))),
+            Press::Button(b) => (read_pads().any(|pad| pad.pressed(b)), read_pads().any(|pad| pad.just_pressed(b))),
         };
         if binding.hold {
             if down {
@@ -199,7 +235,7 @@ pub(crate) fn read_input(
     // orbit), not the bet.
     let orbiting = mouse.is_some_and(|mouse| mouse.pressed(MouseButton::Middle));
     for scroll in wheel.read() {
-        if orbiting {
+        if orbiting || !source.keyboard {
             continue;
         }
         if scroll.y > 0.0 && Control::More.applies(my_turn, over) {
@@ -208,14 +244,19 @@ pub(crate) fn read_input(
             controls.push(Control::Less);
         }
     }
-    if let Some(control) = holding {
-        *held += time.delta_secs();
-        if *held >= HOLD_SECONDS {
-            controls.push(control);
-            *held = f32::NEG_INFINITY;
+    match holding {
+        Some(control) if memory.hold_armed => {
+            memory.held += time.delta_secs();
+            if memory.held >= HOLD_SECONDS {
+                controls.push(control);
+                memory.held = f32::NEG_INFINITY;
+            }
         }
-    } else {
-        *held = 0.0;
+        Some(_) => {}
+        None => {
+            memory.held = 0.0;
+            memory.hold_armed = true;
+        }
     }
     for control in controls {
         if let Some(order) = control_order(control, turn, &mut bet, bb, clock.speed) {

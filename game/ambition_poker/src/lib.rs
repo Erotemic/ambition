@@ -10,8 +10,8 @@
 //! place.
 
 pub mod in_world;
+pub mod controls;
 pub mod music;
-pub mod prompts;
 pub mod puppets;
 pub mod showcase;
 pub mod skin;
@@ -68,11 +68,17 @@ impl Plugin for AmbitionPokerPlugin {
         app.add_systems(Update, in_world::claim_input.in_set(ambition_platformer2d::input::InputSet::ResolveContext));
         app.add_systems(
             Update,
+            (controls::route_the_seat, controls::name_the_controls)
+                .chain()
+                .after(ambition_platformer2d::input::InputSet::ResolveContext)
+                .before(bevy_poker::PokerSystems::Input),
+        );
+        app.add_systems(
+            Update,
             (
                 (sit_down_on_arrival, skin::settle_saloon_art, skin::open_pending_table).chain(),
                 leave_when_closed,
                 tables::speak_reactions,
-                prompts::name_the_controls,
                 in_world::hold_the_world,
                 in_world::stand_up,
             )

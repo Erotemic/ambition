@@ -41,6 +41,21 @@ pub const ROOM_FRONT_FIELD_LAYER: usize = 8;
 /// cards and cart meshes, and no 2D camera draws them.
 pub const CARD_VIEW_LAYER: usize = 9;
 
+/// Render layer of a full-screen activity drawn over the world, such as a
+/// card table: its own entities, which only its own cameras draw.
+pub const ACTIVITY_RENDER_LAYER: usize = 10;
+
+/// Camera order of a full-screen activity's cameras (it may also use the
+/// next order) while it has the player's input: over the front HUD camera
+/// (order 9), so the HUD and the on-screen gamepad do not cover it.
+pub const ACTIVITY_CAMERA_ORDER: isize = 10;
+
+/// Camera order of a full-screen activity's cameras while a menu, a
+/// conversation or a cutscene has the player's input: above the gameplay
+/// cameras and the card view (order 6), under the front HUD camera, which
+/// draws those surfaces.
+pub const ACTIVITY_UNDER_HUD_CAMERA_ORDER: isize = 7;
+
 const PRIVATE_CAMERA_LAYER_BASE: usize = 1024;
 
 /// Render layer families for camera-specific products.

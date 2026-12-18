@@ -1,7 +1,6 @@
 # Level authoring loop: inspect and edit rooms quickly, for people and agents
 
-**State:** DONE 2026-12-18 but for one part of A4 (sending a running game to
-another room: a rollback schema decision). Delivered: the Hobford dressing
+**State:** DONE 2026-12-18. Delivered: the Hobford dressing
 operation, A0–A6, the generator overrides, the design study (room file not
 promoted) and the editor gate (no new editor).
 **Related:** [LDtk authoring and world tools](ldtk-authoring-and-world-tools.md)
@@ -160,22 +159,20 @@ it. A capture from the running game replaces the flattened approximation when
 one is available.
 *Done when:* an edit to any world or card file shows in the running game
 without a restart or a manual command.
-**A4 done 2026-12-18, one part left.** The game's world watch holds every world of
-the manifest and each card file (it held the primary world only); the six
-world-reload integration tests pass. A saved recipe re-dresses its rooms
-(`scenery apply`, run by the editor on save); `dress --capture` photographs a
-room in the game (`capture_scene`); the dress page names the command that
-plays the room. With world Auto-Apply on (developer controls), an edit shows
-without a restart. **Left:** sending an already running game to another room.
-The engine moves a player between rooms only through its room transaction.
-A tool may not write the transaction's state from outside the simulation:
-the inspector comments name that as the hole developer edits closed with
-proposal and admission. The road that exists is the one the reset button
-takes: a press in the seat's replicated control frame, read in the
-simulation, which records the lifecycle transition (`Departure::leave(
-Destination::Room)` already travels it in tests). Carrying a room jump that
-way adds a field to the replicated control frame, a rollback schema change
-with its baselines, so it waits for that decision.
+**A4 done 2026-12-18.** The game's world watch holds every world of the manifest
+and each card file (it held the primary world only); the six world-reload
+integration tests pass. A saved recipe re-dresses its rooms (`scenery apply`, run
+by the editor on save). With world Auto-Apply on (developer controls), an edit
+shows without a restart. The dress page's *Send the running game here* writes
+`.agent/game_requests/goto_room.json`; a development build
+(`game/ambition_app/src/dev/room_jump.rs`) proposes the jump as a mechanical
+developer edit, so the rollback timeline's owner admits or refuses it before
+the simulation advances, and publishes it as `Departure::leave(Destination::Room)`,
+the road a level's "go on" takes through the room transaction. In the room it
+photographs the window and answers in `goto_room.status.json`. Measured: the
+shipped app's session travelled from the sandbox hub to `math_cafe` on a request
+(`a_tool_sends_the_running_game_to_a_room`). `dress --capture` still photographs a
+room with `capture_scene` when no game is running.
 
 **A5 — One agent command.** `room edit --ops batch.json --render out/`
 applies a batch in one transaction, validates against a recorded

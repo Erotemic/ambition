@@ -3567,3 +3567,40 @@ fn a_world_reload_in_a_running_sanic_reads_its_three_acts() {
         "the running act is the edited one"
     );
 }
+
+/// A tool sends the running game to a room: it writes `goto_room.json`, the
+/// jump is admitted as a developer edit and travels by the simulation's own
+/// departure, and the status file says it arrived.
+#[test]
+fn a_tool_sends_the_running_game_to_a_room() {
+    let mut app = a_running_shipped_session();
+    let dir = std::env::temp_dir().join(format!("ambition_room_jump_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("the temporary directory is writable");
+    app.world_mut().insert_resource(ambition_app::dev::DevRequestDir(dir.clone()));
+    let here = |app: &mut bevy::prelude::App| {
+        ambition_platformer2d::world::rooms::sole_live_room_spec(app.world()).map(|spec| spec.id.clone())
+    };
+    let start = here(&mut app).expect("the session opened a room");
+    let target = "math_cafe";
+    assert_ne!(start, target, "the premise: the session starts elsewhere");
+    std::fs::write(dir.join("goto_room.json"), format!(r#"{{"id": "jump-1", "room": "{target}"}}"#)).unwrap();
+    let status = |dir: &std::path::Path| {
+        std::fs::read_to_string(dir.join("goto_room.status.json"))
+            .ok()
+            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+    };
+    let mut arrived = false;
+    for _ in 0..3000 {
+        app.update();
+        if status(&dir).is_some_and(|s| s["state"] == "arrived" && s["id"] == "jump-1") {
+            arrived = true;
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    let last = status(&dir);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(arrived, "the jump never arrived: {last:?}");
+    assert_eq!(here(&mut app).as_deref(), Some(target), "the live room is the one asked for");
+}

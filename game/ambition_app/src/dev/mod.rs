@@ -25,6 +25,10 @@ pub mod gamepad_probe;
 pub mod portal_inspector;
 #[cfg(feature = "dev_tools")]
 pub mod rollback_observatory;
+#[cfg(feature = "dev_tools")]
+mod room_jump;
+#[cfg(feature = "dev_tools")]
+pub use room_jump::DevRequestDir;
 
 use bevy::prelude::*;
 
@@ -49,6 +53,9 @@ impl Plugin for DevToolsPlugin {
         app.add_plugins(gamepad_probe::GamepadProbePlugin);
         #[cfg(feature = "dev_tools")]
         app.add_plugins(rollback_observatory::RollbackObservatoryPlugin);
+        // A tool sends the running game to a room (`.agent/game_requests/`).
+        #[cfg(feature = "dev_tools")]
+        room_jump::install(app);
         install_egui_inspectors(app);
         install_debug_input_context(app);
     }

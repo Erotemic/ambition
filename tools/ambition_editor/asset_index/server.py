@@ -119,6 +119,8 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                 if name not in SERVICES:
                     return self.reply(404, {"error": f"No service {name!r}."})
                 return self.reply(200, services.state(name))
+            if path == "/api/game-goto":
+                return self.reply(200, game_goto(repo, None))
             if path == "/api/room-model":
                 try:
                     query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
@@ -266,6 +268,11 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                         return self.reply(404, {"error": f"No service {name!r}."})
                     result = services.start(name)  # not under the edit lock: a start may take seconds
                     return self.reply(200 if result["running"] and result["ours"] else 502, result)
+                if path == "/api/game-goto":
+                    try:
+                        return self.reply(200, game_goto(repo, data))
+                    except ValueError as error:
+                        return self.reply(400, {"error": str(error)})
                 if path == "/api/dress":
                     try:
                         with dress_lock:
@@ -356,6 +363,33 @@ def room_model(repo: Path, world: str, room: str) -> dict:
     picture = ldtk.resolve().parent.parent / "editor_art" / "rooms" / world / f"{room}.png"
     out["picture_url"] = "/" + str(picture.relative_to(repo)) if picture.is_file() and picture.is_relative_to(repo) else None
     return out
+
+
+def game_goto(repo: Path, data: dict | None) -> dict:
+    """Send the running game to a room and photograph it there
+    (`game/ambition_app/src/dev/room_jump.rs` reads the request). With no
+    data, the game's answer to the last request."""
+    import re
+    import time
+
+    requests = repo / ".agent" / "game_requests"
+    status = requests / "goto_room.status.json"
+    if data is None:
+        answer = json.loads(status.read_text()) if status.is_file() else {"state": "none"}
+        shot = answer.get("detail") if answer.get("state") == "photographed" else None
+        if shot and (repo / shot).is_file():
+            answer["picture_url"] = "/" + shot
+        return answer
+    room = data.get("room", "")
+    if not isinstance(room, str) or not re.fullmatch(r"[A-Za-z0-9_]+", room):
+        raise ValueError("a room is an identifier")
+    ident = time.strftime("%Y%m%dT%H%M%S")
+    shot = f".agent/game_requests/shots/{room}-{ident}.png"
+    requests.mkdir(parents=True, exist_ok=True)
+    staged = requests / ".goto_room.json.tmp"
+    staged.write_text(json.dumps({"id": ident, "room": room, "screenshot": shot}))
+    staged.replace(requests / "goto_room.json")
+    return {"id": ident, "room": room, "state": "sent", "screenshot": shot}
 
 
 def redress_rooms(repo: Path, recipe: str) -> list[str]:

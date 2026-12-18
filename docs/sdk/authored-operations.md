@@ -240,6 +240,15 @@ take the body of this character out of the live conversation
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Name): the catalog character id the body wears or was placed as (`npc_alice`)
 
+### `custody.deliver <occurrence> <carrier> <anchor>`
+
+send an object that a body of the carrier holds in the caller's room to a placed anchor
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<occurrence>` (Reference): the carried object (`placement:<id>`)
+- `<carrier>` (Name): the character whose body must hold it, in the caller's room
+- `<anchor>` (Name): the placed anchor it goes to, in whichever room places it
+
 ### `encounter.signal <encounter> <key>`
 
 record a stable signal key against a live encounter's objective
@@ -335,18 +344,6 @@ advance the workshop story to nightfall or dawn
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<phase>` (Name): night or morning
-
-### `workshop.rest `
-
-save at the workshop and request overnight rest
-
-- answers: at once; cancel: nothing to cancel: it is answered when it runs
-
-### `workshop.ship_case `
-
-send the case in the brute's custody to the outbound shipment anchor
-
-- answers: at once; cancel: nothing to cancel: it is answered when it runs
 
 ### `world.set_flag <flag> <on>`
 
@@ -598,11 +595,6 @@ read the resident's authored knowledge or witnessed harm
 true while the player's wallet holds at least the named price
 
 - `<price>` (Number): the cost in coins, as the authored shop line spells it
-
-### `workshop.raid_in_progress `
-
-the raiders have been called and the case is still in the workshop
-
 
 ### `world.count_at_least <key> <at_least>`
 

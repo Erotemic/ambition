@@ -389,7 +389,10 @@
                 ]),
             ]),
             CameraTrack(roles: ["dennis", "scout"], seconds: 0.55),
-            Command(line: "workshop.ship_case"),
+            // The case goes out with the raid's freight. A refused delivery
+            // fails the scene, so the flag below says the case left.
+            Command(line: "custody.deliver placement:intro_bench_case npc_raid_brute hobford_outbound_shipment"),
+            SetFlag(id: "intro_case_in_transit", on: true),
             WaitUntil(condition: "world.flag_set intro_case_in_transit"),
             Command(line: "actor.depart @brute"),
             WaitUntil(condition: "actor.gone @brute"),

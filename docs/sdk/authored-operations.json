@@ -756,6 +756,32 @@
       "summary": "take the body of this character out of the live conversation"
     },
     {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "custody.deliver",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Reference",
+          "name": "occurrence",
+          "summary": "the carried object (`placement:<id>`)"
+        },
+        {
+          "kind": "Name",
+          "name": "carrier",
+          "summary": "the character whose body must hold it, in the caller's room"
+        },
+        {
+          "kind": "Name",
+          "name": "anchor",
+          "summary": "the placed anchor it goes to, in whichever room places it"
+        }
+      ],
+      "published_at": "crates/ambition_held_items/src/lib.rs",
+      "summary": "send an object that a body of the carrier holds in the caller's room to a placed anchor"
+    },
+    {
       "answers": "later",
       "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
       "id": "encounter.signal",
@@ -1034,26 +1060,6 @@
       ],
       "published_at": "game/ambition_content/src/intro/workshop.rs",
       "summary": "advance the workshop story to nightfall or dawn"
-    },
-    {
-      "answers": "at once",
-      "cancel": "nothing to cancel: it is answered when it runs",
-      "id": "workshop.rest",
-      "kind": "command",
-      "outcomes": [],
-      "params": [],
-      "published_at": "game/ambition_content/src/intro/workshop.rs",
-      "summary": "save at the workshop and request overnight rest"
-    },
-    {
-      "answers": "at once",
-      "cancel": "nothing to cancel: it is answered when it runs",
-      "id": "workshop.ship_case",
-      "kind": "command",
-      "outcomes": [],
-      "params": [],
-      "published_at": "game/ambition_content/src/intro/workshop.rs",
-      "summary": "send the case in the brute's custody to the outbound shipment anchor"
     },
     {
       "answers": "later",
@@ -1653,13 +1659,6 @@
       "summary": "true while the player's wallet holds at least the named price"
     },
     {
-      "id": "workshop.raid_in_progress",
-      "kind": "condition",
-      "params": [],
-      "published_at": "game/ambition_content/src/intro/workshop.rs",
-      "summary": "the raiders have been called and the case is still in the workshop"
-    },
-    {
       "id": "world.count_at_least",
       "kind": "condition",
       "params": [
@@ -1726,22 +1725,22 @@
   "sources": {
     "crates/ambition_abilities/src/body_conditions.rs": "99f845263e1f0c1c",
     "crates/ambition_boss_encounter/src/conditions.rs": "4abb709a208eca77",
-    "crates/ambition_breakables/src/lib.rs": "43994d7d0d3f483e",
+    "crates/ambition_breakables/src/lib.rs": "56154fa76f6e5f59",
     "crates/ambition_conversation/src/plugin.rs": "358d52371b2cd88b",
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
-    "crates/ambition_held_items/src/lib.rs": "71eb394f4497dc2c",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "40bebd6d6b3d67f6",
+    "crates/ambition_held_items/src/lib.rs": "21eb9ae31a13cfa6",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "42057e2ae9fb8de4",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "c0f6a9d97548185d",
-    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "f3fa44d7ed6f62b9",
+    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "4922bac36f899a1a",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "216a0a62424d7521",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
     "crates/ambition_platformer2d_runtime/src/world_facts.rs": "4ed517a25548bda0",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "30115996ec213bc1",
-    "game/ambition_content/src/intro/workshop.rs": "9e2439be1bf53ce9",
+    "game/ambition_content/src/intro/workshop.rs": "f515f1ef3c95ea29",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d",
-    "game/ambition_poker/src/in_world.rs": "f9a54fb7baf97696"
+    "game/ambition_poker/src/in_world.rs": "489d0e942be36260"
   }
 }

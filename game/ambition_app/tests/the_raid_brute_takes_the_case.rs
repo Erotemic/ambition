@@ -144,7 +144,7 @@ impl crate::common::walk::Walker for Watching<'_, '_> {
         self.pad.step(press);
         use ambition_platformer2d::platformer::authored_logic::{AuthoredVerdictLog, CommandId};
         if let Some(verdict) = self.pad.world().get_resource::<AuthoredVerdictLog>()
-            .and_then(|log| log.latest_run_of_id(&CommandId::new("workshop", "ship_case")))
+            .and_then(|log| log.latest_run_of_id(&CommandId::new("custody", "deliver")))
         {
             assert!(verdict.refusal().is_none(), "case transfer refused: {verdict}");
         }

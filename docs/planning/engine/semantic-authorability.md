@@ -362,8 +362,9 @@ Step 4, done (2026-12-11):
   owner's reservation is never lifted). The two raid scenes reserve their
   charges. Still native in `intro/workshop.rs`: the case's standing
   reservation in the workshop, which holds between scenes and across a
-  reload (no item or placement carries such a rule yet), and
-  `workshop.ship_case`.
+  reload (no item or placement carries such a rule yet). The shipment is
+  data since 2026-12-18: the scene names the case, its carrier and the
+  anchor it goes to (`custody.deliver`), then writes the flag.
 - Riding witnesses moved to a pirate boarding the arena giant
   (`the_arena_giant`, `board_a_pirate`); `pirate_sky_lookout` still authors
   real riders. Fight debt 16 records the stranded scholar's two roads up.

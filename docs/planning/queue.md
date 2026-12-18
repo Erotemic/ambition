@@ -1309,6 +1309,20 @@ the 2026-10-16 declaration count as a new inventory.
   build of the content.
 - Reopen this row when the census test names a new schema.
 
+**The case's shipment is data (2026-12-18).** Moving the raid's case from
+the freight siding to `hobford_outbound_shipment` (7e2735e6f) took a Rust
+edit and a build: `workshop.ship_case` named the case, its carrier, the
+anchor and the flag in code. The item domain now offers
+`custody.deliver <occurrence> <carrier> <anchor>`, and the brute's scene
+names all three, then writes `intro_case_in_transit` with a `SetFlag` (a
+refused command fails the scene, so the flag means the case left). The
+workshop's `while_live_when` states the raid's flags itself in the map,
+in place of `workshop.raid_in_progress`. `workshop.rest` had no caller (the
+Yarn sets the flag and checkpoints) and is gone. Still native: the case's
+standing reservation in the workshop, since no item or placement carries
+such a rule. Witnesses: `the_raid_brute_takes_the_case` (4) and the
+content's room-line test.
+
 **Launcher words restated (2026-11-14):** Ambition's launcher row and its
 preparation's name (`data/ambition_text.ron`: `launcher.label`,
 `launcher.description`, `launcher.preparing`) were read once, when the

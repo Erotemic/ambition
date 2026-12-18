@@ -67,6 +67,8 @@ impl Plugin for HeldItemSimulationPlugin {
             use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
             app.publish_condition(conditions::is_held_descriptor(), conditions::is_held);
             app.publish_condition(conditions::held_by_a_player_descriptor(), conditions::held_by_a_player);
+            use ambition_platformer2d_shared_tangle::authored_logic::PublishCommand;
+            app.publish_command(delivery::deliver_descriptor(), delivery::deliver);
         }
         // The durable-room ledger (`AuthoredOccurrences`) is NOT installed here:
         // it is session lifecycle state and `LifecycleCheckpointHorizonPlugin`

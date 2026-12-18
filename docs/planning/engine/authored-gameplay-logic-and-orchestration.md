@@ -120,8 +120,8 @@ five:
 - Yarn `<<set_flag>>`: the art endings and pigments, `gate.clearance.military`;
 - a pickup's `flag:` kind: `history_unicorn_seal`;
 - Rhai writing by prefix: `monty_car_N`, `monty_goat_N`, `monty_prize_N`;
-- native writers: `intro_case_in_transit` from `workshop.ship_case`;
-- cutscene `SetFlag` beats and seen flags.
+- cutscene `SetFlag` beats and seen flags (`intro_case_in_transit` since
+  2026-12-18, after the scene's `custody.deliver`; it was a native writer).
 
 The only unmatched read is the `while_live_when` field's own doc example
 (`world.flag_set X`).

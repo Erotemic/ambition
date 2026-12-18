@@ -23,14 +23,7 @@ use ambition_combat::components::{
     ActorDisposition, CenteredAabb, FeatureId, FeatureName};
 use ambition_combat::events::{GameplayBanner, HitEvent, HitSource, HitTarget, SetFlagsRequested};
 use ambition_combat::util::approximately_same_aabb;
-// Only the exploding-mite blast test pins this drop tuning constant; the drop
-// tests query `PickupFeature` directly. Both are test-only now that the drop
-// spawners live in `damage_drops`.
-#[cfg(test)]
-use super::death_effects::EXPLODER_BLAST_DAMAGE;
 use ambition_combat::events::ActorStimulus;
-#[cfg(test)]
-use ambition_platformer2d_items::pickups::PickupFeature;
 use ambition_platformer2d_shared_tangle::{
     lifecycle::{BrokenCommitted, FeatureSimEntity, SessionScopedEntity, SessionSpawnScope},
     sim_id::SimId,

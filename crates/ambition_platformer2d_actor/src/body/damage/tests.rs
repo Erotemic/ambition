@@ -2,7 +2,8 @@
 //! death-driven drop/explosion/split spawners.
 
 use super::super::death_effects::{spawn_death_explosion,
-    spawn_split_offspring};
+    spawn_split_offspring, EXPLODER_BLAST_DAMAGE};
+use ambition_platformer2d_items::pickups::PickupFeature;
 use super::*;
 use ambition_characters::actor::BodyHealth;
 use ambition_combat::events::{HitMode, HitTarget};

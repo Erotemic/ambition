@@ -9,9 +9,6 @@ use super::super::ae;
 use ambition_combat::components::ActorDisposition;
 use ambition_combat::events::{GameplayBanner, HitEvent, HitSource, SetFlagsRequested};
 use ambition_combat::loot::{id_drops_health, DefeatLoot, DefeatLootDrop};
-// Only the exploding-mite blast test pins this drop tuning constant; the drop
-// tests query `PickupFeature` directly. Both are test-only now that the drop
-// spawners live in `damage_drops`.
 use ambition_combat::events::ActorStimulus;
 use ambition_sfx::SfxMessage;
 use ambition_vfx::vfx::{ParticleKind, VfxMessage};

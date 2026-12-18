@@ -62,7 +62,6 @@ impl Plugin for AmbitionPokerPlugin {
         if let Some(step) = std::env::var("AMBITION_POKER_STEP").ok().and_then(|s| s.trim().parse::<f32>().ok()) {
             app.world_mut().resource_mut::<bevy_poker::motion::PresentationClock>().fixed_step = Some(step);
         }
-        app.init_resource::<music::TableMusic>();
         music::declare(app);
         app.init_resource::<skin::PendingTable>();
         app.add_systems(Startup, skin::load_saloon_art);

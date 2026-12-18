@@ -303,7 +303,8 @@ the platformer without a reason.
 Use these in the poker glue now, with no new dependency:
 
 - sound takes by the `ambition_sfx` convention (`<cue>.01`, `<cue>.02`), with
-  `SfxVariation` for jitter;
+  `SfxVariation` for jitter (the route's allowlist still names each take,
+  because it authorizes clips);
 - character lines in `CharacterBarks` (`bark_line`), and names from the
   character catalog;
 - Bevy's own ease functions in place of the plugin's own;
@@ -315,12 +316,16 @@ Use these in the poker glue now, with no new dependency:
 Each step ends committed, with its check. The selected step goes to
 [`../queue.md`](../queue.md) when it starts.
 
-- **MG0. One player, done right.** Prompts with the controller glyph icons
-  from the host (D7), first. Input from the seat. The poker claim below the
-  pause menu. The music reads `TableView`, not sound cues. One sound table
-  feeds both the sounds and the route's allowlist. The glue items of D9.
+- **MG0. One player, done right.** Done: prompts with the controller glyph
+  icons from the host (D7); the music reads `TableView`, not sound cues.
+  Open: input from the seat; the poker claim below the pause menu (the
+  plugin's reader must then stop under the pause menu, and the pad's Start
+  and the keyboard's Enter must not both pause and act); the glue items of
+  D9.
   *Check:* a unit test maps each `GamepadStyle` to the icon for each
-  control; captures with a keyboard prompt and with each pad style.
+  control (done); captures with a keyboard prompt and with each pad style
+  (done); an app test that the pause menu opens over a table and a key
+  pressed under it does not reach the table.
 - **MG1. Seats and viewers in `bevy_poker`.** D2 and D3, with the layout for
   each view size.
   *Check:* a headless test where two human seats and two computer players

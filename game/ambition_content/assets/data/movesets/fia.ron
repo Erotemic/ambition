@@ -254,7 +254,7 @@
                             ],
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
-                                (at_s: 0.2333, kind: Vfx(effect: "void_compression_burst", at: (24.0, 5.0), scale: 1.1, sfx: Some("vfx.explosion.classic_burst"))),
+                                (at_s: 0.2333, kind: Vfx(effect: "void_compression_burst", by_form: {"npc_fia": "fia_pressure_burst"}, at: (24.0, 5.0), scale: 1.1, sfx: Some("vfx.explosion.classic_burst"))),
                             ],
                         ),
                         (
@@ -289,7 +289,7 @@
                                 )]),
                                 (start_s: 0.2833, end_s: 0.65, tag: Recovery, motion_scale: 0.38),
                             ],
-                            events: [(at_s: 0.2, kind: Vfx(effect: "void_collapse_ring", at: (0.0, 26.0), scale: 1.35, sfx: Some("vfx.explosion.classic_burst")))],
+                            events: [(at_s: 0.2, kind: Vfx(effect: "void_collapse_ring", by_form: {"npc_fia": "fia_ground_pulse"}, at: (0.0, 26.0), scale: 1.35, sfx: Some("vfx.explosion.classic_burst")))],
                             gates: (grounded: Some(true)),
                         ),
                         (
@@ -321,7 +321,7 @@
                             events: [
                                 (at_s: 0.0, kind: Sfx(cue: "player.attack.charge")),
                                 (at_s: 0.1167, kind: Impulse(local: (146.0, -790.0), mode: Set)),
-                                (at_s: 0.1167, kind: Vfx(effect: "void_lift_jet", at: (0.0, 32.0), scale: 0.95, sfx: Some("vfx.explosion.classic_burst"))),
+                                (at_s: 0.1167, kind: Vfx(effect: "void_lift_jet", by_form: {"npc_fia": "fia_lift_pulse"}, at: (0.0, 32.0), scale: 0.95, sfx: Some("vfx.explosion.classic_burst"))),
                             ],
                             gates: (recovery: SpendAndFreefall),
                         ),

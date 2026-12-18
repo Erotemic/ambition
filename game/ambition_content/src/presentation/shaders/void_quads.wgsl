@@ -9,6 +9,8 @@
 // widths are in screen pixels, so its edges hold at any zoom.
 
 const TAU: f32 = 6.28318530718;
+const FIGHTER_RED: vec3<f32> = vec3<f32>(0.68, 0.10, 0.075);
+const FIGHTER_HIGHLIGHT: vec3<f32> = vec3<f32>(1.0, 0.49, 0.34);
 
 fn hash(p: vec2<f32>) -> f32 {
     return fract(sin(dot(p, vec2<f32>(127.1, 311.7))) * 43758.5453);

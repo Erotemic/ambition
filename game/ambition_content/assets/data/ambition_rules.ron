@@ -56,6 +56,13 @@
     // the current robot. Which row the game starts on is its choice, so it is
     // stated here and not on the row.
     starting_character: "player_robot_v3",
+    fia_aura: (
+        touched: 0.32,
+        powered: 0.60,
+        full: 1.0,
+        descent: 1.45,
+        story_power: [],
+    ),
     // The puzzles a room's switches complete by signal, by encounter id. The
     // Noether attunement in the Noether Chamber completes when each signal
     // came in. The chamber's four kernel switches send them (their

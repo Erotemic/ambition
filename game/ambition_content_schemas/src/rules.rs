@@ -32,6 +32,34 @@ pub struct AmbitionRules {
     pub cut_rope_trap: CutRopeTrap,
     pub duel: Duel,
     pub dialog_look: DialogLook,
+    #[serde(default)]
+    pub fia_aura: FiaAuraRules,
+}
+
+/// The strength of Fia's Void field for each form.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FiaAuraRules {
+    pub touched: f32,
+    pub powered: f32,
+    pub full: f32,
+    pub descent: f32,
+    /// In Ambition rooms, use the last entry whose flag is on.
+    #[serde(default)]
+    pub story_power: Vec<FiaStoryPower>,
+}
+
+impl Default for FiaAuraRules {
+    fn default() -> Self {
+        Self { touched: 0.32, powered: 0.60, full: 1.0, descent: 1.45, story_power: Vec::new() }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FiaStoryPower {
+    pub flag: String,
+    pub multiplier: f32,
 }
 
 /// The colours of Ambition's dialogue box. Each is red, green and blue, each
@@ -420,6 +448,18 @@ impl AmbitionRules {
     /// Each value the game cannot use, named by its field.
     fn problems(&self) -> Vec<String> {
         let mut problems = Vec::new();
+        let aura = &self.fia_aura;
+        for (field, value) in [("touched", aura.touched), ("powered", aura.powered),
+                               ("full", aura.full), ("descent", aura.descent)] {
+            if !(0.0..=1.6).contains(&value) {
+                problems.push(format!("`fia_aura.{field}` must be between 0 and 1.6"));
+            }
+        }
+        for entry in &aura.story_power {
+            if entry.flag.trim().is_empty() || !(0.0..=2.0).contains(&entry.multiplier) {
+                problems.push(format!("`fia_aura.story_power` needs a flag and a multiplier between 0 and 2: {entry:?}"));
+            }
+        }
         for (id, impact) in &self.thrown_impacts {
             if !(impact.min_speed.is_finite() && impact.min_speed > 0.0) {
                 problems.push(format!(
@@ -689,6 +729,7 @@ mod tests {
             )]
             .into(),
             quest_payout: QuestPayout { banner_seconds: 3.0 },
+            fia_aura: FiaAuraRules::default(),
             cut_rope_trap: CutRopeTrap {
                 heavy_objects: vec![HeavyObject { prop: "cut_rope_anvil".to_string(), name: "anvil".to_string() }],
                 flattened_banner: "flattened by a {object}".to_string(),

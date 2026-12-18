@@ -1,13 +1,8 @@
-// Fia's second aura, over the field authored in her sheets: the void's quads
-// (`void_quads.wgsl`) stream off her, outward and up, and lose rank as they
-// fly. On the void forms they are born on her body; on the touched look at
-// her hands, where broken white rings also turn about each fist (the Art
-// Dimension pages). Two overlays draw it: one behind her and a sparse one in
-// front. Her trails, which stay in the world, are `body_trail.wgsl`. See
-// `fia_aura.rs`.
+// Draw a small red field during a base-form strike. Draw rising cuts and
+// fragments on Void forms. The Touched field is around the hands.
 #import ambition_sprite_fx::mesh_fragment::MeshFragment
 #import ambition_render::frame_in_sprite
-#import ambition_content::void_quads::{hash, cut, rotation, rank_quad, ink, TAU}
+#import ambition_content::void_quads::{hash, cut, rotation, rank_quad, ink, TAU, FIGHTER_RED, FIGHTER_HIGHLIGHT}
 #ifdef SRGB_OUTPUT
 #import bevy_render::color_operations::linear_to_srgb
 #endif
@@ -28,12 +23,13 @@
 @group(#{MATERIAL_BIND_GROUP}) @binding(6) var<uniform> hands: vec4<f32>;
 // x = 1: the quads stream off her body (void forms); 0: off her hands.
 // y = 1: this is the overlay in front of her; 0: the one behind.
+// z = 1: red field. w = power.
 @group(#{MATERIAL_BIND_GROUP}) @binding(7) var<uniform> style: vec4<f32>;
 
 // Quads alive at once, at most (a slot whose birth misses her is empty).
-const SLOTS: i32 = 34;
+const SLOTS: i32 = 20;
 // The part of the quads drawn in front of her.
-const FRONT: f32 = 0.25;
+const FRONT: f32 = 0.16;
 
 fn alpha_at(uv: vec2<f32>) -> f32 {
     let flips = frame_in_sprite::flip_axes(control.y);
@@ -62,9 +58,10 @@ fn quads(p: vec2<f32>, uv_per_band: vec2<f32>, t: f32, px: f32) -> vec2<f32> {
     let front = style.y > 0.5;
     let near_hand = hand_uv(hands.xy);
     let far_hand = hand_uv(hands.zw);
-    for (var k = 0; k < SLOTS; k++) {
+    let slots = min(SLOTS, i32(6.0 + style.w * 9.0));
+    for (var k = 0; k < slots; k++) {
         let slot = f32(k);
-        let length_of_life = mix(1.5, 2.3, hash(vec2<f32>(slot, 1.3)));
+        let length_of_life = mix(0.75, 1.45, hash(vec2<f32>(slot, 1.3)));
         let life = t / length_of_life + hash(vec2<f32>(slot, 2.1));
         let u = fract(life);
         let key = vec2<f32>(slot, floor(life));
@@ -105,10 +102,38 @@ fn quads(p: vec2<f32>, uv_per_band: vec2<f32>, t: f32, px: f32) -> vec2<f32> {
         let center = birth / uv_per_band + dir * speed * age + side * 0.6 * sin(age * 2.3 + slot);
         // Small, as the comic's shards are; smaller at her hands, and smaller
         // still in front of her, so they never hide her.
-        let size = mix(0.5, 1.0, hash(key + 5.3)) * select(0.8, 1.0, whole) * select(1.0, 0.6, front) * (1.0 - 0.3 * u);
+        let size = mix(0.40, 0.85, hash(key + 5.3)) * select(0.8, 1.0, whole) * select(1.0, 0.6, front) * (1.0 - 0.3 * u);
         laid = max(laid, rank_quad(p, center, size, key, u, age, px));
     }
     return laid;
+}
+
+// Pointed shapes rise behind the body. The width decreases toward the tip.
+fn rise(uv: vec2<f32>, pixel: vec2<f32>, t: f32, red: bool) -> vec2<f32> {
+    var result = vec2<f32>(0.0);
+    let count = select(5, 3, red);
+    for (var k = 0; k < count; k++) {
+        let i = f32(k);
+        let phase = t * (0.65 + 0.11 * i) + i * 0.61;
+        let age = fract(phase);
+        let seed = hash(vec2<f32>(i, floor(phase)));
+        let side = select(-1.0, 1.0, k % 2 == 0);
+        let x = 0.5 + side * (0.21 + 0.14 * seed);
+        let length = mix(0.12, 0.32, seed) * mix(0.55, 1.25, min(style.w, 1.6) / 1.6);
+        let height = length * select(1.0, 0.55, red);
+        let base = mix(0.93, select(0.19, 0.59, red), age);
+        let up = (base - uv.y) / height;
+        let taper = max(0.0, 1.0 - up);
+        let half_width = (0.017 + seed * 0.018) * taper;
+        let dx = abs(uv.x - x - side * (0.03 * up - 0.035 * age));
+        let width_px = max(pixel.x, 1e-4);
+        let mask = smoothstep(0.0, 0.15, up) * (1.0 - smoothstep(0.82, 1.0, up));
+        let life = smoothstep(0.0, 0.18, age) * (1.0 - smoothstep(0.66, 1.0, age));
+        let core = 1.0 - cut(dx, half_width, width_px);
+        let edge = 1.0 - cut(abs(dx - half_width), 0.65 * width_px, width_px);
+        result = max(result, vec2<f32>(core, edge) * mask * life);
+    }
+    return result;
 }
 
 // Two tilted rings about a fist at `hand` (bands), turning, each broken into
@@ -151,17 +176,29 @@ fn shade(mesh: MeshFragment) -> vec4<f32> {
         discard;
     }
     let t = control.x;
+    let body = style.x > 0.5;
+    let front = style.y > 0.5;
+    let red = style.z > 0.5;
+    let pixel = max(fwidth(uv), vec2<f32>(1e-4));
+    let border = min(min(mesh.uv.x, 1.0 - mesh.uv.x), min(mesh.uv.y, 1.0 - mesh.uv.y));
+    let room = smoothstep(0.0, 0.05, border);
+    if red {
+        if front {
+            discard;
+        }
+        let cuts = rise(uv, pixel, t, true);
+        let colour = mix(FIGHTER_RED, FIGHTER_HIGHLIGHT, cuts.y * 0.8);
+        return vec4<f32>(colour, max(cuts.x, cuts.y) * room * strength * control.w * 0.74);
+    }
     let q = quads(p, uv_per_band, t, px);
-    var white = q.y;
-    if style.x < 0.5 {
+    let cuts = select(vec2<f32>(0.0), rise(uv, pixel, t, false) * min(0.9, style.w), body && !front);
+    var white = max(q.y, cuts.y);
+    if !body {
         let near_hand = hand_uv(hands.xy) / uv_per_band;
         let far_hand = hand_uv(hands.zw) / uv_per_band;
         white = max(white, max(rings(p, near_hand, t, px), rings(p, far_hand, t + 1.7, px)));
     }
-    // Nothing reaches the border of this quad, so none is cut off.
-    let border = min(min(mesh.uv.x, 1.0 - mesh.uv.x), min(mesh.uv.y, 1.0 - mesh.uv.y));
-    let room = smoothstep(0.0, 0.05, border);
-    let laid = ink(q.x * room, white * room);
+    let laid = ink(max(q.x, cuts.x) * room, white * room);
     let alpha = laid.a * strength * control.w;
     if alpha < 0.004 {
         discard;

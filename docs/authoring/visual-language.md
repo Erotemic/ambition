@@ -9,21 +9,27 @@ shapes so the player can still read the body, its hands, and its motion.
 Keep the effect black and white. See `ambition_story/docs/storylines/worlds/metaphysics.md`
 for the story meaning of removal and absence.
 
-Fia's touched look carries the change in her hair and hands. The powered
-look adds a quiet field. Full Void has a stronger field, and Descent has
-wider cuts. The fragments rise in short paths and fade near the ends.
-The field is authored in her sprite sheets, follows the displayed form,
-and reads with every shader off. The transformation row supplies its own
-shroud and eases the field in and out.
+Use Fia's revised Void transformation sheet in
+`assets/concept_art/characters-main/Fia/` for the shape of the field.
+In the Touched form, draw the Void around her hands. The powered form
+adds short cuts that rise around her body. Full Void and Descent have
+wider cuts and more fragments. Keep clear space around her face and
+between the cuts. The transformation row has its own shroud.
 
-In play a second aura rides over the authored one
-(`game/ambition_content/src/presentation/fia_aura.rs` and
-`shaders/fia_envelope.wgsl`): black quads with glowing white edges rise off
-her. Each is the unit square under a map R·diag(s1, s2)·R; as it rises its
-rank falls, s2 to 0 (a glowing line), then s1 to 0 (a point), and it is
-gone into the null space. On the void forms they stream off her whole
-outline. On the touched look the void is in her hands only, as in the Art
-Dimension pages: the quads are born at her hands and broken white rings
-turn about each fist. The room keeps its colour. Check it over dark and
-light rooms and during a flip, when the outline must still show how the
-head, arms, and legs fold.
+In play, the field follows her displayed form. As each black fragment
+rises, it becomes a white line, then a single point. Leave a trail only
+when her hands move fast. Leave space between the fragments so the arm
+motion stays clear. The room keeps its colour.
+
+## Fia's strikes
+
+Use the red of her headband for the base form. Draw an open ring that turns
+around the hand as she gathers force. Draw a short red pulse when she
+strikes. A small red field rises behind her during the move. On the Void
+forms, use the same contact point and timing with bright edges, dark
+centres, and sharp fragments.
+
+Set the field strength for each Void form in `fia_aura` in
+`game/ambition_content/assets/data/ambition_rules.ron`. In Ambition rooms,
+the last entry in `story_power` whose flag is on applies its multiplier.
+Smash uses the form's field strength. All forms use the same fighter data.

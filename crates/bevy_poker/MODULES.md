@@ -8,7 +8,7 @@
 |---|---|
 | [`director`](src/director.rs) | The director: plays the table's events one beat at a time. |
 | [`input`](src/input.rs) | Keys and pads. |
-| [`layout`](src/layout.rs) | Where things sit at the table: a fixed design canvas, the table's shape, and each seat's anchors. |
+| [`layout`](src/layout.rs) | Where things sit at the table: the part of the canvas a view shows, the table's shape, and each seat's anchors. |
 | [`motion`](src/motion.rs) | Motion: an entity travels from one pose to another along an eased arc. |
 | [`prompts`](src/prompts.rs) | Button prompts: the key or pad button beside a control's name. |
 | [`puppet`](src/puppet.rs) | Seated characters: a sheet of posed frames, played by channels. |

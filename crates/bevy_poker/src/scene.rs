@@ -9,7 +9,7 @@ use bevy::text::{Justify, TextBounds};
 use bevy_poker_core::{ActionKind, Card, Chips, PokerEvent, Seat};
 
 use crate::director::Presented;
-use crate::layout::{depth, TableLayout, CANVAS, CARD_SIZE};
+use crate::layout::{depth, TableLayout, CARD_SIZE};
 use crate::motion::{Ease, Flip, Motion, PresentationClock, Pulse, RestScale};
 use crate::session::{PokerSession, PokerSessionSpec, PokerView, PresenterSpec, StartPokerSession};
 use crate::skin::{CardFaces, PokerSkin};
@@ -21,12 +21,161 @@ use crate::{PokerAudioCue, PokerReaction, ReactionKind, SeatSpeech, TableOwned};
 #[derive(Component)]
 pub struct TableCamera;
 
-/// The table camera's lens: the whole canvas, and more on the longer side.
-pub(crate) fn table_projection() -> Projection {
+/// The table camera's lens: the layout's frame, and more on the longer side
+/// until the layout is fitted to the view.
+pub(crate) fn table_projection(frame: Vec2) -> Projection {
     Projection::Orthographic(OrthographicProjection {
-        scaling_mode: ScalingMode::AutoMin { min_width: CANVAS.x, min_height: CANVAS.y },
+        scaling_mode: ScalingMode::AutoMin { min_width: frame.x, min_height: frame.y },
         ..OrthographicProjection::default_2d()
     })
+}
+
+/// A thing placed from its viewer's layout: placed when the table opens, and
+/// again when the layout changes (when the view's size changes).
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Spot {
+    Backdrop,
+    Glow,
+    Table,
+    RailFront,
+    Deck(u8),
+    /// At the deck until the first hand; then at the button's seat.
+    DealerButton,
+    Seat(Seat),
+    Nameboard { edge: bool },
+    Plate(Seat),
+    TurnGlow(Seat),
+    Pile(PileKind),
+    BetLabel(Seat),
+    PotLabel,
+    HandRibbon,
+    HandLine,
+    Result,
+}
+
+impl Spot {
+    /// Where the thing goes in `layout`, and the size its sprite is drawn at
+    /// (`None`: as it is).
+    pub(crate) fn place(self, layout: &TableLayout, skin: &PokerSkin) -> (Transform, Option<Vec2>) {
+        let at = |p: Vec2, z: f32| Transform::from_xyz(p.x, p.y, z);
+        let seat = |s: Seat| &layout.seats[s];
+        match self {
+            Spot::Backdrop => {
+                // It covers the frame: a frame larger than the room shows
+                // the room larger.
+                let cover = (layout.frame / skin.backdrop_size.max(Vec2::ONE)).max_element().max(1.0);
+                (at(Vec2::ZERO, depth::BACKDROP), Some(skin.backdrop_size * cover))
+            }
+            // Warm light pooled over the table.
+            Spot::Glow => (at(layout.felt_center + Vec2::Y * 60.0, depth::BACKDROP_DRESSING), Some(Vec2::new(2300.0, 1100.0) * layout.table_stretch())),
+            Spot::Table => (at(layout.felt_center, depth::TABLE), Some(skin.table_size * layout.table_stretch())),
+            Spot::RailFront => (at(layout.felt_center, depth::RAIL_FRONT), Some(skin.table_size * layout.table_stretch())),
+            Spot::Deck(i) => {
+                let mut pose = layout.deck_pose();
+                pose.translation += Vec3::new(i as f32 * 1.5, i as f32 * 2.0, i as f32 * 0.01);
+                (pose, None)
+            }
+            Spot::DealerButton => (at(layout.deck - Vec2::Y * 60.0, depth::CHIPS + 4.0), None),
+            Spot::Seat(s) => (at(seat(s).anchor, seat(s).depth), None),
+            Spot::Nameboard { edge } => {
+                let board = layout.hero_board.unwrap_or_default();
+                let (grow, z) = if edge { (8.0, depth::PLATES - 3.0) } else { (0.0, depth::PLATES - 2.0) };
+                (at(board.center(), z), Some(board.size() + Vec2::splat(grow)))
+            }
+            Spot::Plate(s) => (at(seat(s).plate, depth::PLATES), Some(layout.plate_size)),
+            Spot::TurnGlow(s) => (at(seat(s).plate, depth::PLATES - 1.0), None),
+            Spot::Pile(kind) => {
+                let p = match kind {
+                    PileKind::Stack(s) => seat(s).stack,
+                    PileKind::Bet(s) => seat(s).bet,
+                    PileKind::Pot => layout.pot,
+                };
+                (at(p, depth::CHIPS), None)
+            }
+            Spot::BetLabel(s) => (at(seat(s).bet - Vec2::Y * 38.0, depth::CHIPS + 20.0), None),
+            Spot::PotLabel => (at(layout.pot_label, depth::CHIPS + 20.0), None),
+            // Between the board and the hero's cards, from the cards' outer
+            // edge toward the middle: clear of its character, of the board
+            // and of the action bar.
+            Spot::HandRibbon => (at(layout.hero_hand_line().0, depth::FLYING - 6.0), None),
+            Spot::HandLine => {
+                let (p, rightward) = layout.hero_hand_line();
+                let inset = if rightward { HAND_RIBBON_PAD.x } else { -HAND_RIBBON_PAD.x };
+                (at(p + Vec2::X * inset, depth::FLYING - 4.0), None)
+            }
+            // It crosses the felt and the tops of the hero's cards.
+            Spot::Result => (at(Vec2::new(layout.board[2].x, layout.board[2].y - CARD_SIZE.y * 0.5 - 40.0), depth::FLYING - 6.0), None),
+        }
+    }
+
+    /// The pose and size for spawning the thing.
+    fn spawn(self, layout: &TableLayout, skin: &PokerSkin) -> (Self, Transform) {
+        (self, self.place(layout, skin).0)
+    }
+}
+
+/// A card at rest where its slot and its state put it.
+fn card_rest(layout: &TableLayout, card: &TableCard) -> Transform {
+    match card.slot {
+        CardSlot::Board(slot) => layout.board_card(slot),
+        CardSlot::Hole { seat, index } if card.face_up => layout.shown_card(seat, index),
+        CardSlot::Hole { seat, index } => layout.seat_card(seat, index),
+    }
+}
+
+/// Place each viewer's things again when its layout changes: what is at
+/// rest moves to its new place, and what is on its way there goes to it.
+/// Things on their way out (folded and swept cards) and in the air (chips)
+/// finish as they are.
+#[allow(clippy::type_complexity)]
+pub(crate) fn place_by_layout(
+    skin: Option<Res<PokerSkin>>,
+    viewers: Query<(Entity, &TableLayout), (With<TableViewer>, Changed<TableLayout>)>,
+    mut spots: Query<(&Spot, &InView, &mut Transform, Option<&mut Sprite>, Option<&ButtonAt>, Option<&mut SeatPresenter>, Option<&mut Motion>)>,
+    mut cards: Query<(&TableCard, &InView, &mut Transform, Option<&mut Motion>), Without<Spot>>,
+) {
+    let Some(skin) = skin else { return };
+    let changed: Vec<(Entity, &TableLayout)> = viewers.iter().collect();
+    if changed.is_empty() {
+        return;
+    }
+    let layout_of = |in_view: &InView| changed.iter().find(|(v, _)| *v == in_view.0).map(|(_, l)| *l);
+    for (spot, in_view, mut transform, sprite, button_at, presenter, motion) in &mut spots {
+        let Some(layout) = layout_of(in_view) else { continue };
+        let (mut pose, size) = spot.place(layout, &skin);
+        if let (Spot::DealerButton, Some(at)) = (spot, button_at) {
+            let p = layout.seats[at.0].button;
+            pose.translation = p.extend(pose.translation.z);
+        }
+        if let (Spot::Seat(seat), Some(mut presenter)) = (spot, presenter) {
+            let s = &layout.seats[*seat];
+            presenter.facing = s.facing;
+            presenter.scale = s.scale;
+            // A medallion is drawn at its root's scale; a host's character
+            // reads the presenter's.
+            if presenter.key.is_empty() {
+                transform.scale = Vec3::splat(s.scale);
+            }
+        }
+        if let (Some(mut sprite), Some(size)) = (sprite, size) {
+            sprite.custom_size = Some(size);
+        }
+        // Each thing keeps its depth: a line over its ribbon shares its spot.
+        let target = match motion {
+            Some(motion) => &mut motion.into_inner().to,
+            None => transform.into_inner(),
+        };
+        target.translation = pose.translation.truncate().extend(target.translation.z);
+    }
+    for (card, in_view, mut transform, motion) in &mut cards {
+        let Some(layout) = layout_of(in_view) else { continue };
+        let rest = card_rest(layout, card);
+        match motion {
+            Some(motion) if motion.on_arrive == crate::motion::OnArrive::Despawn => {}
+            Some(mut motion) => motion.to = rest,
+            None => *transform = rest,
+        }
+    }
 }
 
 /// A seat's presentation anchor: a host draws its character as children of
@@ -193,7 +342,9 @@ fn open_view(
     #[cfg(feature = "spatial")] meshes: Option<&mut Assets<Mesh>>,
 ) {
     let hero = view.seat;
-    let layout = view.layout.clone().unwrap_or_else(|| TableLayout::standard(spec.seats.len(), hero));
+    // Until the view's size is known (in the next frame), the design frame.
+    let layout = view.layout.clone().unwrap_or_else(|| TableLayout::with_corner(spec.seats.len(), hero, view.corner));
+    let placed = |spot: Spot| spot.place(&layout, skin);
     let layer = RenderLayers::layer(view.layer);
     let viewer = commands.spawn_empty().id();
     let owned = (TableOwned, InView(viewer), layer.clone());
@@ -205,7 +356,7 @@ fn open_view(
             TableCamera,
             Camera2d,
             Camera { order: view.camera_order, clear_color: ClearColorConfig::Custom(skin.backdrop_color), ..default() },
-            table_projection(),
+            table_projection(layout.frame),
         ))
         .id();
     // In depth: a 3D camera under the 2D one, which becomes the overlay
@@ -213,46 +364,32 @@ fn open_view(
     #[cfg(feature = "spatial")]
     if view.presentation.is_spatial() {
         match meshes {
-            Some(meshes) => crate::spatial::open_spatial(commands, meshes, viewer, view.presentation, &layer, view.camera_order, skin.backdrop_color),
+            Some(meshes) => crate::spatial::open_spatial(commands, meshes, viewer, view.presentation, &layer, view.camera_order, skin.backdrop_color, layout.frame),
             None => warn!("poker: this app has no meshes, so the table is drawn flat"),
         }
     }
+    // A sprite drawn at its spot's size.
+    let sized = |spot: Spot, image: &Handle<Image>, color: Color| {
+        let (pose, size) = placed(spot);
+        (spot, Sprite { image: image.clone(), color, custom_size: size, ..default() }, pose)
+    };
     if let Some(backdrop) = &skin.backdrop {
-        commands.spawn((
-            owned.clone(),
-            Sprite { image: backdrop.clone(), custom_size: Some(skin.backdrop_size), ..default() },
-            Transform::from_xyz(0.0, 0.0, depth::BACKDROP),
-        ));
+        commands.spawn((owned.clone(), sized(Spot::Backdrop, backdrop, Color::WHITE)));
     }
-    // Warm light pooled over the table.
-    commands.spawn((
-        owned.clone(),
-        Sprite { image: skin.glow.clone(), color: Color::srgba(1.0, 0.78, 0.45, 0.22), custom_size: Some(Vec2::new(2300.0, 1100.0)), ..default() },
-        Transform::from_xyz(layout.felt_center.x, layout.felt_center.y + 60.0, depth::BACKDROP_DRESSING),
-    ));
-    commands.spawn((
-        owned.clone(),
-        Sprite { image: skin.table.clone(), custom_size: Some(skin.table_size), ..default() },
-        Transform::from_xyz(layout.felt_center.x, layout.felt_center.y, depth::TABLE),
-    ));
+    commands.spawn((owned.clone(), sized(Spot::Glow, &skin.glow, Color::srgba(1.0, 0.78, 0.45, 0.22))));
+    commands.spawn((owned.clone(), sized(Spot::Table, &skin.table, Color::WHITE)));
     if let Some(front) = &skin.rail_front {
-        commands.spawn((
-            owned.clone(),
-            Sprite { image: front.clone(), custom_size: Some(skin.table_size), ..default() },
-            Transform::from_xyz(layout.felt_center.x, layout.felt_center.y, depth::RAIL_FRONT),
-        ));
+        commands.spawn((owned.clone(), sized(Spot::RailFront, front, Color::WHITE)));
     }
     // The deck the dealer deals from.
     for i in 0..3 {
-        let mut pose = layout.deck_pose();
-        pose.translation += Vec3::new(i as f32 * 1.5, i as f32 * 2.0, i as f32 * 0.01);
-        commands.spawn((owned.clone(), skin.back_sprite(), pose));
+        commands.spawn((owned.clone(), skin.back_sprite(), Spot::Deck(i).spawn(&layout, skin)));
     }
     let mut button = commands.spawn((
         owned.clone(),
         DealerButton,
         Sprite { image: skin.dealer_button.clone(), custom_size: Some(skin.dealer_button_size), ..default() },
-        Transform::from_xyz(layout.deck.x, layout.deck.y - 60.0, depth::CHIPS + 4.0),
+        Spot::DealerButton.spawn(&layout, skin),
     ));
     if let Some(label) = &skin.dealer_button_label {
         let label = label.clone();
@@ -276,71 +413,63 @@ fn open_view(
                     .spawn((
                         owned.clone(),
                         Sprite { image: skin.glow.clone(), color: spec_seat.color.with_alpha(0.0), custom_size: Some(Vec2::splat(10.0)), ..default() },
-                        Transform::from_xyz(s.anchor.x, s.anchor.y, s.depth),
+                        {
+                            let (spot, pose) = Spot::Seat(seat).spawn(&layout, skin);
+                            (spot, pose.with_scale(Vec3::splat(s.scale)))
+                        },
                         SeatPresenter { seat, key: String::new(), facing: s.facing, scale: s.scale },
                     ))
                     .with_children(|m| {
+                        // At the root's scale, the seat's.
                         m.spawn((
                             seen.clone(),
-                            Sprite { image: skin.panel.clone(), color: spec_seat.color, custom_size: Some(Vec2::splat(150.0 * s.scale)), ..default() },
-                            Transform::from_xyz(0.0, 110.0 * s.scale, 0.0),
+                            Sprite { image: skin.panel.clone(), color: spec_seat.color, custom_size: Some(Vec2::splat(150.0)), ..default() },
+                            Transform::from_xyz(0.0, 110.0, 0.0),
                         ));
                         m.spawn((
                             seen.clone(),
                             Text2d::new(spec_seat.name.chars().next().map(String::from).unwrap_or_default()),
-                            TextFont { font: skin.display_font.clone(), font_size: (84.0 * s.scale).into(), ..default() },
+                            TextFont { font: skin.display_font.clone(), font_size: 84.0.into(), ..default() },
                             TextColor(Color::srgb(0.12, 0.08, 0.05)),
-                            Transform::from_xyz(0.0, 110.0 * s.scale, 0.1),
+                            Transform::from_xyz(0.0, 110.0, 0.1),
                         ));
                     });
             }
             PresenterSpec::Host(key) => {
                 commands.spawn((
                     owned.clone(),
-                    Transform::from_xyz(s.anchor.x, s.anchor.y, s.depth),
+                    Spot::Seat(seat).spawn(&layout, skin),
                     Visibility::default(),
                     SeatPresenter { seat, key: key.clone(), facing: s.facing, scale: s.scale },
                 ));
             }
         }
-        if s.hero {
-            if let Some(board) = layout.hero_board {
-                // The nameboard: a brass edge and a dark wood face.
-                let slicer = || SpriteImageMode::Sliced(TextureSlicer { border: BorderRect::all(skin.panel_border), ..default() });
-                let at = board.center();
-                commands.spawn((
-                    owned.clone(),
-                    Sprite { image: skin.panel.clone(), color: skin.palette.plate_edge, custom_size: Some(board.size() + Vec2::splat(8.0)), image_mode: slicer(), ..default() },
-                    Transform::from_xyz(at.x, at.y, depth::PLATES - 3.0),
-                ));
-                commands.spawn((
-                    owned.clone(),
-                    Sprite { image: skin.panel.clone(), color: skin.palette.plate.with_alpha(1.0), custom_size: Some(board.size()), image_mode: slicer(), ..default() },
-                    Transform::from_xyz(at.x, at.y, depth::PLATES - 2.0),
-                ));
+        if s.hero && layout.hero_board.is_some() {
+            // The nameboard: a brass edge and a dark wood face.
+            let slicer = || SpriteImageMode::Sliced(TextureSlicer { border: BorderRect::all(skin.panel_border), ..default() });
+            for (edge, color) in [(true, skin.palette.plate_edge), (false, skin.palette.plate.with_alpha(1.0))] {
+                let (spot, mut sprite, pose) = sized(Spot::Nameboard { edge }, &skin.panel, color);
+                sprite.image_mode = slicer();
+                commands.spawn((owned.clone(), spot, sprite, pose));
             }
         }
         // A plate on the hero's nameboard fills it, and its action line
         // would fall under the frame. The hero's hand line, its chips and
         // the action bar say the same.
         let action_line = !(s.hero && layout.hero_board.is_some());
-        spawn_plate(commands, skin, viewer, &layer, seat, s.plate, &spec_seat.name, action_line);
+        spawn_plate(commands, skin, viewer, &layer, seat, Spot::Plate(seat).spawn(&layout, skin), layout.plate_size, &spec_seat.name, action_line);
         commands.spawn((
             owned.clone(),
             TurnGlow(seat),
             TableOverlay,
             Sprite { image: skin.glow.clone(), color: skin.palette.highlight.with_alpha(0.0), custom_size: Some(Vec2::new(420.0, 210.0)), ..default() },
-            Transform::from_xyz(s.plate.x, s.plate.y, depth::PLATES - 1.0),
+            Spot::TurnGlow(seat).spawn(&layout, skin),
         ));
         for kind in [PileKind::Stack(seat), PileKind::Bet(seat)] {
-            let at = match kind {
-                PileKind::Stack(_) => s.stack,
-                _ => s.bet,
-            };
             commands.spawn((
                 owned.clone(),
                 ChipPile { kind, shown: if matches!(kind, PileKind::Stack(_)) { spec_seat.stack } else { 0 }, drawn: None },
-                Transform::from_xyz(at.x, at.y, depth::CHIPS),
+                Spot::Pile(kind).spawn(&layout, skin),
                 Visibility::default(),
             ));
         }
@@ -350,13 +479,13 @@ fn open_view(
             Text2d::new(""),
             TextFont { font: skin.display_font.clone(), font_size: 26.0.into(), ..default() },
             TextColor(skin.palette.felt_text),
-            Transform::from_xyz(s.bet.x, s.bet.y - 38.0, depth::CHIPS + 20.0),
+            Spot::BetLabel(seat).spawn(&layout, skin),
         ));
     }
     commands.spawn((
         owned.clone(),
         ChipPile { kind: PileKind::Pot, shown: 0, drawn: None },
-        Transform::from_xyz(layout.pot.x, layout.pot.y, depth::CHIPS),
+        Spot::Pile(PileKind::Pot).spawn(&layout, skin),
         Visibility::default(),
     ));
     commands.spawn((
@@ -366,19 +495,13 @@ fn open_view(
         TextFont { font: skin.display_font.clone(), font_size: 32.0.into(), ..default() },
         TextColor(skin.palette.felt_text),
         TextLayout::justify(Justify::Center),
-        Transform::from_xyz(layout.pot.x, layout.pot.y + 96.0, depth::CHIPS + 20.0),
+        Spot::PotLabel.spawn(&layout, skin),
     ));
     if hero.is_some() {
-        // Between the board and the hero's cards, from the cards' outer edge
-        // toward the middle: clear of its character, of the board and of
-        // the action bar. A ribbon fitted to the line keeps it legible where
-        // it crosses a card's edge.
-        let (at, rightward) = layout.hero_hand_line();
-        let (anchor, justify, inset) = if rightward {
-            (Anchor::CENTER_LEFT, Justify::Left, HAND_RIBBON_PAD.x)
-        } else {
-            (Anchor::CENTER_RIGHT, Justify::Right, -HAND_RIBBON_PAD.x)
-        };
+        // A ribbon fitted to the line keeps it legible where it crosses a
+        // card's edge.
+        let (_, rightward) = layout.hero_hand_line();
+        let (anchor, justify) = if rightward { (Anchor::CENTER_LEFT, Justify::Left) } else { (Anchor::CENTER_RIGHT, Justify::Right) };
         commands.spawn((
             owned.clone(),
             HandRibbon,
@@ -390,7 +513,7 @@ fn open_view(
                 ..default()
             },
             anchor,
-            Transform::from_xyz(at.x, at.y, depth::FLYING - 6.0),
+            Spot::HandRibbon.spawn(&layout, skin),
         ));
         commands.spawn((
             owned.clone(),
@@ -399,13 +522,11 @@ fn open_view(
             TextFont { font: skin.display_font.clone(), font_size: 26.0.into(), ..default() },
             TextColor(skin.palette.gold),
             anchor,
-            Transform::from_xyz(at.x + inset, at.y, depth::FLYING - 4.0),
+            Spot::HandLine.spawn(&layout, skin),
             TextLayout::justify(justify),
         ));
     }
-    // The result reads over a dark ribbon: it crosses the felt and the tops
-    // of the hero's cards.
-    let result_at = Vec2::new(layout.board[2].x, layout.board[2].y - CARD_SIZE.y * 0.5 - 40.0);
+    // The result reads over a dark ribbon.
     commands.spawn((
         owned.clone(),
         ResultRibbon,
@@ -416,8 +537,10 @@ fn open_view(
             image_mode: SpriteImageMode::Sliced(TextureSlicer { border: BorderRect::all(skin.panel_border), ..default() }),
             ..default()
         },
-        Transform::from_xyz(result_at.x, result_at.y, depth::FLYING - 6.0),
+        Spot::Result.spawn(&layout, skin),
     ));
+    let (spot, mut line) = Spot::Result.spawn(&layout, skin);
+    line.translation.z = depth::FLYING - 5.0;
     commands.spawn((
         owned.clone(),
         Label::Result,
@@ -425,7 +548,8 @@ fn open_view(
         TextFont { font: skin.display_font.clone(), font_size: 34.0.into(), ..default() },
         TextColor(skin.palette.gold),
         TextLayout::justify(Justify::Center),
-        Transform::from_xyz(result_at.x, result_at.y, depth::FLYING - 5.0),
+        spot,
+        line,
     ));
 
     let names = spec.seats.iter().map(|s| s.name.clone()).collect();
@@ -442,11 +566,13 @@ fn open_view(
         crate::ui::BetSize::default(),
         crate::puppet::SeatHands::default(),
     ));
+    if view.layout.is_none() {
+        commands.entity(viewer).insert(crate::viewer::LayoutFit { seats: spec.seats.len(), hero, corner: view.corner, view: None });
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
-fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, viewer: Entity, layer: &RenderLayers, seat: Seat, at: Vec2, name: &str, action_line: bool) {
-    let size = Vec2::new(216.0, 68.0);
+fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, viewer: Entity, layer: &RenderLayers, seat: Seat, at: (Spot, Transform), size: Vec2, name: &str, action_line: bool) {
     let seen = (InView(viewer), layer.clone());
     commands
         .spawn((
@@ -465,7 +591,7 @@ fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, viewer: Entity, layer:
                 }),
                 ..default()
             },
-            Transform::from_xyz(at.x, at.y, depth::PLATES),
+            at,
         ))
         .with_children(|p| {
             p.spawn((
@@ -817,12 +943,7 @@ pub(crate) fn draw_beats(
                             card.face = Some(shown[index]);
                             // Lift the cards toward the middle and turn them over, a
                             // little larger so the hand reads from across the table.
-                            let mut to = layout.seat_card(*seat, index);
-                            if Some(*seat) != stage.hero {
-                                let toward = (layout.felt_center - to.translation.truncate()).normalize_or_zero() * 30.0;
-                                to.translation += toward.extend(0.0);
-                                to.scale = Vec3::splat(layout.seats[*seat].card_scale * 1.25);
-                            }
+                            let to = layout.shown_card(*seat, index);
                             commands.entity(entity).insert((
                                 Motion::new(*transform, to, 0.45 * fit).ease(Ease::OutBack),
                                 Flip::new(true, 0.08 * fit, 0.3 * fit),
@@ -1052,7 +1173,7 @@ pub(crate) fn draw_piles(
 use crate::view::amount_text;
 
 /// Keep the words on each viewer's table in step with its view.
-#[allow(clippy::type_complexity)]
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(crate) fn write_labels(
     viewers: Query<(Entity, &TableView), With<TableViewer>>,
     skin: Option<Res<PokerSkin>>,
@@ -1180,6 +1301,7 @@ pub(crate) fn write_labels(
 pub(crate) struct ButtonAt(Seat);
 
 /// Move each viewer's dealer button to the button seat.
+#[allow(clippy::type_complexity)]
 pub(crate) fn place_button(
     viewers: Query<(&TableView, &TableLayout), With<TableViewer>>,
     buttons: Query<(Entity, &Transform, &InView, Option<&ButtonAt>), (With<DealerButton>, Without<Motion>)>,
@@ -1219,8 +1341,9 @@ pub(crate) fn show_speech(
             let height = 34.0 + lines_needed * 36.0;
             // Inside the frame, and under the row of buttons at its top.
             let mut at = s.speech;
-            at.x = at.x.clamp(-CANVAS.x * 0.5 + width * 0.5 + 20.0, CANVAS.x * 0.5 - width * 0.5 - 20.0);
-            at.y = at.y.min(CANVAS.y * 0.5 - 110.0 - height * 0.5);
+            let half = layout.frame * 0.5;
+            at.x = at.x.clamp(-half.x + width * 0.5 + 20.0, half.x - width * 0.5 - 20.0);
+            at.y = at.y.min(half.y - 110.0 - height * 0.5);
             let x = at.x;
             commands
                 .spawn((

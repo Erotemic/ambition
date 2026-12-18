@@ -23,7 +23,7 @@ routes and story commands.
 | Another character as the player | `AMBITION_POKER_AVATAR=fia ./run_game.sh poker` (an id or a name: `npc_galwah`, `fia`, `card_shark`, ...). The others sit across. |
 | Fewer or more players across | `AMBITION_POKER_OPPONENTS=1` to `5`. Players past the three characters are strangers with medallions. |
 | The player at the near right | `AMBITION_POKER_CORNER=right` |
-| Several players at one table, each with a view | `AMBITION_POKER_PLAYERS=2` to `4`: the first seats are human, side by side. The player's devices play the first view; a click plays any. |
+| Several players at one table, each with a view | `AMBITION_POKER_PLAYERS=2` to `4`: the first seats are human, side by side (two) or in quarters (three or four). Each view gets a layout for its size. The player's devices play the first view; a click plays any. |
 | The table flat or in depth, whatever the game's renderer | `AMBITION_POKER_RENDERER=plane`, `perspective` or `orthographic` |
 | A recording | `AMBITION_POKER_STEP=<seconds>` makes each app frame that much table time (see Captures) |
 
@@ -76,6 +76,13 @@ the glue routes the player's devices, prompts and camera order to the viewer
 drawn from that seat. Each view of a table draws on a layer of its own
 (`ACTIVITY_RENDER_LAYER + i`, for up to `ACTIVITY_VIEWS` views) at orders of
 its own (`ACTIVITY_CAMERA_ORDER + 2i`).
+
+Each view's table is composed for the view's size, not scaled from the
+full screen (`bevy_poker` README, "Layout for each view"). A half-width
+view has a table as wide as the view, the far seats' plates in a row on
+their chests and the action bar as a column; a half-height view gives the
+far seats and the room less and the player's cards more; a quarter does
+both. A window that changes size is laid out again at once.
 
 ## Tables in the story
 
@@ -277,6 +284,13 @@ Check the cadence before trusting a film: two events a known time apart
 must be the right number of shots apart.
 
 Add `--renderer perspective` to photograph the table in depth.
+
+The view sizes of the layout's test matrix: `1280x720` (16:9), `1280x800`
+(Steam Deck), `640x720` (half of a 1280 by 720 screen, side by side),
+`1280x360` (half, one over the other) and `640x360` (a quarter). A single
+view at one of these sizes is the same view as a part of a split screen.
+`AMBITION_POKER_PLAYERS=2` or `4` photographs the split itself, and
+`AMBITION_POKER_OPPONENTS=1` or `5` gives two or six seats.
 
 Under `--include-ui`, a room capture points the table's camera at the image.
 The table's buttons cannot then be clicked with `touch:`, so use their keys

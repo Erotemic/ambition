@@ -18,6 +18,7 @@ use bevy::camera::Viewport;
 use bevy::prelude::*;
 use bevy_poker_core::Seat;
 
+use crate::layout::{HeroCorner, TableLayout};
 use crate::scene::TableCamera;
 
 /// One presentation of the table. Its entity also holds its
@@ -74,6 +75,55 @@ impl ViewArea {
         let at = (self.0.min * size.as_vec2()).round().as_uvec2();
         let end = (self.0.max * size.as_vec2()).round().as_uvec2().min(size);
         Some(Viewport { physical_position: at, physical_size: (end - at).max(UVec2::ONE), ..default() })
+    }
+}
+
+/// What a viewer's layout is fitted from (on the viewer's entity). A viewer
+/// whose host gave it a layout has none: its layout is drawn as given.
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub struct LayoutFit {
+    pub seats: usize,
+    pub hero: Option<Seat>,
+    pub corner: HeroCorner,
+    /// The view's size the layout is fitted to, in logical pixels; `None`
+    /// until the view's size is known.
+    pub view: Option<Vec2>,
+}
+
+/// Fit each viewer's layout to its view's size, when the size is known and
+/// when it changes: a new split of the window, or a window made larger.
+pub(crate) fn fit_layouts(mut viewers: Query<(&TableViewer, &mut LayoutFit, &mut TableLayout)>, cameras: Query<&Camera, With<TableCamera>>) {
+    for (viewer, mut fit, mut layout) in &mut viewers {
+        let Some(size) = cameras.get(viewer.camera).ok().and_then(Camera::logical_viewport_size) else { continue };
+        // Less than a pixel is a rounding of the same split.
+        if fit.view.is_some_and(|v| (v - size).abs().max_element() < 1.0) {
+            continue;
+        }
+        fit.view = Some(size);
+        let fitted = TableLayout::for_view(fit.seats, fit.hero, fit.corner, size);
+        if *layout != fitted {
+            *layout = fitted;
+        }
+    }
+}
+
+/// Frame each viewer's 2D camera on its layout's frame. (In depth, the
+/// overlay follows the 3D camera while it is orbited:
+/// `spatial::overlay_camera`.)
+#[allow(clippy::type_complexity)]
+pub(crate) fn frame_cameras(
+    viewers: Query<(Entity, &TableViewer, &TableLayout), Changed<TableLayout>>,
+    mut cameras: Query<&mut Projection, With<TableCamera>>,
+    #[cfg(feature = "spatial")] following: Query<&crate::spatial::SpatialView>,
+) {
+    for (_entity, viewer, layout) in &viewers {
+        #[cfg(feature = "spatial")]
+        if following.get(_entity).is_ok_and(|s| s.following) {
+            continue;
+        }
+        if let Ok(mut projection) = cameras.get_mut(viewer.camera) {
+            *projection = crate::scene::table_projection(layout.frame);
+        }
     }
 }
 

@@ -352,12 +352,25 @@ Each step ends committed, with its check. The selected step goes to
   viewer is the table's voice: it sounds the cues and starts the reactions
   once, and the characters in every view react. In depth, each viewer has
   its own 3D camera and orbit; two 3D cameras at one order in one window
-  draw only one view, so each view has orders of its own. Open: the layout
-  for each view size (a split view now shows the full-screen composition,
-  scaled).
+  draw only one view, so each view has orders of its own. Done
+  (2026-12-17): the layout for each view size. A view shows the canvas
+  while a unit takes at least half a pixel, and less of it when it is
+  smaller (`layout::frame_for`). `TableLayout::fit` composes the table for
+  that frame by rules over its width, its height and the seat count: up
+  from the bottom edge, the far seats taking what is left under a band for
+  the controls; in a narrow frame a table as wide as the frame, plates on
+  the far seats' chests in a row above the board, and the action bar a
+  column. Each viewer's layout is fitted again when its view's size
+  changes, and everything placed from it (`scene::Spot`) moves to its new
+  place. The design frame keeps today's composition, except that a seat
+  near the middle now keeps the pot's label clear.
   *Check:* a headless test where two human seats and two computer players
   finish a session; the test that skipping the presentation does not change
-  the game passes for each viewer; the capture matrix of D3.
+  the game passes for each viewer; the capture matrix of D3. Met: the two
+  tests pass; a layout test fits the matrix (16:9, 16:10, half-width,
+  half-height and quarter views of 1280 by 720 and 1920 by 1080 screens,
+  with two, four and six seats); captures of the matrix, flat and in depth,
+  and of the in-world table.
 - **MG2. Sitting down does not stop the world.** D1 for one local player,
   with forced departure. Ambition offers three local seats.
   *Check:* an app test where player 2's body moves while player 1 sits; an

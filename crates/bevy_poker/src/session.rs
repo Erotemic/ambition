@@ -10,7 +10,7 @@ use bevy_poker_core::{
 };
 
 use crate::director::Director;
-use crate::layout::TableLayout;
+use crate::layout::{HeroCorner, TableLayout};
 use crate::view::Beat;
 
 /// Makes a fresh strategy for a seat. Shared, so a spec stays `Clone`.
@@ -119,7 +119,11 @@ pub struct PokerView {
     pub presentation: TablePresentation,
     /// Where in the window it draws.
     pub area: crate::viewer::ViewArea,
-    /// `None`: the standard layout for the seat count, from `seat`.
+    /// Which near corner the seat's character sits at.
+    pub corner: HeroCorner,
+    /// A layout drawn as given at every view size. `None`: the layout is
+    /// fitted to the view's size ([`TableLayout::for_view`]) from the seat
+    /// count, `seat` and `corner`, and fitted again when the size changes.
     pub layout: Option<TableLayout>,
     /// The devices the plugin's reader reads for this viewer's seat.
     pub input: crate::input::PokerInputSource,
@@ -133,6 +137,7 @@ impl Default for PokerView {
             camera_order: 50,
             presentation: TablePresentation::Plane,
             area: default(),
+            corner: default(),
             layout: None,
             input: default(),
         }

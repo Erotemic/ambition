@@ -69,6 +69,7 @@ pub mod navigation;
 pub mod perception;
 mod pet;
 mod rally;
+pub(crate) mod witnesses;
 pub(crate) use rally::{WitnessedThreat, rally_allies_to_the_fight};
 pub mod seating;
 mod prop_contacts;
@@ -445,6 +446,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         // so a step that arrived this tick is done this tick.
         app.init_resource::<crate::body::life::LifeBook>();
         app.init_resource::<crate::body::life::LifeLedger>();
+        app.init_resource::<crate::body::witnesses::ResidentWitnesses>();
         app.init_resource::<crate::body::social::SocialBook>();
         // A resident sees the harm a stimulus did before a rally reads who
         // saw it. The lives' group installs its own observer; the dispatch

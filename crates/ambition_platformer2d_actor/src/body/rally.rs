@@ -376,7 +376,7 @@ pub(crate) fn rally_allies_to_the_fight(
             .filter(|_| !struck.contains(&entity));
         let personal_foe = can_help.zip(lives.as_ref()).zip(now).and_then(|((extent, lives), now)| {
             let view = Viewport::around(aabb.center, extent);
-            let mut sources = lives.witnesses.sources(identity.id(), self_room, now).peekable();
+            let mut sources = lives.witnesses.sources(worn.id(), self_room, now).peekable();
             sources.peek()?;
             let sources: BTreeSet<_> = sources.collect();
             bodies.iter().filter_map(|(foe, _, _, kin, (id, health, out_of_play, plane))| {

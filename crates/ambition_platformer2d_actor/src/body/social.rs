@@ -2,8 +2,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ambition_characters::{actor::BodyHealth, perception::Viewport};
-use ambition_combat::components::ActorIdentity;
+use ambition_characters::{
+    actor::{BodyHealth, CharacterForm},
+    perception::Viewport,
+};
 use ambition_damage::{BodyHitResolution, BodyHitResolved};
 use ambition_persistence::save_data::{DurableSection, SectionRead};
 use ambition_platformer2d_core::{replay_messages::ReplayMessageReader, BodyKinematics};
@@ -148,7 +150,7 @@ pub(crate) fn observe_harm(
     senses: SenseExtent,
     rooms: LiveRooms,
     specs: Option<LiveRoomSpecs>,
-    bodies: Query<(Entity, &ActorIdentity, &SimId, &BodyKinematics, &BodyHealth)>,
+    bodies: Query<(Entity, &CharacterForm, &SimId, &BodyKinematics, &BodyHealth)>,
 ) {
     let (Some(book), Some(mut ledger), Some(tick), Some(specs)) = (book, ledger, tick, specs)
     else {

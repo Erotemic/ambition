@@ -1,6 +1,5 @@
 //! Authored audio and tuning fixtures for session tests.
 
-use ambition_platformer2d_assets::gameplay_defaults::Platformer2dGameplayDefaults;
 use ambition_audio::spec::{MusicRegistry, SfxRegistry};
 use std::collections::HashSet;
 

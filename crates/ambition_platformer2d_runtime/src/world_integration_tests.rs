@@ -253,7 +253,7 @@ fn interact_buffered_opens_adjacent_chest() {
 
     // The press opens what it is selected for: the selection runs first.
     app.init_resource::<ambition_platformer2d_interaction::InteractSelection>();
-    app.add_systems(Update, (ambition_platformer2d_actor::body::select_interactions, open_ecs_chests).chain());
+    app.add_systems(Update, (ambition_world_items::containers::offer_chests, ambition_platformer2d_actor::body::select_interactions, open_ecs_chests).chain());
     app.update();
 
     assert!(
@@ -298,7 +298,7 @@ fn interact_buffered_does_not_open_distant_chest() {
 
     // The press opens what it is selected for: the selection runs first.
     app.init_resource::<ambition_platformer2d_interaction::InteractSelection>();
-    app.add_systems(Update, (ambition_platformer2d_actor::body::select_interactions, open_ecs_chests).chain());
+    app.add_systems(Update, (ambition_world_items::containers::offer_chests, ambition_platformer2d_actor::body::select_interactions, open_ecs_chests).chain());
     app.update();
 
     assert!(
@@ -335,7 +335,7 @@ fn interact_does_not_reopen_already_opened_chest() {
 
     // The press opens what it is selected for: the selection runs first.
     app.init_resource::<ambition_platformer2d_interaction::InteractSelection>();
-    app.add_systems(Update, (ambition_platformer2d_actor::body::select_interactions, open_ecs_chests).chain());
+    app.add_systems(Update, (ambition_world_items::containers::offer_chests, ambition_platformer2d_actor::body::select_interactions, open_ecs_chests).chain());
     app.update();
 
     // The entity should still have Opened (idempotent) but we verify the

@@ -79,4 +79,9 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {    // 
     );
     registrar.rollback_component_clone::<crate::containers::ChestFeature>(OWNER, "feature.chest");
     registrar.rollback_component_clone::<crate::containers::Opened>(OWNER, "feature.opened");
+    registrar.declare_rollback_derived_component::<ambition_platformer2d_shared_tangle::markers::OpensOnPress>(
+        OWNER,
+        "derived.opens_on_press",
+        "derived from the chest's opened and falling state each tick, before the Interact selection reads it",
+    );
 }

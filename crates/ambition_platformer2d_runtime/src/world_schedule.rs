@@ -332,6 +332,13 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
                     ambition_platformer2d_actor::body::project_mount_presses
                         .after(ambition_platformer2d_interaction::InteractSelectionSet)
                         .before(ambition_mount::MountsCommandeered),
+                    // What a press does to a chest, for the selection, which
+                    // names no chest type.
+                    ambition_world_items::containers::offer_chests
+                        .run_if(bevy::prelude::any_with_component::<ambition_world_items::containers::ChestFeature>)
+                        .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerInput)
+                        .after(ambition_characters::control::PrimarySlotInputCommit)
+                        .before(ambition_platformer2d_interaction::InteractSelectionSet),
                 ),
             );
         // A script's walk to a mark, on the blanked frame: a held body is

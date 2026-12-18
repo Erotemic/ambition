@@ -640,7 +640,6 @@ dependencies = [
 name = "ambition_platformer2d_actor"
 version = "0.2.0"
 dependencies = [
- "ambition_abilities",
  "ambition_body_seed",
  "ambition_breakables",
  "ambition_characters",
@@ -670,7 +669,6 @@ dependencies = [
  "ambition_sprite_sheet",
  "ambition_time",
  "ambition_vfx",
- "ambition_world_items",
  "bevy",
  "bevy_ecs",
  "ron 0.11.0",

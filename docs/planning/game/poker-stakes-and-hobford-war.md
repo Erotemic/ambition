@@ -9,10 +9,10 @@ table is [`docs/systems/poker.md`](../../systems/poker.md).
 
 **Commands:** `poker.sit` and `poker.leave` exist today. Commands in the phases
 are marked *(proposed)* and do not exist yet.
-**Provenance:** drafted 2026-12-18 by the `qwen-dual-192k-f16-vision` model in
-a small-model session. A stronger model should reconsider the decisions here
-and change any of them that fits the maintainer's intent better. The phases
-are proposals, not rulings.
+**Provenance:** drafted 2026-12-18 by a small model, Qwen 35B class
+(`qwen4-35b`; the runtime names it `qwen-dual-192k-f16-vision`). A stronger
+model should reconsider the decisions here and change any of them that fits
+the maintainer's intent better. The phases are proposals, not rulings.
 
 ## Goal
 

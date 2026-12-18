@@ -1,4 +1,5 @@
 use super::*;
+use ambition_platformer2d_assets::gameplay_defaults::Platformer2dGameplayDefaults;
 use ambition_audio::spec::MusicRegistry;
 use ambition_audio::spec::MusicTrack;
 

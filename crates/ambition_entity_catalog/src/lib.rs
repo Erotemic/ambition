@@ -1628,6 +1628,9 @@ pub enum MoveEventKind {
     /// otherwise.
     Vfx {
         effect: String,
+        /// Effect rows for specific worn character forms.
+        #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+        by_form: std::collections::BTreeMap<String, String>,
         /// Where, body-local: `+x` toward the committed facing, `+y`
         /// gravity-down. This is the convention of
         /// [`Impulse`](Self::Impulse) and every [`HitVolume`] offset, so an
@@ -2879,9 +2882,11 @@ impl MoveSpec {
     /// any new place a move names an effect here.
     pub fn vfx_effects(&self) -> impl Iterator<Item = &str> {
         self.events.iter().filter_map(|ev| match &ev.kind {
-            MoveEventKind::Vfx { effect, .. } => Some(effect.as_str()),
+            MoveEventKind::Vfx { effect, by_form, .. } => Some(
+                std::iter::once(effect.as_str()).chain(by_form.values().map(String::as_str))
+            ),
             _ => None,
-        })
+        }).flatten()
     }
 
     /// Does a window the predicate accepts cover proper-time `t`?

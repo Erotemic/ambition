@@ -466,6 +466,7 @@ fn burst(mut spec: MoveSpec, at_s: f32, effect: &str, scale: f32) -> MoveSpec {
         at_s,
         kind: crate::MoveEventKind::Vfx {
             effect: effect.to_string(),
+            by_form: Default::default(),
             at: (0.0, 0.0),
             scale,
             sfx: None,

@@ -85,6 +85,7 @@ pub fn boss_attack_moveset(
                             at_s: TELEGRAPH_EDGE_S,
                             kind: MoveEventKind::Vfx {
                                 effect,
+                                by_form: Default::default(),
                                 at: (0.0, 0.0),
                                 scale: 1.0,
                                 sfx: None,

@@ -23,6 +23,7 @@ use super::*;
 pub fn dispatch_move_events(
     mut events: ReplayMessageReader<MoveEventMessage>,
     positions: Query<&ae::BodyKinematics>,
+    looks: Query<&ambition_characters::actor::CharacterForm>,
     ranged_owners: Query<(
         &ActorControl,
         // A3: the owner's worn equipment, so a worn Move/Verb-scoped modifier
@@ -57,7 +58,7 @@ pub fn dispatch_move_events(
                 }
             }
             MoveEventKind::Vfx {
-                effect, scale, sfx, follows, ..
+                effect, by_form, scale, sfx, follows, ..
             } => {
                 // CM5 per-move cosmetic effect. there is no table here any
                 // more: the authored NAME goes on the wire as its hash, and
@@ -81,6 +82,11 @@ pub fn dispatch_move_events(
                 // own row's sound, which is a real thing to say. An authored
                 // `sfx: None` means *say what the art says* — and that is what
                 // 74 of those 145 calls were laboriously spelling out.
+                let effect = if by_form.is_empty() {
+                    effect
+                } else {
+                    looks.get(ev.owner).ok().and_then(|look| by_form.get(look.id())).unwrap_or(effect)
+                };
                 let mut request =
                     ambition_vfx::FxRequest::new(rooms.of(ev.owner), pos, ambition_vfx::FxId::new(effect))
                         .with_scale(*scale)

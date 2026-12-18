@@ -705,6 +705,10 @@ approach. The actor faces the work point and keeps its feet on the floor.
 Author the hand motion for the receiver and body form together. Reuse
 the same contact resolver that places the inn's seats.
 
+Kit's cot supplies `contact:approach`, `contact:pillow`, and
+`contact:foot`. Kit and Scout use the same furniture action and claims.
+The body's head landmark aligns with the pillow through the sleep pose.
+
 Place usable furniture as props. Keep independent furniture out of wall
 and backdrop art. Use the furniture's named placement as the routine
 destination.
@@ -726,8 +730,9 @@ resting while standing, or report that the slot is unavailable.
 
 Use the same resident identity and intention at each level. When a room
 loads, resume a resident at a valid point for its current route leg or
-activity so Scout can meet it on the way. The existing dormant journey
-estimate uses straight distances. Check the return point against the
+activity so Scout can meet it on the way. Flat segments with continuous
+support use walking pace. Other dormant legs use distance with extra travel
+time. Check the return point against the
 resident's accessible supports, particularly where a leg crosses a gap or
 changes floors. Before enabling timed object use in unloaded rooms, apply
 the actor-time, place, and capacity rules in

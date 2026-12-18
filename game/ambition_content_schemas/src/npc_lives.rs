@@ -415,11 +415,6 @@ fn problems(authored: &NpcLives) -> Vec<String> {
             problems.push(format!("`seated_rows.{character}` needs a row name"));
         }
     }
-    for (room, beds) in &lives.beds {
-        if room.trim().is_empty() || beds.iter().any(|bed| bed.trim().is_empty()) {
-            problems.push(format!("`beds.{room}` needs a room and named beds"));
-        }
-    }
     problems
 }
 

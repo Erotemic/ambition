@@ -78,6 +78,7 @@ fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
 #[test]
 fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     use crate::alices_reading_reaches_bob::{a_scene_holds, converse, flag, tap, the_shipped_session};
+    use crate::dev_checks::the_opening_is_played_to_the_inn::{dial_and_go, press_until};
     use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
     use ambition_platformer2d::characters::actor::CharacterForm;
     use bevy::prelude::KeyCode;
@@ -87,7 +88,7 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     use crate::the_barrow_king_keeps_a_cartographer::{bob_walks_home, set_flags};
     set_flags(&mut app, &[
         "alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", "alice_knows_dennis",
-        "bob_knows_dennis", "hobford_barrier_lifted",
+        "bob_knows_dennis", "hobford_ga_survey_pass",
     ]);
     bob_walks_home(&mut app);
     cross(&mut app, body, ambition_platformer2d::characters::control::PlayerSlot(0), "hobford_plough");
@@ -102,6 +103,9 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     assert!(flag(&app, "intro_departure_begun"), "they set off");
     cross(&mut app, body, ambition_platformer2d::characters::control::PlayerSlot(0), CLEARING);
     crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_alice");
+    crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_bob");
+    assert!(flag(&app, "alice_at_the_gate") && flag(&app, "bob_at_the_gate"));
+    assert!(!flag(&app, "hobford_barrier_lifted"), "the service incline leads to their waiting places with the ring barrier shut");
     use ambition_platformer2d::characters::actor::BodyHealth;
     let scout_health = |app: &mut bevy::prelude::App| app.world().get::<BodyHealth>(body).map_or(0, |health| health.current());
     let mut saw_the_bear = false;
@@ -118,6 +122,7 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     }
     assert!(saw_the_bear, "a bear came down into the clearing");
     assert!(flag(&app, "intro_bear_fight_begun"), "the bear goes for Scout");
+    press_until(&mut app, "hobford_barrier_lever", |app| flag(app, "hobford_barrier_lifted"));
     use crate::common::walk::{walk_to, Keys};
     let before = scout_health(&mut app);
     walk_to(&mut Keys::new(&mut app), ambition_platformer2d::engine_core::Vec2::new(1320.0, 672.0))
@@ -174,6 +179,6 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
         .map(|(worn, health)| (worn.id().to_string(), health.current(), health.max()))
         .collect();
     assert!(hurt.is_empty(), "the cartographers are hurt in the bear's fight: {hurt:?}");
-    assert_eq!(crate::dev_checks::the_opening_is_played_to_the_inn::dial_and_go(&mut app, TERMINAL, RING, "SIDING"), STATION);
+    assert_eq!(dial_and_go(&mut app, TERMINAL, RING, "SIDING"), STATION);
 }
 

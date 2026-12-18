@@ -432,7 +432,10 @@ Commit: `d48699d2a`.
 `ambition_breakables` owns destructible state, accepted damage, stand collapse,
 return timers, collision volumes, and destruction loot. State reads are public.
 The damage operation changes health and starts the return timer together.
-Hit dispatch keeps its recipient, room, and repeat-hit rules.
+Hit dispatch keeps its recipient, room, and repeat-hit rules. (Since 2026-12-18
+the breakables domain applies its own hits, `ambition_breakables::hits`, with
+their recipient, room and repeat-hit rules; the kernel's drain applies hits to
+bodies only.)
 
 `ambition_platformer2d_items` owns pickup and chest grants, collection locks,
 consumed occurrence horizons, and loot construction. `ambition_world_items`

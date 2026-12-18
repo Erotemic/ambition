@@ -57,7 +57,9 @@ fn feature_view_index_reflects_same_frame_reset_spawn() {
         Update,
         (
             fake_reset_system.in_set(Platformer2dSimulationPhase::ResetProcessing),
-            rebuild_feature_view_index.in_set(Platformer2dSimulationPhase::FeatureViewSync),
+            (ambition_platformer2d_items::view_rows::state_pickup_and_chest_views, rebuild_feature_view_index)
+                .chain()
+                .in_set(Platformer2dSimulationPhase::FeatureViewSync),
         ),
     );
 

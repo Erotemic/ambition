@@ -14,11 +14,7 @@ use ambition_combat::components::ActorIdentity;
 use ambition_combat::components::ActorRenderSize;
 use ambition_combat::components::DeathBeat;
 use ambition_combat::components::BossPhase;
-use ambition_world_items::containers::ChestFeature;
-use ambition_platformer2d_items::pickups::Collected;
 use ambition_combat::components::FeatureId;
-use ambition_world_items::containers::Opened;
-use ambition_platformer2d_items::pickups::PickupFeature;
 use ambition_platformer2d_interaction::switches::SwitchFeature;
 use ambition_combat::hazard_runtime::HazardFeature;
 use ambition_platformer2d_core::CenteredAabb;
@@ -259,9 +255,9 @@ impl FeatureViewIndex {
 /// each by the body it is of. A domain writes them in [`DomainFeatureRows`];
 /// the rebuild takes them all and keys each by the body's `FeatureId`.
 ///
-/// They rank after the pickups and chests and before the switches, actors,
-/// hazards and bosses on a colliding id: the rank the breakables had when the
-/// rebuild read them itself.
+/// They rank before the core's own families (switches, actors, hazards and
+/// bosses) on a colliding id, as the pickups, chests and breakables did when
+/// the rebuild read them itself. Among the stated rows the first one wins.
 #[derive(Resource, Default, Debug)]
 pub struct StatedFeatureViews(Vec<(Entity, FeatureView)>);
 
@@ -312,8 +308,6 @@ pub fn rebuild_feature_view_index(
     rules: ambition_combat::rules::CombatTuningOf,
     // Which live room each feature is in, for the row's `room`.
     live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    pickups: Query<(Entity, &FeatureId, &CenteredAabb, Option<&Collected>), With<PickupFeature>>,
-    chests: Query<(Entity, &FeatureId, &CenteredAabb, Option<&Opened>), With<ChestFeature>>,
     mut stated: ResMut<StatedFeatureViews>,
     // A switch shows its value as its room reads it: the room's own held
     // write where rooms rewind alone (CW3), or the save's.
@@ -404,82 +398,6 @@ pub fn rebuild_feature_view_index(
     let hitlag_reference = feel.as_deref().map_or(0.0, |feel| feel.hitlag_time);
     let default_shield = ae::BodyShieldState::default();
     let default_combat = ambition_characters::actor::BodyCombat::default();
-    for (entity, id, aabb, collected) in &pickups {
-        index.insert_if_absent(
-            id.as_str(),
-            Some(entity),
-            FeatureView {
-                pos: aabb.center,
-                size: aabb.size(),
-                kind: FeatureVisualKind::Pickup,
-                visible: collected.is_none(),
-                submerged: false,
-                wire_anchor: None,
-                grab_reach: None,
-            line_anchor: None,
-            limb_host: None,
-            depth_plane: Default::default(),
-                flash: false,
-                breakable_state: None,
-                chest_opened: false,
-                fighting: false,
-                switch_on: false,
-                material: Default::default(),
-                alive: true,
-                hit_flash_secs: 0.0,
-                parry_flash_secs: 0.0,
-                hp_current: 0,
-                hp_max: 0,
-                crack_origin: None,
-                training_dummy: false,
-                armored: false,
-                hit_strength: 0.0,
-                unhittable: false,
-                defense_cues: crate::DefenseCueCauses::NONE,
-                sprite_offset: None,
-                room: live.of(entity),
-                order: Default::default(),
-            },
-        );
-    }
-    for (entity, id, aabb, opened) in &chests {
-        index.insert_if_absent(
-            id.as_str(),
-            Some(entity),
-            FeatureView {
-                pos: aabb.center,
-                size: aabb.size(),
-                kind: FeatureVisualKind::Chest,
-                visible: true,
-                submerged: false,
-                wire_anchor: None,
-                grab_reach: None,
-            line_anchor: None,
-            limb_host: None,
-            depth_plane: Default::default(),
-                flash: opened.is_some(),
-                breakable_state: None,
-                chest_opened: opened.is_some(),
-                fighting: false,
-                switch_on: false,
-                material: Default::default(),
-                alive: true,
-                hit_flash_secs: 0.0,
-                parry_flash_secs: 0.0,
-                hp_current: 0,
-                hp_max: 0,
-                crack_origin: None,
-                training_dummy: false,
-                armored: false,
-                hit_strength: 0.0,
-                unhittable: false,
-                defense_cues: crate::DefenseCueCauses::NONE,
-                sprite_offset: None,
-                room: live.of(entity),
-                order: Default::default(),
-            },
-        );
-    }
     for (body, view) in stated.0.drain(..) {
         if let Ok((_, Some(id))) = body_ids.get(body) {
             index.insert_if_absent(id.as_str(), Some(body), view);

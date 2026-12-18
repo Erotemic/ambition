@@ -1058,36 +1058,6 @@ pub fn rebuild_dynamic_feature_views(
         ),
         With<ambition_combat::components::PostBossNpc>,
     >,
-    ecs_reward_chests: Query<
-        (
-            bevy::prelude::Entity,
-            &ambition_combat::components::FeatureId,
-            &ambition_combat::components::CenteredAabb,
-            &ambition_world_items::containers::ChestFeature,
-        ),
-        bevy::prelude::Or<(
-            With<ambition_combat::components::EncounterRewardChest>,
-            With<ambition_combat::components::BossRewardChest>,
-        )>,
-    >,
-    // Loot the running simulation MINTED — Sanic's scattered rings, and every
-    // future drop. Selected by construction PROVENANCE (`SpawnOrigin::Dynamic`)
-    // rather than a per-game marker: "this pickup was not in the room spec" is
-    // exactly the condition under which the room-load visual pass could not have
-    // seen it, so it is exactly the set that needs discovering here. An authored
-    // pickup already has its visual and is filtered out below.
-    dropped_pickups: Query<
-        (
-            bevy::prelude::Entity,
-            &ambition_combat::components::FeatureId,
-            &ambition_combat::components::FeatureName,
-            &ambition_combat::components::CenteredAabb,
-            &ambition_platformer2d_items::pickups::PickupFeature,
-            &ambition_platformer2d_shared_tangle::construction::SpawnOrigin,
-            Option<&ambition_platformer2d_items::pickups::PickupArt>,
-        ),
-        Without<ambition_platformer2d_items::pickups::Collected>,
-    >,
 ) {
     use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
     use ambition_sprite_sheet::game_assets;
@@ -1143,50 +1113,6 @@ pub fn rebuild_dynamic_feature_views(
             sprite_key,
             sheet: None,
             entrance: entrance.copied(),
-            room: live.of(entity),
-        });
-    }
-    for (entity, id, aabb, chest) in &ecs_reward_chests {
-        view.0.push(DynamicFeatureFact {
-            object: None,
-            fracture_progress: Default::default(),
-            fracture_style: None,
-            id: id.as_str().to_string(),
-            label: id.as_str().to_string(),
-            family: "Reward chest",
-            pos: aabb.center,
-            size: aabb.size(),
-            visual_kind: FeatureVisualKind::Chest,
-            fighting: false,
-            sprite_key: game_assets::entity_sprite_for_runtime_chest(&chest.chest),
-            sheet: None,
-            entrance: None,
-            room: live.of(entity),
-        });
-    }
-    for (entity, id, name, aabb, pickup, origin, art) in &dropped_pickups {
-        if !matches!(
-            origin,
-            ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { .. }
-        ) {
-            continue;
-        }
-        view.0.push(DynamicFeatureFact {
-            object: None,
-            fracture_progress: Default::default(),
-            fracture_style: None,
-            id: id.as_str().to_string(),
-            label: name.0.clone(),
-            family: "Dropped pickup",
-            pos: aabb.center,
-            size: aabb.size(),
-            visual_kind: FeatureVisualKind::Pickup,
-            fighting: false,
-            // The static per-kind fallback, used only when the drop names no animated sheet or
-            // that sheet hasn't loaded.
-            sprite_key: game_assets::entity_sprite_for_runtime_pickup(pickup.kind()),
-            sheet: art.map(|art| FeatureSheet::Animated(art.0.clone())),
-            entrance: None,
             room: live.of(entity),
         });
     }

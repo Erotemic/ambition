@@ -745,6 +745,12 @@ them. So the order is by column, not by row:
    its feature views into `StatedFeatureViews`, which the index takes at
    the rank the breakables had, its facts after the core's, and the whole
    sever-cut view. The read models no longer link the breakables crate.
+   The pickups and chests followed the same day. The item domain lowers
+   both, so it states both rows (`ambition_platformer2d_items::view_rows`):
+   the pickups before the chests, as the index read them, and the reward
+   chests and minted pickups in the dynamic facts. The index takes the
+   stated rows before its own families, so the three families keep their
+   rank. The read models no longer link `ambition_platformer2d_items`.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

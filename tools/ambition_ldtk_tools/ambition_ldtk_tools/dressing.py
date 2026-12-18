@@ -15,6 +15,8 @@ The web editor and agents send the same operations (`OPS.json` is a list):
     {"op": "paint", "layer": "Collision", "value": 1, "rect": [x, y, w, h]}   (0 erases)
     {"op": "move_card", "id": "cloud-0", "dx": 40, "dy": 0, "dz": -100} (room units; dz toward the camera)
     {"op": "set_card", "id": "cloud-0", "changes": {"scale": 2.0}}      (any Scene Composer `set` field)
+    {"op": "add_card", "id": "bush-9", "target": "fantasy_bush", "room_px": [x, y], "z": 0}   (a new card of the recipe)
+    {"op": "remove_card", "id": "bush-9"}
     {"op": "backdrop", "sky_depth": 2600, "sky_center_y": 200}           (the room's backdrop row)
     {"op": "annotate", "kind": "fantasy_upland_hill", "attach": {...}, "probe": {...}, "edges": [...]}
 
@@ -146,7 +148,7 @@ def prepare(room: str, ops: list[dict]) -> dict:
     table_doc, rows = _table()
     row = next((r for r in rows if r["room"] == room), None)
     world = find_world(room)
-    card_ops = [op for op in ops if op["op"] in ("move_card", "set_card")]
+    card_ops = [op for op in ops if op["op"] in CARD_OPS]
     lines: list[str] = []
     touched_cards: set[str] = set()
     touched_props: set[str] = set()
@@ -175,9 +177,20 @@ def prepare(room: str, ops: list[dict]) -> dict:
         translated = []
         for op in card_ops:
             card_id = str(op["id"]).split("@")[0]
+            if op["op"] == "add_card":
+                # `room_px`: where in the room, at the recipe's room plane.
+                ox, oy = row.get("origin") or (0, 0)
+                x, y = op["room_px"]
+                pos = [x - ox, oy - y, float(op.get("z", 0))]
+                translated.append({"op": "place", "id": card_id, "target": op["target"], "pos": pos,
+                                   **{k: v for k, v in (op.get("changes") or {}).items()}})
+                touched_cards.add(card_id)
+                continue
             if card_id not in by_id:
                 raise SystemExit(f"recipe {row['recipe']} has no card {card_id!r}")
-            if op["op"] == "move_card":
+            if op["op"] == "remove_card":
+                translated.append({"op": "remove", "id": card_id})
+            elif op["op"] == "move_card":
                 x, y, z = by_id[card_id]["pos"]
                 pos = [x + float(op.get("dx", 0)), y - float(op.get("dy", 0)), z + float(op.get("dz", 0))]
                 translated.append({"op": "set", "id": card_id, "changes": {"pos": pos}})
@@ -248,6 +261,7 @@ def prepare(room: str, ops: list[dict]) -> dict:
 
 
 LAYOUT_OPS = {"move_prop", "set_prop", "remove_prop", "add_prop", "paint"}
+CARD_OPS = {"move_card", "set_card", "add_card", "remove_card"}
 
 
 def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage, touched: set[str]) -> list[str]:
@@ -284,7 +298,19 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
                 px = op.get("px") or [at[0] + int(op.get("dx", 0)), at[1] + int(op.get("dy", 0))]
                 item = {"target": {"iid": op["iid"]}, "px": [int(px[0]), int(px[1])]}
                 if op.get("snap_to_floor"):
-                    item["snap_to_floor"] = {"prefer_y": int(px[1]) + entity["height"]}
+                    # Rest it on the floor under where it was put, never on
+                    # one far from it (a span over a gap finds a ledge above).
+                    from .area_authoring import snap_entity_to_surface
+
+                    try:
+                        _x, y, _kind = snap_entity_to_surface(project, room, int(px[0]), entity["width"], entity["height"],
+                                                              prefer_y=int(px[1]) + entity["height"])
+                    except SystemExit:
+                        y = None
+                    if y is not None and abs(y - int(px[1])) <= max(32, entity["height"]):
+                        item["snap_to_floor"] = {"prefer_y": int(px[1]) + entity["height"]}
+                    else:
+                        lines.append(f"{op['iid']}: no floor under it within its height of y={int(px[1])}; left where it was put")
                 lines.append(move_entity(project, level, item))
                 edit = {"op": "move", **base, "from": at, "to": list(entity["px"])}
             elif kind == "set_prop":

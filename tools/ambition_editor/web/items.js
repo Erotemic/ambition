@@ -404,7 +404,8 @@
     return `<h3>${esc(r.id)}</h3>
       <p class="room-actions">${r.scenery_recipe ? `<a class="button" href="${studyLink(item, r)}">Edit scenery with room collision</a>` : ""}
         ${r.scenery_cards ? `<a class="button" href="scene.html?room=${encodeURIComponent(stem + "/" + r.id)}">Scenery as placed in the room (${r.scenery_cards} cards)</a>` : ""}
-        ${!r.scenery_recipe && !r.scenery_cards ? '<span class="empty">No layered scenery: the room shows its backdrop only.</span>' : ""}</p>
+        ${!r.scenery_recipe && !r.scenery_cards ? '<span class="empty">No layered scenery: the room shows its backdrop only.</span>' : ""}
+        ${window.AssetEdits.served ? `<a class="button" href="dress.html?room=${encodeURIComponent(stem + "/" + r.id)}">Dress this room: move, add and delete props and cards</a>` : ""}</p>
       ${pv?.rooms?.[r.id] ? `<a href="${esc(pv.rooms[r.id])}" title="Open the room full size"><img class="room-panel-thumb" src="${esc(pv.rooms[r.id])}" alt="Layout of ${esc(r.id)}"></a>` : ""}
       <table class="tbl"><tr><th>Size</th><td>${esc((r.size || []).join("×"))}</td></tr>
         <tr><th>At</th><td>${esc((r.at || []).join(", "))}${r.depth ? ` · depth ${esc(r.depth)}` : ""}</td></tr>

@@ -72,6 +72,7 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
     lock = threading.Lock()
     gif_lock = threading.Lock()
     scene_lock = threading.Lock()
+    dress_lock = threading.Lock()
     started = _code_stamp()
     from . import preflight
 
@@ -265,6 +266,12 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                         return self.reply(404, {"error": f"No service {name!r}."})
                     result = services.start(name)  # not under the edit lock: a start may take seconds
                     return self.reply(200 if result["running"] and result["ours"] else 502, result)
+                if path == "/api/dress":
+                    try:
+                        with dress_lock:
+                            return self.reply(200, dress(repo, data))
+                    except (ValueError, OSError, subprocess.TimeoutExpired) as error:
+                        return self.reply(400, {"error": str(error)})
                 if path == "/api/scene-authoring":
                     from . import scene_authoring
                     try:
@@ -337,9 +344,51 @@ def room_model(repo: Path, world: str, room: str) -> dict:
     from ambition_ldtk_tools import room_model as model
 
     try:
-        return model.room(ldtk, room)
+        out = dict(model.room(ldtk, room))
     except KeyError as error:
         raise ValueError(str(error.args[0])) from None
+    # The editor's picture of the room (`editor_pictures rooms`), as this server serves it.
+    picture = ldtk.resolve().parent.parent / "editor_art" / "rooms" / world / f"{room}.png"
+    out["picture_url"] = "/" + str(picture.relative_to(repo)) if picture.is_file() and picture.is_relative_to(repo) else None
+    return out
+
+
+def dress(repo: Path, data: dict) -> dict:
+    """`dress preview|apply|undo|show` for the web editor: the operation agents use
+    (`scripts/regen/dress.sh`), run as its own process."""
+    import re
+    import subprocess
+    import tempfile
+
+    action, room = data.get("action"), data.get("room", "")
+    if action not in {"preview", "apply", "undo", "show"}:
+        raise ValueError("action is preview, apply, undo or show")
+    if not isinstance(room, str) or not re.fullmatch(r"[A-Za-z0-9_]+", room):
+        raise ValueError("a room is an identifier")
+    command = ["bash", str(repo / "scripts" / "regen" / "dress.sh"), action, "--room", room]
+    with tempfile.TemporaryDirectory(prefix="dress-") as scratch:
+        if action in {"preview", "apply"}:
+            ops = data.get("ops")
+            if not isinstance(ops, list) or not ops or len(ops) > 200:
+                raise ValueError("ops is a list of 1-200 dressing operations")
+            path = Path(scratch) / "ops.json"
+            path.write_text(json.dumps(ops))
+            command += ["--ops", str(path), "--format", "json"]
+            if data.get("capture"):
+                command.append("--capture")
+        done = subprocess.run(command, cwd=repo, capture_output=True, text=True, timeout=1200)
+    if done.returncode != 0:
+        raise ValueError((done.stderr or done.stdout).strip().splitlines()[-1] if (done.stderr or done.stdout).strip() else f"dress exited {done.returncode}")
+    text = done.stdout
+    if action in {"preview", "apply", "show"}:
+        result = json.loads(text[text.index("{"):])
+    else:
+        result = {"message": text.strip()}
+    for key in ("before", "after"):
+        shot = (result.get("pictures") or {}).get(key)
+        if shot and Path(shot).is_relative_to(repo):
+            result["pictures"][key] = "/" + str(Path(shot).relative_to(repo))
+    return result
 
 
 def room_owners(repo: Path, world: str, room: str) -> dict:

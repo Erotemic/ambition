@@ -43,3 +43,16 @@ pub struct EconomySpoils {
     /// what it wields and its hand held no world object.
     pub weapon: Option<HeldItemSpec>,
 }
+
+/// What a defeat in a game's rooms leaves: a rule each game states for its own
+/// rooms (`defeat_spoils` in its `room_rules`). Absent, a defeat leaves the
+/// world's spoils.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
+pub enum DefeatSpoilsRule {
+    /// The world's: the exploration economy's bounty coin and heart, the
+    /// body's own weapon, and what its role states it drops.
+    World,
+    /// Nothing falls. Mary-O's enemies leave no coin and no loot (Jon,
+    /// 2026-12-18): her coins are in the level, and a stomp pays in score.
+    Nothing,
+}

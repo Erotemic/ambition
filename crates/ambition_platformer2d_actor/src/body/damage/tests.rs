@@ -2776,6 +2776,9 @@ fn leaving_the_world_outranks_an_authored_in_place_respawn() {
 #[test]
 fn a_projectile_hit_flashes_its_victim_but_never_its_thrower() {
     fn thrower_flash_after(source: HitSource) -> f32 {
+        thrower_flash_after_hit(source, None)
+    }
+    fn thrower_flash_after_hit(source: HitSource, origin: Option<ambition_combat::HitOrigin>) -> f32 {
         let mut app = App::new();
         app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
         app.insert_resource(GameplayBanner::default());
@@ -2799,7 +2802,7 @@ fn a_projectile_hit_flashes_its_victim_but_never_its_thrower() {
             .id();
 
         app.world_mut().write_message(HitEvent { status: None,
-            origin: None,
+            origin,
             properties: Default::default(),
             contact: None,
             pieces: Vec::new(),
@@ -2835,6 +2838,16 @@ fn a_projectile_hit_flashes_its_victim_but_never_its_thrower() {
          projectile assertion from passing against a `hit_flash` that was simply \
          deleted"
     );
+    // A body she set running (a kicked shell) carries its contact hit for her:
+    // it names itself as the carrier, and she does not flash (Jon, 2026-12-18).
+    let carried = ambition_combat::HitOrigin {
+        attacker: None,
+        projectile: Some(ambition_combat::HitIdentity { id: None, session: None, room: None }),
+        damage_types: Default::default(),
+        ray_jump: None,
+    };
+    assert_eq!(thrower_flash_after_hit(HitSource::Contact, Some(carried)), 0.0, "her kicked shell ran an enemy down and SHE flashed");
+    assert!(thrower_flash_after(HitSource::Contact) > 0.0, "her own contact still flashes her");
 }
 
 /// ⭐⭐ BARKS ARE RARE, NOT GONE — and the rate is what makes them unpredictable.

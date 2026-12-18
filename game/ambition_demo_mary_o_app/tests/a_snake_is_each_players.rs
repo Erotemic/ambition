@@ -235,6 +235,12 @@ fn a_fresh_shell_kick_protects_only_the_body_that_kicked_it() {
         assert_eq!(hits.iter().any(|hit| hit.target == HitTarget::Body(body)), body != kicker);
     }
     assert!(hits.iter().all(|hit| hit.attacker == Some(kicker)), "the kick lost its credit");
+    // The shell carried the hit for its kicker, as a shot does, so the
+    // kicker does not flash for it (Jon, 2026-12-18).
+    assert!(hits.iter().all(|hit| hit.origin.as_ref().is_some_and(|origin| origin.projectile.is_some())),
+        "the shell's hit does not name the shell as its carrier");
+    let flash = app.world().get::<ambition_platformer2d::characters::actor::BodyCombat>(kicker).unwrap().hit_flash;
+    assert_eq!(flash, 0.0, "her kicked shell hit the other player and SHE flashed");
 }
 
 #[test]

@@ -169,7 +169,9 @@ pub fn id_drops_health(id: &str) -> bool {
 }
 
 /// Drop what each defeat this tick leaves, as the death path stated it
-/// ([`DefeatSpoils`](ambition_combat::loot::DefeatSpoils)).
+/// ([`DefeatSpoils`](ambition_combat::loot::DefeatSpoils)), unless the game of
+/// its room states that a defeat leaves nothing
+/// ([`DefeatSpoilsRule`](ambition_combat::loot::DefeatSpoilsRule)).
 ///
 /// The world economy's share comes first: a bounty coin, a heart from about
 /// one enemy kind in four, and the body's own weapon. Then the drops its role
@@ -180,10 +182,20 @@ pub fn id_drops_health(id: &str) -> bool {
 pub fn drop_defeat_spoils(
     mut spoils: bevy::prelude::MessageReader<ambition_combat::loot::DefeatSpoils>,
     items: ambition_items::ItemCatalogRead,
+    rules: ambition_platformer2d_world::governing_rules::GoverningRules<ambition_combat::loot::DefeatSpoilsRule>,
+    rooms: ambition_platformer2d_world::governing_rules::LiveRuleRooms,
     mut commands: Commands,
 ) {
     let items = items.get();
     for defeat in spoils.read() {
+        // The game of the room the body fell in says whether anything falls.
+        let room = defeat
+            .scope
+            .room()
+            .map_or(ambition_platformer2d_world::scoped_rules::ActiveRoom::NoRoom, |room| rooms.of(room));
+        if rules.in_room(room) == Some(&ambition_combat::loot::DefeatSpoilsRule::Nothing) {
+            continue;
+        }
         let (scope, parent, pos) = (defeat.scope, &defeat.parent, defeat.pos);
         if let Some(economy) = &defeat.economy {
             drop_currency_coin(&mut commands, scope, parent, &economy.id, pos, ENEMY_BOUNTY);

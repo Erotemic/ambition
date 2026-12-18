@@ -192,3 +192,32 @@ fn only_the_death_drop_that_becomes_an_object_carries_an_identity() {
          durable record and an identity here would be a second authority over it"
     );
 }
+
+/// A game that states its defeats leave nothing gets nothing; the control, a
+/// game that states nothing about them, gets the world's bounty coin.
+#[test]
+fn a_game_whose_defeats_leave_nothing_drops_nothing() {
+    use ambition_combat::loot::{DefeatSpoils, DefeatSpoilsRule, EconomySpoils};
+    use ambition_platformer2d_world::scoped_rules::{DeclaredRules, RulesScope};
+
+    fn drops_after_a_defeat(rule: Option<DefeatSpoilsRule>) -> usize {
+        let mut app = App::new();
+        app.add_message::<DefeatSpoils>().add_systems(Update, drop_defeat_spoils);
+        let mut declared = DeclaredRules::<DefeatSpoilsRule>::default();
+        if let Some(rule) = rule {
+            declared.declare(RulesScope::EveryRoom, rule);
+        }
+        app.insert_resource(declared);
+        app.world_mut().write_message(DefeatSpoils {
+            parent: SimId::placement("snake_body"),
+            scope: SessionSpawnScope::UNSCOPED,
+            pos: ae::Vec2::new(32.0, 48.0),
+            economy: Some(EconomySpoils { id: "snake".into(), weapon: None }),
+            role: None,
+        });
+        app.update();
+        app.world_mut().query::<&SpawnOrigin>().iter(app.world()).count()
+    }
+    assert!(drops_after_a_defeat(None) > 0, "the control: a defeat in the world drops its bounty");
+    assert_eq!(drops_after_a_defeat(Some(DefeatSpoilsRule::Nothing)), 0);
+}

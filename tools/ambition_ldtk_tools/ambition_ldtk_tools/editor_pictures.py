@@ -28,6 +28,7 @@ import math
 import sys
 from pathlib import Path
 
+from . import room_model
 from .ldtk import io
 from .ldtk.paths import default_worlds_dir
 
@@ -250,7 +251,7 @@ def rooms(worlds: Path, only_worlds: list[str], only_rooms: list[str]) -> int:
     for path in sorted(worlds.glob("*.ldtk")):
         if only_worlds and path.stem not in only_worlds:
             continue
-        project = io.load_project(path)
+        project = room_model.editable(path)  # this pass writes each room's picture path
         changed = False
         for level in project.get("levels") or []:
             if only_rooms and level["identifier"] not in only_rooms:

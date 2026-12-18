@@ -689,8 +689,12 @@ pub fn apply_feature_hit_events(
                             ),
                         ) * event.properties.hitlag_scale,
                     );
-                    // Only the body-flash is wrong.
-                    if !matches!(event.source, HitSource::Projectile) {
+                    // Only the body-flash is wrong: the attacker flashes for its OWN
+                    // contact, not for a shot or a body it set running (a kicked
+                    // shell), which carried the hit for it.
+                    let carried = matches!(event.source, HitSource::Projectile)
+                        || event.origin.as_ref().is_some_and(|origin| origin.projectile.is_some());
+                    if !carried {
                         combat.hit_flash = combat.hit_flash.max(0.10);
                     }
                     break;

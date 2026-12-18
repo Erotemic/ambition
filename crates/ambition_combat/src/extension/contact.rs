@@ -334,12 +334,25 @@ fn withdraw_claims(world: &mut World, withdrawn: Vec<Withdrawal>) {
 /// The body is a hazard this tick: a contact hit of its own extent where it
 /// is, on no side, credited to the body named or to itself, sparing itself
 /// and the bodies named.
+///
+/// A hazard credited to another body (a shell its kicker set running) states
+/// itself as the body that CARRIED the hit, as a shot does
+/// ([`crate::HitOrigin::projectile`]): the kicker is credited with it, and its
+/// contact is not the kicker's own, so the kicker does not flash when the shell
+/// runs an enemy down (Jon, 2026-12-18).
 pub fn lower_kinetic_hazards(
     mut outbox: ResMut<ExtensionOutbox>,
     mut strikes: crate::damage_box::DamageBoxSpawner,
     bodies: Query<&ae::BodyKinematics>,
     identities: Query<(Entity, &SimId)>,
+    sessions: Query<&ambition_platformer2d_shared_tangle::lifecycle::SessionScopedEntity>,
+    rooms: LiveRooms,
 ) {
+    let identity = |body: Entity| crate::HitIdentity {
+        id: identities.get(body).ok().map(|(_, id)| id.clone()),
+        session: sessions.get(body).ok().map(|scope| scope.0),
+        room: rooms.of(body),
+    };
     for submitted in outbox.drain::<KineticHazardPort>(&BODY_CONTACT) {
         let hazard = submitted.value;
         if hazard.damage < 0 || !(hazard.knockback.is_finite() && hazard.knockback >= 0.0) {
@@ -371,6 +384,12 @@ pub fn lower_kinetic_hazards(
             },
         ) {
             strike.insert(excluded);
+            if owner != submitted.scope {
+                let carrier = identity(submitted.scope);
+                strike.entry::<crate::HitOrigin>().and_modify(move |mut origin| {
+                    origin.projectile = Some(carrier);
+                });
+            }
         }
     }
 }

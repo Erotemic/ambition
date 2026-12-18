@@ -68,13 +68,13 @@ def load(ldtk: Path) -> dict:
     return data
 
 
-def save(ldtk: Path, data: dict) -> None:
+def save(ldtk: Path, data: dict, path: Path | None = None) -> None:
     data["ldtk_owned"] = sorted(set(data["ldtk_owned"]))
     data["generated"] = dict(sorted(data["generated"].items()))
     data["generators"] = dict(sorted(data.get("generators", {}).items()))
     if not data["generators"]:
         del data["generators"]
-    record_path(ldtk).write_text(json.dumps(data, indent=2) + "\n")
+    (path or record_path(ldtk)).write_text(json.dumps(data, indent=2) + "\n")
 
 
 def _plain(value):
@@ -110,9 +110,23 @@ LATER_LAYERS = {"Structure"}
 HASHED_AS = {"AmbitionLabels": "Ambition"}
 
 
-def fingerprint(level: dict) -> str:
+def _recipe_owned(field: dict) -> bool:
+    """A room field its Scene Composer recipe owns, not its generator: the
+    backdrop `scenery apply` names (`scenery_<room>`). A regeneration carries
+    it (`area_authoring.carry_scenery_cards`), so it is not a hand edit."""
+    return field.get("__identifier") == "backdrop" and str(field.get("__value") or "").startswith("scenery_")
+
+
+def matches(recorded: str | None, level: dict) -> bool:
+    """Whether `level` is the room its generator recorded. A record made
+    before the recipe-owned fields left the hash (2026-12-18) hashed them."""
+    return recorded is not None and recorded in (fingerprint(level), fingerprint(level, recipe_fields=True))
+
+
+def fingerprint(level: dict, recipe_fields: bool = False) -> str:
     """A hash of what an edit inside `level` can change, and a regeneration
-    of it can lose."""
+    of it can lose. `recipe_fields`: hash the recipe-owned room fields too
+    (the hash records were made with until 2026-12-18)."""
     layers = []
     moved: dict[str, list] = {}
     for layer in level.get("layerInstances") or []:
@@ -140,7 +154,8 @@ def fingerprint(level: dict) -> str:
         tiles = sorted([_plain(t.get("px")), _plain(t.get("src")), t.get("f"), t.get("t")] for t in layer.get("gridTiles") or [])
         layers.append([layer.get("__identifier"), layer.get("intGridCsv") or [], tiles, entities])
     layers.sort(key=lambda row: str(row[0]))
-    body = [_plain(level.get("pxWid")), _plain(level.get("pxHei")), _fields(level.get("fieldInstances")), layers]
+    room_fields = [f for f in level.get("fieldInstances") or [] if recipe_fields or not _recipe_owned(f)]
+    body = [_plain(level.get("pxWid")), _plain(level.get("pxHei")), _fields(room_fields), layers]
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:16]
 
 
@@ -161,7 +176,14 @@ def record(ldtk: Path, level_ids, generator: str | dict | None = None) -> None:
     """Record each of `level_ids` as its generator leaves it now.
 
     `generator`: the script that made them (repo-relative), or a map from
-    level to script. `level regenerate` runs it."""
+    level to script. `level regenerate` runs it.
+
+    A room's recorded overrides (`room_overrides`) are applied first: they
+    are part of what its generator makes, so a regeneration keeps them."""
+    from . import room_overrides
+
+    for line in room_overrides.apply_to_world(ldtk, level_ids):
+        print(line)
     data = load(ldtk)
     levels = _levels(ldtk)
     for level_id in level_ids:
@@ -221,7 +243,7 @@ def owner(ldtk: Path, level_id: str) -> tuple[str, str | None]:
     if level_id not in data["generated"]:
         return "unrecorded", generator_for(ldtk, level_id)
     level = _levels(ldtk).get(level_id)
-    same = level is not None and data["generated"][level_id] == fingerprint(level)
+    same = level is not None and matches(data["generated"][level_id], level)
     return ("generated" if same else "HAND-EDITED"), generator_for(ldtk, level_id)
 
 
@@ -265,7 +287,7 @@ def check(ldtk: Path, level: dict) -> str | None:
             f"Edit it in LDtk, or `level ownership release {level_id}` to give it back to its generator."
         )
     was = data["generated"].get(level_id)
-    if was is not None and was != fingerprint(level):
+    if was is not None and not matches(was, level):
         return (
             f"level {level_id!r} changed since its generator last wrote it: an edit in LDtk would be lost. "
             f"Keep the edit with `level ownership adopt {level_id}` (the generator then skips the level) "
@@ -284,7 +306,7 @@ def status(ldtk: Path) -> list[tuple[str, str]]:
             rows.append((level_id, "ldtk-owned"))
         elif level_id not in data["generated"]:
             rows.append((level_id, "unrecorded"))
-        elif data["generated"][level_id] == fingerprint(level):
+        elif matches(data["generated"][level_id], level):
             rows.append((level_id, "generated"))
         else:
             rows.append((level_id, "HAND-EDITED"))

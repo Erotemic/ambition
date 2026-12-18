@@ -877,7 +877,7 @@ fn she_plays_level_one_from_spawn_to_the_pole_and_it_replays() {
     //
     // Everything up to here was reachability. This is the level ENDING: run
     // into the pole, ride the sequence through its slide/walk-off/tally, and
-    // then wait out `level.cycle_dwell_seconds` for the cyclic restart.
+    // then wait out the tally and the course-clear cue for the cyclic restart.
     let (_, score_before, _) = level(&mut app);
     let mut tallied = false;
     for _ in 0..900 {
@@ -903,7 +903,11 @@ fn she_plays_level_one_from_spawn_to_the_pole_and_it_replays() {
          the replay observable ({away_from_spawn:?} vs {spawn:?})"
     );
 
-    let dwell_frames = (ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()).level.cycle_dwell_seconds / (1.0 / 60.0)).ceil() as usize;
+    // The level leaves when the tally has been read AND the course-clear cue
+    // has played out since the touch: the longer of the two bounds the wait.
+    let rules = ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared());
+    let wait = rules.level.cycle_dwell_seconds.max(rules.flag.victory_music_seconds);
+    let dwell_frames = (wait / (1.0 / 60.0)).ceil() as usize;
     let replayed = drive(&mut app, dwell_frames + 240, |b| {
         if b.pos.distance(spawn) < 64.0 {
             return None;

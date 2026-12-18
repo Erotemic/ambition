@@ -24,6 +24,7 @@ or move it into the script (then `--overwrite-hand-edits` passes through).
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import shutil
@@ -45,35 +46,49 @@ def main(argv=None) -> int:
     ap.add_argument("--ldtk", type=Path, help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
 
-    from ambition_ldtk_tools import generated_record
-    from ambition_ldtk_tools.edit.semantic_diff import compare, format_text
+    try:
+        with generate(args.level, args.ldtk, overwrite_hand_edits=args.overwrite_hand_edits) as run:
+            return _install_run(args, *run)
+    except Refused as why:
+        print(why, file=sys.stderr)
+        return why.code
+
+
+class Refused(Exception):
+    def __init__(self, message: str, code: int = 2):
+        super().__init__(message)
+        self.code = code
+
+
+@contextlib.contextmanager
+def generate(level: str, ldtk: Path | None = None, *, overwrite_hand_edits: bool = False):
+    """Run `level`'s generator in a scratch copy of the worlds; yield
+    `(scratch, live, saved, records, generator)`: the scratch directory, each
+    world's real path and bytes before the run, its record's bytes, and the
+    script. Raises `Refused` when the room has no generator or it failed."""
+    from ambition_ldtk_tools import generated_record, room_overrides
+    from ambition_ldtk_tools.ldtk import scenery_file
     from ambition_ldtk_tools.ldtk.locate import display, resolve_ldtk
     from ambition_ldtk_tools.ldtk.paths import WORLDS_DIR_ENV, _repo_root, default_worlds_dir
-    from ambition_ldtk_tools.ldtk.transaction import changed_levels
 
-    world = resolve_ldtk(args.ldtk, args.level)
-    status, generator = generated_record.owner(world, args.level)
+    world = resolve_ldtk(ldtk, level)
+    status, generator = generated_record.owner(world, level)
     if status == "ldtk-owned":
-        print(f"{args.level} is LDtk-owned: edit it directly, or `level ownership release {args.level} --ldtk {display(world)}` "
-              "to give it back to its generator.", file=sys.stderr)
-        return 2
+        raise Refused(f"{level} is LDtk-owned: edit it directly, or `level ownership release {level} --ldtk {display(world)}` "
+                      "to give it back to its generator.")
     if not generator:
         if status == "unrecorded":
-            print(f"no generator makes {args.level}: it is authored in LDtk. Edit it with the entity/intgrid commands.", file=sys.stderr)
-        else:
-            print(f"{args.level} is recorded as generated, but no record names its generator: run that "
-                  f"generator once (make_rooms records it).", file=sys.stderr)
-        return 2
+            raise Refused(f"no generator makes {level}: it is authored in LDtk. Edit it with the entity/intgrid commands.")
+        raise Refused(f"{level} is recorded as generated, but no record names its generator: run that "
+                      f"generator once (make_rooms records it).")
     root = _repo_root()
     script = root / generator
     if not script.exists():
-        print(f"{args.level}'s recorded generator {generator} does not exist", file=sys.stderr)
-        return 2
+        raise Refused(f"{level}'s recorded generator {generator} does not exist")
     text = script.read_text()
     if "make_rooms(" not in text and "selected_rooms(" not in text:
-        print(f"{generator} cannot make one room alone yet (it makes rooms without district_kit.make_rooms, "
-              f"which reads --rooms). Run the whole generator, then review `diff semantic`.", file=sys.stderr)
-        return 2
+        raise Refused(f"{generator} cannot make one room alone yet (it makes rooms without district_kit.make_rooms, "
+                      f"which reads --rooms). Run the whole generator, then review `diff semantic`.")
 
     live_dir = default_worlds_dir()
     with tempfile.TemporaryDirectory(prefix="ambition-regen-") as scratch:
@@ -85,48 +100,59 @@ def main(argv=None) -> int:
             record = generated_record.record_path(path)
             if record.exists():
                 shutil.copyfile(record, generated_record.record_path(scratch / path.name))
+            # Read-only inputs of the run: the room's cards and its recorded
+            # overrides (applied when the generator records the room).
+            for sidecar in (scenery_file.path_for(path), room_overrides.path_for(path)):
+                if sidecar.exists():
+                    shutil.copyfile(sidecar, scratch / sidecar.name)
         saved = {name: (scratch / name).read_bytes() for name in live}
         records = {name: _read(generated_record.record_path(scratch / name)) for name in live}
 
-        command = [sys.executable, str(script), "--apply", f"--rooms={args.level}"]
-        if args.overwrite_hand_edits:
+        command = [sys.executable, str(script), "--apply", f"--rooms={level}"]
+        if overwrite_hand_edits:
             command.append("--overwrite-hand-edits")
         print(f"$ {' '.join(command[1:])}   [{status}; in a scratch copy of the worlds]", flush=True)
         done = subprocess.run(command, cwd=root, capture_output=True, text=True, env={**os.environ, WORLDS_DIR_ENV: str(scratch)})
         if done.returncode != 0:
             print("\n".join((done.stdout + done.stderr).strip().splitlines()[-25:]), file=sys.stderr)
-            print(f"generator failed (exit {done.returncode}); nothing installed", file=sys.stderr)
-            return done.returncode
+            raise Refused(f"generator failed (exit {done.returncode}); nothing installed", done.returncode)
+        yield scratch, live, saved, records, generator
 
-        changed: dict[str, set[str]] = {}
-        for name in live:
-            after = (scratch / name).read_bytes()
-            if after != saved[name]:
-                before_project, after_project = json.loads(saved[name]), json.loads(after)
-                changed[name] = changed_levels(before_project, after_project)
-                print(format_text(compare(before_project, after_project, before_label=name, after_label=name)).rstrip())
-        others = sorted(f"{lv} ({name})" for name, levels in changed.items() for lv in levels if lv != args.level)
-        if not changed:
-            print(f"{args.level}: no change (the generator makes it as the world holds it)")
-        if others and not args.allow_others:
-            print(f"\nnothing installed: the run also changed {', '.join(others)}. Art republished under their "
-                  f"props, or a generator step that is not limited to the room. Rerun with --allow-others to install it all.",
-                  file=sys.stderr)
-            return 1
-        if args.dry_run:
-            print("dry run: nothing installed")
-            return 0
-        conflicts = [name for name in changed if live[name].read_bytes() != saved[name]]
-        if conflicts:
-            print(f"nothing installed: {', '.join(conflicts)} changed while the generator ran; run again", file=sys.stderr)
-            return 1
-        for name in live:
-            record = generated_record.record_path(scratch / name)
-            if name in changed:
-                _install(scratch / name, live[name])
-            if _read(record) != records[name] and record.exists():
-                _install(record, generated_record.record_path(live[name]))
-        print(f"regenerated {args.level} with {generator}" + (f"; installed {', '.join(sorted(changed))}" if changed else ""))
+
+def _install_run(args, scratch, live, saved, records, generator) -> int:
+    from ambition_ldtk_tools import generated_record
+    from ambition_ldtk_tools.edit.semantic_diff import compare, format_text
+    from ambition_ldtk_tools.ldtk.transaction import changed_levels
+
+    changed: dict[str, set[str]] = {}
+    for name in live:
+        after = (scratch / name).read_bytes()
+        if after != saved[name]:
+            before_project, after_project = json.loads(saved[name]), json.loads(after)
+            changed[name] = changed_levels(before_project, after_project)
+            print(format_text(compare(before_project, after_project, before_label=name, after_label=name)).rstrip())
+    others = sorted(f"{lv} ({name})" for name, levels in changed.items() for lv in levels if lv != args.level)
+    if not changed:
+        print(f"{args.level}: no change (the generator makes it as the world holds it)")
+    if others and not args.allow_others:
+        print(f"\nnothing installed: the run also changed {', '.join(others)}. Art republished under their "
+              f"props, or a generator step that is not limited to the room. Rerun with --allow-others to install it all.",
+              file=sys.stderr)
+        return 1
+    if args.dry_run:
+        print("dry run: nothing installed")
+        return 0
+    conflicts = [name for name in changed if live[name].read_bytes() != saved[name]]
+    if conflicts:
+        print(f"nothing installed: {', '.join(conflicts)} changed while the generator ran; run again", file=sys.stderr)
+        return 1
+    for name in live:
+        record = generated_record.record_path(scratch / name)
+        if name in changed:
+            _install(scratch / name, live[name])
+        if _read(record) != records[name] and record.exists():
+            _install(record, generated_record.record_path(live[name]))
+    print(f"regenerated {args.level} with {generator}" + (f"; installed {', '.join(sorted(changed))}" if changed else ""))
     return 0
 
 

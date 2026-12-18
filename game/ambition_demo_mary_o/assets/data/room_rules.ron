@@ -7,6 +7,9 @@
     // bpm (eight beats, 3.2 s), and its last chord is the low thud the whole
     // cue exists to land. If the score's tempo or bar count changes, this
     // number changes with it.
+    // Her enemies leave no coin and no loot: her coins are in the level,
+    // and a stomp pays in score (Jon, 2026-12-18).
+    defeat_spoils: Some(Nothing),
     replay_level_after_death_s: Some(3.2),
     // How near she must be for an enemy to keep thinking. It clears the
     // half-width of the widest view a player can select, so no enemy comes

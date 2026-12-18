@@ -12,7 +12,7 @@ from ambition_ldtk_tools.edit.set_field import find_level
 from ambition_ldtk_tools.ldtk import default_sandbox_ldtk
 from ambition_ldtk_tools.ldtk.issues import Issue
 from ambition_ldtk_tools.room_support.issues import room_issues
-from ambition_ldtk_tools.area_authoring import load_project
+from ambition_ldtk_tools.room_model import project as load_project
 from ambition_ldtk_tools.edit.intgrid import find_intgrid_layer
 
 def _find_repo_root() -> Path:

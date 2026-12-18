@@ -112,6 +112,9 @@ struct AuthoredRoomRules {
     hit_receptions: Option<crate::rules::HitReceptionRules>,
     #[serde(default)]
     projectile_outcomes: Option<crate::rules::ProjectileOutcomeRules>,
+    /// What a defeat in these rooms leaves. Absent: the world's spoils.
+    #[serde(default)]
+    defeat_spoils: Option<crate::loot::DefeatSpoilsRule>,
 }
 
 /// One game's rules for its own rooms, lowered from its pack.
@@ -133,6 +136,7 @@ pub struct RoomRules {
     pub body_contact_events: Option<crate::extension::contact::ContactFactsLimits>,
     pub hit_receptions: Option<crate::rules::HitReceptionRules>,
     pub projectile_outcomes: Option<crate::rules::ProjectileOutcomeRules>,
+    pub defeat_spoils: Option<crate::loot::DefeatSpoilsRule>,
 }
 
 impl AuthoredRoomRules {
@@ -235,6 +239,7 @@ impl AuthoredRoomRules {
             body_contact_events: self.body_contact_events,
             hit_receptions: self.hit_receptions.clone(),
             projectile_outcomes: self.projectile_outcomes.clone(),
+            defeat_spoils: self.defeat_spoils,
         }
     }
 }
@@ -334,8 +339,8 @@ pub fn room_rules_schema() -> SchemaRegistration {
         capability: CapabilityId::new(ROOM_RULES_CAPABILITY),
         disposition: RuntimeDisposition::Runtime,
         doc: "One game's rules for its own rooms: the death replay, the heavy-hit line, \
-              the landing-lag share, the combat rules, the hostile wake radius and how the \
-              fireball flies. An absent field declares nothing.",
+              the landing-lag share, the combat rules, the hostile wake radius, how the \
+              fireball flies and what a defeat leaves. An absent field declares nothing.",
         handler: Arc::new(RoomRulesSchema),
     }
 }
@@ -398,6 +403,7 @@ fn state_room_rules(world: &mut World, scope: RulesScope, rules: RoomRules, stat
         projectile_outcomes,
         body_contact,
         fireball,
+        defeat_spoils,
     } = rules;
     state(world, scope, death, statement);
     state(world, scope, strike_weight, statement);
@@ -415,6 +421,7 @@ fn state_room_rules(world: &mut World, scope: RulesScope, rules: RoomRules, stat
     state(world, scope, projectile_outcomes, statement);
     state(world, scope, body_contact, statement);
     state(world, scope, fireball, statement);
+    state(world, scope, defeat_spoils, statement);
 }
 
 #[cfg(test)]

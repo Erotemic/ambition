@@ -134,6 +134,10 @@ pub struct Flag {
     pub slide_speed: f32,
     pub walk_off_px: f32,
     pub walk_off_speed: f32,
+    /// The length of the course-clear cue (`mary_o_flag_victory`), in seconds:
+    /// the level does not leave before this long after the goal is touched, so
+    /// the cue plays out.
+    pub victory_music_seconds: f32,
     /// The score of a grab, by its height on the pole (0 at the base, 1 at
     /// the top): the first band whose `at` the grab reaches pays.
     pub score_bands: [FlagBand; 5],
@@ -398,6 +402,7 @@ impl MaryORules {
             ("flag.slide_speed", self.flag.slide_speed),
             ("flag.walk_off_px", self.flag.walk_off_px),
             ("flag.walk_off_speed", self.flag.walk_off_speed),
+            ("flag.victory_music_seconds", self.flag.victory_music_seconds),
             ("level.intro_card_seconds", self.level.intro_card_seconds),
             ("level.cycle_dwell_seconds", self.level.cycle_dwell_seconds),
             ("level.sky_zone_rise_tiles", self.level.sky_zone_rise_tiles),

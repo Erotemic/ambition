@@ -121,6 +121,11 @@ pub struct FlagSequence {
     /// the room's, as the tally is: two rooms that end at once do not share
     /// one dwell.
     pub tally_dwell: f32,
+    /// Seconds since the goal was touched (the sequence left `Idle`). The level
+    /// does not leave before `flag.victory_music_seconds` of it, so the
+    /// course-clear cue plays out. Room state for the same reason as
+    /// `tally_dwell`.
+    pub since_touch: f32,
     /// Where the sequence has driven the body to, once it has taken over.
     ///
     /// This is what makes the sequence immune to system ordering. If each tick

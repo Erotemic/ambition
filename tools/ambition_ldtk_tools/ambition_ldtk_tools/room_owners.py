@@ -29,7 +29,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from . import generated_record
-from .ldtk.io import load_project
+from .room_model import project as load_project
 from .ldtk.locate import resolve_ldtk, world_files
 
 REPO = Path(__file__).resolve().parents[3]

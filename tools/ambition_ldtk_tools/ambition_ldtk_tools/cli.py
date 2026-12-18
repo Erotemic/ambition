@@ -257,6 +257,8 @@ def cmd_level(args, rest):
         return _delegate("ambition_ldtk_tools.generated_record", rest)
     if args.level_action == "regenerate":
         return _delegate("ambition_ldtk_tools.regenerate", rest)
+    if args.level_action == "overrides":
+        return _delegate("ambition_ldtk_tools.room_overrides", rest)
     return _todo(f"level {args.level_action}")
 
 
@@ -416,6 +418,8 @@ def cmd_room(args, rest):
         )
     if args.room_action == "owners":
         return _delegate("ambition_ldtk_tools.room_owners", rest)
+    if args.room_action == "show":
+        return _delegate("ambition_ldtk_tools.room_model", rest)
     if args.room_action == "compile-spec":
         return _delegate("ambition_ldtk_tools.edit.room_spec", ["compile", *rest])
     return _todo(f"room {args.room_action}")
@@ -669,6 +673,14 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Make one generator-made room again, whole (spec, paints, entity adds), "
             "leaving other rooms alone. Usage: level regenerate <level> [--dry-run]"
+        ),
+    )
+    level_sub.add_parser(
+        "overrides",
+        help=(
+            "Edits to a generator room that its regeneration keeps (<world>.overrides.json). "
+            "Usage: level overrides capture <level> [--dry-run] turns the room's LDtk edits "
+            "into overrides and makes it regenerable again; level overrides list <level>."
         ),
     )
     level_sub.add_parser(
@@ -950,6 +962,13 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Read-only: every object of a room with its one owner and the command or "
             "file that changes it. Usage: room owners --level <id> [--format json] | room owners --census"
+        ),
+    )
+    room_sub.add_parser(
+        "show",
+        help=(
+            "Read-only: the room model (backdrop, cards, cells, entities with pictures, labels, "
+            "the overrides its generator keeps). Usage: room show --level <id> [--format json]"
         ),
     )
     room_sub.add_parser(

@@ -1,8 +1,8 @@
 # Scenery edge-visibility audit
 
-Status: approved for the initial calibration experiment (maintainer feedback
-2026-12-18). No production change and no renderer change during calibration.
-Date opened: 2026-12-18.
+Status: calibration experiment **run** (2026-12-18); results below. No
+production change and no renderer change during calibration. Date opened:
+2026-12-18.
 
 ## Goal
 
@@ -245,6 +245,68 @@ placement or renderer behavior during calibration.
 Success for the experiment: the checker separates the known-good from the
 known-bad set, the disagreement list against the renders is short, and the
 recommended permanent metadata schema is written down.
+
+## Calibration experiment results (2026-12-18)
+
+Experiment code and full record: `dev/experiments/scenery-edge-audit/`
+(`record.md`). Python-only; no Rust, no authored-content change. The checker
+reuses the sanctioned offline renderers (`scene_authoring.room_geometry`,
+`scene_preview`'s compositor + pick buffer) instead of reimplementing them.
+
+**Projection.** The production desktop view is fronto-parallel perspective
+(fov 22°, `SideOn`), room coordinates y-down, magnification `D/(D−z)` about
+the play plane. Verified against an engine `capture_scene` render: predicted
+quad colour overlap 0.186 (y-down) vs 0.058 (y-flipped) vs 0.065 (shifted
+baseline). Gameplay view height is camera-policy output, read per room from
+the engine's art snapshot (368 world units for five rooms, 320 for reedwater
+whose authored zoom 0.9 floors to 1.0); zone-zoom application is not a flat
+formula, so snapshots are ground truth.
+
+**Real-world audit** (17 placements, 6 rooms, 20 clamped camera samples each):
+10 attached (geometric valley walls/ceiling drapes/reedwater oaks; apparent
+brackenford fringes whose seam is buried under valley-floor art), 2
+`floating_concealed` (a root drape floating 128.6 units yet fully hidden
+behind a nearer cave-roof card at 20/20 cameras), and 5 `never-on-screen`.
+All five invisible placements lie **wholly outside their room's bounds** under
+the default `RoomBounds` clamp — 29% of the sample is invisible decoration the
+structural gap screen cannot see. That is an authoring finding independent of
+edge visibility.
+
+**Known-bad control.** `floating_sweep.py` framed and probed all 36 in-bounds
+fringe/tree/drape cards across every fantasy level: **zero** naturally
+floating-visible placements. The authored content is clean, so the bad class
+cannot be *found*; it is *constructed*. `synthetic_witness.py` builds a tiny
+in-memory scene and checks the classifier against its geometry: planted →
+`attached_geometric`, floating → `floating_visible_gap`, seam-covered →
+`floating_concealed`. 3/3 match. The classifier separates the three outcomes.
+
+**False positives / refinement.** Two early `uncertain` outcomes were
+viewport-edge artifacts (card on screen, seam probe off it); they are now
+excluded as `probe_offscreen` rather than counted as uncertain.
+
+**Divergences.** The audit renderer is the authoring preview's compositor, not
+the engine's GPU card view: lighting, haze and the parallax backdrop are
+absent, so photometric detail differs while projection and depth ordering
+match. Camera sampling is a clamped grid, not the player-reachable set; zones
+with `target_offset_y` are not modeled per-sample. Terrain occluders are the
+Collision IntGrid solids; the textured terrain skin may cover slightly
+different pixels. Room-transition visibility is out of scope.
+
+**Cost.** ~15 min for the 17-placement audit run in parallel (one process per
+room); ~20 min for the full-world floating sweep. Per-card classification is
+sub-second once the room is rendered; viewport culling keeps per-camera renders
+cheap.
+
+**Smallest schema the calibration supports.** Per kind: an `attach` band
+(normalized rect, the seam that must meet ground) plus a `probe` spec (side +
+world height) and optional `edges` regions — exactly the sidecar in
+`annotations.json`. The geometric/apparent split needs the probe's covering
+kinds (ground-like vs arbitrary), which the existing kind names already
+provide. No polygon or mask regions were needed. Recommendation: promote this
+sidecar shape into `prop_sheets.ron` behind `deny_unknown_fields`-safe
+additions, and keep the conservative-opaque-rectangle refinement (plan step 5)
+as a later shrink of the `uncertain` class only if real placements ever need
+it.
 
 ## Non-goals
 

@@ -37,17 +37,16 @@ If Scout takes a preferred stool, the resident can use the spare stool.
 Each seat has one claim for the duration of its use. This gathering is
 the first preparation scene for periodic adventures.
 
-- **First trip.** Goose can leave his fishing spot at the Millstream and
-  visit the Drover's Rest while Mrs. Tallow works. Use the existing outdoor
-  edge exit and inn door. In a second map layout, move the inn entrance and
-  its common-room seats. Use the same resident and routine data in both
-  layouts. Check that Scout can meet Goose along the way and that saving and
-  loading during the trip preserves his intention.
-- **First furniture activity.** Give Goose a usable chair or bench in the
-  inn. Check his approach, pose, seated contact, and stand-up motion.
-  Try an occupied seat and an interruption. For the next pose examples,
-  choose a resident and a bed from established housing, and show Kit doing
-  repair work at a bench. Check the entry, work or sleep, and exit in play.
+- **First trip and seat.** Goose starts his inn visit between 10:00 and
+  14:00 while Mrs. Tallow works. He walks from the Millstream bank through
+  Hobford to the common room, uses a free stool, and walks back. CharGen
+  supplies his goose head, travel coat, walk, and chair poses. The
+  [trip test](../../../game/ambition_app/tests/hobford_goose_visit.rs)
+  loads a save from the road, moves the entrance and stools, and checks
+  seat choice, contact, and recovery from a conversation.
+- **Next furniture activities.** Choose a resident and a bed from
+  established housing. Show Kit doing repair work at a bench. Check the
+  entry, work or sleep, and exit in play.
 - **Next trips.** Kit can visit Temper for a part. Their route can test an
   upper-street departure and an interior approach. Widdershins can keep
   office hours with time to attend to other duties. A regular visit or a

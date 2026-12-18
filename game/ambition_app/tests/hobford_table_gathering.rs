@@ -11,7 +11,7 @@ use ambition_platformer2d::sprite_sheet::character::PinnedRow;
 use ambition_platformer2d::interaction_runtime::{InteractOperation, InteractSelection};
 use bevy::{ecs::system::SystemState, prelude::{Entity, World}};
 
-fn stool_points(world: &World, body: Entity, name: &str) -> (Vec2, Vec2) {
+pub(crate) fn stool_points(world: &World, body: Entity, name: &str) -> (Vec2, Vec2) {
     use ambition_platformer2d::sprite_sheet::{SpriteContent, prop_sheets::PropSheets};
     let room = ambition_platformer2d::world::rooms::live_room_spec_of(world, body).unwrap();
     let stool = room.props.iter().find(|prop| prop.name == name).expect("the stool is a placed prop");
@@ -21,7 +21,7 @@ fn stool_points(world: &World, body: Entity, name: &str) -> (Vec2, Vec2) {
     (point("contact:approach"), point("contact:seat"))
 }
 
-fn assert_contact(world: &mut World, body: Entity, expected: Vec2) {
+pub(crate) fn assert_contact(world: &mut World, body: Entity, expected: Vec2) {
     let mut state = SystemState::<BodyLandmarks>::new(world);
     let kin = world.get::<BodyKinematics>(body).unwrap().clone();
     let offset = world.get::<PinnedRow>(body).unwrap().world_offset;

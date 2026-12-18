@@ -162,6 +162,8 @@ pub enum Observation {
     Free(String),
     /// A body of this character is in the room.
     Present(String),
+    /// This body is in the named room.
+    InRoom(String),
 }
 
 /// Each character's life as its body last lived it: what it knows, and the
@@ -514,12 +516,13 @@ fn bookings_to_keep(facts: &RoomFacts, now: i64) -> BTreeMap<(String, String, i6
 }
 
 impl RoomFacts<'_> {
-    fn observe(&self, body: Entity, room: Option<LiveRoomInstance>, observation: &Observation) -> Value {
+    fn observe(&self, look: &Look, observation: &Observation) -> Value {
         match observation {
             Observation::Free(thing) => {
-                Value::Bool(self.claims.get(&(room, thing.clone())).is_none_or(|holder| *holder == body))
+                Value::Bool(self.claims.get(&(look.room, thing.clone())).is_none_or(|holder| *holder == look.body))
             }
-            Observation::Present(character) => Value::Bool((self.present)(room, character)),
+            Observation::Present(character) => Value::Bool((self.present)(look.room, character)),
+            Observation::InRoom(place) => Value::Bool(look.place.as_ref() == Some(place)),
         }
     }
 
@@ -608,7 +611,7 @@ pub(crate) fn live_lives(
             book.lives.values().flat_map(|spec| spec.observes.values()).filter_map(|observation| {
                 match observation {
                     Observation::Present(character) => Some(character.clone()),
-                    Observation::Free(_) => None,
+                    Observation::Free(_) | Observation::InRoom(_) => None,
                 }
             }),
         );
@@ -685,6 +688,7 @@ pub(crate) fn live_lives(
         // the journey put it where it is.
         if life.returning && journeying {
             life.returning = false;
+            stop(&mut life, LifeStop::Interrupted(JOURNEY.into()));
         }
         if life.returning {
             catch_up(&mut commands, &mut life, &book, &mut facts, &look, &specs, clock.day, hour);
@@ -708,7 +712,7 @@ pub(crate) fn live_lives(
             && look.spec.is_some_and(|spec| {
                 spec.observes
                     .iter()
-                    .any(|(name, observation)| life.facts.get(name) != Some(&facts.observe(body, look.room, observation)))
+                    .any(|(name, observation)| life.facts.get(name) != Some(&facts.observe(&look, observation)))
             });
         let failed = life
             .stopped
@@ -822,7 +826,7 @@ fn facts_to_plan_by(life: &mut Life, facts: &RoomFacts, look: &Look, hour: i64, 
         for (name, observation) in &spec.observes {
             let seen = match (observation, offscreen) {
                 (Observation::Free(thing), Some(at)) => Value::Bool(facts.booked(look.place.as_deref(), thing, at) < 1.0),
-                (observation, _) => facts.observe(look.body, look.room, observation),
+                (observation, _) => facts.observe(look, observation),
             };
             life.facts.insert(name.clone(), seen);
         }
@@ -880,8 +884,15 @@ fn catch_up(
     }
     life.because = None;
     replan(commands, life, book, facts, look, hour);
-    while let Some(step) = life.steps.first().filter(|step| step.action.verb == GO_TO) {
-        last_place = step.action.target.clone();
+    while let Some(target) = life.steps.first().filter(|step| step.action.verb == GO_TO)
+        .and_then(|step| step.action.target.as_deref())
+    {
+        if elsewhere(target, look.place.as_deref()).is_some()
+            || look.place.as_ref().and_then(|room| book.seats.get(room)).is_some_and(|seats| seats.contains_key(target))
+        {
+            break;
+        }
+        last_place = Some(target.to_owned());
         finish_step(life, book);
     }
     life.put_at = last_place
@@ -939,8 +950,11 @@ fn plan_an_hour_away(
     // this ends.
     loop {
         let plan = domain.plan(&life.facts).ok()?;
-        if plan.iter().any(|step| step.action.verb == SIT) {
-            // A seat needs a body and a valid place in a live room.
+        if plan.iter().any(|step| {
+            step.action.verb == SIT || (step.action.verb == GO_TO && step.action.target.as_deref()
+                .is_some_and(|target| elsewhere(target, look.place.as_deref()).is_some()))
+        }) {
+            // Start journeys and use seats when the body is live.
             return None;
         }
         let held = held_by(&plan, book);

@@ -51,6 +51,8 @@ pub enum Observation {
     Free(String),
     /// A body of this character is in the room.
     Present(String),
+    /// This body is in the named room.
+    InRoom(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

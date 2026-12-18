@@ -5118,12 +5118,11 @@
             ),
         ),
         "npc_hobford_goose": (
-            // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `dwarf_wayfarer`.
             display_name: "Goose",
-            manifest: "sprites/full/dwarf_wayfarer_spritesheet.ron",
+            manifest: "sprites/full/hobford_goose_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(48.0),
+            standing_height: Some(53.0),
             default_brain: "patrol_peaceful",
             default_action_set: "striker_swipe",
             provoked_profile: Some("hobford_civilian_defender"),

@@ -110,6 +110,58 @@
                 "rest": (action: (verb: "rest")),
             },
         ),
+        "millstream_inn_visit": (
+            root: "spend_the_day",
+            compound: {
+                "spend_the_day": [
+                    (
+                        name: "visit the inn",
+                        when: [Ge("hour", Fact("visit_from")), Lt("hour", Fact("visit_until")), Eq("visited", Is(Bool(false)))],
+                        subtasks: ["visit"],
+                    ),
+                    (name: "return to the bank", subtasks: ["go_to_bank"]),
+                ],
+                "visit": [
+                    (name: "find a seat in the common room", when: [Eq("in_inn", Is(Bool(true)))], subtasks: ["find_seat"]),
+                    (
+                        name: "walk to the inn",
+                        when: [Ne("unreachable:hobford_plough:inn_common_arrival", Is(Bool(true)))],
+                        subtasks: ["go_to_inn"],
+                    ),
+                    (name: "stay at the bank", subtasks: ["go_to_bank"]),
+                ],
+                "find_seat": [
+                    (
+                        name: "take the preferred stool",
+                        when: [
+                            Eq("left_free", Is(Bool(true))),
+                            Ne("absent:inn_common_stool_left", Is(Bool(true))),
+                            Ne("unreachable:inn_common_stool_left", Is(Bool(true))),
+                        ],
+                        subtasks: ["approach_left", "claim_left", "sit", "go_to_bank"],
+                    ),
+                    (
+                        name: "take the other stool",
+                        when: [
+                            Eq("right_free", Is(Bool(true))),
+                            Ne("absent:inn_common_stool_right", Is(Bool(true))),
+                            Ne("unreachable:inn_common_stool_right", Is(Bool(true))),
+                        ],
+                        subtasks: ["approach_right", "claim_right", "sit", "go_to_bank"],
+                    ),
+                    (name: "wait for a stool", subtasks: []),
+                ],
+            },
+            primitive: {
+                "go_to_bank": (action: (verb: "go_to", target: Some("intro_millstream:goose_fishing_bank"))),
+                "go_to_inn": (action: (verb: "go_to", target: Some("hobford_plough:inn_common_arrival"))),
+                "approach_left": (action: (verb: "go_to", target: Some("inn_common_stool_left"))),
+                "claim_left": (action: (verb: "claim", target: Some("inn_common_stool_left"))),
+                "approach_right": (action: (verb: "go_to", target: Some("inn_common_stool_right"))),
+                "claim_right": (action: (verb: "claim", target: Some("inn_common_stool_right"))),
+                "sit": (effects: [Set("visited", Bool(true))], action: (verb: "sit")),
+            },
+        ),
         "inn_adventurer_day": (
             root: "visit_with_the_party",
             compound: {
@@ -259,6 +311,16 @@
             daily: {"daytime_met": Bool(false), "met": Bool(false)},
             observes: {"seat_free": Free("inn_party_seat_five"), "spare_free": Free("inn_party_seat_guest")},
         ),
+        "npc_hobford_goose": (
+            domain: "millstream_inn_visit",
+            authored: {"visit_from": Int(10), "visit_until": Int(14)},
+            daily: {"visited": Bool(false)},
+            observes: {
+                "in_inn": InRoom("hobford_plough"),
+                "left_free": Free("inn_common_stool_left"),
+                "right_free": Free("inn_common_stool_right"),
+            },
+        ),
         "npc_valley_innkeeper": (
             domain: "innkeeper_day",
             authored: { "open_hour": Int(8), "supper_hour": Int(16), "close_hour": Int(22) },
@@ -337,6 +399,7 @@
         "npc_hobford_duckworth": "chair_sit_idle",
         "npc_hobford_cricket": "chair_sit_idle",
         "npc_hobford_jean_claude": "chair_sit_idle",
+        "npc_hobford_goose": "chair_sit_idle",
     },
     // The timed tasks: a use (an experiment, a meal) takes a quarter of an
     // hour of the day, a rest an hour, a line a few minutes. The executor

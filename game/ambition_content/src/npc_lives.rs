@@ -30,6 +30,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
                         let observation = match observation {
                             Authored::Free(thing) => Observation::Free(thing.clone()),
                             Authored::Present(character) => Observation::Present(character.clone()),
+                            Authored::InRoom(room) => Observation::InRoom(room.clone()),
                         };
                         (name.clone(), observation)
                     })

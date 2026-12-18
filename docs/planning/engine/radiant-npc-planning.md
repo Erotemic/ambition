@@ -723,6 +723,11 @@ changes floors. Before enabling timed object use in unloaded rooms, apply
 the actor-time, place, and capacity rules in
 [LIFE1 and LIFE2](#dormant-completion--execute-a-supported-prefix-of-the-plan).
 
+Goose's inn visit starts while his body is live. The journey then continues
+through unloaded rooms. On arrival, `InRoom` gives the planner the current
+room, and the body can approach and use a stool. Catch-up leaves a trip or
+seat approach for the live executor.
+
 ### Shared activities and expeditions
 
 A shared activity has one record for its participants, purpose, current

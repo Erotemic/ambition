@@ -30,35 +30,19 @@ maintainer approved. Finish at the first playable arrival at Halfway Siding.
    with the opening abilities. Review traversal, story scenes, and daily life
    at Medium quality. Fix failures on the main route first.
 
-## P0: rescue-to-reunion blocker (ACT0-REUNION)
+## P0: rescue and reunion (ACT0-REUNION)
 
-**Observed:** The maintainer freed Bob, but Bob did not reunite with Alice.
-The story could not progress. The exact save, room and source revision are not
-available. This is a reported softlock, not a diagnosed cause.
+**Verified in the shipped session.** Bob could stop outside the talk range
+at the bars. The gaol now gives him a closer approach point
+(`aa1ebbcf9e`). Bob walks to the Drover's Rest. The reunion uses the
+arrival facts from both journeys (`7e2735e6f5`). The cartographers wait
+at the precinct after they hear the news.
 
-**Next action:** Reproduce against the current game, not only a synthetic room
-jump. Inspect the rescue scene `intro_bob_freed`, dialogue node `bob_crypt`,
-actor travel/departure requests, occurrence persistence, and the current
-placement conditions for the cartographers. In the older snapshot, the rescue
-sets `bob_freed` after `actor.exit_through` and a wait that can also end on a
-walk failure or refusal. This does not establish the root cause of the new
-build. Do not conflate that flag with arrival. Use the autonomous travel work
-rather than reintroducing a teleport to repair the story.
-
-**Acceptance:** Observe Bob freed, leaving, traveling, arriving, and reuniting
-with Alice. A completed rescue is not a completed reunion. If navigation
-fails, make a recoverable retry or a truthful diagnostic; no progression flag
-may claim arrival without its actual completion. Both know about the death
-before arranging the trip to HQ. No mandatory escort. The player can complete
-other rooms, save/load, and return later. Exercise Alice-first, Bob-first,
-key-first, and rescue-without-news routes; report the news after reunion on
-the latter route. Check live actor identities/positions and absence of
-duplicates, not only flags. Run the existing
-`the_barrow_king_keeps_a_cartographer` cases and the full-route checks with real
-inputs. Include at least one end-to-end run that does not teleport or set
-progression flags from the test harness. Record the first failing transition,
-root cause and fix; verify on a human-playable build. Do not call this closed
-merely because an old test passed.
+The opening playthroughs cover both orders. They also check that Scout can
+skip the workshop errand and get the map from Alice later. The reload
+check follows Bob from an unloaded leg of the journey to the inn and
+checks his original placement identity (`4dc045a63f`). Keep the arrival
+facts tied to completion of the corresponding journeys.
 
 ## P1: level geography and encounter presentation
 

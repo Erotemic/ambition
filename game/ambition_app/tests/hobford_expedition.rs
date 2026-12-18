@@ -54,6 +54,14 @@ fn reported_return(world: &World) -> bool {
     )
 }
 
+fn examining_the_seam(sim: &mut Platformer2dSimHarness) -> bool {
+    let world = sim.world_mut();
+    world
+        .query::<(&CharacterForm, &PinnedRow)>()
+        .iter(world)
+        .any(|(form, pin)| form.id() == "npc_hobford_cricket" && pin.rows == ["inspect_mineral"])
+}
+
 #[test]
 fn the_mine_party_keeps_its_activity_across_a_reload() {
     let mut sim = fixed_60hz_room_sim(MOOR);
@@ -84,8 +92,12 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
     assert_eq!(outward(sim.world()), 5);
     sim.world_mut().insert_resource(DormantJourneyPace(240));
     let scout = crate::common::walk::the_player(sim.world_mut());
-    crate::neighbor_prefetch_prepares_rooms::cross(sim.app_mut(), scout,
-        ambition_platformer2d::characters::control::PlayerSlot(0), MINE);
+    crate::neighbor_prefetch_prepares_rooms::cross(
+        sim.app_mut(),
+        scout,
+        ambition_platformer2d::characters::control::PlayerSlot(0),
+        MINE,
+    );
     until(&mut sim, 1600, |world| {
         outward(world) == 0
             && party.iter().all(|id| {
@@ -94,15 +106,28 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
             })
     });
     assert!(!reported_return(sim.world()));
-    sim.step_n(base(), 30);
+    for _ in 0..180 {
+        if examining_the_seam(&mut sim) {
+            break;
+        }
+        sim.step(base());
+    }
+    assert!(examining_the_seam(&mut sim), "Cricket examines the seam before saving: {:?}", sim.world().resource::<Journeys>().records);
+    let clock = *sim.world().resource::<DayClock>();
     let saved = save(&mut sim);
     drop(sim);
     let mut sim = room_with(MINE, saved);
-    sim.step_n(base(), 60);
-    let world = sim.world_mut();
-    assert!(world.query::<(&CharacterForm, &PinnedRow)>().iter(world).any(|(form, pin)| {
-        form.id() == "npc_hobford_cricket" && pin.rows == ["inspect_mineral"]
-    }), "Cricket examines the salt seam when Scout reaches the mine");
+    let after = *sim.world().resource::<DayClock>();
+    let minute = sim.world().resource::<DayCycle>().day_length_s / 1440.0;
+    assert_eq!(after.day, clock.day);
+    assert!(after.seconds >= clock.seconds - minute, "the survey keeps its elapsed time: {clock:?} -> {after:?}");
+    for _ in 0..180 {
+        if examining_the_seam(&mut sim) {
+            break;
+        }
+        sim.step(base());
+    }
+    assert!(examining_the_seam(&mut sim), "Cricket resumes her work after loading: {:?}", sim.world().resource::<Journeys>().records);
     sim.world_mut().insert_resource(DormantJourneyPace(240));
     set_hour(sim.world_mut(), 11.25);
     until(&mut sim, 1800, |world| {

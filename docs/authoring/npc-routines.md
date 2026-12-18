@@ -110,7 +110,9 @@ Set `leg_minutes` and `site_minutes` in game minutes. Give the party time
 to walk the whole route with the specified brain. Use `site_rows` to name
 the animation for a member who works or keeps watch at the site. A member
 uses that row at the site while stationary. The same stage and time are
-in effect if the room opens during work.
+in effect if the room opens during work. A resident can return to their
+site marker after an interruption. Saves keep the current game minute
+while an expedition is active.
 
 ## Check the routine in play
 

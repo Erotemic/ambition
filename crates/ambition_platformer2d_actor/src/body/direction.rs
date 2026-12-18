@@ -1738,6 +1738,7 @@ pub fn pin_poses(
                 &ambition_characters::actor::BodyHealth,
                 Option<&ambition_characters::actor::BodyCombat>,
                 Option<&ambition_combat::components::ActorDisposition>,
+                Option<&super::journey::Journey>,
             )>,
             Option<&mut ambition_sprite_sheet::character::PinnedRow>,
         ),
@@ -1770,7 +1771,7 @@ pub fn pin_poses(
             let (row, elapsed, looping) = chair.pose(row);
             Some((ACTIVITY_ROW_WRITER, row, elapsed, looping, offset))
         }).or_else(|| {
-            let (life, character, id, ground, motion, health, combat, disposition) = life?;
+            let (life, character, id, ground, motion, health, combat, disposition, journey) = life?;
             if !ground.on_ground || motion.vel.length_squared() > 1.0 || !health.alive()
                 || combat.is_some_and(|combat| combat.is_knocked())
                 || disposition.is_some_and(|disposition| disposition.is_hostile())
@@ -1778,7 +1779,8 @@ pub fn pin_poses(
                 return None;
             }
             let (book, clock, cycle) = (book.as_deref()?, clock.as_deref()?, cycle.as_deref()?);
-            let party_pose = ledger.as_ref().and_then(|ledger| {
+            let traveling = journey.is_some_and(|journey| journey.outcome == super::journey::JourneyOutcome::Pending);
+            let party_pose = ledger.as_ref().filter(|_| !traveling).and_then(|ledger| {
                 ledger.expeditions.site_pose(book, id, character.id(), clock, cycle)
                     .map(|(row, elapsed)| (row, elapsed, true))
             });

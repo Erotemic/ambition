@@ -1571,21 +1571,21 @@ impl ambition_persistence::save_data::DurableSection for DayClockSection {
     type Value = SavedDayClock;
 }
 
-/// The day clock to keep in the save, as of each new hour: a session started
-/// from the save goes on at the hour its lives planned in (the save's lives
-/// name that hour). Once an hour, not each tick, so the save is not marked
-/// changed every frame. (sim, the durable mirror of [`DayClockSection`])
+/// Save the clock each game hour. During an expedition, save it each game
+/// minute so a load keeps the time left in the current phase.
 pub fn mirror_day_clock(
     In(saved): In<Option<SavedDayClock>>,
     cycle: Option<Res<ambition_time::DayCycle>>,
     clock: Res<ambition_time::DayClock>,
+    ledger: Option<Res<LifeLedger>>,
 ) -> Option<SavedDayClock> {
     let cycle = cycle?;
     if clock.day == 0 || cycle.day_length_s <= 0.0 {
         return None;
     }
-    let hour_of = |day: u32, seconds: f32| (day, (seconds / cycle.day_length_s * 24.0).floor() as i64);
-    if saved.is_some_and(|saved| hour_of(saved.day, saved.seconds as f32) == hour_of(clock.day, clock.seconds)) {
+    let periods = if ledger.as_ref().is_some_and(|ledger| ledger.expeditions.has_active()) { 1440.0 } else { 24.0 };
+    let period_of = |day: u32, seconds: f32| (day, (seconds / cycle.day_length_s * periods).floor() as i64);
+    if saved.is_some_and(|saved| period_of(saved.day, saved.seconds as f32) == period_of(clock.day, clock.seconds)) {
         return None;
     }
     Some(SavedDayClock { day: clock.day, seconds: clock.seconds.max(0.0) as u32 })

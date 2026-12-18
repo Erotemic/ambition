@@ -332,9 +332,11 @@ impl Plugin for JourneyDormancyPlugin {
         // Not while a room replays alone: the other rooms are hidden, not
         // gone, and their travelers are not dormant.
         use ambition_platformer2d_actor::body::life::start_dormant_lives;
+        use ambition_platformer2d_shared_tangle::lifecycle::DurableHorizonSet;
         app.add_systems(
             sim,
-            (ambition_platformer2d_actor::body::expedition::advance_expeditions, start_dormant_lives, advance_dormant_journeys
+            (ambition_platformer2d_actor::body::expedition::advance_expeditions.before(DurableHorizonSet::DomainMirror),
+                start_dormant_lives, advance_dormant_journeys
                 .run_if(|journeys: Option<Res<Journeys>>| journeys.is_some_and(|journeys| !journeys.records.is_empty())))
                 .chain()
                 .run_if(not(resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>))

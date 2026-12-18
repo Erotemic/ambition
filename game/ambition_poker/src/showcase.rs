@@ -19,8 +19,8 @@ use std::sync::Arc;
 use bevy::prelude::*;
 use bevy_poker::core::{AuthoredDeal, Personality, PersonalityStrategy, PlayerAction, ScriptStep, Scripted, Stakes};
 use bevy_poker::{
-    InView, PokerCommand, PokerSession, PokerSessionSpec, PokerSkin, Puppet, PuppetLibrary, PuppetPose, SeatKind, SeatSpeech, TableOwned,
-    TableView, TableViewer,
+    InView, PokerCommand, PokerSession, PokerSessionSpec, PokerSkin, Puppet, PuppetLibrary, PuppetPose, SeatKind, SeatSpeech, TableLayout,
+    TableOwned, TableView, TableViewer,
 };
 
 use crate::tables::{character, opponents, DEFAULT_AVATAR};
@@ -120,9 +120,9 @@ pub(crate) fn run_showcase(
     session: Option<Res<PokerSession>>,
     clock: Res<bevy_poker::motion::PresentationClock>,
     skin: Option<Res<PokerSkin>>,
-    viewers: Query<(Entity, &TableViewer, &TableView)>,
+    viewers: Query<(Entity, &TableViewer, &TableView, &TableLayout)>,
     mut puppets: Query<&mut Puppet>,
-    mut captions: Query<&mut Text2d, With<Caption>>,
+    mut captions: Query<(&mut Text2d, &mut Transform, &InView), With<Caption>>,
     mut speech: MessageWriter<SeatSpeech>,
     mut orders: MessageWriter<PokerCommand>,
     library: Option<Res<PuppetLibrary>>,
@@ -130,7 +130,7 @@ pub(crate) fn run_showcase(
     if !showcase.active {
         return;
     }
-    let (Some(_session), Some(skin), Some((_, _, view))) = (session, skin, viewers.iter().find(|(_, viewer, _)| viewer.voice)) else {
+    let (Some(_session), Some(skin), Some((_, _, view, _))) = (session, skin, viewers.iter().find(|(_, viewer, ..)| viewer.voice)) else {
         showcase.time = 0.0;
         showcase.shown = None;
         showcase.dealt = false;
@@ -139,7 +139,7 @@ pub(crate) fn run_showcase(
     };
     if captions.is_empty() {
         // A caption over each view.
-        for (viewer, seen_by, _) in &viewers {
+        for (viewer, seen_by, ..) in &viewers {
             commands.spawn((
                 TableOwned,
                 InView(viewer),
@@ -149,7 +149,7 @@ pub(crate) fn run_showcase(
                 TextFont { font: skin.display_font.clone(), font_size: 32.0.into(), ..default() },
                 TextColor(skin.palette.gold),
                 TextLayout::justify(Justify::Center),
-                Transform::from_xyz(0.0, 500.0, bevy_poker::layout::depth::BUBBLES + 5.0),
+                Transform::from_xyz(0.0, 0.0, bevy_poker::layout::depth::BUBBLES + 5.0),
             ));
         }
         return;
@@ -221,9 +221,15 @@ pub(crate) fn run_showcase(
         showcase.face_step = want;
         set_hero_face(&mut puppets, library.as_deref(), view.hero, want == 1);
     }
-    for mut caption in &mut captions {
+    for (mut caption, mut transform, in_view) in &mut captions {
         if caption.0 != text {
             caption.0 = text.clone();
+        }
+        // Along the top of its view's frame.
+        let Ok((.., layout)) = viewers.get(in_view.0) else { continue };
+        let y = layout.frame.y * 0.5 - 40.0;
+        if transform.translation.y != y {
+            transform.translation.y = y;
         }
     }
 }

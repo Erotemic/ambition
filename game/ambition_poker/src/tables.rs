@@ -14,7 +14,7 @@
 use ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog;
 use bevy::prelude::*;
 use bevy_poker::core::{Personality, Seat, Stakes};
-use bevy_poker::layout::{HeroCorner, TableLayout};
+use bevy_poker::layout::HeroCorner;
 use bevy_poker::{PokerReaction, PokerSession, PokerSessionSpec, PresenterSpec, ReactionKind, SeatKind, SeatSpec, SeatSpeech};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
@@ -119,7 +119,7 @@ pub fn demo_table(seed: u64, avatar: &TableCharacter, catalog: &CharacterCatalog
     // `AMBITION_POKER_CORNER=right` seats the player at the near right.
     if std::env::var("AMBITION_POKER_CORNER").is_ok_and(|c| c.trim().eq_ignore_ascii_case("right")) {
         for view in &mut spec.viewers {
-            view.layout = Some(TableLayout::with_corner(count, view.seat, HeroCorner::NearRight));
+            view.corner = HeroCorner::NearRight;
         }
     }
     spec

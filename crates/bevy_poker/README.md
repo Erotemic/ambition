@@ -109,7 +109,8 @@ an entity (`TableViewer`) with:
 - its own `TableView`, made from the beats as its seat may see them
   (`Beat::visible_to`): no other seat's cards before the showdown. A
   spectator (no seat) sees every card dealt;
-- its own `TableLayout`, with its seat at the near corner;
+- its own `TableLayout`, with its seat at the near corner, fitted to the
+  size of its view ([Layout for each view](#layout-for-each-view));
 - its own render layer and cameras, in its `ViewArea` of the window, at
   its `TableCameraOrder`. Give each viewer a layer and orders of its own
   (a viewer in depth uses its order and the next): two 3D cameras at one
@@ -170,6 +171,44 @@ on a ribbon between the board and its cards (`TableLayout::hero_hand_line`).
 Its puppet reacts to the same public events as the others, so the picture
 never shows the strength of its cards.
 
+### Layout for each view
+
+The composition is made for a frame of 1920 by 1080 canvas units. A view of
+another size or shape gets a composition of its own, not the design frame
+scaled (`TableLayout::for_view`, from `layout::frame_for`):
+- A view shows all of the canvas, and more on its longer side, while a
+  unit takes at least half a pixel. A smaller view (a half or a quarter of
+  a screen) shows less of the canvas, so that names, amounts and cards stay
+  legible.
+- The composition is built up from the frame's bottom edge: the player's
+  cards, the line of its hand, the board, the far seats' cards, the far
+  rail and the far seats. A short frame makes the cards smaller and gives
+  the far seats and the room less: the far seats get what is left under a
+  band at the top for the controls. A tall frame gives half of its extra
+  height to the felt and half to the room.
+- A narrow frame makes the table as wide as the frame. The far seats come
+  closer together; seats with less room than six at the design frame are
+  smaller. A name plate sits beside its character where the seats have
+  room for it, and on the character's chest where it would cover the next
+  seat, so that the plates make a row above the board; plates of close
+  seats are narrower. A seat near the middle keeps the middle clear for
+  the pot: its cards to one side and its stack to the other.
+- The player's corner keeps its distances from the frame's side edge, so
+  that its nameboard reaches the corner where its face button is. In a
+  narrow frame its character is smaller and nearer the edge, and the board
+  moves toward the far side, clear of it.
+- The controls scale as the table is drawn, and smaller in a short view.
+  Where the action bar's row does not fit beside the player's cards, the
+  bar is a column of short buttons with a short sizer (the presets stay on
+  their keys).
+
+The viewer's `LayoutFit` holds the seat count, the seat and its corner
+(`PokerView::corner`). When the view's size changes (a new split of the
+window, a window made larger), the layout is fitted again and everything on
+the table goes to its new place: what is at rest moves, and what is on its
+way somewhere goes to the new place. A host that sets `PokerView::layout`
+gets that layout at every size.
+
 ### Depth (the `spatial` feature)
 
 With the `spatial` feature (it adds `bevy/bevy_pbr`), a session can draw the
@@ -181,7 +220,8 @@ table in depth. Set `PokerView::presentation`:
   (`spatial::physical_depth`) under a 3D camera. A card is enlarged by its
   distance, so from the eye's rest the picture is the 2D picture. The eye
   drifts slowly, and the projection stays pinned to the canvas plane, so
-  that the room moves most and the hero's character least.
+  that the room moves most and the hero's character least. The 3D camera
+  shows the layout's frame, as the 2D camera does.
 - `TablePresentation::Orthographic`: the cards under a 3D camera with no
   perspective.
 
@@ -257,6 +297,13 @@ The core tests cover:
 - elimination and leaving;
 - with two heroes: the session goes on while one has chips, and a target
   reached names the seat.
+
+The layout tests fit the table to full screens, the Steam Deck, two views
+side by side and one over the other, and four quarters, on 1280 by 720 and
+1920 by 1080 screens, with two, four and six seats, from each corner and as
+a spectator. In each, the board, the player's cards and the plates are in
+the frame, the plates do not overlap, the player's cards and character keep
+clear of the board, and the far seats' heads keep under the top band.
 
 The plugin tests play seeded sessions headless at 1×, at 16× and skipped,
 and compare the three event logs: one of computer players, and one with two

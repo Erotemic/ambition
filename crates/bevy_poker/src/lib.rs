@@ -45,7 +45,7 @@ pub use session::{TablePresentation,
 };
 pub use skin::PokerSkin;
 pub use view::{Beat, TableView};
-pub use viewer::{InView, TableCameraOrder, TableViewer, ViewArea};
+pub use viewer::{InView, LayoutFit, TableCameraOrder, TableViewer, ViewArea};
 
 /// Everything the plugin spawns for a table; removed when it closes.
 #[derive(Component, Clone, Copy, Debug, Default)]
@@ -151,6 +151,9 @@ impl Plugin for PokerPlugin {
                     (
                         motion::tick_clock,
                         scene::open_table,
+                        viewer::fit_layouts,
+                        scene::place_by_layout,
+                        viewer::frame_cameras,
                         ui::build_controls,
                         ui::press_controls,
                         // Only where there is a keyboard and a mouse to read.

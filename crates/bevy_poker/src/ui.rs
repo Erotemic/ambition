@@ -11,7 +11,7 @@ use bevy_poker_core::{Chips, LegalActions, PlayerAction, SessionEnd};
 
 use crate::session::{PokerCommand, PokerSession};
 use crate::skin::PokerSkin;
-use crate::view::TableView;
+use crate::view::{amount_text, TableView};
 use crate::viewer::{InView, TableViewer};
 use crate::TableOwned;
 
@@ -110,6 +110,25 @@ pub(crate) struct FaceButton;
 #[derive(Component)]
 pub(crate) struct SizerRow;
 
+/// The bar's row of action buttons: a column in a narrow view.
+#[derive(Component)]
+pub(crate) struct ButtonRow;
+
+/// An action button, and its width in the row.
+#[derive(Component, Clone, Copy)]
+pub(crate) struct BarButton(f32);
+
+/// The amount in the bet sizer.
+#[derive(Component)]
+pub(crate) struct AmountBox;
+
+/// An action button's size in the column: short, its key hint left out.
+const COLUMN_BUTTON: Vec2 = Vec2::new(170.0, 44.0);
+/// An action button's height in the row.
+const ROW_BUTTON_HEIGHT: f32 = 64.0;
+/// The bar's width as a row, with its margins, at scale 1.
+const ROW_WIDTH: f32 = 130.0 + 170.0 + 190.0 + 130.0 + 4.0 * 10.0 + 24.0;
+
 #[derive(Component)]
 pub(crate) struct ResultPanel;
 
@@ -133,21 +152,82 @@ pub(crate) struct ViewScaled {
 #[derive(Component)]
 pub(crate) struct KeyHint;
 
-/// The design view: the controls are drawn for 1280 by 720.
+/// The design view: the controls are drawn for 1280 by 720 pixels, which
+/// show the 1920 by 1080 canvas.
 const DESIGN_VIEW: Vec2 = Vec2::new(1280.0, 720.0);
 
-/// Scale each viewer's controls with its camera's view, so that on a small
-/// screen the bar stays beside the cards and does not cover them.
+/// Scale each viewer's controls as its table is drawn (pixels for each
+/// canvas unit, against the design view's), so that the bar keeps its size
+/// beside the cards, and smaller in a short view; and where the bar's row
+/// does not fit beside the hero's cards, make it a column with the short
+/// sizer (the presets stay on their keys).
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(crate) fn scale_controls(
-    viewers: Query<&TableViewer>,
+    viewers: Query<(&TableViewer, &crate::layout::TableLayout)>,
     cameras: Query<&Camera>,
     mut panels: Query<(&ViewScaled, &mut UiTransform, &InView)>,
-    mut hints: Query<(&mut Node, &InView), With<KeyHint>>,
+    mut hints: Query<(&mut Node, &InView), (With<KeyHint>, Without<ButtonRow>, Without<BarButton>, Without<Control>)>,
+    mut rows: Query<(&mut Node, &InView), (With<ButtonRow>, Without<KeyHint>, Without<BarButton>, Without<Control>)>,
+    mut buttons: Query<(&mut Node, &BarButton, &Control, &InView), (Without<KeyHint>, Without<ButtonRow>)>,
+    mut presets: Query<(&mut Node, &Control, &InView), (Without<KeyHint>, Without<ButtonRow>, Without<BarButton>, Without<AmountBox>)>,
+    mut amounts: Query<(&mut Node, &InView), (With<AmountBox>, Without<KeyHint>, Without<ButtonRow>, Without<BarButton>, Without<Control>)>,
 ) {
-    let scale = |in_view: &InView| {
-        let camera = cameras.get(viewers.get(in_view.0).ok()?.camera).ok()?;
-        Some((camera.logical_viewport_size()? / DESIGN_VIEW).min_element().clamp(0.62, 1.4))
+    let fit = |in_view: &InView| {
+        let (viewer, layout) = viewers.get(in_view.0).ok()?;
+        let view = cameras.get(viewer.camera).ok()?.logical_viewport_size()?;
+        // Pixels for each unit: a fixed layout's frame may not have the
+        // view's shape, and the lens then shows more on the longer side.
+        let units = (view / layout.frame).min_element();
+        // As the table is drawn; and in a short view, shorter, so that the
+        // column stays under the far seats.
+        let s = (units * crate::layout::CANVAS.x / DESIGN_VIEW.x).min(view.y / DESIGN_VIEW.y * 1.2).clamp(0.62, 1.4);
+        let column = layout.room_beside_hand() * units < ROW_WIDTH * s;
+        Some((s, column))
     };
+    let scale = |in_view: &InView| fit(in_view).map(|(s, _)| s);
+    let column = |in_view: &InView| fit(in_view).map(|(_, c)| c);
+    for (mut node, in_view) in &mut rows {
+        let Some(column) = column(in_view) else { continue };
+        let direction = if column { FlexDirection::Column } else { FlexDirection::Row };
+        if node.flex_direction != direction {
+            node.flex_direction = direction;
+        }
+    }
+    for (mut node, width, control, in_view) in &mut buttons {
+        // The end panel's button is not in the bar.
+        let Some(column) = column(in_view).filter(|_| *control != Control::Close) else { continue };
+        let want = if column { (Val::Px(COLUMN_BUTTON.x), Val::Px(COLUMN_BUTTON.y)) } else { (Val::Px(width.0), Val::Px(ROW_BUTTON_HEIGHT)) };
+        if (node.width, node.height) != want {
+            (node.width, node.height) = want;
+        }
+    }
+    // The column's sizer is as wide as the column: its presets are left out
+    // and its steps and amount are narrower.
+    for (mut node, control, in_view) in &mut presets {
+        let Some(column) = column(in_view) else { continue };
+        match control {
+            Control::Preset(_) => {
+                let display = if column { Display::None } else { Display::Flex };
+                if node.display != display {
+                    node.display = display;
+                }
+            }
+            Control::Less | Control::More => {
+                let want = Val::Px(if column { 40.0 } else { 58.0 });
+                if node.min_width != want {
+                    node.min_width = want;
+                }
+            }
+            _ => {}
+        }
+    }
+    for (mut node, in_view) in &mut amounts {
+        let Some(column) = column(in_view) else { continue };
+        let want = Val::Px(if column { 72.0 } else { 110.0 });
+        if node.min_width != want {
+            node.min_width = want;
+        }
+    }
     for (mut node, in_view) in &mut hints {
         let Some(s) = scale(in_view) else { continue };
         let display = if s < 0.85 { Display::None } else { Display::Flex };
@@ -198,9 +278,10 @@ fn build_view_controls(commands: &mut Commands, skin: &PokerSkin, viewer: Entity
             control,
             mine,
             Button,
+            BarButton(width),
             Node {
                 width: Val::Px(width),
-                height: Val::Px(64.0),
+                height: Val::Px(ROW_BUTTON_HEIGHT),
                 margin: UiRect::all(Val::Px(5.0)),
                 flex_direction: FlexDirection::Column,
                 justify_content: JustifyContent::Center,
@@ -266,6 +347,8 @@ fn build_view_controls(commands: &mut Commands, skin: &PokerSkin, viewer: Entity
                         small(Control::Preset(Preset::Pot), "Pot"),
                         small(Control::Less, "-"),
                         (
+                            AmountBox,
+                            mine,
                             Node {
                                 min_width: Val::Px(110.0),
                                 height: Val::Px(40.0),
@@ -282,6 +365,8 @@ fn build_view_controls(commands: &mut Commands, skin: &PokerSkin, viewer: Entity
                     ],
                 ),
                 (
+                    ButtonRow,
+                    mine,
                     Node { flex_direction: FlexDirection::Row, ..default() },
                     children![
                         button(Control::Fold, "Fold", p.fold, 130.0),
@@ -374,18 +459,6 @@ fn hands_played(n: u32) -> String {
     format!("{n} hand{} played", if n == 1 { "" } else { "s" })
 }
 
-fn amount(n: Chips) -> String {
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, ch) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out
-}
-
 /// Show each viewer's bar at its turn, with the right words on it.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(crate) fn update_controls(
@@ -440,21 +513,21 @@ pub(crate) fn update_controls(
             let want = match which {
                 ControlText::Label(Control::CheckCall) => match turn {
                     Some(l) if l.can_check => "Check".to_owned(),
-                    Some(l) if l.to_call >= l.stack => format!("Call {} (all in)", amount(l.to_call)),
-                    Some(l) => format!("Call {}", amount(l.to_call)),
+                    Some(l) if l.to_call >= l.stack => format!("Call {} (all in)", amount_text(l.to_call)),
+                    Some(l) => format!("Call {}", amount_text(l.to_call)),
                     None => continue,
                 },
                 ControlText::Label(Control::Raise) => match turn {
                     Some(l) if l.raise.is_some() => {
                         let word = if l.raise_is_bet { "Bet" } else { "Raise to" };
-                        format!("{word} {}", amount(bet.to))
+                        format!("{word} {}", amount_text(bet.to))
                     }
                     Some(_) => "Raise".to_owned(),
                     None => continue,
                 },
                 ControlText::Label(Control::Speed) => format!("{}×", clock.speed.round() as u32),
                 ControlText::Label(Control::Face) => if face == Some(true) { "Show face" } else { "Poker face" }.to_owned(),
-                ControlText::Amount => amount(bet.to),
+                ControlText::Amount => amount_text(bet.to),
                 ControlText::Title => match view.session_over.as_ref().map(|o| &o.end) {
                     Some(SessionEnd::LastStanding { winner }) if Some(*winner) == view.hero => "You cleaned out the table!".to_owned(),
                     Some(SessionEnd::LastStanding { winner }) => format!("{} takes the table", view.seats[*winner].name),
@@ -475,7 +548,7 @@ pub(crate) fn update_controls(
                             "{}.\nYou {} {} chips.",
                             hands_played(outcome.hands_played),
                             if delta >= 0 { "won" } else { "lost" },
-                            amount(delta.unsigned_abs() as Chips)
+                            amount_text(delta.unsigned_abs() as Chips)
                         )
                     }
                     (Some(outcome), None) => format!("{}.", hands_played(outcome.hands_played)),

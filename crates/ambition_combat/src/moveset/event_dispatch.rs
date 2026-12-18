@@ -23,7 +23,10 @@ use super::*;
 pub fn dispatch_move_events(
     mut events: ReplayMessageReader<MoveEventMessage>,
     positions: Query<&ae::BodyKinematics>,
-    looks: Query<&ambition_characters::actor::CharacterForm>,
+    looks: Query<(
+        &ambition_characters::actor::CharacterForm,
+        Option<&ambition_characters::actor::WornSkin>,
+    )>,
     ranged_owners: Query<(
         &ActorControl,
         // A3: the owner's worn equipment, so a worn Move/Verb-scoped modifier
@@ -85,7 +88,9 @@ pub fn dispatch_move_events(
                 let effect = if by_form.is_empty() {
                     effect
                 } else {
-                    looks.get(ev.owner).ok().and_then(|look| by_form.get(look.id())).unwrap_or(effect)
+                    looks.get(ev.owner).ok()
+                        .and_then(|(form, skin)| by_form.get(skin.map_or_else(|| form.id(), |skin| skin.id())))
+                        .unwrap_or(effect)
                 };
                 let mut request =
                     ambition_vfx::FxRequest::new(rooms.of(ev.owner), pos, ambition_vfx::FxId::new(effect))

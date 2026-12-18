@@ -12,7 +12,7 @@ use bevy::prelude::{Commands, Component, Entity, Query, Res};
 /// case is not the same as `sheet: None`.
 #[derive(Component, Clone, Debug, PartialEq, Eq)]
 pub struct AttackVfxView {
-    /// `Some` when this body's worn character names its own attack sheet.
+    /// `Some` when the body's character or its skin names an attack sheet.
     pub sheet: Option<String>,
 }
 
@@ -46,6 +46,7 @@ pub fn rebuild_attack_vfx_views(
         (
             Entity,
             Option<&ambition_characters::actor::CharacterForm>,
+            Option<&ambition_characters::actor::WornSkin>,
             Option<&ambition_characters::actor::StrikesAs>,
             Option<&AttackVfxView>,
         ),
@@ -55,13 +56,12 @@ pub fn rebuild_attack_vfx_views(
         )>,
     >,
 ) {
-    for (entity, worn, strikes_as, current) in &bodies {
-        // A body with no worn character is a resolved no-sheet case, unless
-        // it says whose moves it strikes with.
-        let sheet = worn
-            .map(|worn| worn.id())
-            .or(strikes_as.map(|strikes_as| strikes_as.0.as_str()))
-            .and_then(|character| catalog.attack_vfx(character));
+    for (entity, worn, skin, strikes_as, current) in &bodies {
+        let sheet = skin.and_then(|skin| catalog.attack_vfx(skin.id())).or_else(|| {
+            worn.map(|worn| worn.id())
+                .or(strikes_as.map(|strikes_as| strikes_as.0.as_str()))
+                .and_then(|character| catalog.attack_vfx(character))
+        });
         // Compared as text; a `String` is made only for a change.
         if current.map(|view| view.sheet.as_deref()) != Some(sheet) {
             commands.entity(entity).insert(AttackVfxView { sheet: sheet.map(str::to_owned) });

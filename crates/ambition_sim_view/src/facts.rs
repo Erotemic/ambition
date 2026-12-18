@@ -53,7 +53,9 @@ fn meters_of(body: Entity, bodies: &HudBodies) -> Option<PlayerHudFacts> {
         present: true,
         hp_current: health.current(),
         hp_max: health.max(),
-        mana: ambition_abilities::mana::level(resources),
+        // The pool the entity catalog declares as Mana. A body that holds
+        // none shows no meter, not an empty one.
+        mana: resources.and_then(|bank| bank.level_of(&ambition_entity_catalog::mana::MANA)),
         balance: wallet.map(|wallet| wallet.balance).unwrap_or(0),
     })
 }
@@ -412,7 +414,7 @@ pub fn rebuild_held_item_view(
                 |frame| frame.basis(),
             );
             let resolved = supported_carry_fact(&positions, &landmarks, &features, body, basis.down)
-                .and_then(|support| ambition_held_items::holding_hand_world(&landmarks, body, kin)
+                .and_then(|support| ambition_combat::body_landmarks::holding_hand_world(&landmarks, body, kin)
                     .map(|hand| (support, hand)));
             let (support, hand_world, material) = match resolved.and_then(|(support, hand)| Ok((support, hand, in_hand(body, kin)?))) {
                 Ok(resolved) => resolved,
@@ -575,7 +577,9 @@ pub struct GroundItemFact {
     /// The item's physical material in its current room chart.
     pub material: ae::frame::BodyMaterial,
     /// The seconds left on a lit fuse (a thrown bomb), or `None` for an item
-    /// with no fuse. The visual flashes faster as the fuse burns down.
+    /// with no fuse. The visual flashes faster as the fuse burns down. The
+    /// domain that lit the fuse states it in
+    /// [`DomainFeatureRows`](crate::DomainFeatureRows).
     pub fuse_left_s: Option<f32>,
     /// The wait of an item hanging where it grew (an apple on its tree), or
     /// `None` for one that does not hang. The visual ripens over it.
@@ -607,7 +611,6 @@ pub fn rebuild_ground_items_view(
         &ambition_held_items::GroundItem,
         &ae::BodyKinematics,
         &ambition_held_items::ItemCustody,
-        Option<&ambition_abilities::ranged::bomb::BombFuse>,
         Option<&ambition_held_items::HangingItem>,
     )>,
 ) {
@@ -616,14 +619,16 @@ pub fn rebuild_ground_items_view(
         grounds
             .iter()
             .filter(|(_, _, _, custody, ..)| custody.in_world())
-            .map(|(item, ground, body, _, fuse, hanging)| GroundItemFact {
+            .map(|(item, ground, body, _, hanging)| GroundItemFact {
                 item,
                 pos: body.pos,
                 half_extent: body.canonical_size * 0.5,
                 item_id: ground.spec.id.clone(),
                 room: live.of(item),
                 material: body.material,
-                fuse_left_s: fuse.map(|fuse| fuse.timer),
+                // A fuse is the domain's that lit it; it states the fuse in
+                // `DomainFeatureRows`, after this rebuild.
+                fuse_left_s: None,
                 hanging: hanging.map(|hanging| HangingFact {
                     ripeness: hanging.ripeness(),
                     seconds_left: hanging.seconds_left,
@@ -690,28 +695,13 @@ pub fn rebuild_world_items_view(
 }
 
 /// Every player's dropped recall-mark position, with the live room it was
-/// dropped in (for a mark with no room, its player's room).
+/// dropped in (for a mark with no room, its player's room). The domain that
+/// drops the marks rebuilds it in [`DomainFeatureRows`](crate::DomainFeatureRows).
 #[derive(Resource, Default, Clone, Debug)]
 pub struct MarkBeaconsView(
     pub Vec<(ae::Vec2, Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
     )>,
 );
-
-pub fn rebuild_mark_beacons_view(
-    mut view: ResMut<MarkBeaconsView>,
-    live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    marks: Query<(
-        Entity,
-        &ambition_abilities::traversal::mark_recall::PlayerMark,
-    )>,
-) {
-    view.0.clear();
-    view.0.extend(
-        marks
-            .iter()
-            .filter_map(|(entity, mark)| Some((mark.pos?, mark.room.or_else(|| live.of(entity))))),
-    );
-}
 
 /// A countdown riding one body that the PLAYER must be able to read.
 ///
@@ -885,7 +875,7 @@ pub fn rebuild_hostile_wielded_items_view(
         let wielder_height = kin.size().y;
         let down = motion_frame.map_or(ae::DEFAULT_GRAVITY_DIR, |frame| frame.down());
         let resolved = supported_carry_fact(&positions, &landmarks, &features, entity, down)
-            .and_then(|support| ambition_held_items::holding_hand_world(&landmarks, entity, kin)
+            .and_then(|support| ambition_combat::body_landmarks::holding_hand_world(&landmarks, entity, kin)
                 .map(|hand| (support, hand)));
         let (support, hand_world) = match resolved {
             Ok(resolved) => resolved,
@@ -996,7 +986,8 @@ pub struct DynamicFeatureFact {
     /// Display label for the visual's debug `Name`.
     pub label: String,
     /// Family label ("Encounter mob" / "Staged actor" / "Post-boss NPC" /
-    /// "Reward chest" / "Dropped pickup") — presentation naming only.
+    /// "Reward chest" / "Dropped pickup", or a domain's own) — presentation
+    /// naming only.
     pub family: &'static str,
     pub pos: ae::Vec2,
     pub size: ae::Vec2,
@@ -1015,6 +1006,9 @@ pub struct DynamicFeatureFact {
     pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 }
 
+/// The features a room's visual pass could not have seen. The core's rebuild
+/// clears it and writes its own families; a domain adds its features after
+/// that, in [`DomainFeatureRows`](crate::DomainFeatureRows).
 #[derive(Resource, Default, Clone, Debug)]
 pub struct DynamicFeatureViews(pub Vec<DynamicFeatureFact>);
 
@@ -1053,40 +1047,6 @@ pub fn rebuild_dynamic_feature_views(
             Option<&ActorEntrance>,
         ),
         With<ambition_combat::components::PostBossNpc>,
-    >,
-    ecs_reward_chests: Query<
-        (
-            bevy::prelude::Entity,
-            &ambition_combat::components::FeatureId,
-            &ambition_combat::components::CenteredAabb,
-            &ambition_world_items::containers::ChestFeature,
-        ),
-        bevy::prelude::Or<(
-            With<ambition_combat::components::EncounterRewardChest>,
-            With<ambition_combat::components::BossRewardChest>,
-        )>,
-    >,
-    #[cfg(feature = "simulation")]
-    breakables: Query<(Entity, &ambition_combat::components::FeatureId,
-        &ambition_combat::components::FeatureName, &ambition_combat::components::CenteredAabb,
-        &ambition_breakables::BreakableFeature, Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>), With<ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity>>,
-    // Loot the running simulation MINTED — Sanic's scattered rings, and every
-    // future drop. Selected by construction PROVENANCE (`SpawnOrigin::Dynamic`)
-    // rather than a per-game marker: "this pickup was not in the room spec" is
-    // exactly the condition under which the room-load visual pass could not have
-    // seen it, so it is exactly the set that needs discovering here. An authored
-    // pickup already has its visual and is filtered out below.
-    dropped_pickups: Query<
-        (
-            bevy::prelude::Entity,
-            &ambition_combat::components::FeatureId,
-            &ambition_combat::components::FeatureName,
-            &ambition_combat::components::CenteredAabb,
-            &ambition_platformer2d_items::pickups::PickupFeature,
-            &ambition_platformer2d_shared_tangle::construction::SpawnOrigin,
-            Option<&ambition_platformer2d_items::pickups::PickupArt>,
-        ),
-        Without<ambition_platformer2d_items::pickups::Collected>,
     >,
 ) {
     use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
@@ -1143,70 +1103,6 @@ pub fn rebuild_dynamic_feature_views(
             sprite_key,
             sheet: None,
             entrance: entrance.copied(),
-            room: live.of(entity),
-        });
-    }
-    for (entity, id, aabb, chest) in &ecs_reward_chests {
-        view.0.push(DynamicFeatureFact {
-            object: None,
-            fracture_progress: Default::default(),
-            fracture_style: None,
-            id: id.as_str().to_string(),
-            label: id.as_str().to_string(),
-            family: "Reward chest",
-            pos: aabb.center,
-            size: aabb.size(),
-            visual_kind: FeatureVisualKind::Chest,
-            fighting: false,
-            sprite_key: game_assets::entity_sprite_for_runtime_chest(&chest.chest),
-            sheet: None,
-            entrance: None,
-            room: live.of(entity),
-        });
-    }
-    #[cfg(feature = "simulation")]
-    for (entity, id, name, aabb, feature, object) in &breakables {
-        let sheet = feature.appearance().cloned().map(FeatureSheet::Prop)
-            .or_else(|| feature.look().map(|look| FeatureSheet::Structure(look.into())));
-        view.0.push(DynamicFeatureFact {
-            object: Some(object.cloned().unwrap_or_else(|| ambition_platformer2d_shared_tangle::sim_id::SimId::placement(id.as_str()))),
-            fracture_progress: feature.fracture_progress(),
-            fracture_style: feature.fracture_style(),
-            id: id.as_str().into(), label: name.0.clone(), family: "Breakable",
-            pos: aabb.center, size: aabb.size(), visual_kind: FeatureVisualKind::Breakable,
-            fighting: false, sprite_key: Some(if feature.fracture_progress().is_none() {
-                game_assets::breakable_state_sprite(feature.state().state)
-            } else {
-                game_assets::EntitySprite::BreakableIntact
-            }),
-            sheet,
-            entrance: None,
-            room: live.of(entity),
-        });
-    }
-    for (entity, id, name, aabb, pickup, origin, art) in &dropped_pickups {
-        if !matches!(
-            origin,
-            ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { .. }
-        ) {
-            continue;
-        }
-        view.0.push(DynamicFeatureFact {
-            object: None,
-            fracture_progress: Default::default(),
-            fracture_style: None,
-            id: id.as_str().to_string(),
-            label: name.0.clone(),
-            family: "Dropped pickup",
-            pos: aabb.center,
-            size: aabb.size(),
-            visual_kind: FeatureVisualKind::Pickup,
-            fighting: false,
-            // The static per-kind fallback, used only when the drop names no animated sheet or
-            // that sheet hasn't loaded.
-            sprite_key: game_assets::entity_sprite_for_runtime_pickup(pickup.kind()),
-            sheet: art.map(|art| FeatureSheet::Animated(art.0.clone())),
-            entrance: None,
             room: live.of(entity),
         });
     }
@@ -1410,8 +1306,6 @@ impl Plugin for SimViewPlugin {
                     .run_if(sources_or_rows::<ambition_held_items::GroundItem, GroundItemsView>),
                 rebuild_world_items_view
                     .run_if(sources_or_rows::<ambition_world_items::world_item::WorldItem, WorldItemsView>),
-                rebuild_mark_beacons_view
-                    .run_if(sources_or_rows::<ambition_abilities::traversal::mark_recall::PlayerMark, MarkBeaconsView>),
                 rebuild_shrines_view.run_if(sources_or_rows::<ambition_platformer2d_world::rest_points::HealShrine, ShrinesView>),
                 rebuild_hostile_wielded_items_view.run_if(sources_or_rows::<HeldItem, HostileWieldedItemsView>),
                 rebuild_worn_gear_view
@@ -1701,7 +1595,7 @@ mod tests {
             PlayerEntity,
             PrimaryPlayer,
             BodyHealth::new(Health::new(20)),
-            ActorResources::declared(&[ambition_abilities::mana::POOL])
+            ActorResources::declared(&[ambition_entity_catalog::mana::POOL])
                 .expect("valid")
                 .expect("declared"),
             BodyWallet { balance: 42 },
@@ -2060,39 +1954,6 @@ mod blink_preview_room_tests {
         assert_eq!(open.room, Some(LiveRoomInstance::ACTIVATION.next()), "the reticle names its subject's room");
         let walled = reticle(0);
         assert!(walled.target.x < 150.0, "the reticle in #0: {walled:?}");
-    }
-}
-
-#[cfg(test)]
-mod mark_beacon_room_tests {
-    use super::*;
-
-    /// A mark is drawn in the live room it was dropped in, not in the room its
-    /// player stands in now. The player crossed from #1 into #2 after
-    /// dropping the mark. The control: a mark with no room is drawn in its
-    /// player's room. Poison: read the player's room and the mark is drawn in
-    /// #2.
-    #[test]
-    fn a_mark_is_drawn_in_the_live_room_it_was_dropped_in() {
-        use ambition_abilities::traversal::mark_recall::PlayerMark;
-        use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
-        let first = LiveRoomInstance::ACTIVATION.next();
-        let second = first.next();
-        let mut app = App::new();
-        app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
-        app.init_resource::<MarkBeaconsView>();
-        app.add_systems(Update, rebuild_mark_beacons_view);
-        let pos = ae::Vec2::new(10.0, 20.0);
-        app.world_mut().spawn((PlayerMark { pos: Some(pos), room: Some(first),
-            }, InRoomInstance(second),
-        ));
-        app.world_mut().spawn((PlayerMark { pos: Some(pos), room: None,
-            }, InRoomInstance(second),
-        ));
-        app.update();
-        let mut rows: Vec<_> = app.world().resource::<MarkBeaconsView>().0.iter().map(|(_, room)| *room).collect();
-        rows.sort();
-        assert_eq!(rows, vec![Some(first), Some(second)], "(the dropped room, the unroomed mark's player's room)");
     }
 }
 

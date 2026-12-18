@@ -121,6 +121,12 @@ pub enum HurtSilhouette {
     Parts(Vec<ae::CombatVolume>),
 }
 
+/// A world object (a breakable) whose owner publishes its
+/// [`DamageableVolumes`]. It is not a body, so the bodies' publication
+/// (`refresh_body_damageable_volumes`) leaves it alone and names no owner.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct VolumesPublishedByOwner;
+
 /// Damageable source regions. Absence of publication permits a body fallback.
 /// An explicitly empty publication is intangible.
 #[derive(Component, Clone, Debug, Default, PartialEq)]

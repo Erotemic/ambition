@@ -355,9 +355,10 @@ mod name_card_tests {
                 name: "Sentinel".into(),
                 behavior_id: "sentinel".into(),
                 title: None,
-                stage: ambition_sim_view::BossStage { lit, flash, card: 0.0 },
+                stage: ambition_boss_special_port::BossStage { lit, flash, card: 0.0 },
                 awake: true,
                 fighting: true,
+                introduced: true,
                 finish: 0.0,
             },
         )));
@@ -431,6 +432,7 @@ mod name_card_tests {
                 stage: Default::default(),
                 awake: true,
                 fighting: true,
+                introduced: true,
                 finish: 0.0,
             };
             view.stage.card = card;
@@ -509,6 +511,7 @@ mod name_card_tests {
                     stage: Default::default(),
                     awake: true,
                     fighting: true,
+                    introduced: true,
                     finish: 0.0,
                 };
                 view.stage.card = card;

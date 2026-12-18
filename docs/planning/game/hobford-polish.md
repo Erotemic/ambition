@@ -93,11 +93,12 @@ without the trace.
 
 ### Periodic adventures
 
-Gordon and Duckworth can check the Millstream trail every third day.
-They leave from the inn, watch the bend, and return. Gordon has a dialogue
-option after a successful return. The
-[trip test](../../../game/ambition_app/tests/hobford_expedition.rs)
-starts the outing away from Scout and loads a save during travel.
+The five adventurers can check the first passage of the salt mine every
+third day. They leave the inn together, use separate stops at the site,
+and return. Cricket examines a salt seam while Duckworth watches the
+passage. Gordon can tell Scout about the trip after they return. The
+[trip test](../../../game/ambition_app/tests/hobford_expedition.rs) loads a
+save during travel and checks the activity when Scout enters the mine.
 
 Use the approved party from the story repository's
 `docs/storylines/characters/hobford-adventurers.md`. Sir Cumference,

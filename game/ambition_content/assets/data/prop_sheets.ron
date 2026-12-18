@@ -2258,6 +2258,7 @@
     "hill_salt_run_hatch": (),
     "hill_salt_run_lantern": (),
     "hill_salt_run_ladder": (),
+    "hill_pond_rod": (),
     // The freight siding: its crates, loading stages, notice and fingerpost.
     "hill_freight_crates": (),
     "hill_siding_notice": (),

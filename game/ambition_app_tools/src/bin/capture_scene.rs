@@ -117,9 +117,8 @@ struct SceneCaptureConfig {
     gate_dials: Vec<(String, String, u64)>,
     /// `--hotel-express DIGITS`: Hylbert's express keypad, open with these digits typed.
     hotel_express: Option<String>,
-    /// The hour of the day to set the clock to, on its sim tick
-    /// (`--hour H[@TICK]`), to photograph a room at a time of day.
-    hour: Option<(f32, u64)>,
+    /// The hour, day, and sim tick at which to set the clock.
+    hour: Option<(f32, u32, u64)>,
     /// Looks to put on bodies, each on its sim tick
     /// (`--wear ID=LOOK[@TICK]`): the first body that wears catalog character
     /// ID wears LOOK from then on, as the conversation's `<<transform>>` asks.
@@ -431,9 +430,9 @@ OPTIONS:
     --flag NAME[@TICK]  record the world flag NAME on sim tick TICK
                         [default: 1]; repeat for more flags. A room that reads
                         its state from a flag is photographed in that state.
-    --hour H[@TICK]     set the time of day to hour H (0 to 24) at sim tick
-                        TICK [default: 2], under the game's day cycle: a
-                        sunlit room's light and a room's music follow it.
+    --hour [DAY:]H[@TICK]
+                        set the clock to hour H (0 to 24) on DAY [default: 1]
+                        at sim tick TICK [default: 2].
     --switch NAME[@TICK]
                         turn the switch NAME on at sim tick TICK [default: 1],
                         as a press would; repeat for more. Films what a switch
@@ -1088,12 +1087,13 @@ fn set_the_hour(
     cycle: Option<Res<ambition_platformer2d::time::DayCycle>>,
     clock: Option<ResMut<ambition_platformer2d::time::DayClock>>,
 ) {
-    let (Some((hour, on_tick)), Some(cycle), Some(mut clock)) = (config.hour, cycle, clock) else {
+    let (Some((hour, day, on_tick)), Some(cycle), Some(mut clock)) = (config.hour, cycle, clock) else {
         return;
     };
     if tick.get() == on_tick {
         *clock = ambition_platformer2d::time::DayClock::at_hour(&cycle, hour);
-        eprintln!("capture_scene: set the hour to {hour} at tick {on_tick}");
+        clock.day = day;
+        eprintln!("capture_scene: set day {day}, hour {hour} at tick {on_tick}");
     }
 }
 
@@ -2310,7 +2310,7 @@ impl SceneCaptureConfig {
         let mut switches: Vec<(String, u64)> = Vec::new();
         let mut gate_dials = Vec::new();
         let mut hotel_express: Option<String> = None;
-        let mut hour: Option<(f32, u64)> = None;
+        let mut hour = None;
         let mut wears: Vec<(String, String, u64)> = Vec::new();
         let mut portal_shots: Vec<PortalShotAt> = Vec::new();
         let mut portal_placements = Vec::new();
@@ -2538,8 +2538,11 @@ impl SceneCaptureConfig {
                         Some((h, tick)) => (h, tick.parse::<u64>().map_err(|_| format!("--hour H@TICK wants a sim tick, got '{tick}'"))?),
                         None => (value.as_str(), 2),
                     };
+                    let (day, h) = h.split_once(':').unwrap_or(("1", h));
+                    let day = day.parse::<std::num::NonZeroU32>()
+                        .map_err(|_| format!("--hour wants a positive day number, got '{day}'"))?;
                     let h = h.parse::<f32>().map_err(|_| format!("--hour wants an hour from 0 to 24, got '{h}'"))?;
-                    hour = Some((h, tick));
+                    hour = Some((h, day.get(), tick));
                     2
                 }
                 "--switch" => {

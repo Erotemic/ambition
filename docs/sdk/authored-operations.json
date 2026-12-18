@@ -1022,12 +1022,38 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "workshop.advance_clock",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "phase",
+          "summary": "night or morning"
+        }
+      ],
+      "published_at": "game/ambition_content/src/intro/workshop.rs",
+      "summary": "advance the workshop story to nightfall or dawn"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "workshop.rest",
+      "kind": "command",
+      "outcomes": [],
+      "params": [],
+      "published_at": "game/ambition_content/src/intro/workshop.rs",
+      "summary": "save at the workshop and request overnight rest"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "workshop.ship_case",
       "kind": "command",
       "outcomes": [],
       "params": [],
       "published_at": "game/ambition_content/src/intro/workshop.rs",
-      "summary": "send the case in the brute's custody to the freight siding"
+      "summary": "send the case in the brute's custody to the outbound shipment anchor"
     },
     {
       "answers": "later",
@@ -1503,6 +1529,19 @@
       "summary": "true once the named encounter has been cleared, as the save records it"
     },
     {
+      "id": "expedition.returned",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "the party returned after it completed the objective"
+    },
+    {
       "id": "inventory.holds",
       "kind": "condition",
       "params": [
@@ -1527,6 +1566,78 @@
       ],
       "published_at": "game/ambition_content/src/quests/conditions.rs",
       "summary": "true while the named quest is in progress, as the save records it"
+    },
+    {
+      "id": "resident.distrusts",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the named resident"
+        },
+        {
+          "kind": "Individual",
+          "name": "source",
+          "summary": "the body that caused the harm"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/social.rs",
+      "summary": "read the resident's authored knowledge or witnessed harm"
+    },
+    {
+      "id": "resident.knows",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the named resident"
+        },
+        {
+          "kind": "Name",
+          "name": "subject",
+          "summary": "the fact or resident id"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/social.rs",
+      "summary": "read the resident's authored knowledge or witnessed harm"
+    },
+    {
+      "id": "resident.witnessed_death",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the named resident"
+        },
+        {
+          "kind": "Name",
+          "name": "subject",
+          "summary": "the fact or resident id"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/social.rs",
+      "summary": "read the resident's authored knowledge or witnessed harm"
+    },
+    {
+      "id": "resident.witnessed_harm",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "the named resident"
+        },
+        {
+          "kind": "Name",
+          "name": "subject",
+          "summary": "the fact or resident id"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/social.rs",
+      "summary": "read the resident's authored knowledge or witnessed harm"
     },
     {
       "id": "wallet.can_afford",
@@ -1620,15 +1731,17 @@
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "71eb394f4497dc2c",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "f73d98d0b806367c",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "40bebd6d6b3d67f6",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "c0f6a9d97548185d",
+    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "f3fa44d7ed6f62b9",
+    "crates/ambition_platformer2d_actor/src/body/social.rs": "216a0a62424d7521",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
     "crates/ambition_platformer2d_runtime/src/world_facts.rs": "4ed517a25548bda0",
     "crates/ambition_platformer2d_world/src/rooms/set_pieces.rs": "30115996ec213bc1",
-    "game/ambition_content/src/intro/workshop.rs": "4c999207cd3f1025",
+    "game/ambition_content/src/intro/workshop.rs": "9e2439be1bf53ce9",
     "game/ambition_content/src/quests/conditions.rs": "0ca5843aacc6b819",
     "game/ambition_content/src/room_look_state.rs": "86b5d535f380b53d",
-    "game/ambition_poker/src/in_world.rs": "e7e6604d3a051566"
+    "game/ambition_poker/src/in_world.rs": "f9a54fb7baf97696"
   }
 }

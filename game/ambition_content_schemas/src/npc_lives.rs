@@ -94,6 +94,10 @@ pub struct Expedition {
     pub rendezvous: String,
     pub brain: String,
     pub members: BTreeMap<String, (String, String)>,
+    pub leg_minutes: Option<u16>,
+    pub site_minutes: Option<u16>,
+    #[serde(default)]
+    pub site_rows: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -202,6 +206,11 @@ fn problems(authored: &NpcLives) -> Vec<String> {
             || trip.members.values().any(|(site, home)| !is_anchor(site) || !is_anchor(home) || site == home)
         {
             problems.push(format!("expeditions.{name} needs a rendezvous anchor and site and return anchors for each member"));
+        }
+        if trip.leg_minutes == Some(0) || trip.site_minutes == Some(0)
+            || trip.site_rows.iter().any(|(resident, row)| !trip.members.contains_key(resident) || row.trim().is_empty())
+        {
+            problems.push(format!("expeditions.{name} needs positive travel and site times and site poses for members"));
         }
     }
     for (name, gathering) in &authored.gatherings {

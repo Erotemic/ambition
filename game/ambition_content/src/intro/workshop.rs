@@ -2,9 +2,8 @@
 //!
 //! The scenes the story plays start themselves (`starts_in` and
 //! `starts_when` in `intro.ron`): the brute's when he is beaten in the
-//! workshop, the Creator's last words once the case is in transit, and the
-//! recovery when a player holds the case. The breach scene asks the barn
-//! door itself (`breakable.broken`), and the brute's scene asks whether his
+//! workshop and Garrett's last words once the case is in transit. The breach
+//! scene asks the barn door itself (`breakable.broken`). The brute's scene asks whether his
 //! own bomb wounded the Creator (`actor.wounded_by`); each scene reserves the
 //! charge it binds (`reserves`). What is left here is the case's standing
 //! reservation in the workshop, which holds between scenes and across a
@@ -14,8 +13,8 @@ use ambition_combat::events::SetFlagsRequested;
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::engine_core::Vec2;
 use ambition_platformer2d_shared_tangle::{
-    authored_logic::{AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome, PublishCommand, PublishCondition, WhyNot},
-    lifecycle::{AuthoredOccurrences, OccurrenceWhereabouts, RoomReplay, RoomWrite},
+    authored_logic::{AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, PublishCommand, PublishCondition, WhyNot},
+    lifecycle::{AuthoredOccurrences, CheckpointEstablishRequested, OccurrenceWhereabouts, RoomReplay, RoomWrite},
     schedule::Platformer2dSimulationPhase,
     sim_id::SimId,
 };
@@ -25,8 +24,7 @@ use bevy::ecs::system::SystemState;
 use bevy::prelude::{App, Commands, Entity, IntoScheduleConfigs, Query, Res, World};
 
 const CASE: &str = "intro_bench_case";
-const SIDING: &str = "intro_freight_yard";
-const RECOVERY_MARK: &str = "intro_case_recovery";
+const SHIPMENT_MARK: &str = "hobford_outbound_shipment";
 const WORKSHOP: &str = "intro_wake_room";
 
 pub(super) fn install(app: &mut App, schedule: bevy::ecs::schedule::InternedScheduleLabel) {
@@ -49,12 +47,63 @@ pub(super) fn install(app: &mut App, schedule: bevy::ecs::schedule::InternedSche
     app.publish_command(
         CommandDescriptor {
             id: CommandId::new("workshop", "ship_case"),
-            summary: "send the case in the brute's custody to the freight siding",
+            summary: "send the case in the brute's custody to the outbound shipment anchor",
             params: &[],
         },
         ship_case,
     );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("workshop", "rest"),
+            summary: "save at the workshop and request overnight rest",
+            params: &[],
+        },
+        request_rest,
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("workshop", "advance_clock"),
+            summary: "advance the workshop story to nightfall or dawn",
+            params: &[ParamSpec { name: "phase", kind: ParamKind::Name, summary: "night or morning" }],
+        },
+        advance_clock,
+    );
     app.add_systems(schedule, observe_workshop.in_set(Platformer2dSimulationPhase::Cutscene));
+}
+
+fn request_rest(world: &mut World, _: &[AuthoredArg], context: &CommandContext) -> CommandOutcome {
+    let Some(room) = context.room else {
+        return CommandOutcome::refused("overnight rest needs the workshop room");
+    };
+    let tick = world.resource::<ambition_time::SimTick>().0;
+    world.write_message(SetFlagsRequested {
+        reply: None,
+        changes: vec![("intro_rest_requested".into(), true)],
+        written: Some(RoomWrite { room, tick }),
+    });
+    world.write_message(CheckpointEstablishRequested { seat: None });
+    CommandOutcome::Done
+}
+
+fn advance_clock(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+    use ambition_time::{DayClock, DayCycle};
+
+    let Some(cycle) = world.get_resource::<DayCycle>().copied() else {
+        return CommandOutcome::refused("the workshop needs a day cycle");
+    };
+    let hour = match args[0].as_name() {
+        Some("night") => cycle.night_at,
+        Some("morning") => cycle.morning_at,
+        _ => return CommandOutcome::refused("the workshop clock can advance to night or morning"),
+    };
+    let clock = world.resource::<DayClock>();
+    let mut next = DayClock::at_hour(&cycle, hour);
+    next.day = clock.day.max(1);
+    if clock.seconds > next.seconds {
+        next.day = next.day.saturating_add(1);
+    }
+    world.insert_resource(next);
+    CommandOutcome::Done
 }
 
 fn observe_workshop(
@@ -103,11 +152,14 @@ fn ship_case(world: &mut World, _: &[AuthoredArg], context: &CommandContext) -> 
     let Ok((specs, ledger, cast, items)) = state.get(world) else {
         return CommandOutcome::refused("the case needs the live room and item ledger");
     };
-    let Some(destination) = specs.rooms().definition_by_id(SIDING) else {
-        return CommandOutcome::refused("the freight siding is absent");
+    let Some(room_id) = specs.rooms().anchor_room(SHIPMENT_MARK).map(str::to_owned) else {
+        return CommandOutcome::refused("the outbound shipment needs an anchor");
     };
-    let Some(mark) = destination.spec().debug_labels.iter().find(|mark| mark.name == RECOVERY_MARK) else {
-        return CommandOutcome::refused("the freight siding has no case mark");
+    let Some(destination) = specs.rooms().definition_by_id(&room_id) else {
+        return CommandOutcome::refused("the outbound shipment needs a room for its anchor");
+    };
+    let Some(mark) = destination.spec().debug_labels.iter().find(|mark| mark.name == SHIPMENT_MARK) else {
+        return CommandOutcome::refused("the outbound shipment needs a placed anchor");
     };
     let at: Vec2 = mark.payload.position;
     let case = SimId::placement(CASE);
@@ -126,8 +178,8 @@ fn ship_case(world: &mut World, _: &[AuthoredArg], context: &CommandContext) -> 
         _ => return CommandOutcome::refused("the case already left the workshop"),
     }
     // The carried case becomes a shipment when it leaves the workshop.
-    if let Err(why) = ambition_held_items::deliver_held_object(world, entity, SIDING, at) {
-        return CommandOutcome::refused(format!("the case cannot go to the siding: {}", why.reason()));
+    if let Err(why) = ambition_held_items::deliver_held_object(world, entity, &room_id, at) {
+        return CommandOutcome::refused(format!("the case cannot go to the shipment anchor: {}", why.reason()));
     }
     world.write_message(SetFlagsRequested {
         reply: None,

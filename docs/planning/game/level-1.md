@@ -1,5 +1,9 @@
 # Level 1: Hobford
 
+Use the [Act Zero revision](act-zero-playtest.md#valley-rebuild-order) for
+the new valley routes. The room descriptions below record the earlier
+layout and identify the original gameplay and assets.
+
 **State:** OPEN. The intro generator (`generators/intro/make_specs.py`) builds
 Hobford and its routes. The workshop, Alice, the freight raid and Bob's camp
 are part of the opening valley. The Barrows extend east of the fell. The
@@ -88,27 +92,30 @@ places (`present_when`, `gated_by`, scene `starts_when`):
 
 | step | fact | written by |
 |---|---|---|
+| Scout receives the valley map | `fieldsurvey` | `alice_workshop` on first meeting |
 | Alice's errand taken | `alice_errand_accepted` | `alice_workshop__ask` |
-| the message given, the pencil back | `bob_message_delivered` | `bob_lane__message` |
-| Alice back to the Plough | `alice_left_workshop` | `alice_workshop__leaving`, or the nightfall |
-| Scout rests | `intro_rest_requested` | `creator_intro__rest` |
+| Bob receives the message | `bob_message_delivered` | `bob_lane__message` |
+| Alice leaves for the Plough | `alice_left_workshop` | `alice_workshop__leaving` or `intro_close_the_workshop` |
+| Scout rests | `intro_rest_requested` | the charger rest control or `creator_intro__rest` |
 | night, the door barred | `intro_door_barred`, `intro_raid_ready` | `intro_nightfall` |
-| Dennis dead | `intro_creator_dead` | the raid's last scene |
-| Bob caged (the Royal Tomb) | `intro_raid_ready and not bob_freed` | presence condition |
+| Garrett dies | `intro_creator_dead` | `creator_final_fragment` |
+| Bob is in the gaol | `intro_raid_ready and not intro_departed` | presence condition and recorded whereabouts |
 | Bob met, told | `bob_met_in_crypt`, `bob_knows_dennis` | `bob_crypt` |
 | the cage opens | `bob_cage_unlocked` (needs `barrowcryptkey`) | `bob_crypt__unlock` |
-| Bob home | `bob_freed` | `intro_bob_freed` (after he walks out) |
-| Alice told | `alice_knows_dennis` | `alice_plough__told` (by Scout), or `alice_clearing` (by Scout, or from Bob) |
+| Bob is free and sets out | `bob_freed` | `intro_bob_freed` |
+| Alice and Bob arrive at the inn | `alice_back_at_the_plough`, `bob_back_at_the_plough` | their separate journeys |
+| Alice and Bob meet at the inn | `intro_reunited` | `intro_reunion` |
+| Alice told | `alice_knows_dennis` | Scout's report or Bob during the reunion |
 | Scout will go with them | `intro_departure_agreed` | `alice_clearing__home` ("I'll come.") |
 | they set off | `intro_departure_begun` | `alice_clearing__home` (the same answer) |
-| the dial smashed | `hobford_dial_smashed`, `gate.known.SIDING` | `intro_bear_on_the_dial` |
+| the dial smashed | `hobford_dial_smashed`, `gate.known.SIDING` | `intro_bear_runs` |
 | out at Halfway Siding | `intro_departed` | `intro_siding_arrival` |
 | at the inn | `intro_arrived_siding` | `intro_siding_to_the_inn` |
 
-Both orders work: the Plough first (Alice asks Scout to find Bob) or the
-Barrows first (Bob may hear the news from Scout and tell Alice himself).
-Whoever knows tells the other on the way to the gate; if nobody knows,
-Alice asks Scout there.
+Scout can speak to Alice before the rescue or visit the Barrows first. If one
+cartographer knows about Garrett, they tell the other when they meet at the
+inn. Scout can tell them together after the rescue. They wait at the gate
+after both have heard the news.
 
 ## Rules
 
@@ -135,48 +142,28 @@ Alice asks Scout there.
 
 ## Map
 
-```
-                                                                                                                          [THE FELL's top]--[THE MOOR]
-                                                                                                                                             intro_moor
-                                                                                                                                              | door
-                                                                                                                                             [THE BARROW]
-                                                                                                                                              intro_barrow
-[THE WORKSHOP]--[HOBFORD LANE]                                          [THE HIGH MEADOW]--[THE GATE CLEARING]
- intro_wake_room  intro_hobford_lane                                     intro_high_meadow   intro_gate_clearing
-                        \ the bank path down             the hill path up /                   \ the freight track down
-                         [THE MILLSTREAM]--[HOBFORD]--[HOBFORD WOODS]                             [THE FREIGHT SIDING]--[THE FELL]
-                          intro_millstream  intro_hobford intro_woods (Bob's camp)                 intro_freight_yard    intro_fell
-```
+The public road goes east from Garrett's workshop through the lane and
+woodland to the lower meadow, Hobford, the East Farm, the Gorge Bridge, and
+the moor. The King's Barrow is the first entrance to the burial hills.
+The cairnfield paths open after the king falls.
 
-One line of rooms, west to east: the barn on the west hill, the valley, the
-gate on the east hill, and past the siding the fell, the mountain beside
-the gate's hill. Each join is an edge at one height; the lane, the
-meadow and the clearing are hill rooms that climb between the hilltops'
-height and the valley's on slopes. The design and its reasons are in
-[Hobford polish](hobford-polish.md) ("The land").
+The lower meadow has a path up to the upper meadow and the Gate Authority
+precinct. The public road continues below it. The precinct barrier controls
+the ring and the service yard. The village stairs connect the upper street
+to downtown. The mill has a path to downtown and a road to the lower meadow.
 
-Ids: `intro_wake_room` and `intro_freight_yard` are kept (tests, the gate
-network and saves name them). The rest are new. Removed from the intro
-world: `intro_escape_shaft`, `alice_relay`, `bob_relay`. The Drain Market
-(`drain_alley`) and the culvert (`under_town_pipes`) stay as town rooms
-under the gate stack, outside level 1 (D5).
-
-| room | title | what the place asks | who is there |
-|---|---|---|---|
-| `intro_wake_room` | THE WORKSHOP | walk, the first jump (the test plinth), up to the parts loft and back down (drop through) | the Creator |
-| `intro_hobford_lane` | HOBFORD LANE | the first open air, high on the west hill; the bank path down to the mill | Alice, hens |
-| `intro_high_meadow` | THE HIGH MEADOW | the hill path up from the woods, the shepherd's terrace, a dry-stone wall | a farm dog, two cloud sheep |
-| `intro_gate_clearing` | THE GATE CLEARING | the gate on the hilltop, the guard post, the barrier and its lever, the freight track down | the gatekeeper (`npc_valley_gatekeeper`, D20) |
-| `intro_freight_yard` | THE FREIGHT SIDING | the goblins' camp: a fight in tiers of stacked freight | goblin raiders, their foreman |
-| `intro_fell` | THE FELL | the climb: the drove road up slopes, the sheepfold's wall, the scree, two crags, the top and its cairn; east from the top, the moor | the shepherd (`npc_valley_shepherd`), cloud sheep |
-| `intro_moor` | THE MOOR | the outskirts at the fell's height: heather, a peat cut with water in it, a stone row, the barrow's mound and its door | goblin scavengers in pairs (`npc_goblin_scavenger`, a gun-sword off the freight) |
-| `intro_barrow` | THE KING'S BARROW | the steps, the family graves, and the passage to the tally vault | Barrow Shambler and Barrow Crawler |
-| `intro_barrow_cairnfield` | THE CAIRNFIELD | two smaller mounds and a place to set up survey equipment | the votive mound and the watch mound |
-| `intro_barrow_tally_vault`, `intro_barrow_royal_tomb` | THE TALLY VAULT, THE ROYAL TOMB | the salvage store, the king's arena, and the grave goods | Barrow Wight, Haunted Toaster, Barrow King |
-| `intro_millstream` | THE MILLSTREAM | stepping stones, the mill wheel, the pond (swim), a cracked wall behind the wheel | the miller (`npc_valley_miller`) |
-| `intro_hobford` | HOBFORD | the street, roofs and lofts, the notice board, the well | the trader and the innkeeper (`npc_valley_trader`, `npc_valley_innkeeper`); the knight-errant and the hedge wizard (`npc_valley_knight`, `npc_valley_wizard`) |
-| `intro_woods` | HOBFORD WOODS | roots and fallen trunks, the goblins' trail, a hollow tree | Bob; the ranger (`npc_valley_ranger`) |
-| `intro_salt_run` | THE SALT RUN | under the valley, dark (75%): the old mill race's steps and channel, the foot of the well, boards up the oak's roots | puppy slugs |
+| Room | Purpose |
+|---|---|
+| `intro_wake_room`, `intro_hobford_lane` | Workshop and survey lane. The recharge station has a separate rest control. The lane has the salt mine hatch. |
+| `intro_woods`, `hobford_lower_meadow` | Woodland brook, canopy route, and the public approach to town. |
+| `intro_high_meadow`, `intro_gate_clearing` | The uphill path, Authority barrier, gate terminal, and bear arena. |
+| `intro_hobford`, `hobford_plough` | Upper street, smithy, and the Drover's Rest. Alice and Bob use the inn as their meeting place. |
+| `hobford_downtown`, `intro_millstream` | Purl's mending stall, town stairs, and riverside mill road. |
+| `hobford_east_farm`, `intro_fell` | Farm and fishing pond, bridge, and river shelves. |
+| `intro_moor`, `intro_barrow` | Moor and the first entrance to the Barrows. |
+| `intro_barrow_tally_vault`, `intro_barrow_gaol`, `intro_barrow_royal_tomb` | The seals, Bob's cell, and the king's arena and key. |
+| `intro_freight_yard`, `hobford_eastern_pass` | The optional eastern raider camp and the closed pass beyond it. |
+| `intro_salt_run` | The salt mine. The crew uses marked places near the entrance. |
 
 ## Scene by scene
 
@@ -209,84 +196,47 @@ of it (staging rules: [level design guide](../../authoring/level-design-guide.md
    second charge from the yard. Dennis moves to stop him. The bomb wounds
    Dennis. The brute takes the bench case and carries it to the far end of
    the yard. The case keeps its identity when the save places it at the
-   siding.
-5. The camera returns to Dennis. He tells Scout what is in the case and
-   dies. His death persists. The yard gate opens after his final words.
+   outbound shipment anchor.
+5. The camera returns to Garrett. He asks Scout to stay for a moment and
+   dies. His death persists. The fade advances the clock to dawn.
 
 ### Hobford Lane (`intro_hobford_lane`)
 
-The first open air: the lane outside the barn, high on the west hill, hens,
-and the valley below with the gate far off on the east hill. Alice's survey
-line is pegged across the lane west of her station (`alice_survey_line`, a
-24 px `LockWall` on `bob_field_survey_received`): a step over, until Bob's
-survey is in. Past her the bank path goes down to the mill in two pitches
-with a landing between; the lane's east edge is at the stream's height.
+Alice walks up the lane to see Garrett. Bob surveys the stream near the lane.
+Scout can carry her message, and Alice gives Scout the valley map at their
+first conversation. The lane continues through the woodland. The salt mine
+hatch is on the lane.
 
-**Alice** (`meets_the_player`), `alice_lane`:
+### The upper meadow and the gate precinct
 
-- First meeting (`alice_met_scout`): "Hello? I heard shouting from the barn.
-  Is he...?" Scout answers "He's dead. Goblins came in." or "Who are you?".
-- `alice_lane__topics` (optional, any order): what she saw (five goblins,
-  a handcart with a crate, up the track toward the ring; they will sit at the
-  siding until the freight window; "One of them had a hammer as long as I
-  am. I'd leave them alone.", `alice_told_goblins`); what she is measuring;
-  her request; or go.
-- `alice_lane__ask`: Bob is camped in the woods past the village, on the
-  trail from the siding, and does not know the goblins are here. "I'll tell
-  him." sets `alice_route_note_carried` (the flag chain adds
-  `map_basic_unlocked`); "Not now." sets nothing.
-- Later lines read what happened: Bob told (`alice_lane__bob_told` sets
-  `alice_heard_bob_moved`, and thanks Scout differently if she never asked),
-  the case recovered (`intro_creator_notes_recovered`), the siding fight won
-  (`encounter.cleared intro_freight_yard_fight`).
+The path climbs from the lower meadow. A fence, guard post, floodlight, and
+power cabinet mark the precinct. The lever lifts `hobford_barrier` and
+opens the approach to the ring. The precinct has room for the bear to land
+and run across the dial. The farm road remains available from the lower
+meadow. After the encounter, use the surviving Siding address.
 
-### The high meadow (`intro_high_meadow`)
+### The eastern camp (`intro_freight_yard`)
 
-The hill path climbs out of the woods in two pitches. Halfway up is the
-shepherd's terrace, with his hut (a step of 64), the oak and the farm dog
-(`companion_dog_roam`). At the top a dry-stone wall to hop and the road on
-to the clearing.
+The optional raider camp is beyond the Barrows. The route stops at the
+rockfall. The brute sends the case to the outbound shipment anchor beyond
+the camp.
 
-### The gate clearing (`intro_gate_clearing`)
+### Riverside mill and downtown
 
-Standing stones, the guard post, the barrier (`hobford_barrier`, a
-`LockWall` on `world.flag_set hobford_barrier_lifted`) and its lever beside
-it on the road's side. The lever sets the flag and nothing clears it, so
-the barrier stays up once lifted. Behind it the gate of the new facility
-`hobford_ring` (address TILLAGE, D18), its dialer and terminal. Past the
-gate the freight track goes down the hill to the siding.
-
-### The freight siding (`intro_freight_yard`)
-
-The Goblin Bruiser confronts Scout at the foot of the freight track. Two
-raiders fight first. Then the foreman and another raider join. The foreman
-fights with a stone club. The platform bell can reset this fight. The work
-order on the goblins' crate names the workshop at the old mill
-(`wrong_list_clue_2`, D17). Scout recovers Dennis' notes when they take the
-case beside the crate. The quest
-`intro_creator_case` reads `intro_creator_notes_recovered`. The track back
-up the hill is the way out.
-
-### The millstream (`intro_millstream`)
-
-A west bank with a hollow under it behind a cracked wall (breaks to the
-strike; coins inside, and a hatch in its floor down to the salt run), the
-stream with stepping stones flush with the bank
-(a miss drops Scout in the water, which slows and costs a climb out), the
-mill's porch, upper floor and loft window (coins). East is Hobford.
+The mill road follows the stream. The bank has a walk to downtown and the
+lower meadow. Purl has a work table and cloth stall by the town stairs.
 
 ### Hobford (`intro_hobford`)
 
-Cottage, smithy and inn with porches and roofs to climb (coins in the
-smithy loft), the well, signs for the gate goods shed and the inn, the
-notice board (the freight window, a lost hen, strangers at the ring). West
-the millstream, east the woods.
+The upper street has the smithy and the Drover's Rest. Stairs lead to
+downtown. The road continues east to the farm pond, where Goose and Anvil
+can meet for a morning's fishing.
 
 ### The salt run (`intro_salt_run`)
 
 The smugglers' passage under the valley (2026-11-16, [TN2](../engine/dark-rooms-and-tunnels.md)):
 salt came this way and not through the gate's toll (the smithy sells it as
-gate goods). From the hatch in the millstream's hollow the old mill race
+gate goods). From the hatch in the survey lane the old mill race
 steps down to its channel (ankle-deep water, two puppy slugs), climbs out
 under the village past the smugglers' chalk tally ("112 SACKS. 0 TOLLS."),
 reaches the foot of the well under the village's well (its shaft open

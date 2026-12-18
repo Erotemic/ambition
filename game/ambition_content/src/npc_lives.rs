@@ -61,6 +61,8 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
         expeditions: lives.expeditions.iter().map(|(name, trip)| (name.clone(), Expedition {
             every_days: trip.every_days, hours: trip.hours, rendezvous: trip.rendezvous.clone(),
             brain: trip.brain.clone(), members: trip.members.clone(),
+            leg_minutes: trip.leg_minutes.unwrap_or(120), site_minutes: trip.site_minutes.unwrap_or(8),
+            site_rows: trip.site_rows.clone(),
         })).collect(),
         gatherings: lives.gatherings.iter().map(|(name, row)| {
             use ambition_content_schemas::npc_lives::Attendance as Authored;

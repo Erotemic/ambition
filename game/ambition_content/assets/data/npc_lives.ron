@@ -231,6 +231,7 @@
         ),
     },
     friend_groups: {
+        "hobford_pond_regulars": ["npc_hobford_goose", "npc_hobford_anvil"],
         "hobford_adventure_party": [
             "npc_fantasy_knight", "npc_hobford_gordon", "npc_hobford_duckworth", "npc_hobford_cricket", "npc_hobford_jean_claude",
         ],
@@ -300,12 +301,17 @@
         ),
     },
     expeditions: {
-        "millstream_trail_check": (
+        "salt_mine_check": (
             every_days: 3, hours: (10, 12), rendezvous: "@inn_common_arrival",
-            brain: "keeps_to_its_tasks",
+            brain: "goes_on_its_way",
+            leg_minutes: Some(300), site_minutes: Some(24),
+            site_rows: {"npc_hobford_cricket": "inspect_mineral", "npc_hobford_duckworth": "block"},
             members: {
-                "npc_hobford_gordon": ("@millstream_trail_watch", "@inn_party_standing_two"),
-                "npc_hobford_duckworth": ("@millstream_trail_turn", "@inn_party_standing_three"),
+                "npc_fantasy_knight": ("@salt_mine_entry_watch", "@inn_party_standing_one"),
+                "npc_hobford_gordon": ("@salt_mine_supply_stop", "@inn_party_standing_two"),
+                "npc_hobford_duckworth": ("@salt_mine_forward_watch", "@inn_party_standing_three"),
+                "npc_hobford_cricket": ("@salt_mine_sample", "@inn_party_standing_four"),
+                "npc_hobford_jean_claude": ("@salt_mine_middle_watch", "@inn_party_standing_five"),
             },
         ),
     },
@@ -325,9 +331,20 @@
         "millstream_inn_visit": (
             otherwise: Some("$fishing_bank"),
             windows: [
+                (id: "morning_fishing", hours: (7, 10), at: Some("$pond"),
+                 activity: Work("goose_pond_rod"), requires: Some("npc_hobford_anvil"),
+                 then: Some("$fishing_bank")),
                 (id: "visited", hours: (10, 14), at: Some("$inn"),
                  activity: Sit(["inn_common_stool_left", "inn_common_stool_right"]),
                  then: Some("$fishing_bank")),
+            ],
+        ),
+        "retired_smith_day": (
+            otherwise: Some("$home"),
+            windows: [
+                (id: "morning_fishing", hours: (7, 10), at: Some("$pond"),
+                 activity: Work("anvil_pond_rod"), requires: Some("npc_hobford_goose"),
+                 then: Some("$home")),
             ],
         ),
     },
@@ -375,8 +392,15 @@
         ),
         "npc_hobford_goose": (
             domain: "millstream_inn_visit",
-            places: {"fishing_bank": "@goose_fishing_bank", "inn": "@inn_common_arrival"},
-            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"fishing_bank": "@goose_fishing_bank", "inn": "@inn_common_arrival", "pond": "@hobford_pond_west"},
+            dormant_brain: Some("goes_on_its_way"),
+            activity_rows: {"work": "tend_fishing_line"},
+        ),
+        "npc_hobford_anvil": (
+            domain: "retired_smith_day",
+            places: {"home": "@anvil_forge_home", "pond": "@hobford_pond_west"},
+            dormant_brain: Some("goes_on_its_way"),
+            activity_rows: {"work": "tend_fishing_line"},
         ),
         "npc_valley_innkeeper": (
             domain: "innkeeper_day",

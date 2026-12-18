@@ -31,6 +31,28 @@ const INN: &str = "hobford_plough";
 const LEFT: &str = "inn_common_stool_left";
 const RIGHT: &str = "inn_common_stool_right";
 
+#[test]
+fn goose_and_anvil_fish_at_the_same_time() {
+    use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
+
+    let mut sim = fixed_60hz_room_sim("hobford_east_farm");
+    let cycle = *sim.world().resource::<DayCycle>();
+    *sim.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 7.15);
+    sim.world_mut().insert_resource(DormantJourneyPace(64));
+    until(&mut sim, 75, |sim| {
+        let world = sim.world_mut();
+        let mut actors = world.query::<(&CharacterForm, &Life, &PinnedRow)>();
+        let mut fishing = actors.iter(world).filter_map(|(form, life, pin)| {
+            (pin.rows == ["tend_fishing_line"]).then_some((form.id(), life.claim.as_deref()))
+        }).collect::<Vec<_>>();
+        fishing.sort_unstable();
+        fishing == [
+            ("npc_hobford_anvil", Some("anvil_pond_rod")),
+            (GOOSE, Some("goose_pond_rod")),
+        ]
+    });
+}
+
 fn goose(sim: &mut Platformer2dSimHarness) -> Option<Entity> {
     let world = sim.world_mut();
     let mut bodies = world.query::<(Entity, &CharacterForm)>();

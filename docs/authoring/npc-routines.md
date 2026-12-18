@@ -8,8 +8,8 @@ one active placement outside the gallery.
 ## Choose where and when
 
 Give the routine a name and add its time windows under `schedules`.
-For example, Goose has a chance to sit at the inn between 10:00 and 14:00.
-His other destination is his fishing bank.
+This part of Goose's schedule gives him a chance to sit at the inn between
+10:00 and 14:00. He returns to his riverside bank after the visit.
 
 ```ron
 "millstream_inn_visit": (
@@ -104,7 +104,13 @@ All members must be available at the rendezvous before departure. The
 party waits for the members at the site, checks the site, and goes back.
 The group can turn back when a member cannot get there in time. A
 successful return is available to dialogue with
-`condition("expedition.returned", "millstream_trail_check")`.
+`condition("expedition.returned", "salt_mine_check")`.
+
+Set `leg_minutes` and `site_minutes` in game minutes. Give the party time
+to walk the whole route with the specified brain. Use `site_rows` to name
+the animation for a member who works or keeps watch at the site. A member
+uses that row at the site while stationary. The same stage and time are
+in effect if the room opens during work.
 
 ## Check the routine in play
 

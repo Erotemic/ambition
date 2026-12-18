@@ -329,9 +329,22 @@ rotate a room prop about its center
 - `<angle>` (Number): the clockwise angle from the authored pose, in degrees
 - `<seconds>` (Number): how long it takes, in seconds of the room
 
+### `workshop.advance_clock <phase>`
+
+advance the workshop story to nightfall or dawn
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<phase>` (Name): night or morning
+
+### `workshop.rest `
+
+save at the workshop and request overnight rest
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+
 ### `workshop.ship_case `
 
-send the case in the brute's custody to the freight siding
+send the case in the brute's custody to the outbound shipment anchor
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 
@@ -534,6 +547,12 @@ true once the named encounter has been cleared, as the save records it
 
 - `<encounter>` (Name): the encounter id, as the authored level and the save spell it
 
+### `expedition.returned <expedition>`
+
+the party returned after it completed the objective
+
+- `<expedition>` (Name): the authored expedition
+
 ### `inventory.holds <item>`
 
 true while the player's bag holds at least one of the named item kind
@@ -545,6 +564,34 @@ true while the player's bag holds at least one of the named item kind
 true while the named quest is in progress, as the save records it
 
 - `<quest>` (Name): the quest id, as the authored roster and the save spell it
+
+### `resident.distrusts <resident> <source>`
+
+read the resident's authored knowledge or witnessed harm
+
+- `<resident>` (Name): the named resident
+- `<source>` (Individual): the body that caused the harm
+
+### `resident.knows <resident> <subject>`
+
+read the resident's authored knowledge or witnessed harm
+
+- `<resident>` (Name): the named resident
+- `<subject>` (Name): the fact or resident id
+
+### `resident.witnessed_death <resident> <subject>`
+
+read the resident's authored knowledge or witnessed harm
+
+- `<resident>` (Name): the named resident
+- `<subject>` (Name): the fact or resident id
+
+### `resident.witnessed_harm <resident> <subject>`
+
+read the resident's authored knowledge or witnessed harm
+
+- `<resident>` (Name): the named resident
+- `<subject>` (Name): the fact or resident id
 
 ### `wallet.can_afford <price>`
 

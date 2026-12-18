@@ -33,7 +33,7 @@
 [
     (
         id: "creator_final_fragment",
-        // Once the case is on its way to the siding, the workshop's next
+        // After the case leaves, the workshop's next
         // free moment is his (the brute's scene holds the room until he has
         // gone).
         starts_in: ["intro_wake_room"],
@@ -52,20 +52,32 @@
             SetFlag(id: "intro_creator_dead", on: true),
             SetFlag(id: "intro_creator_fragment_normal", on: true),
             CameraRelease(seconds: 0.4),
+            Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.7),
+            Command(line: "workshop.advance_clock morning"),
+            Fade(from_alpha: 1.0, to_alpha: 0.0, seconds: 0.9),
         ],
         seen_flag: Some("intro_creator_fragment_seen"),
     ),
     (
+        id: "intro_close_the_workshop",
+        starts_in: ["intro_wake_room"],
+        starts_when: Some("world.flag_set intro_rest_requested and not world.flag_set alice_left_workshop"),
+        beats: [
+            SetFlag(id: "alice_left_workshop", on: true),
+            Command(line: "actor.travel_to npc_alice hobford_plough alice_lodging goes_on_its_way alice_back_at_the_plough"),
+        ],
+        seen_flag: Some("intro_workshop_closed_for_the_night"),
+    ),
+    (
         id: "intro_nightfall",
-        // Scout rests on the charging cart. Garrett bars the door and the
-        // night comes; the raid (`intro_raid_ready`) starts once the screen
-        // is light again. Alice has walked out on her way home first.
+        // Alice leaves before Garrett bars the door.
         starts_in: ["intro_wake_room"],
         // Alice walks out first: the night does not fall on her in the barn,
         // where the raid comes.
-        starts_when: Some("world.flag_set intro_rest_requested and actor.count_is npc_alice 0"),
+        starts_when: Some("world.flag_set intro_rest_requested and world.flag_set alice_left_workshop and actor.count_is npc_alice 0"),
         beats: [
             Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.9),
+            Command(line: "workshop.advance_clock night"),
             SetFlag(id: "alice_left_workshop", on: true),
             SetFlag(id: "intro_door_barred", on: true),
             Banner(text: "THAT NIGHT", seconds: 1.6),
@@ -158,7 +170,7 @@
         // Bob comes in at the Plough, where Alice is: they meet there, with
         // or without Scout. What one of them knows, the other learns, and
         // the talks later say who told whom.
-        starts_when: Some("world.flag_set bob_back_at_the_plough and world.flag_set alice_left_workshop"),
+        starts_when: Some("world.flag_set bob_back_at_the_plough and world.flag_set alice_back_at_the_plough"),
         holds: Cast,
         beats: [
             Branch(condition: "world.flag_set alice_knows_dennis and not world.flag_set bob_knows_dennis", then: [
@@ -525,9 +537,10 @@
                 speaker_character_id: "npc_creator",
                 text: "Hey you, you're finally awake.",
             ),
-            // Alice lodges at the Plough and walks up by the lane: a body on
-            // the way, met wherever Scout goes (`actor.travel_to`).
-            Command(line: "actor.travel_to npc_alice intro_wake_room alice_visit goes_on_its_way alice_at_the_workshop"),
+            // Alice is already on the lane when Scout wakes.
+            Branch(condition: "not world.flag_set alice_left_workshop", then: [
+                Command(line: "actor.travel_to npc_alice intro_wake_room alice_visit goes_on_its_way alice_at_the_workshop"),
+            ]),
             SetFlag(
                 id: "intro_started",
                 on: true,
@@ -539,63 +552,22 @@
         ],
         seen_flag: Some("intro_wake_seen"),
     ),
-    // The freight siding (`intro_freight_yard`): the volume at the foot of
-    // the stair, before the fight. The foreman is on the far side of the
-    // freight with the crate.
     (
         id: "foreman_siding",
         beats: [
             Branch(condition: "world.flag_set intro_case_in_transit", then: [
-                Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
-                    text: "Nobody's going to pay us for a story about Captain Ferro."),
                 Dialogue(speaker: "Goblin", speaker_character_id: "npc_siding_camper",
-                    text: "Can I have it back, then?"),
-                Dialogue(speaker: "Another goblin", speaker_character_id: "npc_siding_camper",
-                    text: "It's my turn. You've had it all morning."),
+                    text: "Did they leave us anything?"),
+                Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
+                    text: "They took the lot east before sunup. Quit asking."),
                 Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
                     text: "Wait. That's the robot from the barn!"),
-                Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
-                    text: "Get it!"),
             ], otherwise: [
                 Dialogue(speaker: "Foreman", speaker_character_id: "npc_siding_foreman",
                     text: "Oi! Off the platform!"),
             ]),
-            SetFlag(
-                id: "foreman_siding_seen",
-                on: true,
-            ),
+            SetFlag(id: "foreman_siding_seen", on: true),
         ],
         seen_flag: Some("foreman_siding_seen"),
-    ),
-    (
-        id: "intro_case_recovered",
-        // A player who picks the case up at the siding has the notes back.
-        starts_in: ["intro_freight_yard"],
-        starts_when: Some("custody.held_by_a_player placement:intro_bench_case"),
-        beats: [
-            Dialogue(speaker: "Garrett's manuscript",
-                text: "The ship surged forward. \"A hundred knots!\" cried the captain. \"A hundred and twelve,\" Garrett said modestly."),
-            SetFlag(id: "intro_creator_notes_recovered", on: true),
-        ],
-        seen_flag: Some("intro_creator_notes_recovered"),
-    ),
-    // The work order on the freight crate names the workshop at the old mill.
-    // Scout reads it when the camp is beaten: a trigger on the platform
-    // started it in the middle of the fight and held everyone.
-    (
-        id: "work_order",
-        starts_in: ["intro_freight_yard"],
-        starts_when: Some("encounter.cleared intro_freight_yard_fight"),
-        beats: [
-            Dialogue(
-                speaker: "Work Order",
-                text: "ONE AUTHORITY ROBOT. ANY PAPERS UNDER LOCK. THE WORKSHOP AT THE OLD MILL, HOBFORD. PAID BY THE POUND.",
-            ),
-            SetFlag(
-                id: "wrong_list_clue_2",
-                on: true,
-            ),
-        ],
-        seen_flag: Some("work_order_seen"),
     ),
 ]

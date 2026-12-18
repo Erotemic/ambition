@@ -17,6 +17,7 @@ pub mod director;
 pub mod input;
 pub mod layout;
 pub mod motion;
+pub mod prompts;
 pub mod puppet;
 pub mod scene;
 pub mod session;
@@ -31,7 +32,9 @@ pub use bevy_poker_core as core;
 use bevy_poker_core::{Chips, Seat};
 
 pub use director::{Director, Presented};
+pub use input::{Binding, PokerBindings, Press};
 pub use layout::{SeatLayout, TableLayout};
+pub use prompts::{ControlPrompts, HintPicture, Prompt};
 pub use puppet::{Puppet, PuppetFaceDef, PuppetLibrary, PuppetPose, PuppetSheet, PuppetSheetDef, PuppetSheetLoader, SeatHands};
 pub use scene::{SeatPresenter, TableCamera};
 pub use session::{TablePresentation, 
@@ -123,6 +126,7 @@ impl Plugin for PokerPlugin {
             .init_resource::<TableView>()
             .init_resource::<ui::BetSize>()
             .init_resource::<input::PokerInputDefaults>()
+            .init_resource::<input::PokerBindings>()
             .init_resource::<puppet::SeatHands>()
             .add_message::<StartPokerSession>()
             .add_message::<PokerCommand>()
@@ -175,6 +179,7 @@ impl Plugin for PokerPlugin {
                         scene::age_bubbles,
                         ui::update_controls,
                         ui::scale_controls,
+                        prompts::draw_hints,
                     )
                         .chain()
                         .in_set(PokerSystems::Draw),

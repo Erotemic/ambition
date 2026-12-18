@@ -217,8 +217,8 @@ there is no all-crates extraction program.
   [`engine/multiplayer-and-multiview.md`](engine/multiplayer-and-multiview.md).
 - ▢ **Minigames with friends.** Seats, per-seat input and glyph prompts,
   one presentation for each viewer, a table that does not stop the world,
-  and online play in the hosted world with hidden hands (MG0–MG6). Poker is
-  the first customer. Owner:
+  two local players at one table, and the table in rollback and the hosted
+  world (MG0–MG7). Poker is the first customer. Owner:
   [`engine/minigame-activities.md`](engine/minigame-activities.md).
 - ▢ **Real network transport / Matchbox signaling.** Trigger only with an actual
   online Ambition or Smash customer. Owner: [`engine/netcode.md`](engine/netcode.md).

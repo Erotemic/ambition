@@ -176,8 +176,21 @@ The default bindings:
 - the pad: East, South, North, a held West for all in, the D-pad, the triggers, Select, Start and the right stick click (face set);
 - the mouse and touch on the buttons.
 
-To use your own mapping, insert `PokerInputDefaults(false)` and write
-`PokerCommand`s yourself.
+The bindings are data (`PokerBindings`): a key or pad button and the
+controls it presses, the first that the moment allows (the pad's South calls
+at your turn, skips while the table plays, and closes the table at the
+end). The reader reads them, and each button's hint names them ("F · pad
+B"). Insert your own `PokerBindings` to rebind.
+
+A host that knows the player's device names the controls itself: it inserts
+`ControlPrompts`, a `Prompt` for each control (a name, an optional picture,
+and whether it is a hold). The hints then show the picture, or the name
+while the picture loads. A control without a prompt has no hint, as on a
+touch screen, where the button is its own prompt. `HintPicture` marks each
+hint's picture, for a host that animates it.
+
+To read input yourself, insert `PokerInputDefaults(false)` and write
+`PokerCommand`s.
 
 ## Tests
 

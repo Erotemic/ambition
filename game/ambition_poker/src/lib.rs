@@ -11,6 +11,7 @@
 
 pub mod in_world;
 pub mod music;
+pub mod prompts;
 pub mod puppets;
 pub mod showcase;
 pub mod skin;
@@ -61,7 +62,6 @@ impl Plugin for AmbitionPokerPlugin {
         if let Some(step) = std::env::var("AMBITION_POKER_STEP").ok().and_then(|s| s.trim().parse::<f32>().ok()) {
             app.world_mut().resource_mut::<bevy_poker::motion::PresentationClock>().fixed_step = Some(step);
         }
-        app.init_resource::<music::TableMusic>();
         music::declare(app);
         app.init_resource::<skin::PendingTable>();
         app.add_systems(Startup, skin::load_saloon_art);
@@ -72,6 +72,7 @@ impl Plugin for AmbitionPokerPlugin {
                 (sit_down_on_arrival, skin::settle_saloon_art, skin::open_pending_table).chain(),
                 leave_when_closed,
                 tables::speak_reactions,
+                prompts::name_the_controls,
                 in_world::hold_the_world,
                 in_world::stand_up,
             )

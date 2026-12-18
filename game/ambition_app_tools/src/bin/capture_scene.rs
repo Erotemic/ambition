@@ -939,6 +939,14 @@ fn force_look_depth(
     }
 }
 
+/// `--device`, for a room or a route.
+fn install_device(app: &mut App) {
+    if app.world().resource::<SceneCaptureConfig>().device.is_some() {
+        app.init_resource::<ambition_platformer2d::input::SeatActiveDevices>();
+        app.add_systems(Update, force_device);
+    }
+}
+
 /// `--device`: the primary seat holds a pad of that family, every frame.
 fn force_device(
     config: Res<SceneCaptureConfig>,
@@ -2053,10 +2061,7 @@ fn install_room_capture(app: &mut App) {
         app.add_systems(Update, open_hotel_express);
     }
     install_capture_controls(app);
-    if app.world().resource::<SceneCaptureConfig>().device.is_some() {
-        app.init_resource::<ambition_platformer2d::input::SeatActiveDevices>();
-        app.add_systems(Update, force_device);
-    }
+    install_device(app);
     if app.world().resource::<SceneCaptureConfig>().player_glow {
         app.init_resource::<ambition_platformer2d::presentation::PlayerGlowCatalog>();
         app.add_systems(Update, force_player_glow);
@@ -3549,6 +3554,7 @@ fn install_route_capture(app: &mut App, route_id: String) {
         app.add_systems(sim_schedule, fire_shots);
     }
     install_capture_controls(app);
+    install_device(app);
     app.add_systems(Startup, setup_route_capture_target);
     app.add_systems(
         Update,

@@ -22,6 +22,7 @@ use ambition_render::rendering::planar_mesh::{
 use ambition_render::rendering::actors::rigged::{
     ask_for_parts, forget_parts, PartSetDraws, PartSetRequest,
 };
+use super::body_trail::{HandTrail, TrailLook};
 use ambition_render::rendering::{
     ActorOverlaySet, BodyImageReader, BodyOwnedDrawableSync, BodySurfaceOverlay,
     CharacterAnimation, FeatureVisual, PlayerVisual, RoomVisual, SpriteVisualSync,
@@ -48,6 +49,8 @@ const QUAD_REACH: f32 = 0.3;
 /// One band, the unit of the aura's sizes and speeds, in parts of her
 /// frame's height.
 const BAND: f32 = 0.05;
+/// The trail her hands leave while the void is on her: small quads.
+const VOID_TRAIL: HandTrail = HandTrail { look: TrailLook::Void, half_size: 4.0 };
 /// The readers of her hand parts, and the tracks each reads.
 const HAND_READERS: [(&str, &[&str]); 2] = [
     ("fia_aura:near_hand", &["near_hand", "front_hand"]),
@@ -119,6 +122,7 @@ pub(super) fn install(app: &mut App) {
     {
         return;
     }
+    super::void_quads::install_library(app);
     ambition_platformer2d::content_asset!(app, "src/presentation/shaders/fia_envelope.wgsl");
     if app.get_sub_app(bevy::render::RenderApp).is_none()
         || !app.world().contains_resource::<Assets<Mesh>>()
@@ -189,7 +193,7 @@ fn advance_envelopes(
             next.target = target;
         }
         if target <= 0.0 && next.level <= 0.0 {
-            commands.entity(body).try_remove::<FiaEnvelope>();
+            commands.entity(body).try_remove::<(FiaEnvelope, HandTrail)>();
             for (reader, _) in HAND_READERS {
                 forget_parts(&mut commands, body, reader);
             }
@@ -204,7 +208,8 @@ fn advance_envelopes(
         match state {
             Some(mut state) => *state = next,
             None => {
-                commands.entity(body).try_insert(next);
+                // Her fists leave the void behind them in the world.
+                commands.entity(body).try_insert((next, VOID_TRAIL));
             }
         }
         // The band is read from one image of her: ask a part-drawn body for

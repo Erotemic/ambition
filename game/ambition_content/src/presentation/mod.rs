@@ -13,9 +13,11 @@
 //! renderer's presentation plugins. Headless builds never mount it, exactly as
 //! they never mount the renderer.
 
+mod body_trail;
 pub mod cell_fields;
 pub mod deep_dream;
 mod fia_aura;
+mod void_quads;
 pub mod fsm_sauce;
 pub mod gate_terminal;
 pub mod hotel_express;
@@ -57,6 +59,7 @@ impl Plugin for AmbitionPresentationPlugin {
         ambition_sprite_fx::install_mesh_fragment_shader(app);
         app.add_plugins(dialog::AmbitionDialogUiPlugin);
         app.add_plugins(vanity_card_made_this_meme::MadeThisMemeCardPlugin);
+        body_trail::install(app);
         cell_fields::install(app);
         deep_dream::install(app);
         fia_aura::install(app);
@@ -119,6 +122,7 @@ mod tests {
         let mut app = App::new();
         app.add_plugins((MinimalPlugins, AssetPlugin::default()))
             .init_asset::<bevy::shader::Shader>();
+        body_trail::install(&mut app);
         deep_dream::install(&mut app);
         fia_aura::install(&mut app);
         fsm_sauce::install(&mut app);

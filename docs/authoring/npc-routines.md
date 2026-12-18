@@ -60,7 +60,9 @@ established relationships and facts from the character and story sources.
 
 A resident who sees a friend, relative, or someone they protect take
 damage can remember the source. A resident with a combat kit and a
-provoked policy can react when able. Use the resident's own knowledge
+provoked policy can react to a strike when able. A strike that the body
+blocks can attract help. Injury and death can change later dialogue.
+Use the resident's own knowledge
 in HTN observations or dialogue. For example:
 
 ```yarn

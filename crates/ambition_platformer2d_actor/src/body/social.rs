@@ -80,14 +80,36 @@ ambition_persistence::canonical_encoding!(HarmFact {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct WitnessMemory {
     settled: BTreeSet<HarmFact>,
-    recent: Vec<(RoomWrite, HarmFact)>,
+    recent: Vec<(RoomWrite, SeenAttack)>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum SeenAttack {
+    Harm(HarmFact),
+    Strike { observer: String, source: String },
+}
+
+impl SeenAttack {
+    fn harm(&self) -> Option<&HarmFact> {
+        match self {
+            Self::Harm(fact) => Some(fact),
+            Self::Strike { .. } => None,
+        }
+    }
+
+    fn participants(&self) -> (&str, &str) {
+        match self {
+            Self::Harm(fact) => (&fact.observer, &fact.source),
+            Self::Strike { observer, source } => (observer, source),
+        }
+    }
 }
 
 impl WitnessMemory {
     fn facts(&self) -> impl Iterator<Item = &HarmFact> {
         self.settled
             .iter()
-            .chain(self.recent.iter().map(|(_, fact)| fact))
+            .chain(self.recent.iter().filter_map(|(_, attack)| attack.harm()))
     }
 
     pub(crate) fn sources<'a>(
@@ -96,11 +118,10 @@ impl WitnessMemory {
         room: LiveRoomInstance,
         now: u64,
     ) -> impl Iterator<Item = &'a str> {
-        self.recent.iter().filter_map(move |(written, fact)| {
-            (written.room == room
-                && now.saturating_sub(written.tick) < 180
-                && fact.observer == observer)
-                .then_some(fact.source.as_str())
+        self.recent.iter().filter_map(move |(written, attack)| {
+            let (witness, source) = attack.participants();
+            (written.room == room && now.saturating_sub(written.tick) < 180 && witness == observer)
+                .then_some(source)
         })
     }
 
@@ -130,9 +151,11 @@ impl WitnessMemory {
             .iter()
             .any(|(write, _)| write.beyond_the_horizon(now))
         {
-            self.recent.retain(|(write, fact)| {
+            self.recent.retain(|(write, attack)| {
                 if write.beyond_the_horizon(now) {
-                    self.settled.insert(fact.clone());
+                    if let Some(fact) = attack.harm() {
+                        self.settled.insert(fact.clone());
+                    }
                     false
                 } else {
                     true
@@ -171,12 +194,18 @@ pub(crate) fn observe_harm(
         else {
             continue;
         };
-        let BodyHitResolution::Damaged { damage, died } = hit.resolution else {
-            continue;
+        let injury = match hit.resolution {
+            BodyHitResolution::Damaged { damage, died } if damage > 0 => Some(died),
+            BodyHitResolution::Protected
+            | BodyHitResolution::Blocked
+            | BodyHitResolution::Armored
+            | BodyHitResolution::WalletShielded { .. }
+                if hit.raw_damage > 0 =>
+            {
+                None
+            }
+            _ => continue,
         };
-        if damage <= 0 {
-            continue;
-        }
         let (Some(room), Some(source)) = (hit.identity.room, hit.attacker) else {
             continue;
         };
@@ -207,12 +236,18 @@ pub(crate) fn observe_harm(
             }
             let view = Viewport::around(body.pos, extent);
             if view.contains(attacker.pos) && view.contains(injured.pos) {
-                seen.insert(HarmFact {
-                    observer: observer.id().into(),
-                    victim: victim.id().into(),
-                    source: source_id.as_str().into(),
-                    fatal: died,
-                });
+                let observer = observer.id().into();
+                let source = source_id.as_str().into();
+                let attack = match injury {
+                    Some(fatal) => SeenAttack::Harm(HarmFact {
+                        observer,
+                        victim: victim.id().into(),
+                        source,
+                        fatal,
+                    }),
+                    None => SeenAttack::Strike { observer, source },
+                };
+                seen.insert(attack);
             }
         }
         for fact in seen {

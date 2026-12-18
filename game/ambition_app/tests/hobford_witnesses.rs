@@ -120,6 +120,10 @@ fn friends_remember_harm_by_a_non_player_body() {
         before
     );
     assert!(!knows(sim.world(), "witnessed_harm", GORDON, duckworth()));
+    assert_eq!(
+        sim.world().get::<ActorAggression>(observer).unwrap().grudge,
+        Some(Grudge::Body(source))
+    );
     let world = sim.world_mut();
     world.entity_mut(victim).insert(ActiveCombatant);
     world

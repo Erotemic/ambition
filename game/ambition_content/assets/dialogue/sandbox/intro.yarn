@@ -1033,7 +1033,7 @@ title: valley_gatekeeper
         Gatekeeper: Scout. Local arrival. That will do.
     <<if verdict("world.flag_set", "hobford_ga_survey_pass") == "satisfied">>
         -> I'm on Bob's survey pass.
-            Gatekeeper: Scout. Bob put you on the list. The mail tram is just east of the ring.
+            Gatekeeper: Scout. Bob put you on the list. The mail tram is west of this office.
             Gatekeeper: It stops on the lane outside Garrett's workshop.
     <<endif>>
     <<if verdict("world.flag_set", "intro_case_in_transit") == "satisfied">>

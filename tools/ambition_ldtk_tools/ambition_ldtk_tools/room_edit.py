@@ -95,7 +95,8 @@ def edit(room: str, ops: list[dict], out: Path, *, dry_run: bool = False, force:
         result = {
             "room": room, "edits": report["lines"], "files": report["files"], "changes": report["changes"],
             "new_issues": found, "diff": diff,
-            "cue_check": [c for c in dressing.cue_check(report["after"]) if c["covered"]],
+            "cue_check": [c for c in dressing.cue_check(report["after"], also=set(report["touched_props"])) if c["covered"]],
+            "footing": dressing.footing(report["after"], set(report["touched_props"])),
             "renders": {"before": str(dressing.picture(report["before"], out / "before.png", touched)),
                         "after": str(dressing.picture(report["after"], out / "after.png", touched)),
                         "diff": str(out / "diff.json")},
@@ -140,6 +141,8 @@ def main(argv=None) -> int:
         for issue in result["new_issues"]:
             print(f"    {issue['severity']} {issue['code']}: {issue['message']}")
         for c in result["cue_check"]:
-            print(f"  cue covered: {c['cue']} {int(c['covered'] * 100)}% by {c['by']}")
+            print(f"  covered by foreground: {c['cue']} {int(c['covered'] * 100)}% by {c['by']}")
+        for f in result["footing"]:
+            print(f"  footing: {f['kind']} {f['entity']} stands on {f['stands_on']}" + (" (IN THE AIR)" if f["in_the_air"] else ""))
         print(f"  renders: {result['renders']['before']} {result['renders']['after']}")
     return 0 if result["applied"] or args.dry_run else 1

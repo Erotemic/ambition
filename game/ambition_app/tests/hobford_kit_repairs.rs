@@ -175,13 +175,28 @@ fn kit_comes_home_and_sleeps_in_the_rented_room() {
 
 #[test]
 fn widdershins_opens_the_office_after_the_survey_meeting() {
+    use ambition_app::rl_sim::AmbitionSim as _;
+    use ambition_platformer2d::actors::body::journey::{Journeys, canonical_occurrence};
     use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
-    use crate::the_gate_network::room_with;
 
     let mut saved = ambition_platformer2d::session::AmbitionGameSaveData::default();
     saved.set_flag("intro_survey_meeting_ended", true);
-    let mut sim = room_with("hobford_town_office", saved);
+    let opts = crate::common::fixed_60hz_room_options("hobford_town_office").with_save(saved);
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(opts).unwrap();
     sim.world_mut().insert_resource(DormantJourneyPace(160));
+    let mut mayor = None;
+    for _ in 0..90 {
+        sim.step(base());
+        if let Ok(id) = canonical_occurrence(sim.world_mut(), "npc_hobford_widdershins") {
+            if sim.world().resource::<Journeys>().records.get(&id)
+                .is_some_and(|journey| journey.room == "hobford_mayor_home")
+            {
+                mayor = Some(id);
+                break;
+            }
+        }
+    }
+    let mayor = mayor.expect("the mayor is still traveling home before office hours");
     set_hour(sim.world_mut(), 9.0);
     for _ in 0..1200 {
         sim.step(base());
@@ -196,7 +211,10 @@ fn widdershins_opens_the_office_after_the_survey_meeting() {
             return;
         }
     }
-    panic!("Widdershins did not arrive at the town office desk");
+    panic!(
+        "Widdershins did not arrive at the town office desk: {:?}",
+        sim.world().resource::<Journeys>().records.get(&mayor)
+    );
 }
 
 #[test]

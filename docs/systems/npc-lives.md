@@ -77,7 +77,9 @@ For a named journey, the occurrence records the active room, passage, and
 elapsed walk. Flat ground with clear headroom uses walking pace. More
 complex terrain uses an estimate. A locked passage keeps the traveler on
 its current side until it opens. Opening a room builds the same occurrence
-and resumes native navigation at its recorded position.
+and resumes native navigation at its recorded position. When an unloaded
+resident is still traveling at the start of an hour, it checks that hour's
+routine after it arrives.
 
 The ledger is rollback state and is persisted to save data when changed.
 A fresh game resets it. `daily` facts (for example, `ate=false` and

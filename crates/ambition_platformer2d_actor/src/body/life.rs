@@ -71,6 +71,7 @@ use ambition_life_planning::{Facts, Refusal, Step};
 use ambition_persistence::save::AmbitionGameSave;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSet, RoomSpec};
 use bevy::ecs::change_detection::DetectChanges as _;
 use bevy::prelude::{Commands, Component, Entity, In, Local, Query, Res, ResMut, Resource, Without, World};
@@ -194,6 +195,8 @@ pub enum Observation {
 pub struct LifeLedger {
     pub rows: BTreeMap<String, LedgerRow>,
     pub(crate) dormant_hour: Option<(u32, i64)>,
+    /// Residents that were still traveling when this hour started.
+    dormant_deferred: BTreeMap<String, SimId>,
     pub(crate) expeditions: super::expedition::ExpeditionLog,
     pub(crate) gatherings: super::gathering::GatheringLog,
     /// The hours offscreen catch-ups have booked each thing for, by (room
@@ -581,10 +584,7 @@ impl RoomFacts<'_> {
 /// A live body executes the rest of the plan when its room opens.
 pub fn start_dormant_lives(world: &mut World) {
     use super::journey::{canonical_occurrence, send_unseen, whereabouts_of, Journeys, Whereabouts};
-    use ambition_platformer2d_shared_tangle::{
-        lifecycle::{session_world_component, AuthoredOccurrences},
-        sim_id::SimId,
-    };
+    use ambition_platformer2d_shared_tangle::lifecycle::{session_world_component, AuthoredOccurrences};
     use bevy::prelude::With;
 
     let Some(book) = world.get_resource::<LifeBook>() else { return };
@@ -601,16 +601,36 @@ pub fn start_dormant_lives(world: &mut World) {
     }
     let hour = clock.hour(cycle).floor() as i64;
     let now = (clock.day, hour);
-    if ledger.dormant_hour == Some(now) {
+    let new_hour = ledger.dormant_hour != Some(now);
+    let candidates: Vec<_> = if new_hour {
+        let names: Vec<_> = book.dormant_brains.keys().cloned().collect();
+        let mut ledger = world.resource_mut::<LifeLedger>();
+        ledger.dormant_hour = Some(now);
+        ledger.dormant_deferred.clear();
+        names.into_iter().filter_map(|name| {
+            let id = canonical_occurrence(world, &name).ok()?;
+            Some((name, id))
+        }).collect()
+    } else {
+        let journeys = world.resource::<Journeys>();
+        ledger.dormant_deferred.iter()
+            .filter(|(_, id)| !journeys.records.contains_key(*id))
+            .map(|(name, id)| (name.clone(), id.clone())).collect()
+    };
+    if candidates.is_empty() {
         return;
     }
-    let candidates = book.dormant_brains.keys().cloned().collect::<Vec<_>>();
-    world.resource_mut::<LifeLedger>().dormant_hour = Some(now);
     let mut live_bodies = world.query_filtered::<&SimId, With<ae::BodyKinematics>>();
     let live = live_bodies.iter(world).cloned().collect::<BTreeSet<_>>();
-    for name in candidates {
-        let Ok(id) = canonical_occurrence(world, &name) else { continue };
-        if live.contains(&id) || world.resource::<Journeys>().records.contains_key(&id) {
+    for (name, id) in candidates {
+        if !new_hour {
+            world.resource_mut::<LifeLedger>().dormant_deferred.remove(&name);
+        }
+        if live.contains(&id) {
+            continue;
+        }
+        if world.resource::<Journeys>().records.contains_key(&id) {
+            world.resource_mut::<LifeLedger>().dormant_deferred.insert(name, id);
             continue;
         }
         let Some(rooms) = session_world_component::<RoomSet>(world) else { continue };
@@ -1631,6 +1651,7 @@ pub fn restore_lives_from_save(
     }
     ledger.rows = rows;
     ledger.dormant_hour = None;
+    ledger.dormant_deferred.clear();
 }
 
 /// The day clock's durable section: the day, from 1, and the whole sim

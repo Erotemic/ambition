@@ -16,11 +16,14 @@ The field is authored in her sprite sheets, follows the displayed form,
 and reads with every shader off. The transformation row supplies its own
 shroud and eases the field in and out.
 
-In play a thin envelope hugs her drawn picture
+In play a second aura rides over the authored one
 (`game/ambition_content/src/presentation/fia_aura.rs` and
-`shaders/fia_envelope.wgsl`): her body image's own alpha, grown by a band a
-few hundredths of her height wide that wavers and runs upward, pale next to
-her and a grey veil at its outer edge. The room beyond it keeps its colour;
-the void does not desaturate the stage. Check it over dark and light rooms
-and during a flip, when the outline must still show how the head, arms, and
-legs fold.
+`shaders/fia_envelope.wgsl`): black quads with glowing white edges rise off
+her. Each is the unit square under a map R·diag(s1, s2)·R; as it rises its
+rank falls, s2 to 0 (a glowing line), then s1 to 0 (a point), and it is
+gone into the null space. On the void forms they stream off her whole
+outline. On the touched look the void is in her hands only, as in the Art
+Dimension pages: the quads are born at her hands and broken white rings
+turn about each fist. The room keeps its colour. Check it over dark and
+light rooms and during a flip, when the outline must still show how the
+head, arms, and legs fold.

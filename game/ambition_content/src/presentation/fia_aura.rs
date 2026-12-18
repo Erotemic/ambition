@@ -1,13 +1,16 @@
-//! The envelope about Fia's powered looks: a thin, pale band that hugs the
-//! picture she is drawn as (her authored field with it), wavers in width and
-//! runs upward. Near her it is nearly white; at its outer edge it is a thin
-//! grey veil, the room with its colour taken. The room beyond it is
+//! Fia's second aura, over the field authored in her sheets (which is whole
+//! with every shader off). Black quads with glowing white edges rise off
+//! her; each is the unit square under `R diag(s1, s2) R`, and as it rises
+//! its rank falls, to a glowing line and then a point, and it is gone into
+//! the null space. On the void forms they stream off her whole silhouette
+//! through a thin white-edged flame. On the touched look the void is in her
+//! hands only, as in the Art Dimension pages: the quads are born at her
+//! hands, and broken white rings turn about each fist. The room beyond is
 //! untouched.
 //!
-//! Her own field, its cuts and fragments, is authored in her sprite sheets
-//! and is whole with every shader off; the envelope adds to it. It is read
-//! from her current body image, so it follows every pose, facing and portal.
-//! It eases in and out on the presentation clock, and is gone while she
+//! The aura is read from her current body image and, for the hands, from
+//! her posed hand parts, so it follows every pose, facing and portal. It
+//! eases in and out on the presentation clock, and is gone while she
 //! transforms (the transformation row draws its own shroud).
 
 use ambition_platformer2d_shared_tangle::lifecycle::{
@@ -15,6 +18,9 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 };
 use ambition_render::rendering::planar_mesh::{
     install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh,
+};
+use ambition_render::rendering::actors::rigged::{
+    ask_for_parts, forget_parts, PartSetDraws, PartSetRequest,
 };
 use ambition_render::rendering::{
     ActorOverlaySet, BodyImageReader, BodyOwnedDrawableSync, BodySurfaceOverlay,
@@ -36,9 +42,14 @@ const FADE_SECONDS: f32 = 0.22;
 /// Behind her body, so her own translucent edges lie over the band.
 const OVERLAY_DEPTH: f32 = -0.25;
 /// How far the envelope's quad reaches past her body's on each side.
-const QUAD_REACH: f32 = 0.08;
+const QUAD_REACH: f32 = 0.24;
 /// The band's width at full strength, in parts of her frame's height.
-const BAND: f32 = 0.028;
+const BAND: f32 = 0.05;
+/// The readers of her hand parts, and the tracks each reads.
+const HAND_READERS: [(&str, &[&str]); 2] = [
+    ("fia_aura:near_hand", &["near_hand", "front_hand"]),
+    ("fia_aura:far_hand", &["far_hand", "back_hand"]),
+];
 
 #[derive(Asset, AsBindGroup, TypePath, Debug, Clone, PartialEq)]
 struct FiaEnvelopeMaterial {
@@ -53,6 +64,14 @@ struct FiaEnvelopeMaterial {
     #[texture(4)]
     #[sampler(5)]
     image: Handle<Image>,
+    /// Her hands on this quad (mesh uv, y down): xy near, zw far; below 0
+    /// for a hand that is not drawn.
+    #[uniform(6)]
+    hands: Vec4,
+    /// x = 1 when the quads stream off her whole silhouette (the void
+    /// forms), 0 when they come from her hands (the touched look).
+    #[uniform(7)]
+    style: Vec4,
 }
 
 impl Material2d for FiaEnvelopeMaterial {
@@ -73,6 +92,8 @@ impl ambition_render::rendering::card_view::CardMaterialSource for FiaEnvelopeMa
 struct FiaEnvelope {
     level: f32,
     seconds: f32,
+    /// The look's own level, not eased: which style of aura it has.
+    target: f32,
 }
 
 #[derive(Component, Debug)]
@@ -145,23 +166,35 @@ fn advance_envelopes(
     time: ambition_time::PresentationTime,
     mut demand: ResMut<ComposedBodyDemand>,
     mut bodies: Query<
-        (Entity, &CharacterAnimator, Option<&mut FiaEnvelope>),
+        (Entity, &CharacterAnimator, Option<&mut FiaEnvelope>, Option<&PartSetRequest>),
         Or<(With<FeatureVisual>, With<PlayerVisual>)>,
     >,
 ) {
     let dt = time.wall_dt().clamp(0.0, 0.1);
-    for (body, animator, state) in &mut bodies {
+    for (body, animator, state, asked) in &mut bodies {
         let target = aura_level(animator);
         let mut next = match state.as_deref() {
             Some(state) => *state,
-            None if target > 0.0 => FiaEnvelope { level: 0.0, seconds: 0.0 },
+            None if target > 0.0 => FiaEnvelope { level: 0.0, seconds: 0.0, target },
             None => continue,
         };
         next.level += (target - next.level).clamp(-dt / FADE_SECONDS, dt / FADE_SECONDS);
         next.seconds = (next.seconds + dt) % 1000.0;
+        if target > 0.0 {
+            next.target = target;
+        }
         if target <= 0.0 && next.level <= 0.0 {
             commands.entity(body).try_remove::<FiaEnvelope>();
+            for (reader, _) in HAND_READERS {
+                forget_parts(&mut commands, body, reader);
+            }
             continue;
+        }
+        // Her hands, read from her posed parts each frame.
+        if asked.is_none_or(|asked| asked.tracks_of(HAND_READERS[0].0).is_none()) {
+            for (reader, tracks) in HAND_READERS {
+                ask_for_parts(&mut commands, body, reader, tracks);
+            }
         }
         match state {
             Some(mut state) => *state = next,
@@ -191,6 +224,8 @@ fn attach_overlays(
             frame_rect: Vec4::new(0.0, 0.0, 1.0, 1.0),
             geometry: Vec4::ZERO,
             image: Handle::default(),
+            hands: Vec4::splat(-1.0),
+            style: Vec4::ZERO,
         });
         commands.spawn_session_scoped(
             super::overlay_scope_of(session, room),
@@ -211,7 +246,7 @@ fn attach_overlays(
 fn sync_overlays(
     mut commands: Commands,
     images: BodyImageReader,
-    states: Query<&FiaEnvelope>,
+    states: Query<(&FiaEnvelope, Option<&PartSetDraws>)>,
     rooms: LiveRooms,
     mut overlays: Query<
         (
@@ -226,7 +261,7 @@ fn sync_overlays(
     mut materials: ResMut<Assets<FiaEnvelopeMaterial>>,
 ) {
     for (entity, overlay, mut transform, mut visibility, draw) in &mut overlays {
-        let Ok(state) = states.get(overlay.source) else {
+        let Ok((state, draws)) = states.get(overlay.source) else {
             commands.entity(entity).try_despawn();
             continue;
         };
@@ -249,7 +284,9 @@ fn sync_overlays(
         material.control = Vec4::new(
             state.seconds,
             image.flip_bits() as f32,
-            state.level.min(1.0),
+            // How far it has eased in: the touched look's aura is smaller,
+            // not fainter.
+            (state.level / state.target.max(0.01)).clamp(0.0, 1.0),
             image.opacity,
         );
         material.geometry = Vec4::new(
@@ -262,6 +299,22 @@ fn sync_overlays(
         material.image = image.image;
         place.scale.x *= 1.0 + 2.0 * QUAD_REACH;
         place.scale.y *= 1.0 + 2.0 * QUAD_REACH;
+        // Her hands on this quad, from her posed parts.
+        let to_quad = place.compute_affine().inverse();
+        let hand = |reader: &str| {
+            let draws = draws?;
+            let part = draws.parts(reader).last()?;
+            let world = draws.place.to_matrix() * part.local.to_matrix();
+            let local = to_quad.transform_point3(world.transform_point3(Vec3::ZERO));
+            Some(Vec2::new(local.x + 0.5, 0.5 - local.y))
+        };
+        let near = hand(HAND_READERS[0].0).unwrap_or(Vec2::splat(-1.0));
+        let far = hand(HAND_READERS[1].0).unwrap_or(Vec2::splat(-1.0));
+        material.hands = Vec4::new(near.x, near.y, far.x, far.y);
+        // The touched look's void is in her hands; with no hands to read it
+        // streaks off her whole outline.
+        let whole = state.target >= 1.0 || (near.x < 0.0 && far.x < 0.0);
+        material.style = Vec4::new(f32::from(u8::from(whole)), 0.0, 0.0, 0.0);
         transform.set_if_neq(place);
         visibility.set_if_neq(Visibility::Visible);
     }
@@ -275,8 +328,8 @@ mod tests {
     fn the_band_is_thin_and_widens_with_the_look() {
         let (quiet, full, descent) = (band_at(0.55), band_at(1.0), band_at(1.35));
         assert!(quiet < full && full < descent);
-        // Thin: a few hundredths of her height, and inside the overlay's quad
-        // even at its widest waver (1.15 of the band).
-        assert!(descent * 1.15 < QUAD_REACH, "{descent}");
+        // Close about her: a few hundredths of her height, and inside the
+        // overlay's quad even where it reaches furthest (1.9 bands, upward).
+        assert!(descent < 0.06 && descent * 1.9 < QUAD_REACH, "{descent}");
     }
 }

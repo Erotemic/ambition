@@ -75,6 +75,9 @@ fn new_game() -> App {
         app.insert_resource(StartRoomMustResolve);
     });
     app.finish();
+    // Use one content generation from the workshop to the station.
+    app.world_mut().remove_resource::<ambition_content::content_watch::ContentSourceWatch>();
+    app.world_mut().remove_resource::<ambition_content::content_watch::YarnSourceWatch>();
     let mut app = the_player_enters(app, false);
     assert_eq!(live_room(&mut app), ALICE, "a new game starts in the workshop");
     app

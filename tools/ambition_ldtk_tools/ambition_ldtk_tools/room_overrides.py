@@ -9,7 +9,8 @@ of small edits made on top of what the room's generator writes:
         {"op": "set",    "iid": I, "kind": "Prop", "at": [x, y], "fields": {"active": false}},
         {"op": "remove", "iid": I, "kind": "Prop", "at": [x, y]},
         {"op": "add",    "iid": I, "entity": {"type": "Prop", "px": [x, y], "size": [w, h], "fields": {}}},
-        {"op": "cells",  "layer": "Collision", "value": 1, "rect": [x, y, w, h]}]}}
+        {"op": "cells",  "layer": "Collision", "value": 1, "rect": [x, y, w, h]},
+        {"op": "field",  "name": "darkness", "value": 25}]}}
 
 The world file still holds the result: the game never reads this file. It is
 the authoring record that lets `level regenerate` remake the room and keep the
@@ -68,6 +69,8 @@ def note(ops: list[dict], edit: dict) -> list[dict]:
     if kind == "cells":
         ops.append(edit)
         return ops
+    if kind == "field":
+        return [op for op in ops if not (op["op"] == "field" and op["name"] == edit["name"])] + [edit]
     iid = edit["iid"]
     mine = [op for op in ops if op.get("iid") == iid]
     added = next((op for op in mine if op["op"] == "add"), None)
@@ -140,6 +143,14 @@ def apply_level(project: dict, level: dict, ops: list[dict]) -> tuple[list[str],
     room = level.get("identifier")
     for op in ops:
         kind = op["op"]
+        if kind == "field":
+            now = next((fi.get("__value") for fi in level.get("fieldInstances") or [] if fi["__identifier"] == op["name"]), None)
+            if now != op["value"]:
+                from .edit.level_set_field import apply_level_field_edit
+
+                apply_level_field_edit(project, level, op["name"], op["value"])
+                lines.append(f"{room}: room field {op['name']}={op['value']!r}")
+            continue
         if kind == "cells":
             x, y, w, h = op["rect"]
             changed, _ = paint_rect(find_intgrid_layer(level, op["layer"]), int(x), int(y), int(w), int(h), int(op["value"]))
@@ -281,7 +292,7 @@ def diff_room(made: dict, edited: dict) -> tuple[list[dict], list[str]]:
     ef = {fi["__identifier"]: fi.get("__value") for fi in edited.get("fieldInstances") or []}
     for name in sorted(set(mf) | set(ef)):
         if mf.get(name) != ef.get(name):
-            left.append(f"room field {name}: {mf.get(name)!r} -> {ef.get(name)!r}: change it in the generator script")
+            ops.append({"op": "field", "name": name, "value": ef.get(name)})
 
     def entities(level):
         return [e for _, e in _entities(level) if e.get("__identifier") != "SceneryCard"]

@@ -13,6 +13,7 @@ use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use super::{
+    actors::VoiceHeld,
     life::{LifeBook, LifeLedger},
     seating::ChairUse,
 };
@@ -84,22 +85,55 @@ impl GatheringLog {
         self.writes.push((at, name.to_owned(), before));
     }
 
-    pub(crate) fn occupies_voice(
+    /// The last tick a scene at `table` in `room` holds `resident`'s voice.
+    fn voice_held_through(
         &self,
         book: &LifeBook,
         room: LiveRoomInstance,
         table: &str,
         resident: &str,
-        tick: u64,
-    ) -> bool {
-        self.runs.iter().any(|(name, run)| {
-            run.room == Some(room)
-                && run.next_tick >= tick
-                && book
-                    .gatherings
-                    .get(name)
-                    .is_some_and(|scene| scene.table == table && scene.members.contains(resident))
-        })
+    ) -> Option<u64> {
+        self.runs
+            .iter()
+            .filter(|(name, run)| {
+                run.room == Some(room)
+                    && book
+                        .gatherings
+                        .get(*name)
+                        .is_some_and(|scene| scene.table == table && scene.members.contains(resident))
+            })
+            .map(|(_, run)| run.next_tick)
+            .max()
+    }
+}
+
+/// Write each seated resident's [`VoiceHeld`] from the scenes at its table,
+/// and clear it on a body that stood up.
+///
+/// It runs in `WorldPrep` just before the ambient bark reads it. No system
+/// changes the scenes, the chairs or the book in `WorldPrep`, so the value is
+/// the one the bark would compute from them.
+pub(crate) fn hold_voices(
+    book: Option<Res<LifeBook>>,
+    ledger: Option<Res<LifeLedger>>,
+    rooms: Option<LiveRoomSpecs>,
+    mut seated: Query<(Entity, &ChairUse, Option<&ambition_combat::components::ActorInteraction>, &mut VoiceHeld)>,
+    mut standing: Query<&mut VoiceHeld, Without<ChairUse>>,
+) {
+    for mut held in &mut standing {
+        held.set_if_neq(VoiceHeld(None));
+    }
+    for (entity, chair, interaction, mut held) in &mut seated {
+        let through = (|| {
+            let (book, ledger, rooms) = (book.as_deref()?, ledger.as_deref()?, rooms.as_ref()?);
+            let table = rooms
+                .spec_of(entity)
+                .and_then(|room| book.seats.get(&room.id))
+                .and_then(|slots| slots.get(&chair.slot))?;
+            let resident = super::npcs::npc_character_id(&interaction?.interactable)?;
+            ledger.gatherings.voice_held_through(book, chair.room, table, resident)
+        })();
+        held.set_if_neq(VoiceHeld(through));
     }
 }
 

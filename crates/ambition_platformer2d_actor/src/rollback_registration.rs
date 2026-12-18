@@ -210,6 +210,11 @@ where
         "actor.chair_use",
         |chair| chair.probe(),
     );
+    registrar.declare_rollback_derived_component::<crate::body::VoiceHeld>(
+        OWNER,
+        "derived.voice_held",
+        "derived from the gatherings and the chairs each tick, before the ambient bark reads it",
+    );
     // Each character's life as its body last lived it: what a body built
     // again in a room that comes back catches up from.
     registrar.rollback_resource_clone_checksum::<crate::body::life::LifeLedger>(

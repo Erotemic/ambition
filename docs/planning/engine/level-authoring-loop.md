@@ -126,6 +126,11 @@ It reuses `room_geometry`, `room view` and `editor_pictures`; it does not
 reimplement conversion (the game's preparation stays the authority).
 *Done when:* the web editor, the agent CLI and `editor_pictures` read rooms
 only through it, and a second read of an unchanged room is served from cache.
+**A2 done 2026-12-18:** `ambition_ldtk_tools/room_model.py` (`room show --level R
+[--format json]`). `room show`, `room view`/`describe`, `room owners`, `dress`, the
+web editor (`/api/room-model`, the owners panel, Scene Composer's room reads) read
+rooms through it; `editor_pictures` takes its editable copy from it. A second read
+of an unchanged room returns the cached model (test: `test_room_model.py`).
 
 **A3 — Edit props and dressing on the room.** In the web editor, select, move,
 add and delete props and cards over the room picture. Each edit is written
@@ -134,6 +139,16 @@ by its owner: an LDtk entity operation, a recipe operation followed by
 Every save shows the semantic diff.
 *Done when:* moving a prop and moving a card in the same room each take one
 action in the web editor, and both edits survive the room's regeneration.
+**A3 done 2026-12-18:** the room panel's *Dress this room* opens `dress.html`: the
+room picture with cells, props, entities, cards and labels as layers; drag to
+move, Delete to remove, click to add a prop or card, fields as JSON. Each edit
+is a `dress` operation sent to `/api/dress` and applied at once (or queued and
+previewed). Measured in headless Chromium on `intro_hobford`: a prop drag and a
+card drag each applied in one action (the card in 13 s), and `level regenerate`
+kept both (no change). The edit of a generator room goes through the
+**overrides** a generator keeps (`<world>.overrides.json`, `room_overrides.py`):
+move, set, remove, add and cell edits applied when the generator records the
+room, with a moved entity keeping its iid.
 
 **A4 — Live game loop.** Watch every world and card file, apply recipe edits
 automatically, and let the editor send the running game to a room and capture
@@ -141,6 +156,22 @@ it. A capture from the running game replaces the flattened approximation when
 one is available.
 *Done when:* an edit to any world or card file shows in the running game
 without a restart or a manual command.
+**A4 done 2026-12-18, one part left.** The game's world watch holds every world of
+the manifest and each card file (it held the primary world only); the six
+world-reload integration tests pass. A saved recipe re-dresses its rooms
+(`scenery apply`, run by the editor on save); `dress --capture` photographs a
+room in the game (`capture_scene`); the dress page names the command that
+plays the room. With world Auto-Apply on (developer controls), an edit shows
+without a restart. **Left:** sending an already running game to another room.
+The engine moves a player between rooms only through its room transaction.
+A tool may not write the transaction's state from outside the simulation:
+the inspector comments name that as the hole developer edits closed with
+proposal and admission. The road that exists is the one the reset button
+takes: a press in the seat's replicated control frame, read in the
+simulation, which records the lifecycle transition (`Departure::leave(
+Destination::Room)` already travels it in tests). Carrying a room jump that
+way adds a field to the replicated control frame, a rollback schema change
+with its baselines, so it waits for that decision.
 
 **A5 — One agent command.** `room edit --ops batch.json --render out/`
 *(proposed)* applies a batch in one transaction, validates against a recorded
@@ -148,6 +179,11 @@ baseline so only new issues print, and writes before and after renders and a
 semantic diff as JSON.
 *Done when:* a batch edit to a generator room applies in one call, prints only
 issues new against the baseline, and writes both renders and the semantic diff.
+**A5 done 2026-12-18:** `room edit --level R --ops batch.json [--render out/]
+[--dry-run]` (`room_edit.py`). Measured on `math_cafe`: a prop move, a painted
+ledge and an added prop in one call, 8 s; 0 new issues against the recorded
+baseline (the world's own issues are not printed); renders and `diff.json`
+written; `level regenerate` kept all three (noise-only diff).
 
 **A6 — Editor gate.** After A0–A3, choose editors by what each saves us from
 building, not by room features. Requirement for any editor: its UI can be
@@ -160,6 +196,31 @@ kept. Bounded trials, each judged in the running Bevy game:
   already exported a card move back into Scene Composer operations.
 
 *Done when:* the decision and its evidence are recorded in this plan.
+
+**A6 decided 2026-12-18: no new editor; LDtk for layout, the web dressing page for
+dressing, and any other editor only as a view over the same operations.** The
+requirement holds: four surfaces wrote rooms through the same `dress`
+operations, owners, checks and renders, with no change to what they write.
+
+- The web editor (`dress.html`) and agents (`room edit`), above.
+- **Tiled** (1.12.2, headless under Xvfb; `tiled_trial.py`): a room exported as a
+  Tiled map (picture, entities with fields as properties, cards locked,
+  Collision as tiles) came back unedited as no operations after Tiled re-saved
+  it. An edit through Tiled's script API (move, delete, add, a 6-cell ledge)
+  came back as 9 operations, which `room edit` wrote with 0 new issues (dry run).
+  About 200 lines bought Tiled's layer controls, templates and scripting as a
+  view. Not adopted now: it is a fourth file for an author to keep in step,
+  and it does not draw cards at depth or Ambition's pictures.
+- **Godot** (4.6.2 headless; `godot_scene_trial.py`): a card moved in the trial's
+  `study.tscn` exported as one Scene Composer `set`, and `room edit` wrote it to
+  the recipe and re-made the room's 128 cards (0 new issues, dry run). Building
+  the project took 5 s and the first import 6 s. Keep it for depth composition
+  trials only.
+
+What a new editor would save us from building is layer controls and gizmos;
+both are thin over the room model and the operations, so the web page grows
+instead. Revisit when the page's missing tools (tile painting, multi-select,
+templates) cost more than a Tiled view does.
 
 ## First deliverable: one Hobford room genuinely dressable (selected 2026-12-18)
 
@@ -292,6 +353,53 @@ edits it completes, and where it fails.
 Promote the room file only if it keeps real edits, or makes new authoring
 tasks substantially easier, once both designs have the same tools. That
 decision is taken in this plan.
+
+**Results 2026-12-18** (`intro_hobford` and `frontier_main_street`; every file
+restored after each design; measured on this VM).
+
+*Pinned baseline.* Both rooms read `generated`, and `level overrides capture
+--dry-run` showed each generator remakes its room with 0 overrides
+(`intro_hobford`'s HAND-EDITED was stale bookkeeping and is re-recorded). Of
+the rooms that read HAND-EDITED that morning (90), the causes found were
+bookkeeping, now fixed: the recipe's `backdrop` field counted as a hand edit
+(24 rooms), records naming their script without the map repository's prefix
+(18 frontier rooms), and room fields that overrides could not hold (5 barrow
+rooms; now a `field` override). The census of the rest is below.
+
+| Edit (both rooms) | Design 2: today's owners + generator overrides | Design 1: room file |
+| --- | --- | --- |
+| Move a prop, delete a prop, paint a ledge, add a prop, move a door, move a card, deepen a card | 1 command (`room edit`), 34–50 s | 4 commands (`export`, `apply`, `compile`, and `dress` for the cards), 23–27 s |
+| Regenerate the room | every edit kept; noise-only diff | refused: the compiled room reads HAND-EDITED, so the room file must become the room's owner (and its generator stops) or keep an override layer of its own |
+| A person moves a prop in LDtk | 1 command (`level overrides capture`), kept through the next regeneration | 2 commands (`import`, then `compile`) |
+| An agent and a person move the same prop | was: the LDtk value silently replaced the agent's override. Now: capture names the change to a recorded override and writes nothing without `--replace-overrides` | a named conflict (`base`, room file, LDtk values); nothing written, the LDtk file untouched |
+| A new kind of object | a new override op (the room `field` op: about 20 lines, its test, and capture) | a new room-file section, its compile and its merge rule |
+
+Identity, as the study asked: the override layer keeps a moved generated
+object's iid through regeneration (matched at its generator position), and a
+removed one gives back its uids; the room file's three-way import keeps a
+hand-added entity's key, gives an LDtk duplicate its own `id` while the
+original keeps its key and id, and keeps a moved object's key
+(`test_room_file.py`, `test_room_overrides.py`). The door move validated with
+0 new issues on both sides of the link; it was not walked in play.
+
+*Small-model check* (Claude Haiku as the small model, from the commands' help
+alone, dry runs only, on `frontier_main_street`; the world and recipe files were
+checked unchanged after): with `room edit` it did all five edits (prop move,
+delete, add, ledge, card move); with the room file, four (cards are not in
+the prototype; it followed the help to `dress`). Where it had to guess, the
+help now says: rect and offset units (room pixels), that a card edit
+re-dresses every room of its recipe, that a dry run still writes renders,
+and `room show` lists card ids. Card edits now print what moved. Left: the
+semantic diff pairs a removed and an added prop of one kind as one changed
+prop ("paired by sole of its type"), which misled it.
+
+*Decision: the room file is not promoted.* It does not keep real edits better:
+as a whole-room source it cannot coexist with the room's generator, and once
+it holds an override layer it is design 2 in another file. It does name
+conflicts better; that is taken into design 2 as capture's refusal to change
+a recorded override silently. Revisit if stale LDtk saves keep happening:
+then record the world as the tools last wrote it, and make capture a
+three-way merge against it, as the prototype's import does.
 
 ## First measurement
 

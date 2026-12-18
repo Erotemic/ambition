@@ -22,6 +22,7 @@ import re
 import sys
 from pathlib import Path
 
+from . import room_model
 from .editor_pictures import ART_DIR_NAME, REPO, Frames, art_dir
 from .ldtk import io
 
@@ -193,7 +194,7 @@ def entities(worlds: Path, only_worlds: list[str]) -> int:
     frames = Frames()
     atlas = Atlas()
     paths = [p for p in sorted(worlds.glob("*.ldtk")) if not only_worlds or p.stem in only_worlds]
-    projects = {path: io.load_project(path) for path in paths}
+    projects = {path: room_model.editable(path) for path in paths}  # this pass writes each entity's picture
     kinds = sorted({ed["identifier"] for project in projects.values() for ed in project["defs"]["entities"]})
     icons = {kind: atlas.add(f"icon:{kind}", _icon(kind, "#%02x%02x%02x" % DEFAULT_ICON_COLORS.get(kind, (100, 116, 139))))
              for kind in kinds}

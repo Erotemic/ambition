@@ -11,8 +11,9 @@ entities, cells, cards, the backdrop row, edge annotations. In one call:
 2. the edited world is validated, and only the issues the edit introduced are
    printed: the world's own issues are a baseline recorded once per version of
    the world file (`.agent/dressing/baselines/`);
-3. `OUT/` receives `before.png`, `after.png`, `diff.json` (the semantic diff
-   of the world) and `report.json`;
+3. `OUT/` (default `.agent/dressing/edits/R/`) receives `before.png`,
+   `after.png`, `diff.json` (the semantic diff of the world) and
+   `report.json`, on a dry run too;
 4. the batch is applied as one revision (`dress undo --room R` takes it back),
    unless `--dry-run`, or the edit introduced a validation error (`--force`
    applies it anyway).
@@ -115,7 +116,8 @@ def edit(room: str, ops: list[dict], out: Path, *, dry_run: bool = False, force:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="ambition_ldtk_tools room edit", description=__doc__.splitlines()[0],
-                                 epilog=__doc__.split("\n\n", 1)[1], formatter_class=argparse.RawDescriptionHelpFormatter)
+                                 epilog=__doc__.split("\n\n", 1)[1] + "\n" + dressing.operations_help(),
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--level", required=True)
     ap.add_argument("--ops", type=Path, required=True, help="a JSON list of dress operations")
     ap.add_argument("--render", type=Path, help="where before.png, after.png, diff.json and report.json go")

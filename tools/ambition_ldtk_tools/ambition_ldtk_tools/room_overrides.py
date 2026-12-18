@@ -9,7 +9,8 @@ of small edits made on top of what the room's generator writes:
         {"op": "set",    "iid": I, "kind": "Prop", "at": [x, y], "fields": {"active": false}},
         {"op": "remove", "iid": I, "kind": "Prop", "at": [x, y]},
         {"op": "add",    "iid": I, "entity": {"type": "Prop", "px": [x, y], "size": [w, h], "fields": {}}},
-        {"op": "cells",  "layer": "Collision", "value": 1, "rect": [x, y, w, h]}]}}
+        {"op": "cells",  "layer": "Collision", "value": 1, "rect": [x, y, w, h]},
+        {"op": "field",  "name": "darkness", "value": 25}]}}
 
 The world file still holds the result: the game never reads this file. It is
 the authoring record that lets `level regenerate` remake the room and keep the
@@ -68,6 +69,8 @@ def note(ops: list[dict], edit: dict) -> list[dict]:
     if kind == "cells":
         ops.append(edit)
         return ops
+    if kind == "field":
+        return [op for op in ops if not (op["op"] == "field" and op["name"] == edit["name"])] + [edit]
     iid = edit["iid"]
     mine = [op for op in ops if op.get("iid") == iid]
     added = next((op for op in mine if op["op"] == "add"), None)
@@ -140,6 +143,14 @@ def apply_level(project: dict, level: dict, ops: list[dict]) -> tuple[list[str],
     room = level.get("identifier")
     for op in ops:
         kind = op["op"]
+        if kind == "field":
+            now = next((fi.get("__value") for fi in level.get("fieldInstances") or [] if fi["__identifier"] == op["name"]), None)
+            if now != op["value"]:
+                from .edit.level_set_field import apply_level_field_edit
+
+                apply_level_field_edit(project, level, op["name"], op["value"])
+                lines.append(f"{room}: room field {op['name']}={op['value']!r}")
+            continue
         if kind == "cells":
             x, y, w, h = op["rect"]
             changed, _ = paint_rect(find_intgrid_layer(level, op["layer"]), int(x), int(y), int(w), int(h), int(op["value"]))
@@ -213,6 +224,12 @@ def apply_to_world(world: Path, level_ids) -> list[str]:
         lines.extend(f"{level_id}: ORPHANED override {op['op']} {op.get('kind', '')} {op.get('iid')}: "
                      f"its entity is gone from the generator's room" for op in orphans)
     if any("ORPHANED" not in line for line in lines):
+        # The generator spent uids on what an override then removed (a
+        # removed entity, made again under a fresh iid): give back the
+        # unused tail of the counter, as the uid-leak check reads it.
+        top = max(io.uids_in_use(project, json.dumps(project)), default=0) + 1
+        if project.get("nextUid", 0) > top:
+            project["nextUid"] = top
         io.write_project(world, project)
     return lines
 
@@ -275,7 +292,7 @@ def diff_room(made: dict, edited: dict) -> tuple[list[dict], list[str]]:
     ef = {fi["__identifier"]: fi.get("__value") for fi in edited.get("fieldInstances") or []}
     for name in sorted(set(mf) | set(ef)):
         if mf.get(name) != ef.get(name):
-            left.append(f"room field {name}: {mf.get(name)!r} -> {ef.get(name)!r}: change it in the generator script")
+            ops.append({"op": "field", "name": name, "value": ef.get(name)})
 
     def entities(level):
         return [e for _, e in _entities(level) if e.get("__identifier") != "SceneryCard"]
@@ -323,7 +340,7 @@ def diff_room(made: dict, edited: dict) -> tuple[list[dict], list[str]]:
     return ops, left
 
 
-def capture(level_id: str, ldtk: Path | None = None, *, write: bool = True) -> dict:
+def capture(level_id: str, ldtk: Path | None = None, *, write: bool = True, replace_overrides: bool = False) -> dict:
     """Turn the LDtk edits of a generator room into its overrides.
 
     The generator makes the room again in a scratch copy (with the overrides
@@ -342,15 +359,21 @@ def capture(level_id: str, ldtk: Path | None = None, *, write: bool = True) -> d
         project = io.load_project(scratch / world.name)
     made = next(lv for lv in project["levels"] if lv["identifier"] == level_id)
     new_ops, left = diff_room(made, edited)
-    ops = load(world).get(level_id, [])
+    recorded = load(world).get(level_id, [])
+    ops = recorded
     for op in new_ops:
         ops = note(ops, op)
+    # An edit that changes or undoes an override already recorded may be a
+    # deliberate change, or an LDtk save of a copy opened before the
+    # override was made (a stale save): the file cannot say which. Named,
+    # and kept unless asked.
+    changed = [op for op in recorded if op not in ops]
     check = copy.deepcopy(made)
     _lines, orphans = apply_level(project, check, new_ops)
     same = generated_record.fingerprint(check) == generated_record.fingerprint(edited)
     report = {"room": level_id, "generator": generator, "overrides": new_ops, "not_capturable": left,
-              "orphans": orphans, "reproduces": same, "written": False}
-    if write and same and not orphans:
+              "orphans": orphans, "reproduces": same, "written": False, "changes_recorded": changed}
+    if write and same and not orphans and (replace_overrides or not changed):
         rooms = load(world)
         rooms[level_id] = ops
         save(world, rooms)
@@ -371,6 +394,8 @@ def main(argv=None) -> int:
     cap.add_argument("--dry-run", action="store_true")
     cap.add_argument("--ldtk", type=Path)
     cap.add_argument("--format", choices=["text", "json"], default="text")
+    cap.add_argument("--replace-overrides", action="store_true",
+                     help="write even when the LDtk edits change or undo overrides already recorded")
     show = sub.add_parser("list", help="a room's recorded overrides")
     show.add_argument("level")
     show.add_argument("--ldtk", type=Path)
@@ -382,7 +407,7 @@ def main(argv=None) -> int:
         print(json.dumps(load(resolve_ldtk(args.ldtk, args.level)).get(args.level, []), indent=1))
         return 0
     try:
-        report = capture(args.level, args.ldtk, write=not args.dry_run)
+        report = capture(args.level, args.ldtk, write=not args.dry_run, replace_overrides=args.replace_overrides)
     except Refused as why:
         print(why)
         return why.code
@@ -396,6 +421,10 @@ def main(argv=None) -> int:
             print(f"  NOT AN OVERRIDE: {line}")
         for op in report["orphans"]:
             print(f"  ORPHAN: {json.dumps(op)}")
+        for op in report["changes_recorded"]:
+            print(f"  CHANGES A RECORDED OVERRIDE (a later edit, or an LDtk save of an older copy?): {json.dumps(op)}")
+        if report["changes_recorded"] and not report["written"] and report["reproduces"] and not args.dry_run:
+            print("  nothing written: check the room, then --replace-overrides to keep what LDtk holds")
         verdict = ("written; the room is regenerable again" if report["written"] else
                    "the overrides reproduce the room" + ("; dry run, nothing written" if args.dry_run else "")
                    if report["reproduces"] else "the overrides do NOT reproduce the room: nothing written")

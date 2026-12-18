@@ -112,7 +112,11 @@ def generate(level: str, ldtk: Path | None = None, *, overwrite_hand_edits: bool
         if overwrite_hand_edits:
             command.append("--overwrite-hand-edits")
         print(f"$ {' '.join(command[1:])}   [{status}; in a scratch copy of the worlds]", flush=True)
-        done = subprocess.run(command, cwd=root, capture_output=True, text=True, env={**os.environ, WORLDS_DIR_ENV: str(scratch)})
+        # District generators write their specs under the temp directory by
+        # a fixed name: a private one keeps two runs from sharing them.
+        (scratch / "tmp").mkdir()
+        env = {**os.environ, WORLDS_DIR_ENV: str(scratch), "TMPDIR": str(scratch / "tmp")}
+        done = subprocess.run(command, cwd=root, capture_output=True, text=True, env=env)
         if done.returncode != 0:
             print("\n".join((done.stdout + done.stderr).strip().splitlines()[-25:]), file=sys.stderr)
             raise Refused(f"generator failed (exit {done.returncode}); nothing installed", done.returncode)

@@ -89,3 +89,14 @@ def test_a_lost_target_is_an_orphan_and_cells_paint_once():
     assert orphans == [ops[0]]
     assert sum(layer["intGridCsv"]) == 2 and lines
     assert room_overrides.apply_level(project, level, ops)[0] == []
+
+
+def test_a_room_field_override_sets_once_and_folds():
+    project = _project()
+    level = _make(project)
+    ops = room_overrides.note([], {"op": "field", "name": "activeArea", "value": "elsewhere"})
+    ops = room_overrides.note(ops, {"op": "field", "name": "activeArea", "value": "tiny_2"})
+    assert ops == [{"op": "field", "name": "activeArea", "value": "tiny_2"}]
+    lines, _ = room_overrides.apply_level(project, level, ops)
+    assert lines == ["tiny: room field activeArea='tiny_2'"]
+    assert room_overrides.apply_level(project, level, ops)[0] == []

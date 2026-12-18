@@ -501,6 +501,10 @@ These are opportunities, not migration work.
   [`demos/sanic.md`](demos/sanic.md),
   [`demos/super-mary-o.md`](demos/super-mary-o.md) and
   [`demos/hollow-lite.md`](demos/hollow-lite.md).
+- ▢ **Scenery edge-visibility audit.** Kind-level hidden/attachment region
+  metadata plus an analytic camera-sampling checker over the lowered room IR,
+  calibrated with `capture_scene`. Diagnostic, not a gate.
+  Owner: [`game/scenery-edge-visibility-audit.md`](game/scenery-edge-visibility-audit.md).
 - ▢ **Player-facing authored-art repairs.** Treat morph-ball, shrine/glider and
   similar fixes as product work unless a reproduced defect demonstrates a
   reusable renderer or authoring-system problem.

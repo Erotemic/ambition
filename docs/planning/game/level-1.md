@@ -1,8 +1,8 @@
 # Level 1: Hobford
 
-Use the [Act Zero revision](act-zero-playtest.md#valley-rebuild-order) for
-the new valley routes. The room descriptions below record the earlier
-layout and identify the original gameplay and assets.
+Use the [next opening pass](act-zero-playtest.md#next-opening-pass) for
+the proposed story and routes. The room descriptions below identify the
+gameplay and assets in the playable checkpoint.
 
 **State:** OPEN. The intro generator (`generators/intro/make_specs.py`) builds
 Hobford and its routes. The workshop, Alice, the freight raid and Bob's camp

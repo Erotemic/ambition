@@ -76,8 +76,8 @@ what changed, renders before and after images, and reports a semantic diff.
 
 **G7 — Checks cover parts of the look.** `scenery check/audit` covers cards
 against recipes and floating feet. Four rooms of Hobford, the fantasy world's
-village, are out of date with their recipes, and nothing outside `scenery
-check` reports it. No check finds a prop standing in the air or hidden behind
+village, are out of date with their recipes, and nothing outside
+`scenery check` reports it. No check finds a prop standing in the air or hidden behind
 a card.
 
 ## Proposed phases

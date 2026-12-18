@@ -328,14 +328,18 @@ fn one_write_to_the_occurrence_ledger_does_not_desync_the_sync_test() {
         sim.step(AgentAction::default());
     }
 
-    let rows = sim
+    // The ledger holds other rows too (residents placed by their routines
+    // while their rooms are unloaded); only the seeded one is this arm's.
+    let seeded = sim
         .world()
         .resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>()
-        .rows()
-        .count();
+        .whereabouts(&ambition_platformer2d::platformer::sim_id::SimId::from_snapshot(
+            LEDGER_OCCURRENCE.to_string(),
+        ))
+        .is_some();
     let reached = sim_tick(&sim);
-    assert_eq!(
-        rows, 1,
+    assert!(
+        seeded,
         "the seeded row is not in the ledger, so this arm is measuring a world \
          where nothing wrote to it"
     );

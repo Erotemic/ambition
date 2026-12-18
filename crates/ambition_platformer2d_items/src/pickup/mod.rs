@@ -103,6 +103,24 @@ impl Plugin for ItemPickupSimulationPlugin {
                 .in_set(ItemPickupSet::CoreHeldItems)
                 .before(HeldItemStep::Pickup),
         );
+        // The collection phase is this domain's too: a tossed pickup lands
+        // and a timed lock lets go before the magnet pulls, and the magnet
+        // pulls before a body collects.
+        app.configure_sets(sim, (crate::pickups::PickupMagnetize, crate::pickups::PickupCollect).chain());
+        app.add_systems(
+            sim,
+            (
+                crate::pickup_toss::advance_pickup_tosses
+                    .before(crate::pickups::PickupMagnetize)
+                    .run_if(any_with_component::<crate::pickup_toss::PickupToss>),
+                crate::pickups::release_timed_pickup_locks
+                    .before(crate::pickups::PickupMagnetize)
+                    .run_if(any_with_component::<crate::pickups::PickupCollectLock>),
+                crate::pickups::magnetize_pickups.in_set(crate::pickups::PickupMagnetize),
+                crate::pickups::collect_ecs_pickups.in_set(crate::pickups::PickupCollect),
+            )
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::FeatureCollection),
+        );
         app.add_systems(
             sim,
             // WHAT THE MATCH DROPS, before the physics that settles it —

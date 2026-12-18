@@ -8,7 +8,7 @@ use ambition_platformer2d_actor::body::*;
 use ambition_platformer2d_actor::body;
 use ambition_combat::hazards::{advance_hazards, apply_hazard_contacts};
 use ambition_platformer2d_items::chests::open_ecs_chests;
-use ambition_platformer2d_items::pickups::{PickupCollect, PickupMagnetize, collect_ecs_pickups, magnetize_pickups};
+use ambition_platformer2d_items::pickups::PickupCollect;
 use ambition_world_items::containers::update_ecs_falling_chests;
 use crate::world_overlay::rebuild_feature_ecs_world_overlay;
 
@@ -152,34 +152,23 @@ impl bevy::prelude::Plugin for GameplayEffectsSchedulePlugin {
 }
 
 
-/// Schedules `FeatureCollection`: pickup collection and mana regeneration.
+/// Schedules `FeatureCollection`'s mana refill, after the item domain's
+/// collection (`ItemPickupSimulationPlugin` installs the collection itself).
 pub struct FeatureCollectionSchedulePlugin;
 
 
 impl bevy::prelude::Plugin for FeatureCollectionSchedulePlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
         let sim = app.sim_schedule();
-        use ambition_platformer2d_items::pickup_toss::{PickupToss, advance_pickup_tosses};
         use ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase;
         use bevy::prelude::IntoScheduleConfigs;
-        app.configure_sets(sim, (PickupMagnetize, PickupCollect).chain());
+        // ActorResources is rollback state. Refill it in the simulation
+        // schedule. No run condition: god mode's full mana works in a
+        // composition that states no refill rate.
         app.add_systems(
             sim,
-            (
-                advance_pickup_tosses
-                    .before(PickupMagnetize)
-                    .run_if(any_with_component::<PickupToss>),
-                ambition_platformer2d_items::pickups::release_timed_pickup_locks
-                    .before(PickupMagnetize)
-                    .run_if(any_with_component::<ambition_platformer2d_items::pickups::PickupCollectLock>),
-                // Apply the magnet to pickups that can be collected.
-                magnetize_pickups.in_set(PickupMagnetize),
-                collect_ecs_pickups.in_set(PickupCollect),
-                // ActorResources is rollback state. Refill it in the simulation
-                // schedule. No run condition: god mode's full mana works in a
-                // composition that states no refill rate.
-                ambition_abilities::mana::regenerate_driven_mana.after(PickupCollect),
-            )
+            ambition_abilities::mana::regenerate_driven_mana
+                .after(PickupCollect)
                 .in_set(Platformer2dSimulationPhase::FeatureCollection),
         );
     }

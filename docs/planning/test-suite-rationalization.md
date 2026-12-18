@@ -517,6 +517,16 @@ dwarf stacks to see them.)
    is off the boot's critical path, so sharing it saves CPU under contention
    only. The digest feeds peer admission, so a cache shared between Apps
    must be keyed by the definitions themselves, not by a weaker identity.
+   **Decided 2026-12-18: not done.** No exact key costs less than the
+   digest. The derived `PartialEq` of the definitions is weaker than the
+   digest: it takes `0.0` and `-0.0` as equal, and the canonical encoding
+   keeps them apart (`canonical.rs` asserts this). So an equality key can
+   give a peer a digest of other bytes. The canonical bytes are an exact
+   key, but the encode is the cost. To share the prepared cast between Apps
+   needs a key over every input of the cast (each composition adds its own
+   rows), which is the weaker identity again. The gain is CPU only, at about
+   0.5 s for each App on a thread the boot does not wait for. Reopen this
+   item only if a measured run shows that this thread delays a test.
 4. Validate the selection against history: commits that changed a crate and
    an `app_it` test together, and the ledger's failure rows.
    *Commits measured 2026-12-18.* Of the newest 1,500 non-merge commits, 172

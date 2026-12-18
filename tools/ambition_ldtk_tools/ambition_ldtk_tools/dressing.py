@@ -1,0 +1,615 @@
+"""Dress a room: one preview-and-apply operation for props, cards and backdrop.
+
+    dress preview --room R --ops OPS.json [--out DIR]   what the edit changes, checks, before/after pictures
+    dress apply   --room R --ops OPS.json [--out DIR]   the same, then write every changed file together
+    dress undo    --room R                              restore the files of the room's last revision
+    dress show    --room R                              the room's current revision and history
+
+The web editor and agents send the same operations (`OPS.json` is a list):
+
+    {"op": "move_prop", "iid": "Prop-107574", "dx": 32, "dy": 0}       (or "px": [x, y]; "snap_to_floor": true
+                                                                         rests it on the first floor under it)
+    {"op": "move_card", "id": "cloud-0", "dx": 40, "dy": 0, "dz": -100} (room units; dz toward the camera)
+    {"op": "set_card", "id": "cloud-0", "changes": {"scale": 2.0}}      (any Scene Composer `set` field)
+    {"op": "backdrop", "sky_depth": 2600, "sky_center_y": 200}           (the room's backdrop row)
+    {"op": "annotate", "kind": "fantasy_upland_hill", "attach": {...}, "probe": {...}, "edges": [...]}
+
+Each edit goes to its owner (`room_owners`): a prop to the room's LDtk world, a
+card to the room's Scene Composer recipe, the backdrop to its
+`room_scenery.json` row, an annotation to the edge-audit sidecar. A recipe
+edit re-dresses every room the recipe dresses (the report names them), so no
+room is left stale. Every output is prepared in a staging copy first; the
+report lists each file that would change and why; `apply` writes them only
+when all were prepared, keeps the old bytes for `undo`, and records the
+revision.
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import os
+import shutil
+import sys
+import time
+from pathlib import Path
+
+from . import scenery
+from .ldtk import io, scenery_file
+from .ldtk.locate import find_world
+
+REPO = Path(__file__).resolve().parents[3]
+STATE = REPO / ".agent" / "dressing"
+ANNOTATIONS = REPO / "dev" / "experiments" / "scenery-edge-audit" / "annotations.json"
+#: Gameplay cues a foreground card must not cover.
+CUES = {"LoadingZone", "NpcSpawn", "ChestSpawn", "Switch", "PickupSpawn", "GroundItem", "ShrineSpawn",
+        "LockWall", "BossSpawn", "EnemySpawn", "PlayerStart"}
+#: The gameplay view the cue check samples (room units; the audit's measured height).
+VIEW_HEIGHT = 368.0
+VIEW_ASPECT = 16 / 9
+LENS_EYE = VIEW_HEIGHT / (2 * 0.19438030913771848)  # tan(11 degrees)
+COVERED = 0.6
+
+
+def _rel(path: Path) -> str:
+    return str(path.resolve().relative_to(REPO))
+
+
+class Stage:
+    """Copies of the files an edit touches, edited in place of the real ones."""
+
+    def __init__(self):
+        self.root = STATE / "stage" / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
+        self.files: dict[Path, Path] = {}  # real -> staged
+
+    def take(self, real: Path) -> Path:
+        real = real.resolve()
+        if real not in self.files:
+            staged = self.root / _rel(real)
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            if real.is_file():
+                shutil.copy2(real, staged)
+            self.files[real] = staged
+        return self.files[real]
+
+    def changed(self) -> list[tuple[Path, Path]]:
+        out = []
+        for real, staged in self.files.items():
+            old = real.read_bytes() if real.is_file() else None
+            new = staged.read_bytes() if staged.is_file() else None
+            if old != new:
+                out.append((real, staged))
+        return out
+
+
+def _table() -> tuple[dict, list[dict]]:
+    doc = json.loads(scenery.TABLE.read_text())
+    return doc, doc["rooms"]
+
+
+def _level(project: dict, room: str) -> dict:
+    return next(level for level in project["levels"] if level["identifier"] == room)
+
+
+def _cards(level: dict) -> dict[str, dict]:
+    return {e["iid"]: scenery_file.compact(e) for li in level.get("layerInstances") or []
+            for e in li.get("entityInstances") or [] if e.get("__identifier") == "SceneryCard"}
+
+
+def _props(level: dict) -> dict[str, dict]:
+    return {e["iid"]: {"kind": e["__identifier"], "px": list(e["px"])} for li in level.get("layerInstances") or []
+            for e in li.get("entityInstances") or [] if e.get("__identifier") != "SceneryCard"}
+
+
+def redress(row: dict, project: dict, scenes: Path, recipes: dict) -> str:
+    """`scenery apply` for one room, on an already loaded project, with the
+    recipe read from `scenes`; updates `recipes` (the backdrop file's rows)."""
+    level = _level(project, row["room"])
+    floors = scenery.open_columns(level)
+    sizes = scenery.Sizes()
+    crowns = scenery.Crowns()
+    row = scenery.fit_row(row, json.loads((scenes / f"{row['recipe']}.json").read_text()), level, floors)
+    lit = any(f.get("__identifier") == "darkness" and f.get("__value") for f in level.get("fieldInstances") or [])
+    room_size = (level["pxWid"], level["pxHei"])
+    entities, _left_out = scenery.resolve(row, sizes, scenes, floors=floors, crowns=crowns, cores=scenery.Cores(crowns),
+                                          covers=scenery.Covers(crowns), feet=scenery.Feet(crowns), lit=lit, room_size=room_size)
+    if row.get("ground_floating", True):
+        scenery.ground_the_floating(entities, floors, room_size, crowns, scenery.Feet(crowns))
+    note = scenery.apply(row, entities, project)
+    recipe = scenery.backdrop_recipe(row, entities, room_size)
+    recipes.pop(scenery.backdrop_name(row), None)
+    if recipe:
+        recipes[scenery.backdrop_name(row)] = recipe
+    return note
+
+
+def _write_backdrops(path: Path, recipes: dict, order: list[str]) -> None:
+    lines = ['{', '  "backdrops": {']
+    items = [(name, recipes[name]) for name in order if name in recipes]
+    for n, (name, recipe) in enumerate(items):
+        lines.append(f'    "{name}": ' + json.dumps(recipe) + ("," if n + 1 < len(items) else ""))
+    lines += ['  }', '}']
+    path.write_text("\n".join(lines) + "\n")
+
+
+def prepare(room: str, ops: list[dict]) -> dict:
+    """Stage every output of `ops` on `room`; return the report and the stage."""
+    stage = Stage()
+    table_doc, rows = _table()
+    row = next((r for r in rows if r["room"] == room), None)
+    world = find_world(room)
+    card_ops = [op for op in ops if op["op"] in ("move_card", "set_card")]
+    lines: list[str] = []
+    touched_cards: set[str] = set()
+    touched_props: set[str] = set()
+
+    # The recipe: one Scene Composer edit for every card op.
+    rooms_to_dress: list[dict] = []
+    scenes = stage.root / "scenes"
+    if card_ops or any(op["op"] == "backdrop" for op in ops):
+        if row is None:
+            raise SystemExit(f"{room} has no Scene Composer recipe row: its cards are its generator's")
+        scenes.mkdir(parents=True, exist_ok=True)
+        for r in rows:
+            if r["recipe"] == row["recipe"]:
+                rooms_to_dress.append(r)
+        recipe_real = scenery.SCENES / f"{row['recipe']}.json"
+        recipe_staged = stage.take(recipe_real)
+        shutil.copy2(recipe_staged, scenes / recipe_real.name)
+    if card_ops:
+        editor = REPO / "tools" / "ambition_editor"
+        if str(editor) not in sys.path:
+            sys.path.insert(0, str(editor))
+        from asset_index import scene_authoring
+
+        doc = json.loads(recipe_staged.read_text())
+        by_id = {c["id"]: c for c in doc.get("cards") or []}
+        translated = []
+        for op in card_ops:
+            card_id = str(op["id"]).split("@")[0]
+            if card_id not in by_id:
+                raise SystemExit(f"recipe {row['recipe']} has no card {card_id!r}")
+            if op["op"] == "move_card":
+                x, y, z = by_id[card_id]["pos"]
+                pos = [x + float(op.get("dx", 0)), y - float(op.get("dy", 0)), z + float(op.get("dz", 0))]
+                translated.append({"op": "set", "id": card_id, "changes": {"pos": pos}})
+            else:
+                translated.append({"op": "set", "id": card_id, "changes": op["changes"]})
+            touched_cards.add(card_id)
+        doc = scene_authoring.edit(REPO, doc, translated)["document"]
+        recipe_staged.write_text(json.dumps(doc, indent=2, allow_nan=False) + "\n")
+        shutil.copy2(recipe_staged, scenes / recipe_real.name)
+        reach = len(rooms_to_dress)
+        lines.append(f"recipe {row['recipe']}: {len(translated)} card edit(s)"
+                     + (f"; the recipe dresses {reach} rooms, all re-dressed: {', '.join(r['room'] for r in rooms_to_dress)}" if reach > 1 else ""))
+
+    for op in ops:
+        if op["op"] == "backdrop":
+            staged_table = stage.take(scenery.TABLE)
+            doc = json.loads(staged_table.read_text())
+            target = next(r for r in doc["rooms"] if r["room"] == room)
+            backdrop = target.setdefault("backdrop", {})
+            for key in ("sky_depth", "sky_center_y", "base"):
+                if key in op:
+                    backdrop[key] = op[key]
+            staged_table.write_text(json.dumps(doc, indent=2) + "\n")
+            row = target
+            rows_by_room = {r["room"]: r for r in doc["rooms"]}
+            rooms_to_dress = [rows_by_room[r["room"]] for r in rooms_to_dress] or [target]
+            lines.append(f"backdrop row {room}: " + ", ".join(f"{k}={op[k]}" for k in ("sky_depth", "sky_center_y", "base") if k in op))
+        elif op["op"] == "annotate":
+            staged = stage.take(ANNOTATIONS)
+            doc = json.loads(staged.read_text())
+            doc.setdefault("kinds", {})[op["kind"]] = {k: op[k] for k in ("attach", "probe", "edges") if k in op}
+            staged.write_text(json.dumps(doc, indent=2) + "\n")
+            lines.append(f"annotation {op['kind']}: {', '.join(k for k in ('attach', 'probe', 'edges') if k in op)}")
+
+    # The worlds: props in the room's world, cards re-made in every dressed room.
+    projects: dict[Path, tuple[Path, dict]] = {}
+
+    def project_of(world_path: Path) -> dict:
+        real = world_path.resolve()
+        if real not in projects:
+            staged = stage.take(real)
+            stage.take(scenery_file.path_for(real))
+            projects[real] = (staged, io.load_project(staged))
+        return projects[real][1]
+
+    before_level = copy.deepcopy(_level(io.load_project(world), room))
+    for op in ops:
+        if op["op"] == "move_prop":
+            from .edit.entity_edit import move_entity, select
+
+            project = project_of(world)
+            level = _level(project, room)
+            (_, entity), = select(level, {"iid": op["iid"]})
+            px = op.get("px") or [entity["px"][0] + int(op.get("dx", 0)), entity["px"][1] + int(op.get("dy", 0))]
+            item = {"target": {"iid": op["iid"]}, "px": [int(px[0]), int(px[1])]}
+            if op.get("snap_to_floor"):
+                item["snap_to_floor"] = {"prefer_y": int(px[1]) + entity["height"]}
+            lines.append(move_entity(project, level, item))
+            touched_props.add(op["iid"])
+    backdrops_real = scenery.BACKDROPS
+    if rooms_to_dress:
+        staged_backdrops = stage.take(backdrops_real)
+        recipes = json.loads(staged_backdrops.read_text())["backdrops"]
+        for r in rooms_to_dress:
+            lines.append(redress(r, project_of(REPO / "game" / "ambition_content" / "assets" / "worlds" / r["world"]), scenes, recipes))
+        _write_backdrops(staged_backdrops, recipes, [scenery.backdrop_name(r) for r in rows])
+    for real, (staged, project) in projects.items():
+        io.write_project(staged, project)
+
+    # The room as the staged files hold it: read back, as `apply` would leave it.
+    staged_world = projects[world.resolve()][0] if world.resolve() in projects else world
+    after_level = _level(io.load_project(staged_world), room)
+    changes = _changes(before_level, after_level)
+    files = [{"file": _rel(real), "why": _why(real)} for real, _ in stage.changed()]
+    return {"room": room, "world": world.name, "stage": stage, "lines": lines, "files": files, "changes": changes,
+            "before": before_level, "after": after_level, "touched_cards": sorted(touched_cards),
+            "touched_props": sorted(touched_props)}
+
+
+def _why(real: Path) -> str:
+    name = real.name
+    if name.endswith(".scenery.json"):
+        return "the world's card file (cards re-made)"
+    if name.endswith(".ldtk"):
+        return "the world (props, room fields, superseded props)"
+    if real == scenery.BACKDROPS.resolve():
+        return "backdrop recipes (content library)"
+    if real == scenery.TABLE.resolve():
+        return "the room's scenery row"
+    if real == ANNOTATIONS.resolve():
+        return "edge annotations"
+    return "the Scene Composer recipe"
+
+
+def _changes(before: dict, after: dict) -> dict:
+    cb, ca = _cards(before), _cards(after)
+    pb, pa = _props(before), _props(after)
+    return {
+        "cards_added": sorted(set(ca) - set(cb)), "cards_removed": sorted(set(cb) - set(ca)),
+        "cards_changed": sorted(k for k in set(ca) & set(cb) if ca[k] != cb[k]),
+        "entities_moved": sorted(k for k in set(pa) & set(pb) if pa[k] != pb[k]),
+        "entities_added": sorted(set(pa) - set(pb)), "entities_removed": sorted(set(pb) - set(pa)),
+    }
+
+
+# -- checks -------------------------------------------------------------------
+
+
+def cue_check(level: dict, frames=None) -> list[dict]:
+    """Gameplay cues a foreground card covers as the camera follows a player past them.
+
+    Foreground cards (depth > 0, toward the camera) are magnified about the
+    camera centre by D / (D - z), D the eye distance of the gameplay view. A
+    grid of points over a cue (a door, a person, a chest) is traced to the
+    foreground card in front of each point, and the card's art there is read
+    from its published frame (repeat, mirror and clip applied): the cue is
+    covered when opaque art hides at least `COVERED` of the points. Without
+    `frames`, only a card's `core` rectangles count, and a card with no core
+    is reported as unchecked."""
+    import numpy as np
+
+    from .editor_pictures import _card_image
+
+    W, H = level["pxWid"], level["pxHei"]
+    fore, unknown = [], []
+    for e in (e for li in level.get("layerInstances") or [] for e in li.get("entityInstances") or []):
+        if e.get("__identifier") != "SceneryCard":
+            continue
+        f = {fi["__identifier"]: fi.get("__value") for fi in e.get("fieldInstances") or []}
+        z = float(f.get("depth") or 0)
+        if z <= 0 or (f.get("plane") or "xy") != "xy":
+            continue
+        x, y, w, h = (float(v) for v in str(f["box"]).split(",")) if f.get("box") else (*e["px"], e["width"], e["height"])
+        alpha = None
+        if frames is not None:
+            try:
+                alpha = np.asarray(_card_image(frames(f["kind"], int(f.get("frame") or 0)), f).getchannel("A")) >= 200
+            except (ValueError, KeyError, OSError):
+                alpha = None
+        if alpha is None:
+            cores = [tuple(float(v) for v in r.split(",")) for r in str(f.get("core") or "").split(";") if r.strip()]
+            if not cores:
+                unknown.append(f.get("id"))
+                continue
+            alpha = np.zeros((64, 64), bool)
+            for u0, v0, u1, v1 in cores:
+                alpha[int(v0 * 64):max(int(v0 * 64) + 1, int(v1 * 64)), int(u0 * 64):max(int(u0 * 64) + 1, int(u1 * 64))] = True
+        fore.append((x, y, w, h, z, alpha, f.get("id")))
+    cues = [e for li in level.get("layerInstances") or [] for e in li.get("entityInstances") or [] if e.get("__identifier") in CUES]
+    view_w = VIEW_HEIGHT * VIEW_ASPECT
+
+    def clamp(v, lo, hi):
+        return min(max(v, lo), max(lo, hi))
+
+    found = []
+    for cue in cues:
+        cx0, cy0 = cue["px"]
+        cx1, cy1 = cx0 + cue["width"], cy0 + cue["height"]
+        gx, gy = np.meshgrid(np.linspace(cx0, cx1, 8, endpoint=False) + (cx1 - cx0) / 16,
+                             np.linspace(cy0, cy1, 8, endpoint=False) + (cy1 - cy0) / 16)
+        worst, by, at = 0.0, None, None
+        # The follow camera as a player walks past the cue: centred at the
+        # cue's height, from a third of a view before it to a third after.
+        mid_x, mid_y = (cx0 + cx1) / 2, (cy0 + cy1) / 2
+        camy = clamp(mid_y, VIEW_HEIGHT / 2, H - VIEW_HEIGHT / 2)
+        for camx in (clamp(mid_x + d, view_w / 2, W - view_w / 2) for d in np.linspace(-view_w / 3, view_w / 3, 5)):
+            hidden = np.zeros(gx.shape, bool)
+            names = []
+            for x, y, w, h, z, alpha, cid in fore:
+                k = LENS_EYE / (LENS_EYE - z) if z < LENS_EYE else 50.0
+                # The card point drawn where the cue point is.
+                qx, qy = camx + (gx - camx) / k, camy + (gy - camy) / k
+                u, v = (qx - x) / w, (qy - y) / h
+                inside = (u >= 0) & (u < 1) & (v >= 0) & (v < 1)
+                if not inside.any():
+                    continue
+                ah, aw = alpha.shape
+                opaque = np.zeros(gx.shape, bool)
+                opaque[inside] = alpha[(v[inside] * ah).astype(int), (u[inside] * aw).astype(int)]
+                if opaque.any():
+                    hidden |= opaque
+                    names.append(cid)
+            share = float(hidden.mean())
+            if share > worst:
+                worst, by, at = share, names, (round(float(camx)), round(float(camy)))
+        if worst >= COVERED:
+            found.append({"cue": f"{cue['__identifier']} {cue['iid']}", "covered": round(worst, 2), "by": by, "camera": at})
+    if unknown:
+        found.append({"cue": "(unchecked)", "covered": None, "by": sorted({u for u in unknown if u}), "camera": None})
+    return found
+
+
+def edge_check(world_file: Path, room: str, touched: dict[str, str], world: str, samples: int = 6,
+               annotations_file: Path = ANNOTATIONS) -> list[dict]:
+    """The scenery edge-visibility audit on the cards an edit touched
+    (`touched`: card iid -> kind), from the staged world. A card whose kind has
+    no edge annotation is reported as unchecked, never as passing."""
+    annotations = json.loads(annotations_file.read_text()).get("kinds", {}) if annotations_file.is_file() else {}
+    results = [{"card": iid, "kind": kind, "verdict": "unchecked (no edge annotation)"}
+               for iid, kind in sorted(touched.items()) if kind not in annotations]
+    audited = {iid: kind for iid, kind in touched.items() if kind in annotations}
+    if not audited:
+        return results
+    audit_dir = ANNOTATIONS.parent
+    for path in (str(audit_dir), str(REPO / "tools" / "ambition_editor")):
+        if path not in sys.path:
+            sys.path.insert(0, path)
+    import numpy as np
+
+    import audit as edge_audit
+    from sea.driver import audit_render
+    from sea.room import room_records
+
+    room_doc = room_records(REPO, world, room, ldtk=world_file)
+    sp = edge_audit.sp
+    centers = edge_audit.sample_centers(room_doc, edge_audit.DEFAULT_VIEW_HEIGHT)
+    step = max(1, len(centers) // samples)
+    for iid, kind in sorted(audited.items()):
+        idx = next((i for i, c in enumerate(room_doc["cards"]) if f"SceneryCard-{room}-{c.iid}" == iid or c.iid == iid), None)
+        if idx is None:
+            results.append({"card": iid, "kind": kind, "verdict": "not placed"})
+            continue
+        rec, counts = room_doc["cards"][idx], {}
+        for cx, cy in centers[::step]:
+            cam = sp.Camera(target=(cx, cy), view_height=edge_audit.DEFAULT_VIEW_HEIGHT, fov=22.0, projection="perspective")
+            try:
+                quad, _ = cam.project(np.asarray(rec.corners, dtype=float), edge_audit.AUDIT_RESOLUTION)
+            except ValueError:
+                continue
+            render = audit_render(REPO, room_doc, camera=cam, resolution=edge_audit.AUDIT_RESOLUTION)
+            outcome = edge_audit.classify(sp, cam, render, rec, idx, annotations[kind], edge_audit.AUDIT_RESOLUTION)["outcome"]
+            counts[outcome] = counts.get(outcome, 0) + 1
+        seen = {k: v for k, v in counts.items() if k not in ("off-screen", "probe_offscreen")}
+        verdict = ("never on screen" if not seen else "EXPOSED: hidden edge visible" if seen.get("floating_visible_gap", 0) * 2 > sum(seen.values())
+                   else "covered or attached")
+        results.append({"card": iid, "kind": kind, "verdict": verdict, "samples": counts})
+    return results
+
+
+def picture(level: dict, out: Path, highlight: set[str]) -> Path:
+    """The room's look (backdrop and cards, as `editor_pictures rooms`), with
+    its props' pictures and the touched objects outlined."""
+    from PIL import ImageDraw
+
+    from .editor_pictures import Backdrops, Frames, room_picture
+
+    image = room_picture(level, Backdrops(), Frames(), []) if (level.get("fieldInstances") is not None) else None
+    if image is None:
+        return out
+    from PIL import Image
+
+    from .editor_pictures import art_dir
+
+    scale = image.width / level["pxWid"]
+    atlas_path = art_dir(REPO / "game" / "ambition_content" / "assets" / "worlds") / "entity_pictures.png"
+    atlas = Image.open(atlas_path).convert("RGBA") if atlas_path.is_file() else None
+    image = image.convert("RGBA")
+    draw = ImageDraw.Draw(image)
+    for e in (e for li in level.get("layerInstances") or [] for e in li.get("entityInstances") or []):
+        if e.get("__identifier") == "SceneryCard":
+            if e["iid"] in highlight:
+                x, y = e["px"]
+                draw.rectangle((x * scale, y * scale, (x + e["width"]) * scale, (y + e["height"]) * scale), outline=(255, 160, 0), width=3)
+            continue
+        x, y = e["px"]
+        box = (x * scale, y * scale, (x + e["width"]) * scale, (y + e["height"]) * scale)
+        rect = next((f.get("__value") for f in e.get("fieldInstances") or [] if f["__identifier"] == "picture" and f.get("__value")), None)
+        if atlas is not None and rect and box[2] - box[0] >= 2 and box[3] - box[1] >= 2:
+            tile = atlas.crop((rect["x"], rect["y"], rect["x"] + rect["w"], rect["y"] + rect["h"]))
+            k = min((box[2] - box[0]) / tile.width, (box[3] - box[1]) / tile.height)
+            tile = tile.resize((max(1, round(tile.width * k)), max(1, round(tile.height * k))))
+            image.alpha_composite(tile, (round((box[0] + box[2] - tile.width) / 2), round(box[3] - tile.height)))
+        hit = e["iid"] in highlight
+        if hit or not rect:
+            draw.rectangle(box, outline=(255, 40, 40) if hit else (255, 255, 255), width=3 if hit else 1)
+    image = image.convert("RGB")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    image.save(out)
+    return out
+
+
+# -- apply / undo -------------------------------------------------------------
+
+
+def capture(room: str, out: Path, revision: str) -> dict:
+    """The room as the game draws it now, from the files this revision wrote:
+    `capture_scene` through the real render stack (software Vulkan when there
+    is no GPU)."""
+    import subprocess
+
+    roots = [Path(os.environ["CARGO_TARGET_DIR"])] if os.environ.get("CARGO_TARGET_DIR") else []
+    roots += [REPO / "target", *sorted((Path.home() / ".cache" / "ambition-targets").glob("ambition--*"))]
+    built = [p for root in roots for p in (root / "debug" / "capture_scene", root / "release" / "capture_scene") if p.is_file()]
+    binary = max(built, key=lambda p: p.stat().st_mtime) if built else None  # the newest build
+    if binary is None:
+        return {"error": "capture_scene is not built: cargo build -p ambition_app_tools --features game --bin capture_scene"}
+    env = dict(os.environ)
+    if not Path("/dev/dri").exists() and Path("/usr/share/vulkan/icd.d/lvp_icd.json").is_file():
+        env.setdefault("VK_ICD_FILENAMES", "/usr/share/vulkan/icd.d/lvp_icd.json")
+    done = subprocess.run([str(binary), room, "player", str(out), "1280x720", "--warmup", "20"], cwd=REPO, env=env,
+                          capture_output=True, text=True, timeout=900)
+    return {"picture": str(out), "revision": revision, "ok": done.returncode == 0 and out.is_file(),
+            **({"error": done.stderr.strip().splitlines()[-1:]} if done.returncode else {})}
+
+
+def _history(room: str) -> Path:
+    return STATE / "history" / room
+
+
+def apply(report: dict) -> str:
+    stage: Stage = report["stage"]
+    changed = stage.changed()
+    digest = hashlib.sha256(b"".join(staged.read_bytes() for _, staged in sorted(changed))).hexdigest()[:12]
+    revision = f"{time.strftime('%Y%m%dT%H%M%S')}-{digest}"
+    keep = _history(report["room"]) / revision
+    manifest = []
+    for real, staged in changed:
+        saved = keep / "before" / _rel(real)
+        saved.parent.mkdir(parents=True, exist_ok=True)
+        if real.is_file():
+            shutil.copy2(real, saved)
+        manifest.append({"file": _rel(real), "existed": real.is_file()})
+    (keep / "manifest.json").write_text(json.dumps({"revision": revision, "room": report["room"], "lines": report["lines"],
+                                                    "files": manifest}, indent=1) + "\n")
+    done: list[Path] = []
+    try:
+        for real, staged in changed:
+            os.replace(staged, real)
+            done.append(real)
+    except OSError:
+        for real in done:  # every file or none
+            shutil.copy2(keep / "before" / _rel(real), real)
+        raise
+    (_history(report["room"]) / "current").write_text(revision + "\n")
+    shutil.rmtree(stage.root, ignore_errors=True)
+    return revision
+
+
+def undo(room: str) -> str:
+    history = _history(room)
+    current = (history / "current").read_text().strip() if (history / "current").is_file() else None
+    if not current:
+        raise SystemExit(f"{room} has no dressing revision to undo")
+    manifest = json.loads((history / current / "manifest.json").read_text())
+    for item in manifest["files"]:
+        real = REPO / item["file"]
+        saved = history / current / "before" / item["file"]
+        if item["existed"]:
+            shutil.copy2(saved, real)
+        else:
+            real.unlink(missing_ok=True)
+    revisions = sorted(p.name for p in history.iterdir() if p.is_dir() and p.name < current)
+    (history / "current").write_text((revisions[-1] if revisions else "") + "\n")
+    (history / current).rename(history / f"undone-{current}")
+    return current
+
+
+def show(room: str) -> dict:
+    history = _history(room)
+    current = (history / "current").read_text().strip() if (history / "current").is_file() else ""
+    revisions = sorted(p.name for p in history.iterdir() if p.is_dir()) if history.is_dir() else []
+    level = _level(io.load_project(find_world(room)), room)
+    return {"room": room, "revision": current or "(none: as authored before any dressing edit)", "history": revisions,
+            "cards": len(_cards(level)), "entities": len(_props(level))}
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="dress", description=__doc__.splitlines()[0])
+    parser.add_argument("action", choices=["preview", "apply", "undo", "show"])
+    parser.add_argument("--room", required=True)
+    parser.add_argument("--ops", type=Path, help="a JSON list of operations")
+    parser.add_argument("--out", type=Path, help="where to write before.png, after.png and report.json")
+    parser.add_argument("--format", choices=["text", "json"], default="text")
+    parser.add_argument("--capture", action="store_true",
+                        help="after apply, photograph the room in the real game (capture_scene) as game.png")
+    args = parser.parse_args(argv)
+    if args.action == "undo":
+        print(f"{args.room}: undid revision {undo(args.room)}")
+        return 0
+    if args.action == "show":
+        print(json.dumps(show(args.room), indent=1))
+        return 0
+    if not args.ops:
+        raise SystemExit("--ops names a JSON list of operations")
+    ops = json.loads(args.ops.read_text())
+    report = prepare(args.room, ops)
+    out = args.out or (STATE / "previews" / args.room)
+    from .editor_pictures import Frames
+
+    frames = Frames()
+    touched_card_kinds = {iid: c["fields"].get("kind") for iid, c in _cards(report["after"]).items()
+                          if str(c["fields"].get("id", "")).split("@")[0] in report["touched_cards"]}
+    touched = set(report["touched_props"]) | set(touched_card_kinds)
+    staged_world = next((staged for real, staged in report["stage"].files.items() if real.suffix == ".ldtk"
+                         and real == find_world(args.room).resolve()), find_world(args.room))
+    result = {
+        "room": args.room, "edits": report["lines"], "files": report["files"], "changes": report["changes"],
+        "cue_check": {"before": cue_check(report["before"], frames), "after": cue_check(report["after"], frames)},
+        "edge_check": edge_check(staged_world, args.room, touched_card_kinds, report["world"].removesuffix(".ldtk"),
+                                 annotations_file=report["stage"].files.get(ANNOTATIONS.resolve(), ANNOTATIONS)),
+        "pictures": {"before": str(picture(report["before"], out / "before.png", touched)),
+                     "after": str(picture(report["after"], out / "after.png", touched))},
+    }
+    if args.action == "apply":
+        result["revision"] = apply(report)
+        result["applied"] = True
+        if args.capture:
+            result["game_picture"] = capture(args.room, out / "game.png", result["revision"])
+    else:
+        shutil.rmtree(report["stage"].root, ignore_errors=True)
+        result["applied"] = False
+    (out / "report.json").write_text(json.dumps(result, indent=1) + "\n")
+    if args.format == "json":
+        print(json.dumps(result, indent=1))
+    else:
+        print(f"{args.room}: {'APPLIED revision ' + result['revision'] if result['applied'] else 'preview (nothing written)'}")
+        for line in result["edits"]:
+            print(f"  edit: {line}")
+        for f in result["files"]:
+            print(f"  file: {f['file']}  ({f['why']})")
+        ch = result["changes"]
+        print("  room: " + ", ".join(f"{k.replace('_', ' ')} {len(v)}" for k, v in ch.items() if v) or "  room: no change")
+        covered = [c for c in result["cue_check"]["after"] if c["covered"] is not None]
+        new_cues = [c for c in covered if c["cue"] not in {b["cue"] for b in result["cue_check"]["before"]}]
+        print(f"  cues covered by foreground: {len(covered)} ({len(new_cues)} new)")
+        for c in new_cues:
+            print(f"    NEW: {c['cue']} {int(c['covered'] * 100)}% covered by {c['by']} at camera {c['camera']}")
+        for c in result["cue_check"]["after"]:
+            if c["covered"] is None:
+                print(f"    unchecked: foreground cards with no opaque core: {', '.join(c['by'][:6])}{' …' if len(c['by']) > 6 else ''}")
+        for e in result["edge_check"]:
+            print(f"  edges: {e['card']} ({e['kind']}): {e['verdict']}")
+        if result.get("game_picture"):
+            g = result["game_picture"]
+            print(f"  game: {g.get('picture')} shows revision {g.get('revision')}" if g.get("ok") else f"  game: capture failed {g.get('error')}")
+        print(f"  pictures: {result['pictures']['before']} / {result['pictures']['after']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

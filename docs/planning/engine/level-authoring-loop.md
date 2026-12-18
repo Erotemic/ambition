@@ -221,6 +221,28 @@ which Scene Composer's "as placed" view shows over a flat background colour;
 `scenery plan` would write 80, and `scenery check` reports the room stale. Its
 game backdrop comes from a separate recipe.
 
+**Delivered 2026-12-18** (`scripts/regen/dress.sh`, `ambition_ldtk_tools/dressing.py`):
+`dress preview|apply|undo|show --room R --ops OPS.json`, the operation the web
+editor (A3) and agents share. Run on `intro_hobford`:
+
+1. A pot moved and rested on the floor (`move_prop`, `snap_to_floor`): "rests
+   on Solid".
+2. A cloud and a mountain moved deeper (`move_card`): the recipe changed, the
+   room was re-dressed (83 cards to 80, its stale state brought current), and
+   the sky backdrop's depth followed the deepest card.
+3. Cue check, as a player walks past each cue, against the cards' published
+   art: one cue covered, the "down to downtown" bottom-edge exit, hidden by the
+   front shelf from a low camera (a candidate for review, not confirmed in play).
+4. Apply wrote recipe, annotations, world, card file and backdrops together as
+   revision `20261218T151807-f00467008f4f`; `--capture` photographed the room
+   in the game (capture_scene on software Vulkan) from those files; `undo`
+   restored every file byte for byte; `show` reopened the room as authored.
+
+The mountain's kind got its first edge annotation in the same change, and the
+edge audit ran on the staged room: base covered or attached at every sampled
+camera. The cloud's kind has none and is reported unchecked. The game's
+loader now ignores `editor_art/` pictures (it had been decoding all of them).
+
 ## Design study: room file against today's owners (selected 2026-12-18)
 
 **Rooms.** Two real rooms: a generator-made frontier street (the frontier

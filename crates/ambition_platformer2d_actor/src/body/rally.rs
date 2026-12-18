@@ -153,10 +153,13 @@ pub(crate) fn rally_allies_to_the_fight(
                 .is_some_and(|definition| specs.rooms().spec(definition).metadata.dangerous)
         })
     };
+    let mut struck = BTreeSet::new();
     let witnessed: Vec<_> = hits.read().filter_map(|hit| {
-        if extent.is_none() || Some(hit.observed_at) != now || hit.resolution.damage_applied() <= 0
-            || !matches!(hit.source, HitSource::Melee | HitSource::Contact)
-        {
+        if extent.is_none() || Some(hit.observed_at) != now || hit.resolution.damage_applied() <= 0 {
+            return None;
+        }
+        struck.insert(hit.body);
+        if !matches!(hit.source, HitSource::Melee | HitSource::Contact) {
             return None;
         }
         let attacker = hit.attacker.filter(|attacker| *attacker != hit.body)?;
@@ -370,7 +373,7 @@ pub(crate) fn rally_allies_to_the_fight(
         let can_help = extent
             .filter(|_| !combat.is_some_and(|combat| combat.is_knocked()))
             .filter(|_| !shield.is_some_and(|shield| shield.active))
-            .filter(|_| !witnessed.iter().any(|attack| attack.victim == entity));
+            .filter(|_| !struck.contains(&entity));
         let personal_foe = can_help.zip(lives.as_ref()).zip(now).and_then(|((extent, lives), now)| {
             let view = Viewport::around(aabb.center, extent);
             let mut sources = lives.witnesses.sources(identity.id(), self_room, now).peekable();

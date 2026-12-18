@@ -3,7 +3,10 @@
 use ambition_app::Platformer2dSimHarness;
 use ambition_platformer2d::{
     characters::actor::CharacterForm,
-    combat::{HitIdentity, HitSource},
+    combat::{
+        components::{ActorAggression, Grudge},
+        HitIdentity, HitSource,
+    },
     damage::{BodyHitResolution, BodyHitResolved},
     engine_core as ae,
     platformer::{
@@ -126,6 +129,10 @@ fn friends_remember_harm_by_a_non_player_body() {
         GORDON,
         AuthoredArg::Reference(source_id.clone())
     ));
+    assert_eq!(
+        sim.world().get::<ActorAggression>(observer).unwrap().grudge,
+        Some(Grudge::Body(source))
+    );
 
     let saved = save(&mut sim);
     drop(sim);

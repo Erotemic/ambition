@@ -2218,6 +2218,17 @@ navigation group, which stays with the brain dispatch. No module is cut
 while peers edit them; see the
 [residual audit](engine/actor-monolith-decomposition.md#residual-audit-after-k45-measured-2026-12-18).
 
+**Seams cut 2026-12-18:** the five places where the dispatch and the rest
+of the kernel named the group are gone. The body plugin's lives block
+installs `observe_harm`; `errand` cancels only its own replies; the idle
+bark reads `VoiceHeld`; the rally reads the kernel's `ResidentWitnesses`;
+and the Interact selection reads `SeatOffers`. Each answer is the same: two
+temporary probes compared the old and new answers on every bark and every
+selection in the Hobford, seat, door, mount and rollback tests. What is
+left is the move itself: the group as one owner above the kernel, with its
+session resets and rollback rows in its plugin and its
+`DomainDeclaration`, when the Hobford work settles.
+
 **Acceptance:** each cut moves state, behaviour and installation together and
 deletes the old edge; `python3 scripts/measure/measure_kernel_module_graph.py --scc --cuts --edges 80`
 is run after it.

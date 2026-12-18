@@ -284,6 +284,7 @@ derived.room_combat_tuning	derived	RoomCombatTuning	refolded on each live room r
 derived.room_navigation	derived	RoomNavigation	a cache of surface graphs, each a pure function of a room's authored geometry and a body's tuning
 derived.room_pace_target	derived	RoomPaceTarget	the clock control rewrites it each tick from the requested clock scale; a guest admits it from the host
 derived.room_zoom_requests	derived	RoomZoomRequests	the zoom each live room's gameplay asks for, republished each tick
+derived.seat_offers	derived	SeatOffers	rebuilt each tick from the chairs and the seats in reach, just before the Interact selection reads it
 derived.settled_motion	derived	SettledMotion	the kernel checks the restored inputs before it reuses the result
 derived.sim_step_period	derived	SimStepPeriod	fixed period derived from the host tick rate at installation; immutable within a timeline
 derived.slot_controls	derived	SlotControls	republished from GGRS PlayerInputs at the head of every frame

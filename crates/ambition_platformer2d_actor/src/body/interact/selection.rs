@@ -126,7 +126,9 @@ pub fn select_interactions(
         Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
     )>,
     targets: InteractTargets,
-    seats: super::super::seating::SeatOptions,
+    // What the seats offer (their owner rebuilds it just before this).
+    // `Option`: a composition with no seats offers none.
+    seats: Option<Res<ambition_platformer2d_interaction::SeatOffers>>,
     // A mount is offered when the mount domain's board law admits the pair,
     // which includes one execution scope: a mount at the same coordinates in
     // another live room is not beside the body.
@@ -147,8 +149,10 @@ pub fn select_interactions(
     mut out: ResMut<InteractSelection>,
 ) {
     let selected_for = |body: Entity| -> Option<InteractSelected> {
-        if seats.seated(body) {
-            return seats.selection(body);
+        use ambition_platformer2d_interaction::SeatOffer;
+        let offer = seats.as_ref().and_then(|offers| offers.0.get(&body).copied());
+        if let Some(SeatOffer::Seated(selected)) = offer {
+            return selected;
         }
         let (kin, step, frame) = bodies.get(body).ok()?;
         let room = rooms.as_ref().and_then(|rooms| rooms.live().of(body));
@@ -184,7 +188,10 @@ pub fn select_interactions(
                 .or_else(use_door)
                 .or(Some(InteractSelected { operation: InteractOperation::Dismount, target: None }))
         } else {
-            let seat = door.is_none().then(|| seats.nearest(body)).flatten();
+            let seat = door.is_none().then_some(offer).flatten().and_then(|offer| match offer {
+                SeatOffer::Sit(selected) => Some(selected),
+                SeatOffer::Seated(_) => None,
+            });
             seat.or(target).or_else(ride).or_else(use_door)
         }
     };

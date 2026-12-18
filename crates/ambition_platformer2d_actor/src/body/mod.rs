@@ -503,6 +503,21 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .after(crate::body::visit::settle_visits)
                 .before(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Use),
         );
+        // What the seats offer each body, for the Interact selection, which
+        // reads the offers and names none of this group.
+        app.init_resource::<ambition_platformer2d_interaction::SeatOffers>();
+        app.add_systems(
+            sim,
+            crate::body::seating::offer_seats
+                .run_if(
+                    any_with_component::<crate::body::seating::ChairUse>
+                        .or_else(|book: Res<crate::body::life::LifeBook>| !book.seats.is_empty())
+                        .or_else(|offers: Res<ambition_platformer2d_interaction::SeatOffers>| !offers.0.is_empty()),
+                )
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerInput)
+                .after(ambition_characters::control::PrimarySlotInputCommit)
+                .before(ambition_platformer2d_interaction::InteractSelectionSet),
+        );
         // The scenes at a table hold their residents' voices; the ambient
         // bark reads the held value and names none of this group.
         app.add_systems(

@@ -206,8 +206,9 @@ pub(crate) fn converse_without_options(
     converse_from(app, npc_id, choices, Approach::Placed, forbidden)
 }
 
-fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approach, forbidden: &[&str]) -> Vec<String> {
-    // A room's arrival scene starts a few frames after the crossing.
+/// Let the scenes that hold the player play, pressing through their lines.
+/// A scene starts a few frames after what starts it.
+fn press_through_scenes(app: &mut App, npc_id: &str) {
     for _ in 0..30 {
         app.update();
     }
@@ -221,7 +222,15 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
         }
     }
     assert!(!a_scene_holds(app), "a scene still holds the player before the talk with `{npc_id}`");
+}
+
+fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approach, forbidden: &[&str]) -> Vec<String> {
+    // A room's arrival scene.
+    press_through_scenes(app, npc_id);
     wait_for_speaker(app, npc_id);
+    // The speaker's own arrival can start a scene: two who meet greet each
+    // other (`intro_reunion_hello`), and the scene holds them both.
+    press_through_scenes(app, npc_id);
     // A room's cover stays down until each body in it is drawn, and a press
     // under the cover does nothing: wait for play, as a player does.
     for _ in 0..60 * 20 {
@@ -282,6 +291,21 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
         }
     }
     for _ in 0..10 {
+        app.update();
+    }
+    // Someone on a round (Mrs. Tallow between her counter and her table) can
+    // pass in front of the player: wait, as a player does, until the press
+    // reaches the speaker. At most five seconds.
+    let selected = |app: &App| {
+        app.world()
+            .get_resource::<ambition_platformer2d::interaction_runtime::InteractSelection>()
+            .and_then(|selection| selection.of(body))
+            .and_then(|selected| selected.target)
+    };
+    for _ in 0..60 * 5 {
+        if selected(app) == Some(npc) {
+            break;
+        }
         app.update();
     }
     tap(app, KeyCode::KeyF);

@@ -114,7 +114,13 @@ RATCHET = {
     # fan_belly_stage2 3, helmfoot_stage3 3, squelch_stage3 2, and one each
     # for belle_bloom, fan_belly, helmfoot, helmfoot_stage2, nettle_cap and
     # void_wyvern. Their low tiers moved too (below).
-    "sprites/full": (14762, 345, 38, 2),
+    # 2026-12-18: 345 -> 387 over 2048 px. Forty-two pages of NEW sheets, none
+    # over 4096 (the other figures did not move): Fia's void forms
+    # (2026-12-16/17: fia_descent_void 20, fia_void 8, fia_partial_void 7),
+    # the poker table's seated puppets and cards (card_shark, npc_fia,
+    # npc_galwah, player_robot_v3, cards) and the robot's ember and verdant
+    # looks (`recolored_looks.py`, one parts page each).
+    "sprites/full": (14762, 387, 38, 2),
     # 2026-10-11: 24 -> 25 over 2048 px: the same new fighter's half tier
     # (2176 x 1689).
     # 2026-10-13: 25 -> 28: the half tier of the same sheet is three pages
@@ -125,7 +131,10 @@ RATCHET = {
     # 2026-12-08: worst side 7519 -> 4096, over 2048 15 -> 12, over 4096 3 -> 0.
     # 2026-12-15: over 2048 12 -> 31, the same great forms' half tiers (stage 3
     # part pages at 4096 x 4096, several pages each).
-    "sprites/half": (4096, 31, 0, 0),
+    # 2026-12-18: 31 -> 39: Fia's void forms' half tiers (ten pages:
+    # fia_descent_void 6, fia_partial_void 2, fia_void 2); two pages elsewhere
+    # went under 2048.
+    "sprites/half": (4096, 39, 0, 0),
     # 2026-10-13: 9 -> 10: its quarter tier is one page of 3648 x 2816.
     # 2026-11-28: worst side 3776 -> 3840, the quarter tier of the same
     # sheets; over 2048 12 -> 5.
@@ -136,7 +145,11 @@ RATCHET = {
     # parts 3712 x 2883, belle_bloom_stage3 parts 3200 x 2461 and the three
     # stage 3 sheets, nettle_cap_stage2_parts). Recorded so the lane reports
     # the next change; the packing of those part pages is the fix.
-    "sprites/quarter": (4096, 9, 0, 0),
+    # 2026-12-18: 9 -> 12, the same REGRESSION from Fia's void forms: four
+    # quarter pages pass 2048 (fia_descent_void parts 4096 x 3206 and sheet
+    # 3136 x 2486, fia_partial_void parts 3008 x 2348, fia_void parts
+    # 3264 x 2510); fan_belly_stage3's sheet went under. The same fix applies.
+    "sprites/quarter": (4096, 12, 0, 0),
     # 2026-10-13: worst side 1015 -> 1024: the potato page of the same sheet.
     # 2026-12-15: worst side 1024 -> 1280, the same regression at the potato
     # tier: nettle_cap_stage3_parts (1280 x 921), fan_belly_stage3_parts

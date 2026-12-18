@@ -67,7 +67,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     paths = args.paths or test_selection.changed_paths(REPO, args.base)
-    selection = test_selection.select(REPO, paths)
+    # A hypothetical change has no lines: it selects by the crate graph alone.
+    changes = None if args.paths else test_selection.changed_lines(REPO, args.base, paths)
+    selection = test_selection.select(REPO, paths, changes=changes)
     if args.json:
         print(json.dumps(selection.__dict__, indent=1, sort_keys=True))
     else:

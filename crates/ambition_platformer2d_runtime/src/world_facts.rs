@@ -1,4 +1,4 @@
-//! Authored-logic domain for durable world flags.
+//! Authored-logic domain for durable world flags, sounds and the day clock.
 //!
 //! Conditions read flags from `AmbitionGameSaveData`; commands request flag
 //! writes through `SetFlagsRequested`. The provider publishes both halves without
@@ -217,6 +217,49 @@ pub fn sound(world: &mut World, args: &[AuthoredArg], context: &ambition_platfor
     CommandOutcome::Done
 }
 
+const PHASE: ParamSpec = ParamSpec {
+    name: "phase",
+    kind: ParamKind::Name,
+    summary: "the day phase to go on to: morning, day, evening or night",
+};
+
+/// `world.advance_clock(phase)`: go on to the next start of a day phase.
+pub fn advance_clock_descriptor() -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new(DOMAIN, "advance_clock"),
+        summary: "advance the day clock to the next start of the named day phase",
+        params: &[PHASE],
+    }
+}
+
+/// `world.advance_clock`: a story's jump in time (night falls, the next
+/// morning comes). The clock goes forward to the phase's start hour today, or
+/// tomorrow when that hour has passed; it never goes back. A composition with
+/// no day cycle refuses it.
+pub fn advance_clock(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    use ambition_time::{DayClock, DayCycle, DayPhase};
+    let Some(cycle) = world.get_resource::<DayCycle>().copied() else {
+        return CommandOutcome::refused("the world has no day cycle");
+    };
+    let Some(phase) = args[0].as_name().and_then(DayPhase::from_key) else {
+        return CommandOutcome::refused("`phase` must be morning, day, evening or night");
+    };
+    let hour = match phase {
+        DayPhase::Morning => cycle.morning_at,
+        DayPhase::Day => cycle.day_at,
+        DayPhase::Evening => cycle.evening_at,
+        DayPhase::Night => cycle.night_at,
+    };
+    let clock = world.resource::<DayClock>();
+    let mut next = DayClock::at_hour(&cycle, hour);
+    next.day = clock.day.max(1);
+    if clock.seconds > next.seconds {
+        next.day = next.day.saturating_add(1);
+    }
+    world.insert_resource(next);
+    CommandOutcome::Done
+}
+
 /// Publishes the world-fact domain's conditions and commands.
 ///
 /// a whole plugin for two registration lines, and that is the point rather
@@ -245,6 +288,7 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
             cancel: ambition_platformer2d_shared_tangle::authored_logic::DeferredCancel::PendingTicket,
         });
         app.publish_command(sound_descriptor(), sound);
+        app.publish_command(advance_clock_descriptor(), advance_clock);
     }
 }
 

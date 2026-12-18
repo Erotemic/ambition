@@ -20,7 +20,7 @@ use ambition_platformer2d::time::{DayClock, DayCycle};
 use ambition_platformer2d::world::rooms::{RoomSet, live_room_spec_of};
 use bevy::prelude::Entity;
 
-use crate::common::{base, fixed_60hz_room_sim, reseat_quietly, walk::the_player};
+use crate::common::{base, fixed_60hz_room_options, fixed_60hz_room_sim, reseat_quietly, walk::the_player};
 use crate::hobford_table_gathering::{assert_contact, stool_points};
 use crate::the_gate_network::{room_with, save};
 
@@ -62,9 +62,17 @@ fn goose(sim: &mut Platformer2dSimHarness) -> Option<Entity> {
     body
 }
 
+/// A session whose day begins before the pond's hours: Goose is at his bank
+/// when the clock is set to ten, not on his way to the pond.
+fn before_the_pond(room: &str) -> Platformer2dSimHarness {
+    use ambition_app::rl_sim::AmbitionSim as _;
+    Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(room).with_start_hour(6.0))
+        .expect("Platformer2dSimHarness::new")
+}
+
 #[test]
 fn goose_can_depart_before_scout_loads_his_room() {
-    let mut sim = fixed_60hz_room_sim("intro_high_meadow");
+    let mut sim = before_the_pond("intro_high_meadow");
     sim.step(base());
     assert!(goose(&mut sim).is_none());
     let cycle = *sim.world().resource::<DayCycle>();
@@ -161,7 +169,7 @@ fn remodel_the_inn(sim: &mut Platformer2dSimHarness) {
 
 #[test]
 fn goose_resumes_his_visit_after_a_save_and_uses_a_moved_stool() {
-    let mut sim = fixed_60hz_room_sim(MILLSTREAM);
+    let mut sim = before_the_pond(MILLSTREAM);
     sim.step(base());
     let body = goose(&mut sim).expect("Goose starts at the Millstream");
     let id = sim.world().get::<SimId>(body).unwrap().clone();

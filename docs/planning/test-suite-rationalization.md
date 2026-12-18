@@ -111,7 +111,9 @@ Every libtest job now passes `--no-fail-fast`, as nextest already did.
 The routine check of a change runs what the change selects
 (`scripts/lib/test_selection.py`; `scripts/select_tests.py` explains it): the
 changed crates and their dependents by the manifests; the `app_it` modules
-whose source names a changed crate, through umbrella aliases and re-exports;
+whose source names a changed crate, through umbrella aliases, curated
+facade modules and re-exports; the `app_it` modules with a string literal in
+a changed line (since 2026-12-18, item 4 of [Next](#next));
 a smoke set of cheap `app_it` modules (mean of 10 s or less, 56 modules); for
 a submodule or tool, the crates with a symlink into it or a string literal
 naming it. A path no rule places selects the default plan.
@@ -508,6 +510,34 @@ dwarf stacks to see them.)
    and digested by every App (about a quarter of a warm App between the
    catalog, the prepared cast and the room specs), and the world's room specs
    are rendered to RON for its fingerprint. The repo tooling job took 1002 s
-   in the 2026-12-03 full run.
+   in the 2026-12-03 full run. Measured 2026-12-18 (debug,
+   `boot_budget::probe_what_one_boot_costs`, a temporary timer not kept): the
+   prepared cast's mechanics digest takes 459 to 544 ms per App on its own
+   thread, against a warm harness build of 4.33 s (the first App 8.81 s). It
+   is off the boot's critical path, so sharing it saves CPU under contention
+   only. The digest feeds peer admission, so a cache shared between Apps
+   must be keyed by the definitions themselves, not by a weaker identity.
 4. Validate the selection against history: commits that changed a crate and
    an `app_it` test together, and the ledger's failure rows.
+   *Commits measured 2026-12-18.* Of the newest 1,500 non-merge commits, 172
+   changed an `app_it` module and a crate path together: 383 (commit,
+   module) pairs. The selection was replayed for each commit's crate paths
+   alone, against today's tree. A pair in one commit is not proof that the
+   test reads the change, and today's module sources are not the commit's.
+   183 pairs selected everything. Of the other 199, 40 missed their module:
+   - 20 were `ambition_content` changes. A test that boots the shipped game
+     does not name the content crate in its source.
+   - The curated facade modules were misread. `ambition_platformer2d::world`
+     was taken for the `world` alias inside `extension`, so a test of rooms
+     named only `ambition_world_port`.
+
+   Two rules were added. A curated module (`pub mod world { pub use ...; }`)
+   names the crate of each name it exports: 40 → 28 misses. A module whose
+   string literal (an id, a line of dialogue) is in a changed line of a data
+   file is selected: 28 → 16 misses. A selection then names 201 modules on
+   average (197 before), and its estimate grows by 1.4 %. Rust lines were
+   tried too (13 misses), but a literal such as `"ambition"` is in most
+   Rust lines: 211 modules and 5 %. Of the 16 misses left, 3 are
+   `ambition_app_tools` changes made beside a test, and 8 are content
+   changes whose lines hold no literal of the test (most in its Rust). The
+   ledger's failure rows are not yet read.

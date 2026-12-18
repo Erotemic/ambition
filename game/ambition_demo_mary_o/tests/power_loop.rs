@@ -73,6 +73,19 @@ impl Loop {
         // arithmetic alone.
         app.insert_resource(ambition_demo_mary_o::mary_o_character_catalog());
         app.init_resource::<ambition_platformer2d::character::AuthoredSheets>();
+        // Her change of form goes through combat's wear, which refuses a look
+        // the session's cast does not admit. A session prepares every rung of
+        // her ladder, so this fixture does too.
+        for rung in &ambition_demo_mary_o::forms::mary_o_forms_of(ambition_demo_mary_o::pack::PACK.prepared()).ladder {
+            let id = rung.character.as_str();
+            ambition_platformer2d::characters::prepared::stage_authored_character(
+                &mut app,
+                ambition_platformer2d::characters::actor::definition::CharacterDefinition::new(id, id, "fixture"),
+                &Default::default(),
+            )
+            .expect("her rung stages");
+        }
+        ambition_platformer2d::characters::prepared::close_preparation_barrier(app.world_mut());
         // The bonk handler asks the ROOM what it hit, so the room has to be here.
         let room = ambition_demo_mary_o::level_1_1(&ambition_demo_mary_o::rules::mary_o_rules_of(ambition_demo_mary_o::pack::PACK.prepared()));
         let struck = room

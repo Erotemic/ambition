@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v605
+ggrs-rollback-schema-v606
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -30,6 +30,7 @@ actor.body_rig	component-clone	BodyRig	bevy_ggrs clone snapshot; not in the sess
 actor.brain	component-clone-cursor	Brain	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
 actor.brain_binding	component-canonical	BrainBinding	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.centered_aabb	component-canonical	CenteredAabb	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.chair_use	component-clone	ChairUse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.charges_projectiles	component-clone	ChargesProjectiles	bevy_ggrs clone snapshot; not in the session checksum
 actor.clock_dilation	component-canonical	ClockDilation	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.conditions	resource-clone-custom-checksum	OccurrenceConditions	bevy_ggrs clone snapshot + each persistent character's health pool and damage meter while it is less than whole
@@ -375,6 +376,7 @@ gravity.zone	component-clone	GravityZone	bevy_ggrs clone snapshot; value-probed 
 interaction.activation	component-canonical	ActivationState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 item.bag_uses_in_rooms	resource-clone-custom-checksum	BagUsesInRooms	bevy_ggrs clone snapshot + the cells bodies used from the shared bag, and what a room's conversation added to it or sold from it, within the rewind horizon, with the room and tick of each, which a room rewind takes back (ISL-2d)
 item.body_inventory	component-clone	BodyInventory	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+item.errand_only_where_placed	component-clone	ErrandOnlyWherePlaced	bevy_ggrs clone snapshot; not in the session checksum
 item.errand_pickup_only	component-clone	ErrandPickupOnly	bevy_ggrs clone snapshot; not in the session checksum
 item.ground_item	component-clone	GroundItem	bevy_ggrs clone snapshot; not in the session checksum
 item.hanging_item	component-clone	HangingItem	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum

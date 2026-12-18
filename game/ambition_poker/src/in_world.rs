@@ -93,6 +93,13 @@ pub struct SeatedInWorld {
 const TABLE: ParamSpec = ParamSpec { name: "table", kind: ParamKind::Name, summary: "the table's id in the poker tables data" };
 
 pub(crate) fn publish(app: &mut App) {
+    use ambition_platformer2d::platformer::host_intents::HostIntentPlugin;
+    // The table closes in Update, outside the rewinding schedule: its flags
+    // enter the simulation on a stamped tick, so a rewind across that tick
+    // sets them again.
+    if !app.is_plugin_added::<HostIntentPlugin<SetFlagsRequested>>() {
+        app.add_plugins(HostIntentPlugin::<SetFlagsRequested>::default());
+    }
     app.insert_resource(PokerTables::load());
     app.init_resource::<SeatedInWorld>();
     app.publish_command(
@@ -178,7 +185,7 @@ pub(crate) fn claim_input(session: Option<Res<PokerSession>>, mut participants: 
 pub(crate) fn stand_up(
     mut seated: ResMut<SeatedInWorld>,
     mut finished: MessageReader<PokerSessionFinished>,
-    mut flags: MessageWriter<SetFlagsRequested>,
+    mut flags: ambition_platformer2d::platformer::host_intents::HostIntentWriter<SetFlagsRequested>,
     next: Option<ResMut<NextState<GameMode>>>,
 ) {
     let mut next = next;

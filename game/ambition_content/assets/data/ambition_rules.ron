@@ -56,15 +56,20 @@
     // the current robot. Which row the game starts on is its choice, so it is
     // stated here and not on the row.
     starting_character: "player_robot_v3",
-    // The Noether attunement in the Noether Chamber: it completes when each
-    // signal came in. The chamber's four kernel switches send them (their
+    // The puzzles a room's switches complete by signal, by encounter id. The
+    // Noether attunement in the Noether Chamber completes when each signal
+    // came in. The chamber's four kernel switches send them (their
     // `on_activate` lines in sandbox.ldtk): flip the gravity through every
-    // face and every symmetry is visited.
-    symmetry_attunement: (
-        signals: ["gravity_down", "gravity_left", "gravity_up", "gravity_right"],
-        banner: "NOETHER ATTUNEMENT — every symmetry conserved",
-        banner_seconds: 4.0,
-    ),
+    // face and every symmetry is visited. The chamber's `while_live` line
+    // starts it.
+    signal_encounters: {
+        "symmetry_attunement": (
+            signals: ["gravity_down", "gravity_left", "gravity_up", "gravity_right"],
+            banner: "NOETHER ATTUNEMENT — every symmetry conserved",
+            banner_seconds: 4.0,
+            flag: "symmetry_attunement_complete",
+        ),
+    },
     // A quest's payout: its banner (each quest's words, in quests.ron) stays
     // this long, in seconds. Shorter than the attunement's: a payout is read
     // at a glance, and the items it gives are in the inventory.

@@ -94,3 +94,79 @@ pub fn deliver_held_object(world: &mut World, object: Entity, room_id: &str, at:
     }
     Ok(target)
 }
+
+/// `custody.deliver <occurrence> <carrier> <anchor>`: authored content sends
+/// a carried object to a placed anchor, so a story names what goes where in
+/// its own data.
+pub fn deliver_descriptor() -> ambition_platformer2d_shared_tangle::authored_logic::CommandDescriptor {
+    use ambition_platformer2d_shared_tangle::authored_logic::{CommandDescriptor, CommandId, ParamKind, ParamSpec};
+    const PARAMS: &[ParamSpec] = &[
+        ParamSpec { name: "occurrence", kind: ParamKind::Reference, summary: "the carried object (`placement:<id>`)" },
+        ParamSpec { name: "carrier", kind: ParamKind::Name, summary: "the character whose body must hold it, in the caller's room" },
+        ParamSpec { name: "anchor", kind: ParamKind::Name, summary: "the placed anchor it goes to, in whichever room places it" },
+    ];
+    CommandDescriptor {
+        id: CommandId::new(crate::conditions::DOMAIN, "deliver"),
+        summary: "send an object that a body of the carrier holds in the caller's room to a placed anchor",
+        params: PARAMS,
+    }
+}
+
+/// `custody.deliver`: see [`deliver_descriptor`]. It refuses, and changes
+/// nothing, unless a body of `carrier` holds the object in the caller's room.
+/// A story that writes a flag for the delivery writes it after this command:
+/// a refused command fails the scene, so the flag is not written.
+pub fn deliver(
+    world: &mut World,
+    args: &[ambition_platformer2d_shared_tangle::authored_logic::AuthoredArg],
+    context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext,
+) -> ambition_platformer2d_shared_tangle::authored_logic::CommandOutcome {
+    use ambition_platformer2d_shared_tangle::authored_logic::CommandOutcome;
+    use ambition_platformer2d_shared_tangle::lifecycle::OccurrenceWhereabouts;
+
+    let (Some(occurrence), Some(carrier), Some(anchor)) = (args[0].as_reference(), args[1].as_name(), args[2].as_name()) else {
+        return CommandOutcome::refused("`custody.deliver` takes an occurrence, a carrier and an anchor");
+    };
+    let Some(room) = context.room else {
+        return CommandOutcome::refused("a delivery is asked from a live room");
+    };
+    let mut state: bevy::ecs::system::SystemState<(
+        ambition_platformer2d_world::rooms::LiveRoomSpecs,
+        Res<AuthoredOccurrences>,
+        Query<&ambition_characters::actor::CharacterForm, Without<crate::GroundItem>>,
+        Query<(Entity, &SimId, &ItemCustody), With<crate::GroundItem>>,
+    )> = bevy::ecs::system::SystemState::new(world);
+    let Ok((specs, ledger, cast, items)) = state.get(world) else {
+        return CommandOutcome::refused("a delivery needs the live rooms and the occurrence ledger");
+    };
+    let Some(room_id) = specs.rooms().anchor_room(anchor).map(str::to_owned) else {
+        return CommandOutcome::refused(format!("no room places the anchor `{anchor}`"));
+    };
+    let Some(destination) = specs.rooms().definition_by_id(&room_id) else {
+        return CommandOutcome::refused(format!("the anchor `{anchor}` names no authored room"));
+    };
+    let Some(mark) = destination.spec().debug_labels.iter().find(|mark| mark.name == anchor) else {
+        return CommandOutcome::refused(format!("the room `{room_id}` places no anchor `{anchor}`"));
+    };
+    let at = mark.payload.position;
+    let Some((object, holder)) = items.iter().find_map(|(entity, id, custody)| match *custody {
+        ItemCustody::Held { holder } if id == occurrence && specs.live().of(holder) == Some(room) => Some((entity, holder)),
+        _ => None,
+    }) else {
+        return CommandOutcome::refused(format!("no body in this room holds `{occurrence}`"));
+    };
+    if cast.get(holder).map_or(true, |form| form.id() != carrier) {
+        return CommandOutcome::refused(format!("`{occurrence}` is not in the hands of `{carrier}`"));
+    }
+    // An object the ledger already placed in another room has left this one.
+    let here = specs.definition_in(room).map(|definition| specs.rooms().spec(definition).id.clone());
+    match ledger.whereabouts(occurrence) {
+        None | Some(OccurrenceWhereabouts::InCustody) => {}
+        Some(OccurrenceWhereabouts::Placed { room: placed, .. }) if Some(placed.as_str()) == here.as_deref() => {}
+        _ => return CommandOutcome::refused(format!("`{occurrence}` has already left this room")),
+    }
+    match deliver_held_object(world, object, &room_id, at) {
+        Ok(_) => CommandOutcome::Done,
+        Err(why) => CommandOutcome::refused(format!("`{occurrence}` cannot go to `{anchor}`: {}", why.reason())),
+    }
+}

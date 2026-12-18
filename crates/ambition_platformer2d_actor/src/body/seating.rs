@@ -180,7 +180,9 @@ pub(crate) fn advance(
 /// Seat candidates for the same cut that selects the other Interact uses.
 pub struct SeatOptions<'w, 's> {
     book: Option<Res<'w, LifeBook>>,
-    rooms: LiveRoomSpecs<'w, 's>,
+    /// `Option`: the selection that holds this param runs where no session
+    /// is live too, and a missing session would skip it whole.
+    rooms: Option<LiveRoomSpecs<'w, 's>>,
     bodies: Query<'w, 's, (SeatBody, &'static CharacterForm)>,
     chairs: Query<'w, 's, (Entity, &'static ChairUse)>,
     lives: Query<'w, 's, (Entity, &'static Life)>,
@@ -203,14 +205,15 @@ impl SeatOptions<'_, '_> {
 
     fn on_offer(&self, body: Entity) -> Option<(&BTreeMap<String, String>, &RoomSpec, LiveRoomInstance, ae::Vec2)> {
         let book = self.book.as_deref()?;
-        let room = self.rooms.spec_of(body)?;
+        let rooms = self.rooms.as_ref()?;
+        let room = rooms.spec_of(body)?;
         let slots = book.seats.get(&room.id)?;
         let (at, character) = self.bodies.get(body).ok()?;
         if !at.driven || !at.still() {
             return None;
         }
         seat_contact(self.landmarks.as_ref()?, body, book.seated_rows.get(character.id())?)?;
-        Some((slots, room, self.rooms.live().of(body)?, at.feet()?))
+        Some((slots, room, rooms.live().of(body)?, at.feet()?))
     }
 
     pub(crate) fn nearest(&self, body: Entity) -> Option<InteractSelected> {
@@ -228,7 +231,8 @@ impl SeatOptions<'_, '_> {
     fn taken(&self, room: LiveRoomInstance, slot: &str) -> bool {
         self.chairs.iter().any(|(_, chair)| chair.room == room && chair.slot == slot)
             || self.lives.iter().any(|(body, life)| {
-                life.claim.as_deref() == Some(slot) && self.rooms.live().of(body) == Some(room)
+                life.claim.as_deref() == Some(slot)
+                    && self.rooms.as_ref().is_some_and(|rooms| rooms.live().of(body) == Some(room))
             })
     }
 }

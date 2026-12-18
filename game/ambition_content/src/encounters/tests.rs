@@ -13,7 +13,8 @@
 //! regenerate, an editor session, or a careless merge is exactly what this
 //! defends against, and none of those touch a fixture.
 
-use super::SYMMETRY_ATTUNEMENT_ID;
+/// The shipped pack's signal encounter in the Noether Chamber.
+const SYMMETRY_ATTUNEMENT_ID: &str = "symmetry_attunement";
 
 /// THE SANDBOX WORLD SAYS WHAT EACH KERNEL FACE DOES — in the level, not in
 /// Rust.
@@ -21,7 +22,7 @@ use super::SYMMETRY_ATTUNEMENT_ID;
 /// and it says it in the vocabulary the shared contract publishes: a command
 /// id, a prepared `encounter:` reference, and the signal key the encounter's own
 /// objective is built from. The last of those is checked against
-/// the pack's `symmetry_attunement.signals` rather than a literal list, so a world and an objective
+/// the pack's `signal_encounters.symmetry_attunement.signals` rather than a literal list, so a world and an objective
 /// that drift apart fail here rather than in a playthrough.
 #[test]
 fn the_sandbox_world_authors_what_each_kernel_switch_does() {
@@ -65,8 +66,11 @@ fn the_sandbox_world_authors_what_each_kernel_switch_does() {
         "sandbox.ldtk authors only {switches} Switch(es); this test is about them"
     );
 
-    let expected: Vec<(String, String)> = crate::tuning::shipped()
-        .symmetry_attunement
+    let rules = crate::tuning::shipped();
+    let expected: Vec<(String, String)> = rules
+        .signal_encounters
+        .get(SYMMETRY_ATTUNEMENT_ID)
+        .expect("the shipped pack declares the attunement")
         .signals
         .iter()
         .map(|signal| {
@@ -113,30 +117,37 @@ fn the_chamber_starts_the_attunement_in_its_world_file() {
             (
                 "intro_wake_room".to_string(),
                 "encounter.start encounter:intro_workshop_raid".to_string(),
-                Some("workshop.raid_in_progress".to_string()),
+                Some(
+                    "world.flag_set intro_raiders_coming and not world.flag_set intro_case_in_transit \
+                     and not world.flag_set intro_creator_fragment_seen"
+                        .to_string(),
+                ),
             ),
             ("symmetry_room".to_string(), format!("encounter.start encounter:{SYMMETRY_ATTUNEMENT_ID}"), None),
         ]
     );
 }
 
-/// The attunement's win condition is the pack's `symmetry_attunement.signals`,
-/// not a list of the code's own: a pack that names two signals gets a puzzle
-/// of those two.
+/// A signal encounter's win condition is the pack's signals, not a list of
+/// the code's own: a pack that names two signals gets a puzzle of those two,
+/// and a puzzle the pack adds needs no code.
 #[test]
-fn the_attunement_completes_on_the_signals_the_pack_names() {
+fn a_signal_encounter_completes_on_the_signals_the_pack_names() {
     use ambition_encounter::{Encounter, EncounterObjective, Objective};
     use bevy::ecs::system::RunSystemOnce as _;
     let mut rules = crate::tuning::shipped();
-    rules.symmetry_attunement.signals = vec!["probe_a".to_string(), "probe_b".to_string()];
+    let mut probe = rules.signal_encounters[SYMMETRY_ATTUNEMENT_ID].clone();
+    probe.signals = vec!["probe_a".to_string(), "probe_b".to_string()];
+    probe.flag = "probe_puzzle_done".to_string();
+    rules.signal_encounters.insert("probe_puzzle".to_string(), probe);
     let mut world = bevy::prelude::World::new();
     world.insert_resource(crate::tuning::AmbitionTuning(rules));
     world.init_resource::<ambition_persistence::save::AmbitionGameSave>();
-    world.run_system_once(super::spawn_symmetry_attunement).expect("the spawn runs");
+    world.run_system_once(super::spawn_signal_encounters).expect("the spawn runs");
     let mut found = world.query::<(&Encounter, &EncounterObjective)>();
     let objectives: Vec<Objective> = found
         .iter(&world)
-        .filter(|(encounter, _)| encounter.id == SYMMETRY_ATTUNEMENT_ID)
+        .filter(|(encounter, _)| encounter.id == "probe_puzzle")
         .map(|(_, objective)| objective.win.clone())
         .collect();
     assert_eq!(
@@ -145,6 +156,6 @@ fn the_attunement_completes_on_the_signals_the_pack_names() {
             Objective::ReceiveSignal("probe_a".to_string()),
             Objective::ReceiveSignal("probe_b".to_string()),
         ])],
-        "the attunement does not complete on the pack's signals"
+        "the added puzzle does not complete on the pack's signals"
     );
 }

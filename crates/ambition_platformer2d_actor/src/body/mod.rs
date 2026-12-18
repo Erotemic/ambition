@@ -446,6 +446,16 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         app.init_resource::<crate::body::life::LifeBook>();
         app.init_resource::<crate::body::life::LifeLedger>();
         app.init_resource::<crate::body::social::SocialBook>();
+        // A resident sees the harm a stimulus did before a rally reads who
+        // saw it. The lives' group installs its own observer; the dispatch
+        // names none of it.
+        app.add_systems(
+            sim,
+            crate::body::social::observe_harm
+                .after(crate::body::apply_actor_stimuli)
+                .before(crate::body::rally_allies_to_the_fight)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),
+        );
         crate::body::social::publish_conditions(app);
         crate::body::expedition::publish_conditions(app);
         ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<

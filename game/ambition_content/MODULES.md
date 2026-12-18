@@ -16,7 +16,7 @@
 | [`content_watch`](src/content_watch.rs) | ⭐ THE RUNNING GAME PLAYS A CONTENT EDIT (fast-iteration I3 step 4: "file watching calls the same request path"). |
 | [`day_cycle`](src/day_cycle.rs) | Ambition's day, as its pack states it (`day` in `data/ambition_rules.ron`): how long it is, where its phases begin, and how its light looks under the sky. |
 | [`dialogue`](src/dialogue/mod.rs) | Named Ambition dialogue / cutscene content registration. |
-| [`door_locks`](src/door_locks.rs) | Ambition's door locks (the pack's `data/door_locks.ron`), registered into the App's [`DoorLockRegistry`] by the loading zone each one holds. |
+| [`door_locks`](src/door_locks.rs) | Ambition's door locks (the pack's `data/door_locks.ron`), registered into the App's [`DoorLockRegistry`](ambition_platformer2d::world::rooms::DoorLockRegistry) by the loading zone each one holds. |
 | [`duel_arena`](src/duel_arena.rs) | Spectator-duel CONTENT — the PCA-vs-robot exhibition fight (R3.3: room mechanics split by kind; this one is a `RoomLoaded` consumer). |
 | [`encounters`](src/encounters.rs) | Content encounter customers on the GENERIC lifecycle (E13). |
 | [`gameplay_defaults`](src/gameplay_defaults.rs) | Ambition's authored movement and combat defaults. |

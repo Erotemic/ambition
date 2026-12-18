@@ -20,12 +20,12 @@
 | [`grapple`](src/grapple.rs) | Grapple: Attack while holding the grapple casts a line along the aim. |
 | [`hunny`](src/hunny.rs) | The Hunny Horror's conductor: it walks the bear and performs his moves. |
 | [`inugami`](src/inugami.rs) | The Inugami's conductor: Wolfenstein's head, risen as a spirit, and its fight. |
-| [`morinu`](src/morinu.rs) | Morinu's visit: a ninja comes to your aid in the Inugami's final hall. |
 | [`mark_recall`](src/mark_recall.rs) | Mark / Recall: while the body holds the mark/recall item, Attack puts its mark where it stands, and Blink takes it back to the mark at once and strikes there. |
 | [`meteor`](src/meteor.rs) | Meteor: Attack while holding the meteor drops a line of falling rocks on a zone ahead of the body, across its gravity. |
 | [`minima_trap`](src/minima_trap.rs) | Minima trap: on the first strike tick a pit of damage opens where the boss's target is, and a crawler appears beside it, on the boss's side. |
 | [`mockingbird`](src/mockingbird.rs) | The Mockingbird's conductor: the air chase. |
 | [`mode_collapse`](src/mode_collapse.rs) | Mode collapse: during the telegraph the boss locks where its target is; on the first strike tick a ring of shots appears around that point and converges on it. |
+| [`morinu`](src/morinu.rs) | Morinu's visit: a ninja comes to your aid in the Inugami's final hall. |
 | [`overfit_volley`](src/overfit_volley.rs) | Overfit volley: during the telegraph the boss memorises where its target is, once at the start and then every interval of gameplay time; on the first strike tick it fires one bolt at each memorised point. |
 | [`overflow_flood`](src/overflow_flood.rs) | Overflow's boundary flood: during the telegraph the boss locks where its target is (the safe lane); on the first strike tick shots fall from above in every column of the boss's room except that lane. |
 | [`saddle_point`](src/saddle_point.rs) | Saddle point: on the first strike tick a damage arm appears across the boss, horizontal; every period the arm turns (vertical, then horizontal again), each new arm where the boss is at that moment. |

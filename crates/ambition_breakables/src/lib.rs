@@ -136,9 +136,10 @@ mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
 
 /// The breakables domain's own registrations: the interpreter that lowers an
-/// authored breakable placement, and the `breakable.broken` room condition.
-/// A composition without it refuses a room that places a breakable
-/// (`PlacementLoweringError`), as it refuses any unknown kind.
+/// authored breakable placement, the `breakable.broken` room condition, and
+/// the domain's systems in the core's phases. A composition without it
+/// refuses a room that places a breakable (`PlacementLoweringError`), as it
+/// refuses any unknown kind.
 pub struct BreakablesPlugin;
 
 impl bevy::prelude::Plugin for BreakablesPlugin {
@@ -153,6 +154,36 @@ impl bevy::prelude::Plugin for BreakablesPlugin {
             construction::lower_breakable_placement,
         );
         app.publish_room_condition(conditions::broken_descriptor(), conditions::broken, conditions::broken_in);
+
+        use ambition_platformer2d_shared_tangle::schedule::{
+            FeatureInteractionSet, FeatureWorldOverlaySet, Platformer2dSimulationPhase, SimScheduleExt as _,
+        };
+        use bevy::prelude::{any_with_component, IntoScheduleConfigs as _};
+        let sim = app.sim_schedule();
+        // Between the chests a press opened and the pickups that return
+        // (`BreakSlot` says why).
+        app.add_systems(
+            sim,
+            (
+                update_ecs_breakables.run_if(any_with_component::<BreakableFeature>),
+                // OW5: the respawn's due time, after the timer has ticked.
+                mirror_breakable_respawns,
+                // A breakable broken for good is remembered broken.
+                record_spent_breakables,
+            )
+                .chain()
+                .in_set(FeatureInteractionSet::WorldObjects)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::BreakSlot),
+        );
+        // Where a breakable is hurt, after the bodies' first publication and
+        // before the collision overlay that reads the same boxes.
+        app.add_systems(
+            sim,
+            refresh_breakable_damageable_volumes
+                .in_set(Platformer2dSimulationPhase::WorldPrep)
+                .after(ambition_combat::components::WorldPrepVolumesPublished)
+                .before(FeatureWorldOverlaySet),
+        );
     }
 }
 

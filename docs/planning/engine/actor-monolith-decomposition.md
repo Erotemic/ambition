@@ -954,6 +954,94 @@ lines before (the day's merges had added 782 since K44), 20,658 after
 (20,648 at `162cedbd8`); its out-edges are unchanged and the graph is still
 a DAG.
 
+### Residual audit after K45 (measured 2026-12-18)
+
+`measure_kernel_module_graph.py --scc --cuts --edges 80` at `6139e3abd`:
+`body` has 24,930 production lines (20,648 after K45). The graph is still a
+DAG, and `body` has four out-edges: `causal`, `control`, `brain_tick` and
+`participant_seat`.
+
+The growth is NPC life content that peers added for Hobford from
+2026-12-08 to 2026-12-17, not a kernel responsibility that came back. The
+new modules, with their sibling reads by path (no production glob):
+
+| module | lines | reads | readers |
+|---|---:|---|---|
+| `journey` | 784 | `brain_command`, `life`, `direction`, `visit` | `expedition`, the module root |
+| `expedition` | 505 | `journey`, `condition` | the module root |
+| `social` | 378 | none | `life`, `brain_command` |
+| `gathering` | 339 | none | `life` |
+| `seating` | 289 | `life`, `prop_contacts` | the module root |
+| `condition` | 186 | none | `expedition`, rollback rows |
+| `prop_contacts` | 63 | none | `life`, `seating` |
+
+`direction` (2,217) and `life` (1,637) grew with them. Each new module is
+a part of the navigation group of the 2026-11-21 answer: it reads `life`,
+`direction` or `journey`, or only `life` and its parts read it. So the
+answer is unchanged. The group feeds the brain dispatch, and none of it
+moves alone. The four modules with no sibling read (`social`, `gathering`,
+`condition`, `prop_contacts`) are parts of `life`'s decision, not
+operations that another owner already has.
+
+Not cut now: `direction`, `life`, `journey`, `expedition`, `gathering` and
+`seating` all changed on 2026-12-17, and a move of files under active edit
+gives the peers merge conflicts for no change in ownership. The cut to
+consider when the Hobford work settles is the navigation group as one
+owner above the kernel, joined to the dispatch by a set and the body's
+decision components.
+
+Measured 2026-12-18 (sibling paths in the group's files and in the three
+dispatch modules). From the group to the dispatch, which an owner above
+the kernel may keep:
+
+- `visit`: the `Visit`, `VisitOutcome` and `VisitOwner` values (`journey`,
+  `direction`, `expedition`, `life`). `visit` (148 lines) reads only
+  `navigation::NavigationAdvice`, so it can stay below the group.
+- `brain_command`: `journey` and `direction` write the `BrainCommand`
+  message. This is a value that the dispatch applies.
+- `actors`: one operation, `provoke_actor_in_place` (`direction`).
+
+From the dispatch to the group, which the cut must remove:
+
+- The dispatch's plugin scheduled `social::observe_harm` after
+  `apply_actor_stimuli` and before `rally_allies_to_the_fight`. This is
+  the "installs a system that is not the domain's" row of
+  [the cut](capability-and-runtime-composition.md#optional-domains-are-customers-of-the-core).
+  **Cut 2026-12-18:** the body plugin's lives block, which installs the
+  rest of the group, installs it with the same two edges and the same
+  phase.
+- The idle bark in `actors/update.rs` reads `seating::ChairUse`,
+  `life::LifeBook` and `life::LifeLedger` to ask whether a seated
+  resident's gathering holds that resident's voice. This is a value read.
+  The group publishes the answer on the body in the kernel's vocabulary,
+  and the bark reads that.
+
+No other site in `brain_command`, `actors` or `visit` names `life`,
+`direction`, `journey`, `expedition`, `seating`, `gathering`, `social`,
+`condition` or `prop_contacts`.
+
+The rest of the kernel, measured the same day, names the group at three
+more sites. Each is a seam the cut must remove too:
+
+- `rally` reads `LifeLedger::witnesses` to find a resident's personal foe.
+  The witness record is what `social::observe_harm` writes. The kernel owns
+  that record in its own vocabulary; the group writes it and `rally` reads
+  it.
+- Interaction selection (`interact/selection.rs`) takes
+  `seating::SeatOptions` to offer a seat. The group offers the seat through
+  a value that interaction reads, as the mount domain offers a saddle
+  (`ambition_mount::BoardFacts`).
+- `errand::cancel_replaced` took the replies of `direction::Leaving` and
+  `direction::Fighting` as well as its own. `errand` stays in the kernel:
+  `navigation` and `rally` read it. **Cut 2026-12-18:** `errand` cancels
+  its errand and walk replies only, and `direction::cancel_replaced` calls
+  it, then cancels its own departure and fight replies. The order of the
+  four answers is unchanged.
+
+`lib.rs` resets `LifeLedger`, `Journeys` and `OccurrenceConditions` with
+each session, and `rollback_registration.rs` declares the group's rows.
+Both move with the group to its plugin and its `DomainDeclaration`.
+
 ### Migration acceptance for each packet
 
 Capture a before/after record with: removed file paths and edges, resolved

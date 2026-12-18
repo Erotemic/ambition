@@ -138,6 +138,54 @@ def test_names_in_reads_each_name_of_a_use_group_and_ignores_the_umbrellas_own_n
     assert ts.names_in(source, workspace) == {"ambition_combat", "ambition_render"}
 
 
+def test_a_curated_module_names_the_crate_of_each_name_it_exports(repo):
+    (repo / "crates/platformer2d/src/lib.rs").write_text(
+        "pub use ambition_combat as combat;\n"
+        "pub mod world {\n    pub use ambition_core::{rooms, collision as solid};\n"
+        "    pub use ambition_render::paint::{Paint,\n        Brush};\n}\n"
+        "pub mod extension {\n    pub use ambition_lone as world;\n}\n")
+    workspace = ts.load_workspace(repo)
+    assert ts.names_in("use ambition_platformer2d::world::rooms::Room;", workspace) == {"ambition_core"}
+    assert ts.names_in("ambition_platformer2d::world::solid::hit()", workspace) == {"ambition_core"}
+    assert ts.names_in("use ambition_platformer2d::{world::{Brush, rooms}};", workspace) == {
+        "ambition_render", "ambition_core"}
+    # The module alone stands for every crate it exports from; the module's own
+    # alias (`extension::world`) is not the root's `world`.
+    assert ts.names_in("use ambition_platformer2d::world;", workspace) == {"ambition_core", "ambition_render"}
+
+
+def test_a_changed_line_that_holds_a_modules_literal_selects_that_module(repo):
+    (repo / APP / "tests/story.rs").write_text('const WHO: &str = "npc_robin_hood"; const NO: &str = "npc_tuck";\n')
+    (repo / APP / "tests/other.rs").write_text('const WHO: &str = "npc_little_john";\n')
+    scene = "crates/render/assets/scene.ron"
+    # (A module the ledger never timed is in the smoke set as well.)
+    by_literal = lambda selection, module: [r for r in selection.app_modules.get(module, []) if r.startswith("its")]
+    selection = ts.select(repo, [scene], changes={scene: 'Say(role: "npc_robin_hood", text: "Hi")'})
+    assert by_literal(selection, "story") == [f'its "npc_robin_hood" is in the change to {scene}']
+    assert by_literal(selection, "other") == []
+    # Without the lines (a hypothetical change), the crate graph alone selects.
+    assert by_literal(ts.select(repo, [scene]), "story") == []
+    # A literal shorter than LITERAL_CHARS names too much to select by.
+    (repo / APP / "tests/other.rs").write_text('const WHO: &str = "npc";\n')
+    assert by_literal(ts.select(repo, [scene], changes={scene: "npc_x"}), "other") == []
+
+
+def test_changed_lines_are_the_lines_a_path_adds_or_removes_and_a_new_files_text(repo):
+    import subprocess
+    git = lambda *args: subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+    git("init", "-q")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "base")
+    (repo / "crates/render/src/lib.rs").write_text("keep\nold\n")
+    git("add", "-A")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "one")
+    git("branch", "base")
+    (repo / "crates/render/src/lib.rs").write_text("keep\nnew\n")
+    (repo / "crates/render/src/fresh.rs").write_text("all of it\n")
+    lines = ts.changed_lines(repo, "base", ["crates/render/src/lib.rs", "crates/render/src/fresh.rs"])
+    assert lines["crates/render/src/lib.rs"].splitlines() == ["old", "new"]
+    assert lines["crates/render/src/fresh.rs"] == "all of it"
+
+
 def test_the_estimate_sums_the_selected_modules_and_packages_less_the_slow_tier(repo):
     selection = ts.select(repo, [f"{APP}/tests/paint.rs", "crates/lone/src/lib.rs"])
     # paint 50 and cheap 8, less paint's slow-tier test (45), and lone's unit tests (7).

@@ -1033,6 +1033,7 @@ fn destination_with_a_continuity_item(app: &mut App) {
             regrow_seconds: None,
             regrow_limit: None,
             hang_seconds: None,
+            errand_only_where_placed: false,
             id: PREPARATION_ITEM.into(), name: "Preparation item".into(), held_item: "gun_sword".into(),
             pos: destination.world.spawn, half_extent: ambition_platformer2d::engine_core::Vec2::splat(8.0),
         });

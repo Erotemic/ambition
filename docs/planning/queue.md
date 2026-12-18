@@ -169,6 +169,15 @@ and each owner's next incomplete slice. A shared helper, an admitted input
 or a retained value does not by itself complete the consumer contract.
 The product order above is unchanged.
 
+The review's six steering items have landed (checked 2026-12-18): CLIP3's
+phase half 2026-12-01 (its geometry half waits for an `alice_v2` sheet
+with Hash's per-frame track), ACT1 2026-12-02 and its acceptance
+2026-12-14, the technique link and the world-post result 2026-11-30, W4
+2026-12-02, K3 2026-11-30 and CB4 2026-12-14. Do not start them again.
+The open slices are the owners': the
+[optional domains](engine/capability-and-runtime-composition.md#optional-domains-are-customers-of-the-core)
+cut one at a time, and the reviews below.
+
 The [simulation clock and replay review](engine/simulation-authority-and-determinism.md#simulation-clock-and-replay-review)
 adds bounded work at existing owners. ACT2's dilated reaction producer
 landed 2026-12-01, as did the lift's saved native key for continuation
@@ -1300,6 +1309,54 @@ the 2026-10-16 declaration count as a new inventory.
   build of the content.
 - Reopen this row when the census test names a new schema.
 
+**The case's shipment is data (2026-12-18).** Moving the raid's case from
+the freight siding to `hobford_outbound_shipment` (7e2735e6f) took a Rust
+edit and a build: `workshop.ship_case` named the case, its carrier, the
+anchor and the flag in code. The item domain now offers
+`custody.deliver <occurrence> <carrier> <anchor>`, and the brute's scene
+names all three, then writes `intro_case_in_transit` with a `SetFlag` (a
+refused command fails the scene, so the flag means the case left). The
+workshop's `while_live_when` states the raid's flags itself in the map,
+in place of `workshop.raid_in_progress`. `workshop.rest` had no caller (the
+Yarn sets the flag and checkpoints) and is gone. The case's standing
+reservation stayed native until it became a ground item's field (below).
+Witnesses: `the_raid_brute_takes_the_case` (4) and the content's room-line
+test.
+
+**The story's clock jumps are data (2026-12-18).** `workshop.advance_clock`
+took only `night` or `morning` and lived in the workshop's Rust. The world
+domain offers `world.advance_clock <phase>` for every day phase (morning,
+day, evening, night) with the same rule: forward to the phase's start hour,
+into the next day when that hour has passed. The two intro scenes name it.
+
+**The case's reservation is data; the workshop's Rust is gone
+(2026-12-18).** `intro/workshop.rs` kept Garrett's case for the brute's
+errand while it lay in `intro_wake_room`, by the case's id and the room's
+name in code. A ground item now has the field `errand_only_where_placed`
+(every content world's `GroundItem` offers it). The construction gives such
+an item `ErrandOnlyWherePlaced` (rollback state), and a press does not take
+it while it lies in the room its `SpawnOrigin::Authored` names. An errand,
+an authored take and a checkpoint restore still take it. The rule is read at
+the press, so nothing toggles and no owner can lift another's reservation.
+The workshop generator sets the field on the case. Temporary probes (not
+kept): the built case carries the marker, and its origin names
+`intro_wake_room`. In `hall_of_biomes` a press took a plain coconut (the
+control), did not take one kept where it lay, and took one whose origin
+named another room. The LDtk tool's Bool
+default parsed `false` as true (`bool("false")`); `_default_override` now
+reads the words.
+
+**Signal encounters are data (2026-12-18).** The Noether attunement's
+encounter id and save flag were Rust constants, and the rules held one
+`symmetry_attunement` section, so a second signal puzzle needed code. The
+rules now hold `signal_encounters`, by encounter id: each puzzle's signals,
+banner, banner time and flag. One system spawns each declared puzzle (built
+completed when the save holds its flag), and one pays each out on the
+generic `Completed` event. The attunement is the one row; the two example
+projects' rules moved with it. Witnesses:
+`a_signal_encounter_completes_on_the_signals_the_pack_names` adds a puzzle
+in the rules alone, and the app's `symmetry_attunement` plays the chamber.
+
 **Launcher words restated (2026-11-14):** Ambition's launcher row and its
 preparation's name (`data/ambition_text.ron`: `launcher.label`,
 `launcher.description`, `launcher.preparing`) were read once, when the
@@ -1411,6 +1468,85 @@ print-only diagnostics whose questions are asserted elsewhere were deleted.
 No assertion was lost, and seven hosted boots are saved per run. Use
 current `AGENTS.md` verification policy: no test-count/source-count floors or
 new meta-test machinery as a proxy for behavior.
+
+**Routine lane 2026-12-18 (`./run_tests.sh --changed`, after the breakables
+schedule move).** The Python lane found 13 reds; each is fixed or ruled:
+- Mine: `MODULES.md` (a changed doc comment), the presence-filter guard
+  (`CellBackdrop`), the message-system ceiling (87 → 90: `travel_to` renamed
+  `direct_journey`, the poker `leave` command and `close_table`, the
+  workshop's `request_rest`; all population), and `resolve_portal_links`'
+  warn-once set (a log latch).
+- A real defect in the poker table: it wrote its result flags from `Update`
+  with a plain message, which a rewind across that tick does not replay.
+  It writes them as a host intent now (`HostIntentWriter`), stamped on a
+  simulation tick. A temporary probe in the shipped sandbox (not kept) saw
+  the flag land, and its control (no write) saw none.
+- Inherited: a renamed heading's link (`#the-salt-mine-intro_salt_run`), an
+  unlinked page (`authoring-tool-survey.md`), the rollback baseline without
+  `actor.chair_use` (regenerated), presentation filters with no waiver
+  (Fia's trails and envelope, the overheard root), per-attempt census rows
+  (overheard, poker), a dead cutscene branch on `alice_waits_at_the_gate`
+  (its writer left with the 2026-12-17 route change; folded to the Plough
+  arm), and the eastern pass rockfall's flag, which no content writes: it
+  is shut on purpose (level 1's "closed pass"), so the guard reserves it.
+- `terrain_palette.png` (Sanic) is a link to a product the LDtk tool makes
+  and Git ignores, so a fresh checkout has a dangling link until
+  `ambition-ldtk-tools terrain palette --ldtk <world>` runs.
+- The cargo jobs did not run at first: the renderer checkout was behind its
+  pin. Then `interact_buffered_opens_adjacent_chest` was red: the seat
+  options (2026-12-17) held a session-backed `LiveRoomSpecs`, so with no
+  session the whole interaction selection was skipped. The param is an
+  `Option` now. The other reds named unpublished art (1,660 props were never
+  published on this VM; the Hobford poses and nine characters are new).
+- After the art publish (`sprites.sh --loose`; two targets do not render:
+  `oiler_buff` and `shock_bones`, the goose and walrus skulls):
+  - `gnome` and `npc_valley_gatekeeper` did not resolve. Their two
+    bundles were accepted under the old tier paths (`sprites/`,
+    `sprites_0_5x/`), so `sprites/full/…` missed them.
+    `migrate_art_tier_paths.py sprites --apply` moved them (44 members).
+  - Mary-O's `power_loop` (2): its fixture staged no cast, and since
+    9ea3ae841 her change of form refuses a look the cast does not admit.
+    `a_restart_gives_her_weapon_back_ready`: the press of the step before
+    the restart reached the restart tick and fired again. Both are fixture
+    fixes (aa9381c9b).
+  - `boot_budget` (57.9 MP against 40): the poker saloon art (34 MP) loaded
+    at `Startup`. It loads when a table is asked for now, and is released
+    when no table is open.
+  - `hobford_table_gathering` (3): stale art. The stool's contact points
+    and the adventurers' seated contacts come from shared renderer code
+    (2026-12-17), and `--loose` keeps a target that only shared code made
+    stale. Republishing `port_tavern_stool`, `galwah`, `davy_hylbert` and
+    `girdle` turned them green. `--only-possibly-stale` names 2,723 such
+    targets on this VM.
+  - `each_killed_sheep_becomes_a_cloud`: the valley layout (map 997e5dd)
+    moved the flock from the fell to the high meadow. The test reads the
+    meadow now.
+  - The Hobford staging (6286c474b and the 12-17 commits before it) moved
+    content while eight tests did not. Fixed the same day:
+    - `hobford_goose_visit` (2): the harness's boot plans his day at the
+      start hour, now inside his 07:00 to 10:00 pond window, and a clock set
+      to 10:00 later does not replace a trip under way. The harness takes a
+      start hour now (`with_start_hour`); both tests begin the day at 06:00,
+      so he is at his bank when the clock reaches ten. Life planning is
+      unchanged.
+    - `a_journey_over_rooms` (4): Alice begins on the lane, not at the
+      Plough (map ba4b3ac), and other residents keep journeys of their own,
+      so "the first record" was not hers. The tests find her record by its
+      arrival fact and send her home first where a walk starts at the
+      Plough. The valley road home is now five rooms of about 3,000 px, so
+      its unseen legs are hurried (`DormantJourneyPace`). The barrier test
+      goes to the gate's freight store: since the valley layout (map
+      997e5dd) the freight yard is not behind the barrier.
+    - `the_barrow_king_keeps_a_cartographer` (2): Bob's arrival at the
+      Plough starts `intro_reunion_hello`, which holds both cartographers,
+      and the talk opened inside it. `converse` now lets the scene a
+      speaker's arrival starts play out first. And Mrs. Tallow's table work
+      point (map 2ae5fba) was 1 px from `alice_lodging`, so a talk with
+      Alice reached Tallow (probed: Alice at x 383, Tallow at x 389). A
+      player had the same problem. Tallow tidies from the table's west end
+      now (map 376572c). On her longer round she passes Alice, so `converse`
+      waits (at most 5 s) until the press reaches its speaker, as a player
+      does, and her own test (`tallow_runs_the_inn`) has 3,000 ticks.
 
 **Fixed 2026-12-13:**
 `door_entry::walking_out_of_gap_run_door_stays_clear_of_stagger_steps_platform`
@@ -2074,6 +2210,13 @@ pass is complete. **K41 (2026-12-04):** `transform_beat`, the one module
 left with no sibling read, is `ambition_combat::transform_beat` beside the
 death beat, with its rollback rows under the same keys
 ([K41](engine/actor-monolith-decomposition.md#k41--the-transform-beat-at-combat--done-2026-12-04)).
+
+**Audit 2026-12-18:** `body` has 24,930 production lines (20,648 after K45);
+still a DAG. The growth is Hobford NPC life (`journey`, `expedition`,
+`social`, `gathering`, `seating`, `condition`, `prop_contacts`), all in the
+navigation group, which stays with the brain dispatch. No module is cut
+while peers edit them; see the
+[residual audit](engine/actor-monolith-decomposition.md#residual-audit-after-k45-measured-2026-12-18).
 
 **Acceptance:** each cut moves state, behaviour and installation together and
 deletes the old edge; `python3 scripts/measure/measure_kernel_module_graph.py --scc --cuts --edges 80`

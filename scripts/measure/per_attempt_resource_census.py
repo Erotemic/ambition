@@ -112,6 +112,14 @@ NOT_PER_ATTEMPT = {
         "whole route"
     ),
     "SmashRoster": "authored roster",
+    "OverheardScenes": "the authored overheard conversations (`data/overheard.ron`), loaded at build; a death does not change them",
+    "OverheardPlayback": (
+        "presentation in Update: the overheard scenes heard to the end this session and the one "
+        "playing. A death does not make the player hear a finished scene again, as a line already "
+        "read stays read"
+    ),
+    "PokerTables": "the authored poker tables (`assets/data/tables.ron`), loaded at build",
+    "SaloonArt": "the poker saloon's art handles and whether they are loaded: presentation; a death does not unload art",
     "SmashSkins": "authored skins per fighter, resolved once at Startup beside the roster",
     # The ids a provider's pack registered into a shared catalog, so a content
     # reload restates only that provider's rows. Written at composition and

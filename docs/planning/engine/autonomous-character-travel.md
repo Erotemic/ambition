@@ -143,8 +143,8 @@ The authority is the Story repo's handoff. Each character is one body.
 | Beat | Content | Travel |
 | --- | --- | --- |
 | Alice's morning visit | `intro_wake` | Plough → workshop (`alice_at_the_workshop`), then home (`alice_back_at_the_plough`) |
-| Alice hears of Garrett | `alice_plough__bob_missing`, before Bob is free | Plough → gate clearing (`alice_waits_at_the_gate`, `alice_at_the_gate`): she waits for Bob on his way home |
-| Bob is freed | `intro_bob_freed` | the king's gaol → gate clearing (`bob_at_the_gate`) when Alice waits there; otherwise → Plough (`bob_back_at_the_plough`): he walks by himself |
+| Alice hears of Garrett | `alice_plough__bob_missing`, before Bob is free | none: she waits for Bob at the Plough (since 2026-12-17; she waited at the gate clearing before) |
+| Bob is freed | `intro_bob_freed` | the king's gaol → Plough (`bob_back_at_the_plough`): he walks by himself |
 | The reunion | `intro_reunion` at the Plough, or `intro_reunion_at_the_gate` (world scenes) when both are there: what one knows, the other learns (`intro_alice_told_bob`, `intro_bob_told_alice`); both set `intro_reunited` | the news passes only between people who meet |
 | The meeting point | `intro_cartographers_wait_at_the_gate` (a world scene) when they are together and both know, unless Scout told them together in a talk (`intro_told_together`: that talk's answer sends them) | both to the gate clearing (`alice_at_the_gate`, `bob_at_the_gate`), on Scout's way back from the Barrows |
 | Scout agrees ("I'll come.") | `alice_clearing__home`, at the gate (or at the Plough, if Scout tells them there) | both to the gate clearing, if not there |

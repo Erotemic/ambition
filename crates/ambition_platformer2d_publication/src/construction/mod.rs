@@ -880,6 +880,7 @@ impl RoomFeatureConstructionPlan {
                                             regrow_seconds: None,
                                             regrow_limit: None,
                                             hang_seconds: None,
+                                            errand_only_where_placed: false,
                                             id: sim_id.as_str().to_string(),
                                             name: format!("Ground item: {}", description.held_item),
                                             held_item: description.held_item.clone(),

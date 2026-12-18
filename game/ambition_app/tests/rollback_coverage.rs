@@ -1064,6 +1064,43 @@ fn every_component_in_a_live_match_is_registered_derived_or_waived() {
 /// [`WAIVED`] apply here too; this list holds the resource-specific remainder.
 const RESOURCE_WAIVED: &[(&str, &str)] = &[
     (
+        "ambition_platformer2d_actor::body::social::SocialBook",
+        "the authored NPC relationships (who knows, helps or protects whom, from `npc_lives.ron`): prepared content, published beside `LifeBook` at build and by a content reload's publication, which stops and rebases the local timeline, so no rewind crosses a change; the simulation only reads it.",
+    ),
+    // The poker minigame is not part of the platformer simulation. Its
+    // systems run in Update; while a table is open over the game, the game
+    // mode holds the simulation, and the table's outcome reaches the game as
+    // `SetFlagsRequested`, a host intent stamped on a simulation tick that
+    // each simulation of that tick releases again.
+    (
+        "ambition_poker::in_world::PokerTables",
+        "the authored poker tables (`assets/data/tables.ron`), loaded once at app build and never written.",
+    ),
+    (
+        "ambition_poker::in_world::SeatedInWorld",
+        "the table the player sits at over the game and the stack they brought: the poker overlay's state, written in Update by `poker.sit` and by the table's close. While it is set the game mode holds the simulation; the outcome is a stamped host intent.",
+    ),
+    (
+        "ambition_poker::RouteTable",
+        "the shell activation a poker route opened its table in: Update bookkeeping of the shell router, which the simulation never reads.",
+    ),
+    (
+        "ambition_poker::TableActivation",
+        "the shell activation an open table belongs to, so the table closes when its route ends: Update bookkeeping that the simulation never reads.",
+    ),
+    (
+        "ambition_poker::skin::PendingTable",
+        "a table asked for before the saloon art is loaded: presentation, opened in Update when the art settles; the simulation never reads it.",
+    ),
+    (
+        "ambition_poker::skin::SaloonArt",
+        "the saloon's image, font and sheet handles and whether they are loaded: presentation.",
+    ),
+    (
+        "ambition_poker::showcase::Showcase",
+        "the poker showcase's clock and the character it shows: a developer view drawn in Update, which the simulation never reads.",
+    ),
+    (
         "ambition_content::overheard::OverheardScenes",
         "the authored overheard conversations (`assets/data/overheard.ron`), loaded once at app build and never written.",
     ),

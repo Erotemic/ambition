@@ -693,8 +693,8 @@ reach its mark still ends the required wait, in normal and in skipped play
 alike, and the two bodies then face each other from where they stand. The
 raid's normal, skipped, behind-the-brute and lies-where-he-fell tests pass.
 The scene still has three required waits with no authored failure: the
-brute holds the case, `workshop.ship_case` marks it in transit, and the
-brute is gone. The story needs the case taken and shipped, so falling back
+brute holds the case, `custody.deliver` sends it to its anchor (the
+scene's `SetFlag` then marks it in transit), and the brute is gone. The story needs the case taken and shipped, so falling back
 there would be a story decision, not an engine one. They stay required.
 
 *Save recovery during the bomb's flight (checked 2026-11-27).* The save

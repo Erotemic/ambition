@@ -75,7 +75,7 @@
 | [`story_script`](src/story_script.rs) | Room story scripts read simulation facts and request domain actions. |
 | [`technique_link`](src/technique_link.rs) | A body's technique binding needs an execution route: a native system that reads its edge ([`NativeTechniqueRoutes`]) or a selected module entry on `technique_use` with its id as the selector. |
 | [`verdict_census`](src/verdict_census.rs) | Diagnostic summary of the existing authored-verdict ring. |
-| [`world_facts`](src/world_facts.rs) | Authored-logic domain for durable world flags. |
+| [`world_facts`](src/world_facts.rs) | Authored-logic domain for durable world flags, sounds and the day clock. |
 | [`world_gating`](src/world_gating.rs) | The core's writers of `gate_solids`, registered in one place. |
 | [`world_integration_tests`](src/world_integration_tests.rs) | ECS-feature behavior tests. |
 | [`world_overlay`](src/world_overlay.rs) | Feature collision-world overlay rebuilt from ECS-owned world geometry. |

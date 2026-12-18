@@ -67,6 +67,8 @@ impl Plugin for HeldItemSimulationPlugin {
             use ambition_platformer2d_shared_tangle::authored_logic::PublishCondition;
             app.publish_condition(conditions::is_held_descriptor(), conditions::is_held);
             app.publish_condition(conditions::held_by_a_player_descriptor(), conditions::held_by_a_player);
+            use ambition_platformer2d_shared_tangle::authored_logic::PublishCommand;
+            app.publish_command(delivery::deliver_descriptor(), delivery::deliver);
         }
         // The durable-room ledger (`AuthoredOccurrences`) is NOT installed here:
         // it is session lifecycle state and `LifecycleCheckpointHorizonPlugin`
@@ -1568,6 +1570,27 @@ impl DrivenBodies<'_, '_> {
 #[derive(Component, Clone, Copy)]
 pub struct ErrandPickupOnly;
 
+/// A story's object (a ground item's `errand_only_where_placed`): while it
+/// lies in the room its author placed it in (its `SpawnOrigin::Authored`
+/// source), a press does not take it, only an assigned fetch errand. In
+/// another room any hand takes it. It is a rule, not a state: the pickup reads
+/// where the item lies each time.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct ErrandOnlyWherePlaced;
+
+/// Whether an item lies in the room its author placed it in: the live room
+/// `room` instantiates its `SpawnOrigin::Authored` source.
+fn lies_where_placed(
+    origin: Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>,
+    room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    specs: Option<&ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+) -> bool {
+    let Some(ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Authored { source, .. }) = origin else {
+        return false;
+    };
+    room.and_then(|room| specs?.definition_in(room)).is_some_and(|definition| definition.spec().id == *source)
+}
+
 /// `Attack` while empty-handed and overlapping a `GroundItem` picks it up:
 /// stash the current action set, overlay the item's verbs, attach `HeldItem`.
 ///
@@ -1591,9 +1614,13 @@ pub fn pickup_held_item_system(
     mut commands: Commands,
     driven: DrivenBodies,
     mut bodies: Query<(&mut ActorControl, &BodyKinematics, RepertoireQuery)>,
-    mut grounds: Query<(Entity, &GroundItem, &BodyKinematics, &mut ItemCustody), Without<ErrandPickupOnly>>,
+    mut grounds: Query<
+        (Entity, &GroundItem, &BodyKinematics, &mut ItemCustody, Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>, Has<ErrandOnlyWherePlaced>),
+        Without<ErrandPickupOnly>,
+    >,
     // A body picks up only an item in its own live room (OW1 cut 4).
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
 ) {
     for player in driven.entities() {
         let Ok((mut control, kin, mut repertoire)) = bodies.get_mut(player) else {
@@ -1609,10 +1636,13 @@ pub fn pickup_held_item_system(
         }
         // The reach of the body is its collision box, as its last step turned it.
         let player_aabb = kin.aabb();
-        for (item, ground, item_body, mut custody) in &mut grounds {
+        for (item, ground, item_body, mut custody, origin, kept) in &mut grounds {
             // Only an item that is IN THE WORLD, in the body's live room, can
             // be grabbed.
             if !custody.in_world() || rooms.of(item) != rooms.of(player) {
+                continue;
+            }
+            if kept && lies_where_placed(origin, rooms.of(item), specs.as_ref()) {
                 continue;
             }
             let ground_aabb = item_body.aabb();

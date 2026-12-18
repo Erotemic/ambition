@@ -21,11 +21,14 @@
         "coconut": (min_speed: 240.0, damage: 2, rebound: 0.3, rebound_cap: 0.8),
     },
     starting_character: "forge_keeper",
-    symmetry_attunement: (
-        signals: ["gravity_down", "gravity_left", "gravity_up", "gravity_right"],
-        banner: "NOETHER ATTUNEMENT — every symmetry conserved",
-        banner_seconds: 4.0,
-    ),
+    signal_encounters: {
+        "symmetry_attunement": (
+            signals: ["gravity_down", "gravity_left", "gravity_up", "gravity_right"],
+            banner: "NOETHER ATTUNEMENT — every symmetry conserved",
+            banner_seconds: 4.0,
+            flag: "symmetry_attunement_complete",
+        ),
+    },
     quest_payout: (
         banner_seconds: 3.0,
     ),

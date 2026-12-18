@@ -733,6 +733,7 @@ pub(super) fn convert_ground_item(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissio
             regrow_seconds: field_f32(entity, "regrow_seconds").filter(|seconds| *seconds > 0.0),
             regrow_limit: field_i32(entity, "regrow_limit").filter(|limit| *limit > 0).map(|limit| limit as u32),
             hang_seconds: field_f32(entity, "hang_seconds").filter(|seconds| *seconds > 0.0),
+            errand_only_where_placed: field_bool(entity, "errand_only_where_placed").unwrap_or(false),
         },
     ))
 }
@@ -752,6 +753,7 @@ pub(super) fn convert_portal_gun_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEm
             regrow_seconds: None,
             regrow_limit: None,
             hang_seconds: None,
+            errand_only_where_placed: false,
             id,
             name,
             held_item: "portal_gun".to_string(),

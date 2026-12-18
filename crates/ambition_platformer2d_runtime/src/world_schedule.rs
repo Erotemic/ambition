@@ -7,7 +7,6 @@ use ambition_platformer2d_shared_tangle::schedule::ActorDecisionSet;
 use ambition_platformer2d_actor::body::*;
 use ambition_platformer2d_actor::body;
 use ambition_combat::hazards::{advance_hazards, apply_hazard_contacts};
-use ambition_breakables::{refresh_breakable_damageable_volumes, update_ecs_breakables};
 use ambition_platformer2d_items::chests::open_ecs_chests;
 use ambition_platformer2d_items::pickups::{PickupCollect, PickupMagnetize, collect_ecs_pickups, magnetize_pickups};
 use ambition_world_items::containers::update_ecs_falling_chests;
@@ -366,19 +365,17 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
                 )
                 .in_set(FeatureInteractionSet::CutBarkCast),
         );
-        // The breakables domain's interpreter and question (`breakable.broken`).
-        if !app.is_plugin_added::<ambition_breakables::BreakablesPlugin>() {
-            app.add_plugins(ambition_breakables::BreakablesPlugin);
-        }
+        // The breakables domain's systems run between the chests and the
+        // returns, in `BreakSlot`; its plugin places them (`BreakablesPlugin`).
+        app.add_systems(
+            sim,
+            open_ecs_chests
+                .in_set(FeatureInteractionSet::WorldObjects)
+                .before(ambition_platformer2d_shared_tangle::schedule::BreakSlot),
+        );
         app.add_systems(
             sim,
             (
-                open_ecs_chests,
-                update_ecs_breakables.run_if(any_with_component::<ambition_breakables::BreakableFeature>),
-                // OW5: the respawn's due time, after the timer has ticked.
-                ambition_breakables::mirror_breakable_respawns,
-                // A breakable broken for good is remembered broken.
-                ambition_breakables::record_spent_breakables,
                 // Q152: a collected pickup comes back when its regrowth is due.
                 ambition_platformer2d_items::regrowth::regrow_pickups,
                 // A palm grows its coconut again once it is taken.
@@ -388,7 +385,9 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
                 update_ecs_falling_chests.run_if(any_with_component::<ambition_world_items::containers::FallingChest>),
             )
                 .chain()
-                .in_set(FeatureInteractionSet::WorldObjects),
+                .in_set(FeatureInteractionSet::WorldObjects)
+                .after(open_ecs_chests)
+                .after(ambition_platformer2d_shared_tangle::schedule::BreakSlot),
         );
         // The return records the mirrors above write, kept true across a
         // replay, a restore, a rewind and a room's retirement.
@@ -759,7 +758,8 @@ impl Plugin for WorldPrepSchedulePlugin {
                 // parts) orders before `WorldPrepVolumesPublished`.
                 refresh_body_damageable_volumes
                     .in_set(ambition_combat::components::WorldPrepVolumesPublished),
-                refresh_breakable_damageable_volumes,
+                // A breakable's volumes publish between these two, from the
+                // breakables domain's plugin.
                 rebuild_feature_ecs_world_overlay
                     .in_set(ambition_platformer2d_shared_tangle::schedule::FeatureWorldOverlaySet),
                 advance_hazards

@@ -508,6 +508,12 @@ dwarf stacks to see them.)
    and digested by every App (about a quarter of a warm App between the
    catalog, the prepared cast and the room specs), and the world's room specs
    are rendered to RON for its fingerprint. The repo tooling job took 1002 s
-   in the 2026-12-03 full run.
+   in the 2026-12-03 full run. Measured 2026-12-18 (debug,
+   `boot_budget::probe_what_one_boot_costs`, a temporary timer not kept): the
+   prepared cast's mechanics digest takes 459 to 544 ms per App on its own
+   thread, against a warm harness build of 4.33 s (the first App 8.81 s). It
+   is off the boot's critical path, so sharing it saves CPU under contention
+   only. The digest feeds peer admission, so a cache shared between Apps
+   must be keyed by the definitions themselves, not by a weaker identity.
 4. Validate the selection against history: commits that changed a crate and
    an `app_it` test together, and the ledger's failure rows.

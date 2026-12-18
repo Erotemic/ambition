@@ -22,6 +22,7 @@
     if (!res.ok) return status(`Room unavailable: ${doc.error || res.status}`, true);
     model = doc;
     $("scene-link").href = `scene.html?room=${encodeURIComponent(world + "/" + room)}`; $("scene-link").hidden = false;
+    $("play").textContent = `./run_game.sh hot release -- --start-room ${room}`;
     const owner = doc.owner.status === "generated" ? `made by ${doc.owner.generator}; edits become overrides it keeps`
       : doc.owner.status === "HAND-EDITED" ? `made by ${doc.owner.generator}, edited in LDtk since: regeneration is blocked until \`level overrides capture ${room}\``
       : `authored in LDtk (${doc.owner.status})`;

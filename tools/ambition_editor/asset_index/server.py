@@ -277,6 +277,11 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                     try:
                         with scene_lock:
                             result = scene_authoring.request(repo, data)
+                        if data.get("action") == "save":
+                            # A saved recipe reaches its rooms at once: their cards and
+                            # backdrops are re-made from it (the running game's world
+                            # watch then reloads the card file).
+                            result["redressing"] = redress_rooms(repo, data.get("name", ""))
                         return self.reply(200, result)
                     except scene_authoring.Conflict as error:
                         return self.reply(409, {"error": str(error)})
@@ -351,6 +356,25 @@ def room_model(repo: Path, world: str, room: str) -> dict:
     picture = ldtk.resolve().parent.parent / "editor_art" / "rooms" / world / f"{room}.png"
     out["picture_url"] = "/" + str(picture.relative_to(repo)) if picture.is_file() and picture.is_relative_to(repo) else None
     return out
+
+
+def redress_rooms(repo: Path, recipe: str) -> list[str]:
+    """`scenery apply` for every room `recipe` dresses, in the background;
+    returns the rooms. Its log: `.agent/dressing/redress.log`."""
+    import subprocess
+
+    from . import scene_authoring
+
+    rooms = [row["room"] for row in scene_authoring.rooms_using(repo, recipe)]
+    if rooms:
+        log = repo / ".agent" / "dressing" / "redress.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        command = ["bash", str(repo / "scripts" / "regen" / "scenery.sh"), "apply", *[a for r in rooms for a in ("--room", r)]]
+        with log.open("a") as out:
+            out.write(f"$ {' '.join(command[1:])}\n")
+            out.flush()
+            subprocess.Popen(command, cwd=repo, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+    return rooms
 
 
 def dress(repo: Path, data: dict) -> dict:

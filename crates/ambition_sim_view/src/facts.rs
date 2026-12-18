@@ -412,7 +412,7 @@ pub fn rebuild_held_item_view(
                 |frame| frame.basis(),
             );
             let resolved = supported_carry_fact(&positions, &landmarks, &features, body, basis.down)
-                .and_then(|support| ambition_held_items::holding_hand_world(&landmarks, body, kin)
+                .and_then(|support| ambition_combat::body_landmarks::holding_hand_world(&landmarks, body, kin)
                     .map(|hand| (support, hand)));
             let (support, hand_world, material) = match resolved.and_then(|(support, hand)| Ok((support, hand, in_hand(body, kin)?))) {
                 Ok(resolved) => resolved,
@@ -885,7 +885,7 @@ pub fn rebuild_hostile_wielded_items_view(
         let wielder_height = kin.size().y;
         let down = motion_frame.map_or(ae::DEFAULT_GRAVITY_DIR, |frame| frame.down());
         let resolved = supported_carry_fact(&positions, &landmarks, &features, entity, down)
-            .and_then(|support| ambition_held_items::holding_hand_world(&landmarks, entity, kin)
+            .and_then(|support| ambition_combat::body_landmarks::holding_hand_world(&landmarks, entity, kin)
                 .map(|hand| (support, hand)));
         let (support, hand_world) = match resolved {
             Ok(resolved) => resolved,

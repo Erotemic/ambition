@@ -2,7 +2,8 @@
 //! death-driven drop/explosion/split spawners.
 
 use super::super::death_effects::{spawn_death_explosion,
-    spawn_split_offspring};
+    spawn_split_offspring, EXPLODER_BLAST_DAMAGE};
+use ambition_platformer2d_items::pickups::PickupFeature;
 use super::*;
 use ambition_characters::actor::BodyHealth;
 use ambition_combat::events::{HitMode, HitTarget};
@@ -10,7 +11,7 @@ use ambition_platformer2d_actor_spawn::conversion::enemy_component_snapshot;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
 use ambition_platformer2d_items::loot::{
-    drop_ability_pickup, drop_currency_coin, drop_health_pickup, id_drops_health,
+    drop_ability_pickup, drop_currency_coin, drop_health_pickup, id_drops_health, ENEMY_BOUNTY, ENEMY_HEALTH_DROP,
 };
 use ambition_vfx::vfx::VfxInRoom;
 use bevy::prelude::{App, IntoScheduleConfigs, Update};
@@ -2848,6 +2849,7 @@ fn a_projectile_hit_flashes_its_victim_but_never_its_thrower() {
 mod bark_rate {
     use super::super::bark_is_allowed;
     use ambition_combat::rules::ResolvedCombatTuning;
+    use ambition_platformer2d_core::sim_random::CONTEXT_UNSEEDED;
     use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
     /// A victim named the way the simulation names one. ⛔ NOT an `Entity`: the
@@ -2870,7 +2872,7 @@ mod bark_rate {
                 bark_is_allowed(
                     Some(&rules(chance)),
                     Some(&ambition_time::SimTick(*t)),
-                    None,
+                    CONTEXT_UNSEEDED,
                     Some(victim),
                 )
             })
@@ -2884,7 +2886,7 @@ mod bark_rate {
         let victim = victim_named("fighter_seven");
         assert_eq!(spoke(1.0, 200, &victim), 200);
         assert!(
-            bark_is_allowed(None, None, None, Some(&victim)),
+            bark_is_allowed(None, None, CONTEXT_UNSEEDED, Some(&victim)),
             "a composition with no combat rules at all went silent"
         );
     }
@@ -2919,8 +2921,8 @@ mod bark_rate {
         let disagreements = (0..400u64)
             .filter(|t| {
                 let tick = ambition_time::SimTick(*t);
-                bark_is_allowed(Some(&rules(0.5)), Some(&tick), None, Some(&a))
-                    != bark_is_allowed(Some(&rules(0.5)), Some(&tick), None, Some(&b))
+                bark_is_allowed(Some(&rules(0.5)), Some(&tick), CONTEXT_UNSEEDED, Some(&a))
+                    != bark_is_allowed(Some(&rules(0.5)), Some(&tick), CONTEXT_UNSEEDED, Some(&b))
             })
             .count();
         assert!(
@@ -2950,9 +2952,9 @@ mod bark_rate {
         let mut differed_from_other = 0;
         for t in 0..400u64 {
             let tick = ambition_time::SimTick(t);
-            let a = bark_is_allowed(Some(&rules(0.5)), Some(&tick), None, Some(&here));
-            let b = bark_is_allowed(Some(&rules(0.5)), Some(&tick), None, Some(&there));
-            let c = bark_is_allowed(Some(&rules(0.5)), Some(&tick), None, Some(&other));
+            let a = bark_is_allowed(Some(&rules(0.5)), Some(&tick), CONTEXT_UNSEEDED, Some(&here));
+            let b = bark_is_allowed(Some(&rules(0.5)), Some(&tick), CONTEXT_UNSEEDED, Some(&there));
+            let c = bark_is_allowed(Some(&rules(0.5)), Some(&tick), CONTEXT_UNSEEDED, Some(&other));
             if a == b {
                 agreed += 1;
             }
@@ -2981,10 +2983,10 @@ mod bark_rate {
     fn the_same_hit_answers_the_same_way_twice() {
         let victim = victim_named("fighter_seven");
         let tick = ambition_time::SimTick(123);
-        let first = bark_is_allowed(Some(&rules(0.3)), Some(&tick), None, Some(&victim));
+        let first = bark_is_allowed(Some(&rules(0.3)), Some(&tick), CONTEXT_UNSEEDED, Some(&victim));
         for _ in 0..8 {
             assert_eq!(
-                bark_is_allowed(Some(&rules(0.3)), Some(&tick), None, Some(&victim)),
+                bark_is_allowed(Some(&rules(0.3)), Some(&tick), CONTEXT_UNSEEDED, Some(&victim)),
                 first,
                 "the same hit answered differently on a re-ask, so a rewind \
                  changes what the fighter said"

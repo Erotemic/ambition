@@ -256,6 +256,7 @@ derived.interact_selection	derived	InteractSelection	rebuilt each tick from the 
 derived.item_body	derived	ItemBody	item capability properties installed before the item's physics step
 derived.item_body_presence	derived	BodyInStorage	world presence derived from item custody before spatial queries
 derived.limb_bond_start	derived	LimbBondStart	written again each tick from its game's rollback state before any reader
+derived.match_random_context	derived	MatchRandomContext	derived from the active match each tick, just before the hit resolution draws against it
 derived.module_entity_touchers	derived	ModuleEntityTouchers	written again in each tick's module_entity_tick collect and read only by that tick's lowering
 derived.module_observation	derived	ModuleObservation	demand re-derived from the admitted bindings each step; the decision product withdrawn each step and written only by that step's native decision
 derived.mount_presses	derived	MountPresses	rebuilt each tick from the interaction selection before mounts are commandeered
@@ -286,6 +287,7 @@ derived.room_navigation	derived	RoomNavigation	a cache of surface graphs, each a
 derived.room_pace_target	derived	RoomPaceTarget	the clock control rewrites it each tick from the requested clock scale; a guest admits it from the host
 derived.room_zoom_requests	derived	RoomZoomRequests	the zoom each live room's gameplay asks for, republished each tick
 derived.seat_offers	derived	SeatOffers	rebuilt each tick from the chairs and the seats in reach, just before the Interact selection reads it
+derived.seat_terms_book	derived	SeatTermsBook	derived from the published roster each tick, just before the persona derivation reads it
 derived.settled_motion	derived	SettledMotion	the kernel checks the restored inputs before it reuses the result
 derived.sim_step_period	derived	SimStepPeriod	fixed period derived from the host tick rate at installation; immutable within a timeline
 derived.slot_controls	derived	SlotControls	republished from GGRS PlayerInputs at the head of every frame
@@ -476,6 +478,7 @@ message.cut_rope_room_replay_requested	message-clear	CutRopeRoomReplayRequested	
 message.damage_box_request	message-clear	DamageBoxRequest	clear abandoned-future message buffer in LoadWorld::Mapping
 message.debris_burst	message-clear	DebrisBurstMessage	clear abandoned-future message buffer in LoadWorld::Mapping
 message.defeat_committed	message-clear	DefeatCommitted	clear abandoned-future message buffer in LoadWorld::Mapping
+message.defeat_spoils	message-clear	DefeatSpoils	clear abandoned-future message buffer in LoadWorld::Mapping
 message.deflected_body_hit	message-clear	DeflectedBodyHit	clear abandoned-future message buffer in LoadWorld::Mapping
 message.dismount_requested	message-clear	DismountRequested	clear abandoned-future message buffer in LoadWorld::Mapping
 message.door_lock_pressed	message-clear	DoorLockPressed	clear abandoned-future message buffer in LoadWorld::Mapping

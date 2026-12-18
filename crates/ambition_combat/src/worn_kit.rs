@@ -42,6 +42,178 @@ impl<'a> SeatTerms<'a> {
     }
 }
 
+/// The rule for the body a match seat plays on. The match writes it, and the
+/// seating and the re-wear of a seated body both read it, so the two cannot
+/// disagree.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SeatBodyRules {
+    /// The few body numbers the match writes over every fighter's body (the
+    /// jump squat, the evades, the shield). See [`Self::body_over`].
+    pub body: Option<ambition_platformer2d_core::MatchBody>,
+    /// The whole body a fighter plays on when neither its seat nor its
+    /// character states one: the game's default fighter. `None` leaves such a
+    /// fighter on the actor body its config builds, which is a wandering
+    /// enemy's, not a fighter's.
+    pub base_body: Option<ambition_platformer2d_core::MovementTuning>,
+}
+
+impl SeatBodyRules {
+    /// The whole body a seat plays on before [`Self::body_over`] lays the
+    /// stage's numbers over it. First answer wins:
+    ///
+    /// 1. the seat's own (`seat_body`), an explicit override;
+    /// 2. the character's FIGHTER body (its `smash_fighter` facet), a patch
+    ///    over this match's default fighter;
+    /// 3. the character's feel everywhere (a catalog `axis_tuning`);
+    /// 4. this match's default fighter ([`Self::base_body`]);
+    /// 5. none: the actor body the seed builds.
+    ///
+    /// This is not a precedence choice like a health pool. A body has many
+    /// numbers and a mode sets only a few;
+    /// [`MatchBody`](ambition_platformer2d_core::MatchBody) holds exactly
+    /// those. The character keeps its gait, jump arc, and gravity whether or
+    /// not it authored a `MovementTuning`.
+    pub fn seat_body(
+        &self,
+        seat_body: Option<ambition_platformer2d_core::MovementTuning>,
+        definition: &PreparedCharacterDefinition,
+    ) -> Option<ambition_platformer2d_core::MovementTuning> {
+        seat_body
+            .or_else(|| {
+                definition.fighter_body.map(|body| {
+                    body.over(self.base_body.unwrap_or(ambition_platformer2d_core::DEFAULT_TUNING))
+                })
+            })
+            .or(definition.movement_tuning)
+            .or(self.base_body)
+    }
+
+    /// The movement a seat fights with: [`Self::seat_body`] under the
+    /// stage's body ([`Self::body_over`]), and then the fighter's own crawl.
+    ///
+    /// ⭐ THE CRAWL IS THE ONE FIGHTER FACT THE STAGE DOES NOT WRITE OVER. The
+    /// stage's `crouch_speed_frac` is what a crouch costs a fighter without a
+    /// crawl; a fighter that authors one (`FighterBodyAuthoring::crawl_speed_frac`)
+    /// keeps it, with no fighter named here.
+    pub fn seat_movement(
+        &self,
+        seat_body: Option<ambition_platformer2d_core::MovementTuning>,
+        definition: &PreparedCharacterDefinition,
+        built: ambition_platformer2d_core::MovementTuning,
+    ) -> Option<ambition_platformer2d_core::MovementTuning> {
+        let crawl = definition.fighter_body.and_then(|body| body.crawl_speed_frac);
+        self.body_over(self.seat_body(seat_body, definition), built).map(|mut tuning| {
+            if let Some(crawl) = crawl {
+                tuning.crouch_speed_frac = crawl;
+            }
+            tuning
+        })
+    }
+
+    /// The stage's numbers over `authored`, or over `built` when nothing is
+    /// authored. With no stage numbers, `authored` is the answer.
+    pub fn body_over(
+        &self,
+        authored: Option<ambition_platformer2d_core::MovementTuning>,
+        built: ambition_platformer2d_core::MovementTuning,
+    ) -> Option<ambition_platformer2d_core::MovementTuning> {
+        match self.body {
+            Some(body) => Some(body.over(authored.unwrap_or(built))),
+            None => authored,
+        }
+    }
+}
+
+/// What the published match says about one seat.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PublishedSeat {
+    /// The repertoire the stage lends the seat.
+    pub action_set: Option<ActionSet>,
+    /// The seat's own body, an explicit override. See
+    /// [`SeatBodyRules::seat_body`].
+    pub body: Option<ambition_platformer2d_core::MovementTuning>,
+}
+
+/// The terms of each seat of the published match, by seat index.
+///
+/// The match domain writes it from its roster each tick. The actor
+/// kernel reads a seated body's terms from it, so the kernel does not read the
+/// roster itself. `Default` is no published match: every body plays its own
+/// kit and its own movement.
+#[derive(bevy::prelude::Resource, Clone, Debug, Default, PartialEq)]
+pub struct SeatTermsBook(Option<PublishedSeatTerms>);
+
+#[derive(Clone, Debug, PartialEq)]
+struct PublishedSeatTerms {
+    seats: Vec<PublishedSeat>,
+    move_damage: Option<DamageScale>,
+    body: SeatBodyRules,
+}
+
+impl SeatTermsBook {
+    /// A published match: `seats[seat]` is what it says about that seat, every
+    /// seat deals `move_damage`, and `body` decides each seat's movement.
+    pub fn published(seats: Vec<PublishedSeat>, move_damage: Option<DamageScale>, body: SeatBodyRules) -> Self {
+        Self(Some(PublishedSeatTerms {
+            seats,
+            move_damage,
+            body,
+        }))
+    }
+
+    /// Whether this book already publishes exactly these seats, damage and
+    /// body rule. A writer that runs every tick asks this first, so an
+    /// unchanged roster costs a comparison and not a copy.
+    pub fn holds<'a>(
+        &self,
+        seats: impl ExactSizeIterator<Item = (Option<&'a ActionSet>, Option<ambition_platformer2d_core::MovementTuning>)>,
+        move_damage: Option<DamageScale>,
+        body: SeatBodyRules,
+    ) -> bool {
+        let Some(published) = &self.0 else {
+            return false;
+        };
+        published.move_damage == move_damage
+            && published.body == body
+            && published.seats.len() == seats.len()
+            && published
+                .seats
+                .iter()
+                .zip(seats)
+                .all(|(held, (action_set, seat_body))| held.action_set.as_ref() == action_set && held.body == seat_body)
+    }
+
+    /// The kit terms of the body in `seat`. A body with no seat, or no
+    /// published match, plays its own kit. A seat past the roster's end
+    /// borrows nothing but still deals the match's damage.
+    pub fn terms(&self, seat: Option<usize>) -> SeatTerms<'_> {
+        let (Some(published), Some(seat)) = (&self.0, seat) else {
+            return SeatTerms::default();
+        };
+        SeatTerms {
+            action_set: published.seats.get(seat).and_then(|seat| seat.action_set.as_ref()),
+            move_damage: published.move_damage,
+        }
+    }
+
+    /// The movement the body in `seat` fights with when it wears `definition`,
+    /// over the body its config builds (`built`). `None` when the body is not a
+    /// seat of the published match: its character's own movement applies.
+    /// `Some(None)` is a seat the match leaves on its built body.
+    pub fn seat_movement(
+        &self,
+        seat: Option<usize>,
+        definition: &PreparedCharacterDefinition,
+        built: ambition_platformer2d_core::MovementTuning,
+    ) -> Option<Option<ambition_platformer2d_core::MovementTuning>> {
+        let (Some(published), Some(seat)) = (&self.0, seat) else {
+            return None;
+        };
+        let entry = published.seats.get(seat)?;
+        Some(published.body.seat_movement(entry.body, definition, built))
+    }
+}
+
 /// What a body carries once it wears a character.
 #[derive(Clone, Debug)]
 pub struct WornKit {

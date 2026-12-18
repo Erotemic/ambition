@@ -860,7 +860,7 @@ pub fn spawn_runtime_minion_into(sprite_content: &ambition_sprite_sheet::SpriteC
 /// tells the re-template pass this body is current.
 ///
 /// Answers to no match: the character's own feel is the whole answer (see
-/// `MatchRules::body_over`). An unregistered held item is a WARNING, not a
+/// `SeatBodyRules::body_over`). An unregistered held item is a WARNING, not a
 /// refusal: the body is fine without it.
 fn initialize_prepared_character(sprite_content: &ambition_sprite_sheet::SpriteContent,
     scope: &mut RootScope,

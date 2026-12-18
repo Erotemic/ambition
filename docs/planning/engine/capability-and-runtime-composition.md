@@ -648,6 +648,35 @@ them. So the order is by column, not by row:
    and the held blink and the teleport both call it there. The actor links
    abilities only in its tests.
 
+   The actor kernel's reads of the match went the same day. The persona
+   derivation read the roster for a seat's borrowed repertoire, its move
+   damage and its movement body, and a hit's bark draw read the match
+   receipt for its random context. The seat-body rule is
+   `ambition_combat::worn_kit::SeatBodyRules` now, and seating and the
+   re-wear of a seated body both call it. The match publishes
+   `worn_kit::SeatTermsBook` from its roster (`publish_seat_terms`) and
+   `sim_random::MatchRandomContext` from its receipt
+   (`publish_match_random_context`), each tick. The runtime runs each writer
+   just before its reader, so the answers are the same. The seat terms are
+   not gated on the roster's change detection: a probe found that a hosted
+   Smash match published its roster in a way the gate did not see. The actor
+   links the match crate only in its tests.
+
+   The actor kernel's spawns of item drops went the same day. The death
+   path built a defeat's bounty coin, heart, ability pickup and dropped
+   weapon with the item crate's functions, and held the economy's policy
+   (the bounty, which enemy kinds drop a heart). It now states the spoils
+   of each defeat as a fact, `ambition_combat::loot::DefeatSpoils`: whose
+   defeat, where, the world economy's share when the defeat runs it (the
+   body's catalog id and its own weapon), and its role's drops. The item
+   domain reads the fact in the same tick
+   (`ambition_platformer2d_items::loot::drop_defeat_spoils`, which the
+   runtime chains just after the hit resolution), owns the policy and
+   builds the drops, in the order the old path built them. A first version
+   the same day kept the calls in place through a function the runtime
+   installed; that was a callback the core held, which the cut table above
+   rules out. The actor links the item crate only in its tests.
+
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to
 `ambition_platformer2d_interaction::switches` (the feature, the activation

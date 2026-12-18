@@ -82,6 +82,7 @@ fn seating_app() -> App {
     // no ordinal authority would draw every match's items from the same
     // context, and a loud panic here is better than that answer arriving quietly.
     app.init_resource::<ambition_match::seating::SessionMatchOrdinal>();
+    app.init_resource::<ambition_combat::worn_kit::SeatTermsBook>();
     app.insert_resource(ambition_characters::actor::character_catalog::CharacterCatalog::empty());
     app.init_resource::<ambition_sprite_sheet::character::sheets::AuthoredSheets>();
     // Seating sizes each body from its sheet (U1 stage B), so the authored
@@ -122,7 +123,8 @@ fn seating_app() -> App {
             // A fixture that omits the single writer proves whatever the OTHER
             // writer happened to do, which is precisely how this was missed. It
             // is chained after seating so the body exists before the derive looks
-            // for it.
+            // for it. The seat terms are projected first, as production does.
+            ambition_match::publish_seat_terms,
             ambition_platformer2d_actor::avatar::apply_worn_character_gameplay,
             ambition_combat::hand::reconcile_effective_repertoire,
         )

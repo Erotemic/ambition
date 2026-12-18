@@ -23,14 +23,7 @@ use ambition_combat::components::{
     ActorDisposition, CenteredAabb, FeatureId, FeatureName};
 use ambition_combat::events::{GameplayBanner, HitEvent, HitSource, HitTarget, SetFlagsRequested};
 use ambition_combat::util::approximately_same_aabb;
-// Only the exploding-mite blast test pins this drop tuning constant; the drop
-// tests query `PickupFeature` directly. Both are test-only now that the drop
-// spawners live in `damage_drops`.
-#[cfg(test)]
-use super::death_effects::EXPLODER_BLAST_DAMAGE;
 use ambition_combat::events::ActorStimulus;
-#[cfg(test)]
-use ambition_platformer2d_items::pickups::PickupFeature;
 use ambition_platformer2d_shared_tangle::{
     lifecycle::{BrokenCommitted, FeatureSimEntity, SessionScopedEntity, SessionSpawnScope},
     sim_id::SimId,
@@ -102,7 +95,7 @@ pub struct FeatureHitWriters<'w, 's> {
     /// bundled here for the same reason `body_sources` is: all three drop sites
     /// (actor, boss, breakable) already take `writers`, and a coin, a heart and
     /// an ability pickup each have to state their parent's identity or no render
-    /// family will claim them — see `ambition_platformer2d_items::loot::dynamic_drop_origin`.
+    /// family will claim them — see the item domain's `loot::dynamic_drop_origin`.
     pub identities: Query<'w, 's, &'static ambition_platformer2d_shared_tangle::sim_id::SimId>,
     pub break_responses: BreakResponses<'w, 's>,
     /// The live room each body is in, by its stamp: what falls out of a death
@@ -127,6 +120,9 @@ pub struct FeatureHitWriters<'w, 's> {
     >,
     /// What falls where each body is defeated, as its role states it.
     pub defeat_drops: Query<'w, 's, &'static ambition_combat::components::DefeatDrops>,
+    /// The spoils of each defeat, stated for the item domain, which decides
+    /// what falls. `Option` like `defeats`: a fixture need not register it.
+    pub spoils: Option<MessageWriter<'w, ambition_combat::loot::DefeatSpoils>>,
     /// Custody of every world object, to ask whether a dying body carries one.
     pub carried: Query<'w, 's, &'static ambition_held_items::ItemCustody, bevy::prelude::With<ambition_held_items::GroundItem>>,
 }
@@ -258,7 +254,7 @@ impl FeatureHitWriters<'_, '_> {
 #[derive(SystemParam)]
 pub struct BarkDraw<'w, 's> {
     tick: Option<Res<'w, ambition_time::SimTick>>,
-    active: Option<Res<'w, ambition_match::ActiveMatch>>,
+    context: Option<Res<'w, ambition_platformer2d_core::sim_random::MatchRandomContext>>,
     feel_tuning: Option<Res<'w, ambition_combat::feel::FeelTuning>>,
     combat_rules: ambition_combat::rules::CombatTuningOf<'w, 's>,
 }
@@ -289,7 +285,9 @@ impl BarkDraw<'_, '_> {
         bark_is_allowed(
             Some(rules),
             self.tick.as_deref(),
-            self.active.as_deref(),
+            // The running match's context, which the match publishes just
+            // before this pass; none in a composition with no match.
+            self.context.as_deref().copied().unwrap_or_default().0,
             // ⛔⛔ THE VICTIM'S SIMULATION NAME, NOT ITS ENTITY BITS. See
             // `bark_is_allowed`. `None` for a body with no canonical identity —
             // a bare fixture — which the salt below answers explicitly.
@@ -319,7 +317,7 @@ impl BarkDraw<'_, '_> {
 pub(crate) fn bark_is_allowed(
     rules: Option<&ambition_combat::rules::ResolvedCombatTuning>,
     tick: Option<&ambition_time::SimTick>,
-    active: Option<&ambition_match::ActiveMatch>,
+    context: ambition_platformer2d_core::sim_random::RandomContext,
     victim: Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
 ) -> bool {
     let chance = rules.map_or(1.0, |rules| rules.bark_chance);
@@ -334,10 +332,7 @@ pub(crate) fn bark_is_allowed(
     };
     let draw = ambition_platformer2d_core::sim_random::sim_random(
         ambition_platformer2d_core::sim_random::DOMAIN_BARK,
-        active.map_or(
-            ambition_platformer2d_core::sim_random::CONTEXT_UNSEEDED,
-            |active| active.random_context(),
-        ),
+        context,
         tick.get(),
         // ⛔⛔ THE SIMULATION NAME, NEVER `Entity::to_bits()`. An entity index is
         // ALLOCATOR HISTORY: two peers that spawned the same cast in a different
@@ -389,16 +384,7 @@ pub struct FeatureHitCatalogs<'w> {
     /// generation's, as for every construction road (`GenerationMechanics`).
     /// `None`: no session runs, see `SessionMechanics`.
     pub generation: Option<Res<'w, ambition_platformer2d_construction::mechanics::SessionMechanics>>,
-    /// The item catalog, for the ability a defeated boss drops.
-    pub items: ambition_items::ItemCatalogRead<'w>,
 }
-
-/// Coins a defeated standard enemy drops. A flat amount — a *working* earn-side
-/// (kill -> coin -> wallet -> merchant), not a balanced economy.
-pub const ENEMY_BOUNTY: i32 = 5;
-
-/// Health a dropped heart restores when the enemy drops one.
-pub const ENEMY_HEALTH_DROP: i32 = 1;
 
 /// Apply typed slash / projectile / pogo hit messages to ECS feature targets.
 pub fn apply_feature_hit_events(
@@ -740,7 +726,6 @@ pub fn apply_feature_hit_events(
                 &mut motion_model,
                 &mut combat,
                 combat_tuning.map(|ct| ct.blows).unwrap_or_default(),
-                catalogs.items.get(),
                 wallet_shield.map(|(wallet, shield)| {
                     ambition_damage::WalletArmor::new(wallet.into_inner(), shield)
                 }),

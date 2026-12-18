@@ -200,22 +200,6 @@ pub fn wear_character(
     Some(kit.execution)
 }
 
-/// What the match says about the kit this seat wears, or the terms of a body
-/// in no match.
-fn seat_terms_for<'a>(
-    roster: Option<&'a ambition_match::MatchParticipantRoster>,
-    seat: Option<&ambition_match::MatchSeat>,
-) -> ambition_combat::worn_kit::SeatTerms<'a> {
-    let (Some(roster), Some(seat)) = (roster, seat) else {
-        return ambition_combat::worn_kit::SeatTerms::default();
-    };
-    let action_set = roster
-        .participants
-        .get(seat.0)
-        .and_then(|participant| participant.action_set.as_ref());
-    roster.rules.seat_terms(action_set)
-}
-
 pub fn sync_charge_projectile_capability(
     commands: &mut Commands,
     entity: Entity,
@@ -252,10 +236,10 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
     // claim emptied, the frozen cast said 5 HP, the App said 9, and the live
     // goblins had 9 until this read the frozen cast.
     cast: ambition_characters::prepared::SessionCast,
-    // What the MATCH decided, when one is running. `Option` because most
-    // compositions are not a match, which is the ordinary case rather than a
-    // degraded one.
-    roster: Option<Res<ambition_match::MatchParticipantRoster>>,
+    // What the MATCH decided for each seat, when one is published. `Option`
+    // because most compositions are not a match, which is the ordinary case
+    // rather than a degraded one.
+    seat_book: Option<Res<ambition_combat::worn_kit::SeatTermsBook>>,
     // What the running experience grants a home body, so a home body that
     // changes form gets the new form's abilities under the same grants.
     homes: Query<(&ambition_platformer2d_shared_tangle::lifecycle::SessionRoot, &HomeBodyAbilities)>,
@@ -299,7 +283,7 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
         // What THIS system last applied to this body.
         (
             // Which seat this body holds, if it is in a match at all.
-            Option<&ambition_match::MatchSeat>,
+            Option<&ambition_platformer2d_shared_tangle::markers::MatchSeat>,
             // A home body's base abilities, rewritten at a change of form.
             Option<&mut ambition_platformer2d_core::AbilityBase>,
             Has<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
@@ -355,7 +339,10 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
                 // its borrowed kit and which damage its moves deal. A body with
                 // no `MatchSeat` is not in a match and keeps its authored
                 // persona, which is every other body in every game.
-                seat_terms_for(roster.as_deref(), seat),
+                seat_book
+                    .as_deref()
+                    .map(|book| book.terms(seat.map(|seat| seat.0)))
+                    .unwrap_or_default(),
             ) else {
                 // ⛔ REFUSED (Q103): the cast this session was prepared with
                 // does not hold the id. Nothing of the body changes, and it
@@ -467,14 +454,13 @@ pub fn apply_worn_character_gameplay(sprite_content: Res<ambition_sprite_sheet::
             // stage's numbers. Its catalog feel alone would drop the stage's body
             // the moment a fighter changed form (a special's change of form,
             // `ambition.body.change_form`).
-            let seated = roster.as_deref().zip(seat).and_then(|(roster, seat)| {
-                let participant = roster.participants.get(seat.0)?;
+            let seated = seat_book.as_deref().and_then(|book| {
                 let prepared = registry.as_deref()?.get(id)?;
                 let built = config
                     .as_deref()
                     .map(|config| config.tuning.movement.body_tuning(config.tuning.max_run_speed))
                     .unwrap_or(ambition_platformer2d_core::DEFAULT_TUNING);
-                Some(roster.rules.seat_movement(participant, prepared, built))
+                book.seat_movement(seat.map(|seat| seat.0), prepared, built)
             });
             let tuning = match seated {
                 Some(seat_movement) => seat_movement,

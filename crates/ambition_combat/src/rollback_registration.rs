@@ -55,6 +55,9 @@ where
     registrar.clear_message_on_rollback::<crate::damage_box::DamageBoxRequest>(
         OWNER, "message.damage_box_request",
     );
+    registrar.clear_message_on_rollback::<crate::loot::DefeatSpoils>(
+        OWNER, "message.defeat_spoils",
+    );
     registrar.rollback_component_canonical::<crate::allegiance::AttackAllegiance>(
         OWNER, "combat.attack_allegiance",
     );

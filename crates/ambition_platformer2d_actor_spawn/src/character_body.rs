@@ -421,7 +421,7 @@ pub fn grant_prepared_character_body(sprite_content: &ambition_sprite_sheet::Spr
     //
     // NOT read off `prepared` here, and that is the whole point. A seat
     // in a match answers to the MATCH's body as well as its character's, and
-    // that weighing belongs in one place (`MatchRules::body_over`) rather than
+    // that weighing belongs in one place (`SeatBodyRules::body_over`) rather than
     // in the materializer, which would then be a second authority on it — the
     // shape the kit already paid for once (`KitOwnership::CallerResolved`).
     // A caller with no match to answer to passes `prepared.movement_tuning`.

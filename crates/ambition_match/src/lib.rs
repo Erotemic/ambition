@@ -25,11 +25,13 @@ mod snapshot_impls;
 pub mod staging;
 
 pub use prepared::{
-    effective_abilities, prepare_match, seat_placement, ControlAuthority, MatchPreparationProblems,
+    effective_abilities, prepare_match, publish_seat_terms, seat_placement, ControlAuthority,
+    MatchPreparationProblems,
     MatchRules, OpeningPhase, PreparedMatch, PreparedSeat, OPENING_BEATS,
 };
 pub use seating::{
-    match_participants, ActiveMatch, MatchInstance, MatchScoped, MatchSeat,
+    match_participants, publish_match_random_context, ActiveMatch, MatchInstance, MatchScoped,
+    MatchSeat,
 };
 pub use staging::{
     ControllerBinding, DirectStartupSpec, MatchItemSpawns, MatchParticipant,

@@ -171,10 +171,16 @@ impl Plugin for PlayerSchedulePlugin {
                 .in_set(crate::input_stream::AdmittedSeatInput),
         );
 
-        // Resolve the persona before body-control consumers.
+        // Resolve the persona before body-control consumers. The match's seat
+        // terms are published first, in the vocabulary the persona reads.
+        app.init_resource::<ambition_combat::worn_kit::SeatTermsBook>();
         app.add_systems(
             sim,
-            ambition_platformer2d_actor::avatar::apply_worn_character_gameplay
+            (
+                ambition_match::publish_seat_terms,
+                ambition_platformer2d_actor::avatar::apply_worn_character_gameplay,
+            )
+                .chain()
                 .in_set(PlayerInputSet::Persona),
         );
         // Rebuild granted actions after the persona phase.

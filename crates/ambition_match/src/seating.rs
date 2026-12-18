@@ -630,3 +630,20 @@ impl ActiveMatch {
         }
     }
 }
+
+/// Publish the running match's random context for draws in lower crates.
+///
+/// Runs each tick just before the hit resolution reads it, so the value is the
+/// one [`ActiveMatch::random_context`] would give at that moment. It is
+/// derived, so a rewind needs no snapshot of it.
+pub fn publish_match_random_context(
+    active: Option<Res<ActiveMatch>>,
+    mut context: ResMut<ambition_platformer2d_core::sim_random::MatchRandomContext>,
+) {
+    context.set_if_neq(ambition_platformer2d_core::sim_random::MatchRandomContext(
+        active.map_or(
+            ambition_platformer2d_core::sim_random::CONTEXT_UNSEEDED,
+            |active| active.random_context(),
+        ),
+    ));
+}

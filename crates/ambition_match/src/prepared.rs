@@ -150,7 +150,7 @@ pub struct PreparedSeat {
     /// Kit derivation must use this resolved set.
     pub effective_abilities: Option<ambition_platformer2d_core::AbilitySet>,
     /// The body this seat plays with: the character's own movement feel, or
-    /// the one the match supplies (see [`MatchRules::body_over`]).
+    /// the one the match supplies (see [`SeatBodyRules::body_over`](ambition_combat::worn_kit::SeatBodyRules::body_over)).
     ///
     /// Resolved here, like [`Self::effective_abilities`], so the body that is
     /// built and the body a test or UI reads are the same value. It goes to
@@ -184,7 +184,8 @@ pub struct MatchRules {
     /// [`MatchAbilities`](ambition_platformer2d_core::MatchAbilities).
     pub abilities: Option<ambition_platformer2d_core::MatchAbilities>,
     /// The few body numbers this match writes over EVERY fighter's body (the
-    /// jump squat, the evades, the shield). See [`Self::body_over`].
+    /// jump squat, the evades, the shield). See
+    /// [`SeatBodyRules::body_over`](ambition_combat::worn_kit::SeatBodyRules::body_over).
     pub body: Option<ambition_platformer2d_core::MatchBody>,
     /// The whole body a fighter plays on when neither its seat
     /// ([`MatchParticipant::body`](super::staging::MatchParticipant::body))
@@ -246,6 +247,42 @@ impl MatchRules {
     }
 }
 
+/// Publish the roster's seat terms in combat vocabulary, for the actor kernel.
+///
+/// Runs each tick just before the persona derivation reads the book, so the
+/// book says what the roster says at that moment. It is not gated on the
+/// roster's change detection: a hosted experience publishes its roster in a
+/// way that gate did not see, and the derivation then read no match terms.
+pub fn publish_seat_terms(
+    roster: Option<bevy::prelude::Res<crate::staging::MatchParticipantRoster>>,
+    mut book: bevy::prelude::ResMut<ambition_combat::worn_kit::SeatTermsBook>,
+) {
+    let Some(roster) = roster else {
+        book.set_if_neq(ambition_combat::worn_kit::SeatTermsBook::default());
+        return;
+    };
+    let seats = || {
+        roster
+            .participants
+            .iter()
+            .map(|participant| (participant.action_set.as_ref(), participant.body))
+    };
+    let body = roster.rules.seat_body_rules();
+    if book.holds(seats(), roster.rules.move_damage, body) {
+        return;
+    }
+    *book = ambition_combat::worn_kit::SeatTermsBook::published(
+        seats()
+            .map(|(action_set, body)| ambition_combat::worn_kit::PublishedSeat {
+                action_set: action_set.cloned(),
+                body,
+            })
+            .collect(),
+        roster.rules.move_damage,
+        body,
+    );
+}
+
 /// Where an opening ceremony is. Derived from the clock, never stored.
 ///
 /// There is no countdown timer on purpose: that would add mutable state
@@ -267,75 +304,24 @@ impl MatchRules {
         self.health_pool.map(|pool| pool.max(1)).unwrap_or(authored)
     }
 
-    /// The body a seat plays with: this match's numbers over the body the
-    /// fighter brought.
-    ///
-    /// ```text
-    ///   match says nothing   ->  whatever the fighter brought, untouched
-    ///   match declares       ->  MatchBody::over(the character's body, else the built one)
-    /// ```
-    ///
-    /// This is not a precedence choice like [`Self::pool_over`]. A body has
-    /// many numbers and a mode sets only a few;
-    /// [`MatchBody`](ambition_platformer2d_core::MatchBody) holds exactly
-    /// those. The character keeps its gait, jump arc, and gravity whether or
-    /// not it authored a `MovementTuning`.
-    /// The whole body a seat plays on before [`Self::body_over`] lays the
-    /// stage's numbers over it. First answer wins:
-    ///
-    /// 1. the seat's own (`MatchParticipant::body`), an explicit override;
-    /// 2. the character's FIGHTER body (its `smash_fighter` facet), a patch
-    ///    over this match's default fighter;
-    /// 3. the character's feel everywhere (a catalog `axis_tuning`);
-    /// 4. this match's default fighter ([`Self::base_body`]);
-    /// 5. none: the actor body the seed builds.
-    pub fn seat_body(
-        &self,
-        participant: &crate::staging::MatchParticipant,
-        definition: &ambition_characters::prepared::PreparedCharacterDefinition,
-    ) -> Option<ambition_platformer2d_core::MovementTuning> {
-        participant
-            .body
-            .or_else(|| {
-                definition.fighter_body.map(|body| {
-                    body.over(self.base_body.unwrap_or(ambition_platformer2d_core::DEFAULT_TUNING))
-                })
-            })
-            .or(definition.movement_tuning)
-            .or(self.base_body)
+    /// The rule for the body each seat plays on, from this match's numbers.
+    /// See [`ambition_combat::worn_kit::SeatBodyRules`].
+    pub fn seat_body_rules(&self) -> ambition_combat::worn_kit::SeatBodyRules {
+        ambition_combat::worn_kit::SeatBodyRules {
+            body: self.body,
+            base_body: self.base_body,
+        }
     }
 
-    /// The movement a seat fights with: [`Self::seat_body`] under the
-    /// stage's body ([`Self::body_over`]), and then the fighter's own crawl.
-    ///
-    /// ⭐ THE CRAWL IS THE ONE FIGHTER FACT THE STAGE DOES NOT WRITE OVER. The
-    /// stage's `crouch_speed_frac` is what a crouch costs a fighter without a
-    /// crawl; a fighter that authors one (`FighterBodyAuthoring::crawl_speed_frac`)
-    /// keeps it, with no fighter named here.
+    /// The movement a seat fights with. See
+    /// [`SeatBodyRules::seat_movement`](ambition_combat::worn_kit::SeatBodyRules::seat_movement).
     pub fn seat_movement(
         &self,
         participant: &crate::staging::MatchParticipant,
         definition: &ambition_characters::prepared::PreparedCharacterDefinition,
         built: ambition_platformer2d_core::MovementTuning,
     ) -> Option<ambition_platformer2d_core::MovementTuning> {
-        let crawl = definition.fighter_body.and_then(|body| body.crawl_speed_frac);
-        self.body_over(self.seat_body(participant, definition), built).map(|mut tuning| {
-            if let Some(crawl) = crawl {
-                tuning.crouch_speed_frac = crawl;
-            }
-            tuning
-        })
-    }
-
-    pub fn body_over(
-        &self,
-        authored: Option<ambition_platformer2d_core::MovementTuning>,
-        built: ambition_platformer2d_core::MovementTuning,
-    ) -> Option<ambition_platformer2d_core::MovementTuning> {
-        match self.body {
-            Some(body) => Some(body.over(authored.unwrap_or(built))),
-            None => authored,
-        }
+        self.seat_body_rules().seat_movement(participant.body, definition, built)
     }
 
     /// A stocks match's fighters die to the world, not to the meter. Declared
@@ -803,7 +789,7 @@ pub fn prepare_match(sprite_content: &ambition_sprite_sheet::SpriteContent,
             definition,
             rules.seat_terms(participant.action_set.as_ref()),
         );
-        // See `MatchRules::body_over`.
+        // See `SeatBodyRules::body_over`.
         let built_body = seed
             .config
             .tuning

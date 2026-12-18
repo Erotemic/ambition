@@ -15,7 +15,7 @@
 //!
 //! This module is the one reader of the facet: [`fold_into_definition`] folds
 //! it into the character's definition, its fighter body included, which a
-//! match reads (`MatchRules::seat_body`).
+//! match reads (`SeatBodyRules::seat_body`).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -140,7 +140,7 @@ pub fn facet<'a>(
 /// match that plays in that scale applies it
 /// (`ambition_combat::worn_kit::WornKit::of`). One of the folds in
 /// [`crate::pack_facets`]. The fighter body is folded as the facet states it, a
-/// patch: the base it is laid over is the match's (`MatchRules::seat_body`).
+/// patch: the base it is laid over is the match's (`SeatBodyRules::seat_body`).
 pub fn fold_into_definition(
     pack: &ambition_content_pack::PreparedContentPack,
     mut definition: crate::actor::definition::CharacterDefinition,

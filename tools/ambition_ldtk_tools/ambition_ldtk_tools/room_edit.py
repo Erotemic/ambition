@@ -120,14 +120,14 @@ def main(argv=None) -> int:
                                  epilog=__doc__.split("\n\n", 1)[1] + "\n" + dressing.operations_help(),
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--level", required=True)
-    ap.add_argument("--ops", type=Path, required=True, help="a JSON list of dress operations")
+    ap.add_argument("--ops", required=True, help="a JSON file's path, or the JSON itself: one operation or a list of them")
     ap.add_argument("--render", type=Path, help="where before.png, after.png, diff.json and report.json go")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--force", action="store_true", help="apply even when the edit introduces validation errors")
     ap.add_argument("--format", choices=["text", "json"], default="text")
     args = ap.parse_args(argv)
     out = args.render or dressing.STATE / "edits" / args.level
-    result = edit(args.level, json.loads(args.ops.read_text()), out, dry_run=args.dry_run, force=args.force)
+    result = edit(args.level, dressing.load_ops(args.ops), out, dry_run=args.dry_run, force=args.force)
     if args.format == "json":
         print(json.dumps(result, indent=1, default=str))
     else:

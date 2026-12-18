@@ -11,6 +11,8 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
 
     {"op": "move_prop", "iid": "Prop-107574", "dx": 32, "dy": 0}       (or "px": [x, y]; "snap_to_floor": true
                                                                          rests it on the first floor under it)
+    (a prop or entity is named by its "iid" from `room show`, or by "kind" or
+    "name" when exactly one entity in the room has it: {"op": "remove_prop", "kind": "well"})
     {"op": "set_prop", "iid": "Prop-107574", "fields": {"name": "well_2"}}  (the entity's own fields)
     {"op": "remove_prop", "iid": "Prop-107574"}
     {"op": "add_prop", "entity": {"type": "Prop", "px": [x, y], "size": [w, h], "fields": {"kind": "..."}}}
@@ -50,6 +52,51 @@ from . import room_model, scenery
 from .ldtk import io, scenery_file
 from .ldtk.locate import find_world
 from .ldtk.paths import default_worlds_dir
+
+def load_ops(value) -> list[dict]:
+    """`--ops`: a JSON file's path, or the JSON itself; one operation or a list."""
+    text = str(value).strip()
+    if not text.startswith(("[", "{")):
+        path = Path(text)
+        if not path.is_file():
+            raise SystemExit(f"--ops {text!r}: no such file; give a JSON file's path or the JSON itself")
+        text = path.read_text()
+    try:
+        ops = json.loads(text)
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"--ops is not valid JSON ({error.msg} at line {error.lineno}, column {error.colno}): "
+                         f"give one operation object or a list of them, and nothing else") from None
+    ops = [ops] if isinstance(ops, dict) else ops
+    if not isinstance(ops, list) or not all(isinstance(op, dict) and "op" in op for op in ops):
+        raise SystemExit('--ops holds operations: objects with an "op" key (see the list in --help)')
+    return ops
+
+
+def resolve_targets(level: dict, ops: list[dict]) -> list[dict]:
+    """Give each prop or entity operation that names its target by `kind` or
+    `name` (and no `iid`) the iid of the one entity that answers to it."""
+    entities = [e for li in level.get("layerInstances") or [] for e in li.get("entityInstances") or []
+                if e.get("__identifier") != "SceneryCard"]
+    out = []
+    for op in ops:
+        if op.get("op") in ("move_prop", "set_prop", "remove_prop") and op.get("iid") and not any(
+                e["iid"] == op["iid"] for e in entities):
+            # Not an iid of this room: perhaps a kind or a name.
+            op = {**{k: v for k, v in op.items() if k != "iid"}, "kind": op["iid"]}
+        if op.get("op") in ("move_prop", "set_prop", "remove_prop") and not op.get("iid"):
+            want = {k: op[k] for k in ("kind", "name") if k in op}
+            if not want:
+                raise SystemExit(f"{op['op']} needs `iid`, or `kind` or `name` naming one entity")
+            def fields(e):
+                return {fi["__identifier"]: fi.get("__value") for fi in e.get("fieldInstances") or []}
+            hits = [e for e in entities if all(fields(e).get(k) == v or (k == "kind" and e["__identifier"] == v) for k, v in want.items())]
+            if len(hits) != 1:
+                names = sorted({str(fields(e).get("kind") or e["__identifier"]) for e in entities})[:40]
+                raise SystemExit(f"{op['op']} {want}: {len(hits)} entities match; give its iid (`room show`). Kinds here: {', '.join(names)}")
+            op = {**{k: v for k, v in op.items() if k not in want}, "iid": hits[0]["iid"]}
+        out.append(op)
+    return out
+
 
 def operations_help() -> str:
     """The operation list of this module's docstring: what `--help` of every
@@ -158,6 +205,7 @@ def prepare(room: str, ops: list[dict]) -> dict:
     table_doc, rows = _table()
     row = next((r for r in rows if r["room"] == room), None)
     world = find_world(room)
+    ops = resolve_targets(room_model.level(world, room), ops)
     card_ops = [op for op in ops if op["op"] in CARD_OPS]
     lines: list[str] = []
     touched_cards: set[str] = set()
@@ -679,7 +727,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="dress", description=__doc__.splitlines()[0])
     parser.add_argument("action", choices=["preview", "apply", "undo", "show"])
     parser.add_argument("--room", required=True)
-    parser.add_argument("--ops", type=Path, help="a JSON list of operations")
+    parser.add_argument("--ops", help="a JSON file's path, or the JSON itself: one operation or a list")
     parser.add_argument("--out", type=Path, help="where to write before.png, after.png and report.json")
     parser.add_argument("--format", choices=["text", "json"], default="text")
     parser.add_argument("--capture", action="store_true",
@@ -693,7 +741,7 @@ def main(argv=None) -> int:
         return 0
     if not args.ops:
         raise SystemExit("--ops names a JSON list of operations")
-    ops = json.loads(args.ops.read_text())
+    ops = load_ops(args.ops)
     report = prepare(args.room, ops)
     out = args.out or (STATE / "previews" / args.room)
     from .editor_pictures import Frames

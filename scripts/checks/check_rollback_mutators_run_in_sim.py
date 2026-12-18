@@ -522,6 +522,19 @@ WAIVERS: dict[str, str] = {
         "\u26d4 If that registration ever moves out of `install_session_bridge`, "
         "this entry is void."
     ),
+    # -- added 2026-12-18, the editor's room jump (A4) -------------------------
+    "publish_room_jump": (
+        "\u2b50 THE SAME ADMISSION ARGUMENT AS `publish_player_stats_edits`, "
+        "checked in `game/ambition_app/src/dev/room_jump.rs`: a tool's jump is "
+        "proposed in `MechanicalEditSet::Propose`, the timeline's owner admits or "
+        "refuses it in `Admit`, and this system returns early on "
+        "`MechanicalEditAdmission::Refuse` with the proposal still pending. So "
+        "the `Departure` it writes on its carrier lands only where no saved frame "
+        "can erase it, and the simulation's own departure drive takes it from "
+        "there.\n"
+        "    \u26d4 If the publisher stops returning on a refusal, or the decider "
+        "leaves `install_session_bridge`, this entry is void."
+    ),
     "hand_the_save_to_the_activating_experience": (
         "\u2b50 THE WRITE PRECEDES THE TIMELINE, by a chain rather than by a rebase "
         "(the checkpoint coordinator's own twin was deleted in C03, "

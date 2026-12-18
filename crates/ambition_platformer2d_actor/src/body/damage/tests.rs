@@ -10,8 +10,9 @@ use ambition_combat::events::{HitMode, HitTarget};
 use ambition_platformer2d_actor_spawn::conversion::enemy_component_snapshot;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
-use ambition_combat::loot::id_drops_health;
-use ambition_platformer2d_items::loot::{drop_ability_pickup, drop_currency_coin, drop_health_pickup};
+use ambition_platformer2d_items::loot::{
+    drop_ability_pickup, drop_currency_coin, drop_health_pickup, id_drops_health, ENEMY_BOUNTY, ENEMY_HEALTH_DROP,
+};
 use ambition_vfx::vfx::VfxInRoom;
 use bevy::prelude::{App, IntoScheduleConfigs, Update};
 

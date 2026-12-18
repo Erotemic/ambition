@@ -151,25 +151,97 @@ fn spawn_death_drop(
     entity.id()
 }
 
-/// Build one defeat drop: the item domain's [`DefeatLootSpawner`](ambition_combat::loot::DefeatLootSpawner).
-pub fn spawn_defeat_loot(commands: &mut Commands, drop: ambition_combat::loot::DefeatLootDrop<'_>) {
-    use ambition_combat::loot::DefeatLoot;
-    let ambition_combat::loot::DefeatLootDrop {
-        scope,
-        parent,
-        source,
-        pos,
-        loot,
-    } = drop;
-    match loot {
-        DefeatLoot::Coin { amount } => drop_currency_coin(commands, scope, parent, source, pos, amount),
-        DefeatLoot::Health { amount } => drop_health_pickup(commands, scope, parent, source, pos, amount),
-        DefeatLoot::Ability { id, name } => drop_ability_pickup(commands, scope, parent, source, pos, id, name),
-        DefeatLoot::Weapon {
-            spec,
-            half_extent,
-            name,
-        } => drop_held_weapon(commands, scope, parent, pos, spec, half_extent, name),
+/// Coins a defeated standard enemy drops. A flat amount: a working earn side
+/// (kill, coin, wallet, merchant), not a balanced economy.
+pub const ENEMY_BOUNTY: i32 = 5;
+
+/// Health a heart dropped by a defeated enemy restores.
+pub const ENEMY_HEALTH_DROP: i32 = 1;
+
+/// Deterministic (FNV-1a over the id) gate so ~1 in 4 enemy *kinds* drops a heart.
+/// Deterministic, not random, so the headless sim stays reproducible — the same
+/// enemy always drops or always doesn't.
+pub fn id_drops_health(id: &str) -> bool {
+    let h = id
+        .bytes()
+        .fold(2166136261u32, |a, b| (a ^ b as u32).wrapping_mul(16777619));
+    h % 4 == 0
+}
+
+/// Drop what each defeat this tick leaves, as the death path stated it
+/// ([`DefeatSpoils`](ambition_combat::loot::DefeatSpoils)).
+///
+/// The world economy's share comes first: a bounty coin, a heart from about
+/// one enemy kind in four, and the body's own weapon. Then the drops its role
+/// states: coins, a heal, an ability pickup and a weapon, each beside the
+/// last so they do not stack. The runtime runs this just after the hit
+/// resolution that wrote the facts, so the drops are made in the tick of the
+/// defeat, in the order of the defeats.
+pub fn drop_defeat_spoils(
+    mut spoils: bevy::prelude::MessageReader<ambition_combat::loot::DefeatSpoils>,
+    items: ambition_items::ItemCatalogRead,
+    mut commands: Commands,
+) {
+    let items = items.get();
+    for defeat in spoils.read() {
+        let (scope, parent, pos) = (defeat.scope, &defeat.parent, defeat.pos);
+        if let Some(economy) = &defeat.economy {
+            drop_currency_coin(&mut commands, scope, parent, &economy.id, pos, ENEMY_BOUNTY);
+            if id_drops_health(&economy.id) {
+                drop_health_pickup(
+                    &mut commands,
+                    scope,
+                    parent,
+                    &economy.id,
+                    pos + ae::Vec2::new(18.0, 0.0),
+                    ENEMY_HEALTH_DROP,
+                );
+            }
+            // A defeated body that drops what it wields leaves it as a
+            // `GroundItem` the player can grab and use (a pirate's gun-sword).
+            if let Some(spec) = economy.weapon.clone() {
+                drop_held_weapon(
+                    &mut commands,
+                    scope,
+                    parent,
+                    pos + ae::Vec2::new(-14.0, 0.0),
+                    spec,
+                    ae::Vec2::splat(16.0),
+                    "Dropped weapon",
+                );
+            }
+        }
+        if let Some(drops) = &defeat.role {
+            if drops.coins > 0 {
+                drop_currency_coin(&mut commands, scope, parent, &drops.source, pos, drops.coins);
+            }
+            if drops.heal > 0 {
+                drop_health_pickup(
+                    &mut commands,
+                    scope,
+                    parent,
+                    &drops.source,
+                    pos + ae::Vec2::new(24.0, 0.0),
+                    drops.heal,
+                );
+            }
+            if let Some(ability_id) = drops.ability.as_deref() {
+                if let Some(name) = items.item_by_dialog_id(ability_id).and_then(|item| items.display_name(item)) {
+                    drop_ability_pickup(&mut commands, scope, parent, &drops.source, pos, ability_id, name);
+                }
+            }
+            if let Some(spec) = drops.weapon.as_deref().and_then(ambition_characters::brain::held_item_by_id) {
+                drop_held_weapon(
+                    &mut commands,
+                    scope,
+                    parent,
+                    pos + ae::Vec2::new(36.0, 0.0),
+                    spec,
+                    ae::Vec2::splat(18.0),
+                    "Defeat drop",
+                );
+            }
+        }
     }
 }
 

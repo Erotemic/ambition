@@ -159,11 +159,6 @@ pub struct FeatureCollectionSchedulePlugin;
 impl bevy::prelude::Plugin for FeatureCollectionSchedulePlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
         let sim = app.sim_schedule();
-        // The item domain builds what a defeat leaves; the death path names
-        // only the loot (`ambition_combat::loot`).
-        app.insert_resource(ambition_combat::loot::DefeatLootSpawner(
-            ambition_platformer2d_items::loot::spawn_defeat_loot,
-        ));
         use ambition_platformer2d_items::pickup_toss::{PickupToss, advance_pickup_tosses};
         use ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase;
         use bevy::prelude::IntoScheduleConfigs;

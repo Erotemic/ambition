@@ -1,59 +1,45 @@
-//! What a defeat leaves in the world, in the vocabulary the death path speaks.
+//! What a defeat leaves, stated by the death path for the domain that owns it.
 //!
-//! The death path decides what falls where a body was defeated. The item
-//! domain decides what a coin, a heal, an ability pickup and a dropped weapon
-//! are, through the [`DefeatLootSpawner`] its composition installs. So the
-//! actor kernel builds no item entities. The death path calls the spawner at
-//! the place it used to spawn each drop, so the spawn order is unchanged.
+//! The death path states the spoils of each defeat as a fact
+//! ([`DefeatSpoils`]) and builds nothing. The item domain reads the fact in
+//! the same tick and decides what falls: the exploration economy's bounty and
+//! heart, the body's own weapon, the drops its role states. So the actor
+//! kernel holds no item policy and builds no item entities.
 
 use ambition_characters::brain::HeldItemSpec;
 use ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope;
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
-use bevy::prelude::{Commands, Resource, Vec2};
+use bevy::prelude::{Message, Vec2};
 
-/// One thing a defeat leaves where the body fell.
-#[derive(Clone, Debug)]
-pub enum DefeatLoot<'a> {
-    /// Currency worth `amount`.
-    Coin { amount: i32 },
-    /// A heal worth `amount`.
-    Health { amount: i32 },
-    /// The pickup that grants ability `id`, shown as `name`.
-    Ability { id: &'a str, name: &'a str },
-    /// A weapon left as a ground item at rest, named `name`.
-    Weapon {
-        spec: HeldItemSpec,
-        half_extent: Vec2,
-        name: &'a str,
-    },
-}
+use crate::components::DefeatDrops;
 
-/// One drop: what falls, where, and whose death it fell out of.
-#[derive(Clone, Debug)]
-pub struct DefeatLootDrop<'a> {
-    /// The session and room the drop belongs to.
+/// The spoils of one defeat: whose it was, where the body fell, and what of
+/// it can fall. Written only for a body with a simulation identity, because a
+/// drop that cannot state the body it fell out of is drawn by no render
+/// family.
+#[derive(Message, Clone, Debug)]
+pub struct DefeatSpoils {
+    /// The defeated body's identity. Each drop states it as its provenance.
+    pub parent: SimId,
+    /// The session and room the drops belong to: the dead body's.
     pub scope: SessionSpawnScope,
-    /// The defeated body's identity. Each drop states it as its provenance;
-    /// without it no render family claims the pickup.
-    pub parent: &'a SimId,
-    /// The catalog id the drop is named for: the defeated body's.
-    pub source: &'a str,
+    /// Where the body fell.
     pub pos: Vec2,
-    pub loot: DefeatLoot<'a>,
+    /// The world economy's share. `None` when the defeat does not run the
+    /// world's death consequences: a ruleset owns it, the body fell out of
+    /// the world, or it respawns in place.
+    pub economy: Option<EconomySpoils>,
+    /// What the body's role states it drops, whoever owns its death.
+    pub role: Option<DefeatDrops>,
 }
 
-/// The item domain's builder for defeat loot. The composition that schedules
-/// the item systems installs it. A composition without one leaves nothing
-/// where a body fell.
-#[derive(Resource, Clone, Copy)]
-pub struct DefeatLootSpawner(pub fn(&mut Commands, DefeatLootDrop<'_>));
-
-/// Whether enemy kind `id` drops a heart: about 1 kind in 4, by an FNV-1a hash
-/// of the id. It is deterministic, not random, so the headless simulation is
-/// reproducible: the same enemy always drops one or never does.
-pub fn id_drops_health(id: &str) -> bool {
-    let h = id
-        .bytes()
-        .fold(2166136261u32, |a, b| (a ^ b as u32).wrapping_mul(16777619));
-    h % 4 == 0
+/// What a defeat that runs the world's death consequences can leave.
+#[derive(Clone, Debug)]
+pub struct EconomySpoils {
+    /// The body's catalog id. It names the bounty, and the item domain decides
+    /// the heart from it.
+    pub id: String,
+    /// The weapon the body wielded as its own equipment, when the body drops
+    /// what it wields and its hand held no world object.
+    pub weapon: Option<HeldItemSpec>,
 }

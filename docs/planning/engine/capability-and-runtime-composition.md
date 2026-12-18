@@ -663,14 +663,19 @@ them. So the order is by column, not by row:
    links the match crate only in its tests.
 
    The actor kernel's spawns of item drops went the same day. The death
-   path built a defeat's coin, heart, ability pickup and dropped weapon
-   with the item crate's functions. It now names each as an
-   `ambition_combat::loot::DefeatLoot` and calls the `DefeatLootSpawner`
-   that the runtime installs beside the pickup systems
-   (`ambition_platformer2d_items::loot::spawn_defeat_loot`). The call is at
-   the same place, so the spawn order is the same. A composition without
-   the item domain has no spawner, and a defeat there leaves nothing. The
-   actor links the item crate only in its tests.
+   path built a defeat's bounty coin, heart, ability pickup and dropped
+   weapon with the item crate's functions, and held the economy's policy
+   (the bounty, which enemy kinds drop a heart). It now states the spoils
+   of each defeat as a fact, `ambition_combat::loot::DefeatSpoils`: whose
+   defeat, where, the world economy's share when the defeat runs it (the
+   body's catalog id and its own weapon), and its role's drops. The item
+   domain reads the fact in the same tick
+   (`ambition_platformer2d_items::loot::drop_defeat_spoils`, which the
+   runtime chains just after the hit resolution), owns the policy and
+   builds the drops, in the order the old path built them. A first version
+   the same day kept the calls in place through a function the runtime
+   installed; that was a callback the core held, which the cut table above
+   rules out. The actor links the item crate only in its tests.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

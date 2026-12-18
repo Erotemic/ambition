@@ -478,6 +478,7 @@ message.cut_rope_room_replay_requested	message-clear	CutRopeRoomReplayRequested	
 message.damage_box_request	message-clear	DamageBoxRequest	clear abandoned-future message buffer in LoadWorld::Mapping
 message.debris_burst	message-clear	DebrisBurstMessage	clear abandoned-future message buffer in LoadWorld::Mapping
 message.defeat_committed	message-clear	DefeatCommitted	clear abandoned-future message buffer in LoadWorld::Mapping
+message.defeat_spoils	message-clear	DefeatSpoils	clear abandoned-future message buffer in LoadWorld::Mapping
 message.deflected_body_hit	message-clear	DeflectedBodyHit	clear abandoned-future message buffer in LoadWorld::Mapping
 message.dismount_requested	message-clear	DismountRequested	clear abandoned-future message buffer in LoadWorld::Mapping
 message.door_lock_pressed	message-clear	DoorLockPressed	clear abandoned-future message buffer in LoadWorld::Mapping

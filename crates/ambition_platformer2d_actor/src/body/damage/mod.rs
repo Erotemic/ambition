@@ -120,22 +120,14 @@ pub struct FeatureHitWriters<'w, 's> {
     >,
     /// What falls where each body is defeated, as its role states it.
     pub defeat_drops: Query<'w, 's, &'static ambition_combat::components::DefeatDrops>,
-    /// The item domain's builder for what a defeat leaves. See
-    /// [`Self::drop_loot`].
-    pub loot: Option<Res<'w, ambition_combat::loot::DefeatLootSpawner>>,
+    /// The spoils of each defeat, stated for the item domain, which decides
+    /// what falls. `Option` like `defeats`: a fixture need not register it.
+    pub spoils: Option<MessageWriter<'w, ambition_combat::loot::DefeatSpoils>>,
     /// Custody of every world object, to ask whether a dying body carries one.
     pub carried: Query<'w, 's, &'static ambition_held_items::ItemCustody, bevy::prelude::With<ambition_held_items::GroundItem>>,
 }
 
 impl FeatureHitWriters<'_, '_> {
-    /// Leave `drop` where a body fell, through the item domain's spawner. A
-    /// composition without the item domain has none and leaves nothing.
-    pub(crate) fn drop_loot(&mut self, drop: ambition_combat::loot::DefeatLootDrop<'_>) {
-        if let Some(spawner) = self.loot.as_deref().copied() {
-            (spawner.0)(&mut self.commands, drop);
-        }
-    }
-
     /// The floor a hit meets on `body` and how `body` takes a blow, as its
     /// owner holds them; a body whose owner holds neither has no floor and
     /// lets blows land.
@@ -392,16 +384,7 @@ pub struct FeatureHitCatalogs<'w> {
     /// generation's, as for every construction road (`GenerationMechanics`).
     /// `None`: no session runs, see `SessionMechanics`.
     pub generation: Option<Res<'w, ambition_platformer2d_construction::mechanics::SessionMechanics>>,
-    /// The item catalog, for the ability a defeated boss drops.
-    pub items: ambition_items::ItemCatalogRead<'w>,
 }
-
-/// Coins a defeated standard enemy drops. A flat amount — a *working* earn-side
-/// (kill -> coin -> wallet -> merchant), not a balanced economy.
-pub const ENEMY_BOUNTY: i32 = 5;
-
-/// Health a dropped heart restores when the enemy drops one.
-pub const ENEMY_HEALTH_DROP: i32 = 1;
 
 /// Apply typed slash / projectile / pogo hit messages to ECS feature targets.
 pub fn apply_feature_hit_events(
@@ -743,7 +726,6 @@ pub fn apply_feature_hit_events(
                 &mut motion_model,
                 &mut combat,
                 combat_tuning.map(|ct| ct.blows).unwrap_or_default(),
-                catalogs.items.get(),
                 wallet_shield.map(|(wallet, shield)| {
                     ambition_damage::WalletArmor::new(wallet.into_inner(), shield)
                 }),

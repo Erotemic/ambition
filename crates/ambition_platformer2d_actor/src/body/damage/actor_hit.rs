@@ -8,7 +8,7 @@ use bevy::prelude::Entity;
 use super::super::ae;
 use ambition_combat::components::ActorDisposition;
 use ambition_combat::events::{GameplayBanner, HitEvent, HitSource, SetFlagsRequested};
-use ambition_combat::loot::{id_drops_health, DefeatLoot, DefeatLootDrop};
+use ambition_combat::loot::{DefeatSpoils, EconomySpoils};
 use ambition_combat::events::ActorStimulus;
 use ambition_sfx::SfxMessage;
 use ambition_vfx::vfx::{ParticleKind, VfxMessage};
@@ -150,8 +150,6 @@ pub(crate) fn apply_actor_hit(
     combat: &mut ambition_characters::actor::BodyCombat,
     // What a landed blow does to its motion (`CombatTuning::blows`).
     blows: ambition_combat::components::BlowResponse,
-    // The item catalog: which item the ability a defeated body drops is.
-    items: &ambition_items::ItemCatalog,
     wallet_shield: Option<ambition_damage::WalletArmor<'_>>,
     banner: &mut GameplayBanner,
     // Knockback feel values (§A2 step 6) — the same tuning the player's
@@ -622,6 +620,10 @@ pub(crate) fn apply_actor_hit(
         // A body that splits in the world does not die there: its death row
         // is its division, so it is not shown as a death below.
         let mut divides = false;
+        // The world economy's share of this defeat, when it runs the world's
+        // death consequences. Stated with the role's drops below; the item
+        // domain decides what falls.
+        let mut economy: Option<EconomySpoils> = None;
         if killed && ruleset_owns_death {
             // THE KO, announced (S4). This branch is exactly where a match
             // rather than the world takes over, so it is where the stocks loop
@@ -664,22 +666,17 @@ pub(crate) fn apply_actor_hit(
                 banner.show_in(room, format!("{} dropped; respawning", em.identity.name), 2.6);
             } else {
                 banner.show_in(room, format!("defeated {}", em.identity.name), 2.6);
-                // Whose death this loot fell out of. Resolved once for both
-                // drops below: each states it as its provenance, and without it
-                // no render family claims the pickup.
-                let parent = super::drop_parent(writers, actor_entity, "actor", &em.identity.id);
-                // Earn-side: a defeated enemy drops a collectible coin so the
-                // player can fund the merchant / ability shop from combat, and
-                // ~1 in 4 enemy kinds also drops a heart (combat sustain).
-                if let Some(parent) = &parent {
-                    writers.drop_loot(DefeatLootDrop {
-                        scope: session_scope,
-                        parent,
-                        source: &em.identity.id,
-                        pos: em.kin.pos,
-                        loot: DefeatLoot::Coin { amount: ENEMY_BOUNTY },
-                    });
-                }
+                // The earn side: the item domain pays a bounty and sometimes a
+                // heart for this defeat. A defeated body that drops what it
+                // wields leaves it as a `GroundItem` the player can grab and
+                // use (a pirate's gun-sword); a hand that holds a world object
+                // leaves that by custody instead.
+                economy = Some(EconomySpoils {
+                    id: em.identity.id.clone(),
+                    weapon: held_at_death
+                        .clone()
+                        .filter(|_| caps.drops_held_item && !writers.carries_an_object(actor_entity)),
+                });
                 // A volatile body's blast and a dividing body's two halves
                 // come at the end of its death row, which draws the lead-in
                 // (the fuse burning down, the lobes pulling apart); see
@@ -723,37 +720,6 @@ pub(crate) fn apply_actor_hit(
                         ));
                     }
                 }
-                if let (true, Some(parent)) = (id_drops_health(&em.identity.id), &parent) {
-                    writers.drop_loot(DefeatLootDrop {
-                        scope: session_scope,
-                        parent,
-                        source: &em.identity.id,
-                        pos: em.kin.pos + ae::Vec2::new(18.0, 0.0),
-                        loot: DefeatLoot::Health { amount: ENEMY_HEALTH_DROP },
-                    });
-                }
-                // Steal the enemy's weapon: a defeated body that drops what it
-                // wields leaves it as a `GroundItem` the player can grab and use
-                // (e.g. a pirate's gun-sword), via the existing pickup path.
-                //
-                // `held_items`' own module doc had already named this consumer: *"future item
-                // drops can read the same component without adding archetype-specific Rust
-                // branches."*
-                if let (true, Some(spec), Some(parent)) =
-                    (caps.drops_held_item && !writers.carries_an_object(actor_entity), held_at_death.clone(), &parent)
-                {
-                    writers.drop_loot(DefeatLootDrop {
-                        scope: session_scope,
-                        parent,
-                        source: &em.identity.id,
-                        pos: em.kin.pos + ae::Vec2::new(-14.0, 0.0),
-                        loot: DefeatLoot::Weapon {
-                            spec,
-                            half_extent: ae::Vec2::splat(16.0),
-                            name: "Dropped weapon",
-                        },
-                    });
-                }
                 // Persist the death per the authored policy (ADR 0022).
                 // `encounter:*` ids keep their own state machine; `InPlace`
                 // is unreachable here (the timer arm above returned).
@@ -785,8 +751,21 @@ pub(crate) fn apply_actor_hit(
         // split offspring, held-item drop, respawn timer. A body dying in its
         // own voice is not on that list and never was.
         if killed {
-            if let Ok(drops) = writers.defeat_drops.get(actor_entity) {
-                drop_defeat_drops(writers, actor_entity, session_scope, em.kin.pos, drops.clone(), items);
+            // The spoils, as a fact. Only a body with a simulation identity
+            // can leave any: each drop states whose death it fell out of.
+            let role = writers.defeat_drops.get(actor_entity).ok().cloned();
+            if economy.is_some() || role.is_some() {
+                if let Some(parent) = super::drop_parent(writers, actor_entity, "body", &em.identity.id) {
+                    if let Some(spoils) = writers.spoils.as_mut() {
+                        spoils.write(DefeatSpoils {
+                            parent,
+                            scope: session_scope,
+                            pos: em.kin.pos,
+                            economy: economy.take(),
+                            role,
+                        });
+                    }
+                }
             }
             if !divides {
                 writers.vfx.write_in(room, VfxMessage::DefeatAccent { pos: em.kin.pos });
@@ -803,52 +782,5 @@ pub(crate) fn apply_actor_hit(
             writers.sfx.in_space(ambition_vfx::sfx_space(room)).write_for_body(victim_source.as_ref(), death_cue);
         }
         true
-    }
-}
-
-/// Drop what falls where `body` was defeated, as its role states it: coins, a
-/// heal, an ability pickup and a held weapon, each beside the last so they do
-/// not stack. Whose death it was decides nothing here; a body whose death a
-/// ruleset owns drops these and nothing of the world's.
-fn drop_defeat_drops(
-    writers: &mut FeatureHitWriters<'_, '_>,
-    body: Entity,
-    session_scope: SessionSpawnScope,
-    pos: ae::Vec2,
-    drops: ambition_combat::components::DefeatDrops,
-    items: &ambition_items::ItemCatalog,
-) {
-    // Whose death this loot fell out of: without it no render family claims
-    // the pickup.
-    let Some(parent) = super::drop_parent(writers, body, "body", &drops.source) else {
-        return;
-    };
-    let drop = |pos: ae::Vec2, loot| DefeatLootDrop {
-        scope: session_scope,
-        parent: &parent,
-        source: &drops.source,
-        pos,
-        loot,
-    };
-    if drops.coins > 0 {
-        writers.drop_loot(drop(pos, DefeatLoot::Coin { amount: drops.coins }));
-    }
-    if drops.heal > 0 {
-        writers.drop_loot(drop(pos + ae::Vec2::new(24.0, 0.0), DefeatLoot::Health { amount: drops.heal }));
-    }
-    if let Some(ability_id) = drops.ability.as_deref() {
-        if let Some(name) = items.item_by_dialog_id(ability_id).and_then(|item| items.display_name(item)) {
-            writers.drop_loot(drop(pos, DefeatLoot::Ability { id: ability_id, name }));
-        }
-    }
-    if let Some(spec) = drops.weapon.as_deref().and_then(ambition_characters::brain::held_item_by_id) {
-        writers.drop_loot(drop(
-            pos + ae::Vec2::new(36.0, 0.0),
-            DefeatLoot::Weapon {
-                spec,
-                half_extent: ae::Vec2::splat(18.0),
-                name: "Defeat drop",
-            },
-        ));
     }
 }

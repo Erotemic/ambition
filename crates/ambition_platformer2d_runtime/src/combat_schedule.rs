@@ -225,6 +225,7 @@ impl Plugin for CombatSchedulePlugin {
         // Simulation construction channels are separate from visual effects.
         app.add_message::<ambition_characters::summon::SummonRequest>();
         app.add_message::<ambition_combat::damage_box::DamageBoxRequest>();
+        app.add_message::<ambition_combat::loot::DefeatSpoils>();
         app.add_message::<ambition_combat::moveset::MoveEventMessage>();
         // One authoritative resolved body-contact fact. The shared hitbox resolver
         // writes it; move confirms and authored on-hit techniques both consume it
@@ -819,11 +820,14 @@ impl Plugin for CombatSchedulePlugin {
                 // hits (strikes, FX) on it — the dialog half of the "continuous hit"
                 // report. No combat lands in any non-`Playing` mode now.
                 // The match's random context is published first, in the
-                // vocabulary the hit's bark draw reads. Inner tuple: the outer
-                // chain is at Bevy's tuple-size ceiling.
+                // vocabulary the hit's bark draw reads; the item domain drops
+                // the spoils of each defeat the resolution stated, in its tick.
+                // Inner tuple: the outer chain is at Bevy's tuple-size ceiling.
                 (
                     ambition_match::publish_match_random_context,
                     ambition_platformer2d_actor::body::apply_feature_hit_events,
+                    ambition_platformer2d_items::loot::drop_defeat_spoils
+                        .run_if(ambition_platformer2d_core::a_message_waits::<ambition_combat::loot::DefeatSpoils>),
                 )
                     .chain()
                     .in_set(GameplayGated),

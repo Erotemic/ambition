@@ -440,7 +440,6 @@ dependencies = [
  "ambition_characters",
  "ambition_combat",
  "ambition_items",
- "ambition_mount",
  "ambition_platformer2d_core",
  "ambition_platformer2d_interaction",
  "ambition_platformer2d_shared_tangle",

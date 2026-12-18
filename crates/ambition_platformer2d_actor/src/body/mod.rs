@@ -68,6 +68,7 @@ mod pet;
 mod rally;
 pub(crate) use rally::{WitnessedThreat, rally_allies_to_the_fight};
 pub mod seating;
+mod prop_contacts;
 mod beat_cues;
 pub use beat_cues::play_beat_cues;
 mod reactions;

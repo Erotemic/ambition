@@ -1,0 +1,145 @@
+#![cfg(feature = "rl_sim")]
+
+use crate::common::{base, fixed_60hz_room_sim, reseat_quietly};
+use ambition_platformer2d::actors::body::life::{Life, Value, place_named};
+use ambition_platformer2d::characters::actor::{CharacterForm, Landmark};
+use ambition_platformer2d::combat::body_landmarks::{BodyLandmarks, LandmarkPose};
+use ambition_platformer2d::engine_core::{BodyKinematics, Vec2};
+use ambition_platformer2d::sprite_sheet::{
+    SpriteContent, character::PinnedRow, prop_sheets::PropSheets,
+};
+use ambition_platformer2d::time::{DayClock, DayCycle};
+use ambition_platformer2d::world::rooms::{RoomSet, live_room_spec_of};
+use bevy::ecs::system::SystemState;
+use bevy::prelude::{Entity, World};
+
+const HOBFORD: &str = "intro_hobford";
+const BENCH: &str = "kit_repair_bench";
+const ROW: &str = "repair_receiver";
+
+fn set_hour(world: &mut World, hour: f32) {
+    let cycle = *world.resource::<DayCycle>();
+    *world.resource_mut::<DayClock>() = DayClock::at_hour(&cycle, hour);
+}
+
+fn edit_hobford(
+    world: &mut World,
+    edit: impl FnOnce(&mut ambition_platformer2d::world::rooms::RoomSpec),
+) {
+    world
+        .query::<&mut RoomSet>()
+        .iter_mut(world)
+        .find(|set| set.room_index_by_id(HOBFORD).is_some())
+        .unwrap()
+        .edit_room(HOBFORD, edit)
+        .unwrap();
+    reseat_quietly(world);
+}
+
+fn contacts(world: &World, kit: Entity) -> (Vec2, Vec2, Vec2) {
+    let room = live_room_spec_of(world, kit).unwrap();
+    let bench = room.props.iter().find(|prop| prop.name == BENCH).unwrap();
+    let frame = world
+        .resource::<PropSheets>()
+        .contact_frame(
+            world.resource::<SpriteContent>(),
+            &bench.kind,
+            bench.draw,
+            bench.size,
+        )
+        .unwrap();
+    let point = |name| {
+        bench.pos
+            + Vec2::from_angle(bench.rotation_radians)
+                .rotate(frame.point(name, bench.flip_y).unwrap())
+    };
+    let pickup = place_named(room, "kit_repair_pickup", Vec2::ZERO).unwrap();
+    (point("contact:approach"), point("contact:work"), pickup)
+}
+
+#[test]
+fn kit_works_at_the_moved_bench_and_returns_for_customers() {
+    let mut sim = fixed_60hz_room_sim(HOBFORD);
+    set_hour(sim.world_mut(), 7.0);
+    sim.step_n(base(), 10);
+    let kit = {
+        let world = sim.world_mut();
+        world
+            .query::<(Entity, &CharacterForm)>()
+            .iter(world)
+            .find(|(_, form)| form.id() == "npc_hobford_kit")
+            .unwrap()
+            .0
+    };
+    edit_hobford(sim.world_mut(), |room| {
+        room.props
+            .iter_mut()
+            .find(|prop| prop.name == BENCH)
+            .unwrap()
+            .pos
+            .x += 52.0;
+    });
+    let (approach, dial, pickup) = contacts(sim.world(), kit);
+    let mut landmarks = SystemState::<BodyLandmarks>::new(sim.world_mut());
+    set_hour(sim.world_mut(), 8.0);
+
+    let mut closest_hand = f32::INFINITY;
+    let mut returned = false;
+    for _ in 0..1800 {
+        sim.step(base());
+        let world = sim.world();
+        let life = world.get::<Life>(kit).unwrap();
+        let kin = world.get::<BodyKinematics>(kit).unwrap();
+        if let Some(pin) = world.get::<PinnedRow>(kit).filter(|pin| pin.rows == [ROW]) {
+            assert_eq!(life.claim.as_deref(), Some(BENCH));
+            assert_eq!(kin.facing, (dial.x - approach.x).signum());
+            assert!(Vec2::new(kin.pos.x, kin.aabb().max.y).distance(approach) < 12.0);
+            let hand = landmarks
+                .get(world)
+                .unwrap()
+                .in_world(
+                    kit,
+                    Landmark::HandNear,
+                    LandmarkPose::Row {
+                        chain: &[ROW],
+                        elapsed_s: pin.elapsed,
+                        looping: pin.looping,
+                    },
+                    kin,
+                )
+                .unwrap()
+                .unwrap()
+                + pin.world_offset;
+            closest_hand = closest_hand.min(hand.distance(dial));
+        }
+        if life.facts.get("morning_done") == Some(&Value::Bool(true))
+            && (kin.pos.x - pickup.x).abs() < 12.0
+        {
+            assert!(life.claim.is_none());
+            returned = true;
+            break;
+        }
+    }
+    assert!(
+        returned,
+        "Kit did not finish the repair and return: {:?}",
+        sim.world().get::<Life>(kit)
+    );
+    assert!(
+        closest_hand <= 5.0,
+        "the hand missed the receiver dial by {closest_hand:.2} px"
+    );
+
+    edit_hobford(sim.world_mut(), |room| {
+        room.props.retain(|prop| prop.name != BENCH)
+    });
+    set_hour(sim.world_mut(), 14.0);
+    sim.step_n(base(), 20);
+    let life = sim.world().get::<Life>(kit).unwrap();
+    assert_eq!(
+        life.facts.get("absent:kit_repair_bench"),
+        Some(&Value::Bool(true))
+    );
+    assert_eq!(life.facts.get("afternoon_done"), Some(&Value::Bool(false)));
+    assert!(life.claim.is_none());
+}

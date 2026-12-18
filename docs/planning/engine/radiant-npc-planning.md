@@ -695,6 +695,12 @@ Use the prop's position, size, and orientation to put its contacts in the
 room. Align the seated drawing to that contact. Keep the body's movement
 position at the approach so it can stand and walk from the floor.
 
+Kit's bench supplies `contact:approach` and `contact:work`. A routine can
+walk to the prop, claim it, and start `work` when the feet reach the
+approach. The actor faces the work point and keeps its feet on the floor.
+Author the hand motion for the receiver and body form together. Reuse
+the same contact resolver that places the inn's seats.
+
 Place usable furniture as props. Keep independent furniture out of wall
 and backdrop art. Use the furniture's named placement as the routine
 destination.

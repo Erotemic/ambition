@@ -44,9 +44,13 @@ the first preparation scene for periodic adventures.
   [trip test](../../../game/ambition_app/tests/hobford_goose_visit.rs)
   loads a save from the road, moves the entrance and stools, and checks
   seat choice, contact, and recovery from a conversation.
-- **Next furniture activities.** Choose a resident and a bed from
-  established housing. Show Kit doing repair work at a bench. Check the
-  entry, work or sleep, and exit in play.
+- **Repair work.** Kit walks to the upper-street bench during the morning
+  and afternoon, adjusts a receiver, and returns to the pickup point.
+  The bench supplies the floor position and receiver dial. The
+  [repair test](../../../game/ambition_app/tests/hobford_kit_repairs.rs)
+  moves the bench and checks hand contact, release, and return.
+- **Next furniture activity.** Choose a resident and a bed from established
+  housing. Check the approach, sleep pose, and exit in play.
 - **Next trips.** Kit can visit Temper for a part. Their route can test an
   upper-street departure and an interior approach. Widdershins can keep
   office hours with time to attend to other duties. A regular visit or a

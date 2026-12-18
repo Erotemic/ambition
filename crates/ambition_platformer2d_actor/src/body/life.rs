@@ -78,6 +78,7 @@ use bevy::ecs::change_detection::DetectChanges as _;
 use bevy::prelude::{Commands, Component, Entity, In, Local, Query, Res, ResMut, Resource, Without, World};
 
 use super::visit::{Visit, VisitOutcome, VisitOwner};
+use super::prop_contacts::{PropContacts, face_point, in_reach};
 use super::seating::{self, ChairUse, SeatBody};
 
 /// The planning contract's types, so a reader of a [`Life`] or a game
@@ -95,6 +96,8 @@ pub const RELEASE: &str = "release";
 pub const SAY: &str = "say";
 /// The verb that seats a body at its claimed place.
 pub const SIT: &str = "sit";
+/// The verb that uses a work contact on a claimed prop.
+const WORK: &str = "work";
 /// The verbs the executor carries out itself; any other must be a declared
 /// hold.
 pub const ENGINE_VERBS: [&str; 4] = [GO_TO, CLAIM, RELEASE, SAY];
@@ -548,8 +551,9 @@ struct Look<'a> {
     /// kept under.
     place: Option<String>,
     here: ae::Vec2,
-    /// The feet of a body that can sit, and whether the body is still.
-    seat_ready: Option<(ae::Vec2, bool)>,
+    /// The feet of a body that can use a prop, and whether the body is still.
+    ready: Option<(ae::Vec2, bool)>,
+    can_sit: bool,
     chair: Option<&'a ChairUse>,
     /// Where a speech bubble over the body goes.
     speaks_at: ae::Vec2,
@@ -603,7 +607,7 @@ pub(crate) fn live_lives(
     mut ledger: ResMut<LifeLedger>,
     tick: Option<Res<ambition_time::SimTick>>,
     mut observed_characters: Local<BTreeSet<String>>,
-    (seats, landmarks): (seating::SeatPlaces, Option<ambition_combat::body_landmarks::BodyLandmarks>),
+    (contacts, landmarks): (PropContacts, Option<ambition_combat::body_landmarks::BodyLandmarks>),
 ) {
     if book.is_changed() {
         observed_characters.clear();
@@ -658,17 +662,16 @@ pub(crate) fn live_lives(
         // `Journey` component is back (`resume_journeys`).
         let journeying = journey.is_some_and(|journey| journey.outcome == super::journey::JourneyOutcome::Pending)
             || sim_id.zip(journeys.as_ref()).is_some_and(|(id, journeys)| journeys.records.contains_key(id));
-        let seat_ready = seat_body.and_then(|seat| {
-            let row = book.seated_rows.get(&character)?;
-            seating::seat_contact(landmarks.as_ref()?, body, row)?;
-            seat.routine_ready()
-        });
+        let ready = seat_body.and_then(|seat| seat.routine_ready());
+        let can_sit = ready.is_some() && landmarks.as_ref().zip(book.seated_rows.get(&character))
+            .is_some_and(|(landmarks, row)| seating::seat_contact(landmarks, body, row).is_some());
         let look = Look {
             body,
             room: rooms.of(body),
             place: specs.spec_of(body).map(|room| room.id.clone()),
             here: kinematics.pos,
-            seat_ready,
+            ready,
+            can_sit,
             chair,
             speaks_at: kinematics.pos + ae::Vec2::new(0.0, -kinematics.size().y * 0.72 - 16.0),
             visit,
@@ -742,11 +745,11 @@ pub(crate) fn live_lives(
             life.because = Some(why);
             replan(&mut commands, &mut life, &book, &mut facts, &look, hour);
         }
-        if carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look, &seats) == Carried::LostClaim {
+        if carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look, &contacts) == Carried::LostClaim {
             // Plan again at once, from what the body now sees; once a tick.
             life.because = life.stopped.clone();
             replan(&mut commands, &mut life, &book, &mut facts, &look, hour);
-            let _ = carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look, &seats);
+            let _ = carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look, &contacts);
         }
     }
     // The bookings this tick's catch-ups made, kept for the bodies that come
@@ -889,6 +892,7 @@ fn catch_up(
     {
         if elsewhere(target, look.place.as_deref()).is_some()
             || look.place.as_ref().and_then(|room| book.seats.get(room)).is_some_and(|seats| seats.contains_key(target))
+            || life.steps.iter().any(|step| step.action.verb == WORK && step.action.target.as_deref() == Some(target))
         {
             break;
         }
@@ -951,10 +955,10 @@ fn plan_an_hour_away(
     loop {
         let plan = domain.plan(&life.facts).ok()?;
         if plan.iter().any(|step| {
-            step.action.verb == SIT || (step.action.verb == GO_TO && step.action.target.as_deref()
+            matches!(step.action.verb.as_str(), SIT | WORK) || (step.action.verb == GO_TO && step.action.target.as_deref()
                 .is_some_and(|target| elsewhere(target, look.place.as_deref()).is_some()))
         }) {
-            // Start journeys and use seats when the body is live.
+            // Start journeys and use prop contacts when the body is live.
             return None;
         }
         let held = held_by(&plan, book);
@@ -1074,7 +1078,7 @@ fn carry_out(
     specs: &LiveRoomSpecs,
     facts: &mut RoomFacts,
     look: &Look,
-    seats: &seating::SeatPlaces,
+    contacts: &PropContacts,
 ) -> Carried {
     let body = look.body;
     // Each pass either waits (return) or finishes a step; a plan's steps are
@@ -1112,9 +1116,10 @@ fn carry_out(
             Doing::Starting if step.action.verb == GO_TO => {
                 let Some(place) = specs.spec_of(body).and_then(|room| {
                     if let Some(focus) = book.seats.get(&room.id).and_then(|slots| slots.get(&target)) {
-                        seats.get(room, &target, focus).map(|seat| seat.floor)
+                        seating::seat_place(contacts, room, &target, focus).map(|seat| seat.floor)
                     } else {
-                        place_named(room, &target, look.here)
+                        contacts.named(room, &target).and_then(|prop| prop.point("contact:approach"))
+                            .or_else(|| place_named(room, &target, look.here))
                     }
                 }) else {
                     stop(life, LifeStop::NoPlace(target));
@@ -1162,11 +1167,11 @@ fn carry_out(
                 let seat = life.claim.as_deref();
                 let points = seat.zip(specs.spec_of(body)).and_then(|(seat, room)| {
                     let focus = book.seats.get(&room.id)?.get(seat)?;
-                    seats.get(room, seat, focus)
+                    seating::seat_place(contacts, room, seat, focus)
                 });
                 let length = book.holds.get(SIT).copied().filter(|length| length.is_finite() && *length > 0.0);
-                let contact = points.zip(look.seat_ready)
-                    .filter(|(seat, (feet, _))| seating::in_reach(*feet, seat.floor));
+                let contact = points.zip(look.ready)
+                    .filter(|(seat, (feet, _))| look.can_sit && in_reach(*feet, seat.floor));
                 let (Some((points, (_, still))), Some(room), Some(seat), Some(length)) = (contact, look.room, seat, length) else {
                     let name = life.claim.clone().unwrap_or(target);
                     facts.release(body, look.room, life);
@@ -1179,6 +1184,44 @@ fn carry_out(
                 seating::begin(commands, body, room, seat, points, Some(hold_seconds(length, cycle) as f32));
                 life.doing = Doing::Sitting;
                 return Carried::Waits;
+            }
+            Doing::Starting | Doing::Holding { .. } if step.action.verb == WORK => {
+                if !book.holds.contains_key(WORK) {
+                    facts.release(body, look.room, life);
+                    stop(life, LifeStop::Unsupported(WORK.into()));
+                    return Carried::Waits;
+                }
+                let points = specs.spec_of(body).and_then(|room| {
+                    let prop = contacts.named(room, &target)?;
+                    Some((prop.point("contact:approach")?, prop.point("contact:work")?))
+                });
+                let Some((floor, work)) = points else {
+                    facts.release(body, look.room, life);
+                    stop(life, LifeStop::NoPlace(target));
+                    return Carried::Waits;
+                };
+                let still = look.ready.filter(|(feet, _)| in_reach(*feet, floor)).map(|(_, still)| still);
+                if life.claim.as_deref() != Some(target.as_str()) || still.is_none()
+                    || (matches!(life.doing, Doing::Holding { .. }) && still == Some(false))
+                {
+                    facts.release(body, look.room, life);
+                    stop(life, LifeStop::ExecutionFailed(target));
+                    return Carried::Waits;
+                }
+                if still == Some(false) {
+                    return Carried::Waits;
+                }
+                if let Doing::Holding { until } = life.doing {
+                    if now < until {
+                        return Carried::Waits;
+                    }
+                } else {
+                    face_point(commands, body, floor, work);
+                    if hold(life, book, cycle, now, WORK) {
+                        return Carried::Waits;
+                    }
+                }
+                finish_step(life, book);
             }
             Doing::Starting => {
                 if !book.holds.contains_key(&step.action.verb) {
@@ -1554,7 +1597,8 @@ mod tests {
             room: None,
             place: None,
             here: ae::Vec2::ZERO,
-            seat_ready: None,
+            ready: None,
+            can_sit: false,
             chair: None,
             speaks_at: ae::Vec2::ZERO,
             visit: None,
@@ -1610,7 +1654,8 @@ mod tests {
                 room: None,
                 place: None,
                 here: ae::Vec2::ZERO,
-                seat_ready: None,
+                ready: None,
+                can_sit: false,
                 chair: None,
                 speaks_at: ae::Vec2::ZERO,
                 visit: None,
@@ -1711,7 +1756,8 @@ mod tests {
             room: None,
             place: Some("coil_lab".into()),
             here: ae::Vec2::ZERO,
-            seat_ready: None,
+            ready: None,
+            can_sit: false,
             chair: None,
             speaks_at: ae::Vec2::ZERO,
             visit: None,

@@ -110,6 +110,47 @@
                 "rest": (action: (verb: "rest")),
             },
         ),
+        "repair_shop_day": (
+            root: "run_the_repair_shop",
+            compound: {
+                "run_the_repair_shop": [
+                    (
+                        name: "do the morning repair",
+                        when: [Ge("hour", Fact("open_hour")), Lt("hour", Fact("break_hour")), Eq("morning_done", Is(Bool(false)))],
+                        subtasks: ["morning_repair"],
+                    ),
+                    (
+                        name: "do the afternoon repair",
+                        when: [Ge("hour", Fact("resume_hour")), Lt("hour", Fact("close_hour")), Eq("afternoon_done", Is(Bool(false)))],
+                        subtasks: ["afternoon_repair"],
+                    ),
+                    (name: "wait for customers", subtasks: ["go_to_pickup"]),
+                ],
+                "morning_repair": [
+                    (name: "repair the receiver", subtasks: ["approach_bench", "claim_bench", "morning_work", "release_bench", "go_to_pickup"]),
+                    (name: "wait for the bench", subtasks: ["go_to_pickup"]),
+                ],
+                "afternoon_repair": [
+                    (name: "repair the receiver", subtasks: ["approach_bench", "claim_bench", "afternoon_work", "release_bench", "go_to_pickup"]),
+                    (name: "wait for the bench", subtasks: ["go_to_pickup"]),
+                ],
+            },
+            primitive: {
+                "approach_bench": (
+                    when: [
+                        Eq("bench_free", Is(Bool(true))),
+                        Ne("absent:kit_repair_bench", Is(Bool(true))),
+                        Ne("unreachable:kit_repair_bench", Is(Bool(true))),
+                    ],
+                    action: (verb: "go_to", target: Some("kit_repair_bench")),
+                ),
+                "claim_bench": (action: (verb: "claim", target: Some("kit_repair_bench"))),
+                "morning_work": (effects: [Set("morning_done", Bool(true))], action: (verb: "work", target: Some("kit_repair_bench"))),
+                "afternoon_work": (effects: [Set("afternoon_done", Bool(true))], action: (verb: "work", target: Some("kit_repair_bench"))),
+                "release_bench": (action: (verb: "release", target: Some("kit_repair_bench"))),
+                "go_to_pickup": (action: (verb: "go_to", target: Some("kit_repair_pickup"))),
+            },
+        ),
         "millstream_inn_visit": (
             root: "spend_the_day",
             compound: {
@@ -311,6 +352,13 @@
             daily: {"daytime_met": Bool(false), "met": Bool(false)},
             observes: {"seat_free": Free("inn_party_seat_five"), "spare_free": Free("inn_party_seat_guest")},
         ),
+        "npc_hobford_kit": (
+            domain: "repair_shop_day",
+            authored: {"open_hour": Int(8), "break_hour": Int(12), "resume_hour": Int(14), "close_hour": Int(18)},
+            daily: {"morning_done": Bool(false), "afternoon_done": Bool(false)},
+            observes: {"bench_free": Free("kit_repair_bench")},
+            activity_rows: {"work": "repair_receiver"},
+        ),
         "npc_hobford_goose": (
             domain: "millstream_inn_visit",
             authored: {"visit_from": Int(10), "visit_until": Int(14)},
@@ -411,5 +459,6 @@
         "say": 0.05,
         "tidy_table": 0.175,
         "sit": 0.65,
+        "work": 0.35,
     },
 )

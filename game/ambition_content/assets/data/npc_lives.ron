@@ -342,7 +342,7 @@
                 (id: "afternoon_done", hours: (14, 18), at: Some("$shop"), activity: Work(["$shop"]),
                  then: Some("kit_repair_pickup"), remain: Some("$shop"), fallback: Some("kit_repair_pickup")),
                 (id: "home_for_supper", hours: (18, 21), at: Some("$home"),
-                 activity: Visit("rented_home_table_place"), remain: Some("rented_home_table_place")),
+                 activity: Visit("$home"), remain: Some("$home")),
                 (id: "slept", hours: (21, 5), at: Some("$home"), activity: Sleep(["$home"])),
             ],
         ),
@@ -361,12 +361,14 @@
             ],
         ),
         "inn_shift_day": (
-            otherwise: Some("$home"),
+            otherwise: Some("$home_table"),
             windows: [
-                (id: "morning_at_home", hours: (7, 9), activity: Visit("$home"), remain: Some("$home")),
+                (id: "morning_at_home", hours: (7, 9), at: Some("$home"),
+                 activity: Visit("$home_table"), remain: Some("$home_table")),
                 (id: "worked_shift", hours: (9, 16), at: Some("$inn"),
                  activity: Visit("inn_common_table_work"), linger: Some("use"), remain: Some("$inn")),
-                (id: "home_for_supper", hours: (18, 21), activity: Visit("$home"), remain: Some("$home")),
+                (id: "home_for_supper", hours: (18, 21), at: Some("$home"),
+                 activity: Visit("$home_table"), remain: Some("$home_table")),
             ],
         ),
         "retired_smith_day": (
@@ -439,7 +441,7 @@
         "npc_hobford_agnes": (
             domain: "inn_shift_day",
             dormant_brain: Some("keeps_to_its_tasks"),
-            places: {"home": "$npc_hobford_kit.home", "inn": "drovers_rest"},
+            places: {"home": "$npc_hobford_kit.home", "home_table": "@rented_home_table_place", "inn": "drovers_rest"},
             activity_rows: {"use": "interact"},
         ),
         "npc_hobford_goose": (

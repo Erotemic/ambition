@@ -11,7 +11,7 @@ crate-type = ["rlib"]
 
 [features]
 default = ["simulation"]
-simulation = ["dep:ambition_breakables", "dep:ambition_platformer2d_actor", "dep:ambition_platformer2d_session"]
+simulation = ["dep:ambition_platformer2d_actor", "dep:ambition_platformer2d_session"]
 # The blink-preview fact reads device actions, so it exists only with the
 # input layer; forwarded so a mismatched combination is a compile error.
 input = ["ambition_input/input"]
@@ -30,7 +30,6 @@ ambition_extension_host = { path = "../ambition_extension_host" }
 ambition_extension_sdk = { path = "../ambition_extension_sdk" }
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_platformer2d_items = { path = "../ambition_platformer2d_items" }
-ambition_breakables = { path = "../ambition_breakables", optional = true }
 ambition_platformer2d_session = { path = "../ambition_platformer2d_session", optional = true }
 ambition_abilities = { path = "../ambition_abilities" }
 # The sim this crate observes (Tier 3 → Tier 4 arrow; render depends on THIS

@@ -19,6 +19,28 @@ use bevy::{ecs::system::SystemParam, prelude::*};
 use std::collections::{BTreeSet, HashMap};
 
 const DAY_PHASE_CROSSFADE_SECONDS: f32 = 6.0;
+/// How long a situation's music takes to replace what was playing.
+const SITUATION_CROSSFADE_SECONDS: f32 = 0.65;
+/// A sting cuts in: the music it replaces stops at once, so the player hears
+/// that something happened (Jon, 2026-12-18, on Mary-O's death and flag cues:
+/// "the current music just breaks and the death music plays"). Long enough
+/// not to click.
+const STING_CUT_SECONDS: f32 = 0.02;
+
+/// The crossfade into a situation's `choice`: a cut for a one-shot track (a
+/// sting, [`ambition_audio::spec::MusicTrack::one_shot`]), else `default`.
+fn entry_crossfade(choice: &MusicChoice, library: Option<&AudioLibrary>, default: f32) -> f32 {
+    match choice {
+        MusicChoice::Track(id)
+            if library
+                .and_then(|l| l.track(id))
+                .is_some_and(|t| t.one_shot) =>
+        {
+            STING_CUT_SECONDS
+        }
+        _ => default,
+    }
+}
 
 pub(super) fn the_room_the_music_plays_for(
     primary: Option<LiveRoomInstance>,
@@ -527,6 +549,7 @@ pub fn compute_music_intent(
                 MusicClaimTier::Base => 200,
                 MusicClaimTier::Focused => 300,
             };
+            let crossfade_s = entry_crossfade(&choice, library, SITUATION_CROSSFADE_SECONDS);
             let mut fight = make(
                 format!("{}:{}", source.source.kind(), source.source.instance_id()),
                 source.attempt,
@@ -540,7 +563,7 @@ pub fn compute_music_intent(
                 },
                 completed,
                 lifecycle_owner,
-                0.65,
+                crossfade_s,
             );
             fight.entry_policy = MusicEntryPolicy::FreshOccurrence;
             fight.phase_policy = phase_policy;
@@ -712,5 +735,32 @@ pub(super) fn boss_phase_key(phase: ambition_boss_encounter::BossEncounterPhase)
         P::Stagger => "Stagger",
         P::Enrage => "Enrage",
         P::Death => "Death",
+    }
+}
+
+#[cfg(test)]
+mod sting_tests {
+    use super::*;
+    use ambition_audio::spec::{MusicRegistry, MusicTrack};
+
+    /// A sting cuts in; any other track keeps the situation's crossfade. The
+    /// control: the same call for a looping track.
+    #[test]
+    fn a_one_shot_sting_cuts_in() {
+        let track = |id: &str, one_shot| MusicTrack {
+            id: id.into(),
+            display_name: id.into(),
+            asset_path: None,
+            one_shot,
+        };
+        let registry = MusicRegistry {
+            default_track: "level".into(),
+            tracks: vec![track("level", false), track("died", true)],
+        };
+        let library = AudioLibrary::new(&registry, None);
+        let crossfade =
+            |id: &str| entry_crossfade(&MusicChoice::Track(id.into()), Some(&library), 0.65);
+        assert_eq!(crossfade("died"), STING_CUT_SECONDS);
+        assert_eq!(crossfade("level"), 0.65);
     }
 }

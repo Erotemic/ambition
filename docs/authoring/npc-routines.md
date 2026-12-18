@@ -85,7 +85,7 @@ with fewer than all of its members.
 Author one or more scenes. The scenes repeat in list order on successive
 days. Each scene contains turns, and each turn contains cues in order of
 preference. Give a cue a seated speaker and a line, a pose, or both.
-`attendance` can require the full group or an empty place. Use `with` to
+`attendance` can require the full group or a missing member. Use `with` to
 require another member at the table before a speaker addresses them.
 When a guest leaves, the next turn uses the updated attendance. The
 timing uses `cue_seconds`.

@@ -359,7 +359,7 @@ impl bevy::ecs::entity::MapEntities for ItemCustody {
 
 /// One persistent item occurrence. Shared body components own its motion.
 #[derive(Component, Clone, Debug)]
-#[require(ItemCustody, HeldMaterialBasis, BodyKinematics, ae::SweepSample)]
+#[require(ItemCustody, HeldMaterialBasis, BodyKinematics, ae::SweepSample, ambition_platformer2d_shared_tangle::lifecycle::CustodyProjectedByOwner)]
 #[non_exhaustive]
 pub struct GroundItem {
     pub spec: HeldItemSpec,

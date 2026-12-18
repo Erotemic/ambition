@@ -11,6 +11,8 @@ ambition_platformer2d_construction = { path = "../ambition_platformer2d_construc
 ambition_entity_catalog = { path = "../ambition_entity_catalog" }
 ambition_extension_host = { path = "../ambition_extension_host" }
 ambition_extension_sdk = { path = "../ambition_extension_sdk" }
+# The geometry observation registry this domain adds its provider to.
+ambition_geometry_observation = { path = "../ambition_geometry_observation" }
 ambition_world_port = { path = "../ambition_world_port" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_combat = { path = "../ambition_combat" }

@@ -728,9 +728,16 @@ them. So the order is by column, not by row:
    mint no weapon for it (the object comes down by custody). The spoils
    fact now names the body (`DefeatSpoils::body`) and the item domain asks
    when it drops them. No custody changes between the two reads in one
-   tick, so the answer is the same. The kernel still names held items for
-   custody: the crossing cohort, errands, scripted item acts and
-   performances.
+   tick, so the answer is the same. The bodies' custody projection
+   (`project_body_custody`) left items out by their type; it reads
+   `lifecycle::CustodyProjectedByOwner` now, which a ground item requires,
+   as the volume publication reads `VolumesPublishedByOwner`. The kernel
+   still names held items for custody: the crossing cohort, errands,
+   scripted item acts and performances.
+
+   The read models' geometry provider for breakables (`combat.breakables`,
+   their impact bounds for F1) is registered by `BreakablesPlugin`, as the
+   observation registry intends: the owning crate installs its provider.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

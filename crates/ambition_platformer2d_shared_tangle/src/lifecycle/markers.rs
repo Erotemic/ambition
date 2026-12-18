@@ -63,6 +63,13 @@ pub struct InCustodyOf {
     pub durability: CustodyDurability,
 }
 
+/// An entity whose own domain writes its [`InCustodyOf`] (an item, which the
+/// item domain projects from its custody). The bodies' projection
+/// (`body_custody::project_body_custody`) leaves it alone and names no
+/// owner.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CustodyProjectedByOwner;
+
 impl bevy::ecs::entity::MapEntities for InCustodyOf {
     fn map_entities<M: bevy::ecs::entity::EntityMapper>(&mut self, mapper: &mut M) {
         self.custodian = mapper.get_mapped(self.custodian);

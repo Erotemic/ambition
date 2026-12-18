@@ -1,4 +1,8 @@
-//! Correlated results for native world-contact consumption.
+//! The breakables' extension ports: correlated results for native
+//! world-contact consumption (`world.consume_contact`, `world.consume_self`)
+//! and the destructible state a script observes. The runtime installs them in
+//! its ordered port list, because the host lowers request ports in install
+//! order (`install_consumption`).
 
 use ambition_extension_host::{ExtensionAppExt, ExtensionOutbox};
 use ambition_extension_sdk::{action::ActionStage, phases::BODY_CONTACT};
@@ -11,7 +15,7 @@ const DOMAIN: &str = "world.consume_contact";
 use ambition_platformer2d_shared_tangle::action_results::ActionOutcome as O;
 
 /// `&[..]` of the given outcomes and the refusals both consumptions share: the caller, the object, the
-/// exchange and the bag (`ambition_breakables::consumption`,
+/// exchange and the bag (`crate::consumption`,
 /// `inventory::apply`, `ExchangeRefusal`).
 macro_rules! with_consumption_refusals { ($($head:expr),* $(,)?) => { &[$($head,)*
     O::refusal("inventory_unavailable", "no item catalog or bag is installed"),
@@ -67,7 +71,8 @@ const SELF_OUTCOMES: &[O] = with_consumption_refusals![
     O::refusal("recipient_not_a_body", "the recipient has no body"),
 ];
 
-pub fn install(app: &mut App) {
+/// Declare the two action domains and install the three ports.
+pub fn install_consumption(app: &mut App) {
     ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, DOMAIN,
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, CONTACT_OUTCOMES);
     ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, "world.consume_self",
@@ -75,7 +80,7 @@ pub fn install(app: &mut App) {
     app.install_extension_submitted_request::<ConsumeSelfPort, _>(ambition_extension_sdk::phases::ACTOR_THINK,
         "ambition_breakables", lower_self);
     app.install_extension_context_observation::<DestructibleStatePort>(ambition_extension_sdk::phases::ACTOR_THINK,
-        "ambition_breakables", |world, context| Some(world.get::<ambition_breakables::BreakableFeature>(context.scope).map(|feature|
+        "ambition_breakables", |world, context| Some(world.get::<crate::BreakableFeature>(context.scope).map(|feature|
             DestructibleState {health: feature.state().health.current, maximum: feature.state().health.max, consumed: feature.broken()})));
     app.install_extension_submitted_request::<ConsumeContactPort, _>(
         BODY_CONTACT, "ambition_breakables", lower);
@@ -91,7 +96,7 @@ fn lower(world: &mut World) {
         let outcome = (|| {
             let catalog = world.get_resource::<ambition_items::ItemCatalog>().ok_or("inventory_unavailable")?;
             let exchange = ambition_platformer2d_items::inventory::resolve(catalog, &request.exchange)?;
-            ambition_breakables::consumption::consume_contact(world, submitted.scope, request.contact, &exchange)
+            crate::consumption::consume_contact(world, submitted.scope, request.contact, &exchange)
         })();
         let (stage, code, subjects) = match outcome {
             Ok(receipt) => (ActionStage::Applied, "contact_consumed", vec![receipt.object.as_str().to_owned()]),
@@ -114,7 +119,7 @@ fn lower_self(world: &mut World) {
             use ambition_platformer2d_shared_tangle::lifecycle::{SessionScopedEntity, resolve_object};
             let session = world.get::<SessionScopedEntity>(submitted.scope).ok_or("invalid_scope")?.0;
             let recipient = resolve_object(world, session, submitted.value.recipient).map_err(|_| "recipient_not_local")?;
-            ambition_breakables::consumption::consume_self(world, submitted.scope, recipient, &exchange)
+            crate::consumption::consume_self(world, submitted.scope, recipient, &exchange)
         })();
         let (stage, code) = match outcome {
             Ok(_) => (ActionStage::Applied, "object_consumed"),

@@ -18,7 +18,6 @@
 | [`checkpoint_horizon`](src/checkpoint_horizon.rs) | Host wiring for the reset/checkpoint horizon. |
 | [`combat_rules`](src/combat_rules.rs) | Project match rules into the live combat tuning. |
 | [`combat_schedule`](src/combat_schedule.rs) | Combat-phase schedule plugin. |
-| [`contact_consumption`](src/contact_consumption.rs) | Correlated results for native world-contact consumption. |
 | [`content_identity`](src/content_identity.rs) | Immutable prepared-content identity shared by preparation, activation, snapshots, and transactional hot reload. |
 | [`death_fee`](src/death_fee.rs) | What a participant's death costs (PLAYER-DEATH, Q174's default): the gate network's insurance takes its fee ([`DeathFee`]) from the wallet, and the coins it took lie where the body was taken until someone fetches them. |
 | [`death_look`](src/death_look.rs) | A participant's death, drawn: the game's [`DeathLook`] effect where the body is taken when its death window opens, and the other where it comes back into play (PLAYER-DEATH). |
@@ -83,7 +82,7 @@
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_76 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_75 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

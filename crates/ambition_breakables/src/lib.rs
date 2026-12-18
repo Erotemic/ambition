@@ -131,6 +131,7 @@ pub mod conditions;
 pub mod construction;
 pub mod creation;
 pub mod consumption;
+pub mod extension;
 
 mod rollback_registration;
 pub use rollback_registration::register_rollback_state;

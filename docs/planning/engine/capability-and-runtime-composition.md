@@ -611,11 +611,16 @@ them. So the order is by column, not by row:
    `regrow_pickups`, so the domain names neither system. Their volumes publish after
    `WorldPrepVolumesPublished` and before `FeatureWorldOverlaySet`. These
    are the same places the runtime's two chains gave them, so the order is
-   unchanged. The runtime still names the domain for its rows, its contact
-   consumption, its creation port and its collision overlay
-   (`--domain ambition_breakables --sites`), and the actor kernel's damage
-   pass strikes a breakable. The domain stays in every closure until those
-   go.
+   unchanged. The contact consumption ports followed the same day: their
+   adapters and action domains are the domain's (`ambition_breakables::extension`),
+   and the runtime calls `install_consumption` at the same place in its
+   ordered port list, because the host lowers request ports in install
+   order (as it does for the boss, combat and ability ports). The runtime
+   still names the domain for its rows, that install call, its creation port
+   (which lowers through the runtime's object behaviors) and its collision
+   overlay (`--domain ambition_breakables --sites`), and the actor kernel's
+   damage pass strikes a breakable. The domain stays in every closure until
+   those go.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

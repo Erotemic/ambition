@@ -10,13 +10,14 @@
 | [`construction`](src/construction.rs) | Lower authored placements into live domain state. |
 | [`consumption`](src/consumption.rs) | Atomic consumption and inventory exchange from accepted movement contact. |
 | [`creation`](src/creation.rs) | Checked runtime batches use the same placement recipe as authored destructibles. |
+| [`extension`](src/extension.rs) | The breakables' extension ports: correlated results for native world-contact consumption (`world.consume_contact`, `world.consume_self`) and the destructible state a script observes. |
 | [`returns`](src/returns.rs) | Mirror live breakable state into the world ledgers: the due time of a respawning breakable, and the `Spent` row of one broken for good. |
 | [`reward`](src/reward.rs) | Release a native pickup from the damage an object accepts. |
 | [`rollback_registration`](src/rollback_registration.rs) | Register domain state for rollback. |
 | [`simulation`](src/simulation.rs) | Per-frame tick for breakable feature entities: respawn countdown and the stand-to-break collapse trigger. |
 | [`volumes`](src/volumes.rs) | Publish the damage volume of each live breakable. |
 
-_9 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_10 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

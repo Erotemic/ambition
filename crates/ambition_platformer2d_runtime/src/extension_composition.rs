@@ -110,7 +110,7 @@ pub fn install_ports(app: &mut App) {
     crate::breakable_creation::install(app);
     crate::object_creation::install(app);
     crate::mechanism_creation::install(app);
-    crate::contact_consumption::install(app);
+    ambition_breakables::extension::install_consumption(app);
     ambition_platformer2d_items::inventory::install(app);
     // Where the things a scope's records name are (P5 step 3).
     ambition_abilities::whereabouts::install(app);

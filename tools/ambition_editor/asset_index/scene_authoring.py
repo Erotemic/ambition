@@ -628,10 +628,11 @@ def _read_room(repo, world, room_id, ldtk=None):
     tool = Path(__file__).resolve().parents[3] / 'tools' / 'ambition_ldtk_tools'
     if str(tool) not in sys.path:
         sys.path.insert(0, str(tool))
-    from ambition_ldtk_tools.ldtk.io import load_project
+    from ambition_ldtk_tools import room_model
 
-    # With the room's cards, from the world's card file.
-    document = load_project(Path(ldtk) if ldtk else _world_path(repo, world))
+    # Through the one room model: the room's cards from the world's card
+    # file, parsed once per version of the files. Read-only.
+    document = room_model.project(Path(ldtk) if ldtk else _world_path(repo, world))
     level = next((l for l in document.get('levels', []) if l.get('identifier') == room_id), None)
     if level is None:
         raise ValueError(f'No room {room_id!r} in {world}')

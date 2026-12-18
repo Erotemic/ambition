@@ -24,6 +24,7 @@ entity is gone is an orphan: reported, kept in the file, never dropped.
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 
@@ -207,3 +208,189 @@ def apply_to_world(world: Path, level_ids) -> list[str]:
     if any("ORPHANED" not in line for line in lines):
         io.write_project(world, project)
     return lines
+
+
+# -- capturing LDtk edits ------------------------------------------------------
+
+
+def _plain_fields(entity: dict) -> dict:
+    from .generated_record import EDITOR_ONLY_FIELDS
+
+    out = {}
+    for fi in entity.get("fieldInstances") or []:
+        if fi["__identifier"] in EDITOR_ONLY_FIELDS:
+            continue
+        value = fi.get("__value")
+        if isinstance(value, dict) and "entityIid" in value:
+            value = value["entityIid"]
+        out[fi["__identifier"]] = value
+    return out
+
+
+def _cell_rects(layer_id: str, grid: int, c_wid: int, made: list[int], edited: list[int]) -> list[dict]:
+    """The cells `edited` holds that differ from `made`, as row runs merged
+    down into rectangles."""
+    runs: dict[tuple[int, int, int], list[int]] = {}  # (x0, x1, value) -> rows
+    for cy in range(len(edited) // c_wid):
+        cx = 0
+        while cx < c_wid:
+            i = cy * c_wid + cx
+            if made[i] == edited[i]:
+                cx += 1
+                continue
+            value, start = edited[i], cx
+            while cx < c_wid and made[cy * c_wid + cx] != edited[cy * c_wid + cx] and edited[cy * c_wid + cx] == value:
+                cx += 1
+            runs.setdefault((start, cx, value), []).append(cy)
+    rects = []
+    for (x0, x1, value), rows in sorted(runs.items(), key=lambda kv: (kv[1][0], kv[0])):
+        top = prev = rows[0]
+        for cy in rows[1:] + [None]:
+            if cy is not None and cy == prev + 1:
+                prev = cy
+                continue
+            rects.append({"op": "cells", "layer": layer_id, "value": value,
+                          "rect": [x0 * grid, top * grid, (x1 - x0) * grid, (prev - top + 1) * grid]})
+            if cy is not None:
+                top = prev = cy
+    return rects
+
+
+def diff_room(made: dict, edited: dict) -> tuple[list[dict], list[str]]:
+    """Overrides that turn `made` (the generator's room) into `edited` (the
+    room as LDtk holds it), and what cannot be an override."""
+    ops: list[dict] = []
+    left: list[str] = []
+    for key in ("pxWid", "pxHei"):
+        if made.get(key) != edited.get(key):
+            left.append(f"room size {key} {made.get(key)} -> {edited.get(key)}: change it in the generator script")
+    mf = {fi["__identifier"]: fi.get("__value") for fi in made.get("fieldInstances") or []}
+    ef = {fi["__identifier"]: fi.get("__value") for fi in edited.get("fieldInstances") or []}
+    for name in sorted(set(mf) | set(ef)):
+        if mf.get(name) != ef.get(name):
+            left.append(f"room field {name}: {mf.get(name)!r} -> {ef.get(name)!r}: change it in the generator script")
+
+    def entities(level):
+        return [e for _, e in _entities(level) if e.get("__identifier") != "SceneryCard"]
+
+    m_all, e_all = entities(made), entities(edited)
+    m_by, e_by = {e["iid"]: e for e in m_all}, {e["iid"]: e for e in e_all}
+    pairs = [(m_by[i], e_by[i]) for i in m_by if i in e_by]
+    m_rest = [e for e in m_all if e["iid"] not in e_by]
+    e_rest = [e for e in e_all if e["iid"] not in m_by]
+    # Moved in LDtk: the generator made it again under a new iid at its old
+    # place. Same kind and same fields is the same entity.
+    for e in list(e_rest):
+        twin = next((m for m in m_rest if m["__identifier"] == e["__identifier"] and _plain_fields(m) == _plain_fields(e)
+                     and (m["width"], m["height"]) == (e["width"], e["height"])), None)
+        if twin is not None:
+            m_rest.remove(twin)
+            e_rest.remove(e)
+            pairs.append((twin, e))
+    for m, e in pairs:
+        base = {"iid": e["iid"], "kind": e["__identifier"]}
+        if (m["width"], m["height"]) != (e["width"], e["height"]):
+            left.append(f"{e['__identifier']} {e['iid']} resized {m['width']}x{m['height']} -> {e['width']}x{e['height']}: "
+                        f"change it in the generator script")
+        if list(m["px"]) != list(e["px"]):
+            ops.append({"op": "move", **base, "from": list(m["px"]), "to": list(e["px"])})
+        mf, ef = _plain_fields(m), _plain_fields(e)
+        changed = {k: ef.get(k) for k in sorted(set(mf) | set(ef)) if mf.get(k) != ef.get(k)}
+        if changed:
+            ops.append({"op": "set", **base, "at": list(e["px"]), "fields": changed})
+    for m in m_rest:
+        ops.append({"op": "remove", "iid": m["iid"], "kind": m["__identifier"], "at": list(m["px"])})
+    for e in e_rest:
+        fields = {k: v for k, v in _plain_fields(e).items() if v is not None}
+        ops.append({"op": "add", "iid": e["iid"], "entity": {"type": e["__identifier"], "px": list(e["px"]),
+                                                              "size": [e["width"], e["height"]], "fields": fields}})
+
+    m_layers = {li["__identifier"]: li for li in made.get("layerInstances") or []}
+    for li in edited.get("layerInstances") or []:
+        other = m_layers.get(li["__identifier"])
+        if li.get("__type") == "IntGrid" and other is not None and li.get("intGridCsv") != other.get("intGridCsv"):
+            ops.extend(_cell_rects(li["__identifier"], int(li["__gridSize"]), int(li["__cWid"]),
+                                   other.get("intGridCsv") or [], li.get("intGridCsv") or []))
+        if li.get("gridTiles") and other is not None and li.get("gridTiles") != other.get("gridTiles"):
+            left.append(f"tiles on {li['__identifier']}: change them in the generator script")
+    return ops, left
+
+
+def capture(level_id: str, ldtk: Path | None = None, *, write: bool = True) -> dict:
+    """Turn the LDtk edits of a generator room into its overrides.
+
+    The generator makes the room again in a scratch copy (with the overrides
+    already recorded), the room LDtk holds is compared with it, and the
+    difference becomes overrides. They are checked by applying them to the
+    generator's room: only when the result is the room LDtk holds are they
+    written and the room recorded as its generator and overrides leave it."""
+    from . import generated_record
+    from .ldtk import io
+    from .ldtk.locate import resolve_ldtk
+    from .regenerate import generate
+
+    world = resolve_ldtk(ldtk, level_id)
+    edited = next(lv for lv in io.load_project(world)["levels"] if lv["identifier"] == level_id)
+    with generate(level_id, world, overwrite_hand_edits=True) as (scratch, _live, _saved, _records, generator):
+        project = io.load_project(scratch / world.name)
+    made = next(lv for lv in project["levels"] if lv["identifier"] == level_id)
+    new_ops, left = diff_room(made, edited)
+    ops = load(world).get(level_id, [])
+    for op in new_ops:
+        ops = note(ops, op)
+    check = copy.deepcopy(made)
+    _lines, orphans = apply_level(project, check, new_ops)
+    same = generated_record.fingerprint(check) == generated_record.fingerprint(edited)
+    report = {"room": level_id, "generator": generator, "overrides": new_ops, "not_capturable": left,
+              "orphans": orphans, "reproduces": same, "written": False}
+    if write and same and not orphans:
+        rooms = load(world)
+        rooms[level_id] = ops
+        save(world, rooms)
+        data = generated_record.load(world)
+        data["generated"][level_id] = generated_record.fingerprint(edited)
+        generated_record.save(world, data)
+        report["written"] = True
+    return report
+
+
+def main(argv=None) -> int:
+    import argparse
+
+    ap = argparse.ArgumentParser(prog="ambition_ldtk_tools level overrides", description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="action", required=True)
+    cap = sub.add_parser("capture", help="turn a generator room's LDtk edits into overrides its regeneration keeps")
+    cap.add_argument("level")
+    cap.add_argument("--dry-run", action="store_true")
+    cap.add_argument("--ldtk", type=Path)
+    cap.add_argument("--format", choices=["text", "json"], default="text")
+    show = sub.add_parser("list", help="a room's recorded overrides")
+    show.add_argument("level")
+    show.add_argument("--ldtk", type=Path)
+    args = ap.parse_args(argv)
+    from .ldtk.locate import resolve_ldtk
+    from .regenerate import Refused
+
+    if args.action == "list":
+        print(json.dumps(load(resolve_ldtk(args.ldtk, args.level)).get(args.level, []), indent=1))
+        return 0
+    try:
+        report = capture(args.level, args.ldtk, write=not args.dry_run)
+    except Refused as why:
+        print(why)
+        return why.code
+    if args.format == "json":
+        print(json.dumps(report, indent=1))
+    else:
+        print(f"{args.level}: {len(report['overrides'])} override(s) from its LDtk edits (generator {report['generator']})")
+        for op in report["overrides"]:
+            print("  " + json.dumps(op))
+        for line in report["not_capturable"]:
+            print(f"  NOT AN OVERRIDE: {line}")
+        for op in report["orphans"]:
+            print(f"  ORPHAN: {json.dumps(op)}")
+        verdict = ("written; the room is regenerable again" if report["written"] else
+                   "the overrides reproduce the room" + ("; dry run, nothing written" if args.dry_run else "")
+                   if report["reproduces"] else "the overrides do NOT reproduce the room: nothing written")
+        print(f"  {verdict}")
+    return 0 if report["reproduces"] else 1

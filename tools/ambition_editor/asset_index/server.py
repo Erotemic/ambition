@@ -118,6 +118,12 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                 if name not in SERVICES:
                     return self.reply(404, {"error": f"No service {name!r}."})
                 return self.reply(200, services.state(name))
+            if path == "/api/room-model":
+                try:
+                    query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
+                    return self.reply(200, room_model(repo, query.get("world", ""), query.get("room", "")))
+                except (ValueError, OSError, SystemExit) as error:
+                    return self.reply(400, {"error": str(error)})
             if path == "/api/room-owners":
                 try:
                     query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
@@ -304,6 +310,38 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
     return Handler
 
 
+def _world_file(repo: Path, world: str) -> Path:
+    import re
+    import sys
+
+    if not re.fullmatch(r"[A-Za-z0-9_]+", world):
+        raise ValueError("a world is an identifier")
+    tool = repo / "tools" / "ambition_ldtk_tools"
+    if str(tool) not in sys.path:
+        sys.path.insert(0, str(tool))
+    from ambition_ldtk_tools.ldtk.locate import world_files
+
+    ldtk = next((path for path in world_files() if path.stem == world), None)
+    if ldtk is None:
+        raise ValueError(f"no world {world!r}")
+    return ldtk
+
+
+def room_model(repo: Path, world: str, room: str) -> dict:
+    """The room as the one room model holds it (`ambition_ldtk_tools.room_model`)."""
+    import re
+
+    ldtk = _world_file(repo, world)
+    if not re.fullmatch(r"[A-Za-z0-9_]+", room):
+        raise ValueError("a room is an identifier")
+    from ambition_ldtk_tools import room_model as model
+
+    try:
+        return model.room(ldtk, room)
+    except KeyError as error:
+        raise ValueError(str(error.args[0])) from None
+
+
 def room_owners(repo: Path, world: str, room: str) -> dict:
     """Every object of one room with its owner and edit route (`ambition_ldtk_tools.room_owners`)."""
     import re
@@ -315,14 +353,11 @@ def room_owners(repo: Path, world: str, room: str) -> dict:
     tool = repo / "tools" / "ambition_ldtk_tools"
     if str(tool) not in sys.path:
         sys.path.insert(0, str(tool))
+    from ambition_ldtk_tools import room_model
     from ambition_ldtk_tools import room_owners as owners_tool
-    from ambition_ldtk_tools.ldtk.io import load_project
-    from ambition_ldtk_tools.ldtk.locate import world_files
 
-    ldtk = next((path for path in world_files() if path.stem == world), None)
-    if ldtk is None:
-        raise ValueError(f"no world {world!r}")
-    project = load_project(ldtk)
+    ldtk = _world_file(repo, world)
+    project = room_model.project(ldtk)
     level = next((l for l in project["levels"] if l["identifier"] == room), None)
     if level is None:
         raise ValueError(f"no room {room!r} in {world}")

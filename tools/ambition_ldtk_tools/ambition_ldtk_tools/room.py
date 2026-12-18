@@ -11,7 +11,8 @@ import argparse
 import json
 from pathlib import Path
 
-from ambition_ldtk_tools.area_authoring import load_project
+# Rooms are read through the one room model (cards included, cached).
+from ambition_ldtk_tools.room_model import project as load_project
 from ambition_ldtk_tools.room_support.bundle import write_bundle
 from ambition_ldtk_tools.room_support.inspect import DEFAULT_LDTK, REPO_ROOT, format_summary_text, room_summary
 from ambition_ldtk_tools.room_support.relationships import (

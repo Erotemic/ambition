@@ -17,6 +17,7 @@ See `tools/ambition_ldtk_tools/specs/*.ron` for complete examples."""
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import subprocess
 import sys
@@ -1837,9 +1838,12 @@ def carry_scenery_cards(old: dict, new: dict) -> None:
             new[key] = old.get(key)
     old_backdrop = next((f.get("__value") for f in old.get("fieldInstances") or [] if f.get("__identifier") == "backdrop"), None)
     if isinstance(old_backdrop, str) and old_backdrop.startswith("scenery_"):
-        for field in new.get("fieldInstances") or []:
-            if field.get("__identifier") == "backdrop" and not field.get("__value"):
-                field["__value"] = old_backdrop
+        fields = new.setdefault("fieldInstances", [])
+        mine = next((f for f in fields if f.get("__identifier") == "backdrop"), None)
+        if mine is None:  # the spec does not set the field: the level gets the recipe's
+            fields.append(copy.deepcopy(next(f for f in old["fieldInstances"] if f.get("__identifier") == "backdrop")))
+        elif not mine.get("__value"):
+            mine["__value"] = old_backdrop
     if any(e.get("__identifier") == "SceneryCard"
            for li in new.get("layerInstances") or [] for e in li.get("entityInstances") or []):
         return

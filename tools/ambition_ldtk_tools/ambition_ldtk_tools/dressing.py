@@ -42,7 +42,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import scenery
+from . import room_model, scenery
 from .ldtk import io, scenery_file
 from .ldtk.locate import find_world
 
@@ -223,7 +223,7 @@ def prepare(room: str, ops: list[dict]) -> dict:
             projects[real] = (staged, io.load_project(staged))
         return projects[real][1]
 
-    before_level = copy.deepcopy(_level(io.load_project(world), room))
+    before_level = copy.deepcopy(room_model.level(world, room))
     layout_ops = [op for op in ops if op["op"] in LAYOUT_OPS]
     if layout_ops:
         lines.extend(_layout(room, world, project_of(world), layout_ops, stage, touched_props))
@@ -604,9 +604,10 @@ def show(room: str) -> dict:
     history = _history(room)
     current = (history / "current").read_text().strip() if (history / "current").is_file() else ""
     revisions = sorted(p.name for p in history.iterdir() if p.is_dir()) if history.is_dir() else []
-    level = _level(io.load_project(find_world(room)), room)
+    model = room_model.room(find_world(room), room)
     return {"room": room, "revision": current or "(none: as authored before any dressing edit)", "history": revisions,
-            "cards": len(_cards(level)), "entities": len(_props(level))}
+            "cards": len(model["layers"]["cards"]), "entities": len(model["layers"]["entities"]) + len(model["layers"]["labels"]),
+            "owner": model["owner"], "overrides": len(model["overrides"])}
 
 
 def main(argv=None) -> int:

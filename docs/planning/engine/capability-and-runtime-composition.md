@@ -688,6 +688,14 @@ them. So the order is by column, not by row:
    The settings stay the dev tools' (they are saved with the dev profile).
    The read models no longer link `ambition_dev_tools` outside their tests.
 
+   The item domain's collection phase went to its plugin the same day. The
+   runtime's `FeatureCollectionSchedulePlugin` installed the pickup tosses,
+   the timed collect locks, the magnet and the collection, and chained the
+   magnet before the collection. `ItemPickupSimulationPlugin` installs
+   them now, with the same sets and the same order, so a composition that
+   disables the item domain does not run them. The runtime keeps the
+   abilities' mana refill, after `PickupCollect`.
+
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to
 `ambition_platformer2d_interaction::switches` (the feature, the activation

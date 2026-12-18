@@ -107,6 +107,13 @@ MIN_INTERSECTION = 5
 SITE_LIFT = "the hotel lift's presentation (`content/src/presentation/hotel_lift.rs`, installed in `Update`)"
 
 WAIVERS = {
+    # Hobford's instruments, 2026-12-18.
+    "PlayedInstrument": (
+        "the mark on an instrument prop that a seated performer plays, added and removed by "
+        "`animate_instruments` (`content/src/presentation/performance_props.rs`, installed in "
+        "`Update` after the simulation) with the prop's clip, from the performers' seats each "
+        "frame; it holds no state of its own"
+    ),
     # Hylbert's lift presentation, 2026-12-11. Each marker is spawned and
     # filtered only by Update systems of one file; no sim system names it.
     "LiftHint": (

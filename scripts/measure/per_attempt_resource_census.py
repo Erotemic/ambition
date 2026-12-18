@@ -119,6 +119,10 @@ NOT_PER_ATTEMPT = {
         "read stays read"
     ),
     "PokerTables": "the authored poker tables (`assets/data/tables.ron`), loaded at build",
+    "PerformanceScores": (
+        "the authored performance scores (`npc_lives.ron`: which cue plays when which instruments "
+        "sound), published at build and by a content reload; a death does not change them"
+    ),
     "SaloonArt": "the poker saloon's art handles and whether they are loaded: presentation; a death does not unload art",
     "SmashSkins": "authored skins per fighter, resolved once at Startup beside the roster",
     # The ids a provider's pack registered into a shared catalog, so a content

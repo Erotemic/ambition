@@ -61,7 +61,7 @@ const SHOOT_ANIM_HOLD_SECS: f32 = 0.18;
 /// kinematics, and `height` scales the normalized offsets.
 ///
 /// `hand_world` is where the body holds its weapon on this tick, in the world
-/// (`ambition_held_items::holding_hand_world`: the hand its rig or its art
+/// (`ambition_combat::body_landmarks::holding_hand_world`: the hand its rig or its art
 /// puts there, else the fixed hand offset). A hand muzzle fires from it.
 pub fn muzzle_world_pos(
     muzzle: ambition_characters::brain::action_set::Muzzle,
@@ -213,7 +213,7 @@ pub fn spawn_projectiles_from_brain_actions(
         }
         let discharge = spec.discharge.clone().unwrap_or_default();
         let hand_world = if matches!(discharge.muzzle, ambition_characters::brain::action_set::Muzzle::Hand { .. }) {
-            match ambition_held_items::holding_hand_world(&landmarks, msg.actor, &kin) {
+            match ambition_combat::body_landmarks::holding_hand_world(&landmarks, msg.actor, &kin) {
                 Ok(hand) => hand,
                 Err(fault) => { warn!(?fault, "hand muzzle map refused"); continue; }
             }

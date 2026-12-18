@@ -284,6 +284,7 @@ pub fn zone_point(room: &ambition_platformer2d_world::rooms::RoomSpec, zone: &st
 pub fn drive_journeys(
     mut commands: Commands,
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+    admission: ambition_platformer2d_world::rooms::CrossingAdmission,
     mut save: Option<ResMut<ambition_persistence::save::AmbitionGameSave>>,
     mut bodies: Query<(
         Entity,
@@ -398,7 +399,7 @@ pub fn drive_journeys(
         let route = rooms
             .definition_by_id(&journey.room)
             .and_then(|to| here.catalog_index().zip(to.catalog_index()))
-            .and_then(|(from, to)| rooms.route(from, to));
+            .and_then(|(from, to)| rooms.walking_route(from, to, &admission));
         let Some(hop) = route.as_ref().and_then(|route| route.first()) else {
             journey.outcome = JourneyOutcome::Refused(JourneyRefusal::NoRoute);
             commands.entity(body).remove::<(Visit, Leaving)>();

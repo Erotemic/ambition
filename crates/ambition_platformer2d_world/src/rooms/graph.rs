@@ -386,8 +386,19 @@ impl RoomSet {
         self.route_with_links(from, to, &[])
     }
 
+    /// Prefer an open route. If every route has a closed exit, keep a route
+    /// so a traveler can wait for the exit to open.
+    pub fn walking_route(&self, from: usize, to: usize, admission: &super::CrossingAdmission<'_>) -> Option<Vec<RoomHop>> {
+        self.route_where(from, to, &[], |hop| admission.lets_through(&hop.zone))
+            .or_else(|| self.route(from, to))
+    }
+
     /// Search authored links and the available dialed links together.
     pub(super) fn route_with_links(&self, from: usize, to: usize, links: &[RoomHop]) -> Option<Vec<RoomHop>> {
+        self.route_where(from, to, links, |_| true)
+    }
+
+    fn route_where(&self, from: usize, to: usize, links: &[RoomHop], can_cross: impl Fn(&RoomHop) -> bool) -> Option<Vec<RoomHop>> {
         if from >= self.rooms.len() || to >= self.rooms.len() {
             return None;
         }
@@ -413,7 +424,7 @@ impl RoomSet {
             out.sort_by(|a, b| (a.to, a.dial.is_none(), &a.zone).cmp(&(b.to, b.dial.is_none(), &b.zone)));
             for hop in out {
                 let target = hop.to;
-                if !seen[target] {
+                if !seen[target] && can_cross(&hop) {
                     seen[target] = true;
                     came_by[target] = Some(hop);
                     queue.push_back(target);

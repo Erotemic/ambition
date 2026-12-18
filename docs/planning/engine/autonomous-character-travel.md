@@ -136,64 +136,32 @@ row: the dormant advance starts from the authored feet.
 (`actor.journeys`, `actor.conditions`). A load gives each record no leg; it
 starts a new one from the row. A New Game clears both.
 
-## Production adoption: the opening (2026-12-13)
+## Production adoption in Act Zero
 
-The authority is the Story repo's handoff. Each character is one body.
+The [Act Zero plan](../game/act-zero-playtest.md) names the story checks.
+Alice, Bob, and Widdershins have separate destinations and arrival facts.
 
-| Beat | Content | Travel |
-| --- | --- | --- |
-| Alice's morning visit | `intro_wake` | Plough → workshop (`alice_at_the_workshop`), then home (`alice_back_at_the_plough`) |
-| Alice hears of Garrett | `alice_plough__bob_missing`, before Bob is free | none: she waits for Bob at the Plough (since 2026-12-17; she waited at the gate clearing before) |
-| Bob is freed | `intro_bob_freed` | the king's gaol → Plough (`bob_back_at_the_plough`): he walks by himself |
-| The reunion | `intro_reunion` at the Plough, or `intro_reunion_at_the_gate` (world scenes) when both are there: what one knows, the other learns (`intro_alice_told_bob`, `intro_bob_told_alice`); both set `intro_reunited` | the news passes only between people who meet |
-| The meeting point | `intro_cartographers_wait_at_the_gate` (a world scene) when they are together and both know, unless Scout told them together in a talk (`intro_told_together`: that talk's answer sends them) | both to the gate clearing (`alice_at_the_gate`, `bob_at_the_gate`), on Scout's way back from the Barrows |
-| Scout agrees ("I'll come.") | `alice_clearing__home`, at the gate (or at the Plough, if Scout tells them there) | both to the gate clearing, if not there |
-| The bear | `intro_bear_on_the_dial` starts only when both are at the gate; it sets the bear on Scout (`actor.fight`), and `intro_bear_runs` sends it off when it is at half health | the bear out down the freight track (`actor.exit_through`) |
-| Halfway Siding | `intro_siding_to_the_inn` | station → Lie-Down Inn (`intro_arrived_siding`, `intro_bob_at_the_inn`) |
+| Beat | Travel |
+| --- | --- |
+| Alice visits Garrett | Lane → workshop; at the end of the visit she goes to the Drover's Rest. |
+| Bob finishes the meeting | Lower meadow → Barrow entrance on the moor. Widdershins goes into town. |
+| Bob is taken prisoner | The night scene places the same resident beside the cot in the gaol with `actor.stage_offscreen`. The operation uses the resident's saved whereabouts and clears the previous journey. Both rooms must be unloaded. |
+| Alice looks for Bob | Drover's Rest → first landing in the Barrows. She returns to the inn when Scout opens the cell. |
+| Bob is freed | Gaol → Drover's Rest. Bob crosses the rooms on his own. |
+| They reunite | Both journeys have recorded their arrivals. The person who heard about Garrett tells the other. |
+| Scout accepts passage | Both walk from the inn to the gate precinct. They prepare in town if Scout defers. |
+| Halfway Siding | The station stages the two arrivals. They walk from the station to the Lie-Down Inn. |
 
-The two world scenes hold no one (`holds: Cast`, no roles): such a scene
-plays beside the room scenes, and its commands are asked from no room
-(`actor.travel_to npc_alice ...` finds her where she is). A world scene
-that holds the players still waits for every room's scene to end.
+A resident who travels uses an open room route when one exists. If all routes
+contain a closed exit, the journey can wait for the obstruction to clear.
+This lets Alice take the public road before Scout obtains the survey pass.
 
-Bob on the road says he is going back to the Plough (`bob_on_the_road`),
-and Scout can tell him the news there. Alice, before Bob is back, can hear
-from Scout that he is on his way. If nobody told them, they stay at the
-Plough after the reunion, and Scout tells them there.
-
-This keeps D37's short walk (Scout goes five rooms back from the Barrows to
-the gate, not ten to the Plough and four out again) and the Story's
-physical reunion. When Alice heard the news first, Bob meets her at the
-gate, on his way home: his walk is about as long as Scout's, and Scout does
-not wait minutes there. When she did not, Bob walks the rooms home and the
-two walk out again, while Scout plays on.
-
-Still staged:
-
-- The gate crossing to Halfway Siding: the station copies appear with
-  `intro_departed`. A traveler crossing a ring is not built.
-- Bob's lane copy (the day before the raid): a night passes off screen,
-  and the gaol copy takes over.
-
-## Human playtest recipe
-
-1. New Game. Wake in the workshop and watch the yard door: Alice walks in
-   from the lane after about two minutes.
-2. Take her errand and end her visit: she walks home. Follow her to the
-   Plough.
-3. After the raid, tell Alice at the Plough, or go to the Barrows first and
-   tell Bob in his cell in the king's gaol (its door is past the crown seal).
-4. Free Bob. He thanks Scout and walks out. Follow him a room or two, or
-   talk to him on the way.
-5. Go back to the gate clearing. If Alice heard the news first, she waits
-   there, and Bob comes to her on his way. If only Bob knew, they come
-   there together after some minutes (Bob walks home to the Plough first).
-   If neither, go to the Plough and tell them; then they go to the gate.
-   Say "I'll come.": the bear falls.
-6. Dial SIDING. At Halfway Siding they walk to the Lie-Down Inn.
-7. Judge: how long the wait for Bob at the gate feels; whether the walk
-   to the gate after "I'll come." reads well; whether an enemy on Bob's way
-   home is a risk the player sees.
+To reproduce the story paths, start a new game at the workshop. Deliver the
+map at the west approach to Hobford and take the incline and mail tram
+home. Rest and play the raid. On one run, tell Alice about Garrett at the
+Barrows. On another, return with Bob before either cartographer hears the
+news. At the Drover's Rest, postpone passage and return to accept it.
+Check that each cartographer arrives before the bear falls.
 
 ## Decisions and approximations
 

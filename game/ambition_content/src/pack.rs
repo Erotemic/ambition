@@ -383,9 +383,21 @@ fn boot_pack() -> &'static std::sync::Arc<PreparedContentPack> {
     static PREPARED: std::sync::OnceLock<std::sync::Arc<PreparedContentPack>> =
         std::sync::OnceLock::new();
     PREPARED.get_or_init(|| {
-        std::sync::Arc::new(compile_pack().unwrap_or_else(|failure| {
+        let pack = compile_pack().unwrap_or_else(|failure| {
             panic!("Ambition's own content pack does not compile:\n{failure}")
-        }))
+        });
+        // Lenient content (`run_game.sh --lenient`, implied by `--no-build`):
+        // say what this binary is not reading.
+        let ignored: Vec<_> = pack.diagnostics.iter()
+            .filter(|d| d.code == ambition_content_pack::DiagnosticCode::UnknownField)
+            .collect();
+        if !ignored.is_empty() {
+            eprintln!("WARNING: content is newer than this binary; {} unknown field(s) ignored:", ignored.len());
+            for diagnostic in ignored {
+                eprintln!("  {}", diagnostic.render());
+            }
+        }
+        std::sync::Arc::new(pack)
     })
 }
 

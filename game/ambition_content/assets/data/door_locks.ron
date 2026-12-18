@@ -16,6 +16,15 @@
     "lab_key_door": Key(key: "barrowwardkey"),
     "door_lock_lab_east": Bars(until: "world.switch_on door_lock_lab_lever"),
 
+    "meadow_to_ga_service_stairs": Bars(until: "world.flag_set hobford_ga_survey_pass"),
+    "ga_precinct_to_service_stairs": Bars(until: "world.flag_set hobford_ga_survey_pass"),
+    "ga_mail_tram_to_lane": Bars(until: "world.flag_set hobford_ga_survey_pass"),
+    "lane_to_gate_mail_tram": Bars(until: "world.flag_set hobford_ga_survey_pass"),
+
+    // Bob opens the lower passages during the overnight survey.
+    "barrow_to_votive": Bars(until: "world.flag_set intro_raid_ready"),
+    "barrow_to_tally": Bars(until: "world.flag_set intro_raid_ready"),
+
     // The Barrows (ACT0-BARROW-ACCESS): the King's Barrow on the moor is
     // the one way in. The two small mounds' doors on the cairnfield are
     // barred, from both sides, until the king falls; then they are

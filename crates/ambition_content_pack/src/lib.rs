@@ -38,8 +38,9 @@ pub use refs::{
     DirectoryAssets, FixedAssets, NoAssets, PendingRef, ResolvedContentRef, UnresolvedContentRef,
 };
 pub use schema::{
-    AggregateOutcome, Aggregation, ContentSchemaHandler, DefinedContent, FacetOutcome, FacetSource,
-    LoweredFragment, RuntimeDisposition, SchemaRegistration, SchemaRegistry, SchemaSetIdentity,
+    lenient_unknown_fields, take_dropped_fields, with_lenient_unknown_fields, AggregateOutcome,
+    Aggregation, ContentSchemaHandler, DefinedContent, FacetOutcome, FacetSource, LoweredFragment,
+    RuntimeDisposition, SchemaRegistration, SchemaRegistry, SchemaSetIdentity,
 };
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -204,8 +205,10 @@ pub fn compile_with_advisory_references(
             libraries: draft.selected_libraries.as_ref(),
         };
         let mut outcome = FacetOutcome::default();
+        take_dropped_fields();
         registration.handler.check(&facet, &mut outcome);
 
+        diagnostics.extend(take_dropped_fields());
         diagnostics.extend(outcome.diagnostics);
         if let Some(artifact) = outcome.lowered {
             fragments

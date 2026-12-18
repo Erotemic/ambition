@@ -15,9 +15,16 @@ hand:
   integration tests, one module per file, and every module depends on the
   whole game, so the crate graph cannot divide it. A module is selected when
   its source names a changed crate: directly (`ambition_combat::...`),
-  through an umbrella's alias (`ambition_platformer2d::combat::...`), or
-  through a crate that re-exports the changed one (`pub use ambition_x`).
-  A changed test file selects its own module.
+  through an umbrella's alias (`ambition_platformer2d::combat::...`) or one
+  of its curated modules (`ambition_platformer2d::world::rooms` is the
+  crate the module's `pub use` takes `rooms` from), or through a crate that
+  re-exports the changed one (`pub use ambition_x`). A changed test file
+  selects its own module.
+- **`app_it` by the content a change touches.** A module is selected when
+  one of its string literals (an id, a line of dialogue) is in a line the
+  change adds or removes in a data file (not `.rs`). Content data reaches a test through the running
+  game, not through a crate name in its source. A hypothetical change
+  (`select_tests.py --paths`) has no lines and skips this rule.
 - **A smoke set of `app_it`.** The modules whose tests are cheap (a mean of
   `SMOKE_SECONDS` or less in the newest full row of the test-cost ledger) run
   whenever `app_it` runs at all. They give breadth for about three minutes.
@@ -90,11 +97,17 @@ class Workspace:
     deps: dict[str, set[str]]
     #: package name -> the workspace packages it re-exports (`pub use`)
     reexports: dict[str, set[str]]
-    #: (umbrella, alias) -> the package the alias names
-    aliases: dict[tuple[str, str], str]
+    #: (umbrella, module) -> the packages the module stands for: one for
+    #: `pub use x as module`, each package a curated `pub mod module { ... }`
+    #: re-exports from
+    aliases: dict[tuple[str, str], set[str]]
     #: Each tracked symlink and the path it points to, both relative to the root:
     #: how a crate reads a submodule (`game/ambition_content/assets/worlds/*.ldtk`).
     links: list[tuple[str, str]] = field(default_factory=list)
+    #: (umbrella, curated module) -> each name the module exports -> its package
+    #: (`*` for a glob): `world::rooms` is `ambition_platformer2d_world` while
+    #: `world::GatePass` is the shared tangle's.
+    curated: dict[tuple[str, str], dict[str, set[str]]] = field(default_factory=dict)
 
     def readers_of(self, path: str) -> dict[str, str]:
         """The crates that read `path` through a symlink in their directory, each with the link."""
@@ -166,7 +179,8 @@ def load_workspace(root: Path) -> Workspace:
                     names.add(name)
         deps[package] = names
     reexports: dict[str, set[str]] = {}
-    aliases: dict[tuple[str, str], str] = {}
+    aliases: dict[tuple[str, str], set[str]] = {}
+    curated: dict[tuple[str, str], dict[str, set[str]]] = {}
     for package, directory in members.items():
         exported = set()
         for source in (root / directory / "src").rglob("*.rs") if (root / directory / "src").exists() else ():
@@ -175,12 +189,16 @@ def load_workspace(root: Path) -> Workspace:
                 if match.group(1) in members and match.group(1) != package:
                     exported.add(match.group(1))
             if package in UMBRELLAS and source.name == "lib.rs":
-                for match in re.finditer(r"pub use ([a-z][a-z0-9_]*) as ([a-z][a-z0-9_]*);", text):
+                # Only the root's own items: an alias inside a module
+                # (`extension::world`) is not the root's `world`.
+                for match in re.finditer(r"^pub use ([a-z][a-z0-9_]*) as ([a-z][a-z0-9_]*);", text, re.M):
                     if match.group(1) in members:
-                        aliases[(package, match.group(2))] = match.group(1)
-                for match in re.finditer(r"pub mod ([a-z][a-z0-9_]*) \{\s*pub use ([a-z][a-z0-9_]*)::\*", text):
-                    if match.group(2) in members:
-                        aliases[(package, match.group(1))] = match.group(2)
+                        aliases[(package, match.group(2))] = {match.group(1)}
+                for match in re.finditer(r"^pub mod ([a-z][a-z0-9_]*) \{", text, re.M):
+                    items = curated_exports(_braced(text, match.end() - 1), members)
+                    if items:
+                        curated[(package, match.group(1))] = items
+                        aliases[(package, match.group(1))] = set().union(*items.values())
         reexports[package] = exported
     staged = subprocess.run(["git", "ls-files", "-s"], cwd=root, capture_output=True, text=True).stdout
     links = []
@@ -190,7 +208,58 @@ def load_workspace(root: Path) -> Workspace:
         if mode == "120000" and (root / link).is_symlink():
             target = os.path.normpath(os.path.join(os.path.dirname(link), os.readlink(root / link)))
             links.append((link, target))
-    return Workspace(root, members, deps, reexports, aliases, links)
+    return Workspace(root, members, deps, reexports, aliases, links, curated)
+
+
+def _braced(text: str, start: int) -> str:
+    """The text inside the braces that open at `text[start]`."""
+    depth = 0
+    for end in range(start, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[end], 0)
+        if depth == 0:
+            return text[start + 1:end]
+    return text[start + 1:]
+
+
+def _top_level(text: str) -> list[str]:
+    """`text` split at its commas outside braces."""
+    parts, depth, start = [], 0, 0
+    for i, char in enumerate(text):
+        depth += {"{": 1, "}": -1}.get(char, 0)
+        if char == "," and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+    parts.append(text[start:])
+    return [part.strip() for part in parts if part.strip()]
+
+
+def use_paths(tree: str) -> list[tuple[list[str], str | None]]:
+    """Each path a use tree names, with its `as` name: `a::{b::C, d as e}` is
+    `([a, b, C], None)` and `([a, d], e)`. `self` in a group is the group's path."""
+    tree = re.sub(r"\s+", " ", tree).strip()
+    brace = tree.find("{")
+    if brace < 0:
+        path, _, alias = tree.partition(" as ")
+        return [([s for s in path.strip().split("::") if s], alias.strip() or None)]
+    prefix = [s for s in tree[:brace].split("::") if s.strip()]
+    out = []
+    for part in _top_level(_braced(tree, brace)):
+        for path, alias in use_paths(part):
+            out.append((prefix + [s for s in path if s != "self"], alias))
+    return out
+
+
+def curated_exports(body: str, members: dict[str, str]) -> dict[str, set[str]]:
+    """What a curated module's `pub use` lines export, by the name a caller
+    writes after the module: each name and the package it comes from (`*` for
+    a glob). Lines from outside the workspace (`bevy`) export nothing here."""
+    items: dict[str, set[str]] = {}
+    for statement in re.findall(r"\bpub use ([^;]+);", body):
+        for path, alias in use_paths(statement):
+            if not path or path[0] not in members:
+                continue
+            items.setdefault(alias or path[-1], set()).add(path[0])
+    return items
 
 
 def app_module_of(path: str) -> str | None:
@@ -214,21 +283,21 @@ def app_modules(root: Path) -> dict[str, str]:
 
 
 def names_in(source: str, workspace: Workspace) -> set[str]:
-    """The workspace crates a test's source names, with the umbrellas' aliases resolved."""
+    """The workspace crates a test's source names, with the umbrellas' aliases
+    and curated modules resolved."""
     named = set()
-    pairs = [match.groups() for match in re.finditer(r"\b([a-z][a-z0-9_]*)::([a-z][a-z0-9_]*)", source)]
-    # `use ambition_platformer2d::{combat::X, persistence}`: each name of the group.
-    for match in re.finditer(r"\b([a-z][a-z0-9_]*)::\{", source):
-        depth, i, start = 1, match.end(), match.end()
-        while i < len(source) and depth:
-            depth += {"{": 1, "}": -1}.get(source[i], 0)
-            i += 1
-        top = re.sub(r"\{[^{}]*\}", "", source[start:i - 1])
-        for name in re.findall(r"(?:^|,)\s*([a-z][a-z0-9_]*)", top):
-            pairs.append((match.group(1), name))
-    for crate, member in pairs:
-        if (crate, member) in workspace.aliases:
-            named.add(workspace.aliases[(crate, member)])
+    paths = [path.split("::") for path in re.findall(r"\b[a-z][a-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)+", source)]
+    # `use ambition_platformer2d::{combat::X, world::rooms}`: each path of the group.
+    for match in re.finditer(r"\b([a-z][a-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*)::\{", source):
+        paths += [path for path, _ in use_paths(match.group(0) + _braced(source, match.end() - 1) + "}")]
+    for path in paths:
+        crate = path[0]
+        if crate in UMBRELLAS and len(path) > 1:
+            items = workspace.curated.get((crate, path[1]))
+            if items is not None and len(path) > 2 and (path[2] in items or "*" in items):
+                named |= items.get(path[2], items.get("*", set()))
+            else:
+                named |= workspace.aliases.get((crate, path[1]), set())
         elif crate in workspace.members and crate not in UMBRELLAS:
             named.add(crate)
     return named
@@ -349,10 +418,44 @@ def changed_paths(root: Path, base: str) -> list[str]:
                   | git("ls-files", "--others", "--exclude-standard"))
 
 
-def select(root: Path, paths: list[str], ledger: Path | None = None) -> Selection:
+def changed_lines(root: Path, base: str, paths: list[str]) -> dict[str, str]:
+    """The lines each path adds or removes since the checkout left `base`
+    (committed or not), and the whole text of a new file."""
+    fork = subprocess.run(["git", "merge-base", base, "HEAD"], cwd=root, capture_output=True, text=True,
+                          check=True).stdout.strip()
+    out: dict[str, str] = {}
+    for path in paths:
+        diff = subprocess.run(["git", "diff", "--no-color", "--unified=0", fork, "--", path], cwd=root,
+                              capture_output=True, text=True).stdout
+        lines = [line[1:] for line in diff.splitlines()
+                 if line[:1] in "+-" and not line.startswith(("+++", "---"))]
+        if not diff and (root / path).is_file():
+            lines = (root / path).read_text(errors="replace").splitlines()
+        out[path] = "\n".join(lines)
+    return out
+
+
+#: A string literal this long or longer in a test can name content: an id, a
+#: line of dialogue. A shorter one (`"npc"`, `"true"`) matches too much.
+LITERAL_CHARS = 6
+
+
+def literals_in(source: str) -> set[str]:
+    """The plain string literals of a test's source that are long enough to name content."""
+    return {text for text in re.findall(r'"((?:[^"\\\n]|\\.)*)"', source)
+            if len(text) >= LITERAL_CHARS and "\\" not in text and "{" not in text}
+
+
+def select(root: Path, paths: list[str], ledger: Path | None = None,
+           changes: dict[str, str] | None = None) -> Selection:
+    """`changes` is each path's changed lines (`changed_lines`). A changed line
+    that holds a module's string literal selects that module: content data
+    (a room, a scene, a line of dialogue) reaches a test through the running
+    game, not through a crate name in the test's source."""
     workspace = load_workspace(root)
     selection = Selection()
     changed_packages: set[str] = set()
+    content: dict[str, str] = {}
     for path in paths:
         if path.endswith(PROSE):
             if path.endswith(".md"):
@@ -384,6 +487,10 @@ def select(root: Path, paths: list[str], ledger: Path | None = None) -> Selectio
             selection.everything = f"{path}: the app crate that every app_it module composes"
             continue
         changed_packages.add(package)
+        # Data, not code: a Rust line holds the crate names and words a
+        # test's literals share with all code (`"ambition"`).
+        if changes and changes.get(path) and not path.endswith(".rs"):
+            content[path] = changes[path]
     for package in sorted(changed_packages):
         for dependent in sorted(workspace.dependents(package)):
             selection.add_package(dependent, f"depends on {package}" if dependent != package else "changed")
@@ -400,6 +507,11 @@ def select(root: Path, paths: list[str], ledger: Path | None = None) -> Selectio
                 if via:
                     how = package if via == [package] else f"{package} (through {', '.join(via)})"
                     selection.add_module(module, f"names {how}")
+            literals = literals_in(source) if content else set()
+            for path, text in content.items():
+                found = sorted(literal for literal in literals if literal in text)
+                if found:
+                    selection.add_module(module, f'its "{found[0]}" is in the change to {path}')
         for module, reason in smoke_modules(root, modules, ledger or root / LEDGER).items():
             selection.add_module(module, reason)
     return selection

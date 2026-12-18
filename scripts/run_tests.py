@@ -3497,7 +3497,7 @@ def main() -> int:
         import local_check
         paths = test_selection.changed_paths(REPO, args.local)
         plan = local_check.plan_for(REPO, paths, args.package, args.k)
-        remaining = test_selection.select(REPO, paths)
+        remaining = test_selection.select(REPO, paths, changes=test_selection.changed_lines(REPO, args.local, paths))
         if remaining.everything is None and not plan.steps and not plan.unverified:
             print(f"run_tests: --local: nothing a check reads has changed since {args.local}.")
             return 0
@@ -3512,7 +3512,7 @@ def main() -> int:
             ap.error("--changed chooses its own tests; it does not take -p, -k, --heavy, "
                      "--with-slow or the exhaustive plan")
         paths = test_selection.changed_paths(REPO, args.changed)
-        selection = test_selection.select(REPO, paths)
+        selection = test_selection.select(REPO, paths, changes=test_selection.changed_lines(REPO, args.changed, paths))
         # ⭐ THE ROUTINE LANE IS BOUNDED. A change to a crate the whole game
         # composes selects nearly every `app_it` module, and the dependency
         # graph alone made that a 65-minute check (2026-12-07). The routine

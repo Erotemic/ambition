@@ -1,9 +1,9 @@
 # Act Zero: human playtest revision
 
-**State:** open. Maintainer playtest, 2026-12-13. The user played the opening and
-reported the defects below. The available source snapshot is `038930e96991`
-plus the dialogue overlays. The current local build may be ahead of it. Inspect
-the actual checkout, especially autonomous travel changes, before a fix.
+**State:** open for the next maintainer playtest. The 2026-12-13 playtest
+findings came from `038930e96991` and its dialogue overlays. The new valley
+and opening are in the current build. Use a fresh save to see the workshop
+visit and survey meeting before the raid.
 
 This is the focused owner for the open Act Zero revision. The earlier
 [Level Zero report](level-zero-report.md) describes automated route results,
@@ -11,14 +11,16 @@ not the current human experience. The [content decisions](../../authoring/conten
 registry states what to preserve and what is freely revisable. Do not use the
 older report as approval of geometry, sprite assignments or rewards.
 
-## Next opening pass
+## Revised opening
 
 The revised opening uses the meadow meeting, the survey pass, and the
 passage offer at the Drover's Rest. The switch at the workshop's charger
 starts the night in the same way as the rest option in Garrett's dialogue.
 
 Bob makes a paper copy at the meeting. His survey pass opens the Authority
-service incline and west mail tram. The public road stays open throughout.
+service incline and west mail tram. Both stops are on the public side of the
+ring barrier, so anyone who uses the incline can reach the gate office before
+the ring is open. The public road stays open throughout.
 Bob opens the lower Barrow gates during the survey. A player can visit the
 entrance before the raid. The early dash and unnoticed listening remain
 open design decisions.
@@ -80,8 +82,24 @@ accepting it leads through the bear encounter to Halfway Siding.
 
 The return-route check walked from the meeting to the workshop with the
 opening movement kit. The public road took 2,672 simulation frames
-(45 seconds). The service incline and mail tram took 970 frames
+(45 seconds). The service incline and mail tram took 967 frames
 (16 seconds). The route check excludes the map conversation.
+
+The save checks cover the survey pass at the meadow checkpoint and Bob's
+return after rescue. Bob has the same saved identity at the meadow, in the
+gaol, and on the road home. The front Barrow chamber is open on the first
+day. The lower passages open overnight.
+
+The rescue-first playtest skipped the errand and got a map from Alice at the
+inn. Scout deferred passage, left the inn, came back to accept, fought the
+bear, and found both cartographers at the Lie-Down Inn after the gate trip.
+Room crossings on that run used the short form of the playtest.
+
+The full keyboard playtest delivered the map, reported the news to Alice
+inside the Barrows, freed Bob, and reached the same inn in Western. With
+the survey pass open, both cartographers reached the gate office while
+the ring barrier was still closed. The bear and damaged dial checks keep
+this case in the regular test suite.
 
 ## Valley rebuild order
 

@@ -7,7 +7,7 @@
 //   "zone_id": Bars(until: "<condition line>"),  // a bare word is a world flag
 //   "zone_id": Key(key: "<item dialog id>"),     // a held key opens it for good
 //
-// An edit here is played at the next start, with no Rust build.
+// A saved edit is played at the next content reload, with no Rust build.
 {
     // The sandbox's door-lock lab (generators/door_lock_lab): the barred door
     // and the barred way east open while the lever is on; the chained door

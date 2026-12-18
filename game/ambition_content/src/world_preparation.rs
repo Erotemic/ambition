@@ -85,7 +85,7 @@ fn read_ambition_world(
         return Err(report.errors);
     }
     let room_set = project.to_room_set_with_sources(manifest, &ldtk_vocabulary(), crate::hotel::room_sources())?;
-    validate_breakable_placements(&room_set, crate::pack::selected(world))?;
+    validate_breakable_placements(room_set.rooms().iter(), crate::pack::selected(world))?;
     let geometry = ambition_platformer2d::engine_core::RoomGeometry(room_set.activation_spec().world.clone());
     // `with_world` carries the old index forward, so a format that reloaded
     // its own index states the replacement.
@@ -99,8 +99,11 @@ fn preparation_failed() -> ! {
     panic!("Ambition's world failed preparation; see diagnostics above");
 }
 
-fn validate_breakable_placements(
-    rooms: &ambition_platformer2d::world::rooms::RoomSet,
+/// Does every breakable placement name a look and a fracture profile the
+/// pack's materials have? Asked at launch, of a reloaded world, and of a
+/// content candidate against the running world (the content graph).
+pub(crate) fn validate_breakable_placements<'a>(
+    rooms: impl IntoIterator<Item = &'a ambition_platformer2d::world::rooms::RoomSpec>,
     pack: Option<&ambition_content_pack::PreparedContentPack>,
 ) -> Result<(), Vec<String>> {
     use ambition_entity_catalog::placements::PlacementSchema;
@@ -108,7 +111,7 @@ fn validate_breakable_placements(
     let materials = pack.and_then(|pack| ambition_content_pack::lowered_rules::<FractureMaterials>(pack, SCHEMA));
     let items = pack.and_then(ambition_items::content_schema::lowered_item_catalog);
     let mut errors = Vec::new();
-    for room in rooms.rooms().iter() {
+    for room in rooms {
         for placement in &room.placements {
             if let PlacementSchema::Breakable(spec) = &placement.schema {
                 let result = ambition_platformer2d::breakables::construction::validate_presentation(spec, materials)
@@ -277,7 +280,7 @@ pub(crate) fn ensure_ambition_world(world: &mut World) {
                 preparation_failed();
             }
         };
-    if let Err(errors) = validate_breakable_placements(&room_set, Some(&selected_pack)) {
+    if let Err(errors) = validate_breakable_placements(room_set.rooms().iter(), Some(&selected_pack)) {
         for error in errors {
             eprintln!("{error}");
         }

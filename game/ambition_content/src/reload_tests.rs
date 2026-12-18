@@ -5237,3 +5237,16 @@ fn a_candidate_that_changes_a_moveset_and_a_catalog_row_publishes_both_or_neithe
     );
     assert_eq!(seed.hurt_feedback, ambition_vfx::HurtFeedback::ROBOT, "a body built after the activation is not the admitted machine");
 }
+
+/// Every schema of Ambition's pack takes part in a running reload, but the
+/// world list: an edit to `data/worlds.ron` is refused and costs a restart,
+/// not a Cargo build (the 2026-11-21 ruling; the LDtk world reload owns the
+/// worlds themselves). A schema added with no reload family is named here,
+/// before its edit is refused at run time.
+#[test]
+fn every_schema_of_the_pack_reloads_but_the_world_list() {
+    let pack = crate::pack::compile_pack().expect("the shipped pack compiles");
+    let mut refused: Vec<String> = pack.schemas.keys().map(|schema| schema.0.clone()).filter(|schema| !participates(schema)).collect();
+    refused.sort();
+    assert_eq!(refused, ["world_manifest"], "these schemas cost a restart");
+}

@@ -11,6 +11,25 @@ not the current human experience. The [content decisions](../../authoring/conten
 registry states what to preserve and what is freely revisable. Do not use the
 older report as approval of geometry, sprite assignments or rewards.
 
+## Valley rebuild order
+
+Use the opening handoff, valley plan, sketches, and household baseline in the
+story repository. Use the current content decisions for properties the
+maintainer approved. Finish at the first playable arrival at Halfway Siding.
+
+1. Connect the western workshop, woodland, lower meadow, town, farm, bridge,
+   and Barrows. Add an upper meadow approach to the GA gate. Give downtown a
+   pedestrian route to the mill and surface. Keep one public Barrows entrance.
+2. Play the opening, rescue, reunion, and gate departure on these routes. Check
+   Bob's arrival before the invitation. Check both orders of rescue and news,
+   and load a save during travel. Keep the optional errand and side paths usable.
+3. Connect residents to homes, work, and public places. Keep the inn's arrival,
+   table, and seat names. Add a pond visit, keep the repair job, and give the
+   party a modest mine trip with a visible activity and a return.
+4. Play from a fresh save with normal inputs. Check travel in both directions
+   with the opening abilities. Review traversal, story scenes, and daily life
+   at Medium quality. Fix failures on the main route first.
+
 ## P0: rescue-to-reunion blocker (ACT0-REUNION)
 
 **Observed:** The maintainer freed Bob, but Bob did not reunite with Alice.

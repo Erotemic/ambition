@@ -444,7 +444,7 @@ links to.
   — what each authoring tool inspects, edits and publishes (surveyed 2026-12-15).
 - [`engine/ldtk-authoring-and-world-tools.md`](engine/ldtk-authoring-and-world-tools.md)
 - [`engine/level-authoring-loop.md`](engine/level-authoring-loop.md)
-  — gaps in inspecting and editing rooms, props and dressing for people and agents (proposed 2026-12-18).
+  — inspecting and editing rooms, props and dressing for people and agents: room model, dress page, `room edit`, generator overrides, design study (done 2026-12-18 but for a running-game room jump).
 - [`engine/inspection-diagnostics-and-workbench.md`](engine/inspection-diagnostics-and-workbench.md)
 - [`engine/geometry-observability-and-f1.md`](engine/geometry-observability-and-f1.md) — Godot-class F1 geometry coverage from domain-owned effective collision, hit/hurt, interaction, portal and navigation observations.
 - [`engine/art-inspector-and-character-coverage.md`](engine/art-inspector-and-character-coverage.md)

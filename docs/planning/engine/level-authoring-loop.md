@@ -1,7 +1,9 @@
 # Level authoring loop: inspect and edit rooms quickly, for people and agents
 
-**State:** PROPOSED 2026-12-18. Gap analysis and phases. Selected: the
-Hobford dressing deliverable, then the room-file design study.
+**State:** DONE 2026-12-18 but for one part of A4 (sending a running game to
+another room: a rollback schema decision). Delivered: the Hobford dressing
+operation, A0–A6, the generator overrides, the design study (room file not
+promoted) and the editor gate (no new editor).
 **Related:** [LDtk authoring and world tools](ldtk-authoring-and-world-tools.md)
 (owns LDtk schema, typed references and semantic operations),
 [authoring tool survey](authoring-tool-survey.md),
@@ -10,8 +12,9 @@ Hobford dressing deliverable, then the room-file design study.
 **Background research:** [level editors for humans and agents](../../related-work/level-editors-for-humans-and-agents.md)
 (2026-12-18): existing editors, LLM authoring evidence, generated-plus-manual patterns.
 
-**Commands:** every command in the "What exists" table exists today. Commands
-in the phases are marked *(proposed)* and do not exist yet.
+**Commands:** the "What exists" table is the state before this plan. The phases'
+commands (`room owners`, `room show`, `room edit`, `dress`, `level overrides`)
+exist now; each phase's *done* note names them.
 
 ## Goal
 
@@ -175,7 +178,7 @@ way adds a field to the replicated control frame, a rollback schema change
 with its baselines, so it waits for that decision.
 
 **A5 — One agent command.** `room edit --ops batch.json --render out/`
-*(proposed)* applies a batch in one transaction, validates against a recorded
+applies a batch in one transaction, validates against a recorded
 baseline so only new issues print, and writes before and after renders and a
 semantic diff as JSON.
 *Done when:* a batch edit to a generator room applies in one call, prints only

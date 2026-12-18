@@ -769,6 +769,14 @@ them. So the order is by column, not by row:
    (`BossStageView`): the boss domain states it from the conductor's
    request, and sim_view no longer re-exports the port's type. The read
    models link neither `ambition_boss_encounter` nor the boss port.
+   The world items went last of the read models' item names. The item
+   domain rebuilds the world items' view beside the chests it states:
+   world items cannot state it themselves without taking the read models
+   into their closure (28 crates to about 70). The interaction reach
+   observer explains a container by the fact the press reads
+   (`markers::OpensOnPress`), not by the chest type, so its role is
+   `container` and its refusal is the one the press has. The read models no
+   longer link `ambition_world_items`.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

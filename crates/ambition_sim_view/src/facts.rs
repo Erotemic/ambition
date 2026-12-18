@@ -638,7 +638,8 @@ pub fn rebuild_ground_items_view(
 }
 
 /// Every walk-into world item's visual facts (position, box, the row it grants —
-/// so the renderer can pick an icon/tint per pickup).
+/// so the renderer can pick an icon/tint per pickup). The item domain rebuilds
+/// it in [`DomainFeatureRows`](crate::DomainFeatureRows).
 #[derive(Resource, Default, Clone, Debug)]
 pub struct WorldItemsView(pub Vec<WorldItemFact>);
 
@@ -666,32 +667,6 @@ pub struct WorldItemFact {
     /// The live room of the thing this row draws (`LiveRooms::of`). The
     /// visual is placed by that room's geometry and stamped with it.
     pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
-}
-
-pub fn rebuild_world_items_view(
-    mut view: ResMut<WorldItemsView>,
-    live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    items: Query<(
-        bevy::prelude::Entity,
-        &ambition_world_items::world_item::WorldItem,
-        Option<&ambition_world_items::item_motion::ItemMotion>,
-    )>,
-) {
-    use ambition_world_items::world_item::WorldItemPayload;
-    view.0.clear();
-    view.0
-        .extend(items.iter().map(|(entity, item, motion)| WorldItemFact {
-            pos: item.pos,
-            half_extent: item.half_extent,
-            row_id: match &item.payload {
-                WorldItemPayload::Equip(row) => row.id.clone(),
-            },
-            sprite: item.sprite.clone(),
-            // An item with no motion is not rising: a dropped or authored item sits
-            // where it is, and belongs in front of the world like any other pickup.
-            emerging: motion.is_some_and(|motion| motion.emerging()),
-            room: live.of(entity),
-        }));
 }
 
 /// Every player's dropped recall-mark position, with the live room it was
@@ -1304,8 +1279,6 @@ impl Plugin for SimViewPlugin {
                 rebuild_controlled_bodies_view,
                 rebuild_ground_items_view
                     .run_if(sources_or_rows::<ambition_held_items::GroundItem, GroundItemsView>),
-                rebuild_world_items_view
-                    .run_if(sources_or_rows::<ambition_world_items::world_item::WorldItem, WorldItemsView>),
                 rebuild_shrines_view.run_if(sources_or_rows::<ambition_platformer2d_world::rest_points::HealShrine, ShrinesView>),
                 rebuild_hostile_wielded_items_view.run_if(sources_or_rows::<HeldItem, HostileWieldedItemsView>),
                 rebuild_worn_gear_view

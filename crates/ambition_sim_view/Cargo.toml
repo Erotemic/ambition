@@ -38,7 +38,6 @@ ambition_platformer2d_actor = { path = "../ambition_platformer2d_actor", default
 ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spawn" }
 # `WorldItem` / `ItemMotion` for the item facts this view publishes; the two
 # moved out of the actor monolith in D33.
-ambition_world_items = { path = "../ambition_world_items" }
 ambition_held_items = { path = "../ambition_held_items" }
 ambition_mount = { path = "../ambition_mount" }
 ambition_projectiles = { path = "../ambition_projectiles" }

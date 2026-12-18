@@ -1415,7 +1415,6 @@ dependencies = [
  "ambition_projectiles",
  "ambition_sprite_sheet",
  "ambition_time",
- "ambition_world_items",
  "ambition_world_port",
  "bevy",
  "bevy_math",

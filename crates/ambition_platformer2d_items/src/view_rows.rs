@@ -1,6 +1,7 @@
-//! The pickups' and chests' rows in the core's feature read models: the
-//! feature view index and the dynamic feature facts. The read models are the
-//! core's (`ambition_sim_view`); this domain lowers pickups and chests, and it
+//! The pickups', chests' and world items' rows in the core's feature read
+//! models: the feature view index, the dynamic feature facts and the world
+//! items view. The read models are the core's (`ambition_sim_view`); this
+//! domain lowers pickups and chests and depends on the world items, and it
 //! states their rows in the core's set for them, `DomainFeatureRows`.
 
 use ambition_combat::components::{BossRewardChest, CenteredAabb, EncounterRewardChest, FeatureId, FeatureName};
@@ -9,10 +10,11 @@ use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 use ambition_sim_view::{
     DefenseCueCauses, DomainFeatureRows, DynamicFeatureFact, DynamicFeatureViews, FeatureSheet, FeatureView,
-    StatedFeatureViews,
+    StatedFeatureViews, WorldItemFact, WorldItemsView,
 };
 use ambition_sprite_sheet::game_assets;
 use ambition_world_items::containers::{ChestFeature, Opened};
+use ambition_world_items::world_item::{WorldItem, WorldItemPayload};
 use bevy::prelude::*;
 
 use crate::pickups::{Collected, PickupArt, PickupFeature};
@@ -25,9 +27,38 @@ pub(crate) fn install(app: &mut App) {
         (
             state_pickup_and_chest_views.run_if(resource_exists::<StatedFeatureViews>),
             add_dropped_pickups_and_reward_chests.run_if(resource_exists::<DynamicFeatureViews>),
+            rebuild_world_items_view.run_if(world_items_or_rows),
         )
             .in_set(DomainFeatureRows),
     );
+}
+
+/// The world items' view is rebuilt while a world item exists or the view
+/// still holds rows, so a room with none runs nothing for it.
+fn world_items_or_rows(items: Query<(), With<WorldItem>>, view: Option<Res<WorldItemsView>>) -> bool {
+    view.is_some_and(|view| !items.is_empty() || !view.0.is_empty())
+}
+
+/// Rebuild [`WorldItemsView`]: each walk-into world item, with the row it
+/// grants and whether it is still rising.
+fn rebuild_world_items_view(
+    mut view: ResMut<WorldItemsView>,
+    live: LiveRooms,
+    items: Query<(Entity, &WorldItem, Option<&ambition_world_items::item_motion::ItemMotion>)>,
+) {
+    view.0.clear();
+    view.0.extend(items.iter().map(|(entity, item, motion)| WorldItemFact {
+        pos: item.pos,
+        half_extent: item.half_extent,
+        row_id: match &item.payload {
+            WorldItemPayload::Equip(row) => row.id.clone(),
+        },
+        sprite: item.sprite.clone(),
+        // An item with no motion is not rising: a dropped or authored item
+        // sits where it is, in front of the world like any other pickup.
+        emerging: motion.is_some_and(|motion| motion.emerging()),
+        room: live.of(entity),
+    }));
 }
 
 /// A pickup's or a chest's row: a feature with no body state.

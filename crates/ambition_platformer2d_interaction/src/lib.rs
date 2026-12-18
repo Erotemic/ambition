@@ -354,6 +354,23 @@ impl InteractSelection {
 
 }
 
+/// What the seats offer each body at the selection cut. The seats' owner
+/// rebuilds it each tick just before [`InteractSelectionSet`], and the
+/// selection reads it, so the selection names no part of the seats' owner.
+#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+pub struct SeatOffers(pub std::collections::HashMap<Entity, SeatOffer>);
+
+/// One body's offer from the seats.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SeatOffer {
+    /// The body sits. Its press is for this (`None` while it settles), and
+    /// nothing else is offered to it.
+    Seated(Option<InteractSelected>),
+    /// The body can sit at a free seat in reach. A door the body stands in
+    /// comes first.
+    Sit(InteractSelected),
+}
+
 /// The set that rebuilds [`InteractSelection`]. Its readers run after it.
 #[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct InteractSelectionSet;

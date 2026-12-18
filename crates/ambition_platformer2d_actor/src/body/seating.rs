@@ -6,7 +6,7 @@ use ambition_characters::actor::{BodyCombat, BodyHealth, CharacterForm};
 use ambition_characters::control::{ActingParticipant, DrivingParticipant};
 use ambition_combat::components::ActorDisposition;
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_interaction::{InteractOperation, InteractSelected, InteractSelection};
+use ambition_platformer2d_interaction::{InteractOperation, InteractSelected, InteractSelection, SeatOffer, SeatOffers};
 use ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSpec};
@@ -181,7 +181,8 @@ pub(crate) fn advance(
 }
 
 #[derive(bevy::ecs::system::SystemParam)]
-/// Seat candidates for the same cut that selects the other Interact uses.
+/// Seat candidates for the same cut that selects the other Interact uses
+/// (published as [`SeatOffers`] by [`offer_seats`]).
 pub struct SeatOptions<'w, 's> {
     book: Option<Res<'w, LifeBook>>,
     /// `Option`: the selection that holds this param runs where no session
@@ -238,6 +239,34 @@ impl SeatOptions<'_, '_> {
                 life.claim.as_deref() == Some(slot)
                     && self.rooms.as_ref().is_some_and(|rooms| rooms.live().of(body) == Some(room))
             })
+    }
+}
+
+/// Offer each body what the seats have for it this tick ([`SeatOffers`]):
+/// a seated body its stand, a driven body the nearest free seat in reach.
+///
+/// It runs in `PlayerInput` after the input commit and just before the
+/// Interact selection reads it. The selection asks only for driven bodies and
+/// the controlled subject, and a body that is neither seated nor driven is
+/// offered no seat, so the offers it reads are the ones it computed itself
+/// before.
+pub(crate) fn offer_seats(
+    seats: SeatOptions,
+    chairs: Query<Entity, With<ChairUse>>,
+    driven: Query<Entity, With<DrivingParticipant>>,
+    mut offers: ResMut<SeatOffers>,
+) {
+    let mut now: std::collections::HashMap<Entity, SeatOffer> =
+        chairs.iter().map(|body| (body, SeatOffer::Seated(seats.selection(body)))).collect();
+    for body in &driven {
+        if !now.contains_key(&body) {
+            if let Some(sit) = seats.nearest(body) {
+                now.insert(body, SeatOffer::Sit(sit));
+            }
+        }
+    }
+    if offers.0 != now {
+        offers.0 = now;
     }
 }
 

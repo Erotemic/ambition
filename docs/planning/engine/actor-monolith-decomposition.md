@@ -1044,7 +1044,16 @@ more sites. Each is a seam the cut must remove too:
 - Interaction selection (`interact/selection.rs`) takes
   `seating::SeatOptions` to offer a seat. The group offers the seat through
   a value that interaction reads, as the mount domain offers a saddle
-  (`ambition_mount::BoardFacts`).
+  (`ambition_mount::BoardFacts`). **Cut 2026-12-18:** the selection reads
+  `ambition_platformer2d_interaction::SeatOffers` (the interaction crate's,
+  beside `InteractSelection`): a seated body's stand, or a driven body's
+  nearest free seat. The group's `seating::offer_seats` rebuilds it in
+  `PlayerInput` after the input commit and just before
+  `InteractSelectionSet`. The selection asks only for driven bodies and the
+  controlled subject, and a body that is neither seated nor driven was
+  offered no seat, so the answers are the same. It is a derived rollback
+  row (`derived.seat_offers`). The system runs only while a body sits, a
+  room places seats, or an offer is left to clear.
 - `errand::cancel_replaced` took the replies of `direction::Leaving` and
   `direction::Fighting` as well as its own. `errand` stays in the kernel:
   `navigation` and `rally` read it. **Cut 2026-12-18:** `errand` cancels

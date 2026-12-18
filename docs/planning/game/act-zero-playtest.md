@@ -11,6 +11,69 @@ not the current human experience. The [content decisions](../../authoring/conten
 registry states what to preserve and what is freely revisable. Do not use the
 older report as approval of geometry, sprite assignments or rewards.
 
+## Next opening pass
+
+**Status:** Proposed for the next build. The playable checkpoint still uses
+the lane message, Alice's report at the inn, and the meeting at the gate.
+
+### Before the raid
+
+1. Give Scout time alone with Garrett. Keep the workshop lessons and the
+   recharge station available. Scout can stay after Alice arrives and hear
+   ordinary conversation. Alice asks Scout to take her survey map to Bob
+   while she catches up with Garrett. Keep the errand and overnight rest
+   independent. Stage the private exchange after Scout leaves. Defer the
+   unnoticed listening branch until the game has a way to support it.
+2. Put Bob and Widdershins on the meadow side of Hobford. They meet for the
+   valley survey. Let Scout deliver the map and hear about Bob's next survey
+   at the Barrows. Widdershins invites Scout into town. Scout can explore or
+   go home. Prefer Scout making a digital copy and handing over the original
+   if the first workshop scene establishes that capability. Bob can make the
+   copy if Scout has no way to do so. Keep the map available later if Scout
+   skips delivery.
+3. Bob arranges access through the Gate Authority checkpoint. Make that
+   access persist after a save and reload. Give the upper path a westward
+   connection toward the workshop so it saves travel from the meeting. The
+   current upper path branches east to the precinct and freight yard. It
+   returns to the same meadow approach. Check the route from the meeting to
+   the workshop with the opening movement kit before choosing the room
+   boundaries. The lower public road stays open. The ring has its own
+   operating rules. Keep the deeper river canyon for a later route.
+4. Bob goes toward the Barrows after the meeting, including when Scout skips
+   the errand. Let Scout follow, visit the outpost, explore town, or return
+   to Garrett. Keep the Barrows entrance available for an early visit. A gap
+   deeper in the dungeon is a candidate for teaching an early dash. First
+   show how Bob crosses it with his own capabilities. Test the gap with the
+   starting kit and the proposed upgrade. The dash and its source remain open.
+
+### After the raid
+
+1. Let Alice start her own search when Bob is overdue. Scout can report the
+   raid before, during, or after that search. Prefer a meeting inside the
+   Barrows at a place Alice can reach and share what she has learned.
+   Scout can continue alone. If the current rooms cannot stage that scene,
+   have her check the entrance and return to Hobford to ask for help. Account
+   for Scout freeing Bob before Alice reaches the search site. Preserve the
+   key, Bob's walk out, and the reunion after both cartographers arrive.
+2. Once they have reunited and heard the news, Alice and Bob close the survey
+   and prepare to report the raid. Have them offer Scout passage while they
+   are still in town. If Scout defers, they can pack or attend to their own
+   affairs and Scout can ask again. Acceptance starts their walk to the gate.
+   Specify what they do after an explicit refusal before authoring a departure
+   without Scout. Keep the bear and the Halfway Siding detour as the arrival
+   path for Scout who accepts.
+
+### Build and playtest order
+
+First stage the map handoff and time both return routes. Next stage Alice's
+search and the invitation at the inn. Use named places and native journeys so
+the cast can continue when Scout changes rooms. Track the map handoff, road
+access, captive status, and accepted passage as separate facts. Play from a
+fresh save with the errand accepted and skipped. Check an early Barrows visit,
+both orders of rescue and news, and a reload during Alice's search or Bob's
+return. Verify that deferring passage leaves Scout free to explore and that
+accepting it leads through the bear encounter to Halfway Siding.
+
 ## Valley rebuild order
 
 Use the opening handoff, valley plan, sketches, and household baseline in the

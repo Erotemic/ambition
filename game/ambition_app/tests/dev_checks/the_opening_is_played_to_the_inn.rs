@@ -282,7 +282,8 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
         go_through(app, ALICE);
         converse_walked(app, "npc_creator", &["Ignore Garrett.", "Ignore Garrett again."]);
     } else {
-        converse_walked(app, "npc_alice", &["Not today."]);
+        assert!(take_beats(app, |app| flag(app, "intro_wake_seen") && !a_scene_holds(app), 60 * 20),
+            "Scout leaves the cart before going to the charger");
     }
     assert_eq!(flag(app, "alice_errand_accepted"), do_errand);
     assert_eq!(flag(app, "bob_message_delivered"), do_errand);
@@ -363,6 +364,7 @@ fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases, report_at_inn: 
         assert!(!flag(app, "intro_departure_begun"));
         let lines = converse_walked(app, "npc_alice", &["Garrett is dead.", "Not yet."]);
         assert!(lines.iter().any(|line| line.contains("I was only just there.")), "both get the news: {lines:?}");
+        assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), 1);
         assert!(flag(app, "alice_knows_dennis") && flag(app, "bob_knows_dennis"));
         go_through(app, "intro_hobford");
     }

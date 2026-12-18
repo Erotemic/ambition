@@ -83,6 +83,9 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
     let mut sim = room_with(MOOR, saved);
     assert_eq!(outward(sim.world()), 5);
     sim.world_mut().insert_resource(DormantJourneyPace(240));
+    let scout = crate::common::walk::the_player(sim.world_mut());
+    crate::neighbor_prefetch_prepares_rooms::cross(sim.app_mut(), scout,
+        ambition_platformer2d::characters::control::PlayerSlot(0), MINE);
     until(&mut sim, 1600, |world| {
         outward(world) == 0
             && party.iter().all(|id| {
@@ -100,11 +103,14 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
     assert!(world.query::<(&CharacterForm, &PinnedRow)>().iter(world).any(|(form, pin)| {
         form.id() == "npc_hobford_cricket" && pin.rows == ["inspect_mineral"]
     }), "Cricket examines the salt seam when Scout reaches the mine");
-    let saved = save(&mut sim);
-    drop(sim);
-    let mut sim = room_with(MOOR, saved);
     sim.world_mut().insert_resource(DormantJourneyPace(240));
     set_hour(sim.world_mut(), 11.25);
+    until(&mut sim, 1800, |world| {
+        party.iter().all(|id| {
+            !matches!(world.resource::<AuthoredOccurrences>().whereabouts(id),
+                Some(OccurrenceWhereabouts::Placed { room, .. }) if room == MINE)
+        })
+    });
     until(&mut sim, 600, reported_return);
     for id in party {
         assert!(

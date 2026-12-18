@@ -232,42 +232,20 @@ The upper street has the smithy and the Drover's Rest. Stairs lead to
 downtown. The road continues east to the farm pond, where Goose and Anvil
 can meet for a morning's fishing.
 
-### The salt run (`intro_salt_run`)
+### The salt mine (`intro_salt_run`)
 
-The smugglers' passage under the valley (2026-11-16, [TN2](../engine/dark-rooms-and-tunnels.md)):
-salt came this way and not through the gate's toll (the smithy sells it as
-gate goods). From the hatch in the survey lane the old mill race
-steps down to its channel (ankle-deep water, two puppy slugs), climbs out
-under the village past the smugglers' chalk tally ("112 SACKS. 0 TOLLS."),
-reaches the foot of the well under the village's well (its shaft open
-above, a bucket of coins: "SOMEBODY UP THERE THREW A WISH DOWN HERE"), and
-runs on to a note ("IF YOU CAN READ THIS, YOU ARE NOT WORTH YOUR SALT. TURN
-BACK.") and the boards the smugglers wedged between the oak's roots, up to
-the shelf under the oak and the way up into the woods. It is a way, not a
-gate: the street above is always open. Dark at 75% (DR1); the
-smugglers' lanterns light it from the hatch to the well, and daylight falls
-faintly down the well's shaft (at High, DR2's light map); past the well it
-is dark, and the light is the one you carry: a spare lantern hangs by the
-hatch (the Lantern, a key item that widens your light). Its ways out are
-ladders up to a trapdoor at each end.
+The mine entrance is a hatch in the survey lane. A lantern lights the
+first steps and the exposed salt seam. The adventurers meet at the inn and
+use these steps for their survey. The old passage continues through the
+smugglers' race and climbs through the oak roots. The hatch at the far end
+is closed. Past the old lanterns, Scout can use the lantern from the entrance.
 
 ### Hobford woods (`intro_woods`)
 
-Roots, a fallen trunk, a hollow oak split open with three shelves inside
-(a health pickup at the top) and a gap between its roots down to the salt
-run,
-the lost hen, a goblin lookout at the far end. **Bob**, `bob_woods`:
-
-- Without Alice's message: "Just walking through." (the noise on the
-  trail), "What are you doing out here?", "There are goblins at the
-  siding." (he moves anyway), or leave.
-- With it: "Alice says move your camp off the trail. There are goblins at
-  the siding."
-- `bob_woods__warned`: he moves up by the hollow oak, gives his survey sheet
-  (`fieldsurvey`) and sets `bob_field_survey_received` (the flag chain adds
-  `map_private_marks_unlocked`). That takes up Alice's line across the lane.
-
-East, the goblins' trail out of the trees and up the hill path.
+The woodland road follows the brook. Frogs live below the fallen trunk.
+The old walk in the canopy passes a spider and reaches the magpie's ledge.
+On the road toward the meadow, Scout passes the hollow oak, a lost hen,
+the ranger and an old lookout.
 
 ### The Barrows
 
@@ -310,9 +288,8 @@ to the treasury. A shaft with corbels connects the cistern to the Reliquary.
 Stone piers across the pool lead to a separate warden's box. The Hall of
 Bosses has a practice copy with its own defeat record.
 
-The watch mound has a sheltered alcove for a possible encounter with Bob.
-Bob's existing survey encounter remains in Hobford Woods. His rescue,
-possible outcomes, and effects on later scenes are open decisions.
+Bob waits in the gaol off the Tally Vault. The king's key ring opens his
+cell. Bob walks back to the Drover's Rest and meets Alice there.
 
 ### The High Road
 

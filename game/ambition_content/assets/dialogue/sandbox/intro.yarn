@@ -486,12 +486,18 @@ title: alice_plough
     <<jump alice_workshop>>
 <<elseif verdict("world.flag_set", "alice_left_workshop") == "unanswerable">>
     <<stop>>
-<<elseif verdict("world.flag_set", "intro_reunited") == "satisfied">>
+<<endif>>
+<<present_speaker "npc_alice">>
+<<if verdict("world.flag_set", "alice_met_scout") == "not_satisfied">>
+    Alice: Here. Bob and I have a few gaps left to fill in, but this map should help you find your way.
+    <<give_item "fieldsurvey" 1>>
+    <<command "world.set_flag" "alice_met_scout" true>>
+<<endif>>
+<<if verdict("world.flag_set", "intro_reunited") == "satisfied">>
     <<jump alice_clearing>>
 <<elseif verdict("world.flag_set", "intro_reunited") == "unanswerable">>
     <<stop>>
 <<endif>>
-<<present_speaker "npc_alice">>
 <<if verdict("world.flag_set", "intro_creator_dead") == "not_satisfied">>
     Alice: Hello, Scout. Have you seen Bob?
     -> ‹go›

@@ -185,6 +185,19 @@
         seen_flag: Some("intro_reunited"),
     ),
     (
+        id: "intro_reunion_hello",
+        starts_in: ["hobford_plough"],
+        starts_when: Some("world.flag_set intro_reunited and actor.count_is npc_alice 1 and actor.count_is npc_bob 1 and not world.flag_set intro_departure_begun"),
+        roles: [("alice", Character("npc_alice")), ("bob", Character("npc_bob"))],
+        holds: Cast,
+        beats: [
+            Say(role: "alice", text: "Bob! There you are."),
+            Wait(seconds: 1.2),
+            Say(role: "bob", text: "I'm all right, Alice."),
+        ],
+        seen_flag: Some("intro_reunion_hello_seen"),
+    ),
+    (
         id: "intro_reunion_at_the_gate",
         // Alice waited at the gate clearing, on Bob's way home: they meet
         // there, with or without Scout, as at the Plough (`intro_reunion`).

@@ -5142,7 +5142,7 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["intro", "hobford"],
             barks: (
-                idle: ["Might get a little fishing in later.", "I wonder if Rusk fancies a game.", "Nice day."],
+                idle: ["I wonder if Rusk fancies a game.", "Nice day."],
                 on_hit: ["Oi!", "Watch it."],
                 provoked: ["Don't try that again."],
                 hall: ["Bring lunch if you're going out for the day.", "No, thank you. I've done my share of adventuring."],

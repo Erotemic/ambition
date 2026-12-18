@@ -108,12 +108,13 @@ def cue(cid, duration, layers, seed, post=None):
 def cues():
     rng = random.Random(77)
     out = []
-    # A card leaves the deck and lands: one cue per card, three takes, so a
-    # deal of many cards is not one sound repeated.
-    for take, seed in (("", 4101), (".2", 4121), (".3", 4122)):
+    # A card leaves the deck and lands: one cue per card, three takes
+    # (`<cue>.01` ...), of which playback chooses one and varies its pitch,
+    # so a deal of many cards is not one sound repeated.
+    for take, seed in ((".01", 4101), (".02", 4121), (".03", 4122)):
         out.append(cue(f"poker.card.deal{take}", 110, slide("land", 6, rng), seed))
     # A card turned over and set down: a snap, three takes.
-    for take, seed in (("", 4102), (".2", 4123), (".3", 4124)):
+    for take, seed in ((".01", 4102), (".02", 4123), (".03", 4124)):
         out.append(cue(f"poker.card.flip{take}", 90, snap("flip", 0, rng, bright=rng.uniform(0.95, 1.1)), seed))
     # The cards shown at a showdown: fanned out (a rising whirr of edges in
     # the low mids), then set down.

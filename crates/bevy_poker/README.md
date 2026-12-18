@@ -198,6 +198,10 @@ that closed the menu) is not a press, and a hold that began before does not
 go all in. To read input yourself, insert `PokerInputSource::off()` and
 write `PokerCommand`s.
 
+Each control that a button, a key or a pad presses is also written as a
+`ControlUsed` message, so a host can sound it. The plugin plays a table
+action's sound when the action lands on the table, not when it is pressed.
+
 `PokerView::camera_order` is the order the table's cameras start at;
 `TableCameraOrder` moves them at any time, for example under a host's menu
 camera while a menu is open.

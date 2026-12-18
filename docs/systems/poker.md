@@ -115,8 +115,17 @@ change to them.
 | Fia | conservative | chargen pose kit (emotions, visemes) |
 | Card Shark | aggressive | part scene, side view |
 
-`game/ambition_poker/src/tables.rs` holds the table talk and the
-personalities. These are provisional and are not canon.
+`game/ambition_poker/src/tables.rs` holds the personalities. Each
+character's name and table talk come from its row in
+`game/ambition_content/assets/data/character_catalog.ron`: the lines under
+`barks.occasions` for each reaction (`poker.won`, `poker.big_win`,
+`poker.all_in`, `poker.big_bet`, `poker.folded`, `poker.lost`,
+`poker.faced_big_bet`, `poker.considering`, `poker.strong_reveal`,
+`poker.eliminated`). A big win with no `poker.big_win` lines speaks a
+`poker.won` line, and an all-in with no `poker.all_in` lines a
+`poker.big_bet` line. A character with no lines for an occasion says
+nothing. The personalities and the lines are provisional and are not
+canon.
 
 ### The player's character
 
@@ -201,8 +210,15 @@ in each band, the attack and the decay) were matched by measurement to
 recordings of real cards and clay chips (Kenney's Casino Audio, CC0), which
 are references only and are not in the game
 (`tools/ambition_sfx_renderer/docs/references.md`). Each card that is dealt
-sounds as it lands, and the deal and flip sounds each have three takes, so a
-deal of many cards is not one sound repeated.
+sounds as it lands. The deal and flip sounds each have three takes
+(`poker.card.deal.01` to `.03`, `poker.card.flip.01` to `.03`), which the
+engine's `SfxVariation` picks among, so a deal of many cards is not one
+sound repeated.
+
+The controls that are not table actions play the menu sounds: the bet
+size moves (`ui.menu.move_icon`), speed and skip accept (`ui.menu.accept`),
+and leave and close go back (`ui.menu.back`). A table action has its own
+sound on the table when the action lands.
 
 ### Music
 

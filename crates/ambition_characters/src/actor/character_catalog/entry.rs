@@ -506,6 +506,12 @@ pub struct CharacterBarks {
     /// Short nonblocking replies to Interact, if no dialogue node is specified.
     #[serde(default)]
     pub on_interact: Vec<String>,
+    /// Lines for occasions that a game or a minigame names, such as
+    /// `poker.all_in`: its table talk lives with the character's voice. An
+    /// occasion with no lines is silent; it does not fall back to the
+    /// character's general lines, which were written for other occasions.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub occasions: BTreeMap<String, Vec<String>>,
 }
 
 impl CharacterBarks {
@@ -534,6 +540,13 @@ impl CharacterBarks {
         if pool.is_empty() {
             return None;
         }
+        Some(pool[(rotation as usize) % pool.len()].as_str())
+    }
+
+    /// A line for the named occasion, rotating by `rotation`. `None` when the
+    /// character has no lines for it.
+    pub fn occasion(&self, occasion: &str, rotation: u32) -> Option<&str> {
+        let pool = self.occasions.get(occasion).filter(|pool| !pool.is_empty())?;
         Some(pool[(rotation as usize) % pool.len()].as_str())
     }
 }

@@ -23,8 +23,10 @@ use ambition_platformer2d::world::navigation::NavGraph;
 use bevy::prelude::Entity;
 
 const BLINK: &str = "ground_blink";
-/// Long enough for the dog to cross the basement and climb (30 s).
-const PATIENCE: u32 = 1800;
+/// Long enough for the dog to cross the basement and climb, and to walk the
+/// hub to its door at the 40 u/s of a body that keeps to its tasks (about
+/// 36 s). Each loop ends when its event comes, so a pass costs no more.
+const PATIENCE: u32 = 3600;
 
 fn the_dog_and_the_blink() -> (ambition_app::Platformer2dSimHarness, Entity, Entity) {
     let mut sim = fixed_60hz_room_sim("central_hub_complex");

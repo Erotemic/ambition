@@ -316,8 +316,9 @@ fn apply(world: &mut World, sim_id: &SimId, step: Step) {
             }
         }
         Step::End(why) => {
-            warn!("journey of `{}` ends where it is: {why}", id.as_str());
-            world.resource_mut::<Journeys>().records.remove(&id);
+            if let Some(record) = world.resource_mut::<Journeys>().records.remove(&id) {
+                warn!("journey of `{}` to `{}` in `{}` ends early: {why}", id.as_str(), record.place, record.room);
+            }
         }
     }
 }

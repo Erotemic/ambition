@@ -357,7 +357,7 @@
                  then: Some("$fishing_bank")),
                 (id: "called_for_anvil", hours: (16, 18), at: Some("$anvil_home"),
                  activity: Visit("forge_family_table_place"), requires: Some("npc_hobford_anvil"),
-                 greeting: Some("after_fishing"), linger: Some("use"), then: Some("$fishing_bank")),
+                 greeting: Some("plan_to_fish"), linger: Some("use"), then: Some("$fishing_bank")),
             ],
         ),
         "inn_shift_day": (
@@ -448,7 +448,7 @@
                      "anvil_home": "$npc_hobford_anvil.home"},
             dormant_brain: Some("goes_on_its_way"),
             activity_rows: {"work": "tend_fishing_line"},
-            lines: {"after_fishing": "You left your spare float by the pond. I've got it here."},
+            lines: {"plan_to_fish": "If you're going down to the pond tomorrow, save me a spot."},
         ),
         "npc_hobford_anvil": (
             domain: "retired_smith_day",

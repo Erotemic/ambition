@@ -654,7 +654,11 @@ pub fn start_dormant_lives(world: &mut World) {
         let Some(step) = plan.first().filter(|step| step.action.verb == GO_TO) else { continue };
         let Some(place) = step.action.target.as_deref() else { continue };
         let destination = if let Some(anchor) = place.strip_prefix('@') {
-            rooms.anchor_room(anchor).filter(|destination| *destination != room).map(|destination| (destination, place))
+            let Some(destination) = rooms.anchor_room(anchor) else {
+                bevy::log::warn!("routine of `{name}` waits in `{room}`: destination `{place}` is missing or ambiguous");
+                continue;
+            };
+            (destination != room).then_some((destination, place))
         } else {
             elsewhere(place, Some(&room))
         };
@@ -1915,6 +1919,12 @@ mod tests {
             };
             plan_an_hour_away(planner, &mut Life::new(spec), book, facts, &look, 9).map(|plan| plan[0].task.clone())
         }
+        let needs_company = LifeSpec {
+            observes: [("company".into(), Observation::Present("friend".into()))].into(),
+            ..spec()
+        };
+        assert_eq!(plan(&Greedy, &needs_company, &book, &mut facts), None);
+        assert!(facts.booked.is_empty());
         assert_eq!(plan(&Bench, &observing, &book, &mut facts).as_deref(), Some("claim"), "premise: the first body has the hour");
         // No `Free` of the bench to tell it: no plan, and the hour stays booked once.
         assert_eq!(plan(&Greedy, &blind, &book, &mut facts), None);

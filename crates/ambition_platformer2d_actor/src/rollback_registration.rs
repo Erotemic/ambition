@@ -223,6 +223,13 @@ where
         "each character's facts and planned hour, and the hours booked",
         crate::body::life::LifeLedger::probe,
     );
+    // The harm residents saw, which the rally reads for a resident's own foe.
+    registrar.rollback_resource_clone_checksum::<crate::body::witnesses::ResidentWitnesses>(
+        OWNER,
+        "actor.resident_witnesses",
+        "the harm each resident saw, recent sightings with their room and tick",
+        crate::body::witnesses::ResidentWitnesses::probe,
+    );
 
     // The pickup's ATTRACTION POLICY rides the same entity as the pickup, so a
     // rewind that recreates a dropped coin has to recreate whether it comes to

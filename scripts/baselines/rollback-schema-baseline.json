@@ -36,6 +36,7 @@
       "actor.policy\tcomponent-canonical\tActorPolicy",
       "actor.proper_time_scale\tcomponent-canonical\tProperTimeScale",
       "actor.ranged_refire\tcomponent-canonical\tRangedRefire",
+      "actor.resident_witnesses\tresource-clone-custom-checksum\tResidentWitnesses\tbevy_ggrs clone snapshot + the harm each resident saw, recent sightings with their room and tick",
       "actor.ruleset_owns_death\tcomponent-canonical\tRulesetOwnsDeath",
       "actor.status\tcomponent-canonical\tActorStatus",
       "actor.strike_rank\tcomponent-canonical\tStrikeRank",

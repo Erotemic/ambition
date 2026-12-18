@@ -21,7 +21,10 @@ use ambition_platformer2d_world::rooms::LiveRoomSpecs;
 use ambition_time::SimTick;
 use bevy::prelude::*;
 
-use super::{life::LifeLedger, perception::SenseExtent};
+use super::{
+    perception::SenseExtent,
+    witnesses::{HarmFact, ResidentWitnesses, SeenAttack},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Relationship {
@@ -61,113 +64,9 @@ impl SocialBook {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
-pub struct HarmFact {
-    pub observer: String,
-    pub victim: String,
-    /// The occurrence the resident identified as the source.
-    pub source: String,
-    pub fatal: bool,
-}
-
-ambition_persistence::canonical_encoding!(HarmFact {
-    observer,
-    victim,
-    source,
-    fatal
-});
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct WitnessMemory {
-    settled: BTreeSet<HarmFact>,
-    recent: Vec<(RoomWrite, SeenAttack)>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum SeenAttack {
-    Harm(HarmFact),
-    Strike { observer: String, source: String },
-}
-
-impl SeenAttack {
-    fn harm(&self) -> Option<&HarmFact> {
-        match self {
-            Self::Harm(fact) => Some(fact),
-            Self::Strike { .. } => None,
-        }
-    }
-
-    fn participants(&self) -> (&str, &str) {
-        match self {
-            Self::Harm(fact) => (&fact.observer, &fact.source),
-            Self::Strike { observer, source } => (observer, source),
-        }
-    }
-}
-
-impl WitnessMemory {
-    fn facts(&self) -> impl Iterator<Item = &HarmFact> {
-        self.settled
-            .iter()
-            .chain(self.recent.iter().filter_map(|(_, attack)| attack.harm()))
-    }
-
-    pub(crate) fn sources<'a>(
-        &'a self,
-        observer: &'a str,
-        room: LiveRoomInstance,
-        now: u64,
-    ) -> impl Iterator<Item = &'a str> {
-        self.recent.iter().filter_map(move |(written, attack)| {
-            let (witness, source) = attack.participants();
-            (written.room == room && now.saturating_sub(written.tick) < 180 && witness == observer)
-                .then_some(source)
-        })
-    }
-
-    pub(crate) fn active_rooms(
-        &self,
-        now: u64,
-    ) -> impl Iterator<Item = LiveRoomInstance> + Clone + '_ {
-        self.recent.iter().filter_map(move |(written, _)| {
-            (now.saturating_sub(written.tick) < 180).then_some(written.room)
-        })
-    }
-
-    pub(crate) fn witnessed(&self, observer: &str, victim: &str, fatal: bool) -> bool {
-        self.facts().any(|fact| {
-            fact.observer == observer && fact.victim == victim && (!fatal || fact.fatal)
-        })
-    }
-
-    fn distrusts(&self, observer: &str, source: &str) -> bool {
-        self.facts()
-            .any(|fact| fact.observer == observer && fact.source == source)
-    }
-
-    fn settle(&mut self, now: u64) {
-        if self
-            .recent
-            .iter()
-            .any(|(write, _)| write.beyond_the_horizon(now))
-        {
-            self.recent.retain(|(write, attack)| {
-                if write.beyond_the_horizon(now) {
-                    if let Some(fact) = attack.harm() {
-                        self.settled.insert(fact.clone());
-                    }
-                    false
-                } else {
-                    true
-                }
-            });
-        }
-    }
-}
-
 pub(crate) fn observe_harm(
     book: Option<Res<SocialBook>>,
-    ledger: Option<ResMut<LifeLedger>>,
+    witnesses: Option<ResMut<ResidentWitnesses>>,
     mut hits: ReplayMessageReader<BodyHitResolved>,
     tick: Option<Res<SimTick>>,
     senses: SenseExtent,
@@ -175,18 +74,17 @@ pub(crate) fn observe_harm(
     specs: Option<LiveRoomSpecs>,
     bodies: Query<(Entity, &CharacterForm, &SimId, &BodyKinematics, &BodyHealth)>,
 ) {
-    let (Some(book), Some(mut ledger), Some(tick), Some(specs)) = (book, ledger, tick, specs)
+    let (Some(book), Some(mut witnesses), Some(tick), Some(specs)) = (book, witnesses, tick, specs)
     else {
         hits.read().for_each(drop);
         return;
     };
-    if ledger
-        .witnesses
+    if witnesses
         .recent
         .iter()
         .any(|(write, _)| write.beyond_the_horizon(tick.0))
     {
-        ledger.witnesses.settle(tick.0);
+        witnesses.settle(tick.0);
     }
     let extent = senses.resolve();
     for hit in hits.read() {
@@ -251,17 +149,16 @@ pub(crate) fn observe_harm(
             }
         }
         for fact in seen {
-            if !ledger.witnesses.recent.contains(&(written, fact.clone())) {
-                ledger.witnesses.recent.push((written, fact));
+            if !witnesses.recent.contains(&(written, fact.clone())) {
+                witnesses.recent.push((written, fact));
             }
         }
     }
 }
 
 pub(crate) fn retract_room_witnesses(world: &mut World, room: LiveRoomInstance, saved_at: u64) {
-    if let Some(mut ledger) = world.get_resource_mut::<LifeLedger>() {
-        ledger
-            .witnesses
+    if let Some(mut witnesses) = world.get_resource_mut::<ResidentWitnesses>() {
+        witnesses
             .recent
             .retain(|(written, _)| !written.retracted_by(room, saved_at));
     }
@@ -276,24 +173,24 @@ impl DurableSection for SocialMemorySection {
 
 pub(crate) fn mirror(
     In(saved): In<Option<BTreeSet<HarmFact>>>,
-    ledger: Res<LifeLedger>,
+    witnesses: Res<ResidentWitnesses>,
 ) -> Option<BTreeSet<HarmFact>> {
-    if !ledger.is_changed() || (saved.is_none() && ledger.witnesses.facts().next().is_none()) {
+    if !witnesses.is_changed() || (saved.is_none() && witnesses.facts().next().is_none()) {
         return None;
     }
-    let facts = ledger.witnesses.facts().cloned().collect();
+    let facts = witnesses.facts().cloned().collect();
     (saved.as_ref() != Some(&facts)).then_some(facts)
 }
 
 pub(crate) fn restore(
     In(saved): In<SectionRead<BTreeSet<HarmFact>>>,
-    mut ledger: ResMut<LifeLedger>,
+    mut witnesses: ResMut<ResidentWitnesses>,
 ) {
     let settled = match saved {
         SectionRead::Read(facts) => facts,
         _ => BTreeSet::new(),
     };
-    ledger.witnesses = WitnessMemory {
+    *witnesses = ResidentWitnesses {
         settled,
         recent: Vec::new(),
     };
@@ -363,14 +260,14 @@ fn answer(world: &World, args: &[AuthoredArg], name: &str) -> ConditionOutcome {
             "there is no social profile for {resident}"
         ));
     };
-    let Some(ledger) = world.get_resource::<LifeLedger>() else {
+    let Some(witnesses) = world.get_resource::<ResidentWitnesses>() else {
         return ConditionOutcome::unanswerable("this session has no resident memory");
     };
     let answer = match name {
         "knows" => book.knows(resident, subject),
-        "witnessed_harm" => ledger.witnesses.witnessed(resident, subject, false),
-        "witnessed_death" => ledger.witnesses.witnessed(resident, subject, true),
-        _ => ledger.witnesses.distrusts(resident, subject),
+        "witnessed_harm" => witnesses.witnessed(resident, subject, false),
+        "witnessed_death" => witnesses.witnessed(resident, subject, true),
+        _ => witnesses.distrusts(resident, subject),
     };
     ConditionOutcome::from_bool(answer, || {
         WhyNot::new("resident", resident, format!("no {name} for {subject}"))

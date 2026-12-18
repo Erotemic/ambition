@@ -186,7 +186,6 @@ pub enum Observation {
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct LifeLedger {
     pub rows: BTreeMap<String, LedgerRow>,
-    pub(crate) witnesses: super::social::WitnessMemory,
     pub(crate) dormant_hour: Option<(u32, i64)>,
     pub(crate) expeditions: super::expedition::ExpeditionLog,
     pub(crate) gatherings: super::gathering::GatheringLog,
@@ -625,7 +624,9 @@ pub fn start_dormant_lives(world: &mut World) {
                 Observation::InRoom(place) => &room == place,
                 Observation::AtPlace(anchor) => rooms.anchor_room(anchor) == Some(room.as_str()),
                 Observation::Knows(fact) => social.is_some_and(|book| book.knows(&name, fact)),
-                Observation::WitnessedHarm(person) => ledger.witnesses.witnessed(&name, person, false),
+                Observation::WitnessedHarm(person) => world
+                    .get_resource::<super::witnesses::ResidentWitnesses>()
+                    .is_some_and(|witnesses| witnesses.witnessed(&name, person, false)),
                 Observation::Free(_) | Observation::Present(_) => {
                     facts.remove(key);
                     continue;
@@ -657,7 +658,7 @@ struct Look<'a> {
     /// kept under.
     place: Option<String>,
     rooms: Option<&'a RoomSet>,
-    social: Option<(&'a super::social::SocialBook, &'a super::social::WitnessMemory, &'a str)>,
+    social: Option<(&'a super::social::SocialBook, &'a super::witnesses::ResidentWitnesses, &'a str)>,
     here: ae::Vec2,
     /// The feet of a body that can use a prop, and whether the body is still.
     ready: Option<(ae::Vec2, bool)>,
@@ -715,7 +716,12 @@ pub(crate) fn live_lives(
     mut ledger: ResMut<LifeLedger>,
     tick: Option<Res<ambition_time::SimTick>>,
     mut observed_characters: Local<BTreeSet<String>>,
-    (contacts, landmarks, social): (PropContacts, Option<ambition_combat::body_landmarks::BodyLandmarks>, Option<Res<super::social::SocialBook>>),
+    (contacts, landmarks, social, witnesses): (
+        PropContacts,
+        Option<ambition_combat::body_landmarks::BodyLandmarks>,
+        Option<Res<super::social::SocialBook>>,
+        Res<super::witnesses::ResidentWitnesses>,
+    ),
 ) {
     if book.is_changed() {
         observed_characters.clear();
@@ -780,7 +786,7 @@ pub(crate) fn live_lives(
             room: rooms.of(body),
             place: specs.spec_of(body).map(|room| room.id.clone()),
             rooms: Some(specs.rooms()),
-            social: social.as_deref().map(|book| (book, &ledger.witnesses, character.as_str())),
+            social: social.as_deref().map(|book| (book, &*witnesses, character.as_str())),
             here: kinematics.pos,
             ready,
             can_sit,
@@ -1608,9 +1614,11 @@ pub fn restore_day_clock(
 pub fn start_lives_fresh(
     fresh: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>>,
     mut ledger: ResMut<LifeLedger>,
+    mut witnesses: ResMut<super::witnesses::ResidentWitnesses>,
 ) {
     if fresh.is_some() {
         *ledger = LifeLedger::default();
+        *witnesses = Default::default();
     }
 }
 
@@ -1699,6 +1707,7 @@ mod tests {
             .insert_resource(cycle)
             .insert_resource(ambition_time::DayClock::at_hour(&cycle, cycle.start_hour))
             .init_resource::<LifeLedger>()
+            .init_resource::<crate::body::witnesses::ResidentWitnesses>()
             .add_message::<ambition_vfx::vfx::VfxInRoom>()
             .add_systems(Update, live_lives);
         let room = |id| RoomSpec::new(id, ae::World::new(id, ae::Vec2::splat(1000.0), ae::Vec2::ZERO, Vec::new()));

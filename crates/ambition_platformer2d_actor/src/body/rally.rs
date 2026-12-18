@@ -79,7 +79,7 @@ pub(crate) fn rally_allies_to_the_fight(
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     senses: super::perception::SenseExtent,
     tick: Option<Res<ambition_time::SimTick>>,
-    lives: Option<Res<super::life::LifeLedger>>,
+    witnesses: Option<Res<super::witnesses::ResidentWitnesses>>,
     mut hits: ReplayMessageReader<BodyHitResolved>,
     mut brain_commands: MessageWriter<BrainCommand>,
     mut sources: Local<Vec<Entity>>,
@@ -198,7 +198,7 @@ pub(crate) fn rally_allies_to_the_fight(
         rallied |= witnessed_threat || (binding.is_some_and(BrainBinding::is_provoked)
             && aggression.is_some_and(|agg| matches!(agg.mode, AggressionMode::RetaliatesWhenHit { .. })));
     }
-    let personal_rooms = lives.iter().zip(now).flat_map(|(lives, now)| lives.witnesses.active_rooms(now));
+    let personal_rooms = witnesses.iter().zip(now).flat_map(|(witnesses, now)| witnesses.active_rooms(now));
     if sources.is_empty() && !rallied && witnessed.is_empty() && personal_rooms.clone().next().is_none() {
         return;
     }
@@ -374,9 +374,9 @@ pub(crate) fn rally_allies_to_the_fight(
             .filter(|_| !combat.is_some_and(|combat| combat.is_knocked()))
             .filter(|_| !shield.is_some_and(|shield| shield.active))
             .filter(|_| !struck.contains(&entity));
-        let personal_foe = can_help.zip(lives.as_ref()).zip(now).and_then(|((extent, lives), now)| {
+        let personal_foe = can_help.zip(witnesses.as_ref()).zip(now).and_then(|((extent, witnesses), now)| {
             let view = Viewport::around(aabb.center, extent);
-            let mut sources = lives.witnesses.sources(worn.id(), self_room, now).peekable();
+            let mut sources = witnesses.sources(worn.id(), self_room, now).peekable();
             sources.peek()?;
             let sources: BTreeSet<_> = sources.collect();
             bodies.iter().filter_map(|(foe, _, _, kin, (id, health, out_of_play, plane))| {

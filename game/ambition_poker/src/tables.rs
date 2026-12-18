@@ -57,6 +57,11 @@ pub fn session_seed() -> u64 {
 /// The player's character when nothing else says: Scout.
 pub const DEFAULT_AVATAR: &str = "player_robot_v3";
 
+/// The player's seat. Ambition seats its player first at every table: the
+/// route's, a story's and the showcase's. The player's viewer is the one
+/// drawn from it.
+pub const PLAYER_SEAT: Seat = 0;
+
 /// A character of [`CHARACTERS`], by id.
 pub fn character(id: &str) -> Option<&'static TableCharacter> {
     CHARACTERS.iter().find(|c| c.id == id)
@@ -100,12 +105,22 @@ pub fn demo_table(seed: u64, avatar: &TableCharacter, catalog: &CharacterCatalog
             }
         }
     }
+    // `AMBITION_POKER_PLAYERS=n` (1 to 4) seats n people: the first n seats
+    // are human, each with its own view of the table, side by side. The
+    // player's devices play the first; a click plays any.
+    if let Some(n) = std::env::var("AMBITION_POKER_PLAYERS").ok().and_then(|n| n.trim().parse::<usize>().ok()) {
+        for seat in seats.iter_mut().take(n.clamp(1, 4)) {
+            seat.kind = SeatKind::Human;
+        }
+    }
     let count = seats.len();
     let mut spec = PokerSessionSpec::new(seats, Stakes { small_blind: 10, big_blind: 20 }, seed);
     spec.first_button = Some((seed % count as u64) as Seat);
     // `AMBITION_POKER_CORNER=right` seats the player at the near right.
     if std::env::var("AMBITION_POKER_CORNER").is_ok_and(|c| c.trim().eq_ignore_ascii_case("right")) {
-        spec.layout = Some(TableLayout::with_corner(count, Some(0), HeroCorner::NearRight));
+        for view in &mut spec.viewers {
+            view.layout = Some(TableLayout::with_corner(count, view.seat, HeroCorner::NearRight));
+        }
     }
     spec
 }

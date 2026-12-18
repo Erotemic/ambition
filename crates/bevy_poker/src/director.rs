@@ -14,10 +14,13 @@ use bevy_poker_core::{ActionKind, PokerEvent, Seat, Street};
 use crate::motion::PresentationClock;
 use crate::session::PokerSession;
 use crate::view::{Beat, TableView};
+use crate::viewer::TableViewer;
 
 /// A beat as it is presented, for drawing, sound, reactions and the host.
 #[derive(Message, Clone, Debug)]
 pub struct Presented {
+    /// The whole beat, every card in it: draw it for a viewer as the
+    /// viewer's seat may see it ([`Beat::visible_to`]).
     pub beat: Beat,
     /// The beat's length at the current speed (0 when skipped): drawing fits
     /// its motions into it.
@@ -106,7 +109,7 @@ fn next_beat(queue: &mut VecDeque<Beat>, session: Option<&PokerSession>) -> Opti
 
 pub(crate) fn direct(
     mut director: ResMut<Director>,
-    mut view: ResMut<TableView>,
+    mut views: Query<(&TableViewer, &mut TableView)>,
     session: Option<Res<PokerSession>>,
     mut clock: ResMut<PresentationClock>,
     mut presented: MessageWriter<Presented>,
@@ -131,7 +134,9 @@ pub(crate) fn direct(
             break;
         };
         let length = beat_seconds(&beat);
-        view.apply(&beat);
+        for (viewer, mut view) in &mut views {
+            view.apply(&beat.visible_to(viewer.seat));
+        }
         // A human's turn, now shown: wait for the answer.
         if let Beat::Turn(legal) = &beat {
             director.turn = Some(legal.seat);

@@ -30,7 +30,7 @@ use serde::Deserialize;
 use ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog;
 use bevy_poker::SeatKind;
 
-use crate::tables::{character, session_seed, DEFAULT_AVATAR};
+use crate::tables::{character, session_seed, DEFAULT_AVATAR, PLAYER_SEAT};
 
 /// A table a story can open.
 #[derive(Clone, Debug, Deserialize)]
@@ -61,9 +61,6 @@ impl PokerTables {
 }
 
 impl TableDef {
-    /// The player's seat in [`Self::spec`].
-    pub const PLAYER_SEAT: Seat = 0;
-
     /// The session: the player, drawn as the character it is playing as
     /// (`playing_as`; Scout if that one does not play cards), and the table's
     /// characters without that one: a character does not sit across from
@@ -126,7 +123,7 @@ fn sit(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOu
     let playing_as = player_character(world);
     let spec = def.spec(session_seed(), playing_as.as_deref(), world.resource::<CharacterCatalog>());
     world.resource_mut::<PendingTable>().0 = Some(spec);
-    *world.resource_mut::<SeatedInWorld>() = SeatedInWorld { table: Some(def.id.clone()), seat: TableDef::PLAYER_SEAT, stack: def.stack };
+    *world.resource_mut::<SeatedInWorld>() = SeatedInWorld { table: Some(def.id.clone()), seat: PLAYER_SEAT, stack: def.stack };
     CommandOutcome::Done
 }
 

@@ -10,9 +10,10 @@
 //! the whole stack. The pad's Start and stick clicks stay free, because a
 //! host commonly opens its menus with them.
 //!
-//! [`PokerInputSource`] says which devices the reader reads, and whether it
-//! reads now: a host narrows it to one player's devices, and stops it while
-//! another surface (a pause menu) has that player's input.
+//! Each viewer with a seat has its own [`PokerInputSource`]: which devices
+//! the reader reads for that seat, and whether it reads now. A host narrows
+//! it to one player's devices, and stops it while another surface (a pause
+//! menu) has that player's input.
 
 use bevy::input::gamepad::{Gamepad, GamepadButton};
 use bevy::input::mouse::MouseWheel;
@@ -22,11 +23,11 @@ use crate::session::{PokerCommand, PokerSession};
 use crate::ui::{control_order, BetSize, Control, Preset};
 use crate::view::TableView;
 
-/// What the plugin's reader reads, and whether it reads now. The default
-/// reads the keyboard, the mouse wheel and every pad: one player at the
-/// computer. A host that reads input itself uses [`Self::off`] and writes
-/// [`crate::PokerCommand`]s.
-#[derive(Resource, Clone, Debug, PartialEq)]
+/// What the plugin's reader reads for a viewer's seat, and whether it reads
+/// now (on the viewer's entity). The default reads the keyboard, the mouse
+/// wheel and every pad: one player at the computer. A host that reads input
+/// itself uses [`Self::off`] and writes [`crate::PokerCommand`]s.
+#[derive(Component, Clone, Debug, PartialEq)]
 pub struct PokerInputSource {
     pub reading: bool,
     /// The keyboard and the mouse wheel.
@@ -162,8 +163,8 @@ impl PokerBindings {
     }
 }
 
-/// The reader's memory between frames.
-#[derive(Default)]
+/// The reader's memory between frames, for one viewer.
+#[derive(Component, Default)]
 pub(crate) struct ReaderMemory {
     /// The keys down last frame.
     down_before: Vec<KeyCode>,
@@ -176,30 +177,49 @@ pub(crate) struct ReaderMemory {
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn read_input(
-    source: Res<PokerInputSource>,
+    mut viewers: Query<(&PokerInputSource, &mut ReaderMemory, &TableView, &mut BetSize)>,
     bindings: Res<PokerBindings>,
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Option<Res<ButtonInput<MouseButton>>>,
     mut wheel: MessageReader<MouseWheel>,
     pads: Query<(Entity, &Gamepad)>,
-    view: Res<TableView>,
     session: Option<Res<PokerSession>>,
-    mut bet: ResMut<BetSize>,
     mut orders: MessageWriter<PokerCommand>,
     mut used: MessageWriter<crate::ControlUsed>,
     clock: Res<crate::motion::PresentationClock>,
     time: Res<Time<Real>>,
-    mut memory: Local<ReaderMemory>,
 ) {
-    let Some(session) = session else {
-        wheel.clear();
-        return;
-    };
+    let scrolls: Vec<f32> = wheel.read().map(|scroll| scroll.y).collect();
+    let Some(session) = session else { return };
+    // With the middle button held, the wheel zooms the table in depth (an
+    // orbit), not the bet.
+    let orbiting = mouse.is_some_and(|mouse| mouse.pressed(MouseButton::Middle));
+    for (source, mut memory, view, mut bet) in &mut viewers {
+        read_viewer(source, &mut memory, view, &mut bet, &bindings, &keys, &pads, if orbiting { &[] } else { &scrolls }, &session, &clock, &time, &mut orders, &mut used);
+    }
+}
+
+/// One viewer's devices, for its seat.
+#[allow(clippy::too_many_arguments)]
+fn read_viewer(
+    source: &PokerInputSource,
+    memory: &mut ReaderMemory,
+    view: &TableView,
+    bet: &mut BetSize,
+    bindings: &PokerBindings,
+    keys: &ButtonInput<KeyCode>,
+    pads: &Query<(Entity, &Gamepad)>,
+    scrolls: &[f32],
+    session: &PokerSession,
+    clock: &crate::motion::PresentationClock,
+    time: &Time<Real>,
+    orders: &mut MessageWriter<PokerCommand>,
+    used: &mut MessageWriter<crate::ControlUsed>,
+) {
     // Every frame, reading or not: a key held when reading starts (the key
     // that closed a menu) is not a press.
     let before = std::mem::replace(&mut memory.down_before, keys.get_pressed().copied().collect());
     if !source.reading {
-        wheel.clear();
         memory.held = 0.0;
         memory.hold_armed = false;
         return;
@@ -232,16 +252,10 @@ pub(crate) fn read_input(
             controls.push(control);
         }
     }
-    // With the middle button held, the wheel zooms the table in depth (an
-    // orbit), not the bet.
-    let orbiting = mouse.is_some_and(|mouse| mouse.pressed(MouseButton::Middle));
-    for scroll in wheel.read() {
-        if orbiting || !source.keyboard {
-            continue;
-        }
-        if scroll.y > 0.0 && Control::More.applies(my_turn, over) {
+    for &scroll in scrolls.iter().filter(|_| source.keyboard) {
+        if scroll > 0.0 && Control::More.applies(my_turn, over) {
             controls.push(Control::More);
-        } else if scroll.y < 0.0 && Control::Less.applies(my_turn, over) {
+        } else if scroll < 0.0 && Control::Less.applies(my_turn, over) {
             controls.push(Control::Less);
         }
     }
@@ -261,7 +275,7 @@ pub(crate) fn read_input(
     }
     for control in controls {
         used.write(crate::ControlUsed(control));
-        if let Some(order) = control_order(control, &view, &mut bet, bb, clock.speed) {
+        if let Some(order) = control_order(control, view, bet, bb, clock.speed) {
             orders.write(order);
         }
     }

@@ -42,12 +42,21 @@ pub const ROOM_FRONT_FIELD_LAYER: usize = 8;
 pub const CARD_VIEW_LAYER: usize = 9;
 
 /// Render layer of a full-screen activity drawn over the world, such as a
-/// card table: its own entities, which only its own cameras draw.
+/// card table: its own entities, which only its own cameras draw. An
+/// activity shown in several views at once (two players at one table) draws
+/// view `i` on `ACTIVITY_RENDER_LAYER + i`, for `i` below [`ACTIVITY_VIEWS`].
 pub const ACTIVITY_RENDER_LAYER: usize = 10;
+
+/// The most views of one activity: the layers from [`ACTIVITY_RENDER_LAYER`]
+/// up to this many are the activity's.
+pub const ACTIVITY_VIEWS: usize = 4;
 
 /// Camera order of a full-screen activity's cameras (it may also use the
 /// next order) while it has the player's input: over the front HUD camera
-/// (order 9), so the HUD and the on-screen gamepad do not cover it.
+/// (order 9), so the HUD and the on-screen gamepad do not cover it. View `i`
+/// of an activity in several views draws at `ACTIVITY_CAMERA_ORDER + 2 * i`
+/// (and the next): two 3D cameras at one order in one window draw only one
+/// view.
 pub const ACTIVITY_CAMERA_ORDER: isize = 10;
 
 /// Camera order of a full-screen activity's cameras while a menu, a

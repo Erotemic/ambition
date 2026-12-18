@@ -1,17 +1,18 @@
 //! Button prompts: the key or pad button beside a control's name.
 //!
 //! Alone, the plugin names its own [`PokerBindings`] in words ("F · pad B").
-//! A host that knows the player's device puts [`ControlPrompts`] in the
-//! world instead: for each control, the name and the picture of its key or
-//! button on that device ("Circle" and its picture on a DualSense). A
-//! control that the host leaves out has no hint: on a touch screen the
-//! button is its own prompt.
+//! A host that knows a player's device puts [`ControlPrompts`] on that
+//! player's viewer instead: for each control, the name and the picture of
+//! its key or button on that device ("Circle" and its picture on a
+//! DualSense). A control that the host leaves out has no hint: on a touch
+//! screen the button is its own prompt.
 
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
 use crate::input::PokerBindings;
 use crate::ui::{Control, KeyHint};
+use crate::viewer::InView;
 
 /// A control's key or button, as the host names it for the player's device.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -24,8 +25,8 @@ pub struct Prompt {
     pub hold: bool,
 }
 
-/// The host's prompts, by control.
-#[derive(Resource, Clone, Debug, Default, PartialEq)]
+/// The host's prompts for one viewer, by control (on the viewer's entity).
+#[derive(Component, Clone, Debug, Default, PartialEq)]
 pub struct ControlPrompts(pub HashMap<Control, Prompt>);
 
 /// The control a hint names.
@@ -40,12 +41,13 @@ pub(crate) struct HintWords;
 #[derive(Component, Clone, Copy, Debug)]
 pub struct HintPicture(pub Control);
 
-/// A hint for `control`: its words, styled as `words`, and a picture the
-/// height of a line of them.
-pub(crate) fn hint(control: Control, words: impl Bundle, size: f32) -> impl Bundle {
+/// A hint for `control` on `viewer`'s controls: its words, styled as
+/// `words`, and a picture the height of a line of them.
+pub(crate) fn hint(control: Control, viewer: InView, words: impl Bundle, size: f32) -> impl Bundle {
     (
         KeyHint,
         HintFor(control),
+        viewer,
         Node { flex_direction: FlexDirection::Row, align_items: AlignItems::Center, column_gap: Val::Px(size * 0.3), ..default() },
         children![
             (HintWords, words),
@@ -81,20 +83,21 @@ fn shown(control: Control, prompts: Option<&ControlPrompts>, bindings: &PokerBin
     (words, picture)
 }
 
-/// Fill each hint from the host's prompts, or from the bindings.
+/// Fill each hint from its viewer's prompts, or from the bindings.
 #[allow(clippy::type_complexity)]
 pub(crate) fn draw_hints(
-    prompts: Option<Res<ControlPrompts>>,
+    viewers: Query<Option<&ControlPrompts>, With<crate::viewer::TableViewer>>,
     bindings: Res<PokerBindings>,
     server: Option<Res<AssetServer>>,
-    hints: Query<(&HintFor, &Children)>,
+    hints: Query<(&HintFor, &Children, &InView)>,
     mut words: Query<(&mut Text, &mut Node), (With<HintWords>, Without<HintPicture>)>,
     mut pictures: Query<(&mut ImageNode, &mut Node), (With<HintPicture>, Without<HintWords>)>,
 ) {
     // The renderer can release a loaded image's pixels, so ask the server.
     let ready = |image: &Handle<Image>| server.as_ref().is_some_and(|s| s.is_loaded_with_dependencies(image.id()));
-    for (hint, children) in &hints {
-        let (want_words, want_picture) = shown(hint.0, prompts.as_deref(), &bindings, ready);
+    for (hint, children, in_view) in &hints {
+        let Ok(prompts) = viewers.get(in_view.0) else { continue };
+        let (want_words, want_picture) = shown(hint.0, prompts, &bindings, ready);
         for child in children {
             if let Ok((mut text, mut node)) = words.get_mut(*child) {
                 let display = if want_words.is_empty() { Display::None } else { Display::Flex };

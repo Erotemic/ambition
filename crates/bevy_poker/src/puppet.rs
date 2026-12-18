@@ -36,7 +36,10 @@ use serde::Deserialize;
 
 use crate::layout::{depth, TableLayout};
 use crate::motion::PresentationClock;
-use crate::scene::{SeatPresenter, TableLayer};
+use bevy::camera::visibility::RenderLayers;
+
+use crate::scene::SeatPresenter;
+use crate::viewer::{InView, TableViewer};
 use crate::session::PokerSession;
 use crate::{PokerReaction, ReactionKind, SeatSpeech};
 
@@ -206,8 +209,9 @@ impl AssetLoader for PuppetSheetLoader {
 pub struct PuppetLibrary(pub HashMap<String, PuppetSheet>);
 
 /// Where each seat's hands are now, and where its pushing hand will be, in
-/// canvas units: for things that should leave from a hand.
-#[derive(Resource, Default, Clone, Debug)]
+/// a viewer's canvas units: for things that should leave from a hand (on the
+/// viewer's entity).
+#[derive(Component, Default, Clone, Debug)]
 pub struct SeatHands {
     pub near: HashMap<Seat, Vec2>,
     pub push: HashMap<Seat, Vec2>,
@@ -484,21 +488,21 @@ impl Puppet {
 #[derive(Component)]
 pub(crate) struct PuppetBody;
 
-/// Give each hosted seat with a sheet its puppet.
+/// Give each hosted seat with a sheet its puppet, in each view. The seed is
+/// the session's, so a character blinks and breathes alike in every view.
 pub(crate) fn attach_puppets(
     mut commands: Commands,
     library: Option<Res<PuppetLibrary>>,
-    layer: Option<Res<TableLayer>>,
     session: Option<Res<PokerSession>>,
-    presenters: Query<(Entity, &SeatPresenter), Without<Puppet>>,
+    presenters: Query<(Entity, &SeatPresenter, &RenderLayers), Without<Puppet>>,
 ) {
-    let (Some(library), Some(layer), Some(session)) = (library, layer, session) else { return };
-    for (entity, presenter) in &presenters {
+    let (Some(library), Some(session)) = (library, session) else { return };
+    for (entity, presenter, layer) in &presenters {
         let Some(sheet) = library.0.get(&presenter.key) else { continue };
         commands.entity(entity).insert(Puppet::new(presenter.seat, presenter.key.clone(), session.spec.seed)).with_children(|p| {
             p.spawn((
                 PuppetBody,
-                layer.0.clone(),
+                layer.clone(),
                 Sprite { image: sheet.image.clone(), ..default() },
                 Anchor::BOTTOM_CENTER,
                 Transform::default(),
@@ -612,20 +616,20 @@ pub(crate) fn toggle_faces(
     }
 }
 
-/// Advance every puppet and draw its frame.
+/// Advance every puppet and draw its frame, in its viewer's layout.
 #[allow(clippy::type_complexity)]
 pub(crate) fn play_puppets(
     clock: Res<PresentationClock>,
     library: Option<Res<PuppetLibrary>>,
-    layout: Option<Res<TableLayout>>,
-    mut hands: ResMut<SeatHands>,
-    mut puppets: Query<(&mut Puppet, &SeatPresenter, &Children, &mut Transform), Without<PuppetBody>>,
+    mut viewers: Query<(&TableLayout, &mut SeatHands)>,
+    mut puppets: Query<(&mut Puppet, &SeatPresenter, &Children, &mut Transform, &InView), Without<PuppetBody>>,
     mut bodies: Query<(&mut Sprite, &mut Anchor, &mut Transform), With<PuppetBody>>,
 ) {
-    let (Some(library), Some(layout)) = (library, layout) else { return };
+    let Some(library) = library else { return };
     let dt = if clock.finish_all { 1.0 } else { clock.delta };
-    for (mut puppet, presenter, children, mut root) in &mut puppets {
+    for (mut puppet, presenter, children, mut root, in_view) in &mut puppets {
         let Some(sheet) = library.0.get(&puppet.key) else { continue };
+        let Ok((layout, mut hands)) = viewers.get_mut(in_view.0) else { continue };
         let steps = sheet.clip(puppet.pose).map_or(1, |c| c.frames.len());
         let changes = puppet.change_frames(sheet).map_or(0, |f| f.len());
         puppet.advance(dt, steps, changes);
@@ -682,16 +686,16 @@ pub struct HeldCards(pub Seat);
 pub(crate) fn hold_cards(
     mut commands: Commands,
     skin: Option<Res<crate::PokerSkin>>,
-    layout: Option<Res<TableLayout>>,
-    layer: Option<Res<TableLayer>>,
-    view: Res<crate::TableView>,
-    hands: Res<SeatHands>,
-    puppets: Query<&Puppet>,
-    mut held: Query<(&HeldCards, &mut Transform, &mut Visibility)>,
-    mut felt: Query<(&crate::scene::TableCard, &mut Visibility, Has<crate::motion::Motion>), Without<HeldCards>>,
+    viewers: Query<(&TableViewer, &TableLayout, &crate::TableView, &SeatHands)>,
+    puppets: Query<(&Puppet, &InView)>,
+    mut held: Query<(&HeldCards, &mut Transform, &mut Visibility, &InView)>,
+    mut felt: Query<(&crate::scene::TableCard, &mut Visibility, Has<crate::motion::Motion>, &InView), Without<HeldCards>>,
 ) {
-    let (Some(skin), Some(layout), Some(layer)) = (skin, layout, layer) else { return };
-    for puppet in &puppets {
+    let Some(skin) = skin else { return };
+    for (puppet, in_view) in &puppets {
+        let viewer = in_view.0;
+        let Ok((seen_by, layout, view, hands)) = viewers.get(viewer) else { continue };
+        let layer = &seen_by.layer;
         let seat = puppet.seat;
         // The human's cards stay face up in front of it, large: it looks
         // down at them where they lie.
@@ -702,14 +706,14 @@ pub(crate) fn hold_cards(
         let Some(hand) = hands.near.get(&seat).copied() else { continue };
         let mine = |card: &crate::scene::TableCard| matches!(card.slot, crate::scene::CardSlot::Hole { seat: s, .. } if s == seat);
         let peeking = puppet.pose == PuppetPose::Peek && puppet.level > 0.6 && puppet.phase_of_pose != PosePhase::Leaving;
-        let settled = felt.iter().filter(|(card, ..)| mine(card)).all(|(card, _, moving)| !moving && !card.face_up);
+        let settled = felt.iter().filter(|(card, .., v)| v.0 == viewer && mine(card)).all(|(card, _, moving, _)| !moving && !card.face_up);
         let holding = peeking && settled && state.cards.is_some() && !state.folded && state.revealed.is_none();
 
         let scale = layout.seats.get(seat).map_or(0.6, |s| s.card_scale) * 0.9;
         let at = Vec3::new(hand.x, hand.y + CARD_SIZE_Y * scale * 0.25, depth::CHARACTER_HANDS);
         let mut found = false;
-        for (cards, mut transform, mut visibility) in &mut held {
-            if cards.0 != seat {
+        for (cards, mut transform, mut visibility, v) in &mut held {
+            if v.0 != viewer || cards.0 != seat {
                 continue;
             }
             found = true;
@@ -725,7 +729,8 @@ pub(crate) fn hold_cards(
             commands
                 .spawn((
                     crate::TableOwned,
-                    layer.0.clone(),
+                    InView(viewer),
+                    layer.clone(),
                     HeldCards(seat),
                     Transform::from_translation(at).with_scale(Vec3::splat(scale)),
                     Visibility::Hidden,
@@ -733,15 +738,15 @@ pub(crate) fn hold_cards(
                 .with_children(|hand| {
                     for (i, (dx, turn)) in [(-14.0, 0.14), (14.0, -0.1)].into_iter().enumerate() {
                         hand.spawn((
-                            layer.0.clone(),
+                            layer.clone(),
                             skin.back_sprite(),
-                            Transform::from_xyz(dx, 0.0, i as f32 * 0.1).with_rotation(Quat::from_rotation_z(turn * puppet_facing(&layout, seat))),
+                            Transform::from_xyz(dx, 0.0, i as f32 * 0.1).with_rotation(Quat::from_rotation_z(turn * puppet_facing(layout, seat))),
                         ));
                     }
                 });
         }
-        for (card, mut visibility, _) in &mut felt {
-            if !mine(card) {
+        for (card, mut visibility, _, v) in &mut felt {
+            if v.0 != viewer || !mine(card) {
                 continue;
             }
             let want = if holding { Visibility::Hidden } else { Visibility::Inherited };
@@ -761,17 +766,20 @@ fn puppet_facing(layout: &TableLayout, seat: Seat) -> f32 {
 /// A seat out of the hand sits back in shadow: folded, or out of chips.
 pub(crate) fn shade_out_of_hand(
     clock: Res<PresentationClock>,
-    view: Res<crate::TableView>,
-    puppets: Query<(&Puppet, &Children)>,
+    views: Query<&crate::TableView>,
+    puppets: Query<(&Puppet, &Children, &InView)>,
     mut bodies: Query<&mut Sprite, With<PuppetBody>>,
-    cards: Query<&crate::scene::TableCard>,
+    cards: Query<(&crate::scene::TableCard, &InView)>,
 ) {
     let rate = if clock.finish_all { 1.0 } else { (clock.delta * 4.0).min(1.0) };
-    for (puppet, children) in &puppets {
+    for (puppet, children, in_view) in &puppets {
+        let Ok(view) = views.get(in_view.0) else { continue };
         let Some(state) = view.seats.get(puppet.seat) else { continue };
         // A fold darkens once its cards have left the table, not as the arm
         // goes out.
-        let cards_gone = !cards.iter().any(|c| matches!(c.slot, crate::scene::CardSlot::Hole { seat, .. } if seat == puppet.seat));
+        let cards_gone = !cards
+            .iter()
+            .any(|(c, v)| v == in_view && matches!(c.slot, crate::scene::CardSlot::Hole { seat, .. } if seat == puppet.seat));
         let out = (state.folded && cards_gone) || (state.busted && !state.in_hand);
         let target = if out { 0.6 } else { 1.0 };
         for child in children.iter() {

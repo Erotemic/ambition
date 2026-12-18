@@ -19,6 +19,14 @@ fn table_app() -> App {
     app
 }
 
+/// Each viewer's view, by its seat.
+fn views(app: &mut App) -> Vec<TableView> {
+    let mut query = app.world_mut().query::<(&TableViewer, &TableView)>();
+    let mut views: Vec<(Option<usize>, TableView)> = query.iter(app.world()).map(|(viewer, view)| (viewer.seat, view.clone())).collect();
+    views.sort_by_key(|(seat, _)| *seat);
+    views.into_iter().map(|(_, view)| view).collect()
+}
+
 fn spec(seed: u64) -> PokerSessionSpec {
     let seats = vec![
         SeatSpec::computer("Ann", 600, Personality::aggressive()),
@@ -42,7 +50,7 @@ fn play(seed: u64, mode: &str) -> Vec<PokerEvent> {
         if mode == "skip" {
             app.world_mut().write_message(PokerCommand::Skip);
         }
-        let over = app.world().get_resource::<TableView>().is_some_and(|v| v.session_over.is_some());
+        let over = views(&mut app).iter().any(|v| v.session_over.is_some());
         let idle = app.world().resource::<Director>().idle();
         if over && idle {
             app.world_mut().write_message(PokerCommand::Close);
@@ -69,14 +77,16 @@ fn speed_and_skipping_do_not_change_the_game() {
     assert_eq!(normal, skipped, "skipping changed the game");
 }
 
-/// Two human seats and two computer players. Each human seat acts only at
-/// its turn as presented: an action from the other human, or from the right
-/// seat before its turn is shown, does not reach the table. The humans here
-/// never fold, so a fold by a human seat in the log is a command that got
-/// through. Presented at 1x, at 16x and skipped, the session is the same.
+/// Two human seats and two computer players, each human with its own
+/// viewer. Each human seat acts only at its turn as presented: an action
+/// from the other human, or from the right seat before its turn is shown,
+/// does not reach the table. The humans here never fold, so a fold by a
+/// human seat in the log is a command that got through. Presented at 1x, at
+/// 16x and skipped, the session is the same, and so is each viewer's view
+/// at its end; no view ever holds another seat's cards before the showdown.
 #[test]
 fn two_human_seats_answer_their_own_turns_and_finish_a_session() {
-    fn play_two(mode: &str) -> Vec<PokerEvent> {
+    fn play_two(mode: &str) -> (Vec<PokerEvent>, Vec<TableView>) {
         const HUMANS: [usize; 2] = [0, 2];
         let mut app = table_app();
         let seats = vec![
@@ -88,10 +98,19 @@ fn two_human_seats_answer_their_own_turns_and_finish_a_session() {
         let mut spec = PokerSessionSpec::new(seats, Stakes { small_blind: 10, big_blind: 20 }, 11);
         spec.limits.max_hands = Some(6);
         spec.speed = if mode == "fast" { 16.0 } else { 1.0 };
-        app.insert_resource(crate::input::PokerInputSource::off());
+        assert_eq!(spec.viewers.iter().map(|v| v.seat).collect::<Vec<_>>(), vec![Some(0), Some(2)]);
+        for viewer in &mut spec.viewers {
+            viewer.input = crate::input::PokerInputSource::off();
+        }
         app.world_mut().write_message(StartPokerSession(spec));
-        let (mut turns, mut early) = ([0; 2], 0);
+        let (mut turns, mut early, mut last_views) = ([0; 2], 0, Vec::new());
         for frame in 0..60_000 {
+            for view in views(&mut app) {
+                for (seat, s) in view.seats.iter().enumerate() {
+                    let faces = s.cards.is_some_and(|c| c.iter().any(Option::is_some));
+                    assert!(!faces || Some(seat) == view.hero || s.revealed.is_some(), "{mode}: seat {:?} sees seat {seat}'s cards", view.hero);
+                }
+            }
             if mode == "skip" {
                 app.world_mut().write_message(PokerCommand::Skip);
             }
@@ -121,8 +140,9 @@ fn two_human_seats_answer_their_own_turns_and_finish_a_session() {
                     }
                 }
             }
-            let over = app.world().get_resource::<TableView>().is_some_and(|v| v.session_over.is_some());
-            if over && app.world().resource::<Director>().idle() {
+            let now = views(&mut app);
+            if now.iter().any(|v| v.session_over.is_some()) && app.world().resource::<Director>().idle() {
+                last_views = now;
                 app.world_mut().write_message(PokerCommand::Close);
             }
             app.update();
@@ -136,16 +156,20 @@ fn two_human_seats_answer_their_own_turns_and_finish_a_session() {
                 assert!(mode == "skip" || early > 0, "{mode}: no command came before its turn was shown");
                 let human_fold = done.log.iter().find(|e| matches!(e, PokerEvent::Acted { seat: 0 | 2, kind: ActionKind::Fold, .. }));
                 assert!(human_fold.is_none(), "{mode}: an action that was not the seat's to give reached the table: {human_fold:?}");
-                return done.log;
+                return (done.log, last_views);
             }
             assert!(frame < 59_999, "{mode}: the session never finished");
         }
         unreachable!()
     }
-    let normal = play_two("normal");
+    let (normal, normal_views) = play_two("normal");
     assert!(normal.iter().filter(|e| matches!(e, PokerEvent::HandStarted { .. })).count() >= 2);
-    assert_eq!(normal, play_two("fast"), "16x presentation changed the game");
-    assert_eq!(normal, play_two("skip"), "skipping changed the game");
+    assert_eq!(normal_views.len(), 2);
+    for mode in ["fast", "skip"] {
+        let (log, views) = play_two(mode);
+        assert_eq!(normal, log, "{mode} presentation changed the game");
+        assert_eq!(normal_views, views, "{mode} presentation changed what a viewer was shown");
+    }
 }
 
 /// The reader reads only while its host lets it. A key held when reading
@@ -153,7 +177,7 @@ fn two_human_seats_answer_their_own_turns_and_finish_a_session() {
 /// over does not stake the stack; a fresh press and a fresh hold do.
 #[test]
 fn a_press_from_before_reading_resumes_does_not_reach_the_table() {
-    use crate::input::{Binding, PokerBindings, PokerInputSource, Press};
+    use crate::input::{Binding, PokerBindings, Press};
     use crate::ui::Control;
 
     let mut app = table_app();
@@ -171,30 +195,36 @@ fn a_press_from_before_reading_resumes_does_not_reach_the_table() {
     bindings.0.retain(|b| b.press != Press::Key(KeyCode::KeyA));
     bindings.0.push(Binding { press: Press::Key(KeyCode::KeyA), controls: vec![Control::AllIn], hold: true });
     app.insert_resource(bindings);
-    let my_turn = |app: &App| app.world().resource::<TableView>().hero_turn.is_some();
+    let my_turn = |app: &mut App| views(app).first().is_some_and(|view| view.hero_turn.is_some());
+    let reading = |app: &mut App, on: bool| {
+        let mut sources = app.world_mut().query::<&mut PokerInputSource>();
+        for mut source in sources.iter_mut(app.world_mut()) {
+            source.reading = on;
+        }
+    };
     for _ in 0..4000 {
-        if my_turn(&app) {
+        if my_turn(&mut app) {
             break;
         }
         app.world_mut().write_message(PokerCommand::Skip);
         app.update();
     }
-    assert!(my_turn(&app), "the player never got a turn");
-    let hand = app.world().resource::<TableView>().hand;
+    assert!(my_turn(&mut app), "the player never got a turn");
+    let hand = views(&mut app)[0].hand;
     let keys = |app: &mut App, f: &dyn Fn(&mut ButtonInput<KeyCode>)| f(&mut app.world_mut().resource_mut::<ButtonInput<KeyCode>>());
     let frames = |app: &mut App, n: usize| (0..n).for_each(|_| app.update());
 
-    app.world_mut().resource_mut::<PokerInputSource>().reading = false;
+    reading(&mut app, false);
     keys(&mut app, &|k| {
         k.press(KeyCode::KeyF);
         k.press(KeyCode::KeyA);
     });
     frames(&mut app, 40);
-    assert!(my_turn(&app), "a press reached the table while it was not reading");
+    assert!(my_turn(&mut app), "a press reached the table while it was not reading");
 
-    app.world_mut().resource_mut::<PokerInputSource>().reading = true;
+    reading(&mut app, true);
     frames(&mut app, 40);
-    assert!(my_turn(&app), "a key held from before reading resumed acted at the table");
+    assert!(my_turn(&mut app), "a key held from before reading resumed acted at the table");
 
     keys(&mut app, &|k| {
         k.release(KeyCode::KeyF);
@@ -203,6 +233,6 @@ fn a_press_from_before_reading_resumes_does_not_reach_the_table() {
     frames(&mut app, 2);
     keys(&mut app, &|k| k.press(KeyCode::KeyA));
     frames(&mut app, 40);
-    let view = app.world().resource::<TableView>();
+    let view = &views(&mut app)[0];
     assert!(view.hand != hand || view.seats[0].all_in, "a fresh hold did not go all in");
 }

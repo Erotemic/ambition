@@ -3,9 +3,10 @@
 //! Send [`StartPokerSession`] to sit down at a table. The table
 //! ([`bevy_poker_core`]) decides everything at once; the plugin presents what
 //! it decided one beat at a time ([`director`]), moving cards and chips across
-//! the table ([`scene`]), and stops at the human's turn for the action bar
-//! ([`ui`], [`input`]). When the session ends and the player closes the
-//! table, the host receives [`PokerSessionFinished`].
+//! the table ([`scene`]), and stops at a human seat's turn for its action bar
+//! ([`ui`], [`input`]). Each viewer ([`viewer`]) sees the table from its own
+//! seat, in its own part of the window. When the session ends and the
+//! players close the table, the host receives [`PokerSessionFinished`].
 //!
 //! The host chooses the look ([`skin::PokerSkin`]), the seats' places
 //! ([`layout::TableLayout`]), and who sits where. It hears sound cues
@@ -26,6 +27,7 @@ pub mod skin;
 pub mod spatial;
 pub mod ui;
 pub mod view;
+pub mod viewer;
 
 use bevy::prelude::*;
 pub use bevy_poker_core as core;
@@ -36,13 +38,14 @@ pub use input::{Binding, PokerBindings, PokerInputSource, Press};
 pub use layout::{SeatLayout, TableLayout};
 pub use prompts::{ControlPrompts, HintPicture, Prompt};
 pub use puppet::{Puppet, PuppetFaceDef, PuppetLibrary, PuppetPose, PuppetSheet, PuppetSheetDef, PuppetSheetLoader, SeatHands};
-pub use scene::{SeatPresenter, TableCamera, TableCameraOrder};
+pub use scene::{SeatPresenter, TableCamera};
 pub use session::{TablePresentation, 
     PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec, PokerView, PresenterSpec, SeatKind, SeatSpec,
     StartPokerSession,
 };
 pub use skin::PokerSkin;
 pub use view::{Beat, TableView};
+pub use viewer::{InView, TableCameraOrder, TableViewer, ViewArea};
 
 /// Everything the plugin spawns for a table; removed when it closes.
 #[derive(Component, Clone, Copy, Debug, Default)]
@@ -129,11 +132,7 @@ impl Plugin for PokerPlugin {
         }
         app.init_resource::<motion::PresentationClock>()
             .init_resource::<Director>()
-            .init_resource::<TableView>()
-            .init_resource::<ui::BetSize>()
-            .init_resource::<input::PokerInputSource>()
             .init_resource::<input::PokerBindings>()
-            .init_resource::<puppet::SeatHands>()
             .add_message::<StartPokerSession>()
             .add_message::<PokerCommand>()
             .add_message::<PokerSessionFinished>()
@@ -192,7 +191,7 @@ impl Plugin for PokerPlugin {
                         .in_set(PokerSystems::Draw),
                 ),
             )
-            .add_systems(Update, scene::order_cameras.in_set(PokerSystems::Draw))
+            .add_systems(Update, viewer::place_cameras.in_set(PokerSystems::Draw))
             // The ribbon fits the line's layout, made in this frame's PostUpdate.
             .add_systems(PostUpdate, scene::fit_result_ribbon.after(bevy::sprite::update_text2d_layout));
         #[cfg(feature = "spatial")]

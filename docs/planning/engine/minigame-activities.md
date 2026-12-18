@@ -345,7 +345,16 @@ Each step ends committed, with its check. The selected step goes to
   name it. The director makes a human seat's `ToAct` a `Beat::Turn`, waits
   on that seat (`Director::turn`), and the driver takes an action only from
   it. The view is again a pure function of the beats: the driver no longer
-  writes its turn flags. Open: D3.
+  writes its turn flags. Done (2026-12-17): D3 without the layout for each
+  view size. Each viewer is an entity with its own view (the beats as its
+  seat may see them), layout, layer, cameras, area of the window, controls,
+  devices and prompts; everything drawn for it carries `InView`. The first
+  viewer is the table's voice: it sounds the cues and starts the reactions
+  once, and the characters in every view react. In depth, each viewer has
+  its own 3D camera and orbit; two 3D cameras at one order in one window
+  draw only one view, so each view has orders of its own. Open: the layout
+  for each view size (a split view now shows the full-screen composition,
+  scaled).
   *Check:* a headless test where two human seats and two computer players
   finish a session; the test that skipping the presentation does not change
   the game passes for each viewer; the capture matrix of D3.

@@ -14,7 +14,7 @@
 use ambition_platformer2d::audio::selection::{ActiveAudioSelection, FrontendAudioAppExt, FrontendAudioProfile};
 use ambition_platformer2d::game_shell::ShellRouter;
 use bevy::prelude::*;
-use bevy_poker::TableView;
+use bevy_poker::{TableView, TableViewer};
 use bevy_poker::core::{SessionEnd, SessionOutcome};
 
 /// The provider whose music and sound bank the table uses: Ambition's
@@ -79,12 +79,14 @@ fn song(view: &TableView) -> (&'static str, f32) {
 pub(crate) fn follow_the_table(
     router: Option<Res<ShellRouter>>,
     session: Option<Res<bevy_poker::PokerSession>>,
-    view: Res<TableView>,
+    views: Query<(&TableViewer, &TableView)>,
     selection: Option<ResMut<ActiveAudioSelection>>,
 ) {
     let on_route = router.as_deref().and_then(crate::active_poker_activation).is_some();
     let (Some(mut selection), true, true) = (selection, on_route, session.is_some()) else { return };
-    let (track, fade) = song(&view);
+    // The table's voice is the player's view: one song for the room.
+    let Some((_, view)) = views.iter().find(|(viewer, _)| viewer.voice) else { return };
+    let (track, fade) = song(view);
     if selection.preferred_track() != Some(track) {
         selection.prefer_track(track, fade);
     }

@@ -414,6 +414,8 @@ def cmd_room(args, rest):
             "ambition_ldtk_tools.room",
             [*before_action, args.room_action, *after_action],
         )
+    if args.room_action == "owners":
+        return _delegate("ambition_ldtk_tools.room_owners", rest)
     if args.room_action == "compile-spec":
         return _delegate("ambition_ldtk_tools.edit.room_spec", ["compile", *rest])
     return _todo(f"room {args.room_action}")
@@ -941,6 +943,13 @@ def build_parser() -> argparse.ArgumentParser:
             "gravity zones, loading zones, moving platforms, cameras, and "
             "static review notes. Usage: room describe --level <id> "
             "[--ldtk FILE] [--format text|json] [--entities]"
+        ),
+    )
+    room_sub.add_parser(
+        "owners",
+        help=(
+            "Read-only: every object of a room with its one owner and the command or "
+            "file that changes it. Usage: room owners --level <id> [--format json] | room owners --census"
         ),
     )
     room_sub.add_parser(

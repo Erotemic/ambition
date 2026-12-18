@@ -144,8 +144,17 @@ def fingerprint(level: dict) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:16]
 
 
+_LEVELS: dict = {}
+
+
 def _levels(ldtk: Path) -> dict:
-    return {level["identifier"]: level for level in json.loads(Path(ldtk).read_text()).get("levels", [])}
+    """The world's levels by identifier, parsed once per file version."""
+    st = Path(ldtk).stat()
+    key = (str(Path(ldtk).resolve()), st.st_mtime_ns, st.st_size)
+    if key not in _LEVELS:
+        _LEVELS.clear()
+        _LEVELS[key] = {level["identifier"]: level for level in json.loads(Path(ldtk).read_text()).get("levels", [])}
+    return _LEVELS[key]
 
 
 def record(ldtk: Path, level_ids, generator: str | dict | None = None) -> None:

@@ -93,11 +93,30 @@ Structure and breakable props stay gameplay entities either way.
 *Done when:* the table is in this plan, and every object kind in the 618 rooms
 maps to exactly one owner.
 
-**A1 — Ownership report.** `room owners --level R` *(proposed)* and the web
+**A0 decided 2026-12-18.** Props stay LDtk entities with the room's owner;
+dressing gets one editor through the shared apply operation, not through one
+data system. Moving 2,700 props (Decoration mixed with Structure and breakable
+ones) into cards costs more than it saves while the room-file study is open.
+
+| Object kind | Owner | Edit route |
+| --- | --- | --- |
+| Room shell (size, fields), cells, doors and exits, gameplay entities, props, labels, camera zones | The room's owner: its generator script, or LDtk when adopted or never generated (`generated_record.owner`) | Generator: edit the script, then `level regenerate`. LDtk: the LDtk editor or `entity`/`intgrid` commands |
+| Scenery cards | The room's Scene Composer recipe (its `room_scenery.json` row), or the room's generator when no row dresses it | `scene` operations, then `scenery apply --room R`; or the generator |
+| Backdrop | The room field `parallax_theme` or `backdrop` (the room's owner); a `scenery_<room>` backdrop is derived from the room's recipe by `scenery apply` | As the room, or the recipe |
+| Editor pictures (LDtk room background, entity `picture`) | Derived; nobody authors them | `scripts/regen/editor_pictures.sh` |
+
+Census (`room owners --census`, 2026-12-18): 630 rooms (the 618 Ambition rooms
+and 12 demo rooms), 0 unowned objects. The layout edit route is blocked
+(HAND-EDITED) in 90 rooms.
+
+**A1 — Ownership report.** `room owners --level R` and the web
 room page list each object with its owner and the command or file that changes
 it, from the generated records, LDtk, the card file and library data.
 *Done when:* for any room, every object is listed with one owner and one edit
 command or file, and objects with no owner are reported as errors.
+**A1 done 2026-12-18:** `room owners --level R [--format json]` and
+`--census` (`ambition_ldtk_tools/room_owners.py`); the editor's room panel
+lists owners from `/api/room-owners`. Unowned objects exit 1 and are named.
 
 **A2 — One room model.** A read-only service, cached per file stamp, returns a
 room as data and as layers. The layer list follows A0's decision; with props

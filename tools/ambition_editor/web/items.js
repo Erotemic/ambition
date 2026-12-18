@@ -410,7 +410,31 @@
         <tr><th>At</th><td>${esc((r.at || []).join(", "))}${r.depth ? ` · depth ${esc(r.depth)}` : ""}</td></tr>
         ${r.parallax_theme ? `<tr><th>Parallax</th><td>${esc(r.parallax_theme)}</td></tr>` : ""}${r.biome ? `<tr><th>Biome</th><td>${esc(r.biome)}</td></tr>` : ""}
         ${music ? `<tr><th>Music</th><td>${music}</td></tr>` : ""}</table>
-      <p><a href="#${esc(roomAnchor(r.id))}" class="room-row-link">Row in the room table</a></p>`;
+      <p><a href="#${esc(roomAnchor(r.id))}" class="room-row-link">Row in the room table</a></p>
+      ${window.AssetEdits.served ? `<div class="room-owners" data-world="${esc(stem)}" data-room="${esc(r.id)}"><p class="n">Loading who owns what…</p></div>` : ""}`;
+  }
+  /** Each object's one owner and the command or file that changes it (`room owners`). */
+  async function loadRoomOwners(el) {
+    if (!el) return;
+    try {
+      const res = await fetch(`/api/room-owners?world=${encodeURIComponent(el.dataset.world)}&room=${encodeURIComponent(el.dataset.room)}`, {cache: "no-store"});
+      const doc = await res.json();
+      if (!res.ok) throw new Error(doc.error || res.status);
+      const room = doc.rows[0], groups = new Map();
+      for (const row of doc.rows.slice(1)) {
+        const key = row.owner === room.owner && row.edit === room.edit ? "(room owner)" : (row.owner || "UNOWNED");
+        if (!groups.has(key)) groups.set(key, {edit: row.edit, objects: [], issue: row.issue});
+        groups.get(key).objects.push(row.object);
+      }
+      el.innerHTML = `<h4>Who owns what</h4>
+        <p><b>Room:</b> ${esc(room.owner)} — ${esc(room.edit)}${room.issue ? `<br><span class="err">${esc(room.issue)}</span>` : ""}</p>
+        <table class="tbl"><tbody>${[...groups].map(([owner, g]) => `<tr><th scope="row">${esc(owner)}</th>
+          <td>${g.objects.length} object${g.objects.length === 1 ? "" : "s"}${g.edit && owner !== "(room owner)" ? ` — ${esc(g.edit)}` : ""}
+          ${!owner || owner === "UNOWNED" ? `<br><span class="err">${esc(g.issue)}</span>` : ""}
+          <details><summary>list</summary>${g.objects.map(o => `<code>${esc(o)}</code>`).join("<br>")}</details></td></tr>`).join("")}</tbody></table>`;
+    } catch (error) {
+      el.innerHTML = `<p class="err">Owners unavailable: ${esc(error.message)}</p>`;
+    }
   }
   /** Zoom (wheel, at the cursor), pan (drag), select (click) and frame (double-click) on a world map. */
   function wireMap(item, roomId) {
@@ -442,6 +466,7 @@
       const r = rooms.get(id); if (!r) return;
       boxes.forEach(b => b.classList.toggle("selected", b.dataset.roomId === id));
       panel.innerHTML = roomPanel(item, r);
+      loadRoomOwners(panel.querySelector(".room-owners"));
       panel.querySelector(".room-row-link").onclick = event => { event.preventDefault(); document.getElementById(roomAnchor(r.id))?.scrollIntoView({behavior: "smooth", block: "center"}); };
       history.replaceState(null, "", `#item/${encodeURIComponent(item.id)}?room=${encodeURIComponent(id)}`);
       if (zoom) frame(id);

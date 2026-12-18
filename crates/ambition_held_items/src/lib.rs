@@ -308,39 +308,6 @@ pub struct ItemWorldPos<'w, 's> {
     landmarks: ambition_combat::body_landmarks::BodyLandmarks<'w, 's>,
 }
 
-/// Where `body` holds a weapon or an item, in the world, on this tick.
-///
-/// It is the hand the body's rig or its art puts there
-/// ([`BodyLandmarks::gesture_hand`], ruling Q41). A body that publishes no
-/// hand, or states no art scale, answers with the fixed hand offset
-/// ([`ambition_mount::rider_hand_world_pos`]), mapped by physical material.
-///
-/// ONE answer for three readers, so that they agree: the muzzle of a weapon
-/// that fires from the hand, the place of a held item, and the prop the
-/// presentation draws over the hand.
-///
-/// [`BodyLandmarks::gesture_hand`]: ambition_combat::body_landmarks::BodyLandmarks::gesture_hand
-pub fn holding_hand_world(
-    landmarks: &ambition_combat::body_landmarks::BodyLandmarks,
-    body: Entity,
-    kin: &ae::BodyKinematics,
-) -> Result<Vec2, ae::frame::NumericFault> {
-    use ambition_combat::body_landmarks::LandmarkPose;
-    hand_or_fixed(landmarks.gesture_hand_in_world(body, LandmarkPose::ThisTick, kin), kin)
-}
-
-/// Use the fixed canonical hand only when the body has no landmark.
-fn hand_or_fixed(
-    hand: Result<Option<Vec2>, ae::frame::NumericFault>,
-    kin: &ae::BodyKinematics,
-) -> Result<Vec2, ae::frame::NumericFault> {
-    match hand? {
-        Some(hand) => Ok(hand),
-        None => kin.material_map()?.point(ambition_mount::rider_hand_world_pos(
-            Vec2::ZERO, kin.facing, kin.canonical_size.y)),
-    }
-}
-
 impl ItemWorldPos<'_, '_> {
     /// The shared load position, when both bodies are present.
     pub fn supported_anchor(&self, holder: Entity, down: Vec2) -> Result<Option<Vec2>, ae::frame::NumericFault> {
@@ -374,7 +341,7 @@ impl ItemWorldPos<'_, '_> {
             ItemCustody::Held { holder } => match self.holders.get(*holder) {
                 Ok(kin) => match self.supported_anchor(*holder, Vec2::Y)? {
                     Some(anchor) => Ok(anchor),
-                    None => holding_hand_world(&self.landmarks, *holder, kin),
+                    None => ambition_combat::body_landmarks::holding_hand_world(&self.landmarks, *holder, kin),
                 },
                 Err(_) => Ok(body.pos),
             },
@@ -392,7 +359,7 @@ impl bevy::ecs::entity::MapEntities for ItemCustody {
 
 /// One persistent item occurrence. Shared body components own its motion.
 #[derive(Component, Clone, Debug)]
-#[require(ItemCustody, HeldMaterialBasis, BodyKinematics, ae::SweepSample)]
+#[require(ItemCustody, HeldMaterialBasis, BodyKinematics, ae::SweepSample, ambition_platformer2d_shared_tangle::lifecycle::CustodyProjectedByOwner)]
 #[non_exhaustive]
 pub struct GroundItem {
     pub spec: HeldItemSpec,
@@ -1501,71 +1468,6 @@ pub fn unequip_held(
     commands.entity(player).remove::<(HeldItem, SupportedCarry)>();
 }
 
-/// EVERY BODY WHOSE PRESSES ARE SOMEBODY'S — the population a press-gated item
-/// action acts on.
-///
-/// ⭐⭐ ONE ANSWER FOR EVERY ITEM VERB, because three of them asked the same
-/// question separately and all three got it wrong the same way. Pickup, throw and
-/// held-weapon fire each read `ControlledSubject`, which is ONE entity — correct
-/// for the adventure game, where you drive one body, and wrong for a Smash stage
-/// with two people on the couch. The second seat could not pick anything up, and
-/// what it looked like from the sofa is a bomb that ignores you
-///.
-///
-/// ⛔ IT IS A UNION, NOT A REPLACEMENT. `ControlledSubject` is still the answer
-/// for a possessed body in a room with no match around it, and `DrivingParticipant`
-/// is the answer for a seat. Dropping either would move the defect rather than
-/// fix it.
-///
-/// ⛔⛔ ORDERED BY STABLE IDENTITY, NEVER BY QUERY ORDER. Two bodies standing on
-/// one bomb is exactly the case this population exists for, and Bevy iteration
-/// order is not a fact a resimulation reproduces — bevy_ggrs destroys and
-/// recreates rollback entities, so the raw id a rewind sees is not the one the
-/// confirmed timeline saw (ADR 0023). Whoever gets the bomb has to be decided by
-/// something both timelines agree on.
-#[derive(bevy::ecs::system::SystemParam)]
-pub struct DrivenBodies<'w, 's> {
-    /// ⚠ `Option`: a composition with no possession road registers no
-    /// `ControlledSubject`, and "nobody is driving a possessed body here" is an
-    /// ordinary answer rather than a reason to panic the app. The seat half
-    /// below still answers on its own.
-    controlled: Option<Res<'w, ambition_platformer2d_shared_tangle::markers::ControlledSubject>>,
-    seats: Query<
-        'w,
-        's,
-        (
-            Entity,
-            Option<&'static ambition_platformer2d_shared_tangle::sim_id::SimId>,
-        ),
-        With<ambition_characters::control::DrivingParticipant>,
-    >,
-}
-
-impl DrivenBodies<'_, '_> {
-    /// The driven bodies, deduplicated, in an order a rewind reproduces.
-    pub fn entities(&self) -> Vec<Entity> {
-        let mut seated: Vec<(Option<String>, Entity)> = self
-            .seats
-            .iter()
-            .map(|(entity, sim)| (sim.map(|id| id.as_str().to_string()), entity))
-            .collect();
-        seated.sort_by(|a, b| a.0.cmp(&b.0));
-        let mut out: Vec<Entity> = Vec::with_capacity(seated.len() + 1);
-        // The possessed subject first: a body somebody is DRIVING outranks a
-        // seat it may also occupy, and putting it first keeps the single-subject
-        // adventure road byte-identical to what it was.
-        if let Some(subject) = self.controlled.as_deref().and_then(|held| held.0) {
-            out.push(subject);
-        }
-        for (_, entity) in seated {
-            if !out.contains(&entity) {
-                out.push(entity);
-            }
-        }
-        out
-    }
-}
-
 /// A hand can take this item only through an assigned fetch errand.
 #[derive(Component, Clone, Copy)]
 pub struct ErrandPickupOnly;
@@ -1612,7 +1514,7 @@ fn lies_where_placed(
 /// it does not DESTROY the item. See [`ItemCustody`].
 pub fn pickup_held_item_system(
     mut commands: Commands,
-    driven: DrivenBodies,
+    driven: ambition_platformer2d_interaction::DrivenBodies,
     mut bodies: Query<(&mut ActorControl, &BodyKinematics, RepertoireQuery)>,
     mut grounds: Query<
         (Entity, &GroundItem, &BodyKinematics, &mut ItemCustody, Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>, Has<ErrandOnlyWherePlaced>),
@@ -1860,7 +1762,7 @@ impl BagSpendsSinceCheckpoint {
 /// One set of flick thresholds, not a second one for items.
 pub fn throw_held_item_system(
     mut commands: SessionCommands,
-    driven: DrivenBodies,
+    driven: ambition_platformer2d_interaction::DrivenBodies,
     gravity: ambition_platformer2d_shared_tangle::gravity::GravityCtx,
     // With the live room the thrower is in: a minted throw lands there.
     mut bodies: Query<
@@ -2185,7 +2087,7 @@ pub fn ability_aim_world(
 /// authored recoil, a player-driven body too. So this road sends the item's
 /// discharge unchanged.
 pub fn fire_held_ranged_system(
-    driven: DrivenBodies,
+    driven: ambition_platformer2d_interaction::DrivenBodies,
     bodies: Query<(
         &ActorControl,
         &BodyKinematics,

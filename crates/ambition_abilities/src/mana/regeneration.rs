@@ -8,7 +8,7 @@ use super::ManaRegen;
 /// full while god mode's full-mana power is on.
 pub fn regenerate_driven_mana(
     time: Res<ambition_time::WorldTime>,
-    driven: ambition_held_items::DrivenBodies,
+    driven: ambition_platformer2d_interaction::DrivenBodies,
     mut banks: Query<&mut ambition_platformer2d_core::resources::ActorResources>,
     primary: Query<Entity, (With<PlayerEntity>, With<PrimaryPlayer>)>,
     policy: Option<Res<ManaRegen>>,

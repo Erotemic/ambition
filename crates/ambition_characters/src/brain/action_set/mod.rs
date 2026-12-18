@@ -1004,7 +1004,7 @@ pub enum Muzzle {
     /// disguise it. ⇒ The move states where its own muzzle is.
     ///
     /// ⛔ FRACTIONS OF BODY HEIGHT, NOT PIXELS, and that is the same decision
-    /// the hand offset already made (`HAND_OFFSET_NORM`, `(0.18, -0.05)`): a
+    /// the hand offset already made (`FIXED_HAND_OFFSET`, `(0.18, -0.05)`): a
     /// pixel offset authored against one fighter's height is silently wrong on
     /// every other body that shares the action, and every sprite tier rescales
     /// the body underneath it.

@@ -458,6 +458,29 @@ fn wheelworks_mechanism_follows_the_player_switches() {
 
 #[test]
 #[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
+fn an_early_visit_reaches_the_family_graves() {
+    use ambition_platformer2d::world::rooms::CrossingAdmission;
+
+    let mut sim = fixed_60hz_room_sim("intro_moor");
+    walk_through(&mut Pad::new(&mut sim), "intro_barrow").expect("the public entrance is open before the raid");
+    let mut state = bevy::ecs::system::SystemState::<CrossingAdmission>::new(sim.world_mut());
+    let locks = ["barrow_to_votive", "barrow_to_tally"];
+    let admission = state.get(sim.world()).expect("crossing admission is available");
+    assert!(locks.iter().all(|zone| admission.is_locked(zone)));
+
+    sim.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag("intro_raid_ready", true);
+    for _ in 0..120 {
+        sim.step(base());
+        let admission = state.get(sim.world()).expect("crossing admission is available");
+        if locks.iter().all(|zone| admission.lets_through(zone)) {
+            return;
+        }
+    }
+    panic!("the lower passage bars stay down after the survey");
+}
+
+#[test]
+#[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
 fn the_barrow_keys_and_wheels_lead_to_the_king_and_back() {
     const VAULT: &str = "intro_barrow_tally_vault";
     const WORKS: &str = "intro_barrow_wheelworks";
@@ -466,6 +489,7 @@ fn the_barrow_keys_and_wheels_lead_to_the_king_and_back() {
     const TOMB: &str = "intro_barrow_royal_tomb";
 
     let mut sim = fixed_60hz_room_sim("intro_barrow");
+    sim.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag("intro_raid_ready", true);
     sim.step_n(base(), 30);
     let mut pad = Pad::new(&mut sim);
     crate::common::walk::the_designed_kit(&mut pad);

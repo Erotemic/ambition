@@ -9,7 +9,7 @@ use bevy::prelude::{App, Entity, KeyCode};
 use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, room_of};
 use crate::alices_reading_reaches_bob::{
     the_player_enters, the_shipped_session, bag, flag, talk_and_choose, ACCEPT_CHOICE, ALICE, BOB, ERRAND_FLAG,
-    DELIVERED_FLAG, MESSAGE_CHOICE, FIELD_SURVEY,
+    DELIVERED_FLAG, MAP_CHOICE, FIELD_SURVEY,
 };
 
 /// The rooms from the hub to Alice, each through an exit of the room before:
@@ -165,11 +165,13 @@ pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
     take_at_fixture_start(&mut app, &blink);
 
     arrive_in(&mut app, ALICE);
+    crate::alices_reading_reaches_bob::send_alice_to_workshop(&mut app);
     talk_and_choose(&mut app, "npc_alice", ACCEPT_CHOICE);
     assert!(flag(&app, ERRAND_FLAG), "Alice's errand is accepted");
     arrive_in(&mut app, BOB);
-    talk_and_choose(&mut app, "npc_bob", MESSAGE_CHOICE);
+    talk_and_choose(&mut app, "npc_bob", MAP_CHOICE);
     assert_eq!((bag(&app, FIELD_SURVEY), flag(&app, DELIVERED_FLAG)), (1, true), "(maps, delivered) after Bob's answer");
+    assert!(flag(&app, "hobford_ga_survey_pass"));
 
     arrive_in(&mut app, CLEARING);
     assert!(gate_stands(&app, RETURN_LOCK), "control: the barrier stands before its lever");
@@ -185,7 +187,13 @@ pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
         app.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data(),
         &written,
     );
-    assert_eq!(live_room(&mut app), "central_hub_complex");
+    assert_eq!(live_room(&mut app), BOB, "the map handoff is the last checkpoint");
+    assert!(flag(&app, "hobford_ga_survey_pass"));
+    for _ in 0..60 {
+        app.update();
+    }
+    let mut admission = bevy::ecs::system::SystemState::<ambition_platformer2d::world::rooms::CrossingAdmission>::new(app.world_mut());
+    assert!(admission.get(app.world()).expect("crossing admission is available").lets_through("meadow_to_ga_service_stairs"));
     assert_eq!(
         (bag(&app, FIELD_SURVEY), flag(&app, ERRAND_FLAG), flag(&app, DELIVERED_FLAG), flag(&app, BARRIER_FLAG)),
         (1, true, true, true),

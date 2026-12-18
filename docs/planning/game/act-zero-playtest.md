@@ -13,8 +13,15 @@ older report as approval of geometry, sprite assignments or rewards.
 
 ## Next opening pass
 
-**Status:** Proposed for the next build. The playable checkpoint still uses
-the lane message, Alice's report at the inn, and the meeting at the gate.
+The revised opening uses the meadow meeting, the survey pass, and the
+passage offer at the Drover's Rest. The switch at the workshop's charger
+starts the night in the same way as the rest option in Garrett's dialogue.
+
+Bob makes a paper copy at the meeting. His survey pass opens the Authority
+service incline and west mail tram. The public road stays open throughout.
+Bob opens the lower Barrow gates during the survey. A player can visit the
+entrance before the raid. The early dash and unnoticed listening remain
+open design decisions.
 
 ### Before the raid
 
@@ -32,13 +39,10 @@ the lane message, Alice's report at the inn, and the meeting at the gate.
    copy if Scout has no way to do so. Keep the map available later if Scout
    skips delivery.
 3. Bob arranges access through the Gate Authority checkpoint. Make that
-   access persist after a save and reload. Give the upper path a westward
-   connection toward the workshop so it saves travel from the meeting. The
-   current upper path branches east to the precinct and freight yard. It
-   returns to the same meadow approach. Check the route from the meeting to
-   the workshop with the opening movement kit before choosing the room
-   boundaries. The lower public road stays open. The ring has its own
-   operating rules. Keep the deeper river canyon for a later route.
+   access persist after a save and reload. Compare the public road with
+   the incline and west mail tram using the opening movement kit. The
+   lower public road stays open. The ring has its own operating rules.
+   Keep the deeper river canyon for a later route.
 4. Bob goes toward the Barrows after the meeting, including when Scout skips
    the errand. Let Scout follow, visit the outpost, explore town, or return
    to Garrett. Keep the Barrows entrance available for an early visit. A gap
@@ -74,6 +78,11 @@ both orders of rescue and news, and a reload during Alice's search or Bob's
 return. Verify that deferring passage leaves Scout free to explore and that
 accepting it leads through the bear encounter to Halfway Siding.
 
+The return-route check walked from the meeting to the workshop with the
+opening movement kit. The public road took 2,672 simulation frames
+(45 seconds). The service incline and mail tram took 970 frames
+(16 seconds). The route check excludes the map conversation.
+
 ## Valley rebuild order
 
 Use the opening handoff, valley plan, sketches, and household baseline in the
@@ -98,8 +107,8 @@ maintainer approved. Finish at the first playable arrival at Halfway Siding.
 **Verified in the shipped session.** Bob could stop outside the talk range
 at the bars. The gaol now gives him a closer approach point
 (`aa1ebbcf9e`). Bob walks to the Drover's Rest. The reunion uses the
-arrival facts from both journeys (`7e2735e6f5`). The cartographers wait
-at the precinct after they hear the news.
+arrival facts from both journeys (`7e2735e6f5`). Scout accepts passage
+at the inn before the cartographers walk to the precinct.
 
 The opening playthroughs cover both orders. They also check that Scout can
 skip the workshop errand and get the map from Alice later. The reload
@@ -160,10 +169,6 @@ In progress (2026-12-14), each still waiting for a person's play:
   join in (their health is 4, and a death keeps): a provisional choice.
   The barrier still stands across the road, and its lever is on the road's
   side, so the way to the Barrows stays open.
-- The cartographers meet at the Drover's Rest. The reunion requires arrival
-  facts from both journeys. After they hear the news, they walk to the
-  precinct and wait on the road side of the barrier. Scout can explore
-  while they travel.
 - ACT0-WOODS (the canopy only): the canopy ledges were planks in the sky.
   They are now the rangers' high walk: decks on posts (Supports), like the
   goblins' lookout beside them. The posts in the gully stand in the brook.

@@ -21,7 +21,7 @@ fn after_the_bear() -> ambition_platformer2d::session::AmbitionGameSaveData {
     let mut data = ambition_platformer2d::session::AmbitionGameSaveData::default();
     for flag in [
         "alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", "alice_knows_dennis",
-        "bob_knows_dennis", "intro_departure_agreed", "intro_departure_begun", "intro_bear_on_the_dial_seen",
+        "bob_knows_dennis", "intro_departure_begun", "intro_bear_on_the_dial_seen",
         "hobford_dial_smashed", "hobford_barrier_lifted",
     ] {
         data.set_flag(flag, true);
@@ -90,7 +90,7 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
         "bob_knows_dennis", "hobford_barrier_lifted",
     ]);
     bob_walks_home(&mut app);
-    cross(&mut app, body, ambition_platformer2d::characters::control::PlayerSlot(0), CLEARING);
+    cross(&mut app, body, ambition_platformer2d::characters::control::PlayerSlot(0), "hobford_plough");
     let bears = |app: &mut bevy::prelude::App| {
         let world = app.world_mut();
         world.query::<&CharacterForm>().iter(world).filter(|worn| worn.id() == "npc_bear_mauler").count()
@@ -100,6 +100,8 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     assert_eq!(bears(&mut app), 0, "control: no bear before they set off");
     converse(&mut app, "npc_alice", &["I'll come."]);
     assert!(flag(&app, "intro_departure_begun"), "they set off");
+    cross(&mut app, body, ambition_platformer2d::characters::control::PlayerSlot(0), CLEARING);
+    crate::alices_reading_reaches_bob::wait_for_speaker(&mut app, "npc_alice");
     use ambition_platformer2d::characters::actor::BodyHealth;
     let scout_health = |app: &mut bevy::prelude::App| app.world().get::<BodyHealth>(body).map_or(0, |health| health.current());
     let mut saw_the_bear = false;

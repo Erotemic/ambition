@@ -1,8 +1,7 @@
 # Level 1: Hobford
 
-Use the [next opening pass](act-zero-playtest.md#next-opening-pass) for
-the proposed story and routes. The room descriptions below identify the
-gameplay and assets in the playable checkpoint.
+See the [Act Zero plan](act-zero-playtest.md) for playtest checks and
+open design decisions.
 
 **State:** OPEN. The intro generator (`generators/intro/make_specs.py`) builds
 Hobford and its routes. The workshop, Alice, the freight raid and Bob's camp
@@ -65,57 +64,51 @@ gunner.
 
 ## The level in one paragraph
 
-Hobford is a farming settlement in hill country that was connected to the
-gate network last year. The Creator, Dennis, rents a barn outside the
-village as a robotics workshop. Scout wakes on the charging cart. Alice, a
-cartographer from the map office, is visiting about a commission; she asks
-Scout to take a message to Bob, who surveys the bank in the lane (Scout may
-refuse), and goes back to the Plough. Dennis offers practice, answers
-questions, and in the evening writes his fan fiction. When Scout asks to
-rest, night comes, the door is barred, and raiders blow it in: they take
-the case of Dennis's notes ("My notes!"), and the brute's bomb kills
-Dennis. His last words send Scout to Alice at the Plough. In the morning
-Alice hears the news ("Dennis? Oh, God... I was only just there.") and that
-Bob went to map the Barrows and is not back. The Barrow King has Bob in a
-cage in his tomb, as a "cryptographer"; Scout takes the king's key ring and
-Bob walks out by himself to fetch Alice from the Plough. They wait for
-Scout at the gate clearing, on Scout's way back; reunited and told, they
-ask Scout to come home with them, and Scout's yes sets them off. A bear falls out of the sky onto the
-dialer; the dial keeps only the freight route's address, so they go by
-Halfway Siding, where they lie down gate-sick at the Lie-Down Inn. The
-goblin camp at the freight siding is an optional revenge branch.
+Hobford is a farming settlement that joined the gate network last year.
+Garrett rents a barn west of town. Scout wakes on his charging cart and
+can try the workshop lessons. Alice visits. She asks Scout to deliver her
+working map to Bob while she catches up with Garrett.
 
-## The opening's chronology (2026-12-13)
+Bob and Mayor Widdershins meet on Hobford's west approach. Bob copies the
+map and puts Scout on the survey pass for the Gate Authority service
+stairs and west mail tram. Widdershins invites Scout into Hobford. Bob
+heads east for the Barrows. Scout can go home by the shortcut or continue
+across the valley. The map errand and overnight rest are independent.
 
-Each step is a world fact, written by a talk or a scene and read by the
-places (`present_when`, `gated_by`, scene `starts_when`):
+At night the raiders enter Garrett's workshop and steal his case. The
+brute's bomb wounds Garrett, who dies after asking Scout to stay with
+him. Alice returns from her visit to the Drover's Rest. When Bob is
+overdue she goes to the Barrows to look for him. Scout can tell her about
+the raid or rescue Bob first. Scout uses the king's key ring to open the
+cell. Bob walks out on his own. Both cartographers return to the inn.
 
-| step | fact | written by |
+After the reunion they offer Scout passage while they prepare to report
+the raid at HQ. Scout can defer the trip. Acceptance sends them to the
+gate. A bear falls into the precinct and smashes the dial. The surviving
+address leads to Halfway Siding. The cartographers walk to the Lie-Down
+Inn. The eastern freight siding remains an optional branch.
+
+## Opening facts
+
+| Event | Saved fact or item | Owner |
 |---|---|---|
-| Scout receives the valley map | `fieldsurvey` | `alice_workshop` on first meeting |
-| Alice's errand taken | `alice_errand_accepted` | `alice_workshop__ask` |
-| Bob receives the message | `bob_message_delivered` | `bob_lane__message` |
-| Alice leaves for the Plough | `alice_left_workshop` | `alice_workshop__leaving` or `intro_close_the_workshop` |
-| Scout rests | `intro_rest_requested` | the charger rest control or `creator_intro__rest` |
-| night, the door barred | `intro_door_barred`, `intro_raid_ready` | `intro_nightfall` |
+| Scout accepts the map errand | `alice_errand_accepted` | `alice_workshop__map` |
+| Bob receives the original and copies it | `bob_map_delivered`, `fieldsurvey` | `bob_survey_meeting__map` |
+| The GA service route opens | `hobford_ga_survey_pass` | `bob_survey_meeting__map` |
+| Bob and Widdershins leave the meeting | `hobford_survey_meeting_done` | `intro_survey_meeting_ends` |
+| Alice leaves the workshop | `alice_left_workshop` | `intro_close_the_workshop` or `creator_intro__rest` |
+| Scout rests | `intro_rest_requested` | charger rest control or Garrett's dialogue |
+| Bob is held in the gaol, the workshop door is barred | Bob's whereabouts, `intro_door_barred`, `intro_raid_ready` | `intro_nightfall` |
 | Garrett dies | `intro_creator_dead` | `creator_final_fragment` |
-| Bob is in the gaol | `intro_raid_ready and not intro_departed` | presence condition and recorded whereabouts |
-| Bob met, told | `bob_met_in_crypt`, `bob_knows_dennis` | `bob_crypt` |
-| the cage opens | `bob_cage_unlocked` (needs `barrowcryptkey`) | `bob_crypt__unlock` |
-| Bob is free and sets out | `bob_freed` | `intro_bob_freed` |
-| Alice and Bob arrive at the inn | `alice_back_at_the_plough`, `bob_back_at_the_plough` | their separate journeys |
-| Alice and Bob meet at the inn | `intro_reunited` | `intro_reunion` |
-| Alice told | `alice_knows_dennis` | Scout's report or Bob during the reunion |
-| Scout will go with them | `intro_departure_agreed` | `alice_clearing__home` ("I'll come.") |
-| they set off | `intro_departure_begun` | `alice_clearing__home` (the same answer) |
-| the dial smashed | `hobford_dial_smashed`, `gate.known.SIDING` | `intro_bear_runs` |
-| out at Halfway Siding | `intro_departed` | `intro_siding_arrival` |
-| at the inn | `intro_arrived_siding` | `intro_siding_to_the_inn` |
-
-Scout can speak to Alice before the rescue or visit the Barrows first. If one
-cartographer knows about Garrett, they tell the other when they meet at the
-inn. Scout can tell them together after the rescue. They wait at the gate
-after both have heard the news.
+| Alice reaches the Barrows | `alice_reached_barrow` | `intro_alice_searches_for_bob` journey |
+| Bob is met or hears the news | `bob_met_in_crypt`, `bob_knows_dennis` | `bob_crypt` |
+| Scout opens the cell | `bob_cage_unlocked`, with `barrowcryptkey` | `bob_crypt__unlock` |
+| Bob sets out | `bob_freed` | `intro_bob_freed` |
+| The cartographers return to the inn | `alice_back_at_the_plough`, `bob_back_at_the_plough` | their separate journeys |
+| They reunite and share what they know | `intro_reunited` | `intro_reunion` |
+| Scout postpones or accepts passage | `intro_departure_deferred`, `intro_departure_begun` | passage offer at the inn |
+| The dial breaks | `hobford_dial_smashed`, `gate.known.SIDING` | `intro_bear_runs` |
+| They reach Halfway Siding and the inn | `intro_departed`, `intro_arrived_siding` | arrival scene and Alice's journey |
 
 ## Rules
 
@@ -125,9 +118,9 @@ after both have heard the news.
   one-way floor, the strike. Every room carries `withheld_verbs`
   (`SMALL_KIT_WITHHELD`). Swimming is not withheld: water slows, it does not
   kill.
-- **No route is gated on a story fact.** A door changes because a lock, a
-  lever or an obstruction changes. One shortcut is the exception (D21). Knowing a route (Alice's map, Bob's marks)
-  helps find it; every passage is walkable without it.
+- **The public road stays open.** A pass opens the GA service incline and
+  mail tram. The public route to the Barrows is independent of the pass
+  and the gate ring.
 - **Any order.** The three directions (Alice's request, the goblins, the
   country) are reachable from the first exterior room, and each can be done
   first, last or never. Later lines read what happened (world facts and
@@ -185,9 +178,10 @@ of it (staging rules: [level design guide](../../authoring/level-design-guide.md
 1. Scout wakes on the charging cart. Dennis is at his bench. His case
    is on the bench. Scout can explore, ask Dennis questions, and do the
    practice lesson with the torque gauge, the plinth, and the sandbag.
-2. Dennis hears a cart during the conversation. Scout can also start the
-   raid by approaching the barn door. A raider takes a charge from the yard
-   and throws it at the barred door. The blast breaks the door.
+2. Scout can go out or stay while Alice visits. The rest option and the
+   charger control advance the night after Alice leaves. At night Garrett
+   hears the raiders' cart. A raider takes a charge from the yard and throws
+   it at the barred door. The blast breaks the door.
 3. All three raiders enter. One reads the job sheet and questions the
    address (`wrong_list_clue_1`). The scene releases the raiders to combat.
    Dennis joins when he sees the fight. The brute enters after the three
@@ -202,15 +196,16 @@ of it (staging rules: [level design guide](../../authoring/level-design-guide.md
 
 ### Hobford Lane (`intro_hobford_lane`)
 
-Alice walks up the lane to see Garrett. Bob surveys the stream near the lane.
-Scout can carry her message, and Alice gives Scout the valley map at their
-first conversation. The lane continues through the woodland. The salt mine
-hatch is on the lane.
+Alice walks up the lane to see Garrett. The west mail stop is on the
+upper landing. The public road descends to the woodland and the salt
+mine hatch.
 
 ### The upper meadow and the gate precinct
 
-The path climbs from the lower meadow. A fence, guard post, floodlight, and
-power cabinet mark the precinct. The lever lifts `hobford_barrier` and
+The public path climbs from the lower meadow. The survey pass opens a
+separate freight incline near Bob and Widdershins. Its upper door opens by the
+ring. From there the west mail tram stops outside Garrett's workshop. A
+fence, guard post, floodlight, and power cabinet mark the precinct. The lever lifts `hobford_barrier` and
 opens the approach to the ring. The precinct has room for the bear to land
 and run across the dial. The farm road remains available from the lower
 meadow. After the encounter, use the surviving Siding address.
@@ -254,7 +249,9 @@ barrow opens off the moor. The road continues to the cairnfield and its two
 burial mounds. The entrances open the same dungeon chart from the Fantasy
 Dimension map. The chart shows the passages between known rooms.
 
-The family graves lead east to the Votive Mound. A breakable stone coffer
+The entrance and the family graves can be visited before the raid.
+The lower gates open after Bob's survey at night. The family graves
+lead east to the Votive Mound. A breakable stone coffer
 sits below the slab in the first pit. The Bronze Ward Key rests on a shelf
 above the Votive offerings. Break the fallen masonry to reach the Bone
 Choir. The upper gallery leads past the bronze bells. The lower aisle
@@ -437,4 +434,4 @@ residents (row 9 there).
 | D34 | The outdoor redesign (P3A) leaves Hobford's ground as it is: it is already vertical (upper street, guild hall galleries, watch tower), and its doors are walked with the small kit. The moor (tor, stone row, crate stack), the cairnfield (a cairn on each mound), the gate clearing (a trilithon with a coin on its beam; a signal gantry over the freight landing with a goblin scout on it) and the lane (an oak climbed from Bob's survey crates, a coin in its fork) are redone, each walked both ways; the millstream gets frogs only. See `level-zero-report.md`. Superseded in part: the lane and the clearing were first left as they were. | redo Hobford with the same generator patterns |
 | D35 | The opening banks its story at checkpoints written in the talks (`<<checkpoint>>`): Alice told, her ask to come home, "I'll come.", the cage unlocked, "Let's go home.", Alice at the inn. A death puts the flags back to the last checkpoint (Q164); without these, one death on the way home undid the rescue. | one checkpoint, at the inn |
 | D36 | A lane shooter (a Skirmisher whose volley has `aim: Level`) starts a volley only from its stand-off place, so it walks back in after its recoil. The gun-sword's recoil (380, tuned for a pirate on a shark) pushed a grounded goblin about 100 px per shot; it fired from where it landed and was out of its aggro radius after two shots, so the moor's scavengers stopped fighting. The recoil stays: it reads on a rider. | a grounded gun-sword with less recoil |
-| D37 | The reunion is at the gate clearing, not the Plough: Bob, let out, fetches Alice from the Plough, and they wait by the gate office (`present_when: bob_freed and not intro_departed`). "I'll come." both agrees and sets off (`intro_departure_agreed`, `intro_departure_begun`). The walk after the king was ten rooms to the Plough and four back out to the clearing; it is now five, the way Scout came. Supersedes the Plough reunion of D28 (the departure is still Scout's word to Alice in the clearing). | Bob and Alice at the Plough again, and the two talks |
+| D37 | The reunion and passage offer take place at the Drover's Rest. The journey to the gate starts when Scout accepts. | Adjust the inn staging after playtest. |

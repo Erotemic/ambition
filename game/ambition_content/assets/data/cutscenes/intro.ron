@@ -69,6 +69,49 @@
         seen_flag: Some("intro_workshop_closed_for_the_night"),
     ),
     (
+        id: "intro_private_workshop_talk",
+        starts_in: ["intro_hobford_lane", "intro_woods", "intro_high_meadow", "hobford_lower_meadow", "intro_hobford"],
+        starts_when: Some("world.flag_set alice_at_the_workshop and not world.flag_set alice_left_workshop"),
+        holds: Cast,
+        beats: [
+            SetFlag(id: "garrett_told_alice_about_objective", on: true),
+        ],
+        seen_flag: Some("intro_private_workshop_talk_seen"),
+    ),
+    (
+        id: "intro_survey_meeting_ends",
+        starts_when: Some("world.flag_set hobford_survey_meeting_done or world.flag_set intro_rest_requested"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.travel_to npc_hobford_widdershins intro_hobford hobford_mayor_commons keeps_to_its_tasks -"),
+            SetFlag(id: "hobford_survey_meeting_done", on: true),
+            Branch(condition: "not world.flag_set intro_raid_ready", then: [
+                Command(line: "actor.travel_to npc_bob intro_moor bob_barrow_survey goes_on_its_way bob_reached_barrow_survey"),
+            ]),
+        ],
+        seen_flag: Some("intro_survey_meeting_ended"),
+    ),
+    (
+        id: "intro_alice_searches_for_bob",
+        starts_when: Some("world.flag_set intro_creator_dead and world.flag_set alice_back_at_the_plough and not world.flag_set bob_cage_unlocked and not world.flag_set bob_freed"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.travel_to npc_alice intro_barrow alice_barrow_search goes_on_its_way alice_reached_barrow"),
+            SetFlag(id: "alice_back_at_the_plough", on: false),
+        ],
+        seen_flag: Some("intro_alice_search_begun"),
+    ),
+    (
+        id: "intro_alice_returns_from_search",
+        starts_when: Some("world.flag_set intro_alice_search_begun and world.flag_set bob_cage_unlocked"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.travel_to npc_alice hobford_plough alice_lodging goes_on_its_way alice_back_at_the_plough"),
+            SetFlag(id: "alice_reached_barrow", on: false),
+        ],
+        seen_flag: Some("intro_alice_search_ended"),
+    ),
+    (
         id: "intro_nightfall",
         // Alice leaves before Garrett bars the door.
         starts_in: ["intro_wake_room"],
@@ -82,10 +125,22 @@
             SetFlag(id: "intro_door_barred", on: true),
             Banner(text: "THAT NIGHT", seconds: 1.6),
             Wait(seconds: 1.2),
+            Attempt(line: "actor.stage_offscreen npc_bob intro_barrow_gaol bob_cell_cot", seconds_at_most: 1.0,
+                then: [], otherwise: [SetFlag(id: "intro_bob_capture_pending", on: true)]),
             SetFlag(id: "intro_raid_ready", on: true),
             Fade(from_alpha: 1.0, to_alpha: 0.0, seconds: 0.9),
         ],
         seen_flag: Some("intro_nightfall_seen"),
+    ),
+    (
+        id: "intro_finish_bob_capture",
+        starts_when: Some("world.flag_set intro_bob_capture_pending and actor.count_is npc_bob 0"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.stage_offscreen npc_bob intro_barrow_gaol bob_cell_cot"),
+            SetFlag(id: "intro_bob_capture_pending", on: false),
+        ],
+        seen_flag: Some("intro_bob_capture_completed"),
     ),
     (
         id: "intro_barrow_king_wakes",
@@ -126,16 +181,7 @@
     ),
     (
         id: "intro_bob_freed",
-        // Scout opens Bob's cell in the king's gaol. Bob speaks before he
-        // leaves, and walks home to the Plough, or to the gate clearing when
-        // Alice waits there. He is a body on the way (`actor.travel_to`): he
-        // meets Alice only when he gets there.
-        //
-        // The scene holds the room only for the talk. It ends when it sends
-        // Bob on his way: Scout plays on while he walks out, and can follow
-        // him or talk to him on the way (`bob_on_the_road`). A body on its
-        // way does not join a fight (rally), so the gaol's vermin do not
-        // keep him.
+        // Bob walks to the inn once Scout opens his cell.
         starts_in: ["intro_barrow_gaol"],
         starts_when: Some("world.flag_set bob_cage_unlocked"),
         roles: [("bob", Character("npc_bob"))],
@@ -146,15 +192,11 @@
             Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "I suppose that makes me a cryptographer."),
             Branch(condition: "world.flag_set bob_knows_dennis", then: [
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
-                    text: "I'd better get back to Alice. She'll be at the inn."),
-                Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
-                    text: "We'll wait for you at the gate."),
+                    text: "I need to find Alice. We agreed to meet at the Drover's Rest if we got separated."),
             ], otherwise: [
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
                     text: "Alice will be wondering where I've got to. I'll be at the inn."),
             ]),
-            // He walks home to the Plough, where Alice waits for him
-            // (`alice_plough__bob_missing`); they meet there.
             Command(line: "actor.travel_to @bob hobford_plough bob_lodging goes_on_its_way bob_back_at_the_plough"),
             SetFlag(id: "bob_freed", on: true),
         ],
@@ -193,46 +235,30 @@
         seen_flag: Some("intro_reunion_hello_seen"),
     ),
     (
-        id: "intro_reunion_at_the_gate",
-        // Alice waited at the gate clearing, on Bob's way home: they meet
-        // there, with or without Scout, as at the Plough (`intro_reunion`).
-        starts_when: Some("world.flag_set alice_at_the_gate and world.flag_set bob_at_the_gate and not world.flag_set intro_reunited"),
+        id: "intro_cartographers_prepare_to_leave",
+        starts_in: ["hobford_plough"],
+        starts_when: Some("world.flag_set intro_departure_deferred and not world.flag_set intro_departure_begun"),
+        roles: [("alice", Character("npc_alice")), ("bob", Character("npc_bob"))],
         holds: Cast,
         beats: [
-            Branch(condition: "world.flag_set alice_knows_dennis and not world.flag_set bob_knows_dennis", then: [
-                SetFlag(id: "bob_knows_dennis", on: true),
-                SetFlag(id: "intro_alice_told_bob", on: true),
-            ]),
-            Branch(condition: "world.flag_set bob_knows_dennis and not world.flag_set alice_knows_dennis", then: [
-                SetFlag(id: "alice_knows_dennis", on: true),
-                SetFlag(id: "intro_bob_told_alice", on: true),
-            ]),
-            SetFlag(id: "intro_reunited", on: true),
+            Command(line: "actor.walk_to @alice alice_report_place keeps_to_its_tasks"),
+            Command(line: "actor.walk_to @bob bob_packing_place keeps_to_its_tasks"),
         ],
-        seen_flag: Some("intro_reunited_at_the_gate"),
+        seen_flag: Some("intro_cartographers_started_packing"),
     ),
     (
-        id: "intro_cartographers_wait_at_the_gate",
-        // Together and informed, they go to the gate clearing to wait for
-        // Scout there, on Scout's way back from the Barrows: the meeting
-        // point (`alice_clearing`). Scout need not walk to the Plough. Not
-        // when Scout told them together in a talk (`intro_told_together`):
-        // that talk asks them about going home, and its answer sends them.
-        starts_when: Some("world.flag_set intro_reunited and world.flag_set alice_knows_dennis and world.flag_set bob_knows_dennis and not world.flag_set intro_told_together"),
+        id: "intro_cartographers_set_out",
+        starts_when: Some("world.flag_set intro_departure_begun and world.flag_set intro_reunited"),
         holds: Cast,
         beats: [
             Command(line: "actor.travel_to npc_alice intro_gate_clearing alice_gate_wait goes_on_its_way alice_at_the_gate"),
             Command(line: "actor.travel_to npc_bob intro_gate_clearing bob_gate_wait goes_on_its_way bob_at_the_gate"),
         ],
-        seen_flag: Some("intro_cartographers_set_out"),
+        seen_flag: Some("intro_cartographers_departure_sent"),
     ),
     (
         id: "intro_bear_on_the_dial",
-        // Alice and Bob wait at the gate clearing; Scout says "I'll come."
-        // (`alice_clearing__home`). When both are there, a bear falls
-        // out of the sky into the precinct, gets up and goes for Scout. The
-        // fight is play, not a scene: this scene ends when the bear is set
-        // on Scout, and `intro_bear_runs` takes over when it is hurt.
+        // The bear falls after both cartographers reach the gate.
         starts_in: ["intro_gate_clearing"],
         starts_when: Some("world.flag_set intro_departure_begun and world.flag_set alice_at_the_gate and world.flag_set bob_at_the_gate"),
         roles: [("bear", FirstOf("npc_bear_mauler"))],

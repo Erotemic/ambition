@@ -26,7 +26,7 @@ use bevy::prelude::{App, KeyCode, World};
 
 use crate::a_playthrough_of_the_persistent_world::{go_route, go_through, live_room};
 use crate::alices_reading_reaches_bob::{
-    a_scene_holds, converse_walked, flag, tap, the_player_enters, ACCEPT_CHOICE, ALICE, BOB, MESSAGE_CHOICE,
+    a_scene_holds, converse_walked, flag, tap, the_player_enters, ACCEPT_CHOICE, ALICE, BOB, MAP_CHOICE,
 };
 use crate::common::walk::{fight, the_player, through_the_raid, walk_through, walk_to, Keys, Press, Walker as _};
 use crate::dev_checks::the_fantasy_country::{defeat_barrow_king, gate_stands, has_key, use_at};
@@ -37,8 +37,35 @@ const RING: &str = "hobford_gate_zone";
 const TERMINAL: &str = "hobford_gate_terminal";
 const STATION: &str = "frontier_siding_station";
 const INN: &str = "frontier_lie_down_inn";
-const LANE_TO_HOBFORD: &[&str] = &[BOB, "intro_woods", "intro_high_meadow", "hobford_lower_meadow", "intro_hobford"];
+const LANE: &str = "intro_hobford_lane";
+const STAIRS: &str = "hobford_ga_service_stairs";
+const WORKSHOP_TO_BOB: &[&str] = &[LANE, "intro_woods", "intro_high_meadow", BOB];
+const LANE_TO_HOBFORD: &[&str] = &[LANE, "intro_woods", "intro_high_meadow", BOB, "intro_hobford"];
 const HOBFORD_TO_BARROWS: &[&str] = &["hobford_east_farm", "intro_fell", "intro_moor", "intro_barrow"];
+
+#[test]
+#[ignore = "dev check: walk both return routes after changing the survey pass or the valley"]
+fn the_ga_mail_tram_saves_walking() {
+    fn walk_back(pass: bool, route: &[&str]) -> usize {
+        let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
+        save.set_flag("hobford_ga_survey_pass", pass);
+        let mut sim = crate::the_gate_network::room_with(BOB, save);
+        let bob = crate::alices_reading_reaches_bob::npc(sim.app_mut(), "npc_bob");
+        let meet = sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(bob).unwrap().pos;
+        let mut pad = crate::common::walk::Pad::new(&mut sim);
+        crate::common::walk::the_designed_kit(&mut pad);
+        walk_to(&mut pad, meet).expect("Scout can walk to the meeting place");
+        route
+            .iter()
+            .map(|room| walk_through(&mut pad, room).unwrap_or_else(|why| panic!("walking to {room}: {why}")))
+            .sum()
+    }
+
+    let road = walk_back(false, &["intro_high_meadow", "intro_woods", LANE, ALICE]);
+    let shortcut = walk_back(true, &[STAIRS, CLEARING, LANE, ALICE]);
+    eprintln!("[walk] public road: {road} frames, GA mail tram: {shortcut} frames");
+    assert!(shortcut < road, "the survey pass shortens the return trip");
+}
 
 fn new_game() -> App {
     use ambition_app::app::{build_visible_app_with, StartRoomMustResolve, StartRoomOverride, VisibleRenderMode};
@@ -269,7 +296,7 @@ impl Phases {
     }
 }
 
-/// The first day and the night: Alice's errand, the message to Bob, the
+/// The first day and the night: the map errand, the
 /// rest, the raid and Garrett's death. Scout is in the workshop at its end.
 fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
     if !crate::common::walk::walks_every_room() {
@@ -277,16 +304,19 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
     }
     if do_errand {
         converse_walked(app, "npc_alice", &[ACCEPT_CHOICE]);
-        go_through(app, BOB);
-        converse_walked(app, "npc_bob", &[MESSAGE_CHOICE]);
-        go_through(app, ALICE);
+        go_route(app, WORKSHOP_TO_BOB);
+        converse_walked(app, "npc_bob", &[MAP_CHOICE]);
+        assert!(flag(app, "hobford_ga_survey_pass"));
+        go_through(app, STAIRS);
+        walk_through(&mut Keys::new(app), CLEARING).expect("Scout climbs from the meadow to the precinct");
+        go_route(app, &[LANE, ALICE]);
         converse_walked(app, "npc_creator", &["Ignore Garrett.", "Ignore Garrett again."]);
     } else {
         assert!(take_beats(app, |app| flag(app, "intro_wake_seen") && !a_scene_holds(app), 60 * 20),
             "Scout leaves the cart before going to the charger");
     }
     assert_eq!(flag(app, "alice_errand_accepted"), do_errand);
-    assert_eq!(flag(app, "bob_message_delivered"), do_errand);
+    assert_eq!(flag(app, "bob_map_delivered"), do_errand);
     pull(app, "workshop_overnight_rest", "intro_rest_requested");
     phases.done(app, "the first day");
 
@@ -348,49 +378,46 @@ fn the_barrows(app: &mut App) {
     assert!(has_key(keys.world(), "barrowcryptkey"), "the king's key ring");
 }
 
-/// Bob returns to the inn, meets Alice, and goes with her to the gate.
+/// Free Bob. The reunion and the passage offer take place at the inn.
 fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases, report_at_inn: bool) {
     go_route(app, &[VAULT, GAOL]);
     converse_walked(app, "npc_bob", &["‹unlock the cell›"]);
     assert!(take_beats(app, |app| flag(app, "bob_freed") && !a_scene_holds(app), 60 * 60), "the cell is open");
     phases.done(app, "the crypt");
     go_route_again_after_a_death(app, &[
-        VAULT, "intro_barrow", "intro_moor", "intro_fell", "hobford_east_farm", "intro_hobford",
+        VAULT, "intro_barrow", "intro_moor", "intro_fell", "hobford_east_farm", "intro_hobford", PLOUGH,
     ]);
+    assert!(take_beats(app, |app| flag(app, "intro_reunited"), 60 * 60 * 10), "both cartographers come home");
+
     if report_at_inn {
-        go_through(app, PLOUGH);
-        assert!(take_beats(app, |app| flag(app, "intro_reunited"), 60 * 60 * 10), "Bob comes home");
         assert!(!flag(app, "alice_knows_dennis") && !flag(app, "bob_knows_dennis"));
-        assert!(!flag(app, "intro_departure_begun"));
         let lines = converse_walked(app, "npc_alice", &["Garrett is dead.", "Not yet."]);
         assert!(lines.iter().any(|line| line.contains("I was only just there.")), "both get the news: {lines:?}");
         assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), 1);
-        assert!(flag(app, "alice_knows_dennis") && flag(app, "bob_knows_dennis"));
-        go_through(app, "intro_hobford");
+    } else {
+        converse_walked(app, "npc_alice", &["Not yet."]);
     }
-    go_route_again_after_a_death(app, &["hobford_lower_meadow", "intro_high_meadow", CLEARING]);
+    assert!(flag(app, "alice_knows_dennis") && flag(app, "bob_knows_dennis"));
+    assert!(flag(app, "intro_departure_deferred"));
+    assert!(!flag(app, "intro_departure_begun") && !flag(app, "alice_at_the_gate") && !flag(app, "bob_at_the_gate"));
+    go_through(app, "intro_hobford");
+    go_through(app, PLOUGH);
+    converse_walked(app, "npc_alice", &["I'll come."]);
+
+    go_route_again_after_a_death(app, &["intro_hobford", BOB, "intro_high_meadow", CLEARING]);
     phases.done(app, "back at the gate");
     assert!(
         take_beats(app, |app| flag(app, "alice_at_the_gate") && flag(app, "bob_at_the_gate"), 60 * 60 * 10),
-        "Bob walked home and both cartographers walked to the gate"
+        "both cartographers walk to the gate after Scout accepts"
     );
-    assert!(flag(app, "intro_reunited") && flag(app, "bob_back_at_the_plough"), "they met at the inn");
-    for character in ["npc_alice", "npc_bob"] {
-        let body = crate::alices_reading_reaches_bob::npc(app, character);
-        assert_eq!(crate::neighbor_prefetch_prepares_rooms::room_of(app, body).as_deref(), Some(CLEARING));
-    }
+    assert!(flag(app, "bob_back_at_the_plough"));
     pull(app, "hobford_barrier_lever", "hobford_barrier_lifted");
     phases.done(app, "they are at the gate");
 }
 
-/// From the talk at the gate to a stable state at the inn: Alice asks
-/// Scout to come, "I'll come." sets them off, the bear falls on the dial,
-/// Halfway Siding, the inn, and out to the street and back. `told` is a
-/// line Alice says in the talk.
-fn the_departure(app: &mut App, phases: &Phases, told: &str) {
-    let lines = converse_walked(app, "npc_alice", &["I'll come."]);
-    assert!(lines.iter().any(|line| line.contains(told)), "Alice at the gate: {lines:?}");
-    assert!(flag(app, "intro_departure_agreed"), "Scout goes with them");
+/// Play the bear encounter and ring transit, then find the cartographers at the inn.
+fn the_departure(app: &mut App, phases: &Phases) {
+    assert!(flag(app, "intro_departure_begun"), "Scout goes with them");
     assert!(
         take_beats(app, |app| flag(app, "intro_bear_fight_begun") && !a_scene_holds(app), 60 * 60),
         "the bear falls and goes for Scout"
@@ -420,7 +447,7 @@ fn the_departure(app: &mut App, phases: &Phases, told: &str) {
     crate::alices_reading_reaches_bob::npc(app, "npc_bob");
     assert_eq!(
         ["intro_creator_dead", "bob_freed", "alice_knows_dennis",
-            "intro_departure_agreed", "hobford_dial_smashed", "intro_departed", "intro_arrived_siding"]
+            "intro_departure_begun", "hobford_dial_smashed", "intro_departed", "intro_arrived_siding"]
             .map(|id| flag(app, id)),
         [true; 7],
         "each fact of the opening's chronology is in the save"
@@ -440,21 +467,18 @@ fn the_opening_is_played_from_the_cart_to_the_inn() {
     crate::common::walk::the_designed_kit(&mut Keys::new(&mut app));
     the_first_day_and_the_raid(&mut app, &phases, true);
 
-    // The morning: the Plough, where Alice hears it from Scout.
+    // Follow Alice's independent search into the Barrow entrance.
     go_route(&mut app, LANE_TO_HOBFORD);
-    go_through(&mut app, PLOUGH);
-    let lines = converse_walked(&mut app, "npc_alice", &["Garrett is dead.", "I'll find him."]);
-    assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it: {lines:?}");
-    phases.done(&mut app, "the Plough");
-
-    go_through(&mut app, "intro_hobford");
     go_route_again_after_a_death(&mut app, HOBFORD_TO_BARROWS);
-    phases.done(&mut app, "the moor");
+    assert!(take_beats(&mut app, |app| flag(app, "alice_reached_barrow"), 60 * 60 * 8), "Alice reaches the Barrow");
+    let lines = converse_walked(&mut app, "npc_alice", &["Garrett is dead.", "I'll look below."]);
+    assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it at the Barrows: {lines:?}");
+    phases.done(&mut app, "Alice at the Barrows");
 
     the_barrows(&mut app);
     phases.done(&mut app, "the king");
     the_cage_and_back_to_the_gate(&mut app, &phases, false);
-    the_departure(&mut app, &phases, "You got him out.");
+    the_departure(&mut app, &phases);
 }
 
 /// Scout frees Bob before either cartographer hears the news.
@@ -473,5 +497,5 @@ fn the_opening_is_played_the_barrows_first() {
     the_barrows(&mut app);
     phases.done(&mut app, "the king");
     the_cage_and_back_to_the_gate(&mut app, &phases, true);
-    the_departure(&mut app, &phases, "Ready, Scout?");
+    the_departure(&mut app, &phases);
 }

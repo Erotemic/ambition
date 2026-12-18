@@ -1,13 +1,4 @@
-//! WORLD-ACCEPTANCE, first slice: Alice's message reaches Bob.
-//!
-//! On the morning before the raid, Alice visits Garrett's workshop and asks
-//! Scout to take a message to Bob, who surveys the bank path in the lane.
-//! Alice gives Scout the map when they meet. Scout can then take her message
-//! to Bob or decline the errand.
-//!
-//! The test drives the shipped shell session with real key presses: Interact
-//! starts the conversation, the arrow keys select a choice by its label
-//! ([`converse`]), and Space takes it.
+//! Alice's optional survey errand, driven by the player's dialogue inputs.
 
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::characters::control::PlayerSlot;
@@ -18,17 +9,18 @@ use leafwing_input_manager::prelude::Buttonlike;
 
 use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross, room_of};
 
-/// Alice visits Garrett in the workshop on the morning before the raid; Bob
-/// surveys the bank path in the lane below it.
 pub(crate) const ALICE: &str = "intro_wake_room";
-pub(crate) const BOB: &str = "intro_hobford_lane";
-/// Alice's answer when Scout takes her message, and the fact it records.
-pub(crate) const ACCEPT_CHOICE: &str = "I'll tell him.";
+pub(crate) const BOB: &str = "hobford_lower_meadow";
+pub(crate) const ACCEPT_CHOICE: &str = "I'll take it.";
 pub(crate) const ERRAND_FLAG: &str = "alice_errand_accepted";
-/// The choice to tell Bob, the delivery fact, and Alice's map.
-pub(crate) const MESSAGE_CHOICE: &str = "Alice says she'll be at the inn at six.";
-pub(crate) const DELIVERED_FLAG: &str = "bob_message_delivered";
+pub(crate) const MAP_CHOICE: &str = "Alice sent this map for you.";
+pub(crate) const DELIVERED_FLAG: &str = "bob_map_delivered";
 pub(crate) const FIELD_SURVEY: &str = "fieldsurvey";
+
+pub(crate) fn send_alice_to_workshop(app: &mut App) {
+    hurry_unseen_travelers(app);
+    run_line(app, "actor.travel_to npc_alice intro_wake_room alice_visit goes_on_its_way alice_at_the_workshop");
+}
 
 /// The shipped shell session, in the hub.
 pub(crate) fn the_shipped_session() -> App {
@@ -394,59 +386,47 @@ pub(crate) fn bag(app: &App, dialog_id: &str) -> u32 {
         .count(item)
 }
 
-/// Alice gives Scout a map and offers the errand. Bob records the delivery.
 #[test]
-fn alices_message_reaches_bob() {
+fn alice_survey_map_reaches_bob() {
     let mut app = the_shipped_session();
     let body = primary_body(&mut app);
     cross(&mut app, body, PlayerSlot(0), BOB);
     assert_eq!(room_of(&app, body).as_deref(), Some(BOB));
-    // ⛔ THE BAG STARTS WITHOUT A FIELD SURVEY. A grant of one to a bag that holds
-    // one leaves one, so a starting bag that held it would pass below.
-    assert_eq!(bag(&app, FIELD_SURVEY), 0, "maps in the bag before Scout meets Alice");
-
-    converse(&mut app, "npc_bob", &["What are you doing?"]);
-    assert_eq!(
-        (bag(&app, FIELD_SURVEY), flag(&app, DELIVERED_FLAG)),
-        (0, false),
-        "control: before Alice's message, a talk with Bob gives nothing"
-    );
+    assert_eq!(bag(&app, FIELD_SURVEY), 0);
+    converse_without_options(&mut app, "npc_bob", &["What are you doing?"], &[MAP_CHOICE]);
+    assert!(!flag(&app, "hobford_ga_survey_pass"));
 
     cross(&mut app, body, PlayerSlot(0), ALICE);
-    let lines = converse(&mut app, "npc_alice", &["What are you working on?", "I'll tell Bob."]);
-    assert!(lines.iter().any(|line| line.contains("A map of the valley.")), "Alice answers the optional question: {lines:?}");
-    assert!(flag(&app, ERRAND_FLAG), "Alice's errand is recorded after Scout takes it");
-    assert_eq!(bag(&app, FIELD_SURVEY), 1, "Alice gives Scout the map on their first meeting");
+    send_alice_to_workshop(&mut app);
+    converse(&mut app, "npc_alice", &["What are you working on?", ACCEPT_CHOICE]);
+    assert!(flag(&app, ERRAND_FLAG));
+    assert_eq!(bag(&app, FIELD_SURVEY), 0, "Scout is carrying the original for Bob");
 
     cross(&mut app, body, PlayerSlot(0), BOB);
-    converse(&mut app, "npc_bob", &[MESSAGE_CHOICE]);
-    assert_eq!(
-        (bag(&app, FIELD_SURVEY), flag(&app, DELIVERED_FLAG)),
-        (1, true),
-        "(maps, delivered) after Bob hears the message"
-    );
-
-    converse(&mut app, "npc_bob", &["‹go›"]);
-    assert_eq!(bag(&app, FIELD_SURVEY), 1, "Scout keeps the copy from Alice");
+    let lines = converse(&mut app, "npc_bob", &[MAP_CHOICE]);
+    assert!(lines.iter().any(|line| line.contains("do come into Hobford")));
+    assert!(flag(&app, DELIVERED_FLAG));
+    assert!(flag(&app, "hobford_ga_survey_pass"));
+    assert_eq!(bag(&app, FIELD_SURVEY), 1);
 
     cross(&mut app, body, PlayerSlot(0), ALICE);
-    let lines = converse(&mut app, "npc_alice", &[]);
-    assert!(lines.iter().any(|line| line.contains("Thank you, Scout.")), "Alice thanks Scout: {lines:?}");
-    assert!(flag(&app, "alice_left_workshop"), "Alice leaves for Hobford after the errand");
+    converse(&mut app, "npc_alice", &["‹go›"]);
+    assert!(!flag(&app, "alice_left_workshop"), "Alice can stay with Garrett after the errand");
 }
 
-/// A refusal does not create an errand or a message for Bob to receive.
+/// Declining leaves the companions at their appointments and can be changed later.
 #[test]
 fn scout_can_decline_alices_errand() {
     let mut app = the_shipped_session();
     let body = primary_body(&mut app);
     cross(&mut app, body, PlayerSlot(0), ALICE);
+    send_alice_to_workshop(&mut app);
     let lines = converse(&mut app, "npc_alice", &["Not today."]);
-    assert!(lines.iter().any(|line| line.contains("That's all right.")), "Alice accepts the refusal: {lines:?}");
-    assert!(!flag(&app, ERRAND_FLAG), "refusal does not accept the errand");
-    assert!(flag(&app, "alice_left_workshop"), "Alice can leave without Scout's help");
+    assert!(lines.iter().any(|line| line.contains("That's all right.")));
+    assert!(!flag(&app, ERRAND_FLAG));
+    assert!(!flag(&app, "alice_left_workshop"));
     cross(&mut app, body, PlayerSlot(0), BOB);
-    converse(&mut app, "npc_bob", &["What are you doing?"]);
-    assert!(!flag(&app, DELIVERED_FLAG), "no message was delivered");
-    assert_eq!(bag(&app, FIELD_SURVEY), 1, "Scout keeps the map after declining the errand");
+    converse_without_options(&mut app, "npc_bob", &["What are you doing?"], &[MAP_CHOICE]);
+    assert!(!flag(&app, DELIVERED_FLAG));
+    assert_eq!(bag(&app, FIELD_SURVEY), 0);
 }

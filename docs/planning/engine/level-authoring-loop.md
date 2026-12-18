@@ -298,3 +298,17 @@ decision is taken in this plan.
 Before A3, time today's loops on one room each: move a prop, move a card,
 repaint a ledge in a generator room, and see each change in the running game.
 Record the step count and seconds; A1–A5 are judged against them.
+
+Measured 2026-12-18 on this VM (software Vulkan, debug `capture_scene`; every
+change reverted afterwards):
+
+| Loop | Room | Commands | Seconds | Note |
+|---|---|---|---|---|
+| A. move a prop | `math_cafe` | `entity move`, capture | 3.9 + 13.8 = 17.7 | the room then reads HAND-EDITED, so regeneration is blocked |
+| B. move a card | `intro_hobford` | `scene compose` write, `scenery apply`, capture | 13.9 + 6.5 + 16.4 = 36.8 | three tools; the recipe edit reaches the game only after `apply` |
+| C. repaint a ledge | `math_cafe` | edit `PAINT` in `make_specs.py`, `level regenerate`, capture | 27.9 + 9.7 = 37.6, plus finding coordinates in a 2,000-line script | the only path that keeps regeneration |
+| Dress tool | `intro_hobford` | `dress apply --capture` (prop + two cards + backdrop + annotation) | about 58, mostly capture | one command; props in generator rooms still block regeneration |
+
+A capture costs 10–16 s here; the authoring steps cost 4–28 s. The step
+count, not the seconds, is what A3 and A5 must shrink: each loop needs a
+different tool, and only the slowest path (C) keeps the room regenerable.

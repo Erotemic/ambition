@@ -71,6 +71,14 @@ pub type RandomContext = u64;
 /// shares one sequence, which is correct only when they are one run.
 pub const CONTEXT_UNSEEDED: RandomContext = 0;
 
+/// The context of the running match, or [`CONTEXT_UNSEEDED`] when no match
+/// runs.
+///
+/// The match domain writes it each tick, just before the hit resolution draws
+/// against it. So a draw in a lower crate does not need to know what a match is.
+#[derive(bevy_ecs::prelude::Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MatchRandomContext(pub RandomContext);
+
 /// One uniformly-distributed `u64`, decided entirely by its inputs.
 ///
 /// `salt` distinguishes draws a single consumer makes on ONE tick — which item

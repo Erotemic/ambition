@@ -258,7 +258,7 @@ impl FeatureHitWriters<'_, '_> {
 #[derive(SystemParam)]
 pub struct BarkDraw<'w, 's> {
     tick: Option<Res<'w, ambition_time::SimTick>>,
-    active: Option<Res<'w, ambition_match::ActiveMatch>>,
+    context: Option<Res<'w, ambition_platformer2d_core::sim_random::MatchRandomContext>>,
     feel_tuning: Option<Res<'w, ambition_combat::feel::FeelTuning>>,
     combat_rules: ambition_combat::rules::CombatTuningOf<'w, 's>,
 }
@@ -289,7 +289,9 @@ impl BarkDraw<'_, '_> {
         bark_is_allowed(
             Some(rules),
             self.tick.as_deref(),
-            self.active.as_deref(),
+            // The running match's context, which the match publishes just
+            // before this pass; none in a composition with no match.
+            self.context.as_deref().copied().unwrap_or_default().0,
             // ⛔⛔ THE VICTIM'S SIMULATION NAME, NOT ITS ENTITY BITS. See
             // `bark_is_allowed`. `None` for a body with no canonical identity —
             // a bare fixture — which the salt below answers explicitly.
@@ -319,7 +321,7 @@ impl BarkDraw<'_, '_> {
 pub(crate) fn bark_is_allowed(
     rules: Option<&ambition_combat::rules::ResolvedCombatTuning>,
     tick: Option<&ambition_time::SimTick>,
-    active: Option<&ambition_match::ActiveMatch>,
+    context: ambition_platformer2d_core::sim_random::RandomContext,
     victim: Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
 ) -> bool {
     let chance = rules.map_or(1.0, |rules| rules.bark_chance);
@@ -334,10 +336,7 @@ pub(crate) fn bark_is_allowed(
     };
     let draw = ambition_platformer2d_core::sim_random::sim_random(
         ambition_platformer2d_core::sim_random::DOMAIN_BARK,
-        active.map_or(
-            ambition_platformer2d_core::sim_random::CONTEXT_UNSEEDED,
-            |active| active.random_context(),
-        ),
+        context,
         tick.get(),
         // ⛔⛔ THE SIMULATION NAME, NEVER `Entity::to_bits()`. An entity index is
         // ALLOCATOR HISTORY: two peers that spawned the same cast in a different

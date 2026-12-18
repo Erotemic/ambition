@@ -648,6 +648,20 @@ them. So the order is by column, not by row:
    and the held blink and the teleport both call it there. The actor links
    abilities only in its tests.
 
+   The actor kernel's reads of the match went the same day. The persona
+   derivation read the roster for a seat's borrowed repertoire, its move
+   damage and its movement body, and a hit's bark draw read the match
+   receipt for its random context. The seat-body rule is
+   `ambition_combat::worn_kit::SeatBodyRules` now, and seating and the
+   re-wear of a seated body both call it. The match publishes
+   `worn_kit::SeatTermsBook` from its roster (`publish_seat_terms`) and
+   `sim_random::MatchRandomContext` from its receipt
+   (`publish_match_random_context`), each tick. The runtime runs each writer
+   just before its reader, so the answers are the same. The seat terms are
+   not gated on the roster's change detection: a probe found that a hosted
+   Smash match published its roster in a way the gate did not see. The actor
+   links the match crate only in its tests.
+
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to
 `ambition_platformer2d_interaction::switches` (the feature, the activation

@@ -284,7 +284,6 @@ ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spa
 ambition_platformer2d_construction = { path = "../ambition_platformer2d_construction" }
 ambition_held_items = { path = "../ambition_held_items" }
 ambition_body_seed = { path = "../ambition_body_seed" }
-ambition_match = { path = "../ambition_match" }
 # ADR 0019; Stage 19.
 # The reusable projectile MODEL (E2): shot vocabulary + components + spawn pool +
 # portal transit. The sim heart retains only the victim/world/anim-woven steppers.
@@ -371,6 +370,8 @@ ambition_items = { path = "../ambition_items", features = ["test-support"] }
 # The abilities carve took the shared spawn fixtures with it; the puppy-slug gun
 # stayed and still tests against them.
 ambition_abilities = { path = "../ambition_abilities", features = ["test-support"] }
+# The integration tests declare a match roster for the demand projection.
+ambition_match = { path = "../ambition_match" }
 # Tests use developer fixtures and counters. Runtime code must not depend
 # on the developer-tools crate.
 ambition_dev_tools = { path = "../ambition_dev_tools" }

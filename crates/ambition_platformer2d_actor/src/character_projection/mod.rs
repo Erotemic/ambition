@@ -129,7 +129,7 @@ pub fn project_prepared_character_definitions(sprite_content: bevy::prelude::Res
             // This body answers to no match, so the character's own feel is
             // the whole answer. A SEAT resolves the same question against its
             // match's rules and hands the result in — see
-            // `MatchRules::body_over`, which is the only place the two are
+            // `SeatBodyRules::body_over`, which is the only place the two are
             // weighed against each other.
             prepared.movement_tuning,
             ambition_combat::hand::hand(held.get(entity).ok()),

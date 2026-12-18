@@ -78,4 +78,17 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
             crate::live_match_clock::LiveMatchTicks::peer_stable_checksum,
         );
     registrar.rollback_component_canonical::<crate::MatchSeat>(OWNER, "actor.match_seat");
+    // The two values the actor kernel reads in place of the receipt and the
+    // roster. Neither is snapshotted: each is written from its source before
+    // anything reads it.
+    registrar.declare_rollback_derived_resource::<ambition_platformer2d_core::sim_random::MatchRandomContext>(
+        OWNER,
+        "derived.match_random_context",
+        "derived from the active match each tick, just before the hit resolution draws against it",
+    );
+    registrar.declare_rollback_derived_resource::<ambition_combat::worn_kit::SeatTermsBook>(
+        OWNER,
+        "derived.seat_terms_book",
+        "derived from the published roster each tick, just before the persona derivation reads it",
+    );
 }

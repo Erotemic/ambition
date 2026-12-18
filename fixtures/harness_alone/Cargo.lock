@@ -654,7 +654,6 @@ dependencies = [
  "ambition_interaction",
  "ambition_items",
  "ambition_life_planning",
- "ambition_match",
  "ambition_mount",
  "ambition_persistence",
  "ambition_platformer2d_actor_spawn",

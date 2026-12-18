@@ -1562,13 +1562,11 @@ fn derive_presentation_dependencies(
     let mut cues = BTreeSet::new();
     let mut vfx = BTreeSet::new();
     for spec in &moveset.moves {
+        vfx.extend(spec.vfx_effects().filter(|effect| !effect.is_empty()).map(str::to_owned));
         for event in &spec.events {
             match &event.kind {
                 MoveEventKind::Sfx { cue } if !cue.is_empty() => {
                     cues.insert(cue.clone());
-                }
-                MoveEventKind::Vfx { effect, .. } if !effect.is_empty() => {
-                    vfx.insert(effect.clone());
                 }
                 _ => {}
             }

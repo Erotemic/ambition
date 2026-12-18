@@ -105,6 +105,7 @@ pub fn vfx(m: MoveSpec, at_s: f32, effect: &str) -> MoveSpec {
         at_s,
         MoveEventKind::Vfx {
             effect: effect.to_string(),
+            by_form: Default::default(),
             at: (0.0, 0.0),
             scale: 1.0,
             sfx: None,
@@ -123,6 +124,7 @@ pub fn vfx_at(m: MoveSpec, at_s: f32, effect: &str, at: (f32, f32), scale: f32) 
         at_s,
         MoveEventKind::Vfx {
             effect: effect.to_string(),
+            by_form: Default::default(),
             at,
             scale,
             sfx: None,
@@ -149,6 +151,7 @@ pub fn vfx_cued(
         at_s,
         MoveEventKind::Vfx {
             effect: effect.to_string(),
+            by_form: Default::default(),
             at,
             scale,
             sfx: Some(cue.to_string()),

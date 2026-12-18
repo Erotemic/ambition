@@ -1,21 +1,12 @@
-//! Fia's second aura, over the field authored in her sheets (which is whole
-//! with every shader off). Black quads with glowing white edges rise off
-//! her; each is the unit square under `R diag(s1, s2) R`, and as it rises
-//! its rank falls, to a glowing line and then a point, and it is gone into
-//! the null space. On the void forms they stream off her whole silhouette
-//! through a thin white-edged flame. On the touched look the void is in her
-//! hands only, as in the Art Dimension pages: the quads are born at her
-//! hands, and broken white rings turn about each fist. The room beyond is
-//! untouched.
-//!
-//! The aura is read from her current body image and, for the hands, from
-//! her posed hand parts, so it follows every pose, facing and portal. It
-//! eases in and out on the presentation clock, and is gone while she
-//! transforms (the transformation row draws its own shroud).
+//! Draw Fia's field from the current body image. Use posed hands for the
+//! first Void form. The transformation row has its own field.
 
+use ambition_content_schemas::rules::FiaAuraRules;
+use ambition_persistence::save::AmbitionGameSave;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     InRoomInstance, LiveRooms, SessionScopedEntity, SpawnSessionScopedExt,
 };
+use ambition_platformer2d_world::governing_rules::LiveRuleRooms;
 use ambition_render::rendering::planar_mesh::{
     install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh,
 };
@@ -49,8 +40,6 @@ const QUAD_REACH: f32 = 0.3;
 /// One band, the unit of the aura's sizes and speeds, in parts of her
 /// frame's height.
 const BAND: f32 = 0.05;
-/// The trail her hands leave while the void is on her: small quads.
-const VOID_TRAIL: HandTrail = HandTrail { look: TrailLook::Void, half_size: 4.0 };
 /// The readers of her hand parts, and the tracks each reads.
 const HAND_READERS: [(&str, &[&str]); 2] = [
     ("fia_aura:near_hand", &["near_hand", "front_hand"]),
@@ -74,8 +63,7 @@ struct FiaEnvelopeMaterial {
     /// for a hand that is not drawn.
     #[uniform(6)]
     hands: Vec4,
-    /// x = 1 when the quads stream off her whole silhouette (the void
-    /// forms), 0 when they come from her hands (the touched look).
+    /// x = field source, y = front layer, z = red field, w = power.
     #[uniform(7)]
     style: Vec4,
 }
@@ -98,8 +86,14 @@ impl ambition_render::rendering::card_view::CardMaterialSource for FiaEnvelopeMa
 struct FiaEnvelope {
     level: f32,
     seconds: f32,
-    /// The look's own level, not eased: which style of aura it has.
-    target: f32,
+    kind: Field,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Field {
+    Red,
+    Hands,
+    Body,
 }
 
 #[derive(Component, Debug)]
@@ -150,18 +144,26 @@ pub(super) fn install(app: &mut App) {
     );
 }
 
-/// The envelope's level for the look she is drawn in: faint on the touched
-/// look, full on the void forms, and wider on Descent.
-fn aura_level(animator: &CharacterAnimator) -> f32 {
-    if animator.current == CharacterAnim::Transform {
-        return 0.0;
-    }
-    match animator.spec.target() {
-        "fia_partial_void" => 0.55,
-        "fia_void" => 1.0,
-        "fia_descent_void" => 1.35,
-        _ => 0.0,
-    }
+fn field(target: &str, rules: &FiaAuraRules, attacking: bool) -> Option<(Field, f32)> {
+    Some(match target {
+        "fia" => (Field::Red, if attacking { 0.62 } else { 0.0 }),
+        "fia_touched" => (Field::Hands, rules.touched),
+        "fia_partial_void" => (Field::Body, rules.powered),
+        "fia_void" => (Field::Body, rules.full),
+        "fia_descent_void" => (Field::Body, rules.descent),
+        _ => return None,
+    })
+}
+
+fn attacking(pose: CharacterAnim) -> bool {
+    use CharacterAnim::*;
+    matches!(pose, Slash | AttackSide | AttackUp | AttackDown | AirNeutral |
+        AirForward | AirBack | AirDown | AirUp | LedgeGetupAttack | Punch | Special | Charge)
+}
+
+fn story_power(rules: &FiaAuraRules, knows: impl Fn(&str) -> bool) -> f32 {
+    rules.story_power.iter().rev().find(|step| knows(&step.flag))
+        .map_or(1.0, |step| step.multiplier)
 }
 
 /// The band's width at `level`, in parts of her frame's height.
@@ -174,43 +176,71 @@ fn advance_envelopes(
     mut commands: Commands,
     time: ambition_time::PresentationTime,
     mut demand: ResMut<ComposedBodyDemand>,
+    tuning: Option<Res<crate::tuning::AmbitionTuning>>,
+    save: Option<Res<AmbitionGameSave>>,
+    rooms: LiveRuleRooms,
     mut bodies: Query<
-        (Entity, &CharacterAnimator, Option<&mut FiaEnvelope>, Option<&PartSetRequest>),
+        (Entity, &CharacterAnimator, Option<&mut FiaEnvelope>, Option<&PartSetRequest>, Option<&HandTrail>),
         Or<(With<FeatureVisual>, With<PlayerVisual>)>,
     >,
 ) {
     let dt = time.wall_dt().clamp(0.0, 0.1);
-    for (body, animator, state, asked) in &mut bodies {
-        let target = aura_level(animator);
+    let defaults = FiaAuraRules::default();
+    let rules = tuning.as_ref().map_or(&defaults, |tuning| &tuning.0.fia_aura);
+    let story = story_power(rules, |flag| save.as_ref().is_some_and(|save| save.data().flag(flag)));
+    for (body, animator, state, asked, trail) in &mut bodies {
+        let (kind, mut target) = field(animator.spec.target(), rules, attacking(animator.asked().0))
+            .unwrap_or((Field::Red, 0.0));
+        if kind != Field::Red && story != 1.0
+            && rooms.room_of(body).is_some_and(|room| crate::AMBITION_RULES.governs(rooms.of(room)))
+        {
+            target = (target * story).min(1.6);
+        }
+        let transforming = animator.current == CharacterAnim::Transform;
+        if transforming {
+            target = 0.0;
+        }
         let mut next = match state.as_deref() {
             Some(state) => *state,
-            None if target > 0.0 => FiaEnvelope { level: 0.0, seconds: 0.0, target },
+            None if target > 0.0 => FiaEnvelope { level: 0.0, seconds: 0.0, kind },
             None => continue,
         };
-        next.level += (target - next.level).clamp(-dt / FADE_SECONDS, dt / FADE_SECONDS);
+        next.level = if transforming { 0.0 } else {
+            next.level + (target - next.level).clamp(-dt / FADE_SECONDS, dt / FADE_SECONDS)
+        };
         next.seconds = (next.seconds + dt) % 1000.0;
         if target > 0.0 {
-            next.target = target;
+            next.kind = kind;
         }
-        if target <= 0.0 && next.level <= 0.0 {
-            commands.entity(body).try_remove::<(FiaEnvelope, HandTrail)>();
-            for (reader, _) in HAND_READERS {
-                forget_parts(&mut commands, body, reader);
+        let wanted_trail = (target > 0.0).then_some(HandTrail {
+            look: if kind == Field::Red { TrailLook::Red } else { TrailLook::Void },
+            half_size: if kind == Field::Red { 1.8 } else { 2.1 + 0.85 * target },
+        });
+        if trail.copied() != wanted_trail {
+            if let Some(wanted) = wanted_trail {
+                commands.entity(body).try_insert(wanted);
+            } else {
+                commands.entity(body).try_remove::<HandTrail>();
             }
-            continue;
         }
-        // Her hands, read from her posed parts each frame.
-        if asked.is_none_or(|asked| asked.tracks_of(HAND_READERS[0].0).is_none()) {
+        let reads_hands = asked.is_some_and(|asked| asked.tracks_of(HAND_READERS[0].0).is_some());
+        let needs_hands = next.kind == Field::Hands && next.level > 0.0;
+        if needs_hands && !reads_hands {
             for (reader, tracks) in HAND_READERS {
                 ask_for_parts(&mut commands, body, reader, tracks);
             }
+        } else if !needs_hands && reads_hands {
+            for (reader, _) in HAND_READERS {
+                forget_parts(&mut commands, body, reader);
+            }
+        }
+        if target <= 0.0 && next.level <= 0.0 {
+            commands.entity(body).try_remove::<FiaEnvelope>();
+            continue;
         }
         match state {
             Some(mut state) => *state = next,
-            None => {
-                // Her fists leave the void behind them in the world.
-                commands.entity(body).try_insert((next, VOID_TRAIL));
-            }
+            None => { commands.entity(body).try_insert(next); }
         }
         // The band is read from one image of her: ask a part-drawn body for
         // the same composed image a hit flash or a portal uses.
@@ -241,7 +271,7 @@ fn attach_overlays(
             commands.spawn_session_scoped(
                 super::overlay_scope_of(session, room),
                 (
-                    Name::new(if front { "Fia Void aura (front)" } else { "Fia Void aura (behind)" }),
+                    Name::new(if front { "Fia aura (front)" } else { "Fia aura (behind)" }),
                     RoomVisual,
                     quad.prepare(material),
                     Transform::IDENTITY,
@@ -296,9 +326,7 @@ fn sync_overlays(
         material.control = Vec4::new(
             state.seconds,
             image.flip_bits() as f32,
-            // How far it has eased in: the touched look's aura is smaller,
-            // not fainter.
-            (state.level / state.target.max(0.01)).clamp(0.0, 1.0),
+            state.level.sqrt().min(1.0),
             image.opacity,
         );
         material.geometry = Vec4::new(
@@ -323,10 +351,12 @@ fn sync_overlays(
         let near = hand(HAND_READERS[0].0).unwrap_or(Vec2::splat(-1.0));
         let far = hand(HAND_READERS[1].0).unwrap_or(Vec2::splat(-1.0));
         material.hands = Vec4::new(near.x, near.y, far.x, far.y);
-        // The touched look's void is in her hands; with no hands to read it
-        // streaks off her whole outline.
-        let whole = state.target >= 1.0 || (near.x < 0.0 && far.x < 0.0);
-        material.style = Vec4::new(f32::from(u8::from(whole)), f32::from(u8::from(overlay.front)), 0.0, 0.0);
+        material.style = Vec4::new(
+            f32::from(u8::from(state.kind != Field::Hands)),
+            f32::from(u8::from(overlay.front)),
+            f32::from(u8::from(state.kind == Field::Red)),
+            state.level,
+        );
         transform.set_if_neq(place);
         visibility.set_if_neq(Visibility::Visible);
     }
@@ -335,6 +365,22 @@ fn sync_overlays(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn story_power_reads_the_latest_flag_in_authored_order() {
+        use ambition_content_schemas::rules::FiaStoryPower;
+
+        let rules = FiaAuraRules {
+            story_power: vec![
+                FiaStoryPower { flag: "study".into(), multiplier: 0.65 },
+                FiaStoryPower { flag: "practice".into(), multiplier: 1.2 },
+            ],
+            ..FiaAuraRules::default()
+        };
+        assert_eq!(story_power(&rules, |_| false), 1.0);
+        assert_eq!(story_power(&rules, |flag| flag == "study"), 0.65);
+        assert_eq!(story_power(&rules, |_| true), 1.2);
+    }
 
     #[test]
     fn the_band_is_thin_and_widens_with_the_look() {

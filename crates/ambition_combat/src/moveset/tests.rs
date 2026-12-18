@@ -257,6 +257,7 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
             kind: MoveEventKind::Vfx {
                 // This test is about the NAME reaching the wire.
                 effect: "starburst".to_string(),
+                by_form: [("base".into(), "red_burst".into())].into(),
                 at: (0.0, 0.0),
                 scale: 1.0,
                 sfx: None,
@@ -288,6 +289,9 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
     // second event. `sfx: None` above is "say what the art says"; this is "say
     // this instead".
     app.world_mut()
+        .entity_mut(owner)
+        .insert(ambition_characters::actor::CharacterForm::new("base"));
+    app.world_mut()
         .resource_mut::<Messages<MoveEventMessage>>()
         .write(MoveEventMessage { action_interval: None, ranged: None,
             // A fixture plays one authored use. Instance 0 is the first.
@@ -298,6 +302,7 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
             presentation_source: ambition_sfx::PresentationSourceId::unscoped(),
             kind: MoveEventKind::Vfx {
                 effect: "starburst".to_string(),
+                by_form: [("base".into(), "red_burst".into())].into(),
                 at: (0.0, 0.0),
                 scale: 1.0,
                 sfx: Some("vfx.explosion.starburst.loop".to_string()),
@@ -306,6 +311,10 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
             world_pose: ambition_vfx::FxPose::UPRIGHT,
         });
     app.update();
+    assert_eq!(
+        app.world().resource::<Seen>().0.as_ref().unwrap().fx,
+        ambition_vfx::FxId::new("red_burst"),
+    );
     assert_eq!(
         app.world()
             .resource::<Seen>()
@@ -370,6 +379,7 @@ fn a_moves_cosmetic_effect_is_asked_for_in_its_owners_live_room() {
                 presentation_source: ambition_sfx::PresentationSourceId::unscoped(),
                 kind: MoveEventKind::Vfx {
                     effect: "starburst".to_string(),
+                    by_form: Default::default(),
                     at: (0.0, 0.0),
                     scale: 1.0,
                     sfx: None,

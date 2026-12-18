@@ -60,7 +60,7 @@ fn report(
     let world = sim.world_mut();
     let identity = |body| HitIdentity {
         id: world.get::<SimId>(body).cloned(),
-        room: live_room_of(world, body),
+        room: live_room_of(world.get(body), world.get(body)),
         session: None,
     };
     let hit = BodyHitResolved {

@@ -2172,6 +2172,25 @@ fn a_candidate_session_the_transaction_refuses_leaves_the_live_session_playable(
     fn live_room(app: &mut bevy::prelude::App) -> Option<String> {
         ambition_platformer2d::world::rooms::sole_live_room_spec(app.world()).map(|spec| spec.id.clone())
     }
+    // The occurrence ledger's rows, without where a placed occurrence rests.
+    // Hobford's residents walk their errands while this arm runs, so their
+    // `Placed` rows move with the clock. A candidate that installed its own
+    // ledger changes which rows there are and what they say.
+    fn ledger_rows(
+        app: &bevy::prelude::App,
+    ) -> Option<Vec<(ambition_platformer2d::platformer::sim_id::SimId, ambition_platformer2d::platformer::lifecycle::OccurrenceWhereabouts)>> {
+        use ambition_platformer2d::platformer::lifecycle::{AuthoredOccurrences, OccurrenceWhereabouts};
+        let ledger = app.world().get_resource::<AuthoredOccurrences>()?;
+        Some(ledger.rows().map(|(id, row)| {
+            let row = match row {
+                OccurrenceWhereabouts::Placed { room, .. } => {
+                    OccurrenceWhereabouts::Placed { room: room.clone(), at: Default::default() }
+                }
+                other => other.clone(),
+            };
+            (id.clone(), row)
+        }).collect())
+    }
 
     let mut app = the_shipped_launcher();
 
@@ -2245,9 +2264,7 @@ fn a_candidate_session_the_transaction_refuses_leaves_the_live_session_playable(
 
     // A's durable horizon as it stands while A is the only session.
     let durable_before = (
-        app.world()
-            .get_resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>()
-            .cloned(),
+        ledger_rows(&app),
         ambition_platformer2d::platformer::lifecycle::session_world_component::<ambition_platformer2d::platformer::lifecycle::OccurrenceBaseline>(app.world())
             .cloned(),
         ambition_platformer2d::platformer::lifecycle::session_world_component::<ambition_platformer2d::platformer::lifecycle::CustodyBaseline>(app.world())
@@ -2357,9 +2374,7 @@ fn a_candidate_session_the_transaction_refuses_leaves_the_live_session_playable(
     // DEATH SEMANTICS than it had a moment earlier. The candidate carries its
     // horizon as a value now and adoption installs it; a refusal drops it.
     assert_eq!(
-        app.world()
-            .get_resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>()
-            .cloned(),
+        ledger_rows(&app),
         durable_before.0,
         "⛔ A REFUSED CANDIDATE CHANGED THE LIVE SESSION'S OCCURRENCE LEDGER"
     );

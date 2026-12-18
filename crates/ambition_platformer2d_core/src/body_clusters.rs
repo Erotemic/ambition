@@ -883,7 +883,7 @@ impl DepthPlane {
 /// saddle. A rider of one turns by its OWN width, since the mount shows no turn.
 ///
 /// ⚠ Not yet asked: where a WIELDED item sits in the hand
-/// (`rider_hand_world_pos`, the held-item facts). Nothing unmirrored wields.
+/// (`body_landmarks::fixed_hand_world_pos`, the held-item facts). Nothing unmirrored wields.
 ///
 /// Jon, 2026-09-25: *"The gnu itself likely should also never change left /
 /// right in terms of horizontal flips. The engine should have a concept so a

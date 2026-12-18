@@ -162,6 +162,7 @@ fn test_world_manifest() -> ambition_platformer2d_world::world_manifest::WorldMa
             asset_path: "game://worlds/sandbox.ldtk".to_string(),
             loose_path: Some(worlds_dir.join("sandbox.ldtk")),
             embedded_text: None,
+            embedded_scenery: None,
             embedded_bevy_path: Some("ambition_content/worlds/sandbox.ldtk"),
             required: true,
         }],

@@ -24,6 +24,7 @@ fn manifest_of(id: &str, file: &str, entry_room: &str) -> WorldManifest {
             asset_path: format!("game://worlds/{file}"),
             loose_path: Some(worlds_dir.join(file)),
             embedded_text: None,
+            embedded_scenery: None,
             embedded_bevy_path: None,
             required: true,
         }],

@@ -37,6 +37,7 @@ INTGRID_VALUES = {
 
 ENTITY_LAYERS = {
     "CameraZone": "AmbitionCameras",
+    "DebugLabel": "AmbitionLabels",
     "GravityZone": "Ambition",
     "LoadingZone": "Ambition",
     "PlayerStart": "Ambition",

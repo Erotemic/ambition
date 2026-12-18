@@ -23,6 +23,7 @@ mod fields;
 mod intgrid;
 mod loading;
 mod project;
+pub mod scenery_file;
 mod surfaces;
 mod terrain;
 

@@ -1,4 +1,7 @@
-"""Carry Scene Composer compositions into rooms as `SceneryCard` entities.
+"""Carry Scene Composer compositions into rooms as `SceneryCard`s.
+
+The cards are written to the world's card file (`<world>.scenery.json`, see
+`ldtk/scenery_file.py`), never into the LDtk file: the room stays editable.
 
     scenery list                    the rooms the transfer table dresses
     scenery plan  [--room ROOM]     what each room would receive, why a card is left out, and its cost
@@ -869,11 +872,11 @@ def _rects(text: str | None) -> list[tuple[float, ...]]:
 def _scenery_cards(level: dict) -> str:
     from ambition_ldtk_tools.edit.entity_edit import entity_layers
 
-    # What a card is, not how the file spells it: writing a world adds the
-    # editor's own copy of each value (`realEditorValues`).
-    cards = [{"iid": e.get("iid"), "px": e.get("px"), "size": [e.get("width"), e.get("height")],
-              "fields": {f["__identifier"]: f.get("__value") for f in e.get("fieldInstances") or []}}
-             for layer in entity_layers(level) for e in layer.get("entityInstances") or []
+    from ambition_ldtk_tools.ldtk.scenery_file import compact
+
+    # What a card is, as the world's card file holds it: not how an entity
+    # spells it (`realEditorValues`, unset fields).
+    cards = [compact(e) for layer in entity_layers(level) for e in layer.get("entityInstances") or []
              if e.get("__identifier") == "SceneryCard"]
     return json.dumps(sorted(cards, key=lambda e: e["iid"] or ""), sort_keys=True)
 

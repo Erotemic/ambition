@@ -146,8 +146,12 @@ impl LdtkProject {
         // the same world twice (the room set, then the provider's
         // preparation); a test process boots hundreds. A file whose size and
         // time are unchanged is not parsed again.
-        let stamp = fs::metadata(path).ok().and_then(|meta| Some((meta.len(), meta.modified().ok()?)));
-        let key = stamp.map(|(len, modified)| (path.to_path_buf(), len, modified));
+        // The world's card file is part of the world: its change is one too.
+        let scenery = super::scenery_file::scenery_path(path);
+        let stamp_of = |path: &Path| fs::metadata(path).ok().and_then(|meta| Some((meta.len(), meta.modified().ok()?)));
+        let stamp = stamp_of(path);
+        let scenery_stamp = scenery.as_deref().and_then(stamp_of);
+        let key = stamp.map(|(len, modified)| (path.to_path_buf(), len, modified, scenery_stamp));
         if let Some(key) = &key {
             if let Some(project) = parsed().get(key) {
                 return Ok(project.clone());
@@ -155,8 +159,13 @@ impl LdtkProject {
         }
         let text = fs::read_to_string(path)
             .map_err(|error| format!("could not read LDtk project {}: {error}", path.display()))?;
-        let project: Self = serde_json::from_str(&text)
+        let mut project: Self = serde_json::from_str(&text)
             .map_err(|error| format!("could not parse LDtk project {}: {error}", path.display()))?;
+        if let Some(scenery) = &scenery {
+            let text = fs::read_to_string(scenery)
+                .map_err(|error| format!("could not read the card file {}: {error}", scenery.display()))?;
+            project.attach_scenery(&text).map_err(|error| format!("{}: {error}", scenery.display()))?;
+        }
         if let Some(key) = key {
             let mut parsed = parsed();
             parsed.retain(|(held, ..), _| held != &key.0);
@@ -176,7 +185,7 @@ impl LdtkProject {
     }
 }
 
-type ParsedKey = (std::path::PathBuf, u64, std::time::SystemTime);
+type ParsedKey = (std::path::PathBuf, u64, std::time::SystemTime, Option<(u64, std::time::SystemTime)>);
 
 fn parsed() -> std::sync::MutexGuard<'static, std::collections::HashMap<ParsedKey, LdtkProject>> {
     static PARSED: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<ParsedKey, LdtkProject>>> =
@@ -185,12 +194,18 @@ fn parsed() -> std::sync::MutexGuard<'static, std::collections::HashMap<ParsedKe
 }
 
 fn parse_world_text(text: &str, source: &WorldSource) -> Result<LdtkProject, String> {
-    serde_json::from_str(text).map_err(|error| {
+    let mut project: LdtkProject = serde_json::from_str(text).map_err(|error| {
         format!(
             "could not parse statically embedded LDtk world '{}': {error}",
             source.id
         )
-    })
+    })?;
+    if let Some(scenery) = source.embedded_scenery {
+        project
+            .attach_scenery(scenery)
+            .map_err(|error| format!("the embedded card file of world '{}': {error}", source.id))?;
+    }
+    Ok(project)
 }
 
 /// Tag `project` (the primary world) with the primary's id, then walk the

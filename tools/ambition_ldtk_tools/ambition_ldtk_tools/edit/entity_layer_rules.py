@@ -50,7 +50,7 @@ from ambition_ldtk_tools.ldtk import (
 
 DEFAULT_LDTK = default_sandbox_ldtk()
 
-DEFAULT_RULES = {"CameraZone": "AmbitionCameras"}
+DEFAULT_RULES = {"CameraZone": "AmbitionCameras", "DebugLabel": "AmbitionLabels"}
 
 
 @dataclass(frozen=True)

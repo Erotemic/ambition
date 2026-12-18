@@ -41,6 +41,18 @@ fn embed_worlds() {
             world.file,
             format!("/assets/worlds/{}", world.file)
         ));
+        // The world's card file (`<world>.scenery.json`), beside the world's
+        // real file in the map repository, under its own name.
+        let world_path = Path::new(&crate_dir).join("assets/worlds").join(&world.file);
+        let name = format!("{}.scenery.json", world.file.strip_suffix(".ldtk").unwrap_or(&world.file));
+        if let Some(dir) = std::fs::canonicalize(&world_path).ok().and_then(|real| real.parent().map(Path::to_path_buf)) {
+            // A card file that appears later is a change to this list.
+            println!("cargo:rerun-if-changed={}", dir.display());
+        }
+        if let Some(cards) = std::fs::canonicalize(&world_path).ok().map(|real| real.with_file_name(&name)).filter(|path| path.is_file()) {
+            println!("cargo:rerun-if-changed={}", cards.display());
+            code.push_str(&format!("    ({name:?}, include_str!({:?})),\n", cards.display().to_string()));
+        }
     }
     code.push_str("]\n");
     let out = Path::new(&std::env::var("OUT_DIR").expect("cargo sets OUT_DIR")).join("worlds_embedded.rs");

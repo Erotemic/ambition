@@ -10,8 +10,13 @@ from typing import Any
 
 
 def load_project(path: Path) -> dict[str, Any]:
-    """Load an LDtk JSON project as a mutable dictionary."""
-    return json.loads(path.read_text())
+    """Load an LDtk JSON project as a mutable dictionary, with each room's
+    `SceneryCard`s from the world's card file (see `scenery_file`)."""
+    from ambition_ldtk_tools.ldtk import scenery_file
+
+    project = json.loads(path.read_text())
+    scenery_file.attach(project, path)
+    return project
 
 
 def uids_in_use(project: dict[str, Any], text: str) -> set[int]:
@@ -110,12 +115,19 @@ def write_project(path: Path, project: dict[str, Any], *, normalize: bool = True
         write_project_json(path, project)
         return
 
-    if normalize:
-        normalize_project_for_editor(project)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    rendered = dump_editor_style(project)
-    warn_if_uid_leaked(path, project, rendered)
-    path.write_text(rendered)
+    from ambition_ldtk_tools.ldtk import scenery_file
+
+    # The cards go to the world's card file, never into the LDtk file.
+    restore = scenery_file.detach(project, path)
+    try:
+        if normalize:
+            normalize_project_for_editor(project)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        rendered = dump_editor_style(project)
+        warn_if_uid_leaked(path, project, rendered)
+        path.write_text(rendered)
+    finally:
+        restore()
 
 
 def write_project_json(path: Path, project: dict[str, Any]) -> None:
@@ -124,7 +136,13 @@ def write_project_json(path: Path, project: dict[str, Any]) -> None:
     This is mainly a fallback / test helper.  Tool commands should use
     :func:`write_project` unless they explicitly want raw JSON.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    rendered = json.dumps(project, indent=2, sort_keys=False) + "\n"
-    warn_if_uid_leaked(path, project, rendered)
-    path.write_text(rendered)
+    from ambition_ldtk_tools.ldtk import scenery_file
+
+    restore = scenery_file.detach(project, path)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        rendered = json.dumps(project, indent=2, sort_keys=False) + "\n"
+        warn_if_uid_leaked(path, project, rendered)
+        path.write_text(rendered)
+    finally:
+        restore()

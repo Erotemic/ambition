@@ -14,6 +14,9 @@ ambition_extension_sdk = { path = "../ambition_extension_sdk" }
 # The geometry observation registry this domain adds its provider to.
 ambition_geometry_observation = { path = "../ambition_geometry_observation" }
 ambition_world_port = { path = "../ambition_world_port" }
+# The core's feature read models this domain states its rows in.
+ambition_sim_view = { path = "../ambition_sim_view", default-features = false }
+ambition_sprite_sheet = { path = "../ambition_sprite_sheet" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_combat = { path = "../ambition_combat" }
 ambition_damage = { path = "../ambition_damage" }

@@ -4,7 +4,7 @@ use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::CenteredAabb;
 use ambition_platformer2d_items::pickups::PickupFeature;
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
-use ambition_sim_view::{FeatureViewIndex, rebuild_feature_view_index};
+use ambition_sim_view::{FeatureViewIndex, StatedFeatureViews, rebuild_feature_view_index};
 use bevy::prelude::{App, Commands, Entity, IntoScheduleConfigs, Query, Update, With};
 
 /// The test stands in a minimal reset-shaped system that despawns
@@ -34,7 +34,7 @@ fn feature_view_index_reflects_same_frame_reset_spawn() {
     }
 
     let mut app = App::new();
-    app.insert_resource(FeatureViewIndex::default());
+    app.insert_resource(FeatureViewIndex::default()).init_resource::<StatedFeatureViews>();
     // Pre-reset pickup with a different id — must be gone from
     // the index after the reset+rebuild on the same tick.
     app.world_mut().spawn((

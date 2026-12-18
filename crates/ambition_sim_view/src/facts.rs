@@ -996,7 +996,8 @@ pub struct DynamicFeatureFact {
     /// Display label for the visual's debug `Name`.
     pub label: String,
     /// Family label ("Encounter mob" / "Staged actor" / "Post-boss NPC" /
-    /// "Reward chest" / "Dropped pickup") — presentation naming only.
+    /// "Reward chest" / "Dropped pickup", or a domain's own) — presentation
+    /// naming only.
     pub family: &'static str,
     pub pos: ae::Vec2,
     pub size: ae::Vec2,
@@ -1015,6 +1016,9 @@ pub struct DynamicFeatureFact {
     pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 }
 
+/// The features a room's visual pass could not have seen. The core's rebuild
+/// clears it and writes its own families; a domain adds its features after
+/// that, in [`DomainFeatureRows`](crate::DomainFeatureRows).
 #[derive(Resource, Default, Clone, Debug)]
 pub struct DynamicFeatureViews(pub Vec<DynamicFeatureFact>);
 
@@ -1066,10 +1070,6 @@ pub fn rebuild_dynamic_feature_views(
             With<ambition_combat::components::BossRewardChest>,
         )>,
     >,
-    #[cfg(feature = "simulation")]
-    breakables: Query<(Entity, &ambition_combat::components::FeatureId,
-        &ambition_combat::components::FeatureName, &ambition_combat::components::CenteredAabb,
-        &ambition_breakables::BreakableFeature, Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>), With<ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity>>,
     // Loot the running simulation MINTED — Sanic's scattered rings, and every
     // future drop. Selected by construction PROVENANCE (`SpawnOrigin::Dynamic`)
     // rather than a per-game marker: "this pickup was not in the room spec" is
@@ -1160,26 +1160,6 @@ pub fn rebuild_dynamic_feature_views(
             fighting: false,
             sprite_key: game_assets::entity_sprite_for_runtime_chest(&chest.chest),
             sheet: None,
-            entrance: None,
-            room: live.of(entity),
-        });
-    }
-    #[cfg(feature = "simulation")]
-    for (entity, id, name, aabb, feature, object) in &breakables {
-        let sheet = feature.appearance().cloned().map(FeatureSheet::Prop)
-            .or_else(|| feature.look().map(|look| FeatureSheet::Structure(look.into())));
-        view.0.push(DynamicFeatureFact {
-            object: Some(object.cloned().unwrap_or_else(|| ambition_platformer2d_shared_tangle::sim_id::SimId::placement(id.as_str()))),
-            fracture_progress: feature.fracture_progress(),
-            fracture_style: feature.fracture_style(),
-            id: id.as_str().into(), label: name.0.clone(), family: "Breakable",
-            pos: aabb.center, size: aabb.size(), visual_kind: FeatureVisualKind::Breakable,
-            fighting: false, sprite_key: Some(if feature.fracture_progress().is_none() {
-                game_assets::breakable_state_sprite(feature.state().state)
-            } else {
-                game_assets::EntitySprite::BreakableIntact
-            }),
-            sheet,
             entrance: None,
             room: live.of(entity),
         });

@@ -738,6 +738,13 @@ them. So the order is by column, not by row:
    The read models' geometry provider for breakables (`combat.breakables`,
    their impact bounds for F1) is registered by `BreakablesPlugin`, as the
    observation registry intends: the owning crate installs its provider.
+   The read models' other rows for breakables followed (2026-12-18). The
+   feature view index, the dynamic feature facts and the sever cuts read
+   the breakable type. The read models stay the core's. The domain states
+   its rows in the core's set for them (`ambition_sim_view::DomainFeatureRows`):
+   its feature views into `StatedFeatureViews`, which the index takes at
+   the rank the breakables had, its facts after the core's, and the whole
+   sever-cut view. The read models no longer link the breakables crate.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

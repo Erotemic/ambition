@@ -132,6 +132,7 @@ pub use returns::{mirror_breakable_respawns, record_spent_breakables};
 pub mod conditions;
 pub mod hits;
 mod observation;
+mod view_rows;
 pub mod construction;
 pub mod creation;
 pub mod consumption;
@@ -185,6 +186,8 @@ impl bevy::prelude::Plugin for BreakablesPlugin {
         hits::install(app);
         // Their impact bounds, for the geometry observation (F1).
         observation::install(app);
+        // Their rows in the core's feature read models.
+        view_rows::install(app);
         // A breakable's block in its room's collision overlay, where the
         // host's own pass made it (`OverlaySlot`).
         app.add_systems(sim, contribute_breakable_blocks.in_set(ambition_platformer2d_shared_tangle::schedule::OverlaySlot));

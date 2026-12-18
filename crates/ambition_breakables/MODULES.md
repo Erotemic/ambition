@@ -18,9 +18,10 @@
 | [`reward`](src/reward.rs) | Release a native pickup from the damage an object accepts. |
 | [`rollback_registration`](src/rollback_registration.rs) | Register domain state for rollback. |
 | [`simulation`](src/simulation.rs) | Per-frame tick for breakable feature entities: respawn countdown and the stand-to-break collapse trigger. |
+| [`view_rows`](src/view_rows.rs) | The breakables' rows in the core's feature read models: the feature view index, the dynamic feature facts and the sever cuts. |
 | [`volumes`](src/volumes.rs) | Publish the damage volume of each live breakable. |
 
-_13 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_14 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

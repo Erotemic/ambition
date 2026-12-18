@@ -254,6 +254,8 @@ dependencies = [
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
  "ambition_sfx",
+ "ambition_sim_view",
+ "ambition_sprite_sheet",
  "ambition_time",
  "ambition_vfx",
  "ambition_world_port",
@@ -1173,7 +1175,6 @@ version = "0.1.0"
 dependencies = [
  "ambition_abilities",
  "ambition_boss_encounter",
- "ambition_breakables",
  "ambition_camera_presentation",
  "ambition_character_sprites",
  "ambition_characters",

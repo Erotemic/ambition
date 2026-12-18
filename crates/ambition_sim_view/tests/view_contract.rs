@@ -11,7 +11,7 @@ use ambition_platformer2d_items::pickups::Collected;
 use ambition_platformer2d_items::pickups::PickupFeature;
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
-use ambition_sim_view::{FeatureViewIndex, rebuild_feature_view_index};
+use ambition_sim_view::{FeatureViewIndex, StatedFeatureViews, rebuild_feature_view_index};
 use ambition_world_items::containers::ChestFeature;
 use bevy::prelude::{App, Update};
 
@@ -54,7 +54,7 @@ fn boss_classifies_as_boss_not_the_actor_enemy_fallback() {
         ambition_boss_encounter::ecs::boss_component_snapshot(boss.as_ref());
 
     let mut app = App::new();
-    app.init_resource::<FeatureViewIndex>();
+    app.init_resource::<FeatureViewIndex>().init_resource::<StatedFeatureViews>();
     app.world_mut().spawn((
         FeatureSimEntity,
         FeatureId::new("gnu_ton_rider"),
@@ -91,7 +91,7 @@ fn boss_classifies_as_boss_not_the_actor_enemy_fallback() {
 fn feature_view_index_reflects_same_frame_pickup_collection() {
     let center = ae::Vec2::new(64.0, 64.0);
     let mut app = App::new();
-    app.insert_resource(FeatureViewIndex::default());
+    app.insert_resource(FeatureViewIndex::default()).init_resource::<StatedFeatureViews>();
     let pickup_entity = app
         .world_mut()
         .spawn((
@@ -130,14 +130,15 @@ fn feature_view_index_reflects_same_frame_pickup_collection() {
 
 /// Duplicate ids across feature families must resolve to the
 /// first-priority family in the legacy linear-scan order
-/// (pickup → chest → breakable → switch → actor → hazard → boss).
+/// (pickup → chest → the rows a domain states → switch → actor → hazard →
+/// boss).
 /// A naive `HashMap::insert` would flip the rendered kind to
 /// whichever family was iterated last.
 #[test]
 fn feature_view_index_first_write_wins_on_duplicate_ids() {
     let pos = ae::Vec2::new(0.0, 0.0);
     let mut app = App::new();
-    app.insert_resource(FeatureViewIndex::default());
+    app.insert_resource(FeatureViewIndex::default()).init_resource::<StatedFeatureViews>();
     // Pickup wins under the legacy linear-scan priority.
     app.world_mut().spawn((
         FeatureSimEntity,

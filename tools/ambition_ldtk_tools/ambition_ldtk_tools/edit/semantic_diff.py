@@ -451,7 +451,9 @@ def _match_entities(report: Report, mb: Model, ma: Model, common: list[str]) -> 
             ("position", lambda e, _: [e.identifier, e.layer, e.px]),
             ("position", lambda e, _: [e.identifier, e.px]),
             ("configuration", lambda e, model: [e.identifier, e.size, canonical_fields(e.fields, model)]),
-            ("sole of its type", lambda e, _: e.identifier),
+            # Where iids are kept (a tool's edit), two left-over entities with
+            # different iids are a removal and an addition, not one change.
+            ("sole of its type", lambda e, _: None if trusted and e.iid else e.identifier),
         ]
         for basis, keyfn in phases:
             if not rb or not ra:
@@ -466,7 +468,7 @@ def _match_entities(report: Report, mb: Model, ma: Model, common: list[str]) -> 
         for ident in sorted(set(types_b) | set(types_a)):
             lb = types_b.get(ident, [])
             la = types_a.get(ident, [])
-            if lb and la:
+            if lb and la and not (trusted and all(e.iid for e in [*lb, *la])):
                 path = f"{key}/{ident}"
                 report.ambiguities.append(Ambiguity(
                     "entity_unpaired", path,

@@ -37,7 +37,7 @@ resident's role. Goose's `$anvil_home` uses `$npc_hobford_anvil.home`.
   `Sleep` with a list of slots in order of preference. A slot can name
   a prop or a role. `Sleep(["$home"])` takes its candidates from the
   home's `beds` list. `Work` and `Sit` use `workstations` and `seats`.
-  Register beds by room as shown in `npc_lives.ron`. Give the bed
+  Add a bed to its place's `beds` list to also offer it to Scout. Give the bed
   `approach`, `pillow`, and `foot` landmarks. The body needs
   `sleep_start`, `sleep`, and `wake` rows and a head landmark. A sleep
   window can cross midnight. Its end hour limits the sleep duration.

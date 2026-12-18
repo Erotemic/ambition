@@ -290,7 +290,8 @@ impl SeatOptions<'_, '_> {
                 Some((name, seat_place(&self.contacts, room, name, focus)?))
             }
             Posture::Bed => {
-                let name = book.beds.get(&room.id)?.get(index)?;
+                let prop = room.props.get(index)?;
+                let name = [&prop.name, &prop.id].into_iter().find(|name| book.beds.contains(*name))?;
                 Some((name, bed_place(&self.contacts, room, name)?))
             }
         }
@@ -302,7 +303,7 @@ impl SeatOptions<'_, '_> {
         let landmarks = self.landmarks.as_ref()?;
         let counts = [
             (Posture::Chair, book.seats.get(&room.id).map_or(0, BTreeMap::len)),
-            (Posture::Bed, book.beds.get(&room.id).map_or(0, Vec::len)),
+            (Posture::Bed, if book.beds.is_empty() { 0 } else { room.props.len() }),
         ];
         let (posture, index, _) = counts.into_iter().filter(|(posture, count)| {
             *count > 0 && posture.idle(book, character).is_some_and(|row| posture.supported(landmarks, body, row))

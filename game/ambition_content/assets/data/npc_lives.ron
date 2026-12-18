@@ -535,9 +535,6 @@
             "inn_party_seat_guest": "inn_party_table",
         },
     },
-    beds: {
-        "hobford_rented_home": ["kit_bed"],
-    },
     seated_rows: {
         "player_robot_v3": "chair_sit_idle",
         "npc_fantasy_knight": "chair_sit_idle",

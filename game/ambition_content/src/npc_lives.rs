@@ -87,7 +87,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
         }).collect(),
         holds: lives.holds.clone(),
         seats: lives.seats.clone(),
-        beds: lives.beds.clone(),
+        beds: lives.places.values().flat_map(|place| place.beds.iter().cloned()).collect(),
         seated_rows: lives.seated_rows.clone(),
     }
 }

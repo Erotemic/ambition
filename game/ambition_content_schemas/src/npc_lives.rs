@@ -182,9 +182,6 @@ pub struct NpcLives {
     /// Seat points and their focus points, by room.
     #[serde(default)]
     pub seats: BTreeMap<String, BTreeMap<String, String>>,
-    /// Beds offered to driven bodies, by room.
-    #[serde(default)]
-    pub beds: BTreeMap<String, Vec<String>>,
     /// Chair idle rows by character form.
     #[serde(default)]
     pub seated_rows: BTreeMap<String, String>,

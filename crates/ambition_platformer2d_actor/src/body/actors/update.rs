@@ -2854,10 +2854,12 @@ pub fn tick_npc_idle_barks(
         &ambition_platformer2d_core::BodyKinematics,
         &ActorInteraction,
         &ambition_combat::components::FeatureId,
+        Option<&crate::body::seating::ChairUse>,
     )>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     // Optional so narrow fixtures without a room set still bark.
     room_set: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+    gathering: (Option<Res<crate::body::life::LifeBook>>, Option<Res<crate::body::life::LifeLedger>>),
     // The authored voices, from the session's prepared cast: a reload's
     // catalog speaks from the activation that brings it, with the rest of
     // the character.
@@ -2904,9 +2906,20 @@ pub fn tick_npc_idle_barks(
         } else {
             (BarkSituation::Idle, 12.0, 8_000)
         };
-        let Ok((kin, interaction, feature_id)) = details.get(entity) else {
+        let Ok((kin, interaction, feature_id, chair)) = details.get(entity) else {
             continue;
         };
+        if let (Some(chair), (Some(book), Some(ledger)), Some(rooms)) = (chair, &gathering, &room_set) {
+            if let Some((table, resident)) = rooms.spec_of(entity)
+                .and_then(|room| book.seats.get(&room.id))
+                .and_then(|slots| slots.get(&chair.slot))
+                .zip(crate::body::npcs::npc_character_id(&interaction.interactable))
+            {
+                if ledger.gatherings.occupies_voice(book, chair.room, table, resident, vfx.tick()) {
+                    continue;
+                }
+            }
+        }
         let rotation = clock.as_ref().map_or(0, |clock| clock.rotation);
         let Some(line) = crate::body::npcs::npc_ambient_bark_line(
             cast,

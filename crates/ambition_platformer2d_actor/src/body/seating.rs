@@ -60,6 +60,14 @@ pub struct ChairUse {
     elapsed: f32,
     remaining: Option<f32>,
     routine: bool,
+    gesture: Option<SeatedGesture>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct SeatedGesture {
+    row: String,
+    elapsed: f32,
+    length: f32,
 }
 
 impl ChairUse {
@@ -75,6 +83,21 @@ impl ChairUse {
         } else {
             (row, self.elapsed - TRANSITION, true)
         }
+    }
+
+    pub(crate) fn settled_for(&self) -> Option<f32> {
+        (self.elapsed >= TRANSITION && self.remaining.is_none_or(|left| left > TRANSITION))
+            .then_some(self.elapsed - TRANSITION)
+    }
+
+    pub(crate) fn gesture(&self) -> Option<(&str, f32)> {
+        self.settled_for()?;
+        let gesture = self.gesture.as_ref()?;
+        Some((&gesture.row, gesture.elapsed))
+    }
+
+    pub(crate) fn start_gesture(&mut self, row: &str, length: f32) {
+        self.gesture = Some(SeatedGesture { row: row.to_owned(), elapsed: 0.0, length });
     }
 
     pub(crate) fn align(&self, body_contact: ae::Vec2) -> ae::Vec2 {
@@ -110,6 +133,7 @@ pub(crate) fn begin(
         room, slot: slot.to_owned(), floor, contact, elapsed: 0.0,
         remaining: duration.map(|duration| duration.max(2.0 * TRANSITION)),
         routine: duration.is_some(),
+        gesture: None,
     };
     commands.entity(body).insert(chair);
     face_point(commands, body, floor, focus);
@@ -137,6 +161,12 @@ pub(crate) fn advance(
             continue;
         }
         chair.elapsed += dt;
+        if let Some(gesture) = &mut chair.gesture {
+            gesture.elapsed += dt;
+            if gesture.elapsed >= gesture.length {
+                chair.gesture = None;
+            }
+        }
         if let Some(left) = &mut chair.remaining {
             *left = (*left - dt).max(0.0);
         }

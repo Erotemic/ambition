@@ -98,6 +98,37 @@ pub struct Expedition {
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Gathering {
+    pub table: String,
+    pub hours: (u8, u8),
+    pub members: BTreeSet<String>,
+    pub minimum: usize,
+    pub wait_seconds: f32,
+    pub cue_seconds: f32,
+    pub scenes: Vec<Vec<Vec<Cue>>>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+pub enum Attendance {
+    #[default]
+    Any,
+    Full,
+    Missing,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Cue {
+    pub speaker: String,
+    #[serde(default)]
+    pub attendance: Attendance,
+    pub with: Option<String>,
+    pub text: Option<String>,
+    pub pose: Option<(String, f32)>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct NpcLives {
     /// Planning domains by name.
     pub domains: BTreeMap<String, Domain>,
@@ -110,6 +141,8 @@ pub struct NpcLives {
     pub friend_groups: BTreeMap<String, BTreeSet<String>>,
     #[serde(default)]
     pub expeditions: BTreeMap<String, Expedition>,
+    #[serde(default)]
+    pub gatherings: BTreeMap<String, Gathering>,
     /// Lives by the character id of the body that lives them.
     pub lives: BTreeMap<String, LifeRow>,
     /// How long each verb keeps a body at its task (hours). A verb not named
@@ -169,6 +202,29 @@ fn problems(authored: &NpcLives) -> Vec<String> {
             || trip.members.values().any(|(site, home)| !is_anchor(site) || !is_anchor(home) || site == home)
         {
             problems.push(format!("expeditions.{name} needs a rendezvous anchor and site and return anchors for each member"));
+        }
+    }
+    for (name, gathering) in &authored.gatherings {
+        if !authored.seats.values().any(|slots| slots.values().any(|focus| focus == &gathering.table))
+            || gathering.hours.0 >= gathering.hours.1 || gathering.hours.1 > 24
+            || !(2..=gathering.members.len()).contains(&gathering.minimum)
+            || !gathering.wait_seconds.is_finite() || gathering.wait_seconds < 0.0
+            || !gathering.cue_seconds.is_finite() || gathering.cue_seconds <= 0.0
+        {
+            problems.push(format!("gatherings.{name} needs a seat focus, valid hours, a quorum, and cue timing"));
+        }
+        if gathering.scenes.is_empty() || gathering.scenes.iter().any(|scene| scene.is_empty() || scene.iter().any(Vec::is_empty)) {
+            problems.push(format!("gatherings.{name} needs at least one scene with cues"));
+        }
+        for cue in gathering.scenes.iter().flatten().flatten() {
+            if !gathering.members.contains(&cue.speaker)
+                || cue.with.as_ref().is_some_and(|other| !gathering.members.contains(other))
+                || (cue.text.as_ref().is_none_or(|text| text.trim().is_empty()) && cue.pose.is_none())
+                || cue.pose.as_ref().is_some_and(|(row, seconds)| row.trim().is_empty()
+                    || !seconds.is_finite() || *seconds <= 0.0 || *seconds > gathering.cue_seconds)
+            {
+                problems.push(format!("gatherings.{name} needs valid cues for its members"));
+            }
         }
     }
     for (name, schedule) in &authored.schedules {

@@ -58,6 +58,7 @@ pub mod condition;
 pub mod crossing;
 pub mod life;
 pub mod expedition;
+pub mod gathering;
 pub mod social;
 pub mod visit;
 pub mod direction;
@@ -453,6 +454,12 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
             crate::body::expedition::ExpeditionsSection, _, _,
         >(app, crate::body::expedition::mirror, crate::body::expedition::restore);
+        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
+            crate::body::gathering::GatheringsSection, _, _,
+        >(app, crate::body::gathering::mirror, crate::body::gathering::restore);
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
+            app, "resource.gatherings", crate::body::gathering::retract,
+        );
         ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
             app, "resource.resident_witnesses", crate::body::social::retract_room_witnesses,
         );
@@ -475,6 +482,9 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 crate::body::life::live_lives.run_if(any_with_component::<crate::body::life::Life>),
                 crate::body::life::put_returning_lives.run_if(any_with_component::<crate::body::life::Life>),
                 crate::body::life::keep_life_ledger.run_if(any_with_component::<crate::body::life::Life>),
+                crate::body::gathering::advance
+                    .run_if(|book: Res<crate::body::life::LifeBook>| !book.gatherings.is_empty())
+                    .run_if(any_with_component::<crate::body::seating::ChairUse>),
             )
                 .chain()
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)

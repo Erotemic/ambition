@@ -114,6 +114,64 @@ fn the_adventurers_gather_when_scout_takes_a_preferred_seat() {
 }
 
 #[test]
+fn supper_waits_for_company_and_uses_the_seated_pose() {
+    use ambition_platformer2d::{
+        actors::body::direction::Posed,
+        time::{DayClock, DayCycle},
+        vfx::vfx::{VfxInRoom, VfxMessage},
+    };
+    use bevy::prelude::Messages;
+
+    let mut sim = fixed_60hz_room_sim("hobford_plough");
+    let cycle = *sim.world().resource::<DayCycle>();
+    *sim.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 17.0);
+    sim.step(base());
+    let late = {
+        let world = sim.world_mut();
+        let mut cast = world.query::<(Entity, &CharacterForm)>();
+        cast.iter(world).find(|(_, form)| form.id() == "npc_hobford_jean_claude").unwrap().0
+    };
+    // Hold a member away from the table until the others start.
+    sim.world_mut().entity_mut(late).insert(Posed { row: "idle".into(), since: 0, looping: true });
+    let opening = "Let's start. There'll be more in the pot.";
+    let mut opened = false;
+    let mut ate = false;
+    let mut arrived = false;
+    let mut messages = sim.world().resource::<Messages<VfxInRoom>>().get_cursor_current();
+    for _ in 0..3600 {
+        sim.step(base());
+        let world = sim.world_mut();
+        if messages.read(world.resource::<Messages<VfxInRoom>>())
+            .any(|message| matches!(&message.vfx, VfxMessage::SpeechBubble { text, .. } if text == opening))
+        {
+            assert!(!opened);
+            assert!(world.get::<ChairUse>(late).is_none());
+            let mut seats = world.query::<&ChairUse>();
+            assert!(seats.iter(world).count() >= 3);
+            opened = true;
+            world.entity_mut(late).remove::<Posed>();
+        }
+        let eating = {
+            let mut bodies = world.query::<(Entity, &Life, &ChairUse, &PinnedRow)>();
+            bodies.iter(world).find(|(_, _, _, row)| row.rows == ["chair_bite"])
+                .map(|(body, life, ..)| (body, life.claim.clone().unwrap()))
+        };
+        if !ate {
+            if let Some((body, slot)) = eating {
+                let (_, contact) = stool_points(world, body, &slot);
+                assert_contact(world, body, contact);
+                ate = true;
+            }
+        }
+        arrived |= world.get::<ChairUse>(late).is_some();
+        if opened && ate && arrived {
+            return;
+        }
+    }
+    panic!("supper did not reach the expected state: opened={opened}, ate={ate}, late arrival={arrived}");
+}
+
+#[test]
 fn scout_sits_and_stands_at_stools_of_different_heights() {
     let mut sim = fixed_60hz_room_sim("hobford_plough");
     sim.step(base());

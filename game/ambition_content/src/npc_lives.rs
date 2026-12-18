@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use ambition_content_schemas::npc_lives::{lowered_npc_lives, NpcLives, Observation as Authored};
 use ambition_platformer2d::actors::body::expedition::Expedition;
+use ambition_platformer2d::actors::body::gathering::{Attendance, Cue, Gathering};
 use ambition_platformer2d::actors::body::life::{LifeBook, LifePlanner, LifeSpec, Observation};
 use ambition_platformer2d::actors::body::social::{Relationship, SocialBook};
 use bevy::prelude::App;
@@ -61,6 +62,23 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
             every_days: trip.every_days, hours: trip.hours, rendezvous: trip.rendezvous.clone(),
             brain: trip.brain.clone(), members: trip.members.clone(),
         })).collect(),
+        gatherings: lives.gatherings.iter().map(|(name, row)| {
+            use ambition_content_schemas::npc_lives::Attendance as Authored;
+            let scenes = row.scenes.iter().map(|scene| scene.iter().map(|turn| {
+                turn.iter().map(|cue| Cue {
+                    speaker: cue.speaker.clone(), text: cue.text.clone(), pose: cue.pose.clone(), with: cue.with.clone(),
+                    attendance: match cue.attendance {
+                        Authored::Any => Attendance::Any,
+                        Authored::Full => Attendance::Full,
+                        Authored::Missing => Attendance::Missing,
+                    },
+                }).collect()
+            }).collect()).collect();
+            (name.clone(), Gathering {
+                table: row.table.clone(), hours: row.hours, members: row.members.clone(), minimum: row.minimum,
+                wait_seconds: row.wait_seconds, cue_seconds: row.cue_seconds, scenes,
+            })
+        }).collect(),
         holds: lives.holds.clone(),
         seats: lives.seats.clone(),
         seated_rows: lives.seated_rows.clone(),

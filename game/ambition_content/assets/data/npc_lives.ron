@@ -235,6 +235,70 @@
             "npc_fantasy_knight", "npc_hobford_gordon", "npc_hobford_duckworth", "npc_hobford_cricket", "npc_hobford_jean_claude",
         ],
     },
+    gatherings: {
+        "hobford_supper": (
+            table: "inn_party_table",
+            hours: (17, 22),
+            members: [
+                "npc_fantasy_knight", "npc_hobford_gordon", "npc_hobford_duckworth",
+                "npc_hobford_cricket", "npc_hobford_jean_claude",
+            ],
+            minimum: 3,
+            wait_seconds: 7.0,
+            cue_seconds: 3.2,
+            scenes: [
+                [
+                    [
+                        (speaker: "npc_hobford_duckworth", attendance: Full, text: Some("Five bowls. I've put supper on our tab.")),
+                        (speaker: "npc_hobford_gordon", attendance: Missing, text: Some("Let's start. There'll be more in the pot.")),
+                        (speaker: "npc_hobford_cricket", text: Some("Is that the barley stew? Pass me a spoon.")),
+                        (speaker: "npc_hobford_jean_claude", text: Some("Pass the bread this way.")),
+                    ],
+                    [
+                        (speaker: "npc_hobford_cricket", pose: Some(("chair_bite", 1.8))),
+                        (speaker: "npc_hobford_duckworth", pose: Some(("chair_bite", 1.8))),
+                    ],
+                    [
+                        (speaker: "npc_fantasy_knight", with: Some("npc_hobford_cricket"), text: Some("Did you ever finish that drying spell?")),
+                        (speaker: "npc_hobford_duckworth", text: Some("Supper goes in a different column from supplies.")),
+                        (speaker: "npc_hobford_gordon", text: Some("I packed sandwiches last time. Stew travels poorly.")),
+                    ],
+                    [
+                        (speaker: "npc_hobford_cricket", with: Some("npc_fantasy_knight"), text: Some("Almost. I can dry one sock at a time.")),
+                        (speaker: "npc_hobford_jean_claude", text: Some("I'm going back for seconds.")),
+                    ],
+                    [
+                        (speaker: "npc_hobford_duckworth", pose: Some(("chair_bite", 1.8))),
+                        (speaker: "npc_hobford_cricket", pose: Some(("chair_bite", 1.8))),
+                    ],
+                ],
+                [
+                    [
+                        (speaker: "npc_hobford_gordon", attendance: Full, text: Some("Good. I can stop saving seats and eat now.")),
+                        (speaker: "npc_hobford_duckworth", attendance: Missing, text: Some("Leave the empty bowls here. We'll start.")),
+                        (speaker: "npc_hobford_jean_claude", text: Some("I've been thinking about this stew all afternoon.")),
+                    ],
+                    [
+                        (speaker: "npc_hobford_duckworth", pose: Some(("chair_bite", 1.8))),
+                        (speaker: "npc_hobford_cricket", pose: Some(("chair_bite", 1.8))),
+                    ],
+                    [
+                        (speaker: "npc_hobford_jean_claude", with: Some("npc_hobford_gordon"), text: Some("I landed that kick properly today, Gordon.")),
+                        (speaker: "npc_fantasy_knight", text: Some("How many pieces of bread are left?")),
+                        (speaker: "npc_hobford_cricket", text: Some("I'll take the heel if nobody wants it.")),
+                    ],
+                    [
+                        (speaker: "npc_hobford_gordon", with: Some("npc_hobford_jean_claude"), text: Some("Good. Let your ankle have the evening off.")),
+                        (speaker: "npc_hobford_duckworth", text: Some("There's bread on the board.")),
+                    ],
+                    [
+                        (speaker: "npc_hobford_cricket", pose: Some(("chair_bite", 1.8))),
+                        (speaker: "npc_hobford_duckworth", pose: Some(("chair_bite", 1.8))),
+                    ],
+                ],
+            ],
+        ),
+    },
     expeditions: {
         "millstream_trail_check": (
             every_days: 3, hours: (10, 12), rendezvous: "@inn_common_arrival",

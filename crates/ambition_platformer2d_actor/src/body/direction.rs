@@ -1758,6 +1758,12 @@ pub fn pin_poses(
             let (chair, character, kin) = chair?;
             let row = book.as_ref()?.seated_rows.get(character.id())?;
             let landmarks = landmarks.as_ref()?;
+            if let Some((gesture, elapsed)) = chair.gesture() {
+                if let Some(contact) = super::seating::seat_contact(landmarks, body, gesture) {
+                    let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?);
+                    return Some((ACTIVITY_ROW_WRITER, gesture, elapsed, false, offset));
+                }
+            }
             let contact = super::seating::seat_contact(landmarks, body, row)?;
             let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?);
             let (row, elapsed, looping) = chair.pose(row);

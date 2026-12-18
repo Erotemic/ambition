@@ -75,6 +75,24 @@ Use `resident.witnessed_harm` or `resident.witnessed_death` with the
 victim's character ID. Use `resident.distrusts` with an individual
 reference such as `@initiator` to ask about the current speaker.
 
+## Give seated residents a shared activity
+
+In `gatherings`, name a placed table that the seats already use as their
+focus. Set the eligible hours, the members, and the minimum number who
+must be seated. Give the group `wait_seconds` to gather before it starts
+with fewer than all of its members.
+
+Author one or more scenes. The scenes repeat in list order on successive
+days. Each scene contains turns, and each turn contains cues in order of
+preference. Give a cue a seated speaker and a line, a pose, or both.
+`attendance` can require the full group or an empty place. Use `with` to
+require another member at the table before a speaker addresses them.
+When a guest leaves, the next turn uses the updated attendance. The
+timing uses `cue_seconds`.
+
+The pose needs a seat landmark. The same seat also owns entry and exit.
+See `hobford_supper` in the lives file for the seated bite cues.
+
 ## Give a party a recurring outing
 
 In `expeditions`, set the repeat interval in days and the hours when

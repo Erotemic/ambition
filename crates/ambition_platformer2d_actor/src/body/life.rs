@@ -112,6 +112,7 @@ pub struct LifeBook {
     /// Brain presets for residents that can start a journey while dormant.
     pub dormant_brains: BTreeMap<String, String>,
     pub expeditions: BTreeMap<String, super::expedition::Expedition>,
+    pub gatherings: BTreeMap<String, super::gathering::Gathering>,
     /// How long a verb holds a body at its task (hours of the day).
     pub holds: BTreeMap<String, f32>,
     /// Room names, seat points, and the focus point for each seat.
@@ -188,6 +189,7 @@ pub struct LifeLedger {
     pub(crate) witnesses: super::social::WitnessMemory,
     pub(crate) dormant_hour: Option<(u32, i64)>,
     pub(crate) expeditions: super::expedition::ExpeditionLog,
+    pub(crate) gatherings: super::gathering::GatheringLog,
     /// The hours offscreen catch-ups have booked each thing for, by (room
     /// definition id, thing, day * 24 + hour): a body that comes back on a
     /// later tick, or into a room built again, books against what the bodies

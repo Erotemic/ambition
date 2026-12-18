@@ -53,9 +53,12 @@ the first preparation scene for periodic adventures.
   housing. Check the approach, sleep pose, and exit in play.
 - **Visit to Temper.** Kit goes to Gate Goods near midday, asks Temper
   about a receiver spring, and returns to the repair shop.
+- **Shared supper.** The evening group waits for company. It uses different
+  lines when a member is missing. Cricket and Duckworth eat in their seats.
+  The [supper test](../../../game/ambition_app/tests/hobford_table_gathering.rs)
+  holds one member back and checks the opening, seat contact, and late arrival.
 - **Next trips.** Widdershins can keep office hours with time to attend to
-  other duties. A shared meal can use the inn without assigning every
-  resident an exact timetable.
+  other duties.
 
 ### Inhabited-world playtest
 

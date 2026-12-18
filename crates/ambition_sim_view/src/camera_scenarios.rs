@@ -50,7 +50,7 @@ fn smash_app(framing: CastFramingTuning) -> App {
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
         std::time::Duration::from_secs_f32(DT),
     ));
-    app.init_resource::<ambition_dev_tools::dev_tools::DeveloperTools>();
+    app.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::CameraDebugView>();
     app.init_resource::<ambition_persistence::settings::UserSettings>();
     app.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::CameraEaseTuning>();
     app.init_resource::<ControlledSubject>();

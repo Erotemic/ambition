@@ -1715,7 +1715,8 @@ pub fn resolve_camera_observation(
     geometry: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<ae::RoomGeometry>,
     room_specs: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     time: bevy::prelude::Res<bevy::prelude::Time>,
-    developer_tools: bevy::prelude::Res<ambition_dev_tools::dev_tools::DeveloperTools>,
+    // What the developer tools ask of every view, in the camera's vocabulary.
+    debug_view: bevy::prelude::Res<ambition_platformer2d_shared_tangle::camera_ease::CameraDebugView>,
     // `Option`: with no live session nothing asks for a zoom.
     room_zooms: Option<
         ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<
@@ -1846,20 +1847,16 @@ pub fn resolve_camera_observation(
     let cast_framing_tuning = cast_framing.as_deref().copied().unwrap_or_default();
     let (body_kinematics, presented, subject_frames, poses, grounds, view_observations, ids, admitted, codecs, cutscene) = followed_body;
     let (mut live_cast, mut live_members, mut cast_last_seen, mut settling) = cast_framing_state;
-    // Dev tools can temporarily replace the authored/default camera view.
-    let (base_view_w, base_view_h) = if developer_tools.camera_view_override_enabled {
-        (
-            developer_tools.camera_view_w.max(64.0),
-            developer_tools.camera_view_h.max(64.0),
-        )
-    } else {
-        user_settings.video.camera_zoom.base_view()
+    // The dev tools can replace the player's view size for a while.
+    let (base_view_w, base_view_h) = match debug_view.view_size {
+        Some(size) => (size.x.max(64.0), size.y.max(64.0)),
+        None => user_settings.video.camera_zoom.base_view(),
     };
     let mut base_view = ae::Vec2::new(base_view_w, base_view_h);
     // Before the cast eases `base_view`: the eased extent belongs to the views
     // framing the cast, and a pane watching its own subject keeps this one.
     let authored_base_view = base_view;
-    let overview_scale = developer_tools.overview_camera_scale.max(1.0);
+    let overview_scale = debug_view.overview_scale.max(1.0);
 
     // That is the failure mode this repo has been bitten by repeatedly: presentation not
     // running looks exactly like presentation running badly.
@@ -2361,7 +2358,7 @@ pub fn resolve_camera_observation(
                 .as_deref()
                 .map_or(1.0, |requests| requests.zoom_in(Some(room)))
                 .max(1.0),
-            overview_camera: developer_tools.overview_camera,
+            overview_camera: debug_view.overview,
             snap_camera,
             blink,
             dt: time.delta_secs(),
@@ -2728,6 +2725,8 @@ pub struct CameraObservationPlugin;
 impl bevy::prelude::Plugin for CameraObservationPlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
         app.init_resource::<crate::facts::PartyReturnPrompts>();
+        // Nothing asked of the camera until the dev tools publish a request.
+        app.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::CameraDebugView>();
         use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
         use bevy::prelude::IntoScheduleConfigs as _;
         //  THE VIEW IS SPAWNED HERE, at plugin BUILD time, and that is not
@@ -2755,7 +2754,9 @@ impl bevy::prelude::Plugin for CameraObservationPlugin {
         // must already have happened this frame.
         app.configure_sets(
             bevy::prelude::Update,
-            CameraObservationSet.after(crate::presented_pose::PresentedPoseSet),
+            CameraObservationSet
+                .after(crate::presented_pose::PresentedPoseSet)
+                .after(ambition_platformer2d_shared_tangle::camera_ease::CameraDebugViewPublished),
         );
         app.add_systems(
             bevy::prelude::Update,
@@ -4432,7 +4433,7 @@ mod resolved_snapshot_lifetime_tests {
     fn app_with_a_framed_cast() -> App {
         let mut app = App::new();
         app.add_plugins(bevy::time::TimePlugin);
-        app.init_resource::<ambition_dev_tools::dev_tools::DeveloperTools>();
+        app.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::CameraDebugView>();
         app.init_resource::<ambition_persistence::settings::UserSettings>();
         app.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::CameraEaseTuning>();
         app.init_resource::<ambition_platformer2d_shared_tangle::markers::ControlledSubject>();

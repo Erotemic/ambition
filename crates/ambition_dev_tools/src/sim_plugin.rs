@@ -25,6 +25,13 @@ impl Plugin for DevToolsSimPlugin {
         app.init_resource::<crate::profiling::FrameCensus>();
         app.init_resource::<crate::DeveloperRuntimeState>();
         app.init_resource::<crate::dev_tools::DeveloperTools>();
+        // What these tools ask of the camera, in the camera's vocabulary.
+        app.init_resource::<ambition_platformer2d_shared_tangle::camera_ease::CameraDebugView>();
+        app.add_systems(
+            bevy::app::Update,
+            crate::dev_tools::publish_camera_debug_view
+                .in_set(ambition_platformer2d_shared_tangle::camera_ease::CameraDebugViewPublished),
+        );
         app.init_resource::<crate::dev_tools::EditablePlayerStats>();
         app.init_resource::<crate::dev_tools::EditableMovementTuning>();
         app.init_resource::<crate::dev_tools::EditableAbilitySet>();

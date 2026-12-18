@@ -1057,7 +1057,6 @@ dependencies = [
  "ambition_character_sprites",
  "ambition_characters",
  "ambition_combat",
- "ambition_dev_tools",
  "ambition_entity_catalog",
  "ambition_extension_host",
  "ambition_extension_sdk",

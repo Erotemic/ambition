@@ -624,14 +624,14 @@ def _rgb(text, default=(1.0, 1.0, 1.0)):
     return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]
 
 
-def _read_room(repo, world, room_id):
+def _read_room(repo, world, room_id, ldtk=None):
     tool = Path(__file__).resolve().parents[3] / 'tools' / 'ambition_ldtk_tools'
     if str(tool) not in sys.path:
         sys.path.insert(0, str(tool))
     from ambition_ldtk_tools.ldtk.io import load_project
 
     # With the room's cards, from the world's card file.
-    document = load_project(_world_path(repo, world))
+    document = load_project(Path(ldtk) if ldtk else _world_path(repo, world))
     level = next((l for l in document.get('levels', []) if l.get('identifier') == room_id), None)
     if level is None:
         raise ValueError(f'No room {room_id!r} in {world}')
@@ -676,9 +676,10 @@ def _room_overlay(document, level, origin=(0, 0), depth=0):
     return overlay
 
 
-def room_geometry(repo, world, room_id, known=()):
-    """Read a room's placed cards and overlay in room coordinates."""
-    document, level = _read_room(repo, world, room_id)
+def room_geometry(repo, world, room_id, known=(), ldtk=None):
+    """Read a room's placed cards and overlay in room coordinates. `ldtk`: read
+    this world file instead of the room's (a staged copy, before an apply)."""
+    document, level = _read_room(repo, world, room_id, ldtk)
     load = shared_assets(repo)
     cards, textures, skipped = [], {}, []
     W, H = level['pxWid'], level['pxHei']

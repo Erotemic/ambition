@@ -55,7 +55,7 @@ def _decode_png(data_url: str) -> Image.Image:
     return Image.open(io.BytesIO(base64.b64decode(data_url.split(',', 1)[1]))).convert('RGBA')
 
 
-def room_records(repo: Path, world: str, room_id: str) -> dict:
+def room_records(repo: Path, world: str, room_id: str, ldtk: Path | None = None) -> dict:
     """Load one room's cards, terrain overlay and camera defaults.
 
     Returns {'cards': [CardRecord], 'overlay': [...], 'camera': {...},
@@ -67,7 +67,7 @@ def room_records(repo: Path, world: str, room_id: str) -> dict:
         sys.path.insert(0, str(editor))
     from asset_index.scene_authoring import room_geometry  # noqa: PLC0415
 
-    doc = room_geometry(Path(repo), world, room_id)
+    doc = room_geometry(Path(repo), world, room_id, ldtk=ldtk)
     textures = {k: _decode_png(v) for k, v in doc['textures'].items()}
     cards = []
     for c in doc['cards']:
@@ -90,7 +90,7 @@ def room_records(repo: Path, world: str, room_id: str) -> dict:
         c.box = (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
     # Join authored cover/core/skirt metadata from the direct LDtk reader.
     from sea.ldtk import load_world, cards_of  # noqa: PLC0415
-    world_path = next(Path(repo, 'game/ambition_map_assets/ambition_content/worlds').glob(f'{world}.ldtk'))
+    world_path = Path(ldtk) if ldtk else next(Path(repo, 'game/ambition_map_assets/ambition_content/worlds').glob(f'{world}.ldtk'))
     authored = {c.iid: c for c in cards_of(load_world(str(world_path))) if c.level == room_id}
     for c in cards:
         src = authored.get(c.iid)

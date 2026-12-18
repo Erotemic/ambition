@@ -1805,6 +1805,11 @@ def carry_scenery_cards(old: dict, new: dict) -> None:
     must not drop it. A spec that places SceneryCards itself owns them."""
     # The backdrop recipe `scenery apply` names (`scenery_<room>`) goes with
     # the cards, unless the spec names a backdrop of its own.
+    # The room's picture (`editor_pictures rooms`) is the editor's, not the
+    # generator's: a regenerated room keeps showing it.
+    if not new.get("bgRelPath") and old.get("bgRelPath"):
+        for key in ("bgRelPath", "bgPos", "bgPivotX", "bgPivotY"):
+            new[key] = old.get(key)
     old_backdrop = next((f.get("__value") for f in old.get("fieldInstances") or [] if f.get("__identifier") == "backdrop"), None)
     if isinstance(old_backdrop, str) and old_backdrop.startswith("scenery_"):
         for field in new.get("fieldInstances") or []:

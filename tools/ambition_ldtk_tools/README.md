@@ -120,6 +120,26 @@ PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools gates audit \
   --level goblin_encounter                                # switches / lock walls / triggers / breakables
 ```
 
+## Scenery cards, labels and editor pictures
+
+A world's `SceneryCard`s are not in its LDtk file. They live in
+`<world>.scenery.json` beside it, written by `scenery apply` (Scene Composer
+recipes) and by room generators. `load_project` attaches them to their rooms
+and `write_project` moves them back out (`ldtk/scenery_file.py`); the game's
+loader attaches them the same way. Edit cards through Scene Composer, never in
+the card file.
+
+`DebugLabel`s are on the `AmbitionLabels` layer and camera zones on
+`AmbitionCameras`: hide those layers in the LDtk editor to see the room.
+
+`scripts/regen/editor_pictures.sh rooms` draws each room's look (backdrop and
+cards, one camera at the room's centre; foreground cards left out) and sets it
+as the room's LDtk background. `... entities` draws an icon per entity kind and
+gives NpcSpawn, EnemySpawn, BossSpawn, Prop and ChestSpawn an editor-only
+`picture` of their published art. The pictures go to the map repository's
+`ambition_content/editor_art/` (untracked); run both again after art or cards
+change. The game reads none of it.
+
 ## Painted terrain (`Terrain` and `Track` layers)
 
 Ground with slopes is painted, not typed in as coordinates. Two IntGrid layers

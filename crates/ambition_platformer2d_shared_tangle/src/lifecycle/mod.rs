@@ -75,7 +75,7 @@ pub use horizon::{
     adopt_pinned_lifecycle_baselines,
 };
 pub use markers::{
-    AnimatedWorldSpriteTint, BodyCustodySettled, CustodyDurability, FeatureSimEntity, InCustodyOf, LoadingZoneVisual,
+    AnimatedWorldSpriteTint, BodyCustodySettled, CustodyDurability, CustodyProjectedByOwner, FeatureSimEntity, InCustodyOf, LoadingZoneVisual,
     ModeScopedEntity,
     PlayerVisual, PosedBody, PresentationOf, RetiredByOwner, RoomResident, RoomRetired, RoomScopedEntity, RoomVisual,
     WorldSprite, custody_closure,

@@ -77,7 +77,7 @@ migration; the earlier five-pirate/three-form list is not a current corpus censu
 - Hurtbox precedence (`resolve_hurtboxes_with_rig`): an authored move override
   outranks the rig, and the rig outranks authored pose profiles and the default.
 - `Muzzle::Hand` uses the resolved rig hand when the body has a rig
-  (`brain_effects.rs`). Bodies without a rig keep the `HAND_OFFSET_NORM`
+  (`brain_effects.rs`). Bodies without a rig keep the `FIXED_HAND_OFFSET`
   heuristic. `ahead` stays authored on the muzzle.
 
 ### Rigged sprite (visual)
@@ -254,9 +254,9 @@ landmark is a named fallback the consumer states, not a silent offset.
 
 | Interaction | Source today | Landmark it wants |
 | --- | --- | --- |
-| Action shot (`Discharge::muzzle`) | ✅ 2026-10-05: `Muzzle::Hand { ahead }` fires `ahead` past the hand the landmark query answers on that tick (`ambition_held_items::holding_hand_world`). `BodyOrigin` and `Offset { x, y }` are authored and read no hand (`action_set/mod.rs`) | done for `Hand` |
+| Action shot (`Discharge::muzzle`) | ✅ 2026-10-05: `Muzzle::Hand { ahead }` fires `ahead` past the hand the landmark query answers on that tick (`ambition_combat::body_landmarks::holding_hand_world`). `BodyOrigin` and `Offset { x, y }` are authored and read no hand (`action_set/mod.rs`) | done for `Hand` |
 | Held item place, and the prop drawn over the hand | ✅ 2026-10-05: the same `holding_hand_world` (`ItemWorldPos`; `rebuild_hostile_wielded_items_view`), so a bomb bursts, a prop is drawn and a shot leaves at one hand | done |
-| A holder with no answer | `HAND_OFFSET_NORM` × body height (`ambition_mount/src/lib.rs`, `rider_hand_world_pos_in_frame`): the named fallback of `holding_hand_world`, for a body that publishes no hand or states no art scale | hand |
+| A holder with no answer | `FIXED_HAND_OFFSET` × body height (`ambition_combat/src/body_landmarks.rs`, `fixed_hand_world_pos_in_frame`): the named fallback of `holding_hand_world`, for a body that publishes no hand or states no art scale | hand |
 | Player ranged shot | The shot starts at the first-frame hand of the `shoot` row. Guard: `a_shot_is_born_with_its_rear_edge_at_the_hand_that_fires_it` | done; keep the authored hand (Q158) |
 | Pet ("pet the dog") | ✅ 2026-10-05: the landmark query. The petter stands where its near hand, in the `pet` row, is on the petted body's head, in the `petted` row, plus the offset its catalog row authors (`petting.contact_offset`). The box mark is the named fallback for a pair that publishes no such landmark | done |
 | Rig attachments | `BodyRigPose` attachments, live only under `BodyRigAdmission` (off) | all of the above |

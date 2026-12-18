@@ -268,23 +268,19 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
         assert_eq!(bodies_of(pad.world_mut(), "npc_raid_brute"), (0, 0));
         assert!(cases(pad.world_mut()).is_empty(), "the bench stays empty after loading");
 
-        let siding = "intro_freight_yard";
-        let mut restored = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(siding).with_save(save))
-            .expect("the siding boots from the raid save");
-        restored.step_n(base(), 35);
-        let all = cases(restored.world_mut());
-        let [(ItemCustody::InWorld, at)] = all.as_slice() else {
-            panic!("the raid save restores one case at the siding: {all:?}");
-        };
-        restored.teleport_player((at.x, at.y));
-        for frame in 0..120 {
-            if flag(restored.world(), "intro_creator_notes_recovered") {
-                break;
-            }
-            Pad::new(&mut restored).step(Press { attack: frame % 12 == 0, confirm: frame % 12 == 6, ..Press::default() });
-        }
-        assert!(flag(restored.world(), "intro_creator_notes_recovered"), "picking up that case starts the recovery");
-        assert!(matches!(cases(restored.world_mut()).as_slice(), [(ItemCustody::Held { .. }, _)]));
+        let mut camp = ambition_app::Platformer2dSimHarness::new_with_options(
+            fixed_60hz_room_options("intro_freight_yard").with_save(save.clone()),
+        ).expect("the camp boots from the raid save");
+        camp.step_n(base(), 35);
+        assert!(cases(camp.world_mut()).is_empty(), "the raiders sent the case farther east");
+        drop(camp);
+
+        let mut pass = ambition_app::Platformer2dSimHarness::new_with_options(
+            fixed_60hz_room_options("hobford_eastern_pass").with_save(save),
+        ).expect("the pass boots from the raid save");
+        pass.step_n(base(), 35);
+        assert!(matches!(cases(pass.world_mut()).as_slice(), [(ItemCustody::InWorld, _)]),
+                "the case retains its identity beyond the camp");
     }
 }
 

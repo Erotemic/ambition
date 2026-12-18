@@ -3,6 +3,7 @@
 use ambition_app::Platformer2dSimHarness;
 use ambition_platformer2d::{
     actors::body::journey::Journeys,
+    characters::actor::CharacterForm,
     platformer::{
         authored_logic::{
             AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome,
@@ -10,6 +11,7 @@ use ambition_platformer2d::{
         lifecycle::{AuthoredOccurrences, OccurrenceWhereabouts},
     },
     runtime::journey_dormancy::DormantJourneyPace,
+    sprite_sheet::character::PinnedRow,
     time::{DayClock, DayCycle},
 };
 use bevy::prelude::World;
@@ -17,9 +19,9 @@ use bevy::prelude::World;
 use crate::common::{base, fixed_60hz_room_sim};
 use crate::the_gate_network::{room_with, save};
 
-const MEADOW: &str = "intro_high_meadow";
+const MOOR: &str = "intro_moor";
 const INN: &str = "hobford_plough";
-const MILLSTREAM: &str = "intro_millstream";
+const MINE: &str = "intro_salt_run";
 
 fn set_hour(world: &mut World, hour: f32) {
     let mut clock = DayClock::at_hour(world.resource::<DayCycle>(), hour);
@@ -45,7 +47,7 @@ fn reported_return(world: &World) -> bool {
         world.resource::<ConditionCatalog>().evaluate(
             world,
             &ConditionId::new("expedition", "returned"),
-            &[AuthoredArg::Name("millstream_trail_check".into())],
+            &[AuthoredArg::Name("salt_mine_check".into())],
             &AuthoredAsk::new("test", "did the party return"),
         ),
         ConditionOutcome::Satisfied
@@ -53,8 +55,8 @@ fn reported_return(world: &World) -> bool {
 }
 
 #[test]
-fn the_trail_party_finishes_while_scout_is_elsewhere() {
-    let mut sim = fixed_60hz_room_sim(MEADOW);
+fn the_mine_party_keeps_its_activity_across_a_reload() {
+    let mut sim = fixed_60hz_room_sim(MOOR);
     sim.step(base());
     set_hour(sim.world_mut(), 10.2);
     let outward = |world: &World| {
@@ -62,35 +64,47 @@ fn the_trail_party_finishes_while_scout_is_elsewhere() {
             .resource::<Journeys>()
             .records
             .values()
-            .filter(|trip| trip.place.starts_with("@millstream_trail_"))
+            .filter(|trip| trip.place.starts_with("@salt_mine_"))
             .count()
     };
-    until(&mut sim, 30, |world| outward(world) == 2);
+    until(&mut sim, 30, |world| outward(world) == 5);
     let party = sim
         .world()
         .resource::<Journeys>()
         .records
         .iter()
-        .filter(|(_, trip)| trip.place.starts_with("@millstream_trail_"))
+        .filter(|(_, trip)| trip.place.starts_with("@salt_mine_"))
         .map(|(id, _)| id.clone())
         .collect::<Vec<_>>();
     assert!(!reported_return(sim.world()));
 
     let saved = save(&mut sim);
     drop(sim);
-    let mut sim = room_with(MEADOW, saved);
-    assert_eq!(outward(sim.world()), 2);
+    let mut sim = room_with(MOOR, saved);
+    assert_eq!(outward(sim.world()), 5);
     sim.world_mut().insert_resource(DormantJourneyPace(240));
     until(&mut sim, 1600, |world| {
         outward(world) == 0
             && party.iter().all(|id| {
                 matches!(world.resource::<AuthoredOccurrences>().whereabouts(id),
-            Some(OccurrenceWhereabouts::Placed { room, .. }) if room == MILLSTREAM)
+            Some(OccurrenceWhereabouts::Placed { room, .. }) if room == MINE)
             })
     });
     assert!(!reported_return(sim.world()));
     sim.step_n(base(), 30);
-    set_hour(sim.world_mut(), 10.8);
+    let saved = save(&mut sim);
+    drop(sim);
+    let mut sim = room_with(MINE, saved);
+    sim.step_n(base(), 60);
+    let world = sim.world_mut();
+    assert!(world.query::<(&CharacterForm, &PinnedRow)>().iter(world).any(|(form, pin)| {
+        form.id() == "npc_hobford_cricket" && pin.rows == ["inspect_mineral"]
+    }), "Cricket examines the salt seam when Scout reaches the mine");
+    let saved = save(&mut sim);
+    drop(sim);
+    let mut sim = room_with(MOOR, saved);
+    sim.world_mut().insert_resource(DormantJourneyPace(240));
+    set_hour(sim.world_mut(), 11.25);
     until(&mut sim, 600, reported_return);
     for id in party {
         assert!(
@@ -98,5 +112,5 @@ fn the_trail_party_finishes_while_scout_is_elsewhere() {
             Some(OccurrenceWhereabouts::Placed { room, .. }) if room == INN)
         );
     }
-    assert!(reported_return(room_with(MEADOW, save(&mut sim)).world()));
+    assert!(reported_return(room_with(MOOR, save(&mut sim)).world()));
 }

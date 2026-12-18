@@ -1724,6 +1724,7 @@ fn beaten(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
 pub fn pin_poses(
     tick: bevy::prelude::Res<ambition_time::SimTick>,
     book: Option<bevy::prelude::Res<super::life::LifeBook>>,
+    ledger: Option<bevy::prelude::Res<super::life::LifeLedger>>,
     clock: Option<bevy::prelude::Res<ambition_time::DayClock>>,
     cycle: Option<bevy::prelude::Res<ambition_time::DayCycle>>,
     landmarks: Option<ambition_combat::body_landmarks::BodyLandmarks>,
@@ -1733,7 +1734,7 @@ pub fn pin_poses(
             Option<&Posed>,
             Option<(&super::seating::ChairUse, &CharacterForm, &ae::BodyKinematics)>,
             Option<(
-                &super::life::Life, &CharacterForm, &ae::BodyGroundState, &ae::BodyKinematics,
+                &super::life::Life, &CharacterForm, &SimId, &ae::BodyGroundState, &ae::BodyKinematics,
                 &ambition_characters::actor::BodyHealth,
                 Option<&ambition_characters::actor::BodyCombat>,
                 Option<&ambition_combat::components::ActorDisposition>,
@@ -1769,14 +1770,19 @@ pub fn pin_poses(
             let (row, elapsed, looping) = chair.pose(row);
             Some((ACTIVITY_ROW_WRITER, row, elapsed, looping, offset))
         }).or_else(|| {
-            let (life, character, ground, motion, health, combat, disposition) = life?;
+            let (life, character, id, ground, motion, health, combat, disposition) = life?;
             if !ground.on_ground || motion.vel.length_squared() > 1.0 || !health.alive()
                 || combat.is_some_and(|combat| combat.is_knocked())
                 || disposition.is_some_and(|disposition| disposition.is_hostile())
             {
                 return None;
             }
-            let (row, elapsed, looping) = book.as_ref()?.activity_pose(character.id(), life, clock.as_deref()?, cycle.as_deref()?)?;
+            let (book, clock, cycle) = (book.as_deref()?, clock.as_deref()?, cycle.as_deref()?);
+            let party_pose = ledger.as_ref().and_then(|ledger| {
+                ledger.expeditions.site_pose(book, id, character.id(), clock, cycle)
+                    .map(|(row, elapsed)| (row, elapsed, true))
+            });
+            let (row, elapsed, looping) = party_pose.or_else(|| book.activity_pose(character.id(), life, clock, cycle))?;
             Some((ACTIVITY_ROW_WRITER, row, elapsed, looping, ae::Vec2::ZERO))
         });
         let owns = |pin: &PinnedRow| pin.written_by(POSE_ROW_WRITER) || pin.written_by(ACTIVITY_ROW_WRITER);

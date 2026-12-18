@@ -2,9 +2,8 @@
 //! raid. Scout takes the king's key ring, opens the cell, and Bob walks
 //! out by himself and walks home to the Plough, where Alice waits. Scout
 //! tells Alice that Garrett is dead, Bob hears it beside her, and Alice asks
-//! Scout to come home with them. When Scout told Alice before Bob was free,
-//! she waits for him at the gate clearing, on his way home
-//! (`the_opening_is_played_from_the_cart_to_the_inn`).
+//! Scout to come home with them. If Alice learns the news first, she waits
+//! for Bob at the inn.
 //!
 //! The test drives the shipped shell session with real key presses
 //! ([`converse`]).
@@ -25,9 +24,16 @@ const CLEARING: &str = "intro_gate_clearing";
 const CRYPT_KEY: &str = "barrowcryptkey";
 
 fn set_flags(app: &mut App, flags: &[&str]) {
-    let mut save = app.world_mut().resource_mut::<AmbitionGameSave>();
-    for id in flags {
-        save.data_mut().set_flag(*id, true);
+    {
+        let mut save = app.world_mut().resource_mut::<AmbitionGameSave>();
+        for id in flags {
+            save.data_mut().set_flag(*id, true);
+        }
+    }
+    if flags.contains(&"alice_left_workshop") {
+        use crate::alices_reading_reaches_bob::{hurry_unseen_travelers, run_line};
+        hurry_unseen_travelers(app);
+        run_line(app, "actor.travel_to npc_alice hobford_plough alice_lodging goes_on_its_way alice_back_at_the_plough");
     }
 }
 
@@ -53,6 +59,55 @@ fn stands(app: &mut App, id: &str) -> Option<f32> {
         .iter(world)
         .find(|(worn, _)| worn.id() == id)
         .map(|(_, kin)| kin.pos.x)
+}
+
+#[test]
+fn bob_resumes_his_return_to_the_inn_after_loading() {
+    use ambition_platformer2d::actors::body::journey::Journeys;
+    use ambition_platformer2d::platformer::sim_id::SimId;
+    use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
+
+    let mut app = the_shipped_session();
+    let player = primary_body(&mut app);
+    set_flags(&mut app, &["alice_left_workshop", "intro_raid_ready", "intro_creator_dead"]);
+    cross(&mut app, player, PlayerSlot(0), GAOL);
+    let bob = crate::alices_reading_reaches_bob::npc(&mut app, "npc_bob");
+    let identity = app.world().get::<SimId>(bob).expect("Bob has a placement identity").clone();
+    give(&mut app, CRYPT_KEY);
+    crate::alices_reading_reaches_bob::converse_walked(&mut app, "npc_bob", &["‹unlock the cell›"]);
+    for frame in 0..600 {
+        if flag(&app, "bob_freed") && app.world().resource::<Journeys>().records.contains_key(&identity) {
+            break;
+        }
+        if frame % 10 == 0 && a_scene_holds(&app) {
+            tap(&mut app, KeyCode::Space);
+        } else {
+            app.update();
+        }
+    }
+    assert_eq!(app.world().resource::<Journeys>().records[&identity].room, PLOUGH);
+    app.update();
+    let save = app.world().resource::<AmbitionGameSave>().data().clone();
+    assert!(save.flag("bob_freed") && !save.flag("bob_back_at_the_plough"));
+    drop(app);
+
+    let mut sim = crate::the_gate_network::room_with(PLOUGH, save);
+    assert_eq!(sim.world().resource::<Journeys>().records[&identity].room, PLOUGH);
+    sim.world_mut().insert_resource(DormantJourneyPace(48));
+    for _ in 0..3600 {
+        if sim.world().resource::<AmbitionGameSave>().data().flag("intro_reunited") {
+            break;
+        }
+        sim.step(crate::common::base());
+    }
+    let world = sim.world_mut();
+    let saved = world.resource::<AmbitionGameSave>().data();
+    assert!(saved.flag("bob_back_at_the_plough") && saved.flag("intro_reunited"));
+    assert!(!saved.flag("intro_departure_begun"));
+    let mut cast = world.query::<(&SimId, &CharacterForm)>();
+    let survivors: Vec<_> = cast.iter(world).filter(|(_, form)| form.id() == "npc_bob")
+        .map(|(id, _)| id).collect();
+    assert_eq!(survivors, [&identity]);
 }
 
 /// ⭐ BOB WALKS OUT OF THE CELL, AND THE NEWS GOES BETWEEN THEM. The cell

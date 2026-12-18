@@ -37,6 +37,9 @@ pub struct Expedition {
     pub rendezvous: String,
     pub brain: String,
     pub members: BTreeMap<String, (String, String)>,
+    pub leg_minutes: u16,
+    pub site_minutes: u16,
+    pub site_rows: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -98,6 +101,27 @@ impl ExpeditionLog {
     pub(crate) fn commits(&self, resident: &str) -> bool {
         self.0.values().any(|trip| {
             trip.active() && trip.party.iter().any(|member| member.resident == resident)
+        })
+    }
+
+    pub(crate) fn site_pose<'a>(
+        &self,
+        book: &'a LifeBook,
+        id: &SimId,
+        resident: &str,
+        clock: &ambition_time::DayClock,
+        cycle: &ambition_time::DayCycle,
+    ) -> Option<(&'a str, f32)> {
+        self.0.iter().find_map(|(name, trip)| {
+            let spec = book.expeditions.get(name)?;
+            if trip.phase != Phase::AtSite || !trip.party.iter().any(|member| member.occurrence == id.as_str()) {
+                return None;
+            }
+            let row = spec.site_rows.get(resident)?;
+            let start = trip.deadline.saturating_sub(u64::from(spec.site_minutes));
+            let now = f64::from(clock.day) * 1440.0 + f64::from(clock.hour(cycle)) * 60.0;
+            let elapsed = (now - start as f64).max(0.0) as f32 * cycle.day_length_s / 1440.0;
+            Some((row.as_str(), elapsed))
         })
     }
 }
@@ -185,6 +209,7 @@ fn traveler(
         let available = entity
             .get::<BodyHealth>()
             .is_some_and(|health| health.alive())
+            && !entity.contains::<ambition_characters::control::DrivingParticipant>()
             && !entity.contains::<Fighting>()
             && !entity.contains::<Posed>()
             && !entity.contains::<Errand>()
@@ -308,7 +333,7 @@ fn admit(
     Some(Commitment {
         day,
         phase: Phase::Outbound,
-        deadline: minute + 120,
+        deadline: minute + u64::from(spec.leg_minutes),
         surveyed: false,
         brain: spec.brain.clone(),
         party,
@@ -322,6 +347,8 @@ fn step(
     name: &str,
     trip: &mut Commitment,
     minute: u64,
+    leg_minutes: u64,
+    site_minutes: u64,
 ) {
     let party: Vec<_> = trip
         .party
@@ -350,10 +377,10 @@ fn step(
         }
         if all_at_site {
             trip.phase = Phase::AtSite;
-            trip.deadline = minute + 8;
+            trip.deadline = minute + site_minutes;
         } else if !can_continue || minute >= trip.deadline {
             trip.phase = Phase::Returning;
-            trip.deadline = minute + 120;
+            trip.deadline = minute + leg_minutes;
         }
     }
     if trip.phase == Phase::AtSite {
@@ -364,7 +391,7 @@ fn step(
         if !at_site || minute >= trip.deadline {
             trip.surveyed = at_site;
             trip.phase = Phase::Returning;
-            trip.deadline = minute + 120;
+            trip.deadline = minute + leg_minutes;
         }
     }
     if trip.phase != Phase::Returning {
@@ -425,7 +452,12 @@ pub fn advance_expeditions(world: &mut World) {
         .0
         .iter()
         .filter(|(_, trip)| trip.active())
-        .map(|(name, trip)| (name.clone(), trip.clone()))
+        .map(|(name, trip)| {
+            let (leg, site) = book.expeditions.get(name).map_or((120, 8), |spec| {
+                (u64::from(spec.leg_minutes), u64::from(spec.site_minutes))
+            });
+            (name.clone(), trip.clone(), leg, site)
+        })
         .collect();
     let open: Vec<_> = book
         .expeditions
@@ -454,8 +486,8 @@ pub fn advance_expeditions(world: &mut World) {
         .iter(world)
         .map(|(id, entity)| (id.clone(), entity))
         .collect();
-    for (name, mut trip) in active {
-        step(world, &rooms, &live, &name, &mut trip, minute);
+    for (name, mut trip, leg_minutes, site_minutes) in active {
+        step(world, &rooms, &live, &name, &mut trip, minute, leg_minutes, site_minutes);
         let mut ledger = world.resource_mut::<LifeLedger>();
         if ledger.expeditions.0.get(&name) != Some(&trip) {
             ledger.expeditions.0.insert(name, trip);

@@ -1,5 +1,9 @@
 # Level 1: Hobford
 
+Use the [Act Zero revision](act-zero-playtest.md#valley-rebuild-order) for
+the new valley routes. The room descriptions below record the earlier
+layout and identify the original gameplay and assets.
+
 **State:** OPEN. The intro generator (`generators/intro/make_specs.py`) builds
 Hobford and its routes. The workshop, Alice, the freight raid and Bob's camp
 are part of the opening valley. The Barrows extend east of the fell. The

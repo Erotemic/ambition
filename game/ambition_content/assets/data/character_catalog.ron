@@ -5148,6 +5148,19 @@
                 hall: ["Bring lunch if you're going out for the day.", "No, thank you. I've done my share of adventuring."],
             ),
         ),
+        "npc_hobford_anvil": (
+            display_name: "Anvil",
+            manifest: "sprites/full/hobford_anvil_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(51.0),
+            default_brain: "goes_on_its_way",
+            default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
+            max_health: Some(4),
+            locomotion_preset: Some("hall_walk"),
+            tags: ["intro", "hobford"],
+        ),
         "npc_hobford_gordon": (
             // A Hobford resident (`hobford-residents.md`, `hobford-adventurers.md`) in the look of `npc_goblin_shaman_staff`.
             display_name: "Gordon",

@@ -789,6 +789,17 @@ Goose: Hello. Had a good walk?
 -> ‹go›
 ===
 
+title: hobford_anvil
+---
+<<present_speaker "npc_hobford_anvil">>
+Anvil: Morning, Scout.
+-> Do you fish here often?
+    Anvil: Goose and I come down when the water's clear. Half the time we forget to put bait on.
+-> Did you work at the forge?
+    Anvil: I did. Temper has it now. He keeps asking me where I put things, as if I haven't been asking him the same thing for years.
+-> ‹go›
+===
+
 title: hobford_gordon
 ---
 <<present_speaker "npc_hobford_gordon">>
@@ -807,8 +818,9 @@ title: hobford_gordon
 -> How was the salt mine?
     Gordon: Fine once we'd dealt with the spider. I stayed behind Duckworth for that part.
     Gordon: I'm quite happy to go after a slug. It's the legs on spiders that get me.
--> Have you been out lately? <<if condition("expedition.returned", "millstream_trail_check")>>
-    Gordon: Duckworth and I checked the path by the mill. We stayed a little while to watch the bend, then came straight back.
+-> Have you been out lately? <<if condition("expedition.returned", "salt_mine_check")>>
+    Gordon: We went to the salt mine. Cricket found a seam where the first steps go down. Duckworth watched the passage while she had a look.
+    Gordon: Nothing came out of it. Suited me fine.
 -> Is everyone all right?
     Gordon: Jean-Claude turned her ankle, but she's fine now. I wish she'd give it the evening off, though.
 -> Will you go back to the Barrows?

@@ -1,6 +1,6 @@
 ---
 status: current
-last_verified: 2026-12-17
+last_verified: 2026-12-18
 related_docs:
   - docs/recipes/ldtk-authoring.md
   - docs/recipes/composable-backdrops.md
@@ -67,6 +67,14 @@ backdrop card. A backdrop card is deep background art, so furniture on a card
 draws far behind the player. See
 [composable backdrops](composable-backdrops.md).
 
+Seat a prop on the floor: set `y` to `floor - h`, so the bottom edge of the
+prop is on the floor line. Take `w` and `h` from the prop's published body
+box, in room units. `tools/ambition_ldtk_tools/specs/district_scenery.py`
+reads that box from the published sheet. Props do not collide. An actor walks
+through a prop. Set `draw="Structure"` to draw the prop behind the actors'
+bodies. The `draw` field is not in every world's `Prop` definition; see
+Troubleshooting.
+
 ## 4. Add connections
 
 Join the room to its neighbours with edge exits or platforms. A door is for a
@@ -125,6 +133,14 @@ checks.
   definitions. Not every world defines every field; `darkness` and `ambient`
   are not in every world. Use a field the world defines, or add the definition
   with `ambition_ldtk_tools level add-field-def`.
+- **An entity field is not in the world's definition** — entity definitions
+  differ between worlds. The `Prop` definitions are a common case: `draw` and
+  `scenery_depth` are not in every world. Check the world's definition before
+  you author the field. Add it with
+  `ambition_ldtk_tools def update-entity <Entity> <world> --add-field name:type:`
+  or `--add-enum-field name:Enum:value1|value2:`. A generator that needs the
+  field should add it in its own `--apply` step, behind an "already" check, so
+  a re-run does not fail. Do not hand-edit the `.ldtk` definitions.
 - **A validation error in a room you did not change** — a bad entity in your
   new room can make the validator report other rooms. Check your own room's
   entity bounds first. An entity must sit inside the room rectangle.

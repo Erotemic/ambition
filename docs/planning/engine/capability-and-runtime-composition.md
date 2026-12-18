@@ -627,9 +627,9 @@ them. So the order is by column, not by row:
    rebound surfaces, so the overlay is the same as the rebuild made it. The
    runtime still names the domain for its rows, that install call and its
    creation port, which lowers through the runtime's object behaviors
-   (`--domain ambition_breakables --sites`), and the actor kernel's damage
-   pass strikes a breakable. The domain stays in every closure until
-   those go.
+   (`--domain ambition_breakables --sites`). The kernel's strike went
+   2026-12-18 (the record below). The domain stays in every closure until
+   the runtime's names go.
 
    The actor kernel's one read of world items went 2026-12-18. The
    Interact selection read a chest's `ChestFeature`, `Opened` and
@@ -695,6 +695,88 @@ them. So the order is by column, not by row:
    them now, with the same sets and the same order, so a composition that
    disables the item domain does not run them. The runtime keeps the
    abilities' mana refill, after `PickupCollect`.
+
+   The actor kernel's strike on a breakable went the same day. The
+   bodies' hit drain (`apply_feature_hit_events`) also chose which
+   breakables each hit reached, kept the swing's repeat-hit keys for them
+   and called the domain's strike: a hit breaking a wall is integration
+   between two domains, so it belongs to the upper one. The breakables
+   domain reads the same hits now (`ambition_breakables::hits::apply_breakable_hits`),
+   in `schedule::ObjectHitSlot`, which the runtime places just after the
+   bodies' drain and before the spoils drop. A hit names a body or a world
+   object, never both, so no hit is applied twice. The outgoing scales a
+   driven attacker's hit takes are one rule both drains read
+   (`PlayerDamagePolicy::dealt_by`). The bodies' volume publication left
+   breakables out by their type; it now reads
+   `components::VolumesPublishedByOwner`, which a breakable requires. Two
+   things changed order, both inside one tick: a body's hit and a
+   breakable's hit from different events no longer interleave (all the
+   bodies' hits apply first), and the breakables' commands apply at their
+   own sync point. Neither changes what a hit does. The actor links the
+   breakables crate only in its tests.
+
+   Two of the actor kernel's lighter reads of held items went the same day.
+   The holding hand (where a body holds a weapon, and where a hand shot
+   leaves) is body geometry: `ambition_combat::body_landmarks::holding_hand_world`,
+   with its fixed fallback `fixed_hand_world_pos`, which the mount crate
+   held as a rider's hand and which only the held-item domain used.
+   `DrivenBodies`, the bodies whose presses are somebody's, is press
+   vocabulary: `ambition_platformer2d_interaction::DrivenBodies`. The rest
+   point no longer depends on the held-item crate, and the held-item crate
+   no longer depends on the mount crate. A death's carried object followed:
+   the death path asked whether the dying body carried a world object, to
+   mint no weapon for it (the object comes down by custody). The spoils
+   fact now names the body (`DefeatSpoils::body`) and the item domain asks
+   when it drops them. No custody changes between the two reads in one
+   tick, so the answer is the same. The bodies' custody projection
+   (`project_body_custody`) left items out by their type; it reads
+   `lifecycle::CustodyProjectedByOwner` now, which a ground item requires,
+   as the volume publication reads `VolumesPublishedByOwner`. The kernel
+   still names held items for custody: the crossing cohort, errands,
+   scripted item acts and performances.
+
+   The read models' geometry provider for breakables (`combat.breakables`,
+   their impact bounds for F1) is registered by `BreakablesPlugin`, as the
+   observation registry intends: the owning crate installs its provider.
+   The read models' other rows for breakables followed (2026-12-18). The
+   feature view index, the dynamic feature facts and the sever cuts read
+   the breakable type. The read models stay the core's. The domain states
+   its rows in the core's set for them (`ambition_sim_view::DomainFeatureRows`):
+   its feature views into `StatedFeatureViews`, which the index takes at
+   the rank the breakables had, its facts after the core's, and the whole
+   sever-cut view. The read models no longer link the breakables crate.
+   The pickups and chests followed the same day. The item domain lowers
+   both, so it states both rows (`ambition_platformer2d_items::view_rows`):
+   the pickups before the chests, as the index read them, and the reward
+   chests and minted pickups in the dynamic facts. The index takes the
+   stated rows before its own families, so the three families keep their
+   rank. The read models no longer link `ambition_platformer2d_items`.
+   The abilities went next. The recall marks' beacons are rebuilt by the
+   domain that drops the marks, and the lit fuse on a thrown bomb is stated
+   on its ground-item row after the core rebuilds the rows
+   (`ambition_abilities::view_rows`, in `DomainFeatureRows`, which now also
+   follows the ground items). The HUD's mana meter reads the pool the entity
+   catalog declares as Mana (`ambition_entity_catalog::mana::MANA`), which
+   the abilities crate only re-exported. The read models no longer link
+   `ambition_abilities`.
+   The bosses went the same day. The boss domain states each boss's
+   feature view and rebuilds its render and frame rows
+   (`ambition_boss_encounter::view_rows`). The actor family no longer
+   leaves bosses out by their type: a boss's stated row comes first, and
+   the first row wins. A nameplate waits for the boss's title card by the
+   boss's own render row (`BossRenderView::introduced`), not by its
+   encounter phase. The render row's stage is the read model's own
+   (`BossStageView`): the boss domain states it from the conductor's
+   request, and sim_view no longer re-exports the port's type. The read
+   models link neither `ambition_boss_encounter` nor the boss port.
+   The world items went last of the read models' item names. The item
+   domain rebuilds the world items' view beside the chests it states:
+   world items cannot state it themselves without taking the read models
+   into their closure (28 crates to about 70). The interaction reach
+   observer explains a container by the fact the press reads
+   (`markers::OpensOnPress`), not by the chest type, so its role is
+   `container` and its refusal is the one the press has. The read models no
+   longer link `ambition_world_items`.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

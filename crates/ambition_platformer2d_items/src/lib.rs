@@ -27,6 +27,7 @@ pub mod encounter_rewards;
 pub mod loot;
 pub mod pickups;
 pub mod pickup_toss;
+pub mod view_rows;
 pub mod regrowth;
 
 pub mod construction;

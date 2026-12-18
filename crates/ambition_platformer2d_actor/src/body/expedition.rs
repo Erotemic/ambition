@@ -98,6 +98,10 @@ impl Commitment {
 }
 
 impl ExpeditionLog {
+    pub(crate) fn has_active(&self) -> bool {
+        self.0.values().any(Commitment::active)
+    }
+
     pub(crate) fn commits(&self, resident: &str) -> bool {
         self.0.values().any(|trip| {
             trip.active() && trip.party.iter().any(|member| member.resident == resident)
@@ -384,14 +388,25 @@ fn step(
         }
     }
     if trip.phase == Phase::AtSite {
-        let at_site = party.iter().all(|(member, _, here)| {
-            here.as_ref()
-                .is_some_and(|here| here.available && reached(rooms, here, &member.site))
-        });
-        if !at_site || minute >= trip.deadline {
-            trip.surveyed = at_site;
+        if minute >= trip.deadline {
+            trip.surveyed = party.iter().all(|(member, _, here)| {
+                here.as_ref()
+                    .is_some_and(|here| here.available && reached(rooms, here, &member.site))
+            });
             trip.phase = Phase::Returning;
             trip.deadline = minute + leg_minutes;
+        } else {
+            // A body can move during a room load or an interruption.
+            // Keep the survey and send that body back to its place.
+            for (member, id, here) in &party {
+                let Some(here) = here.as_ref().filter(|here| here.available) else { continue };
+                if reached(rooms, here, &member.site) || world.resource::<Journeys>().records.contains_key(id) {
+                    continue;
+                }
+                if let Some(site) = room_of(rooms, &member.site).filter(|site| route_exists(rooms, &here.room, site)) {
+                    send(world, id.clone(), here, assigned_journey(name, site, &member.site, &trip.brain));
+                }
+            }
         }
     }
     if trip.phase != Phase::Returning {

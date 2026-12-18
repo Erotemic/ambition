@@ -988,9 +988,35 @@ Not cut now: `direction`, `life`, `journey`, `expedition`, `gathering` and
 gives the peers merge conflicts for no change in ownership. The cut to
 consider when the Hobford work settles is the navigation group as one
 owner above the kernel, joined to the dispatch by a set and the body's
-decision components. That needs its own measurement first: which of
-`brain_command`, `actors` and `visit` it reads for a value, and which for
-an operation.
+decision components.
+
+Measured 2026-12-18 (sibling paths in the group's files and in the three
+dispatch modules). From the group to the dispatch, which an owner above
+the kernel may keep:
+
+- `visit`: the `Visit`, `VisitOutcome` and `VisitOwner` values (`journey`,
+  `direction`, `expedition`, `life`). `visit` (148 lines) reads only
+  `navigation::NavigationAdvice`, so it can stay below the group.
+- `brain_command`: `journey` and `direction` write the `BrainCommand`
+  message. This is a value that the dispatch applies.
+- `actors`: one operation, `provoke_actor_in_place` (`direction`).
+
+From the dispatch to the group, which the cut must remove:
+
+- The dispatch's plugin schedules `social::observe_harm` after
+  `apply_actor_stimuli` and before `rally_allies_to_the_fight`. This is
+  the "installs a system that is not the domain's" row of
+  [the cut](capability-and-runtime-composition.md#optional-domains-are-customers-of-the-core):
+  the group's plugin installs it with the same two edges.
+- The idle bark in `actors/update.rs` reads `seating::ChairUse`,
+  `life::LifeBook` and `life::LifeLedger` to ask whether a seated
+  resident's gathering holds that resident's voice. This is a value read.
+  The group publishes the answer on the body in the kernel's vocabulary,
+  and the bark reads that.
+
+No other site in `brain_command`, `actors` or `visit` names `life`,
+`direction`, `journey`, `expedition`, `seating`, `gathering`, `social`,
+`condition` or `prop_contacts`.
 
 ### Migration acceptance for each packet
 

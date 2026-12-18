@@ -7,6 +7,10 @@
 //! rest uses Ambition's product font. The art loads through the asset server,
 //! like the rest of the game's art, so every platform reads it the same way.
 //!
+//! The art loads when a table is asked for and is released when no table is
+//! open or about to open. It is about 34 megapixels, and a game that never
+//! sits at a table must not decode it at startup (`boot_budget`).
+//!
 //! A table opens only after its art has settled: each file loaded or failed
 //! ([`SaloonArt`]). What failed keeps the plain skin of `bevy_poker`, and a
 //! seat whose sheet failed gets a medallion; one warning names the commands
@@ -16,7 +20,7 @@ use bevy::asset::UntypedAssetId;
 use bevy::prelude::*;
 use bevy::text::FontSource;
 use bevy_poker::skin::{placeholder_skin, CardFaces, ChipArt, Palette};
-use bevy_poker::{PokerSessionSpec, PuppetLibrary, PuppetSheet, PuppetSheetDef, StartPokerSession};
+use bevy_poker::{PokerSession, PokerSessionSpec, PokerSkin, PuppetLibrary, PuppetSheet, PuppetSheetDef, StartPokerSession};
 
 use ambition_platformer2d::asset_manager::{platformer_assets::Platformer2dAssetCatalog, AssetId, AssetKind};
 use ambition_platformer2d::render::ui_fonts::PRODUCT_FAMILY;
@@ -48,13 +52,19 @@ fn image_files() -> Vec<String> {
     files
 }
 
-/// Load the saloon art. The display font requires a registered font asset type.
+/// Load the saloon art for a waiting table, once. The display font requires
+/// a registered font asset type.
 pub(crate) fn load_saloon_art(
     mut commands: Commands,
+    pending: Res<PendingTable>,
+    loading: Option<Res<SaloonArt>>,
     server: Option<Res<AssetServer>>,
     catalog: Option<Res<Platformer2dAssetCatalog>>,
     fonts: Option<Res<Assets<Font>>>,
 ) {
+    if pending.0.is_none() || loading.is_some() {
+        return;
+    }
     let Some(server) = server else { return };
     if catalog.is_none() {
         warn!("poker: no asset catalog; the table uses the plain skin");
@@ -73,6 +83,28 @@ pub(crate) fn load_saloon_art(
         .and_then(|catalog| catalog.try_path_for_load(&AssetId::new("font.poker_display")))
         .map(|path| server.load(path));
     commands.insert_resource(SaloonArt { images: images.collect(), rye, sheets: sheets.collect(), settled: false });
+}
+
+/// Release the saloon art when no table is open, waiting or starting, so that
+/// its images unload. The skin and the puppets hold handles to them, so they
+/// go too (`bevy_poker` reads both as optional), and the next table loads the
+/// art again.
+///
+/// A table that starts this frame has no session yet and nothing waiting, so
+/// the start message holds the art until the session exists.
+pub(crate) fn release_saloon_art(
+    mut commands: Commands,
+    art: Option<Res<SaloonArt>>,
+    pending: Res<PendingTable>,
+    session: Option<Res<PokerSession>>,
+    starts: MessageReader<StartPokerSession>,
+) {
+    if art.is_none() || pending.0.is_some() || session.is_some() || !starts.is_empty() {
+        return;
+    }
+    commands.remove_resource::<SaloonArt>();
+    commands.remove_resource::<PokerSkin>();
+    commands.remove_resource::<PuppetLibrary>();
 }
 
 /// Once every file has loaded or failed, build the skin and the puppets

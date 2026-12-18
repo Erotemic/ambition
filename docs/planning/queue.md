@@ -1441,6 +1441,34 @@ schedule move).** The Python lane found 13 reds; each is fixed or ruled:
   session the whole interaction selection was skipped. The param is an
   `Option` now. The other reds named unpublished art (1,660 props were never
   published on this VM; the Hobford poses and nine characters are new).
+- After the art publish (`sprites.sh --loose`; two targets do not render:
+  `oiler_buff` and `shock_bones`, the goose and walrus skulls):
+  - `gnome` and `npc_valley_gatekeeper` did not resolve. Their two
+    bundles were accepted under the old tier paths (`sprites/`,
+    `sprites_0_5x/`), so `sprites/full/…` missed them.
+    `migrate_art_tier_paths.py sprites --apply` moved them (44 members).
+  - Mary-O's `power_loop` (2): its fixture staged no cast, and since
+    9ea3ae841 her change of form refuses a look the cast does not admit.
+    `a_restart_gives_her_weapon_back_ready`: the press of the step before
+    the restart reached the restart tick and fired again. Both are fixture
+    fixes (aa9381c9b).
+  - `boot_budget` (57.9 MP against 40): the poker saloon art (34 MP) loaded
+    at `Startup`. It loads when a table is asked for now, and is released
+    when no table is open.
+  - `hobford_table_gathering` (3): stale art. The stool's contact points
+    and the adventurers' seated contacts come from shared renderer code
+    (2026-12-17), and `--loose` keeps a target that only shared code made
+    stale. Republishing `port_tavern_stool`, `galwah`, `davy_hylbert` and
+    `girdle` turned them green. `--only-possibly-stale` names 2,723 such
+    targets on this VM.
+  - Not mine, and left to the Hobford staging (6286c474b and the 12-17
+    commits before it), whose content moved while these tests did not:
+    `a_journey_over_rooms` (4: Alice sets off from the lane, not the
+    Plough), `hobford_goose_visit` (2: the goose's visit goes to
+    `@hobford_pond_west` and `hobford_east_farm`), `each_killed_sheep`
+    (the fell has no flock), and `the_barrow_king_keeps_a_cartographer`
+    (2: Alice offers a new set of lines, and Bob's talk at the clearing
+    ends at once).
 
 **Fixed 2026-12-13:**
 `door_entry::walking_out_of_gap_run_door_stays_clear_of_stagger_steps_platform`

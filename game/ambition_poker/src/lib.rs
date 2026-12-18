@@ -65,7 +65,6 @@ impl Plugin for AmbitionPokerPlugin {
         }
         music::declare(app);
         app.init_resource::<skin::PendingTable>();
-        app.add_systems(Startup, skin::load_saloon_art);
         app.add_systems(Update, in_world::claim_input.in_set(ambition_platformer2d::input::InputSet::ResolveContext));
         app.add_systems(
             Update,
@@ -80,9 +79,11 @@ impl Plugin for AmbitionPokerPlugin {
                 (
                     close_with_the_route,
                     sit_down_on_arrival,
+                    skin::load_saloon_art,
                     skin::settle_saloon_art,
                     skin::open_pending_table,
                     note_the_table_activation,
+                    skin::release_saloon_art,
                 )
                     .chain(),
                 leave_when_closed,

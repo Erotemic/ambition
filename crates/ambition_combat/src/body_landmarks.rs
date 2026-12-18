@@ -302,5 +302,54 @@ pub fn rig_point_in_world(
     kin.material_map()?.point(BodyRigPose::to_body(canonical, kin.facing, Vec2::Y))
 }
 
+/// Where a body's hand is when neither its rig nor its art answers: a fixed
+/// fraction of its height ahead of and above its centre, in its own side and
+/// down axes.
+const FIXED_HAND_OFFSET: Vec2 = Vec2::new(0.18, -0.05);
+
+/// The fixed hand of a body at `pos`, facing `facing`, `height` tall, under
+/// plain downward gravity.
+pub fn fixed_hand_world_pos(pos: Vec2, facing: f32, height: f32) -> Vec2 {
+    fixed_hand_world_pos_in_frame(pos, facing, height, Vec2::new(0.0, 1.0))
+}
+
+/// The fixed hand of a body under the acceleration frame `gravity_dir`.
+/// `facing` is local side-facing, so the offset is in the body's side and
+/// down axes and is then resolved to the world.
+pub fn fixed_hand_world_pos_in_frame(pos: Vec2, facing: f32, height: f32, gravity_dir: Vec2) -> Vec2 {
+    let facing_sign = if facing >= 0.0 { 1.0 } else { -1.0 };
+    let hand_local = Vec2::new(FIXED_HAND_OFFSET.x * height * facing_sign, FIXED_HAND_OFFSET.y * height);
+    pos + ae::AccelerationFrame::new(gravity_dir).to_world(hand_local)
+}
+
+/// Where `body` holds a weapon or an item, in the world, on this tick.
+///
+/// It is the hand the body's rig or its art puts there
+/// ([`BodyLandmarks::gesture_hand_in_world`], ruling Q41). A body that
+/// publishes no hand, or states no art scale, answers with the fixed hand
+/// ([`fixed_hand_world_pos`]), mapped by physical material.
+///
+/// ONE answer for three readers, so that they agree: the muzzle of a weapon
+/// that fires from the hand, the place of a held item, and the prop the
+/// presentation draws over the hand.
+pub fn holding_hand_world(
+    landmarks: &BodyLandmarks,
+    body: Entity,
+    kin: &ae::BodyKinematics,
+) -> Result<Vec2, ae::frame::NumericFault> {
+    hand_or_fixed(landmarks.gesture_hand_in_world(body, LandmarkPose::ThisTick, kin), kin)
+}
+
+/// Use the fixed hand only when the body has no landmark.
+fn hand_or_fixed(
+    hand: Result<Option<Vec2>, ae::frame::NumericFault>,
+    kin: &ae::BodyKinematics,
+) -> Result<Vec2, ae::frame::NumericFault> {
+    match hand? {
+        Some(hand) => Ok(hand),
+        None => kin.material_map()?.point(fixed_hand_world_pos(Vec2::ZERO, kin.facing, kin.canonical_size.y)),
+    }
+}
+
 #[cfg(test)]
 mod tests;

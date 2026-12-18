@@ -16,8 +16,9 @@ use crate::control::possession::PossessionState;
 /// room-scoped. This system is the sole owner of `InCustodyOf` for non-item bodies.
 ///
 /// `InCustodyOf` remains derived rollback state because it is reconstructed from
-/// registered roots such as `PossessionState`. `GroundItem` is excluded because
-/// the item domain owns its custody projection. Writes are change-checked so
+/// registered roots such as `PossessionState`. An item is excluded
+/// (`CustodyProjectedByOwner`) because the item domain owns its custody
+/// projection. Writes are change-checked so
 /// reconciliation does not create unrewound change-tick churn.
 pub fn project_body_custody(
     mut commands: Commands,
@@ -42,7 +43,7 @@ pub fn project_body_custody(
             Entity,
             &ambition_platformer2d_shared_tangle::lifecycle::InCustodyOf,
         ),
-        Without<ambition_held_items::GroundItem>,
+        Without<ambition_platformer2d_shared_tangle::lifecycle::CustodyProjectedByOwner>,
     >,
 ) {
     use ambition_platformer2d_shared_tangle::lifecycle::{CustodyDurability, InCustodyOf};

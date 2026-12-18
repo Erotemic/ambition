@@ -213,6 +213,12 @@ def apply_to_world(world: Path, level_ids) -> list[str]:
         lines.extend(f"{level_id}: ORPHANED override {op['op']} {op.get('kind', '')} {op.get('iid')}: "
                      f"its entity is gone from the generator's room" for op in orphans)
     if any("ORPHANED" not in line for line in lines):
+        # The generator spent uids on what an override then removed (a
+        # removed entity, made again under a fresh iid): give back the
+        # unused tail of the counter, as the uid-leak check reads it.
+        top = max(io.uids_in_use(project, json.dumps(project)), default=0) + 1
+        if project.get("nextUid", 0) > top:
+            project["nextUid"] = top
         io.write_project(world, project)
     return lines
 

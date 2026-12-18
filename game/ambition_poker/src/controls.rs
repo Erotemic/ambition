@@ -27,13 +27,19 @@ use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 use bevy_poker::ui::Control;
 use ambition_platformer2d::platformer::camera_layers::{ACTIVITY_CAMERA_ORDER, ACTIVITY_UNDER_HUD_CAMERA_ORDER};
-use bevy_poker::{ControlPrompts, PokerBindings, PokerInputSource, PokerSession, Press, Prompt, TableCameraOrder};
+use bevy_poker::{ControlPrompts, PokerBindings, PokerInputSource, PokerSession, Press, Prompt, TableCameraOrder, TableViewer};
 
 use crate::in_world::POKER_CONTEXT;
+use crate::tables::PLAYER_SEAT;
 
-/// The seat that plays the table's human seat. The table has one, and the
-/// primary seat opens it (from the launcher or a story).
+/// The participant who plays the table's human seat. The table has one, and
+/// the primary participant opens it (from the launcher or a story).
 const PLAYER: ParticipantId = ParticipantId::PRIMARY;
+
+/// The player's viewer: the one drawn from the player's seat.
+fn is_players(viewer: &TableViewer) -> bool {
+    viewer.seat == Some(PLAYER_SEAT)
+}
 
 /// The menus a player opens from the table keep their buttons.
 const MENU_ACTIONS: [InputAction; 3] = [InputAction::Start, InputAction::Inventory, InputAction::Map];
@@ -62,15 +68,15 @@ pub(crate) fn route_the_seat(
     participants: Query<(&InputParticipant, &ParticipantContexts)>,
     seat_bindings: Option<Res<SeatBindings>>,
     pads: Query<Entity, With<Gamepad>>,
-    mut source: ResMut<PokerInputSource>,
+    mut viewers: Query<(&TableViewer, &mut PokerInputSource, &mut TableCameraOrder)>,
     mut bindings: ResMut<PokerBindings>,
-    order: Option<ResMut<TableCameraOrder>>,
     mut owned_before: Local<bool>,
 ) {
-    if session.is_none() {
+    let viewer = viewers.iter_mut().find(|(viewer, ..)| is_players(viewer));
+    let (Some(_), Some((_, mut source, mut order))) = (session, viewer) else {
         *owned_before = false;
         return;
-    }
+    };
     let slot = PLAYER.slot();
     // A composition with no participants (a headless test) reads as the
     // plugin does alone.
@@ -90,9 +96,7 @@ pub(crate) fn route_the_seat(
     };
     *owned_before = owns;
     source.set_if_neq(next);
-    if let Some(mut order) = order {
-        order.set_if_neq(TableCameraOrder(if owns { ACTIVITY_CAMERA_ORDER } else { ACTIVITY_UNDER_HUD_CAMERA_ORDER }));
-    }
+    order.set_if_neq(TableCameraOrder(if owns { ACTIVITY_CAMERA_ORDER } else { ACTIVITY_UNDER_HUD_CAMERA_ORDER }));
 
     let profile = ButtonRoute::from_contexts(Some(contexts)).profile;
     let menus: Vec<PhysicalControl> = seat_bindings
@@ -126,23 +130,24 @@ fn named(bindings: &PokerBindings, device: ActiveDevice) -> HashMap<Control, (Na
     named
 }
 
-/// Name the table's controls for the player's device, again when the
-/// device, the bindings or the published pictures change.
+/// Name the table's controls on the player's viewer for the player's
+/// device, again when the device, the bindings or the published pictures
+/// change.
 pub(crate) fn name_the_controls(
     mut commands: Commands,
-    session: Option<Res<PokerSession>>,
     bindings: Res<PokerBindings>,
     devices: Option<Res<SeatActiveDevices>>,
     images: ControlGlyphImages,
-    prompts: Option<Res<ControlPrompts>>,
+    viewers: Query<(Entity, &TableViewer, Option<&ControlPrompts>)>,
     mut named_for: Local<Option<ActiveDevice>>,
 ) {
-    let Some(session) = session else {
+    let Some((viewer, _, prompts)) = viewers.iter().find(|(_, viewer, _)| is_players(viewer)) else {
         *named_for = None;
         return;
     };
     let device = devices.as_deref().map_or_else(ActiveDevice::default, |devices| devices.for_seat(PLAYER.slot()));
-    if *named_for == Some(device) && !bindings.is_changed() && !images.is_changed() && !session.is_added() && prompts.is_some() {
+    // A new viewer has no prompts yet.
+    if *named_for == Some(device) && !bindings.is_changed() && !images.is_changed() && prompts.is_some() {
         return;
     }
     *named_for = Some(device);
@@ -156,8 +161,8 @@ pub(crate) fn name_the_controls(
             })
             .collect(),
     );
-    if prompts.as_deref() != Some(&next) {
-        commands.insert_resource(next);
+    if prompts != Some(&next) {
+        commands.entity(viewer).insert(next);
     }
 }
 

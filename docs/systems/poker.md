@@ -23,6 +23,7 @@ routes and story commands.
 | Another character as the player | `AMBITION_POKER_AVATAR=fia ./run_game.sh poker` (an id or a name: `npc_galwah`, `fia`, `card_shark`, ...). The others sit across. |
 | Fewer or more players across | `AMBITION_POKER_OPPONENTS=1` to `5`. Players past the three characters are strangers with medallions. |
 | The player at the near right | `AMBITION_POKER_CORNER=right` |
+| Several players at one table, each with a view | `AMBITION_POKER_PLAYERS=2` to `4`: the first seats are human, side by side. The player's devices play the first view; a click plays any. |
 | The table flat or in depth, whatever the game's renderer | `AMBITION_POKER_RENDERER=plane`, `perspective` or `orthographic` |
 | A recording | `AMBITION_POKER_STEP=<seconds>` makes each app frame that much table time (see Captures) |
 
@@ -69,6 +70,12 @@ them. The table draws over the game's HUD while the player plays, and under
 the HUD camera, which draws the menus, while a menu has the input
 (`ACTIVITY_CAMERA_ORDER` and `ACTIVITY_UNDER_HUD_CAMERA_ORDER` in the camera
 layer registry).
+
+Ambition seats its player first at every table (`tables::PLAYER_SEAT`), and
+the glue routes the player's devices, prompts and camera order to the viewer
+drawn from that seat. Each view of a table draws on a layer of its own
+(`ACTIVITY_RENDER_LAYER + i`, for up to `ACTIVITY_VIEWS` views) at orders of
+its own (`ACTIVITY_CAMERA_ORDER + 2i`).
 
 ## Tables in the story
 

@@ -11,9 +11,10 @@ use bevy_poker_core::{ActionKind, Card, Chips, PokerEvent, Seat};
 use crate::director::Presented;
 use crate::layout::{depth, TableLayout, CANVAS, CARD_SIZE};
 use crate::motion::{Ease, Flip, Motion, PresentationClock, Pulse, RestScale};
-use crate::session::{PokerSession, PresenterSpec, StartPokerSession};
+use crate::session::{PokerSession, PokerSessionSpec, PokerView, PresenterSpec, StartPokerSession};
 use crate::skin::{CardFaces, PokerSkin};
 use crate::view::{Beat, TableView};
+use crate::viewer::{InView, TableCameraOrder, TableViewer};
 use crate::{PokerAudioCue, PokerReaction, ReactionKind, SeatSpeech, TableOwned};
 
 /// The table's camera.
@@ -26,38 +27,6 @@ pub(crate) fn table_projection() -> Projection {
         scaling_mode: ScalingMode::AutoMin { min_width: CANVAS.x, min_height: CANVAS.y },
         ..OrthographicProjection::default_2d()
     })
-}
-
-/// The render layer of the live table, for anything spawned onto it.
-#[derive(Resource, Clone, Debug)]
-pub struct TableLayer(pub RenderLayers);
-
-/// The order the table's cameras draw at now. It starts as the session's
-/// `PokerView::camera_order`; a host may move it, for example under its
-/// menus while a menu has the player's input and back over its HUD after.
-#[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TableCameraOrder(pub isize);
-
-/// Draw the table at [`TableCameraOrder`]. In depth the 3D camera takes the
-/// order and the overlay follows it (`spatial::overlay_camera`).
-pub(crate) fn order_cameras(
-    order: Option<Res<TableCameraOrder>>,
-    mut flat: Query<&mut Camera, With<TableCamera>>,
-    #[cfg(feature = "spatial")] mut deep: Query<&mut Camera, (With<crate::spatial::TableCamera3d>, Without<TableCamera>)>,
-) {
-    let Some(order) = order else { return };
-    #[cfg(feature = "spatial")]
-    if let Some(mut camera) = deep.iter_mut().next() {
-        if camera.order != order.0 {
-            camera.order = order.0;
-        }
-        return;
-    }
-    for mut camera in &mut flat {
-        if camera.order != order.0 {
-            camera.order = order.0;
-        }
-    }
 }
 
 /// A seat's presentation anchor: a host draws its character as children of
@@ -167,7 +136,8 @@ pub struct Bubble {
     pub left: f32,
 }
 
-/// Spawn the table for a new session.
+/// Open the table for a new session: the session, and each viewer's
+/// presentation of it.
 pub(crate) fn open_table(
     mut commands: Commands,
     mut starts: MessageReader<StartPokerSession>,
@@ -175,7 +145,7 @@ pub(crate) fn open_table(
     skin: Option<Res<PokerSkin>>,
     existing: Option<Res<PokerSession>>,
     mut clock: ResMut<PresentationClock>,
-    #[cfg(feature = "spatial")] meshes: Option<ResMut<Assets<Mesh>>>,
+    #[cfg(feature = "spatial")] mut meshes: Option<ResMut<Assets<Mesh>>>,
 ) {
     let Some(StartPokerSession(spec)) = starts.read().last().cloned() else { return };
     // A table is drawn: an app with no images (a headless tool) cannot open one.
@@ -202,32 +172,48 @@ pub(crate) fn open_table(
             skin
         }
     };
-    let hero = spec.view.seat;
-    let layout = spec.layout.clone().unwrap_or_else(|| TableLayout::standard(spec.seats.len(), hero));
-    let layer = RenderLayers::layer(spec.view.layer);
-    let owned = (TableOwned, layer.clone());
     clock.speed = spec.speed;
+    for (index, view) in spec.viewers.iter().enumerate() {
+        #[cfg(feature = "spatial")]
+        open_view(&mut commands, &skin, &spec, view, index == 0, meshes.as_deref_mut());
+        #[cfg(not(feature = "spatial"))]
+        open_view(&mut commands, &skin, &spec, view, index == 0);
+    }
+    commands.insert_resource(session);
+}
 
-    commands.spawn((
-        owned.clone(),
-        TableCamera,
-        Camera2d,
-        Camera { order: spec.view.camera_order, clear_color: ClearColorConfig::Custom(skin.backdrop_color), ..default() },
-        table_projection(),
-    ));
-    // In depth: a 3D camera under this one, which draws the overlay
+/// One viewer's presentation of the table: its entity, its cameras and its
+/// scene, all on its own layer.
+fn open_view(
+    commands: &mut Commands,
+    skin: &PokerSkin,
+    spec: &PokerSessionSpec,
+    view: &PokerView,
+    voice: bool,
+    #[cfg(feature = "spatial")] meshes: Option<&mut Assets<Mesh>>,
+) {
+    let hero = view.seat;
+    let layout = view.layout.clone().unwrap_or_else(|| TableLayout::standard(spec.seats.len(), hero));
+    let layer = RenderLayers::layer(view.layer);
+    let viewer = commands.spawn_empty().id();
+    let owned = (TableOwned, InView(viewer), layer.clone());
+    let seen = (InView(viewer), layer.clone());
+
+    let camera = commands
+        .spawn((
+            owned.clone(),
+            TableCamera,
+            Camera2d,
+            Camera { order: view.camera_order, clear_color: ClearColorConfig::Custom(skin.backdrop_color), ..default() },
+            table_projection(),
+        ))
+        .id();
+    // In depth: a 3D camera under the 2D one, which becomes the overlay
     // (`spatial::overlay_camera` moves it above).
     #[cfg(feature = "spatial")]
-    if spec.view.presentation.is_spatial() {
+    if view.presentation.is_spatial() {
         match meshes {
-            Some(mut meshes) => crate::spatial::open_spatial(
-                &mut commands,
-                &mut meshes,
-                spec.view.presentation,
-                &layer,
-                spec.view.camera_order,
-                skin.backdrop_color,
-            ),
+            Some(meshes) => crate::spatial::open_spatial(commands, meshes, viewer, view.presentation, &layer, view.camera_order, skin.backdrop_color),
             None => warn!("poker: this app has no meshes, so the table is drawn flat"),
         }
     }
@@ -272,7 +258,7 @@ pub(crate) fn open_table(
         let label = label.clone();
         button.with_children(|b| {
             b.spawn((
-                layer.clone(),
+                seen.clone(),
                 Text2d::new(label),
                 TextFont { font: skin.display_font.clone(), font_size: 24.0.into(), ..default() },
                 TextColor(Color::srgb(0.12, 0.1, 0.09)),
@@ -295,12 +281,12 @@ pub(crate) fn open_table(
                     ))
                     .with_children(|m| {
                         m.spawn((
-                            layer.clone(),
+                            seen.clone(),
                             Sprite { image: skin.panel.clone(), color: spec_seat.color, custom_size: Some(Vec2::splat(150.0 * s.scale)), ..default() },
                             Transform::from_xyz(0.0, 110.0 * s.scale, 0.0),
                         ));
                         m.spawn((
-                            layer.clone(),
+                            seen.clone(),
                             Text2d::new(spec_seat.name.chars().next().map(String::from).unwrap_or_default()),
                             TextFont { font: skin.display_font.clone(), font_size: (84.0 * s.scale).into(), ..default() },
                             TextColor(Color::srgb(0.12, 0.08, 0.05)),
@@ -338,7 +324,7 @@ pub(crate) fn open_table(
         // would fall under the frame. The hero's hand line, its chips and
         // the action bar say the same.
         let action_line = !(s.hero && layout.hero_board.is_some());
-        spawn_plate(&mut commands, &skin, &layer, seat, s.plate, &spec_seat.name, action_line);
+        spawn_plate(commands, skin, viewer, &layer, seat, s.plate, &spec_seat.name, action_line);
         commands.spawn((
             owned.clone(),
             TurnGlow(seat),
@@ -346,7 +332,7 @@ pub(crate) fn open_table(
             Sprite { image: skin.glow.clone(), color: skin.palette.highlight.with_alpha(0.0), custom_size: Some(Vec2::new(420.0, 210.0)), ..default() },
             Transform::from_xyz(s.plate.x, s.plate.y, depth::PLATES - 1.0),
         ));
-        for kind in [crate::scene::PileKind::Stack(seat), crate::scene::PileKind::Bet(seat)] {
+        for kind in [PileKind::Stack(seat), PileKind::Bet(seat)] {
             let at = match kind {
                 PileKind::Stack(_) => s.stack,
                 _ => s.bet,
@@ -444,19 +430,28 @@ pub(crate) fn open_table(
 
     let names = spec.seats.iter().map(|s| s.name.clone()).collect();
     let stacks = spec.seats.iter().map(|s| s.stack).collect();
-    commands.insert_resource(TableView::new(names, stacks, hero));
-    commands.insert_resource(layout);
-    commands.insert_resource(TableLayer(layer));
-    commands.insert_resource(TableCameraOrder(spec.view.camera_order));
-    commands.insert_resource(session);
+    commands.entity(viewer).insert((
+        TableOwned,
+        TableViewer { seat: hero, layer, camera, voice },
+        TableView::new(names, stacks, hero),
+        layout,
+        view.area,
+        TableCameraOrder(view.camera_order),
+        view.input.clone(),
+        crate::input::ReaderMemory::default(),
+        crate::ui::BetSize::default(),
+        crate::puppet::SeatHands::default(),
+    ));
 }
 
-fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, layer: &RenderLayers, seat: Seat, at: Vec2, name: &str, action_line: bool) {
+#[allow(clippy::too_many_arguments)]
+fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, viewer: Entity, layer: &RenderLayers, seat: Seat, at: Vec2, name: &str, action_line: bool) {
     let size = Vec2::new(216.0, 68.0);
+    let seen = (InView(viewer), layer.clone());
     commands
         .spawn((
             TableOwned,
-            layer.clone(),
+            seen.clone(),
             Plate(seat),
             Sprite {
                 image: skin.panel.clone(),
@@ -474,7 +469,7 @@ fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, layer: &RenderLayers, 
         ))
         .with_children(|p| {
             p.spawn((
-                layer.clone(),
+                seen.clone(),
                 Label::PlateName(seat),
                 Text2d::new(name.to_owned()),
                 TextFont { font: skin.display_font.clone(), font_size: 25.0.into(), ..default() },
@@ -482,7 +477,7 @@ fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, layer: &RenderLayers, 
                 Transform::from_xyz(0.0, 13.0, 0.1),
             ));
             p.spawn((
-                layer.clone(),
+                seen.clone(),
                 Label::PlateStack(seat),
                 Text2d::new(""),
                 TextFont { font: skin.font.clone(), font_size: 23.0.into(), ..default() },
@@ -491,7 +486,7 @@ fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, layer: &RenderLayers, 
             ));
             if action_line {
                 p.spawn((
-                    layer.clone(),
+                    seen.clone(),
                     Label::PlateAction(seat),
                     Text2d::new(""),
                     TextFont { font: skin.display_font.clone(), font_size: 24.0.into(), ..default() },
@@ -503,8 +498,9 @@ fn spawn_plate(commands: &mut Commands, skin: &PokerSkin, layer: &RenderLayers, 
 }
 
 /// Spawn a card with its back up at `pose`.
-fn spawn_card(commands: &mut Commands, skin: &PokerSkin, layer: &RenderLayers, slot: CardSlot, face: Option<Card>, pose: Transform) -> Entity {
-    let mut entity = commands.spawn((TableOwned, layer.clone(), TableCard { slot, face, face_up: false }, skin.back_sprite(), pose));
+fn spawn_card(commands: &mut Commands, stage: &Stage, slot: CardSlot, face: Option<Card>, pose: Transform) -> Entity {
+    let (skin, layer) = (stage.skin, stage.layer);
+    let mut entity = commands.spawn((stage.parts(), TableCard { slot, face, face_up: false }, skin.back_sprite(), pose));
     if let (CardFaces::Plain { pips, .. }, Some(card)) = (&skin.faces, face) {
         let red = card.suit.is_red();
         let ink = if red { Color::srgb(0.7, 0.15, 0.12) } else { Color::srgb(0.11, 0.1, 0.1) };
@@ -607,245 +603,274 @@ pub(crate) fn run_fades(
     }
 }
 
-/// Context for drawing beats.
+/// One viewer's drawing of the beats.
 struct Stage<'a> {
     skin: &'a PokerSkin,
+    viewer: Entity,
     layer: &'a RenderLayers,
     hero: Option<Seat>,
+    /// The table's voice: this viewer's drawing sounds and reacts for all.
+    voice: bool,
 }
 
-/// Move the table's things for each presented beat.
-#[allow(clippy::too_many_arguments)]
+impl Stage<'_> {
+    /// What each thing drawn for the viewer carries.
+    fn parts(&self) -> (TableOwned, InView, RenderLayers) {
+        (TableOwned, InView(self.viewer), self.layer.clone())
+    }
+
+    fn sound(&self, audio: &mut MessageWriter<PokerAudioCue>, cue: PokerAudioCue) {
+        if self.voice {
+            audio.write(cue);
+        }
+    }
+
+    /// A sound later in the beat, as something lands.
+    fn sound_after(&self, commands: &mut Commands, cue: PokerAudioCue, after: f32) {
+        if self.voice {
+            commands.spawn((TableOwned, DelayedCue { cue, after }));
+        }
+    }
+
+    fn react(&self, reactions: &mut MessageWriter<PokerReaction>, seat: Seat, kind: ReactionKind) {
+        if self.voice {
+            reactions.write(PokerReaction { seat, kind });
+        }
+    }
+}
+
+/// Move each viewer's things for each presented beat, as its seat sees it.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(crate) fn draw_beats(
     mut commands: Commands,
     mut beats: MessageReader<Presented>,
     skin: Option<Res<PokerSkin>>,
-    layout: Option<Res<TableLayout>>,
-    layer: Option<Res<TableLayer>>,
-    view: Res<TableView>,
-    mut cards: Query<(Entity, &mut TableCard, &Transform), Without<DealerButton>>,
-    mut piles: Query<(&mut ChipPile, &Transform), Without<TableCard>>,
+    viewers: Query<(Entity, &TableViewer, &TableView, &TableLayout, &crate::puppet::SeatHands)>,
+    mut cards: Query<(Entity, &mut TableCard, &Transform, &InView), Without<DealerButton>>,
+    mut piles: Query<(&mut ChipPile, &Transform, &InView), Without<TableCard>>,
     mut audio: MessageWriter<PokerAudioCue>,
     mut reactions: MessageWriter<PokerReaction>,
-    hands: Res<crate::puppet::SeatHands>,
 ) {
-    let (Some(skin), Some(layout), Some(layer)) = (skin, layout, layer) else {
+    let Some(skin) = skin else {
         beats.clear();
         return;
     };
-    let stage = Stage { skin: &skin, layer: &layer.0, hero: view.hero };
-    for Presented { beat, seconds, skipped } in beats.read() {
-        // Fit motions into the beat; a skipped beat shows its result at once.
-        let fit = if *skipped { 0.0 } else { 1.0 };
-        match beat {
-            Beat::Think { seat, decision } => {
-                reactions.write(PokerReaction { seat: *seat, kind: ReactionKind::Considering { deliberation: decision.deliberation } });
-            }
-            Beat::Deal { order } => {
-                let n = order.len();
-                let deck = layout.deck_pose();
-                for round in 0..2 {
-                    for (i, (seat, hole)) in order.iter().enumerate() {
-                        let delay = (round * n + i) as f32 * 0.09 * fit;
-                        let to = layout.seat_card(*seat, round);
-                        let face = hole.map(|h| h[round]);
-                        let card = spawn_card(&mut commands, stage.skin, stage.layer, CardSlot::Hole { seat: *seat, index: round }, face, deck);
-                        commands.entity(card).insert(Motion::new(deck, to, 0.32 * fit).delay(delay).arc(26.0));
-                        // Each card sounds as it lands, not the deal as one. A
-                        // skipped deal lands at once: one sound for all of it.
-                        if fit > 0.0 || (round == 0 && i == 0) {
-                            commands.spawn((TableOwned, DelayedCue { cue: PokerAudioCue::Deal { cards: 1 }, after: delay + 0.3 * fit }));
-                        }
-                        if Some(*seat) == stage.hero && face.is_some() {
-                            // The viewer's own cards turn over once both have arrived.
-                            let reveal_at = ((2 * n) as f32 * 0.09 + 0.3 + round as f32 * 0.08) * fit;
-                            commands.entity(card).insert(Flip::new(true, reveal_at, 0.26 * fit));
-                            commands.spawn((TableOwned, DelayedCue { cue: PokerAudioCue::Flip, after: reveal_at + 0.1 * fit }));
-                        }
-                    }
+    let presented: Vec<Presented> = beats.read().cloned().collect();
+    for (viewer, seen_by, view, layout, hands) in &viewers {
+        let stage = Stage { skin: &skin, viewer, layer: &seen_by.layer, hero: seen_by.seat, voice: seen_by.voice };
+        for Presented { beat, skipped, .. } in &presented {
+            // Fit motions into the beat; a skipped beat shows its result at once.
+            let fit = if *skipped { 0.0 } else { 1.0 };
+            match &beat.visible_to(stage.hero) {
+                Beat::Think { seat, decision } => {
+                    stage.react(&mut reactions, *seat, ReactionKind::Considering { deliberation: decision.deliberation });
                 }
-                for (seat, _) in order {
-                    reactions.write(PokerReaction { seat: *seat, kind: ReactionKind::ReceivedCards });
-                }
-            }
-            Beat::Turn(legal) => {
-                if Some(legal.seat) == stage.hero {
-                    audio.write(PokerAudioCue::YourTurn);
-                }
-                // A human's character weighs it up while the human decides:
-                // the same look for every hand.
-                reactions.write(PokerReaction { seat: legal.seat, kind: ReactionKind::Considering { deliberation: 0.6 } });
-            }
-            Beat::Event(event) => match event {
-                PokerEvent::HandStarted { button: b, .. } => {
-                    // Sweep last hand's cards back to the dealer.
+                Beat::Deal { order } => {
+                    let n = order.len();
                     let deck = layout.deck_pose();
-                    for (i, (entity, _, transform)) in cards.iter().enumerate() {
-                        commands
-                            .entity(entity)
-                            .insert(Motion::new(*transform, deck, 0.35 * fit).delay(i as f32 * 0.02 * fit).arc(10.0).then_despawn());
+                    for round in 0..2 {
+                        for (i, (seat, hole)) in order.iter().enumerate() {
+                            let delay = (round * n + i) as f32 * 0.09 * fit;
+                            let to = layout.seat_card(*seat, round);
+                            let face = hole.map(|h| h[round]);
+                            let card = spawn_card(&mut commands, &stage, CardSlot::Hole { seat: *seat, index: round }, face, deck);
+                            commands.entity(card).insert(Motion::new(deck, to, 0.32 * fit).delay(delay).arc(26.0));
+                            // Each card sounds as it lands, not the deal as one. A
+                            // skipped deal lands at once: one sound for all of it.
+                            if fit > 0.0 || (round == 0 && i == 0) {
+                                stage.sound_after(&mut commands, PokerAudioCue::Deal { cards: 1 }, delay + 0.3 * fit);
+                            }
+                            if Some(*seat) == stage.hero && face.is_some() {
+                                // The viewer's own cards turn over once both have arrived.
+                                let reveal_at = ((2 * n) as f32 * 0.09 + 0.3 + round as f32 * 0.08) * fit;
+                                commands.entity(card).insert(Flip::new(true, reveal_at, 0.26 * fit));
+                                stage.sound_after(&mut commands, PokerAudioCue::Flip, reveal_at + 0.1 * fit);
+                            }
+                        }
                     }
-                    let _ = b;
-                    audio.write(PokerAudioCue::Shuffle);
-                }
-                PokerEvent::BlindPosted { seat, amount, .. } => {
-                    move_chips(&mut commands, &stage, &mut piles, PileKind::Stack(*seat), PileKind::Bet(*seat), *amount, 0.0, 0.3 * fit);
-                    audio.write(PokerAudioCue::ChipsBet { amount: *amount });
-                }
-                PokerEvent::HoleCards { .. } | PokerEvent::ToAct { .. } => {}
-                PokerEvent::Acted { seat, kind, put_in, street_total, all_in, .. } => {
-                    if *put_in > 0 {
-                        // A seated character pushes them in: they leave its hand
-                        // as the push arrives.
-                        let hand = hands.push.get(seat).copied();
-                        let delay = if hand.is_some() { if matches!(kind, ActionKind::Call) { 0.2 } else { 0.3 } } else { 0.08 };
-                        move_chips_from(&mut commands, &stage, &mut piles, PileKind::Stack(*seat), hand, PileKind::Bet(*seat), *put_in, delay * fit, 0.3 * fit);
+                    for (seat, _) in order {
+                        stage.react(&mut reactions, *seat, ReactionKind::ReceivedCards);
                     }
-                    match kind {
-                        ActionKind::Fold => {
-                            let center = Vec3::new(layout.felt_center.x, layout.felt_center.y + 60.0, depth::CARDS_ON_TABLE - 1.0);
-                            for (entity, card, transform) in cards.iter() {
-                                if matches!(card.slot, CardSlot::Hole { seat: s, .. } if s == *seat) {
-                                    let mut to = *transform;
-                                    to.translation = to.translation.lerp(center, 0.55);
-                                    to.translation.z = depth::CARDS_ON_TABLE - 1.0;
-                                    to.rotate_z(0.6);
-                                    // Thrown when the arm is out: its Fold pose takes about 0.2 s.
-                                    let throw = 0.2 * fit;
+                }
+                Beat::Turn(legal) => {
+                    if Some(legal.seat) == stage.hero {
+                        // The cue for the viewer whose turn it is, from its own
+                        // drawing: the voice may be another viewer's.
+                        audio.write(PokerAudioCue::YourTurn);
+                    }
+                    // A human's character weighs it up while the human decides:
+                    // the same look for every hand.
+                    stage.react(&mut reactions, legal.seat, ReactionKind::Considering { deliberation: 0.6 });
+                }
+                Beat::Event(event) => match event {
+                    PokerEvent::HandStarted { button: b, .. } => {
+                        // Sweep last hand's cards back to the dealer.
+                        let deck = layout.deck_pose();
+                        for (i, (entity, _, transform, _)) in cards.iter().filter(|c| c.3 .0 == viewer).enumerate() {
+                            commands
+                                .entity(entity)
+                                .insert(Motion::new(*transform, deck, 0.35 * fit).delay(i as f32 * 0.02 * fit).arc(10.0).then_despawn());
+                        }
+                        let _ = b;
+                        stage.sound(&mut audio, PokerAudioCue::Shuffle);
+                    }
+                    PokerEvent::BlindPosted { seat, amount, .. } => {
+                        move_chips(&mut commands, &stage, &mut piles, PileKind::Stack(*seat), PileKind::Bet(*seat), *amount, 0.0, 0.3 * fit);
+                        stage.sound(&mut audio, PokerAudioCue::ChipsBet { amount: *amount });
+                    }
+                    PokerEvent::HoleCards { .. } | PokerEvent::ToAct { .. } => {}
+                    PokerEvent::Acted { seat, kind, put_in, street_total, all_in, .. } => {
+                        if *put_in > 0 {
+                            // A seated character pushes them in: they leave its hand
+                            // as the push arrives.
+                            let hand = hands.push.get(seat).copied();
+                            let delay = if hand.is_some() { if matches!(kind, ActionKind::Call) { 0.2 } else { 0.3 } } else { 0.08 };
+                            move_chips_from(&mut commands, &stage, &mut piles, PileKind::Stack(*seat), hand, PileKind::Bet(*seat), *put_in, delay * fit, 0.3 * fit);
+                        }
+                        match kind {
+                            ActionKind::Fold => {
+                                let center = Vec3::new(layout.felt_center.x, layout.felt_center.y + 60.0, depth::CARDS_ON_TABLE - 1.0);
+                                for (entity, card, transform, _) in cards.iter().filter(|c| c.3 .0 == viewer) {
+                                    if matches!(card.slot, CardSlot::Hole { seat: s, .. } if s == *seat) {
+                                        let mut to = *transform;
+                                        to.translation = to.translation.lerp(center, 0.55);
+                                        to.translation.z = depth::CARDS_ON_TABLE - 1.0;
+                                        to.rotate_z(0.6);
+                                        // Thrown when the arm is out: its Fold pose takes about 0.2 s.
+                                        let throw = 0.2 * fit;
+                                        commands.entity(entity).insert((
+                                            Motion::new(*transform, to, 0.35 * fit).delay(throw).arc(18.0).then_despawn(),
+                                            Fade { delay: throw + 0.1 * fit, duration: 0.3 * fit, elapsed: 0.0 },
+                                        ));
+                                    }
+                                }
+                                stage.sound(&mut audio, PokerAudioCue::Fold);
+                                stage.react(&mut reactions, *seat, ReactionKind::Folded);
+                            }
+                            ActionKind::Check => {
+                                stage.sound(&mut audio, PokerAudioCue::Check);
+                                stage.react(&mut reactions, *seat, ReactionKind::Checked);
+                            }
+                            ActionKind::Call => {
+                                stage.sound(&mut audio, PokerAudioCue::ChipsBet { amount: *put_in });
+                                stage.react(&mut reactions, *seat, ReactionKind::Called { amount: *put_in, all_in: *all_in });
+                            }
+                            ActionKind::Bet | ActionKind::Raise => {
+                                stage.sound(&mut audio, if *all_in { PokerAudioCue::AllIn } else { PokerAudioCue::ChipsBet { amount: *put_in } });
+                                let big = *all_in || *street_total >= view.pot_total() / 2;
+                                stage.react(&mut reactions, *seat, ReactionKind::Bet { to: *street_total, all_in: *all_in, big });
+                                for (other, s) in view.seats.iter().enumerate() {
+                                    if other != *seat && s.in_hand && !s.folded {
+                                        stage.react(&mut reactions, other, ReactionKind::FacedBet { by: *seat, big });
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    PokerEvent::BetsGathered { .. } => {
+                        let mut i = 0;
+                        for seat in 0..layout.seats.len() {
+                            let amount = piles.iter().find(|(p, _, v)| v.0 == viewer && p.kind == PileKind::Bet(seat)).map_or(0, |(p, ..)| p.shown);
+                            if amount > 0 {
+                                move_chips(&mut commands, &stage, &mut piles, PileKind::Bet(seat), PileKind::Pot, amount, i as f32 * 0.05 * fit, 0.38 * fit);
+                                i += 1;
+                            }
+                        }
+                        if i > 0 {
+                            stage.sound(&mut audio, PokerAudioCue::Gather);
+                        }
+                    }
+                    PokerEvent::StreetDealt { cards: dealt, .. } => {
+                        let deck = layout.deck_pose();
+                        let start = view.board.len() - dealt.len();
+                        for (i, card) in dealt.iter().enumerate() {
+                            let slot = start + i;
+                            let to = layout.board_card(slot);
+                            let delay = i as f32 * 0.14 * fit;
+                            let entity = spawn_card(&mut commands, &stage, CardSlot::Board(slot), Some(*card), deck);
+                            let travel = 0.3 * fit;
+                            commands.entity(entity).insert((
+                                Motion::new(deck, to, travel).delay(delay).ease(Ease::OutCubic).arc(20.0),
+                                Flip::new(true, delay + travel + 0.04 * fit, 0.26 * fit),
+                            ));
+                            stage.sound_after(&mut commands, PokerAudioCue::Deal { cards: 1 }, delay + travel * 0.9);
+                            stage.sound_after(&mut commands, PokerAudioCue::Flip, delay + travel + 0.12 * fit);
+                        }
+                    }
+                    PokerEvent::Returned { seat, amount } => {
+                        let from = if piles.iter().any(|(p, _, v)| v.0 == viewer && p.kind == PileKind::Bet(*seat) && p.shown >= *amount) {
+                            PileKind::Bet(*seat)
+                        } else {
+                            PileKind::Pot
+                        };
+                        move_chips(&mut commands, &stage, &mut piles, from, PileKind::Stack(*seat), *amount, 0.0, 0.34 * fit);
+                        stage.sound(&mut audio, PokerAudioCue::ChipsBet { amount: *amount });
+                    }
+                    PokerEvent::Revealed { seat, hand, cards: shown } => {
+                        for (entity, mut card, transform, in_view) in cards.iter_mut() {
+                            let CardSlot::Hole { seat: s, index } = card.slot else { continue };
+                            if in_view.0 != viewer || s != *seat || card.face_up {
+                                continue;
+                            }
+                            // The viewer was dealt this card face down and blank:
+                            // now it has a face.
+                            card.face = Some(shown[index]);
+                            // Lift the cards toward the middle and turn them over, a
+                            // little larger so the hand reads from across the table.
+                            let mut to = layout.seat_card(*seat, index);
+                            if Some(*seat) != stage.hero {
+                                let toward = (layout.felt_center - to.translation.truncate()).normalize_or_zero() * 30.0;
+                                to.translation += toward.extend(0.0);
+                                to.scale = Vec3::splat(layout.seats[*seat].card_scale * 1.25);
+                            }
+                            commands.entity(entity).insert((
+                                Motion::new(*transform, to, 0.45 * fit).ease(Ease::OutBack),
+                                Flip::new(true, 0.08 * fit, 0.3 * fit),
+                            ));
+                        }
+                        stage.sound(&mut audio, PokerAudioCue::Reveal);
+                        let strong = hand.category >= bevy_poker_core::HandCategory::Straight;
+                        stage.react(&mut reactions, *seat, ReactionKind::Revealed { strong });
+                    }
+                    PokerEvent::PotAwarded { shares, hand, amount, .. } => {
+                        if let Some(hand) = hand {
+                            for (entity, card, transform, _) in cards.iter().filter(|c| c.3 .0 == viewer) {
+                                if card.face.is_some_and(|f| hand.best_five.contains(&f)) {
                                     commands.entity(entity).insert((
-                                        Motion::new(*transform, to, 0.35 * fit).delay(throw).arc(18.0).then_despawn(),
-                                        Fade { delay: throw + 0.1 * fit, duration: 0.3 * fit, elapsed: 0.0 },
+                                        Pulse { delay: 0.0, duration: 0.55 * fit.max(0.01), elapsed: 0.0, amount: 0.12 },
+                                        RestScale(transform.scale),
+                                    ));
+                                    commands.spawn((
+                                        stage.parts(),
+                                        WinGlow,
+                                        Sprite { image: stage.skin.glow.clone(), color: stage.skin.palette.highlight.with_alpha(0.55), custom_size: Some(CARD_SIZE * transform.scale.truncate() * 1.6), ..default() },
+                                        Transform::from_xyz(transform.translation.x, transform.translation.y, transform.translation.z - 0.5),
+                                        Fade { delay: 1.0 * fit, duration: 0.6 * fit, elapsed: 0.0 },
                                     ));
                                 }
                             }
-                            audio.write(PokerAudioCue::Fold);
-                            reactions.write(PokerReaction { seat: *seat, kind: ReactionKind::Folded });
                         }
-                        ActionKind::Check => {
-                            audio.write(PokerAudioCue::Check);
-                            reactions.write(PokerReaction { seat: *seat, kind: ReactionKind::Checked });
+                        for (i, (seat, share)) in shares.iter().enumerate() {
+                            move_chips(&mut commands, &stage, &mut piles, PileKind::Pot, PileKind::Stack(*seat), *share, 0.35 * fit + i as f32 * 0.1 * fit, 0.5 * fit);
+                            stage.react(&mut reactions, *seat, ReactionKind::Won { amount: *share, big: *amount >= view.seats.iter().map(|s| s.stack).sum::<Chips>() / 4 });
                         }
-                        ActionKind::Call => {
-                            audio.write(PokerAudioCue::ChipsBet { amount: *put_in });
-                            reactions.write(PokerReaction { seat: *seat, kind: ReactionKind::Called { amount: *put_in, all_in: *all_in } });
-                        }
-                        ActionKind::Bet | ActionKind::Raise => {
-                            audio.write(if *all_in { PokerAudioCue::AllIn } else { PokerAudioCue::ChipsBet { amount: *put_in } });
-                            let big = *all_in || *street_total >= view.pot_total() / 2;
-                            reactions.write(PokerReaction { seat: *seat, kind: ReactionKind::Bet { to: *street_total, all_in: *all_in, big } });
-                            for (other, s) in view.seats.iter().enumerate() {
-                                if other != *seat && s.in_hand && !s.folded {
-                                    reactions.write(PokerReaction { seat: other, kind: ReactionKind::FacedBet { by: *seat, big } });
-                                }
+                        for (seat, s) in view.seats.iter().enumerate() {
+                            if s.in_hand && !shares.iter().any(|(w, _)| *w == seat) && s.revealed.is_some() {
+                                stage.react(&mut reactions, seat, ReactionKind::Lost);
                             }
                         }
+                        stage.sound(&mut audio, PokerAudioCue::Win { amount: *amount });
                     }
-                }
-                PokerEvent::BetsGathered { .. } => {
-                    let mut i = 0;
-                    for seat in 0..layout.seats.len() {
-                        let amount = piles.iter().find(|(p, _)| p.kind == PileKind::Bet(seat)).map_or(0, |(p, _)| p.shown);
-                        if amount > 0 {
-                            move_chips(&mut commands, &stage, &mut piles, PileKind::Bet(seat), PileKind::Pot, amount, i as f32 * 0.05 * fit, 0.38 * fit);
-                            i += 1;
-                        }
+                    PokerEvent::HandEnded { .. } => {}
+                    PokerEvent::Eliminated { seat, .. } => {
+                        stage.react(&mut reactions, *seat, ReactionKind::Eliminated);
                     }
-                    if i > 0 {
-                        audio.write(PokerAudioCue::Gather);
+                    PokerEvent::SessionEnded { .. } => {
+                        stage.sound(&mut audio, PokerAudioCue::SessionOver);
                     }
-                }
-                PokerEvent::StreetDealt { cards: dealt, .. } => {
-                    let deck = layout.deck_pose();
-                    let start = view.board.len() - dealt.len();
-                    for (i, card) in dealt.iter().enumerate() {
-                        let slot = start + i;
-                        let to = layout.board_card(slot);
-                        let delay = i as f32 * 0.14 * fit;
-                        let entity = spawn_card(&mut commands, stage.skin, stage.layer, CardSlot::Board(slot), Some(*card), deck);
-                        let travel = 0.3 * fit;
-                        commands.entity(entity).insert((
-                            Motion::new(deck, to, travel).delay(delay).ease(Ease::OutCubic).arc(20.0),
-                            Flip::new(true, delay + travel + 0.04 * fit, 0.26 * fit),
-                        ));
-                        commands.spawn((TableOwned, DelayedCue { cue: PokerAudioCue::Deal { cards: 1 }, after: delay + travel * 0.9 }));
-                        commands.spawn((TableOwned, DelayedCue { cue: PokerAudioCue::Flip, after: delay + travel + 0.12 * fit }));
-                    }
-                }
-                PokerEvent::Returned { seat, amount } => {
-                    let from = if piles.iter().any(|(p, _)| p.kind == PileKind::Bet(*seat) && p.shown >= *amount) {
-                        PileKind::Bet(*seat)
-                    } else {
-                        PileKind::Pot
-                    };
-                    move_chips(&mut commands, &stage, &mut piles, from, PileKind::Stack(*seat), *amount, 0.0, 0.34 * fit);
-                    audio.write(PokerAudioCue::ChipsBet { amount: *amount });
-                }
-                PokerEvent::Revealed { seat, hand, cards: shown } => {
-                    for (entity, mut card, transform) in cards.iter_mut() {
-                        let CardSlot::Hole { seat: s, index } = card.slot else { continue };
-                        if s != *seat || card.face_up {
-                            continue;
-                        }
-                        // The viewer was dealt this card face down and blank:
-                        // now it has a face.
-                        card.face = Some(shown[index]);
-                        // Lift the cards toward the middle and turn them over, a
-                        // little larger so the hand reads from across the table.
-                        let mut to = layout.seat_card(*seat, index);
-                        if Some(*seat) != stage.hero {
-                            let toward = (layout.felt_center - to.translation.truncate()).normalize_or_zero() * 30.0;
-                            to.translation += toward.extend(0.0);
-                            to.scale = Vec3::splat(layout.seats[*seat].card_scale * 1.25);
-                        }
-                        commands.entity(entity).insert((
-                            Motion::new(*transform, to, 0.45 * fit).ease(Ease::OutBack),
-                            Flip::new(true, 0.08 * fit, 0.3 * fit),
-                        ));
-                    }
-                    audio.write(PokerAudioCue::Reveal);
-                    let strong = hand.category >= bevy_poker_core::HandCategory::Straight;
-                    reactions.write(PokerReaction { seat: *seat, kind: ReactionKind::Revealed { strong } });
-                }
-                PokerEvent::PotAwarded { shares, hand, amount, .. } => {
-                    if let Some(hand) = hand {
-                        for (entity, card, transform) in cards.iter() {
-                            if card.face.is_some_and(|f| hand.best_five.contains(&f)) {
-                                commands.entity(entity).insert((
-                                    Pulse { delay: 0.0, duration: 0.55 * fit.max(0.01), elapsed: 0.0, amount: 0.12 },
-                                    RestScale(transform.scale),
-                                ));
-                                commands.spawn((
-                                    TableOwned,
-                                    stage.layer.clone(),
-                                    WinGlow,
-                                    Sprite { image: stage.skin.glow.clone(), color: stage.skin.palette.highlight.with_alpha(0.55), custom_size: Some(CARD_SIZE * transform.scale.truncate() * 1.6), ..default() },
-                                    Transform::from_xyz(transform.translation.x, transform.translation.y, transform.translation.z - 0.5),
-                                    Fade { delay: 1.0 * fit, duration: 0.6 * fit, elapsed: 0.0 },
-                                ));
-                            }
-                        }
-                    }
-                    for (i, (seat, share)) in shares.iter().enumerate() {
-                        move_chips(&mut commands, &stage, &mut piles, PileKind::Pot, PileKind::Stack(*seat), *share, 0.35 * fit + i as f32 * 0.1 * fit, 0.5 * fit);
-                        reactions.write(PokerReaction { seat: *seat, kind: ReactionKind::Won { amount: *share, big: *amount >= view.seats.iter().map(|s| s.stack).sum::<Chips>() / 4 } });
-                    }
-                    for (seat, s) in view.seats.iter().enumerate() {
-                        if s.in_hand && !shares.iter().any(|(w, _)| *w == seat) && s.revealed.is_some() {
-                            reactions.write(PokerReaction { seat, kind: ReactionKind::Lost });
-                        }
-                    }
-                    audio.write(PokerAudioCue::Win { amount: *amount });
-                }
-                PokerEvent::HandEnded { .. } => {}
-                PokerEvent::Eliminated { seat, .. } => {
-                    reactions.write(PokerReaction { seat: *seat, kind: ReactionKind::Eliminated });
-                }
-                PokerEvent::SessionEnded { .. } => {
-                    audio.write(PokerAudioCue::SessionOver);
-                }
-            },
+                },
+            }
         }
-        let _ = seconds;
     }
 }
 
@@ -854,7 +879,7 @@ pub(crate) fn draw_beats(
 fn move_chips(
     commands: &mut Commands,
     stage: &Stage,
-    piles: &mut Query<(&mut ChipPile, &Transform), Without<TableCard>>,
+    piles: &mut Query<(&mut ChipPile, &Transform, &InView), Without<TableCard>>,
     from: PileKind,
     to: PileKind,
     amount: Chips,
@@ -870,7 +895,7 @@ fn move_chips(
 fn move_chips_from(
     commands: &mut Commands,
     stage: &Stage,
-    piles: &mut Query<(&mut ChipPile, &Transform), Without<TableCard>>,
+    piles: &mut Query<(&mut ChipPile, &Transform, &InView), Without<TableCard>>,
     from: PileKind,
     hand: Option<Vec2>,
     to: PileKind,
@@ -880,7 +905,10 @@ fn move_chips_from(
 ) {
     let mut start = None;
     let mut end = None;
-    for (mut pile, transform) in piles.iter_mut() {
+    for (mut pile, transform, in_view) in piles.iter_mut() {
+        if in_view.0 != stage.viewer {
+            continue;
+        }
         if pile.kind == from {
             pile.shown = pile.shown.saturating_sub(amount);
             start = Some(transform.translation);
@@ -896,8 +924,7 @@ fn move_chips_from(
     let to_pose = Transform::from_translation(end.with_z(depth::FLYING));
     commands
         .spawn((
-            TableOwned,
-            stage.layer.clone(),
+            stage.parts(),
             ChipFlight { to, amount },
             Motion::new(from_pose, to_pose, duration).delay(delay).arc(if hand.is_some() { 12.0 } else { 30.0 }).ease(Ease::OutCubic),
             from_pose,
@@ -956,33 +983,35 @@ pub(crate) fn show_after(
     }
 }
 
-/// Chips land: add them to their pile.
+/// Chips land: add them to their pile, in their viewer's scene.
 pub(crate) fn land_chips(
     mut commands: Commands,
-    flights: Query<(Entity, &ChipFlight), Without<Motion>>,
-    mut piles: Query<&mut ChipPile>,
+    flights: Query<(Entity, &ChipFlight, &InView), Without<Motion>>,
+    mut piles: Query<(&mut ChipPile, &InView)>,
+    viewers: Query<&TableViewer>,
     mut audio: MessageWriter<PokerAudioCue>,
 ) {
-    for (entity, flight) in &flights {
-        for mut pile in &mut piles {
-            if pile.kind == flight.to {
+    for (entity, flight, flown_for) in &flights {
+        for (mut pile, in_view) in &mut piles {
+            if in_view == flown_for && pile.kind == flight.to {
                 pile.shown += flight.amount;
             }
         }
         commands.entity(entity).despawn();
-        audio.write(PokerAudioCue::ChipsLand);
+        if viewers.get(flown_for.0).is_ok_and(|viewer| viewer.voice) {
+            audio.write(PokerAudioCue::ChipsLand);
+        }
     }
 }
 
-/// Draw each pile's chips when its amount changes.
+/// Draw each pile's chips when its amount changes, on the pile's layer.
 pub(crate) fn draw_piles(
     mut commands: Commands,
     skin: Option<Res<PokerSkin>>,
-    layer: Option<Res<TableLayer>>,
-    mut piles: Query<(Entity, &mut ChipPile, Option<&Children>)>,
+    mut piles: Query<(Entity, &mut ChipPile, &RenderLayers, Option<&Children>)>,
 ) {
-    let (Some(skin), Some(layer)) = (skin, layer) else { return };
-    for (entity, mut pile, children) in &mut piles {
+    let Some(skin) = skin else { return };
+    for (entity, mut pile, layer, children) in &mut piles {
         if pile.drawn == Some(pile.shown) {
             continue;
         }
@@ -1013,7 +1042,7 @@ pub(crate) fn draw_piles(
                 for k in 0..*n {
                     let mut sprite = skin.chip_sprite(*d);
                     sprite.custom_size = Some(size);
-                    p.spawn((layer.0.clone(), sprite, Transform::from_xyz(x, y + k as f32 * skin.chips.rise, row * -0.5 + k as f32 * 0.01 - c as f32 * 0.001)));
+                    p.spawn((layer.clone(), sprite, Transform::from_xyz(x, y + k as f32 * skin.chips.rise, row * -0.5 + k as f32 * 0.01 - c as f32 * 0.001)));
                 }
             }
         });
@@ -1022,185 +1051,205 @@ pub(crate) fn draw_piles(
 
 use crate::view::amount_text;
 
-/// Keep the words on the table in step with the view.
+/// Keep the words on each viewer's table in step with its view.
 #[allow(clippy::type_complexity)]
 pub(crate) fn write_labels(
-    view: Res<TableView>,
+    viewers: Query<(Entity, &TableView), With<TableViewer>>,
     skin: Option<Res<PokerSkin>>,
-    mut labels: Query<(&Label, &mut Text2d, &mut TextColor)>,
-    mut plates: Query<(&Plate, &mut Sprite), Without<TurnGlow>>,
-    mut glows: Query<(&TurnGlow, &mut Sprite), Without<Plate>>,
+    mut labels: Query<(&Label, &mut Text2d, &mut TextColor, &InView)>,
+    mut plates: Query<(&Plate, &mut Sprite, &InView), Without<TurnGlow>>,
+    mut glows: Query<(&TurnGlow, &mut Sprite, &InView), Without<Plate>>,
     clock: Res<PresentationClock>,
-    piles: Query<&ChipPile>,
-    table_cards: Query<&TableCard>,
+    all_piles: Query<(&ChipPile, &InView)>,
+    table_cards: Query<(&TableCard, &InView)>,
 ) {
     let Some(skin) = skin else { return };
-    if view.seats.is_empty() {
-        return;
-    }
-    // The hand's name waits for the cards to turn over.
-    let hero_face_up = table_cards.iter().any(|c| c.face_up && matches!(c.slot, CardSlot::Hole { seat, .. } if Some(seat) == view.hero));
-    let palette = &skin.palette;
-    for (label, mut text, mut color) in &mut labels {
-        let want = match *label {
-            Label::PlateName(_) => continue,
-            Label::PlateStack(seat) => {
-                let s = &view.seats[seat];
-                if s.busted && !s.in_hand { "out".to_owned() } else { amount_text(s.stack) }
+    for (viewer, view) in &viewers {
+        if view.seats.is_empty() {
+            continue;
+        }
+        let piles = || all_piles.iter().filter(move |(_, v)| v.0 == viewer).map(|(pile, _)| pile);
+        // The hand's name waits for the cards to turn over.
+        let hero_face_up = table_cards
+            .iter()
+            .any(|(c, v)| v.0 == viewer && c.face_up && matches!(c.slot, CardSlot::Hole { seat, .. } if Some(seat) == view.hero));
+        let palette = &skin.palette;
+        for (label, mut text, mut color, in_view) in &mut labels {
+            if in_view.0 != viewer {
+                continue;
             }
-            Label::PlateAction(seat) => {
-                let s = &view.seats[seat];
-                if s.thinking {
-                    let dots = ((clock.elapsed * 3.0) as usize % 3) + 1;
-                    ".".repeat(dots)
-                } else if let Some(hand) = &s.revealed {
-                    // The full name when it fits under the plate ("Three
-                    // Queens"), else its kind ("Two Pair").
-                    let full = hand.describe();
-                    if full.len() <= 16 { full } else { hand.category.name().to_owned() }
-                } else {
-                    match s.last_action {
-                        Some((_, _, true)) => "ALL IN".to_owned(),
-                        Some((ActionKind::Fold, ..)) => "FOLD".to_owned(),
-                        Some((ActionKind::Check, ..)) => "CHECK".to_owned(),
-                        Some((ActionKind::Call, ..)) => "CALL".to_owned(),
-                        Some((ActionKind::Bet, to, _)) => format!("BET {}", amount_text(to)),
-                        Some((ActionKind::Raise, to, _)) => format!("RAISE TO {}", amount_text(to)),
-                        None => String::new(),
+            let want = match *label {
+                Label::PlateName(_) => continue,
+                Label::PlateStack(seat) => {
+                    let s = &view.seats[seat];
+                    if s.busted && !s.in_hand { "out".to_owned() } else { amount_text(s.stack) }
+                }
+                Label::PlateAction(seat) => {
+                    let s = &view.seats[seat];
+                    if s.thinking {
+                        let dots = ((clock.elapsed * 3.0) as usize % 3) + 1;
+                        ".".repeat(dots)
+                    } else if let Some(hand) = &s.revealed {
+                        // The full name when it fits under the plate ("Three
+                        // Queens"), else its kind ("Two Pair").
+                        let full = hand.describe();
+                        if full.len() <= 16 { full } else { hand.category.name().to_owned() }
+                    } else {
+                        match s.last_action {
+                            Some((_, _, true)) => "ALL IN".to_owned(),
+                            Some((ActionKind::Fold, ..)) => "FOLD".to_owned(),
+                            Some((ActionKind::Check, ..)) => "CHECK".to_owned(),
+                            Some((ActionKind::Call, ..)) => "CALL".to_owned(),
+                            Some((ActionKind::Bet, to, _)) => format!("BET {}", amount_text(to)),
+                            Some((ActionKind::Raise, to, _)) => format!("RAISE TO {}", amount_text(to)),
+                            None => String::new(),
+                        }
                     }
                 }
-            }
-            Label::Bet(seat) => {
-                let shown = piles.iter().find(|p| p.kind == PileKind::Bet(seat)).map_or(0, |p| p.shown);
-                if shown > 0 { amount_text(shown) } else { String::new() }
-            }
-            Label::Pot => {
-                // The middle and the bets that have landed: a bet counts when
-                // its chips arrive, not when it is announced.
-                let landed: Chips = piles.iter().filter(|p| matches!(p.kind, PileKind::Bet(_))).map(|p| p.shown).sum();
-                let total = view.middle + landed;
-                if total == 0 {
-                    String::new()
-                } else if view.pots.len() > 1 {
-                    let sides: Vec<String> = view.pots.iter().skip(1).map(|p| amount_text(p.amount)).collect();
-                    format!("Pot {}\nside {}", amount_text(total), sides.join(" · "))
-                } else {
-                    format!("Pot {}", amount_text(total))
+                Label::Bet(seat) => {
+                    let shown = piles().find(|p| p.kind == PileKind::Bet(seat)).map_or(0, |p| p.shown);
+                    if shown > 0 { amount_text(shown) } else { String::new() }
                 }
-            }
-            // The result line names the hands; the plate keeps the hero's.
-            Label::HeroHand if view.result.is_some() || !hero_face_up => String::new(),
-            Label::HeroHand => match view.hero.and_then(|h| view.seats[h].cards.map(|c| (h, c))) {
-                Some((_, [Some(a), Some(b)])) => bevy_poker_core::describe_holding(&[a, b], &view.board),
-                _ => String::new(),
-            },
-            Label::Result => view.result.clone().unwrap_or_default(),
-        };
-        if text.0 != want {
-            text.0 = want;
-        }
-        if let Label::PlateAction(seat) = *label {
-            let s = &view.seats[seat];
-            // The action's colour says its kind at a glance: aggression
-            // warm, a call or check cool, all in gold.
-            color.0 = if s.revealed.is_some() && view.winners.contains(&seat) {
-                palette.gold
-            } else if s.folded {
-                palette.plate_dim
-            } else {
-                match s.last_action {
-                    Some((_, _, true)) => palette.gold,
-                    Some((ActionKind::Bet | ActionKind::Raise, ..)) => Color::srgb(1.0, 0.56, 0.4),
-                    Some((ActionKind::Call | ActionKind::Check, ..)) => Color::srgb(0.68, 0.86, 0.95),
-                    _ => palette.accent,
+                Label::Pot => {
+                    // The middle and the bets that have landed: a bet counts when
+                    // its chips arrive, not when it is announced.
+                    let landed: Chips = piles().filter(|p| matches!(p.kind, PileKind::Bet(_))).map(|p| p.shown).sum();
+                    let total = view.middle + landed;
+                    if total == 0 {
+                        String::new()
+                    } else if view.pots.len() > 1 {
+                        let sides: Vec<String> = view.pots.iter().skip(1).map(|p| amount_text(p.amount)).collect();
+                        format!("Pot {}\nside {}", amount_text(total), sides.join(" · "))
+                    } else {
+                        format!("Pot {}", amount_text(total))
+                    }
                 }
+                // The result line names the hands; the plate keeps the hero's.
+                Label::HeroHand if view.result.is_some() || !hero_face_up => String::new(),
+                Label::HeroHand => match view.hero.and_then(|h| view.seats[h].cards.map(|c| (h, c))) {
+                    Some((_, [Some(a), Some(b)])) => bevy_poker_core::describe_holding(&[a, b], &view.board),
+                    _ => String::new(),
+                },
+                Label::Result => view.result.clone().unwrap_or_default(),
             };
+            if text.0 != want {
+                text.0 = want;
+            }
+            if let Label::PlateAction(seat) = *label {
+                let s = &view.seats[seat];
+                // The action's colour says its kind at a glance: aggression
+                // warm, a call or check cool, all in gold.
+                color.0 = if s.revealed.is_some() && view.winners.contains(&seat) {
+                    palette.gold
+                } else if s.folded {
+                    palette.plate_dim
+                } else {
+                    match s.last_action {
+                        Some((_, _, true)) => palette.gold,
+                        Some((ActionKind::Bet | ActionKind::Raise, ..)) => Color::srgb(1.0, 0.56, 0.4),
+                        Some((ActionKind::Call | ActionKind::Check, ..)) => Color::srgb(0.68, 0.86, 0.95),
+                        _ => palette.accent,
+                    }
+                };
+            }
+        }
+        for (plate, mut sprite, in_view) in &mut plates {
+            if in_view.0 != viewer {
+                continue;
+            }
+            let s = &view.seats[plate.0];
+            let dim = s.folded || (s.busted && !s.in_hand);
+            sprite.color = if dim { palette.plate.with_alpha(0.55) } else { palette.plate };
+        }
+        for (glow, mut sprite, in_view) in &mut glows {
+            if in_view.0 != viewer {
+                continue;
+            }
+            let on = view.to_act == Some(glow.0) || view.winners.contains(&glow.0);
+            // Whose turn it is should read from across the room.
+            let pulse = 0.62 + 0.22 * (clock.elapsed * 4.0).sin();
+            let target = if on { pulse } else { 0.0 };
+            let a = sprite.color.alpha();
+            sprite.color = sprite.color.with_alpha(a + (target - a) * 0.2);
         }
     }
-    for (plate, mut sprite) in &mut plates {
-        let s = &view.seats[plate.0];
-        let dim = s.folded || (s.busted && !s.in_hand);
-        sprite.color = if dim { palette.plate.with_alpha(0.55) } else { palette.plate };
-    }
-    for (glow, mut sprite) in &mut glows {
-        let on = view.to_act == Some(glow.0) || view.winners.contains(&glow.0);
-        // Whose turn it is should read from across the room.
-        let pulse = 0.62 + 0.22 * (clock.elapsed * 4.0).sin();
-        let target = if on { pulse } else { 0.0 };
-        let a = sprite.color.alpha();
-        sprite.color = sprite.color.with_alpha(a + (target - a) * 0.2);
-    }
 }
 
-/// Move the dealer button to the button seat.
+/// The seat a viewer's dealer button was last sent to.
+#[derive(Component)]
+pub(crate) struct ButtonAt(Seat);
+
+/// Move each viewer's dealer button to the button seat.
 pub(crate) fn place_button(
-    view: Res<TableView>,
-    layout: Option<Res<TableLayout>>,
-    mut buttons: Query<(Entity, &Transform), (With<DealerButton>, Without<Motion>)>,
+    viewers: Query<(&TableView, &TableLayout), With<TableViewer>>,
+    buttons: Query<(Entity, &Transform, &InView, Option<&ButtonAt>), (With<DealerButton>, Without<Motion>)>,
     mut commands: Commands,
-    mut last: Local<Option<Seat>>,
 ) {
-    let (Some(layout), Some(seat)) = (layout, view.button) else { return };
-    if *last == Some(seat) {
-        return;
-    }
-    *last = Some(seat);
-    for (entity, transform) in &mut buttons {
-        let at = layout.seats[seat].button;
-        let to = Transform::from_xyz(at.x, at.y, transform.translation.z);
-        commands.entity(entity).insert(Motion::new(*transform, to, 0.45).arc(20.0));
+    for (entity, transform, in_view, at) in &buttons {
+        let Ok((view, layout)) = viewers.get(in_view.0) else { continue };
+        let Some(seat) = view.button else { continue };
+        if at.is_some_and(|at| at.0 == seat) {
+            continue;
+        }
+        let spot = layout.seats[seat].button;
+        let to = Transform::from_xyz(spot.x, spot.y, transform.translation.z);
+        commands.entity(entity).insert((Motion::new(*transform, to, 0.45).arc(20.0), ButtonAt(seat)));
     }
 }
 
-/// Show speech in a bubble by the seat.
+/// Show speech in a bubble by the seat, in every view.
 pub(crate) fn show_speech(
     mut commands: Commands,
     mut lines: MessageReader<SeatSpeech>,
     skin: Option<Res<PokerSkin>>,
-    layout: Option<Res<TableLayout>>,
-    layer: Option<Res<TableLayer>>,
+    viewers: Query<(Entity, &TableViewer, &TableLayout)>,
 ) {
-    let (Some(skin), Some(layout), Some(layer)) = (skin, layout, layer) else {
+    let Some(skin) = skin else {
         lines.clear();
         return;
     };
-    for line in lines.read() {
-        let Some(s) = layout.seats.get(line.seat) else { continue };
-        let width = 400.0;
-        let text_len = line.text.chars().count() as f32;
-        let lines_needed = (text_len * 15.5 / (width - 40.0)).ceil().max(1.0);
-        let height = 34.0 + lines_needed * 36.0;
-        // Inside the frame, and under the row of buttons at its top.
-        let mut at = s.speech;
-        at.x = at.x.clamp(-CANVAS.x * 0.5 + width * 0.5 + 20.0, CANVAS.x * 0.5 - width * 0.5 - 20.0);
-        at.y = at.y.min(CANVAS.y * 0.5 - 110.0 - height * 0.5);
-        let x = at.x;
-        commands
-            .spawn((
-                TableOwned,
-                layer.0.clone(),
-                Bubble { left: line.seconds },
-                Sprite {
-                    image: skin.panel.clone(),
-                    color: skin.palette.bubble,
-                    custom_size: Some(Vec2::new(width, height)),
-                    image_mode: SpriteImageMode::Sliced(TextureSlicer { border: BorderRect::all(skin.panel_border), ..default() }),
-                    ..default()
-                },
-                Transform::from_xyz(x, at.y, depth::BUBBLES).with_scale(Vec3::splat(0.6)),
-                Motion::new(Transform::from_xyz(x, at.y - 20.0, depth::BUBBLES).with_scale(Vec3::splat(0.6)), Transform::from_xyz(x, at.y, depth::BUBBLES), 0.25).ease(Ease::OutBack),
-            ))
-            .with_children(|b| {
-                b.spawn((
-                    layer.0.clone(),
-                    Text2d::new(line.text.clone()),
-                    TextFont { font: skin.font.clone(), font_size: 29.0.into(), ..default() },
-                    TextColor(skin.palette.bubble_text),
-                    TextLayout::justify(Justify::Center),
-                    TextBounds { width: Some(width - 36.0), height: None },
-                    Transform::from_xyz(0.0, 0.0, 0.1),
-                ));
-            });
+    let lines: Vec<SeatSpeech> = lines.read().cloned().collect();
+    for (viewer, seen_by, layout) in &viewers {
+        let layer = &seen_by.layer;
+        for line in &lines {
+            let Some(s) = layout.seats.get(line.seat) else { continue };
+            let width = 400.0;
+            let text_len = line.text.chars().count() as f32;
+            let lines_needed = (text_len * 15.5 / (width - 40.0)).ceil().max(1.0);
+            let height = 34.0 + lines_needed * 36.0;
+            // Inside the frame, and under the row of buttons at its top.
+            let mut at = s.speech;
+            at.x = at.x.clamp(-CANVAS.x * 0.5 + width * 0.5 + 20.0, CANVAS.x * 0.5 - width * 0.5 - 20.0);
+            at.y = at.y.min(CANVAS.y * 0.5 - 110.0 - height * 0.5);
+            let x = at.x;
+            commands
+                .spawn((
+                    TableOwned,
+                    InView(viewer),
+                    layer.clone(),
+                    Bubble { left: line.seconds },
+                    Sprite {
+                        image: skin.panel.clone(),
+                        color: skin.palette.bubble,
+                        custom_size: Some(Vec2::new(width, height)),
+                        image_mode: SpriteImageMode::Sliced(TextureSlicer { border: BorderRect::all(skin.panel_border), ..default() }),
+                        ..default()
+                    },
+                    Transform::from_xyz(x, at.y, depth::BUBBLES).with_scale(Vec3::splat(0.6)),
+                    Motion::new(Transform::from_xyz(x, at.y - 20.0, depth::BUBBLES).with_scale(Vec3::splat(0.6)), Transform::from_xyz(x, at.y, depth::BUBBLES), 0.25).ease(Ease::OutBack),
+                ))
+                .with_children(|b| {
+                    b.spawn((
+                        layer.clone(),
+                        Text2d::new(line.text.clone()),
+                        TextFont { font: skin.font.clone(), font_size: 29.0.into(), ..default() },
+                        TextColor(skin.palette.bubble_text),
+                        TextLayout::justify(Justify::Center),
+                        TextBounds { width: Some(width - 36.0), height: None },
+                        Transform::from_xyz(0.0, 0.0, 0.1),
+                    ));
+                });
+        }
     }
 }
 
@@ -1216,11 +1265,12 @@ pub(crate) fn age_bubbles(mut commands: Commands, clock: Res<PresentationClock>,
 /// Fit the result ribbon and the hand ribbon to their lines; without a line
 /// a ribbon is clear. (Size and colour, not visibility: this runs after the
 /// frame's visibility is decided.)
+#[allow(clippy::type_complexity)]
 pub(crate) fn fit_result_ribbon(
     skin: Option<Res<PokerSkin>>,
-    lines: Query<(&Label, &Text2d, &bevy::text::TextLayoutInfo)>,
-    mut results: Query<&mut Sprite, (With<ResultRibbon>, Without<HandRibbon>)>,
-    mut hands: Query<&mut Sprite, (With<HandRibbon>, Without<ResultRibbon>)>,
+    lines: Query<(&Label, &Text2d, &bevy::text::TextLayoutInfo, &InView)>,
+    mut results: Query<(&mut Sprite, &InView), (With<ResultRibbon>, Without<HandRibbon>)>,
+    mut hands: Query<(&mut Sprite, &InView), (With<HandRibbon>, Without<ResultRibbon>)>,
 ) {
     let Some(skin) = skin else { return };
     let fit = |sprite: &mut Sprite, line: Option<(&Text2d, &bevy::text::TextLayoutInfo)>, pad: Vec2, alpha: f32| {
@@ -1237,15 +1287,17 @@ pub(crate) fn fit_result_ribbon(
             sprite.custom_size = want;
         }
     };
-    let line = |kind: fn(&Label) -> bool| lines.iter().find(|(label, ..)| kind(label)).map(|(_, text, info)| (text, info));
-    if let Some(result) = line(|label| matches!(label, Label::Result)) {
-        for mut sprite in &mut results {
+    // Each ribbon fits its own viewer's line.
+    let line = |kind: fn(&Label) -> bool, viewer: InView| {
+        lines.iter().find(|(label, .., v)| kind(label) && **v == viewer).map(|(_, text, info, _)| (text, info))
+    };
+    for (mut sprite, viewer) in &mut results {
+        if let Some(result) = line(|label| matches!(label, Label::Result), *viewer) {
             fit(&mut sprite, Some(result), Vec2::new(56.0, 22.0), 0.92);
         }
     }
-    let hand = line(|label| matches!(label, Label::HeroHand));
-    for mut sprite in &mut hands {
-        fit(&mut sprite, hand, HAND_RIBBON_PAD * 2.0, 0.85);
+    for (mut sprite, viewer) in &mut hands {
+        fit(&mut sprite, line(|label| matches!(label, Label::HeroHand), *viewer), HAND_RIBBON_PAD * 2.0, 0.85);
     }
 }
 
@@ -1253,19 +1305,22 @@ pub(crate) fn fit_result_ribbon(
 /// At the session's end the result line moves left: the end panel takes the
 /// bottom right.
 pub(crate) fn slide_result_aside(
-    view: Res<TableView>,
-    layout: Option<Res<TableLayout>>,
-    mut lines: Query<(&Label, &mut Transform), Without<ResultRibbon>>,
-    mut ribbons: Query<&mut Transform, With<ResultRibbon>>,
+    viewers: Query<(&TableView, &TableLayout), With<TableViewer>>,
+    mut lines: Query<(&Label, &mut Transform, &InView), Without<ResultRibbon>>,
+    mut ribbons: Query<(&mut Transform, &InView), With<ResultRibbon>>,
 ) {
-    let Some(layout) = layout else { return };
-    let x = if view.session_over.is_some() { layout.board[2].x - 440.0 } else { layout.board[2].x };
-    for (label, mut transform) in &mut lines {
-        if matches!(label, Label::Result) && transform.translation.x != x {
+    let x_for = |in_view: &InView| {
+        let (view, layout) = viewers.get(in_view.0).ok()?;
+        Some(if view.session_over.is_some() { layout.board[2].x - 440.0 } else { layout.board[2].x })
+    };
+    for (label, mut transform, in_view) in &mut lines {
+        let Some(x) = x_for(in_view).filter(|_| matches!(label, Label::Result)) else { continue };
+        if transform.translation.x != x {
             transform.translation.x = x;
         }
     }
-    for mut transform in &mut ribbons {
+    for (mut transform, in_view) in &mut ribbons {
+        let Some(x) = x_for(in_view) else { continue };
         if transform.translation.x != x {
             transform.translation.x = x;
         }

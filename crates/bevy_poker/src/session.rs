@@ -11,7 +11,7 @@ use bevy_poker_core::{
 
 use crate::director::Director;
 use crate::layout::TableLayout;
-use crate::view::{Beat, TableView};
+use crate::view::Beat;
 
 /// Makes a fresh strategy for a seat. Shared, so a spec stays `Clone`.
 pub type StrategyFactory = Arc<dyn Fn() -> Box<dyn Strategy> + Send + Sync>;
@@ -101,24 +101,41 @@ impl TablePresentation {
     }
 }
 
-/// Where the table renders, and from which seat.
-#[derive(Clone, Copy, Debug)]
+/// One viewer of the table ([`crate::viewer`]): from which seat, where in the
+/// window, on which render layer, and read from which devices.
+#[derive(Clone, Debug)]
 pub struct PokerView {
     /// The seat the table is drawn from: its cards face up, its corner
-    /// near. `None`: a spectator's view.
+    /// near. `None`: a spectator, who sees every card dealt.
     pub seat: Option<Seat>,
-    /// The render layer every table entity is on.
+    /// The render layer of everything drawn for this viewer: its own, so
+    /// that no other viewer's camera draws it.
     pub layer: usize,
     /// The table camera's order: above a host's own cameras when it draws over
     /// a paused game. A spatial table's 3D camera takes this order and the 2D
-    /// overlay the next.
+    /// overlay the next. Each viewer needs orders of its own: two 3D
+    /// cameras at one order in one window draw only one view.
     pub camera_order: isize,
     pub presentation: TablePresentation,
+    /// Where in the window it draws.
+    pub area: crate::viewer::ViewArea,
+    /// `None`: the standard layout for the seat count, from `seat`.
+    pub layout: Option<TableLayout>,
+    /// The devices the plugin's reader reads for this viewer's seat.
+    pub input: crate::input::PokerInputSource,
 }
 
 impl Default for PokerView {
     fn default() -> Self {
-        Self { seat: None, layer: 23, camera_order: 50, presentation: TablePresentation::Plane }
+        Self {
+            seat: None,
+            layer: 23,
+            camera_order: 50,
+            presentation: TablePresentation::Plane,
+            area: default(),
+            layout: None,
+            input: default(),
+        }
     }
 }
 
@@ -131,9 +148,8 @@ pub struct PokerSessionSpec {
     pub first_button: Option<Seat>,
     pub deals: Vec<bevy_poker_core::AuthoredDeal>,
     pub limits: SessionLimits,
-    pub view: PokerView,
-    /// `None`: the standard layout for the seat count.
-    pub layout: Option<TableLayout>,
+    /// Who sees the table. The first is the table's voice.
+    pub viewers: Vec<PokerView>,
     /// Presentation speed, 1 = normal.
     pub speed: f32,
     /// Deal each hand when the last has been shown (else wait for
@@ -142,7 +158,10 @@ pub struct PokerSessionSpec {
 }
 
 impl PokerSessionSpec {
-    /// A session viewed from its first hero's seat.
+    /// A session with a viewer for each hero, side by side, each on its
+    /// own layer (from 23) and cameras (from order 50). The first reads the
+    /// keyboard and every pad; a host gives the others their devices. With
+    /// no hero, one spectator.
     pub fn new(seats: Vec<SeatSpec>, stakes: Stakes, seed: u64) -> Self {
         let mut spec = Self {
             seats,
@@ -151,12 +170,25 @@ impl PokerSessionSpec {
             first_button: None,
             deals: Vec::new(),
             limits: SessionLimits { end_when_heroes_bust: true, ..default() },
-            view: PokerView::default(),
-            layout: None,
+            viewers: Vec::new(),
             speed: 1.0,
             auto_deal: true,
         };
-        spec.view.seat = spec.heroes().first().copied();
+        let heroes = spec.heroes();
+        let seats: Vec<Option<Seat>> = if heroes.is_empty() { vec![None] } else { heroes.into_iter().map(Some).collect() };
+        let count = seats.len();
+        spec.viewers = seats
+            .into_iter()
+            .enumerate()
+            .map(|(i, seat)| PokerView {
+                seat,
+                layer: 23 + i,
+                camera_order: 50 + 2 * i as isize,
+                area: crate::viewer::ViewArea::split(i, count),
+                input: if i == 0 { default() } else { crate::input::PokerInputSource::off() },
+                ..default()
+            })
+            .collect();
         spec
     }
 
@@ -245,11 +277,10 @@ impl PokerSession {
         Ok(Self { table, players, log: Vec::new(), hold_deal: false, deal_asked: false, spec })
     }
 
-    /// Record events and queue them for presentation, hidden from the viewer
-    /// as the view's seat requires.
+    /// Record events and queue them for presentation. Each viewer sees them
+    /// as its seat may ([`Beat::visible_to`]).
     fn present(&mut self, director: &mut Director, events: Vec<PokerEvent>) {
-        let seat = self.spec.view.seat;
-        director.queue.extend(events.iter().map(|e| Beat::Event(e.visible_to(seat))));
+        director.queue.extend(events.iter().cloned().map(Beat::Event));
         self.log.extend(events);
     }
 
@@ -266,7 +297,6 @@ pub(crate) fn drive(
     mut commands: Commands,
     session: Option<ResMut<PokerSession>>,
     mut director: ResMut<Director>,
-    view: Res<TableView>,
     mut orders: MessageReader<PokerCommand>,
     mut clock: ResMut<crate::motion::PresentationClock>,
 ) {
@@ -329,7 +359,7 @@ pub(crate) fn drive(
             }
         }
     }
-    if *session.table.phase() == TablePhase::BetweenHands && director.idle() && !view.session_over.is_some() {
+    if *session.table.phase() == TablePhase::BetweenHands && director.idle() {
         let may_deal = (session.spec.auto_deal && !session.hold_deal) || session.deal_asked;
         if may_deal {
             session.deal_asked = false;
@@ -354,11 +384,7 @@ pub fn close_table(world: &mut World) {
             e.despawn();
         }
     }
-    world.resource_mut::<Director>().queue.clear();
     *world.resource_mut::<Director>() = Director::default();
-    *world.resource_mut::<TableView>() = TableView::default();
-    #[cfg(feature = "spatial")]
-    world.remove_resource::<crate::spatial::SpatialTable>();
     world.write_message(PokerSessionFinished { outcome, heroes: session.spec.heroes(), log: session.log });
 }
 

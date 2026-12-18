@@ -18,10 +18,9 @@ use std::sync::Arc;
 
 use bevy::prelude::*;
 use bevy_poker::core::{AuthoredDeal, Personality, PersonalityStrategy, PlayerAction, ScriptStep, Scripted, Stakes};
-use bevy_poker::scene::TableLayer;
 use bevy_poker::{
-    PokerCommand, PokerSession, PokerSessionSpec, PokerSkin, Puppet, PuppetLibrary, PuppetPose, SeatKind, SeatSpeech, TableOwned,
-    TableView,
+    InView, PokerCommand, PokerSession, PokerSessionSpec, PokerSkin, Puppet, PuppetLibrary, PuppetPose, SeatKind, SeatSpeech, TableOwned,
+    TableView, TableViewer,
 };
 
 use crate::tables::{character, opponents, DEFAULT_AVATAR};
@@ -120,9 +119,8 @@ pub(crate) fn run_showcase(
     mut showcase: ResMut<Showcase>,
     session: Option<Res<PokerSession>>,
     clock: Res<bevy_poker::motion::PresentationClock>,
-    layer: Option<Res<TableLayer>>,
     skin: Option<Res<PokerSkin>>,
-    view: Res<TableView>,
+    viewers: Query<(Entity, &TableViewer, &TableView)>,
     mut puppets: Query<&mut Puppet>,
     mut captions: Query<&mut Text2d, With<Caption>>,
     mut speech: MessageWriter<SeatSpeech>,
@@ -132,7 +130,7 @@ pub(crate) fn run_showcase(
     if !showcase.active {
         return;
     }
-    let (Some(_session), Some(layer), Some(skin)) = (session, layer, skin) else {
+    let (Some(_session), Some(skin), Some((_, _, view))) = (session, skin, viewers.iter().find(|(_, viewer, _)| viewer.voice)) else {
         showcase.time = 0.0;
         showcase.shown = None;
         showcase.dealt = false;
@@ -140,16 +138,20 @@ pub(crate) fn run_showcase(
         return;
     };
     if captions.is_empty() {
-        commands.spawn((
-            TableOwned,
-            layer.0.clone(),
-            Caption,
-            Text2d::new(""),
-            TextFont { font: skin.display_font.clone(), font_size: 32.0.into(), ..default() },
-            TextColor(skin.palette.gold),
-            TextLayout::justify(Justify::Center),
-            Transform::from_xyz(0.0, 500.0, bevy_poker::layout::depth::BUBBLES + 5.0),
-        ));
+        // A caption over each view.
+        for (viewer, seen_by, _) in &viewers {
+            commands.spawn((
+                TableOwned,
+                InView(viewer),
+                seen_by.layer.clone(),
+                Caption,
+                Text2d::new(""),
+                TextFont { font: skin.display_font.clone(), font_size: 32.0.into(), ..default() },
+                TextColor(skin.palette.gold),
+                TextLayout::justify(Justify::Center),
+                Transform::from_xyz(0.0, 500.0, bevy_poker::layout::depth::BUBBLES + 5.0),
+            ));
+        }
         return;
     }
     showcase.time += clock.delta;

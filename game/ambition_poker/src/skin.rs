@@ -191,12 +191,19 @@ pub(crate) fn open_pending_table(
     }
     if let Some(mut spec) = pending.0.take() {
         // The game's activity camera band: over the world, under the menus.
-        use ambition_platformer2d::platformer::camera_layers::{ACTIVITY_CAMERA_ORDER, ACTIVITY_RENDER_LAYER};
-        spec.view.layer = ACTIVITY_RENDER_LAYER;
-        spec.view.camera_order = ACTIVITY_CAMERA_ORDER;
-        #[cfg(feature = "card_view")]
-        {
-            spec.view.presentation = presentation(renderer.as_deref());
+        use ambition_platformer2d::platformer::camera_layers::{ACTIVITY_CAMERA_ORDER, ACTIVITY_RENDER_LAYER, ACTIVITY_VIEWS};
+        if spec.viewers.len() > ACTIVITY_VIEWS {
+            warn!("poker: {} views of one table; the game draws {ACTIVITY_VIEWS}", spec.viewers.len());
+            spec.viewers.truncate(ACTIVITY_VIEWS);
+        }
+        for (i, view) in spec.viewers.iter_mut().enumerate() {
+            view.layer = ACTIVITY_RENDER_LAYER + i;
+            // Each view's cameras at orders of their own.
+            view.camera_order = ACTIVITY_CAMERA_ORDER + 2 * i as isize;
+            #[cfg(feature = "card_view")]
+            {
+                view.presentation = presentation(renderer.as_deref());
+            }
         }
         start.write(StartPokerSession(spec));
     }

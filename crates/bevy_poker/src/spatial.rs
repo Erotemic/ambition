@@ -46,19 +46,21 @@ use bevy::transform::TransformSystems;
 
 use crate::layout::{depth, CANVAS};
 use crate::motion::PresentationClock;
-use crate::scene::{TableCamera, TableLayer, TableOverlay};
+use crate::scene::{TableCamera, TableOverlay};
 use bevy_card_orbit::{CardOrbitCamera, CardOrbitSystems, CardViewOrbit};
 use crate::session::TablePresentation;
+use crate::viewer::{InView, TableViewer};
 use crate::TableOwned;
 
 /// The 3D camera under the overlay.
 #[derive(Component)]
 pub struct TableCamera3d;
 
-/// The card that draws a physical sprite.
+/// The card that draws a physical sprite, for the sprite's viewer.
 #[derive(Component)]
 pub(crate) struct CardMirror {
     card: Entity,
+    viewer: Entity,
     material: Handle<StandardMaterial>,
     look: Option<(AssetId<Image>, Affine2, Color)>,
 }
@@ -75,13 +77,15 @@ pub(crate) struct CardPaint {
     source: Entity,
 }
 
-/// The presentation of the open table.
-#[derive(Resource, Clone, Debug)]
-pub(crate) struct SpatialTable {
+/// A viewer's table in depth (on the viewer's entity).
+#[derive(Component, Clone, Debug)]
+pub(crate) struct SpatialView {
     pub presentation: TablePresentation,
     /// The eye's distance from the canvas plane.
     pub distance: f32,
     pub quad: Handle<Mesh>,
+    /// The overlay is drawn through the orbited eye.
+    pub following: bool,
 }
 
 /// The physical depth (world z, the canvas plane at 0, away is negative) of
@@ -186,10 +190,11 @@ fn rest_distance(fov_degrees: f32, half: Vec2) -> f32 {
     half.y / (fov_degrees.to_radians() * 0.5).tan()
 }
 
-/// Open the 3D camera under the table's 2D camera, which becomes the overlay.
+/// Open a viewer's 3D camera under its 2D camera, which becomes the overlay.
 pub(crate) fn open_spatial(
     commands: &mut Commands,
     meshes: &mut Assets<Mesh>,
+    viewer: Entity,
     presentation: TablePresentation,
     layer: &RenderLayers,
     order: isize,
@@ -217,6 +222,7 @@ pub(crate) fn open_spatial(
     };
     let camera = commands.spawn((
         TableOwned,
+        InView(viewer),
         TableCamera3d,
         layer.clone(),
         Camera3d::default(),
@@ -231,7 +237,7 @@ pub(crate) fn open_spatial(
     )).id();
     // The camera keeps its own orbit; it looks square on at the canvas.
     commands.entity(camera).insert(CardOrbitCamera::held_by(camera));
-    commands.insert_resource(SpatialTable { presentation, distance, quad });
+    commands.entity(viewer).insert(SpatialView { presentation, distance, quad, following: false });
 }
 
 /// The eye: at rest it looks at the canvas's middle; it drifts slowly, so
@@ -239,13 +245,13 @@ pub(crate) fn open_spatial(
 /// ([`CardViewOrbit`]), and the wheel then zooms the lens.
 pub(crate) fn place_eye(
     clock: Res<PresentationClock>,
-    table: Option<ResMut<SpatialTable>>,
-    mut cameras: Query<(&mut Transform, &mut Projection, Option<&CardViewOrbit>), With<TableCamera3d>>,
+    mut viewers: Query<&mut SpatialView>,
+    mut cameras: Query<(&mut Transform, &mut Projection, Option<&CardViewOrbit>, &InView), With<TableCamera3d>>,
 ) {
-    let Some(mut table) = table else { return };
     let t = clock.elapsed;
     let sway = Vec2::new(46.0 * (t * std::f32::consts::TAU / 17.0).sin(), 14.0 * (t * std::f32::consts::TAU / 23.0).sin());
-    for (mut transform, mut projection, orbit) in &mut cameras {
+    for (mut transform, mut projection, orbit, in_view) in &mut cameras {
+        let Ok(mut table) = viewers.get_mut(in_view.0) else { continue };
         let orbit = orbit.copied().unwrap_or_default();
         let rotation = orbit.applied(Quat::IDENTITY, 0.0);
         match (table.presentation, projection.as_mut()) {
@@ -294,13 +300,13 @@ fn is_overlay(entity: Entity, sprite: &Sprite, overlays: &Query<(), With<TableOv
     }
 }
 
-/// Give each physical sprite of the table its card, take the sprite out of
-/// the overlay, and keep the card where the sprite is, in depth.
+/// Give each physical sprite of a viewer's table its card, take the sprite
+/// out of the overlay, and keep the card where the sprite is, in depth. A
+/// sprite belongs to the viewer whose layer it is on.
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(crate) fn mirror_sprites(
     mut commands: Commands,
-    table: Option<Res<SpatialTable>>,
-    layer: Option<Res<TableLayer>>,
+    viewers: Query<(Entity, &TableViewer, &SpatialView)>,
     // Optional: a headless host (a test) has no renderer's assets, and
     // then never opens a spatial table.
     images: Option<Res<Assets<Image>>>,
@@ -313,15 +319,19 @@ pub(crate) fn mirror_sprites(
     parents: Query<&ChildOf>,
     mut cards: Query<(Entity, &MirrorOf, &mut Transform, &mut GlobalTransform, &mut Visibility, &mut InheritedVisibility, &mut CardPaint)>,
 ) {
-    let (Some(table), Some(layer), Some(images), Some(mut materials)) = (table, layer, images, materials) else { return };
+    let (Some(images), Some(mut materials)) = (images, materials) else { return };
+    if viewers.is_empty() {
+        return;
+    }
     let hidden = RenderLayers::none();
-    let k_of = |z: f32| match table.presentation {
+    let k_of = |table: &SpatialView, z: f32| match table.presentation {
         TablePresentation::Perspective { .. } => (table.distance - z) / table.distance,
         _ => 1.0,
     };
     for (entity, sprite, global, visible, anchor, mut layers, mirror) in &mut sources {
         let Some(mirror) = mirror else {
-            if !layers.intersects(&layer.0) || is_overlay(entity, sprite, &overlays, &parents) {
+            let Some((viewer, seen_by, table)) = viewers.iter().find(|(_, seen_by, _)| layers.intersects(&seen_by.layer)) else { continue };
+            if is_overlay(entity, sprite, &overlays, &parents) {
                 continue;
             }
             // Out of the overlay; drawn as a card from now on.
@@ -337,9 +347,10 @@ pub(crate) fn mirror_sprites(
             let card = commands
                 .spawn((
                     TableOwned,
+                    InView(viewer),
                     MirrorOf(entity),
                     CardPaint { z: 0.0, source: entity },
-                    layer.0.clone(),
+                    seen_by.layer.clone(),
                     Mesh3d(table.quad.clone()),
                     MeshMaterial3d(material.clone()),
                     NoFrustumCulling,
@@ -347,10 +358,11 @@ pub(crate) fn mirror_sprites(
                     Visibility::Hidden,
                 ))
                 .id();
-            commands.entity(entity).insert(CardMirror { card, material, look: None });
+            commands.entity(entity).insert(CardMirror { card, viewer, material, look: None });
             continue;
         };
         let mut mirror = mirror;
+        let Ok((_, _, table)) = viewers.get(mirror.viewer) else { continue };
         let Some(image) = images.get(&sprite.image) else { continue };
         let image_size = image.size_f32();
         let rect = sprite.rect.unwrap_or(Rect::from_corners(Vec2::ZERO, image_size));
@@ -379,7 +391,7 @@ pub(crate) fn mirror_sprites(
         // Where the sprite is, carried back to its depth.
         let (scale, rotation, translation) = global.to_scale_rotation_translation();
         let z = physical_depth(translation.z);
-        let k = k_of(z);
+        let k = k_of(table, z);
         let offset = -anchor.map_or(Vec2::ZERO, |a| a.0) * size;
         let centre = translation.truncate() + (rotation * (offset * scale.truncate()).extend(0.0)).truncate();
         let placed = Transform {
@@ -410,22 +422,19 @@ pub(crate) fn mirror_sprites(
     }
 }
 
-/// The 2D camera draws the overlay over the 3D one. While the 3D camera is
-/// orbited, the overlay is drawn through its eye and lens, on the plates'
-/// plane; at rest it is the flat canvas, exactly.
+/// Each viewer's 2D camera draws the overlay over its 3D one. While the 3D
+/// camera is orbited, the overlay is drawn through its eye and lens, on the
+/// plates' plane; at rest it is the flat canvas, exactly.
 #[allow(clippy::type_complexity)]
 pub(crate) fn overlay_camera(
-    table: Option<Res<SpatialTable>>,
+    mut viewers: Query<(&TableViewer, &mut SpatialView)>,
     mut overlays: Query<(&mut Camera, &mut Transform, &mut Projection), (With<TableCamera>, Without<TableCamera3d>)>,
-    threed: Query<(&Camera, &Transform, &Projection, Option<&CardViewOrbit>), With<TableCamera3d>>,
-    mut following: Local<bool>,
+    threed: Query<(&Camera, &Transform, &Projection, Option<&CardViewOrbit>, &InView), With<TableCamera3d>>,
 ) {
-    if table.is_none() {
-        return;
-    }
-    let Some((base, eye, lens, orbit)) = threed.iter().next() else { return };
-    let orbited = orbit.is_some_and(|orbit| *orbit != CardViewOrbit::default());
-    for (mut camera, mut transform, mut projection) in &mut overlays {
+    for (base, eye, lens, orbit, in_view) in &threed {
+        let Ok((seen_by, mut table)) = viewers.get_mut(in_view.0) else { continue };
+        let Ok((mut camera, mut transform, mut projection)) = overlays.get_mut(seen_by.camera) else { continue };
+        let orbited = orbit.is_some_and(|orbit| *orbit != CardViewOrbit::default());
         if camera.order != base.order + 1 || !matches!(camera.clear_color, ClearColorConfig::None) {
             camera.order = base.order + 1;
             camera.clear_color = ClearColorConfig::None;
@@ -434,12 +443,12 @@ pub(crate) fn overlay_camera(
             *projection = lens.clone();
             *transform = Transform::from_translation(eye.translation + eye.rotation * Vec3::Z * depth::PLATES)
                 .with_rotation(eye.rotation);
-        } else if *following {
+        } else if table.following {
             *projection = crate::scene::table_projection();
             *transform = Transform::default();
         }
+        table.following = orbited;
     }
-    *following = orbited;
 }
 
 /// The paint order of the cards each table camera draws, in the render world.

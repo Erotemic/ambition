@@ -9,14 +9,15 @@ use bevy::prelude::*;
 use bevy::ui::UiTargetCamera;
 use bevy_poker_core::{Chips, LegalActions, PlayerAction, SessionEnd};
 
-use crate::scene::{TableCamera, TableLayer};
 use crate::session::{PokerCommand, PokerSession};
 use crate::skin::PokerSkin;
 use crate::view::TableView;
+use crate::viewer::{InView, TableViewer};
 use crate::TableOwned;
 
-/// The raise the bar offers, as a street total.
-#[derive(Resource, Default, Clone, Copy, Debug)]
+/// The raise a viewer's bar offers, as a street total (on the viewer's
+/// entity).
+#[derive(Component, Default, Clone, Copy, Debug)]
 pub struct BetSize {
     pub to: Chips,
     /// The turn it was set for: reset at each new turn.
@@ -135,22 +136,27 @@ pub(crate) struct KeyHint;
 /// The design view: the controls are drawn for 1280 by 720.
 const DESIGN_VIEW: Vec2 = Vec2::new(1280.0, 720.0);
 
-/// Scale the controls with the table camera's view, so that on a small screen
-/// the bar stays beside the cards and does not cover them.
+/// Scale each viewer's controls with its camera's view, so that on a small
+/// screen the bar stays beside the cards and does not cover them.
 pub(crate) fn scale_controls(
-    cameras: Query<&Camera, With<TableCamera>>,
-    mut panels: Query<(&ViewScaled, &mut UiTransform)>,
-    mut hints: Query<&mut Node, With<KeyHint>>,
+    viewers: Query<&TableViewer>,
+    cameras: Query<&Camera>,
+    mut panels: Query<(&ViewScaled, &mut UiTransform, &InView)>,
+    mut hints: Query<(&mut Node, &InView), With<KeyHint>>,
 ) {
-    let Some(view) = cameras.iter().find_map(|c| c.logical_viewport_size()) else { return };
-    let s = (view / DESIGN_VIEW).min_element().clamp(0.62, 1.4);
-    let display = if s < 0.85 { Display::None } else { Display::Flex };
-    for mut node in &mut hints {
+    let scale = |in_view: &InView| {
+        let camera = cameras.get(viewers.get(in_view.0).ok()?.camera).ok()?;
+        Some((camera.logical_viewport_size()? / DESIGN_VIEW).min_element().clamp(0.62, 1.4))
+    };
+    for (mut node, in_view) in &mut hints {
+        let Some(s) = scale(in_view) else { continue };
+        let display = if s < 0.85 { Display::None } else { Display::Flex };
         if node.display != display {
             node.display = display;
         }
     }
-    for (scaled, mut transform) in &mut panels {
+    for (scaled, mut transform, in_view) in &mut panels {
+        let Some(s) = scale(in_view) else { continue };
         // A node scales about its centre; this shift (in its own size) puts
         // the corner back.
         let shift = scaled.corner * (1.0 - s) * 50.0;
@@ -161,18 +167,23 @@ pub(crate) fn scale_controls(
     }
 }
 
-/// Build the controls once the table's camera exists.
+/// Build each viewer's controls, drawn by its camera.
 pub(crate) fn build_controls(
     mut commands: Commands,
-    cameras: Query<Entity, Added<TableCamera>>,
+    viewers: Query<(Entity, &TableViewer, &crate::layout::TableLayout), Added<TableViewer>>,
     skin: Option<Res<PokerSkin>>,
-    layer: Option<Res<TableLayer>>,
-    session: Option<Res<PokerSession>>,
-    layout: Option<Res<crate::layout::TableLayout>>,
 ) {
-    let (Some(camera), Some(skin), Some(_layer), Some(session)) = (cameras.iter().next(), skin, layer, session) else { return };
+    let Some(skin) = skin else { return };
+    for (viewer, seen_by, layout) in &viewers {
+        build_view_controls(&mut commands, &skin, viewer, seen_by, layout);
+    }
+}
+
+fn build_view_controls(commands: &mut Commands, skin: &PokerSkin, viewer: Entity, seen_by: &TableViewer, layout: &crate::layout::TableLayout) {
+    let camera = seen_by.camera;
+    let mine = InView(viewer);
     // The bar is on the hero's side of the table, beyond its cards.
-    let right = layout.is_none_or(|l| l.hero_corner == crate::layout::HeroCorner::NearLeft);
+    let right = layout.hero_corner == crate::layout::HeroCorner::NearLeft;
     let bar_x: fn(Val) -> Node = if right { |v| Node { right: v, ..default() } } else { |v| Node { left: v, ..default() } };
     let (bar_corner, bar_align) = if right { (1.0, AlignItems::FlexEnd) } else { (-1.0, AlignItems::FlexStart) };
     let face_x: fn(Val) -> Node = if right { |v| Node { left: v, ..default() } } else { |v| Node { right: v, ..default() } };
@@ -181,10 +192,11 @@ pub(crate) fn build_controls(
     let text = move |s: &str, size: f32, color: Color| {
         (Text::new(s), TextFont { font: font.clone(), font_size: size.into(), ..default() }, TextColor(color))
     };
-    let hint = |control: Control, size: f32| crate::prompts::hint(control, text("", size, p.plate_dim), size);
+    let hint = |control: Control, size: f32| crate::prompts::hint(control, mine, text("", size, p.plate_dim), size);
     let button = |control: Control, label: &str, color: Color, width: f32| {
         (
             control,
+            mine,
             Button,
             Node {
                 width: Val::Px(width),
@@ -200,7 +212,7 @@ pub(crate) fn build_controls(
             BackgroundColor(color),
             BorderColor::from(p.plate_edge),
             children![
-                (ControlText::Label(control), text(label, 24.0, p.button_text)),
+                (ControlText::Label(control), mine, text(label, 24.0, p.button_text)),
                 hint(control, 14.0),
             ],
         )
@@ -208,6 +220,7 @@ pub(crate) fn build_controls(
     let small = |control: Control, label: &str| {
         (
             control,
+            mine,
             Button,
             Node {
                 min_width: Val::Px(58.0),
@@ -222,14 +235,15 @@ pub(crate) fn build_controls(
             },
             BackgroundColor(p.button),
             BorderColor::from(p.plate_edge.with_alpha(0.7)),
-            children![(ControlText::Label(control), text(label, 19.0, p.button_text))],
+            children![(ControlText::Label(control), mine, text(label, 19.0, p.button_text))],
         )
     };
 
     // The bar: bottom right, above the player's cards' right side.
-    if session.spec.view.seat.is_some() {
+    if seen_by.seat.is_some() {
         commands.spawn((
             TableOwned,
+            mine,
             UiTargetCamera(camera),
             ActionBar,
             ViewScaled { corner: Vec2::new(bar_corner, 1.0) },
@@ -244,6 +258,7 @@ pub(crate) fn build_controls(
             children![
                 (
                     SizerRow,
+                    mine,
                     Node { flex_direction: FlexDirection::Row, align_items: AlignItems::Center, ..default() },
                     children![
                         small(Control::Preset(Preset::Min), "Min"),
@@ -261,7 +276,7 @@ pub(crate) fn build_controls(
                                 ..default()
                             },
                             BackgroundColor(p.plate),
-                            children![(ControlText::Amount, text("", 24.0, p.gold))],
+                            children![(ControlText::Amount, mine, text("", 24.0, p.gold))],
                         ),
                         small(Control::More, "+"),
                     ],
@@ -280,6 +295,7 @@ pub(crate) fn build_controls(
     }
     commands.spawn((
         TableOwned,
+        mine,
         UiTargetCamera(camera),
         ViewScaled { corner: Vec2::new(1.0, -1.0) },
         Node {
@@ -291,16 +307,18 @@ pub(crate) fn build_controls(
         },
         children![small(Control::Speed, "1×"), small(Control::Skip, "Skip >>"), small(Control::Leave, "Leave table")],
     ));
-    if session.spec.view.seat.is_some() {
+    if seen_by.seat.is_some() {
         // In the hero's corner, beside its name plate.
         commands.spawn((
             TableOwned,
+            mine,
             UiTargetCamera(camera),
             ViewScaled { corner: Vec2::new(-bar_corner, 1.0) },
             Node { position_type: PositionType::Absolute, bottom: Val::Px(8.0), ..face_x(Val::Px(10.0)) },
             children![(
                 FaceButton,
                 Control::Face,
+                mine,
                 Button,
                 Node {
                     height: Val::Px(48.0),
@@ -316,7 +334,7 @@ pub(crate) fn build_controls(
                 BackgroundColor(p.button),
                 BorderColor::from(p.plate_edge.with_alpha(0.7)),
                 children![
-                    (ControlText::Label(Control::Face), text("Poker face", 19.0, p.button_text)),
+                    (ControlText::Label(Control::Face), mine, text("Poker face", 19.0, p.button_text)),
                     hint(Control::Face, 12.0),
                 ],
             )],
@@ -324,6 +342,7 @@ pub(crate) fn build_controls(
     }
     commands.spawn((
         TableOwned,
+        mine,
         UiTargetCamera(camera),
         ResultPanel,
         // Where the action bar was: the characters' faces stay in view for
@@ -344,8 +363,8 @@ pub(crate) fn build_controls(
         BorderColor::from(p.gold),
         Visibility::Hidden,
         children![
-            (ControlText::Title, text("", 34.0, p.gold)),
-            (ControlText::Detail, text("", 22.0, p.plate_text), Node { margin: UiRect::vertical(Val::Px(6.0)), ..default() }),
+            (ControlText::Title, mine, text("", 34.0, p.gold)),
+            (ControlText::Detail, mine, text("", 22.0, p.plate_text), Node { margin: UiRect::vertical(Val::Px(6.0)), ..default() }),
             button(Control::Close, "Leave the table", p.button, 260.0),
         ],
     ));
@@ -367,146 +386,148 @@ fn amount(n: Chips) -> String {
     out
 }
 
-/// Show the bar at the player's turn, with the right words on it.
-#[allow(clippy::type_complexity)]
+/// Show each viewer's bar at its turn, with the right words on it.
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(crate) fn update_controls(
-    view: Res<TableView>,
+    mut viewers: Query<(Entity, &TableView, &mut BetSize), With<TableViewer>>,
     session: Option<Res<PokerSession>>,
-    mut bet: ResMut<BetSize>,
     clock: Res<crate::motion::PresentationClock>,
     director: Res<crate::director::Director>,
-    mut bars: Query<&mut Visibility, (With<ActionBar>, Without<ResultPanel>, Without<SizerRow>)>,
-    mut sizers: Query<&mut Visibility, (With<SizerRow>, Without<ActionBar>, Without<ResultPanel>)>,
-    mut panels: Query<&mut Visibility, (With<ResultPanel>, Without<ActionBar>, Without<SizerRow>)>,
-    mut texts: Query<(&ControlText, &mut Text)>,
-    mut buttons: Query<(&Control, &Interaction, &mut BackgroundColor, &mut Node)>,
+    mut bars: Query<(&mut Visibility, &InView), (With<ActionBar>, Without<ResultPanel>, Without<SizerRow>)>,
+    mut sizers: Query<(&mut Visibility, &InView), (With<SizerRow>, Without<ActionBar>, Without<ResultPanel>)>,
+    mut panels: Query<(&mut Visibility, &InView), (With<ResultPanel>, Without<ActionBar>, Without<SizerRow>)>,
+    mut texts: Query<(&ControlText, &mut Text, &InView)>,
+    mut buttons: Query<(&Control, &Interaction, &mut BackgroundColor, &mut Node, &InView)>,
     skin: Option<Res<PokerSkin>>,
     puppets: Query<&crate::puppet::Puppet>,
     library: Option<Res<crate::puppet::PuppetLibrary>>,
 ) {
     let (Some(session), Some(skin)) = (session, skin) else { return };
     let p = &skin.palette;
-    let turn = view.hero_turn;
-    // The hero's character, if its sheet has a face set: is it on?
-    let face = puppets.iter().find(|pp| Some(pp.seat) == view.hero).and_then(|pp| {
-        let sheet = library.as_ref()?.0.get(&pp.key)?;
-        (!sheet.faces.is_empty()).then_some(pp.face_wanted.is_some())
-    });
-    if let Some(legal) = turn {
-        let key = (view.hand, legal.current_bet, legal.stack);
-        if bet.turn != Some(key) {
-            bet.turn = Some(key);
-            // Start at a raise of about two thirds of the pot, a common size.
-            let pot_after_call = legal.pot + legal.to_call;
-            bet.unit = session.spec.stakes.big_blind;
-            bet.to = legal
-                .raise
-                .map_or(0, |r| round_to(legal.current_bet + pot_after_call * 2 / 3, bet.unit).clamp(r.min_to, r.max_to));
-            if legal.raise.is_some() && legal.raise_is_bet && legal.current_bet == 0 {
-                bet.to = bet.to.max(session.spec.stakes.big_blind);
+    for (viewer, view, mut bet) in &mut viewers {
+        let turn = view.hero_turn;
+        // The hero's character, if its sheet has a face set: is it on?
+        let face = puppets.iter().find(|pp| Some(pp.seat) == view.hero).and_then(|pp| {
+            let sheet = library.as_ref()?.0.get(&pp.key)?;
+            (!sheet.faces.is_empty()).then_some(pp.face_wanted.is_some())
+        });
+        if let Some(legal) = turn {
+            let key = (view.hand, legal.current_bet, legal.stack);
+            if bet.turn != Some(key) {
+                bet.turn = Some(key);
+                // Start at a raise of about two thirds of the pot, a common size.
+                let pot_after_call = legal.pot + legal.to_call;
+                bet.unit = session.spec.stakes.big_blind;
+                bet.to = legal
+                    .raise
+                    .map_or(0, |r| round_to(legal.current_bet + pot_after_call * 2 / 3, bet.unit).clamp(r.min_to, r.max_to));
+                if legal.raise.is_some() && legal.raise_is_bet && legal.current_bet == 0 {
+                    bet.to = bet.to.max(session.spec.stakes.big_blind);
+                }
             }
         }
-    }
-    for mut v in &mut bars {
-        *v = if turn.is_some() { Visibility::Inherited } else { Visibility::Hidden };
-    }
-    for mut v in &mut sizers {
-        *v = if turn.is_some_and(|l| l.raise.is_some_and(|r| r.min_to < r.max_to)) { Visibility::Inherited } else { Visibility::Hidden };
-    }
-    for mut v in &mut panels {
-        *v = if view.session_over.is_some() && director.idle() { Visibility::Inherited } else { Visibility::Hidden };
-    }
-    for (which, mut text) in &mut texts {
-        let want = match which {
-            ControlText::Label(Control::CheckCall) => match turn {
-                Some(l) if l.can_check => "Check".to_owned(),
-                Some(l) if l.to_call >= l.stack => format!("Call {} (all in)", amount(l.to_call)),
-                Some(l) => format!("Call {}", amount(l.to_call)),
-                None => continue,
-            },
-            ControlText::Label(Control::Raise) => match turn {
-                Some(l) if l.raise.is_some() => {
-                    let word = if l.raise_is_bet { "Bet" } else { "Raise to" };
-                    format!("{word} {}", amount(bet.to))
-                }
-                Some(_) => "Raise".to_owned(),
-                None => continue,
-            },
-            ControlText::Label(Control::Speed) => format!("{}×", clock.speed.round() as u32),
-            ControlText::Label(Control::Face) => if face == Some(true) { "Show face" } else { "Poker face" }.to_owned(),
-            ControlText::Amount => amount(bet.to),
-            ControlText::Title => match view.session_over.as_ref().map(|o| &o.end) {
-                Some(SessionEnd::LastStanding { winner }) if Some(*winner) == view.hero => "You cleaned out the table!".to_owned(),
-                Some(SessionEnd::LastStanding { winner }) => format!("{} takes the table", view.seats[*winner].name),
-                Some(SessionEnd::HeroesBusted) => "You're out of chips".to_owned(),
-                Some(SessionEnd::Left { seat }) if Some(*seat) == view.hero => "You leave the table".to_owned(),
-                Some(SessionEnd::Left { seat }) => format!("{} leaves the table", view.seats[*seat].name),
-                Some(SessionEnd::TargetReached { seat }) if Some(*seat) == view.hero => "You hit your mark".to_owned(),
-                Some(SessionEnd::TargetReached { seat }) => format!("{} hits the mark", view.seats[*seat].name),
-                Some(SessionEnd::HandLimit) => "Last hand dealt".to_owned(),
-                None => continue,
-            },
-            ControlText::Detail => match (&view.session_over, view.hero) {
-                (Some(outcome), Some(hero)) => {
-                    let start = session.spec.seats[hero].stack;
-                    let now = outcome.stacks[hero];
-                    let delta = i64::from(now) - i64::from(start);
-                    format!(
-                        "{}.\nYou {} {} chips.",
-                        hands_played(outcome.hands_played),
-                        if delta >= 0 { "won" } else { "lost" },
-                        amount(delta.unsigned_abs() as Chips)
-                    )
-                }
-                (Some(outcome), None) => format!("{}.", hands_played(outcome.hands_played)),
-                _ => continue,
-            },
-            _ => continue,
-        };
-        if text.0 != want {
-            text.0 = want;
+        let show = |shown: bool| if shown { Visibility::Inherited } else { Visibility::Hidden };
+        for (mut v, _) in bars.iter_mut().filter(|(_, v)| v.0 == viewer) {
+            *v = show(turn.is_some());
         }
-    }
-    for (control, interaction, mut color, mut node) in &mut buttons {
-        let allowed = match (control, turn) {
-            (Control::AllIn, Some(l)) => l.allows(PlayerAction::AllIn) && l.stack > l.to_call,
-            (Control::Raise, Some(l)) => l.raise.is_some(),
-            (Control::Fold, Some(l)) => !l.can_check,
-            (Control::Face, _) => face.is_some() && view.session_over.is_none(),
-            _ => true,
-        };
-        node.display = if allowed { Display::Flex } else { Display::None };
-        let base = match control {
-            Control::Fold => p.fold,
-            Control::Raise => p.raise,
-            Control::AllIn => Color::srgb(0.42, 0.22, 0.1),
-            _ => p.button,
-        };
-        color.0 = match interaction {
-            Interaction::Pressed => base.mix(&Color::WHITE, 0.25),
-            Interaction::Hovered => base.mix(&p.button_hover, 0.5).mix(&Color::WHITE, 0.08),
-            Interaction::None => base,
-        };
+        for (mut v, _) in sizers.iter_mut().filter(|(_, v)| v.0 == viewer) {
+            *v = show(turn.is_some_and(|l| l.raise.is_some_and(|r| r.min_to < r.max_to)));
+        }
+        for (mut v, _) in panels.iter_mut().filter(|(_, v)| v.0 == viewer) {
+            *v = show(view.session_over.is_some() && director.idle());
+        }
+        for (which, mut text, _) in texts.iter_mut().filter(|(.., v)| v.0 == viewer) {
+            let want = match which {
+                ControlText::Label(Control::CheckCall) => match turn {
+                    Some(l) if l.can_check => "Check".to_owned(),
+                    Some(l) if l.to_call >= l.stack => format!("Call {} (all in)", amount(l.to_call)),
+                    Some(l) => format!("Call {}", amount(l.to_call)),
+                    None => continue,
+                },
+                ControlText::Label(Control::Raise) => match turn {
+                    Some(l) if l.raise.is_some() => {
+                        let word = if l.raise_is_bet { "Bet" } else { "Raise to" };
+                        format!("{word} {}", amount(bet.to))
+                    }
+                    Some(_) => "Raise".to_owned(),
+                    None => continue,
+                },
+                ControlText::Label(Control::Speed) => format!("{}×", clock.speed.round() as u32),
+                ControlText::Label(Control::Face) => if face == Some(true) { "Show face" } else { "Poker face" }.to_owned(),
+                ControlText::Amount => amount(bet.to),
+                ControlText::Title => match view.session_over.as_ref().map(|o| &o.end) {
+                    Some(SessionEnd::LastStanding { winner }) if Some(*winner) == view.hero => "You cleaned out the table!".to_owned(),
+                    Some(SessionEnd::LastStanding { winner }) => format!("{} takes the table", view.seats[*winner].name),
+                    Some(SessionEnd::HeroesBusted) => "You're out of chips".to_owned(),
+                    Some(SessionEnd::Left { seat }) if Some(*seat) == view.hero => "You leave the table".to_owned(),
+                    Some(SessionEnd::Left { seat }) => format!("{} leaves the table", view.seats[*seat].name),
+                    Some(SessionEnd::TargetReached { seat }) if Some(*seat) == view.hero => "You hit your mark".to_owned(),
+                    Some(SessionEnd::TargetReached { seat }) => format!("{} hits the mark", view.seats[*seat].name),
+                    Some(SessionEnd::HandLimit) => "Last hand dealt".to_owned(),
+                    None => continue,
+                },
+                ControlText::Detail => match (&view.session_over, view.hero) {
+                    (Some(outcome), Some(hero)) => {
+                        let start = session.spec.seats[hero].stack;
+                        let now = outcome.stacks[hero];
+                        let delta = i64::from(now) - i64::from(start);
+                        format!(
+                            "{}.\nYou {} {} chips.",
+                            hands_played(outcome.hands_played),
+                            if delta >= 0 { "won" } else { "lost" },
+                            amount(delta.unsigned_abs() as Chips)
+                        )
+                    }
+                    (Some(outcome), None) => format!("{}.", hands_played(outcome.hands_played)),
+                    _ => continue,
+                },
+                _ => continue,
+            };
+            if text.0 != want {
+                text.0 = want;
+            }
+        }
+        for (control, interaction, mut color, mut node, _) in buttons.iter_mut().filter(|(.., v)| v.0 == viewer) {
+            let allowed = match (control, turn) {
+                (Control::AllIn, Some(l)) => l.allows(PlayerAction::AllIn) && l.stack > l.to_call,
+                (Control::Raise, Some(l)) => l.raise.is_some(),
+                (Control::Fold, Some(l)) => !l.can_check,
+                (Control::Face, _) => face.is_some() && view.session_over.is_none(),
+                _ => true,
+            };
+            node.display = if allowed { Display::Flex } else { Display::None };
+            let base = match control {
+                Control::Fold => p.fold,
+                Control::Raise => p.raise,
+                Control::AllIn => Color::srgb(0.42, 0.22, 0.1),
+                _ => p.button,
+            };
+            color.0 = match interaction {
+                Interaction::Pressed => base.mix(&Color::WHITE, 0.25),
+                Interaction::Hovered => base.mix(&p.button_hover, 0.5).mix(&Color::WHITE, 0.08),
+                Interaction::None => base,
+            };
+        }
     }
 }
 
-/// Clicks and taps on the controls.
+/// Clicks and taps on the controls, for the viewer each belongs to.
 pub(crate) fn press_controls(
-    pressed: Query<(&Control, &Interaction), Changed<Interaction>>,
-    view: Res<TableView>,
+    pressed: Query<(&Control, &Interaction, &InView), Changed<Interaction>>,
+    mut viewers: Query<(&TableView, &mut BetSize)>,
     session: Option<Res<PokerSession>>,
-    mut bet: ResMut<BetSize>,
     mut orders: MessageWriter<PokerCommand>,
     mut used: MessageWriter<crate::ControlUsed>,
     clock: Res<crate::motion::PresentationClock>,
 ) {
     let Some(session) = session else { return };
-    for (control, interaction) in &pressed {
+    for (control, interaction, in_view) in &pressed {
+        let Ok((view, mut bet)) = viewers.get_mut(in_view.0) else { continue };
         if *interaction != Interaction::Pressed || !control.applies(view.hero_turn.is_some(), view.session_over.is_some()) {
             continue;
         }
         used.write(crate::ControlUsed(*control));
-        if let Some(order) = control_order(*control, &view, &mut bet, session.spec.stakes.big_blind, clock.speed) {
+        if let Some(order) = control_order(*control, view, &mut bet, session.spec.stakes.big_blind, clock.speed) {
             orders.write(order);
         }
     }

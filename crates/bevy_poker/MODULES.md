@@ -17,9 +17,10 @@
 | [`skin`](src/skin.rs) | The table's look: cards, chips, felt, rail, room, fonts and colours. |
 | [`spatial`](src/spatial.rs) | The table in depth: a 2.5D presentation (the `spatial` feature). |
 | [`ui`](src/ui.rs) | The player's controls: the action bar, the bet sizer, the speed and skip controls, and the end-of-session panel. |
-| [`view`](src/view.rs) | What the viewer has been shown so far: the table as the presented events leave it. |
+| [`view`](src/view.rs) | What a viewer has been shown so far: the table as the presented events leave it. |
+| [`viewer`](src/viewer.rs) | Viewers: the presentations of one table. |
 
-_12 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_13 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

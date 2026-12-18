@@ -1,9 +1,10 @@
-//! What the viewer has been shown so far: the table as the presented events
+//! What a viewer has been shown so far: the table as the presented events
 //! leave it.
 //!
-//! [`TableView`] is a pure function of the beats presented: it changes only in
-//! [`TableView::apply`]. The drawing reads it, and the game never does, so the
-//! speed of presentation cannot change the game.
+//! [`TableView`] is a pure function of the beats presented to its viewer: it
+//! changes only in [`TableView::apply`], with each beat as that viewer's seat
+//! may see it ([`Beat::visible_to`]). The drawing reads it, and the game never
+//! does, so the speed of presentation cannot change the game.
 
 use bevy::prelude::*;
 use bevy_poker_core::{
@@ -21,6 +22,21 @@ pub enum Beat {
     /// A human seat's turn: the presentation waits for its answer. The
     /// director makes it from the table's `ToAct`.
     Turn(LegalActions),
+}
+
+impl Beat {
+    /// The beat as `viewer`'s seat may see it: no other seat's hole cards.
+    /// A spectator (`None`) sees every card that is dealt, as a host's
+    /// recording does.
+    pub fn visible_to(&self, viewer: Option<Seat>) -> Beat {
+        match (self, viewer) {
+            (Beat::Event(event), _) => Beat::Event(event.visible_to(viewer)),
+            (Beat::Deal { order }, Some(viewer)) => Beat::Deal {
+                order: order.iter().map(|(seat, cards)| (*seat, if *seat == viewer { *cards } else { None })).collect(),
+            },
+            _ => self.clone(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -43,7 +59,8 @@ pub struct SeatView {
     pub won: Chips,
 }
 
-#[derive(Resource, Clone, Debug, Default, PartialEq)]
+/// A viewer's table, as presented to it (on the viewer's entity).
+#[derive(Component, Clone, Debug, Default, PartialEq)]
 pub struct TableView {
     pub hand: u32,
     pub button: Option<Seat>,

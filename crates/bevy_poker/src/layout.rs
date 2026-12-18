@@ -95,8 +95,8 @@ impl HeroCorner {
     }
 }
 
-/// The whole table's layout.
-#[derive(Resource, Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// The whole table's layout, for one viewer (on the viewer's entity).
+#[derive(Component, Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TableLayout {
     /// The felt's ellipse: centre and radii.
     pub felt_center: Vec2,

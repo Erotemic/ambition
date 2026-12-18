@@ -55,7 +55,7 @@ fn on_finished(mut done: MessageReader<PokerSessionFinished>) { /* outcome, log 
 - the first button;
 - authored deals, one per hand (`AuthoredDeal::parse(&["Ah Kd", ...], "Kh 5c Td 2s 9c")`);
 - `SessionLimits`: the maximum number of hands, a chip target for the heroes (the human seats), and whether the session ends when every hero busts;
-- `PokerView`: the seat the table is drawn from (the first hero's by default), the render layer, the camera order and the presentation;
+- `viewers`: who sees the table, a `PokerView` each: the seat it is drawn from, its area of the window, its render layer and camera order, its presentation, its layout and its devices. By default there is one viewer for each hero, side by side ([Viewers](#viewers));
 - the presentation speed;
 - `auto_deal`.
 
@@ -100,6 +100,28 @@ presents it: a seat that asked to leave in between does not.
 
 `PresentationClock` runs the presentation. Set `fixed_step` to make each
 frame the same amount of table time, for recordings that repeat exactly.
+
+### Viewers
+
+A table can be shown to several people at once: two players at one
+screen, each in a part of it, or a player and a spectator. Each viewer is
+an entity (`TableViewer`) with:
+- its own `TableView`, made from the beats as its seat may see them
+  (`Beat::visible_to`): no other seat's cards before the showdown. A
+  spectator (no seat) sees every card dealt;
+- its own `TableLayout`, with its seat at the near corner;
+- its own render layer and cameras, in its `ViewArea` of the window, at
+  its `TableCameraOrder`. Give each viewer a layer and orders of its own
+  (a viewer in depth uses its order and the next): two 3D cameras at one
+  order in one window draw only one view;
+- its own controls: its action bar shows at its seat's turn, and its
+  `PokerInputSource` says which devices play its seat;
+- its own `ControlPrompts`, from a host that names the controls.
+
+Everything drawn for a viewer carries `InView`. The table itself is one:
+one session, one director, one clock. The first viewer is the table's
+voice: its drawing plays the sounds and starts the characters' reactions,
+once for every view, and the characters in every view react.
 
 ### Characters
 
@@ -192,29 +214,30 @@ at your turn, skips while the table plays, and closes the table at the
 end). The reader reads them, and each button's hint names them ("F · pad
 B"). Insert your own `PokerBindings` to rebind.
 
-A host that knows the player's device names the controls itself: it inserts
-`ControlPrompts`, a `Prompt` for each control (a name, an optional picture,
-and whether it is a hold). The hints then show the picture, or the name
+A host that knows a player's device names the controls itself: it puts
+`ControlPrompts` on that player's viewer, a `Prompt` for each control (a
+name, an optional picture, and whether it is a hold). The hints then show the picture, or the name
 while the picture loads. A control without a prompt has no hint, as on a
 touch screen, where the button is its own prompt. `HintPicture` marks each
 hint's picture, for a host that animates it.
 
-`PokerInputSource` says which devices the reader reads (the keyboard and
-mouse wheel, and every pad or a list of pads) and whether it reads now. A
-host narrows it to one player's devices, and stops it while another surface,
-such as its pause menu, has that player's input. The reader keeps track of
+Each viewer's `PokerInputSource` says which devices the reader reads for
+its seat (the keyboard and mouse wheel, and every pad or a list of pads)
+and whether it reads now. A host narrows it to one player's devices, and
+stops it while another surface, such as its pause menu, has that player's
+input. A click or a tap plays the viewer whose button it is. The reader keeps track of
 the keys while it is stopped, so a key held when it starts again (the key
 that closed the menu) is not a press, and a hold that began before does not
-go all in. To read input yourself, insert `PokerInputSource::off()` and
-write `PokerCommand`s.
+go all in. To read input yourself, give the viewers
+`PokerInputSource::off()` and write `PokerCommand`s.
 
 Each control that a button, a key or a pad presses is also written as a
 `ControlUsed` message, so a host can sound it. The plugin plays a table
 action's sound when the action lands on the table, not when it is pressed.
 
-`PokerView::camera_order` is the order the table's cameras start at;
+`PokerView::camera_order` is the order a viewer's cameras start at; its
 `TableCameraOrder` moves them at any time, for example under a host's menu
-camera while a menu is open.
+camera while that player's menu is open.
 
 ## Tests
 
@@ -237,4 +260,6 @@ The core tests cover:
 
 The plugin tests play seeded sessions headless at 1×, at 16× and skipped,
 and compare the three event logs: one of computer players, and one with two
-human seats, where each human answers only its own turn as presented.
+human seats, each with its own viewer, where each human answers only its own
+turn as presented. In that one, each viewer's view at the end is the same in
+the three, and no view holds another seat's cards before the showdown.

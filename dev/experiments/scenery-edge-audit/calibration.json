@@ -1,0 +1,393 @@
+[
+  {
+    "group": "hill_fringe",
+    "room": "intro_hobford_lane",
+    "iid": "west-wall",
+    "kind": "fantasy_upland_valley_wall",
+    "box": [
+      303.8,
+      127.4,
+      1706.4,
+      821.6
+    ],
+    "depth": -682.0,
+    "attach_band": [
+      303.8,
+      -949.0,
+      2010.2,
+      -825.76
+    ],
+    "gap": 0.0,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "attached-control"
+  },
+  {
+    "group": "hill_fringe",
+    "room": "intro_hobford_lane",
+    "iid": "west-wall@1",
+    "kind": "fantasy_upland_valley_wall",
+    "box": [
+      -528.2,
+      127.4,
+      1706.4,
+      821.6
+    ],
+    "depth": -682.0,
+    "attach_band": [
+      -528.2,
+      -949.0,
+      1178.2,
+      -825.76
+    ],
+    "gap": 0.0,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "attached-control"
+  },
+  {
+    "group": "hill_fringe",
+    "room": "intro_hobford_lane",
+    "iid": "short-turf-2",
+    "kind": "fantasy_upland_turf_fringe",
+    "box": [
+      1634.0,
+      960.82,
+      296.0,
+      28.860000000000014
+    ],
+    "depth": -40.0,
+    "attach_band": [
+      1634.0,
+      -989.6800000000001,
+      1930.0,
+      -985.3510000000001
+    ],
+    "gap": 22.0,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "borderline"
+  },
+  {
+    "group": "hill_fringe",
+    "room": "fantasy_brackenford",
+    "iid": "short-turf-0",
+    "kind": "fantasy_upland_turf_fringe",
+    "box": [
+      703.0,
+      352.68,
+      328.0,
+      31.980000000000018
+    ],
+    "depth": -40.0,
+    "attach_band": [
+      703.0,
+      -384.66,
+      1031.0,
+      -379.863
+    ],
+    "gap": 31.34,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "borderline"
+  },
+  {
+    "group": "hill_fringe",
+    "room": "fantasy_brackenford",
+    "iid": "short-turf-0@1",
+    "kind": "fantasy_upland_turf_fringe",
+    "box": [
+      -257.0,
+      352.68,
+      328.0,
+      31.980000000000018
+    ],
+    "depth": -40.0,
+    "attach_band": [
+      -257.0,
+      -384.66,
+      71.0,
+      -379.863
+    ],
+    "gap": 31.34,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "borderline"
+  },
+  {
+    "group": "hill_fringe",
+    "room": "fantasy_brackenford",
+    "iid": "short-turf-2@1",
+    "kind": "fantasy_upland_turf_fringe",
+    "box": [
+      -836.0,
+      355.8,
+      296.0,
+      28.860000000000014
+    ],
+    "depth": -40.0,
+    "attach_band": [
+      -836.0,
+      -384.66,
+      -540.0,
+      -380.331
+    ],
+    "gap": 540.91,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "background-apparent"
+  },
+  {
+    "group": "hill_fringe",
+    "room": "intro_hobford_lane",
+    "iid": "east-wall@3",
+    "kind": "fantasy_upland_valley_wall",
+    "box": [
+      -2197.8,
+      143.6,
+      1641.6,
+      790.4
+    ],
+    "depth": -605.0,
+    "attach_band": [
+      -2197.8,
+      -934.0,
+      -556.2000000000003,
+      -815.44
+    ],
+    "gap": 556.2,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "background-apparent"
+  },
+  {
+    "group": "tree",
+    "room": "fantasy_reedwater",
+    "iid": "tree-7",
+    "kind": "fantasy_forest_old_oak",
+    "box": [
+      468.92,
+      -159.78,
+      755.3599999999999,
+      627.53
+    ],
+    "depth": -540.0,
+    "attach_band": [
+      468.92,
+      -467.75,
+      1224.28,
+      -392.44640000000004
+    ],
+    "gap": 0.0,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "attached-control"
+  },
+  {
+    "group": "tree",
+    "room": "fantasy_reedwater",
+    "iid": "tree-9",
+    "kind": "fantasy_forest_spreading_oak",
+    "box": [
+      765.46,
+      -233.33,
+      1086.56,
+      703.06
+    ],
+    "depth": -535.0,
+    "attach_band": [
+      765.46,
+      -469.7299999999999,
+      1852.02,
+      -385.3627999999999
+    ],
+    "gap": 0.0,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "attached-control"
+  },
+  {
+    "group": "tree",
+    "room": "fantasy_reedwater",
+    "iid": "tree-9@2",
+    "kind": "fantasy_forest_spreading_oak",
+    "box": [
+      1948.99,
+      -233.33,
+      1086.5600000000002,
+      703.06
+    ],
+    "depth": -535.0,
+    "attach_band": [
+      1948.99,
+      -469.7299999999999,
+      3035.55,
+      -385.3627999999999
+    ],
+    "gap": 0.0,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "attached-control"
+  },
+  {
+    "group": "tree",
+    "room": "intro_gate_clearing",
+    "iid": "oak-right@2",
+    "kind": "fantasy_forest_old_oak",
+    "box": [
+      3307.48,
+      251.09,
+      523.1199999999999,
+      434.5899999999999
+    ],
+    "depth": -50.0,
+    "attach_band": [
+      3307.48,
+      -685.68,
+      3830.6,
+      -633.5292
+    ],
+    "gap": 811.48,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "floating-candidate"
+  },
+  {
+    "group": "tree",
+    "room": "intro_gate_clearing",
+    "iid": "oak-right@3",
+    "kind": "fantasy_forest_old_oak",
+    "box": [
+      -1376.6,
+      251.09,
+      523.12,
+      434.5899999999999
+    ],
+    "depth": -50.0,
+    "attach_band": [
+      -1376.6,
+      -685.68,
+      -853.4799999999999,
+      -633.5292
+    ],
+    "gap": 853.48,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "floating-candidate"
+  },
+  {
+    "group": "root_curtain",
+    "room": "fantasy_dragon_cave",
+    "iid": "hanging-0",
+    "kind": "fantasy_cave_root_drape",
+    "box": [
+      -23.95,
+      30.87,
+      273.9,
+      190.9
+    ],
+    "depth": -112.0,
+    "attach_band": [
+      -23.95,
+      -49.96,
+      249.95,
+      -30.87
+    ],
+    "gap": 0.0,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "attached-control"
+  },
+  {
+    "group": "root_curtain",
+    "room": "fantasy_dragon_cave",
+    "iid": "hanging-1",
+    "kind": "fantasy_cave_root_drape",
+    "box": [
+      617.13,
+      53.9,
+      191.73000000000002,
+      133.63
+    ],
+    "depth": -112.0,
+    "attach_band": [
+      617.13,
+      -67.263,
+      808.86,
+      -53.9
+    ],
+    "gap": 0.0,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "attached-control"
+  },
+  {
+    "group": "root_curtain",
+    "room": "fantasy_dragon_cave",
+    "iid": "hanging-2",
+    "kind": "fantasy_cave_root_drape",
+    "box": [
+      1176.05,
+      10.87,
+      273.89999999999986,
+      190.9
+    ],
+    "depth": -112.0,
+    "attach_band": [
+      1176.05,
+      -29.96,
+      1449.9499999999998,
+      -10.87
+    ],
+    "gap": 0.0,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "attached-control"
+  },
+  {
+    "group": "root_curtain",
+    "room": "fantasy_mountain_shelter",
+    "iid": "hanging-2",
+    "kind": "fantasy_cave_root_drape",
+    "box": [
+      1207.4,
+      182.09,
+      211.20000000000005,
+      147.19999999999996
+    ],
+    "depth": -112.0,
+    "attach_band": [
+      1207.4,
+      -196.81,
+      1418.6000000000001,
+      -182.09
+    ],
+    "gap": 55.4,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "gapped-candidate"
+  },
+  {
+    "group": "root_curtain",
+    "room": "fantasy_mountain_shelter",
+    "iid": "hanging-1",
+    "kind": "fantasy_cave_root_drape",
+    "box": [
+      607.4,
+      192.58,
+      211.19999999999993,
+      147.19999999999996
+    ],
+    "depth": -112.0,
+    "attach_band": [
+      607.4,
+      -207.3,
+      818.5999999999999,
+      -192.58
+    ],
+    "gap": 128.58,
+    "has_cover": false,
+    "skirt": 0.0,
+    "hypothesis": "gapped-candidate"
+  }
+]

@@ -8,9 +8,16 @@ JSON authoring contract. The browser and CLI share that implementation.
 
 Ambition Editor starts with asset inspection and review. The Tools page links
 to independent inspection and authoring tools. It shows the same owner commands
-as `python3 scripts/agent_query.py tools "<task>"`. Start each service with its
-shown command before opening a service link. Commands run from the repository
-root. No tool service starts when this page opens.
+as `python3 scripts/agent_query.py tools "<task>"`. Commands run from the
+repository root. No tool service starts when this page opens.
+
+The **Movesets** header link opens the moveset inspector. When nothing serves
+port 8777, the click asks `serve` to run the owner's `serve_inspector.sh` as
+its own process, bound like the editor. That exports the current cast from the
+game first (seconds), so the page never shows a cast the game no longer has.
+A server the editor started stops with the editor. One already running is only
+linked to. Its log is `.agent/asset_inspector/moveset_server.log`. Start other
+services with their shown commands.
 
 The asset inspector is the one place to browse and review every asset of an
 engine game: characters and their sprite sheets, images, music, sound effects,

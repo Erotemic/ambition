@@ -19,6 +19,7 @@ import yaml
 
 from . import catalog_page, edit_content, page, paths, published_art, reference_art, reviews, sources, transform_gifs
 from .scan import listed_files
+from .services import SERVICES, Services
 
 #: What the page says when this server runs older code than the page it serves.
 RESTART = "./scripts/asset_inspector.py --kill"
@@ -64,8 +65,10 @@ def _code_stamp() -> tuple:
     return tuple(sorted((path.name, path.stat().st_mtime_ns) for path in Path(__file__).parent.glob("*.py")))
 
 
-def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profile="ambition", preflight_context=None):
-    """`landing` is the page's path relative to `repo`; `/` redirects to it."""
+def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profile="ambition", preflight_context=None,
+                 services=None):
+    """`landing` is the page's path relative to `repo`; `/` redirects to it. `services`
+    starts other tools' own servers on request (`services.Services`)."""
     lock = threading.Lock()
     gif_lock = threading.Lock()
     scene_lock = threading.Lock()
@@ -110,6 +113,11 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
             if path == "/api/build-status":
                 return self.reply(200, dict(status() if status else {"state": "done"}, server_stale=_code_stamp() != started,
                                             restart=RESTART))
+            if path.startswith("/api/services/") and services is not None:
+                name = path.removeprefix("/api/services/")
+                if name not in SERVICES:
+                    return self.reply(404, {"error": f"No service {name!r}."})
+                return self.reply(200, services.state(name))
             if path == "/api/transform-gifs" and out is not None:
                 try:
                     character = parse_qs(url.query, max_num_fields=1).get("character", [""])[0]
@@ -239,6 +247,12 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                 data = json.loads(self.rfile.read(length))
                 if not isinstance(data, dict):
                     raise ValueError("Send a JSON object.")
+                if path.startswith("/api/services/") and path.endswith("/start") and services is not None:
+                    name = path.removeprefix("/api/services/").removesuffix("/start")
+                    if name not in SERVICES:
+                        return self.reply(404, {"error": f"No service {name!r}."})
+                    result = services.start(name)  # not under the edit lock: a start may take seconds
+                    return self.reply(200 if result["running"] and result["ours"] else 502, result)
                 if path == "/api/scene-authoring":
                     from . import scene_authoring
                     try:
@@ -498,9 +512,13 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
                     threading.Thread(target=refresh, args=(current is not None,), daemon=True).start()
             return dict(status, published_sprites=live_previews(current))
 
-    def stop(_signum, _frame):  # `--kill` from another run: take the refresh down too
+    services = None
+
+    def stop(_signum, _frame):  # `--kill` from another run: take the refresh and started tools down too
         for child in child_box:
             child.terminate()
+        if services is not None:
+            services.stop_started()
         raise SystemExit(0)
     import signal
     signal.signal(signal.SIGTERM, stop)
@@ -510,7 +528,9 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
     landing = (out / "index.html").relative_to(repo).as_posix()
     from .preflight import Context
     context = Context.resolve(repo, profile=profile, manifest=manifest, binary=binary, python=python)
-    handler = make_handler(repo, current_catalog, refresh_status, landing, out, preflight_context=context)
+    services = Services(repo, bind, out)
+    handler = make_handler(repo, current_catalog, refresh_status, landing, out, preflight_context=context,
+                           services=services)
     with ThreadingHTTPServer((bind, port), handler) as server:
         url_host = "localhost" if bind in {"127.0.0.1", "0.0.0.0"} else bind
         url = f"http://{url_host}:{server.server_port}/"
@@ -529,4 +549,5 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
             for child in child_box:
                 if child.poll() is None:
                     child.terminate()
+            services.stop_started()
     return 0

@@ -44,6 +44,8 @@ code, .mono { font-family: var(--mono); font-size: 12.5px; }
 .tabs { display: flex; gap: 2px; }
 .tabs a { padding: 5px 10px; border-radius: 4px; color: var(--muted); text-decoration: none; }
 .tabs a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.tabs a[data-service]::after { content: " \2197"; }
+.service-off { opacity: .75; }
 .search { flex: 1 1 280px; }
 .search input { width: 100%; padding: 7px 10px; border: 1px solid var(--rule); border-radius: 5px; background: var(--bg); color: var(--fg); font: inherit; }
 button, select { font: inherit; color: var(--fg); background: var(--panel2); border: 1px solid var(--rule); border-radius: 4px; padding: 4px 9px; cursor: pointer; }

@@ -6,7 +6,7 @@ The [inspector guide](docs/inspector.md) describes the server and review data.
 Run commands from the repository root:
 
 ```bash
-bash tools/ambition_moveset_inspector/serve_inspector.sh --no-export
+bash tools/ambition_moveset_inspector/serve_inspector.sh
 python3 tools/ambition_moveset_inspector/moveset_report.py --help
 python3 tools/ambition_moveset_inspector/render_take_diagnostic.py --help
 python3 tools/ambition_moveset_inspector/moveset_visualizations.py --help

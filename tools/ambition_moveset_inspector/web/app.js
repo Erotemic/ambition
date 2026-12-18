@@ -413,6 +413,11 @@ const SHEETS = new Map();
 const PORTRAIT_IMAGES = new Map();
 
 function artUrl(path) {
+  // The exporter records the file the game resolves for each image it names
+  // (`content://` library paths included); the server serves exactly those.
+  if (typeof BUNDLE !== "undefined" && BUNDLE && BUNDLE.files && BUNDLE.files[path]) {
+    return `/api/art?ref=${encodeURIComponent(path)}`;
+  }
   let clean = String(path || "").replace(/\\/g, "/").replace(/^\.\//, "");
   // `/art/` is rooted at the engine's `assets/sprites` directory. Catalog
   // portrait references are asset-relative (`sprites/foo.png`), while sheet
@@ -1971,7 +1976,23 @@ function showView(name) {
   if (name === "status") renderStatusView();
 }
 
+async function reexport(button) {
+  button.disabled = true;
+  button.textContent = "Exporting…";
+  try {
+    const res = await fetch("/api/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const doc = await res.json();
+    if (!res.ok) throw new Error([doc.error, doc.hint, ...(doc.log || [])].filter(Boolean).join("\n"));
+    location.reload();
+  } catch (err) {
+    button.disabled = false;
+    button.textContent = "Re-export";
+    $("#bundle-meta").replaceChildren(el("span", { class: "err" }, `re-export failed: ${err.message}`));
+  }
+}
+
 async function boot() {
+  $("#reexport").addEventListener("click", (e) => reexport(e.currentTarget));
   try {
     /* ⛔⛔ CACHE-BUSTED, NOT TRUSTED TO HEADERS. A `no-store` header only helps a
      * browser that has not ALREADY cached the file, and this bundle and the
@@ -1992,6 +2013,16 @@ async function boot() {
   }
   $("#bundle-meta").textContent =
     `${BUNDLE.characters.length} fighters · ${BUNDLE.smash_grid.length} on the grid · cast generation ${BUNDLE.cast_generation} · ${BUNDLE.sim_hz}Hz`;
+  // The bundle is a cache of the composed game: say how old it is, and when a
+  // newer exporter may resolve another cast.
+  fetch("/api/status").then((r) => r.json()).then((doc) => {
+    const b = doc.bundle || {};
+    if (!b.built) return;
+    $("#bundle-meta").append(` · exported ${b.built}`);
+    if (b.older_than_exporter) {
+      $("#bundle-meta").append(el("span", { class: "err" }, " · older than the exporter: re-export"));
+    }
+  }).catch(() => {});
 
   try {
     const res = await fetch(`data/takes/takes.json?t=${Date.now()}`);

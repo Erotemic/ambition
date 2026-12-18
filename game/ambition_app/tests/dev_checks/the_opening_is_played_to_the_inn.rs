@@ -133,7 +133,7 @@ fn subject(world: &mut World) -> ambition_platformer2d::platformer::lifecycle::L
 }
 
 /// Walk to the switch `id` and press Interact until `done`.
-fn press_until(app: &mut App, id: &str, done: impl Fn(&mut App) -> bool) {
+pub(crate) fn press_until(app: &mut App, id: &str, done: impl Fn(&mut App) -> bool) {
     for _ in 0..6 {
         let at = switch_at(app.world_mut(), id);
         walk_to(&mut Keys::new(app), at).unwrap_or_else(|why| panic!("to the switch `{id}`: {why}"));

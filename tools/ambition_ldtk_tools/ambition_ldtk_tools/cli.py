@@ -420,6 +420,8 @@ def cmd_room(args, rest):
         return _delegate("ambition_ldtk_tools.room_owners", rest)
     if args.room_action == "show":
         return _delegate("ambition_ldtk_tools.room_model", rest)
+    if args.room_action == "edit":
+        return _delegate("ambition_ldtk_tools.room_edit", rest)
     if args.room_action == "compile-spec":
         return _delegate("ambition_ldtk_tools.edit.room_spec", ["compile", *rest])
     return _todo(f"room {args.room_action}")
@@ -962,6 +964,15 @@ def build_parser() -> argparse.ArgumentParser:
         help=(
             "Read-only: every object of a room with its one owner and the command or "
             "file that changes it. Usage: room owners --level <id> [--format json] | room owners --census"
+        ),
+    )
+    room_sub.add_parser(
+        "edit",
+        help=(
+            "One agent call: apply a batch of dress operations (props, entities, cells, cards, "
+            "backdrop) to each owner together, print only the validation issues the edit adds, "
+            "and write before/after renders and the semantic diff. Usage: room edit --level <id> "
+            "--ops batch.json [--render out/] [--dry-run] [--format json]"
         ),
     )
     room_sub.add_parser(

@@ -147,12 +147,19 @@ def apply_level(project: dict, level: dict, ops: list[dict]) -> tuple[list[str],
                 lines.append(f"{room}: painted {op['layer']}={op['value']} over {op['rect']} ({changed} cells)")
             continue
         if kind == "add":
-            if find(level, {"iid": op["iid"]}) is not None:
+            if op.get("iid") and find(level, {"iid": op["iid"]}) is not None:
                 continue
             before = {id(e) for _, e in _entities(level)}
+            counter = project.get("nextUid")
             add_entity(project, level, op["entity"])
             entity = next(e for _, e in _entities(level) if id(e) not in before)
-            entity["iid"] = op["iid"]
+            if not op.get("iid"):
+                op["iid"] = entity["iid"]  # a new edit: the world's own iid is its key
+            elif entity["iid"] != op["iid"]:
+                # Made again: it keeps its recorded iid, and the counter does
+                # not spend a uid on the iid it did not keep.
+                entity["iid"] = op["iid"]
+                project["nextUid"] = counter
             lines.append(f"{room}: added {op['entity']['type']} {op['iid']} at {op['entity']['px']}")
             continue
         hit = find(level, op)

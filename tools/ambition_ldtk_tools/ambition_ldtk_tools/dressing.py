@@ -269,8 +269,6 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
     generator owns, recorded as overrides the generator keeps
     (`room_overrides`), with the room's record moved to the result so the
     edit does not read as a hand edit."""
-    import uuid
-
     from . import generated_record, room_overrides
     from .edit.entity_edit import move_entity
 
@@ -286,7 +284,7 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
         elif kind == "add_prop":
             entity = dict(op["entity"])
             entity.setdefault("size", [32, 32])
-            edit = {"op": "add", "iid": op.get("iid") or str(uuid.uuid4()), "entity": entity}
+            edit = {"op": "add", "iid": op.get("iid"), "entity": entity}  # the iid the world gives it
         else:
             hit = room_overrides.find(level, {"iid": op["iid"]})
             if hit is None:

@@ -11,8 +11,8 @@
 //! fights, keys and scenes are played as before. `AMBITION_WALK_EVERY_ROOM=1`
 //! plays every room at a player's pace, as a run once in a while.
 //!
-//! Play both orders. Scout can report the news at the inn first or free Bob
-//! before either cartographer hears it. Both routes use the public road.
+//! Play both orders. Scout can tell Alice at the Barrow entrance or free
+//! Bob before either cartographer hears the news.
 
 use std::time::Instant;
 
@@ -458,10 +458,8 @@ fn the_departure(app: &mut App, phases: &Phases) {
     phases.done(app, "done");
 }
 
-/// ⭐ THE OPENING, PLAYED FROM THE CART TO THE INN, the Plough first. Each
-/// fact the opening's chronology names (`docs/planning/game/level-1.md`) is
-/// written by the play itself, in order, and the opening ends with Scout,
-/// Alice and Bob at the Lie-Down Inn.
+/// Deliver the map and tell Alice at the Barrows before freeing Bob.
+/// The opening ends with Scout, Alice and Bob at the Lie-Down Inn.
 #[test]
 #[ignore = "dev check: change any room, talk, scene or fight of the opening (Level Zero)"]
 fn the_opening_is_played_from_the_cart_to_the_inn() {

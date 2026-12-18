@@ -677,6 +677,15 @@ them. So the order is by column, not by row:
    installed; that was a callback the core held, which the cut table above
    rules out. The actor links the item crate only in its tests.
 
+   The camera read model's read of the developer tools went the same day.
+   The camera resolve read four of `DeveloperTools`' settings (a fixed view
+   size, the overview and its scale). It reads
+   `camera_ease::CameraDebugView` now, the request in the camera's own
+   vocabulary, which the dev tools publish from their settings in
+   `camera_ease::CameraDebugViewPublished`, before `CameraObservationSet`.
+   The settings stay the dev tools' (they are saved with the dev profile).
+   The read models no longer link `ambition_dev_tools` outside their tests.
+
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to
 `ambition_platformer2d_interaction::switches` (the feature, the activation

@@ -363,3 +363,34 @@ impl RoomZoomRequests {
 
 #[cfg(test)]
 mod tests;
+
+/// What the developer tools ask of every camera view: a fixed view size in
+/// place of the player's zoom, and the overview that shows more of the room.
+///
+/// The dev tools publish it in [`CameraDebugViewPublished`]; the camera reads
+/// it. So the camera does not read the dev tools' own settings. `Default`
+/// asks for nothing: the player's zoom and no overview.
+#[derive(Resource, Clone, Copy, Debug, PartialEq)]
+pub struct CameraDebugView {
+    /// The view size in place of the player's zoom, or `None` to keep it.
+    pub view_size: Option<ae::Vec2>,
+    /// Whether the overview camera is on.
+    pub overview: bool,
+    /// How much more of the room the overview shows.
+    pub overview_scale: f32,
+}
+
+impl Default for CameraDebugView {
+    fn default() -> Self {
+        Self {
+            view_size: None,
+            overview: false,
+            overview_scale: 2.35,
+        }
+    }
+}
+
+/// The set, in `Update`, where the dev tools publish [`CameraDebugView`]. The
+/// camera's resolve runs after it.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct CameraDebugViewPublished;

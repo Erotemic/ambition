@@ -1391,7 +1391,6 @@ dependencies = [
  "ambition_characters",
  "ambition_combat",
  "ambition_conversation",
- "ambition_dev_tools",
  "ambition_dialog",
  "ambition_entity_catalog",
  "ambition_extension_host",

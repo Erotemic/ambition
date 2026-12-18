@@ -563,3 +563,21 @@ pub fn feel_metrics_summary(base_size: ae::Vec2, tuning: ae::MovementTuning) -> 
 pub fn world_inspector_visible(tools: Res<DeveloperTools>) -> bool {
     tools.world_inspector_visible
 }
+
+/// Publish what these tools ask of the camera ([`CameraDebugView`]) from the
+/// settings the panel and the hotkeys edit.
+///
+/// [`CameraDebugView`]: ambition_platformer2d_shared_tangle::camera_ease::CameraDebugView
+pub fn publish_camera_debug_view(
+    tools: Res<DeveloperTools>,
+    mut view: ResMut<ambition_platformer2d_shared_tangle::camera_ease::CameraDebugView>,
+) {
+    view.set_if_neq(ambition_platformer2d_shared_tangle::camera_ease::CameraDebugView {
+        view_size: tools
+            .camera_view_override_enabled
+            .then(|| ae::Vec2::new(tools.camera_view_w, tools.camera_view_h)),
+        overview: tools.overview_camera,
+        overview_scale: tools.overview_camera_scale,
+    });
+}
+

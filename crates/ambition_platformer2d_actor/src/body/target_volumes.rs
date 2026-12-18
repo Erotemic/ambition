@@ -1,7 +1,6 @@
 //! Publish damageable regions for live bodies.
 
 use super::*;
-use ambition_breakables::BreakableFeature;
 use ambition_combat::components::{CenteredAabb, DamageableVolumes, HurtSilhouette};
 
 /// Publish current damageable volumes for every live body.
@@ -25,8 +24,9 @@ pub fn refresh_body_damageable_volumes(
             Option<&HurtSilhouette>,
             &mut DamageableVolumes,
         ),
-        // A breakable is a world object, not a body: its volumes are its own.
-        Without<BreakableFeature>,
+        // A world object (a breakable) is not a body: its owner publishes
+        // its volumes.
+        Without<ambition_combat::components::VolumesPublishedByOwner>,
     >,
     fades: Query<(
         ambition_combat::moveset::MeleeSwingQuery,

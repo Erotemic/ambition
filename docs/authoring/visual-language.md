@@ -12,12 +12,17 @@ for the story meaning of removal and absence.
 Fia's touched look carries the change in her hair and hands. The powered
 look adds a quiet field. Full Void has a stronger field, and Descent has
 wider cuts. The fragments rise in short paths and fade near the ends.
-The field stays behind the body, follows the displayed form, and runs
-on the presentation clock. The transformation row supplies its own
-shroud. The standing field returns when the transformation ends.
+The field is authored in her sprite sheets, follows the displayed form,
+and reads with every shader off. The transformation row supplies its own
+shroud and eases the field in and out.
 
-Tune the live field in `game/ambition_content/src/presentation/fia_aura.rs`
-and `game/ambition_content/src/presentation/shaders/fia_aura.wgsl`. Publish
-the body and its action effects in the sprite sheet. Draw the standing
-field in the game. Check it over dark and light rooms and during a flip,
-when the outline must still show how the head, arms, and legs fold.
+The room answers her with the void field pass
+(`crates/ambition_render/src/void_field.rs`, `VoidAura` + `VoidRend`): the
+picture about her goes to black-and-white ink, slides in narrow columns
+with white streaks running up them, and loose blocks shift and go black,
+as in the Void Form pages of the `fia-mallory-clause-encounter` comic. The
+pass only moves and tones the picture; it draws no shapes, and a core
+about her body is left whole. Tune its levels in
+`game/ambition_content/src/presentation/fia_aura.rs`. Check it over dark
+and light rooms and during a flip, when the outline must still show how
+the head, arms, and legs fold.

@@ -213,13 +213,13 @@ impl ClipCandidate {
     }
 }
 
-/// Each candidate has at least one row. A pin owns its stance-specific names.
+/// Each candidate has at least one row.
 #[derive(Clone)]
 enum ClipRows {
     One(&'static str),
     Chain(&'static [&'static str]),
     Move(Arc<MoveSpec>),
-    Pin(Box<[String]>),
+    Owned(Box<[String]>),
 }
 
 impl ClipRows {
@@ -232,7 +232,7 @@ impl ClipRows {
             Self::One(row) => (Some(row), &[], &[]),
             Self::Chain(rows) => (None, rows, &[]),
             Self::Move(spec) => (Some(&spec.clip.clip), &[], &spec.clip.fallbacks),
-            Self::Pin(rows) => (None, &[], rows),
+            Self::Owned(rows) => (None, &[], rows),
         };
         first.into_iter().chain(static_rows.iter().copied()).chain(owned_rows.iter().map(String::as_str))
     }
@@ -313,7 +313,7 @@ impl ClipRequest {
     ) -> Option<Self> {
         let Some(pin) = pin.filter(|pin| pin.is_pinned()) else { return base; };
         let rows = pin.rows.iter().map(|row| ambition_sprite_sheet::character::stance_row(row, crouched)).collect();
-        let mut pinned = ClipCandidate::new(ClipRows::Pin(rows));
+        let mut pinned = ClipCandidate::new(ClipRows::Owned(rows));
         pinned.time = Some(if pin.phase {
             ClipTime::Phase(pin.elapsed)
         } else {
@@ -572,6 +572,11 @@ impl ClipRequest {
     pub fn ahead_of(mut self, clip: &'static str) -> Self {
         self.candidates.insert(0, ClipCandidate::new(ClipRows::One(clip)));
         self
+    }
+
+    /// Request one row from loaded content.
+    pub fn named(clip: String) -> Self {
+        Self { candidates: vec![ClipCandidate::new(ClipRows::Owned(Box::new([clip])))] }
     }
 
     /// A request for `clip` alone — the head of a chain a body state names when

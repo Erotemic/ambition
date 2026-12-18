@@ -225,6 +225,7 @@ mod two_riders_revive_onto_one_saddle;
 mod nikobolt_lives_his_day;
 mod tallow_runs_the_inn;
 mod hobford_table_gathering;
+mod hobford_band;
 mod hobford_goose_visit;
 mod hobford_expedition;
 mod hobford_kit_repairs;

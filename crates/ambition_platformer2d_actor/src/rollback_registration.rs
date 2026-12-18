@@ -210,6 +210,11 @@ where
         "actor.furniture_use",
         |chair| chair.probe(),
     );
+    registrar.rollback_component_clone_probed::<crate::body::performance::PlayingItem>(
+        OWNER,
+        "actor.playing_item",
+        |play| ambition_platformer2d_core::snapshot::checksum_bytes(format!("{play:?}").as_bytes()),
+    );
     registrar.declare_rollback_derived_component::<crate::body::VoiceHeld>(
         OWNER,
         "derived.voice_held",

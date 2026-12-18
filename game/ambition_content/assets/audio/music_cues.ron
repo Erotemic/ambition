@@ -287,6 +287,9 @@
                 (id: "comp", slot: 4),
             ],
             states: [
+                (id: "inn_trio", section_id: "town", gains: [(layer_id: "tune", gain: 1.0), (layer_id: "groove", gain: 1.0), (layer_id: "comp", gain: 1.0)]),
+                (id: "inn_duet", section_id: "town", gains: [(layer_id: "tune", gain: 1.0), (layer_id: "groove", gain: 1.0)]),
+                (id: "inn_piano", section_id: "town", gains: [(layer_id: "tune", gain: 1.0)]),
                 (id: "terraces", section_id: "town", gains: [(layer_id: "bed", gain: 1.0), (layer_id: "tune", gain: 1.0), (layer_id: "harp", gain: 1.0)]),
                 (id: "gate_square", section_id: "town", gains: [(layer_id: "bed", gain: 1.0), (layer_id: "tune", gain: 1.0), (layer_id: "harp", gain: 1.0), (layer_id: "groove", gain: 1.0), (layer_id: "comp", gain: 1.0)]),
             ],

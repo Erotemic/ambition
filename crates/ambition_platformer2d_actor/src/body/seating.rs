@@ -114,6 +114,7 @@ pub struct FurnitureUse {
     remaining: Option<f32>,
     routine: bool,
     gesture: Option<SeatedGesture>,
+    pub(crate) performance_row: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -146,6 +147,12 @@ impl FurnitureUse {
         (self.elapsed >= entry && self.remaining.is_none_or(|left| left > exit)).then_some(self.elapsed - entry)
     }
 
+    /// The instrument this body plays after it sits down.
+    pub fn performance(&self) -> Option<(&str, f32)> {
+        self.performance_row.as_ref()?;
+        Some((&self.slot, self.settled_for()?))
+    }
+
     pub(crate) fn gesture(&self) -> Option<(&str, f32)> {
         self.settled_for()?;
         let gesture = self.gesture.as_ref()?;
@@ -170,8 +177,8 @@ impl FurnitureUse {
 
 pub(crate) struct FurniturePlace {
     pub(crate) floor: ae::Vec2,
-    contact: ae::Vec2,
-    focus: ae::Vec2,
+    pub(crate) contact: ae::Vec2,
+    pub(crate) focus: ae::Vec2,
 }
 
 pub(crate) fn seat_place(contacts: &PropContacts, room: &RoomSpec, slot: &str, focus: &str) -> Option<FurniturePlace> {
@@ -193,12 +200,14 @@ pub(crate) fn bed_place(contacts: &PropContacts, room: &RoomSpec, slot: &str) ->
 pub(crate) fn begin(
     commands: &mut Commands, body: Entity, room: LiveRoomInstance, slot: &str,
     posture: Posture, FurniturePlace { floor, contact, focus }: FurniturePlace, duration: Option<f32>,
+    performance_row: Option<String>,
 ) {
     let chair = FurnitureUse {
         room, slot: slot.to_owned(), posture, floor, contact, elapsed: 0.0,
         remaining: duration.map(|duration| duration.max(posture.start().1 + posture.end().1)),
         routine: duration.is_some(),
         gesture: None,
+        performance_row,
     };
     commands.entity(body).insert(chair);
     face_point(commands, body, floor, focus);
@@ -393,7 +402,7 @@ pub(crate) fn press(
                 if !in_reach(feet, points.floor) || options.taken(live, slot) || !claimed.insert((live, slot.to_owned())) {
                     continue;
                 }
-                begin(&mut commands, body, live, slot, posture, points, None);
+                begin(&mut commands, body, live, slot, posture, points, None, None);
             }
             _ => continue,
         }

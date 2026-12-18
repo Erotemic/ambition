@@ -318,6 +318,10 @@
         ),
     },
     places: {
+        "drovers_music_loft": (
+            arrival: "@inn_music_arrival",
+            instruments: ["inn_stage_piano", "inn_stage_drums", "inn_stage_guitar", "inn_stage_triangle"],
+        ),
         "kit_home": (arrival: "@kit_home_arrival", beds: ["kit_bed"]),
         "kit_shop": (arrival: "@kit_repair_pickup", workstations: ["kit_repair_bench"]),
         "forge_home": (arrival: "@forge_home_arrival"),
@@ -330,6 +334,30 @@
         "drovers_rest": (arrival: "@inn_common_arrival", seats: ["inn_common_stool_left", "inn_common_stool_right"]),
     },
     schedules: {
+        "inn_bard_mara": (
+            windows: [
+                (id: "evening_set", hours: (16, 22), at: Some("$stage"),
+                 activity: Play(["inn_stage_piano"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        "inn_bard_roan": (
+            windows: [
+                (id: "evening_set", hours: (16, 22), at: Some("$stage"),
+                 activity: Play(["inn_stage_drums"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
+        "inn_bard_sable": (
+            windows: [
+                (id: "evening_set", hours: (16, 22), at: Some("$stage"),
+                 activity: Play(["inn_stage_guitar", "inn_stage_triangle"]),
+                 fallback: Some("$rest"), remain: Some("$rest")),
+            ],
+            otherwise: Some("$rest"),
+        ),
         "repair_shop_day": (
             otherwise: Some("$home"),
             windows: [
@@ -401,6 +429,18 @@
     // world when each plans, so one who finds the bench taken reads notes and
     // takes the bench when it is free.
     lives: {
+        "npc_hobford_bard_mara": (
+            domain: "inn_bard_mara",
+            places: { "stage": "drovers_music_loft", "rest": "@inn_bard_mara_rest" },
+        ),
+        "npc_hobford_bard_roan": (
+            domain: "inn_bard_roan",
+            places: { "stage": "drovers_music_loft", "rest": "@inn_bard_roan_rest" },
+        ),
+        "npc_hobford_bard_sable": (
+            domain: "inn_bard_sable",
+            places: { "stage": "drovers_music_loft", "rest": "@inn_bard_sable_rest" },
+        ),
         "npc_fantasy_knight": (
             domain: "inn_adventurer_day",
             authored: {"slot": Sym("one")},
@@ -537,7 +577,20 @@
             "inn_party_seat_guest": "inn_party_table",
         },
     },
+    performance_scores: [
+        (cue: "shoulders_at_rest", state: "inn_trio", requires: ["inn_stage_piano", "inn_stage_drums", "inn_stage_guitar"]),
+        (cue: "shoulders_at_rest", state: "inn_duet", requires: ["inn_stage_piano", "inn_stage_drums"]),
+        (cue: "shoulders_at_rest", state: "inn_piano", requires: ["inn_stage_piano"]),
+    ],
+    instruments: {
+        "inn_stage_piano": Seated(row: "band_piano"),
+        "inn_stage_drums": Seated(row: "band_drums", prop_row: Some("played")),
+        "inn_stage_guitar": Portable(item: "inn_loose_guitar", row: "band_guitar"),
+        "inn_stage_triangle": Portable(item: "inn_loose_triangle", row: "band_triangle"),
+    },
     seated_rows: {
+        "npc_hobford_bard_mara": "chair_sit_idle",
+        "npc_hobford_bard_roan": "chair_sit_idle",
         "player_robot_v3": "chair_sit_idle",
         "npc_fantasy_knight": "chair_sit_idle",
         "npc_hobford_gordon": "chair_sit_idle",
@@ -551,6 +604,7 @@
     // carries out `go_to`, `claim`, `release` and `say` itself; any other verb
     // must be named here.
     holds: {
+        "play": 6.0,
         "use": 0.25,
         "rest": 1.0,
         "say": 0.05,

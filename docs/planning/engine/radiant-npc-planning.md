@@ -709,6 +709,20 @@ Kit's cot supplies `contact:approach`, `contact:pillow`, and
 `contact:foot`. Kit and Scout use the same furniture action and claims.
 The body's head landmark aligns with the pillow through the sleep pose.
 
+A `Play` window names instrument slots in order of preference. A seated
+instrument publishes `contact:approach`, `contact:seat`, and
+`contact:play`. Its playing row uses the same seat landmark as the chair
+idle. A portable instrument uses a named station and a ground item with a
+stable placement ID. Put the object within reach of the station. The
+performer takes it into an empty hand and puts the same object down at the
+end of the activity. A blocked or missing instrument lets the schedule
+try another slot.
+
+The Drover's Rest has piano, drums, guitar, and a spare triangle. The
+authored score selects a cue from the instruments in use in the live room.
+Character recipes publish their playing rows on the same forms used for
+walking and conversation.
+
 Place usable furniture as props. Keep independent furniture out of wall
 and backdrop art. Use the furniture's named placement as the routine
 destination.

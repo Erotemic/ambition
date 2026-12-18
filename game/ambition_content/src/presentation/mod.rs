@@ -24,6 +24,7 @@ pub mod hotel_express;
 pub mod hotel_lift;
 pub mod inugami_field;
 mod optical_camouflage;
+mod performance_props;
 pub mod mockingbird_sky;
 pub mod room_look;
 mod lantern;
@@ -69,6 +70,7 @@ impl Plugin for AmbitionPresentationPlugin {
         fsm_sauce::install(app);
         inugami_field::install(app);
         optical_camouflage::install(app);
+        performance_props::install(app);
         mockingbird_sky::install(app);
         room_look::install(app);
         lantern::install(app);

@@ -72,6 +72,7 @@ mod rally;
 pub(crate) mod witnesses;
 pub(crate) use rally::{WitnessedThreat, rally_allies_to_the_fight};
 pub mod seating;
+pub mod performance;
 mod prop_contacts;
 mod beat_cues;
 pub use beat_cues::play_beat_cues;
@@ -492,6 +493,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                     .run_if(|book: Res<crate::body::life::LifeBook>| !book.seats.is_empty() || !book.beds.is_empty()),
                 crate::body::life::attach_lives.run_if(|book: Res<crate::body::life::LifeBook>| !book.lives.is_empty()),
                 crate::body::life::live_lives.run_if(any_with_component::<crate::body::life::Life>),
+                crate::body::performance::release.run_if(any_with_component::<crate::body::performance::PlayingItem>),
                 crate::body::life::put_returning_lives.run_if(any_with_component::<crate::body::life::Life>),
                 crate::body::life::keep_life_ledger.run_if(any_with_component::<crate::body::life::Life>),
                 crate::body::gathering::advance

@@ -1349,3 +1349,24 @@ title: moor_eli
     Eli: People don't usually wave.
 -> ‹go›
 ===
+
+
+title: hobford_bard_mara
+---
+<<present_speaker "npc_hobford_bard_mara">>
+The piano took six of us and a cart from the Gate. Worth it when the room sings back.
+===
+
+
+title: hobford_bard_roan
+---
+<<present_speaker "npc_hobford_bard_roan">>
+Mara can tell when I rush, even with her back to me. Especially with her back to me.
+===
+
+
+title: hobford_bard_sable
+---
+<<present_speaker "npc_hobford_bard_sable">>
+I brought a spare triangle. It fits through doors a lot better than the piano.
+===

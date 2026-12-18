@@ -128,6 +128,7 @@ pub struct MusicFacts<'w, 's> {
     >,
     sources: Option<SessionWorldRef<'w, 's, EncounterMusicRequest>>,
     narrative: Option<Res<'w, ambition_conversation::NarrativeMusicRequest>>,
+    live_music: Option<Res<'w, ambition_audio::music::LiveRoomMusic>>,
     radio: Option<Res<'w, RadioStationState>>,
     day: Option<Res<'w, ambition_time::DayClock>>,
     cycle: Option<Res<'w, ambition_time::DayCycle>>,
@@ -577,6 +578,19 @@ pub fn compute_music_intent(
         let phase_track = catalog
             .zip(phase)
             .and_then(|(catalog, phase)| catalog.room_phase_track(&spec.id, phase));
+        let live_choice = room.filter(|room| Some(*room) == heard)
+            .and_then(|room| facts.live_music.as_deref()?.0.get(&room.ordinal()))
+            .filter(|(id, state)| catalog.and_then(|c| c.cue(id))
+                .is_some_and(|cue| cue.state(state).is_some()))
+            .map(|(id, state)| (MusicChoice::Cue {
+                id: id.clone(), state: state.clone(), entry: None,
+            }, catalogs.generation(provider)));
+        if let Some((choice, generation)) = live_choice {
+            candidates.push((make(
+                "live_music".into(), 0, choice, generation, 20, MusicContinuity::SharedProgram,
+                None, None, 0.5,
+            ), 0));
+        }
         let room_choice = catalog
             .and_then(|c| c.binding_for_room(&spec.id))
             .map(|binding| {

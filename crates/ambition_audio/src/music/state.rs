@@ -44,6 +44,10 @@ impl MusicChoice {
     }
 }
 
+/// Cues supplied by activities in live rooms. The room ordinal is the key.
+#[derive(Resource, Default)]
+pub struct LiveRoomMusic(pub std::collections::BTreeMap<u32, (String, String)>);
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MusicContinuity {
     SharedProgram,

@@ -38,6 +38,7 @@ pub enum Activity {
     Work(Vec<String>),
     Sit(Vec<String>),
     Sleep(Vec<String>),
+    Play(Vec<String>),
 }
 
 const DAY: &str = "day";
@@ -70,6 +71,7 @@ impl Schedule {
                 Activity::Work(slots) => ("work", slots),
                 Activity::Sit(slots) => ("sit", slots),
                 Activity::Sleep(slots) => ("sleep", slots),
+                Activity::Play(slots) => ("play", slots),
             };
             *slots = std::mem::take(slots).into_iter().flat_map(|slot| {
                 if let Some(role) = slot.strip_prefix('$') {
@@ -141,7 +143,7 @@ impl Schedule {
             for (index, (slot, verb)) in window.slots().into_iter().enumerate() {
                 life.observes
                     .insert(free_fact(slot), Observation::Free(slot.into()));
-                if verb == "sleep" {
+                if matches!(verb, "sleep" | "play") {
                     life.activity_ends.insert(window.slot_task(index, verb), window.hours.1);
                 }
             }
@@ -168,6 +170,7 @@ impl Window {
             Activity::Work(slots) => slots.iter().map(|slot| (slot.as_str(), "work")).collect(),
             Activity::Sit(slots) => slots.iter().map(|slot| (slot.as_str(), "sit")).collect(),
             Activity::Sleep(slots) => slots.iter().map(|slot| (slot.as_str(), "sleep")).collect(),
+            Activity::Play(slots) => slots.iter().map(|slot| (slot.as_str(), "play")).collect(),
         }
     }
 

@@ -363,6 +363,12 @@ pub fn drawn_in_the_hand(
     !drawn_over_the_hand(disposition, alive)
 }
 
+// The instrument playing row draws the item on the rig.
+#[cfg(feature = "simulation")]
+type DrawSeparateHeldArt = Without<ambition_platformer2d_actor::body::performance::PlayingItem>;
+#[cfg(not(feature = "simulation"))]
+type DrawSeparateHeldArt = ();
+
 #[allow(clippy::type_complexity)]
 pub fn rebuild_held_item_view(
     mut view: ResMut<HeldItemView>,
@@ -378,7 +384,7 @@ pub fn rebuild_held_item_view(
         Option<&BodyHealth>,
         Option<&ambition_combat::moveset::MovePlayback>,
         Option<&ambition_combat::components::FeatureId>,
-    )>,
+    ), DrawSeparateHeldArt>,
     landmarks: ambition_combat::body_landmarks::BodyLandmarks,
     positions: ambition_held_items::ItemWorldPos,
     features: Query<&ambition_combat::components::FeatureId>,
@@ -858,7 +864,7 @@ pub fn rebuild_hostile_wielded_items_view(
         Option<&BodyHealth>,
         Option<&ambition_combat::moveset::MovePlayback>,
         Option<&ambition_combat::components::FeatureId>,
-    )>,
+    ), DrawSeparateHeldArt>,
     // Where a wielder holds its item: the simulation's own answer, which the
     // muzzle of a hand weapon also reads, so the prop is drawn where the shot
     // leaves.

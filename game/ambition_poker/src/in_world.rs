@@ -21,7 +21,7 @@ use ambition_platformer2d::platformer::authored_logic::{
 };
 use ambition_platformer2d::platformer::schedule::GameMode;
 use bevy::prelude::*;
-use bevy_poker::core::{SessionEnd, Stakes};
+use bevy_poker::core::{Seat, SessionEnd, Stakes};
 use bevy_poker::{PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec};
 
 use crate::skin::PendingTable;
@@ -61,6 +61,9 @@ impl PokerTables {
 }
 
 impl TableDef {
+    /// The player's seat in [`Self::spec`].
+    pub const PLAYER_SEAT: Seat = 0;
+
     /// The session: the player, drawn as the character it is playing as
     /// (`playing_as`; Scout if that one does not play cards), and the table's
     /// characters without that one: a character does not sit across from
@@ -82,10 +85,11 @@ impl TableDef {
     }
 }
 
-/// The table a story opened, while it is open.
+/// The table a story opened, while it is open, and the player's place at it.
 #[derive(Resource, Default, Debug)]
 pub struct SeatedInWorld {
     pub table: Option<String>,
+    pub seat: Seat,
     pub stack: u32,
 }
 
@@ -122,7 +126,7 @@ fn sit(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOu
     let playing_as = player_character(world);
     let spec = def.spec(session_seed(), playing_as.as_deref(), world.resource::<CharacterCatalog>());
     world.resource_mut::<PendingTable>().0 = Some(spec);
-    *world.resource_mut::<SeatedInWorld>() = SeatedInWorld { table: Some(def.id.clone()), stack: def.stack };
+    *world.resource_mut::<SeatedInWorld>() = SeatedInWorld { table: Some(def.id.clone()), seat: TableDef::PLAYER_SEAT, stack: def.stack };
     CommandOutcome::Done
 }
 
@@ -136,7 +140,8 @@ fn leave(world: &mut World, _: &[AuthoredArg], _: &CommandContext) -> CommandOut
     if !world.contains_resource::<PokerSession>() {
         return CommandOutcome::refused("the player is not at a poker table");
     }
-    world.write_message(PokerCommand::Leave);
+    let seat = world.resource::<SeatedInWorld>().seat;
+    world.write_message(PokerCommand::Leave { seat });
     CommandOutcome::Done
 }
 
@@ -184,11 +189,12 @@ pub(crate) fn stand_up(
         let Some(table) = seated.table.take() else { continue };
         let ending = match &done.outcome {
             Some(outcome) => {
-                let stack = done.hero.and_then(|h| outcome.stacks.get(h).copied()).unwrap_or(0);
+                let mine = seated.seat;
+                let stack = outcome.stacks.get(mine).copied().unwrap_or(0);
                 match outcome.end {
-                    SessionEnd::HeroLeft => "left",
-                    SessionEnd::TargetReached => "won",
-                    SessionEnd::LastStanding { winner } if Some(winner) == done.hero => "won",
+                    SessionEnd::Left { seat } if seat == mine => "left",
+                    SessionEnd::TargetReached { seat } if seat == mine => "won",
+                    SessionEnd::LastStanding { winner } if winner == mine => "won",
                     _ if stack > seated.stack => "won",
                     _ => "lost",
                 }

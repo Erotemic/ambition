@@ -202,7 +202,7 @@ pub(crate) fn open_table(
             skin
         }
     };
-    let hero = session.hero;
+    let hero = spec.view.seat;
     let layout = spec.layout.clone().unwrap_or_else(|| TableLayout::standard(spec.seats.len(), hero));
     let layer = RenderLayers::layer(spec.view.layer);
     let owned = (TableOwned, layer.clone());
@@ -444,9 +444,7 @@ pub(crate) fn open_table(
 
     let names = spec.seats.iter().map(|s| s.name.clone()).collect();
     let stacks = spec.seats.iter().map(|s| s.stack).collect();
-    let mut view = TableView::new(names, stacks, hero);
-    view.autopilot = spec.autopilot();
-    commands.insert_resource(view);
+    commands.insert_resource(TableView::new(names, stacks, hero));
     commands.insert_resource(layout);
     commands.insert_resource(TableLayer(layer));
     commands.insert_resource(TableCameraOrder(spec.view.camera_order));
@@ -670,6 +668,14 @@ pub(crate) fn draw_beats(
                     reactions.write(PokerReaction { seat: *seat, kind: ReactionKind::ReceivedCards });
                 }
             }
+            Beat::Turn(legal) => {
+                if Some(legal.seat) == stage.hero {
+                    audio.write(PokerAudioCue::YourTurn);
+                }
+                // A human's character weighs it up while the human decides:
+                // the same look for every hand.
+                reactions.write(PokerReaction { seat: legal.seat, kind: ReactionKind::Considering { deliberation: 0.6 } });
+            }
             Beat::Event(event) => match event {
                 PokerEvent::HandStarted { button: b, .. } => {
                     // Sweep last hand's cards back to the dealer.
@@ -686,18 +692,7 @@ pub(crate) fn draw_beats(
                     move_chips(&mut commands, &stage, &mut piles, PileKind::Stack(*seat), PileKind::Bet(*seat), *amount, 0.0, 0.3 * fit);
                     audio.write(PokerAudioCue::ChipsBet { amount: *amount });
                 }
-                PokerEvent::HoleCards { .. } | PokerEvent::ToAct { .. } => {
-                    if let PokerEvent::ToAct { legal } = event {
-                        if Some(legal.seat) == stage.hero {
-                            audio.write(PokerAudioCue::YourTurn);
-                            // The human's character weighs it up while the
-                            // human decides: the same look for every hand.
-                            if !view.autopilot {
-                                reactions.write(PokerReaction { seat: legal.seat, kind: ReactionKind::Considering { deliberation: 0.6 } });
-                            }
-                        }
-                    }
-                }
+                PokerEvent::HoleCards { .. } | PokerEvent::ToAct { .. } => {}
                 PokerEvent::Acted { seat, kind, put_in, street_total, all_in, .. } => {
                     if *put_in > 0 {
                         // A seated character pushes them in: they leave its hand

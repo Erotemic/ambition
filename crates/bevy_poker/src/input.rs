@@ -261,7 +261,7 @@ pub(crate) fn read_input(
     }
     for control in controls {
         used.write(crate::ControlUsed(control));
-        if let Some(order) = control_order(control, turn, &mut bet, bb, clock.speed) {
+        if let Some(order) = control_order(control, &view, &mut bet, bb, clock.speed) {
             orders.write(order);
         }
     }

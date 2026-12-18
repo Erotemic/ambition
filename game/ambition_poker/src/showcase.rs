@@ -67,7 +67,7 @@ pub fn showcase_table(catalog: &ambition_platformer2d::characters::actor::charac
         AuthoredDeal::parse(&["Ac 7s", "Jc 4h", "Qs Qh", "Kc Ks"], "Kd 9s 2h 6c Qd").expect("the second showcase deal parses"),
     ];
     spec.limits.max_hands = Some(3);
-    spec.limits.end_when_hero_busts = false;
+    spec.limits.end_when_heroes_bust = false;
     // The gallery and the conversation come first; the showcase deals.
     spec.auto_deal = false;
     spec

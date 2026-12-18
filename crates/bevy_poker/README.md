@@ -54,7 +54,8 @@ fn on_finished(mut done: MessageReader<PokerSessionFinished>) { /* outcome, log 
 `PokerSessionSpec` also sets:
 - the first button;
 - authored deals, one per hand (`AuthoredDeal::parse(&["Ah Kd", ...], "Kh 5c Td 2s 9c")`);
-- `SessionLimits`: the maximum number of hands, a chip target for the hero, and whether the session ends when the hero busts;
+- `SessionLimits`: the maximum number of hands, a chip target for the heroes (the human seats), and whether the session ends when every hero busts;
+- `PokerView`: the seat the table is drawn from (the first hero's by default), the render layer, the camera order and the presentation;
 - the presentation speed;
 - `auto_deal`.
 
@@ -62,10 +63,10 @@ fn on_finished(mut done: MessageReader<PokerSessionFinished>) { /* outcome, log 
 
 | `SeatKind` | Who plays |
 |---|---|
-| `Human` | The viewer, through the action bar. Its seat has a character like the others. |
+| `Human` | A person, through commands that name the seat (the plugin's own controls give them for the view's seat). Its seat has a character like the others. A table can have several. |
 | `Computer(strategy)` | A built-in personality, or your own `Strategy`. |
 | `Custom(factory)` | A strategy made by a factory. Use this for a `Scripted` seat that plays authored steps, then a personality. |
-| `Autopilot(factory)` | The viewer's seat, played by the computer. The viewer sees its cards; it never gets a turn. Showcases and recordings use it. |
+| `Autopilot(factory)` | A hero's seat played by the computer. A view drawn from it shows its cards; it never gets a turn. Showcases and recordings use it. |
 
 Four personalities ship: `conservative` (tight and passive), `aggressive`
 (loose, aggressive, bluffs), `analytical` (equity, pot odds, position) and
@@ -73,20 +74,29 @@ Four personalities ship: `conservative` (tight and passive), `aggressive`
 
 ### Commands
 
-Send `PokerCommand` messages: `Act(action)`, `Leave` (fold now if it is
-your turn, else fold your next turn; the session ends after the hand),
-`Skip` (show the rest of the current presentation at once), `SetSpeed`,
-`DealNext`, `Close` and `ToggleFace` (the human's character's face set on
-or off). Skip and speed change only the presentation. The
-table has already decided the hand; a test checks that the event log at 1×,
-16× and skipped is the same.
+Send `PokerCommand` messages. A command about a seat names it:
+- `Act { seat, action }`: the table takes it only from the seat whose turn
+  the presentation has shown. An action from another seat, or from the
+  right seat before its turn is shown, does nothing.
+- `Leave { seat }`: the seat folds now if it is to act, else at its next
+  turn. The session ends after the hand, for every seat.
+- `ToggleFace { seat }`: the seat's character's face set on or off.
+
+The others are the table's: `Skip` (show the rest of the current
+presentation at once), `SetSpeed`, `DealNext` and `Close`. Skip and speed
+change only the presentation. The table has already decided the hand;
+tests check that the event log at 1×, 16× and skipped is the same, with
+computer players only and with two human seats.
 
 ### Presentation
 
 The `Director` turns events into `Beat`s and plays them. The view
 (`TableView`) is a function of the beats played so far. Systems in
-`PokerSystems::Draw` move the scene to match the view. The presentation
-stops at the human's turn and continues when the action is given.
+`PokerSystems::Draw` move the scene to match the view. A human seat's turn
+is a `Beat::Turn`: the presentation stops there (`Director::turn`) and
+continues when that seat's action is given. The table runs ahead of the
+presentation, so the director decides whether a turn waits when it
+presents it: a seat that asked to leave in between does not.
 
 `PresentationClock` runs the presentation. Set `fixed_step` to make each
 frame the same amount of table time, for recordings that repeat exactly.
@@ -221,7 +231,10 @@ The core tests cover:
 - hidden information in observations;
 - seed determinism;
 - 40 sessions of up to 150 hands each, played by computer players only, with every chip kept;
-- elimination and leaving.
+- elimination and leaving;
+- with two heroes: the session goes on while one has chips, and a target
+  reached names the seat.
 
-The plugin test plays one seeded session headless at 1×, at 16× and
-skipped, and compares the three event logs.
+The plugin tests play seeded sessions headless at 1×, at 16× and skipped,
+and compare the three event logs: one of computer players, and one with two
+human seats, where each human answers only its own turn as presented.

@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use bevy::input::mouse::MouseWheel;
 use bevy::time::TimeUpdateStrategy;
-use bevy_poker_core::{Personality, PokerEvent, Stakes};
+use bevy_poker_core::{ActionKind, Personality, PlayerAction, PokerEvent, Stakes};
 
 use crate::*;
 
@@ -67,6 +67,85 @@ fn speed_and_skipping_do_not_change_the_game() {
     assert!(normal.iter().filter(|e| matches!(e, PokerEvent::HandStarted { .. })).count() >= 2);
     assert_eq!(normal, fast, "16x presentation changed the game");
     assert_eq!(normal, skipped, "skipping changed the game");
+}
+
+/// Two human seats and two computer players. Each human seat acts only at
+/// its turn as presented: an action from the other human, or from the right
+/// seat before its turn is shown, does not reach the table. The humans here
+/// never fold, so a fold by a human seat in the log is a command that got
+/// through. Presented at 1x, at 16x and skipped, the session is the same.
+#[test]
+fn two_human_seats_answer_their_own_turns_and_finish_a_session() {
+    fn play_two(mode: &str) -> Vec<PokerEvent> {
+        const HUMANS: [usize; 2] = [0, 2];
+        let mut app = table_app();
+        let seats = vec![
+            SeatSpec::human("Ann", 600),
+            SeatSpec::computer("Bo", 600, Personality::aggressive()),
+            SeatSpec::human("Cy", 600),
+            SeatSpec::computer("Di", 600, Personality::loose()),
+        ];
+        let mut spec = PokerSessionSpec::new(seats, Stakes { small_blind: 10, big_blind: 20 }, 11);
+        spec.limits.max_hands = Some(6);
+        spec.speed = if mode == "fast" { 16.0 } else { 1.0 };
+        app.insert_resource(crate::input::PokerInputSource::off());
+        app.world_mut().write_message(StartPokerSession(spec));
+        let (mut turns, mut early) = ([0; 2], 0);
+        for frame in 0..60_000 {
+            if mode == "skip" {
+                app.world_mut().write_message(PokerCommand::Skip);
+            }
+            let world = app.world();
+            let waiting = world.resource::<Director>().turn;
+            if let Some(session) = world.get_resource::<PokerSession>() {
+                let to_act = session.table.to_act().filter(|s| HUMANS.contains(s));
+                if let (Some(seat), Some(legal)) = (to_act, session.table.legal_actions()) {
+                    let other = HUMANS.into_iter().find(|&h| h != seat).unwrap();
+                    let mut orders = vec![PokerCommand::Act { seat: other, action: PlayerAction::Fold }];
+                    if waiting == Some(seat) {
+                        turns[HUMANS.iter().position(|&h| h == seat).unwrap()] += 1;
+                        // Ann checks or calls; Cy bets the least when it may.
+                        let action = match legal.raise {
+                            Some(r) if seat == 2 && legal.can_check => PlayerAction::RaiseTo(r.min_to),
+                            _ if legal.can_check => PlayerAction::Check,
+                            _ => PlayerAction::Call,
+                        };
+                        orders.push(PokerCommand::Act { seat, action });
+                    } else {
+                        // Its turn is not shown yet.
+                        early += 1;
+                        orders.push(PokerCommand::Act { seat, action: PlayerAction::Fold });
+                    }
+                    for order in orders {
+                        app.world_mut().write_message(order);
+                    }
+                }
+            }
+            let over = app.world().get_resource::<TableView>().is_some_and(|v| v.session_over.is_some());
+            if over && app.world().resource::<Director>().idle() {
+                app.world_mut().write_message(PokerCommand::Close);
+            }
+            app.update();
+            let finished: Vec<PokerSessionFinished> =
+                app.world_mut().resource_mut::<Messages<PokerSessionFinished>>().drain().collect();
+            if let Some(done) = finished.into_iter().next() {
+                let outcome = done.outcome.expect("closed before the end");
+                assert_eq!(done.heroes, HUMANS.to_vec());
+                assert_eq!(outcome.stacks.iter().sum::<u32>(), 2400, "{mode}: chips were made or lost");
+                assert!(turns.iter().all(|&n| n > 0), "{mode}: a human seat never had a turn: {turns:?}");
+                assert!(mode == "skip" || early > 0, "{mode}: no command came before its turn was shown");
+                let human_fold = done.log.iter().find(|e| matches!(e, PokerEvent::Acted { seat: 0 | 2, kind: ActionKind::Fold, .. }));
+                assert!(human_fold.is_none(), "{mode}: an action that was not the seat's to give reached the table: {human_fold:?}");
+                return done.log;
+            }
+            assert!(frame < 59_999, "{mode}: the session never finished");
+        }
+        unreachable!()
+    }
+    let normal = play_two("normal");
+    assert!(normal.iter().filter(|e| matches!(e, PokerEvent::HandStarted { .. })).count() >= 2);
+    assert_eq!(normal, play_two("fast"), "16x presentation changed the game");
+    assert_eq!(normal, play_two("skip"), "skipping changed the game");
 }
 
 /// The reader reads only while its host lets it. A key held when reading

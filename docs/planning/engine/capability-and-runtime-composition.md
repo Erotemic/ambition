@@ -715,6 +715,17 @@ them. So the order is by column, not by row:
    own sync point. Neither changes what a hit does. The actor links the
    breakables crate only in its tests.
 
+   Two of the actor kernel's lighter reads of held items went the same day.
+   The holding hand (where a body holds a weapon, and where a hand shot
+   leaves) is body geometry: `ambition_combat::body_landmarks::holding_hand_world`,
+   with its fixed fallback `fixed_hand_world_pos`, which the mount crate
+   held as a rider's hand and which only the held-item domain used.
+   `DrivenBodies`, the bodies whose presses are somebody's, is press
+   vocabulary: `ambition_platformer2d_interaction::DrivenBodies`. The rest
+   point no longer depends on the held-item crate. The kernel still names
+   held items for custody: the crossing cohort, a death's carried object,
+   errands, scripted item acts and performances.
+
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to
 `ambition_platformer2d_interaction::switches` (the feature, the activation

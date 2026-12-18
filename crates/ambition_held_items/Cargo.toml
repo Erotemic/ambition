@@ -14,6 +14,8 @@ crate-type = ["rlib"]
 portal = ["dep:ambition_portal2d"]
 
 [dependencies]
+# `DrivenBodies`: the bodies whose presses are somebody's.
+ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_combat = { path = "../ambition_combat" }

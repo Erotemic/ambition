@@ -314,7 +314,7 @@ fn resolve_teleport_destination(
                     world, from, half, &ae::AbilitySet::default(), from + direction * distance,
                 )
             } else {
-                ambition_abilities::traversal::blink::blink_target(world, from, direction, distance, half)
+                ae::movement::blink_target(world, from, direction, distance, half)
             };
             ledge_assisted_arrival(world, clamped, half, params.ledge_assist, down)
         },

@@ -1,6 +1,11 @@
-//! Destination query for authored line teleports. Native blink resolves a swept body.
+//! Destination query for authored line teleports. Native blink resolves a
+//! swept body ([`super::swept_blink_arrival`]).
+//!
+//! It is the core's: a cast and an overlap test against the collision world.
+//! A held blink and the kernel's aimed teleport both ask it.
 
-use ambition_platformer2d_core::{self as ae, AabbExt};
+use crate as ae;
+use crate::AabbExt;
 
 /// Resolve a blink destination over `world`: teleport up to `distance` along the
 /// unit `dir`, stopping a body-half (`half`, measured in the blink direction)
@@ -23,7 +28,7 @@ pub fn blink_target(
     // The pull-back uses the body's extent in the blink direction (half-height
     // for a vertical blink), or a diagonal blink embeds.
     let margin = (half.x * dir.x.abs() + half.y * dir.y.abs()) + 2.0;
-    let mut target = match ambition_platformer2d_core::cast::raycast_solids(
+    let mut target = match ae::cast::raycast_solids(
         world,
         from,
         dir,

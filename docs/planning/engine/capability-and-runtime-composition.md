@@ -629,6 +629,25 @@ them. So the order is by column, not by row:
    pass strikes a breakable. The domain stays in every closure until
    those go.
 
+   The actor kernel's one read of world items went 2026-12-18. The
+   Interact selection read a chest's `ChestFeature`, `Opened` and
+   `FallingChest` to offer it. It now reads `markers::OpensOnPress`, a
+   value below both that a chest requires. The runtime schedules
+   `containers::offer_chests` (it already schedules the chest's opening and
+   its fall) after the input commit and just before the selection, so the
+   answer is the same in every profile, the one without the inventory
+   capability included. The actor crate no longer depends on
+   `ambition_world_items`; the runtime and the read models still name it
+   (`--domain ambition_world_items --sites`).
+
+   The actor kernel's one read of abilities went the same day. Its aimed
+   teleport asked `ambition_abilities::traversal::blink::blink_target` for a
+   line teleport's landing: a cast and an overlap test against the
+   collision world, which is the core's operation. It is
+   `ambition_platformer2d_core::movement::blink_target` now, with its tests,
+   and the held blink and the teleport both call it there. The actor links
+   abilities only in its tests.
+
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to
 `ambition_platformer2d_interaction::switches` (the feature, the activation

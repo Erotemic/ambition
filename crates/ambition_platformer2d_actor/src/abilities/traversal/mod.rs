@@ -6,7 +6,7 @@
 /// nothing; the kernel's `integrate_wire_clusters` owns every pixel of it.
 pub mod flyline;
 /// The authored teleport a MOVE fires, with the ledge assist a recovery needs.
-/// ⚠ Its `blink_target` sibling moved to `ambition_abilities::traversal::blink`
-/// in the carve; the one teleport rule is still shared, now across a crate line.
+/// Its destination rule, `blink_target`, is the core's
+/// (`ambition_platformer2d_core::movement`), which a held blink asks too.
 pub mod teleport;
 pub mod trapdoor;

@@ -819,7 +819,7 @@ pub(crate) fn transit(
             let dir = ae::Vec2::from(direction);
             let half = clusters.kinematics.half_extent();
             match world.room(room).and_then(|room| room.solids()).as_ref() {
-                Some(w) => crate::traversal::blink::blink_target(&**w, from, dir, distance, half),
+                Some(w) => ae::movement::blink_target(&**w, from, dir, distance, half),
                 // No collision world (a minimal test app): the full distance.
                 None => from + dir * distance,
             }

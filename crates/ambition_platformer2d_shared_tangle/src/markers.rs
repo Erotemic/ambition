@@ -2,6 +2,12 @@
 
 use bevy::prelude::*;
 
+/// Whether an Interact press opens this container now (a chest that is not
+/// open and not falling). The container's owner derives it each tick before
+/// the Interact selection reads it, so the selection names no container type.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct OpensOnPress(pub bool);
+
 /// Marks a body in the player population; zero or many may exist.
 ///
 /// Generic simulation should use body capabilities/control authority instead.

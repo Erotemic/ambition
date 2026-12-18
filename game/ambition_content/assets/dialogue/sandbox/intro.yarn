@@ -237,6 +237,7 @@ title: creator_intro__rest
 <<endif>>
 Garrett: Goodnight, Scout.
 <<command "world.set_flag" "intro_rest_requested" true>>
+<<checkpoint>>
 ===
 
 title: alice_workshop
@@ -253,7 +254,7 @@ title: alice_workshop
 <<elseif verdict("world.flag_set", "bob_message_delivered") == "unanswerable">>
     <<stop>>
 <<elseif verdict("world.flag_set", "alice_errand_accepted") == "satisfied">>
-    Alice: Bob's on the bank path, on the way down to the mill. Just tell him I'll be at the inn at six.
+    Alice: Bob's down the lane toward the woods. Just tell him I'll be at the inn at six.
     -> ‹go›
 <<elseif verdict("world.flag_set", "alice_errand_accepted") == "unanswerable">>
     <<stop>>
@@ -532,23 +533,16 @@ title: alice_plough__bob_missing
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_freed") == "not_satisfied">>
     Alice: Bob's gone to the Barrows. We need to find him.
-    <<if verdict("world.flag_set", "alice_waits_at_the_gate") == "not_satisfied">>
-        // She waits at the gate clearing, on the way back from the
-        // Barrows: Bob meets her there on his way home (`intro_bob_freed`).
-        Alice: I'll wait for him at the gate. He'll come back that way.
-        <<command "world.set_flag" "alice_waits_at_the_gate" true>>
-        <<command "actor.travel_to" "npc_alice" "intro_gate_clearing" "alice_gate_wait" "goes_on_its_way" "alice_at_the_gate">>
-    <<endif>>
     <<if verdict("world.flag_set", "bob_met_in_crypt") == "satisfied" and verdict("world.flag_set", "bob_cage_unlocked") == "not_satisfied">>
         -> I found him. The Barrow King has him locked in a cell.
             Alice: In a cell?
-            Alice: Can you get him out? I'll be at the gate.
+            Alice: Can you get him out? He knows to look for me here.
         -> I'll find him.
-            Alice: Thank you. I'll be at the gate.
+            Alice: Thank you. I'll wait for him at the inn.
         -> ‹go›
     <<else>>
         -> I'll find him.
-            Alice: Thank you. I'll be at the gate.
+            Alice: Thank you. I'll wait for him at the inn.
         -> ‹go›
     <<endif>>
 <<else>>

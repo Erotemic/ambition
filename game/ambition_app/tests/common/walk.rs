@@ -658,7 +658,7 @@ pub fn fight(
     rally: ae::Vec2,
     frames: usize,
 ) -> Result<usize, String> {
-    let player = the_player(walker.world_mut());
+    let mut player = the_player(walker.world_mut());
     let room = the_players_room_id(walker.world(), player);
     let mut solids = gate_solid_names(walker, player);
     let mut graph = the_players_graph(walker, player, None)?;
@@ -673,6 +673,25 @@ pub fn fight(
     for step in 0..frames {
         if done(walker.world()) {
             return Ok(step);
+        }
+        if walker.world().get::<ae::BodyKinematics>(player).is_none() {
+            let world = walker.world_mut();
+            let replacement = world
+                .query_filtered::<Entity, (
+                    bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>,
+                    bevy::prelude::With<ae::BodyKinematics>,
+                )>()
+                .single(world);
+            let Ok(replacement) = replacement else {
+                walker.step(Press::default());
+                continue;
+            };
+            player = replacement;
+            graph = the_players_graph(walker, player, None)?;
+            solids = gate_solid_names(walker, player);
+            leg = None;
+            goal = None;
+            aimed_at = None;
         }
         deaths += walker
             .world()

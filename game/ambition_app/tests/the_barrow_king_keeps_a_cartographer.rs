@@ -281,10 +281,7 @@ fn alice_only_offers_the_found_bob_report_after_meeting_him() {
     converse(&mut app, "npc_bob", &["I'll get the key."]);
     assert!(flag(&app, "bob_met_in_crypt"));
     assert!(!flag(&app, "bob_cage_unlocked"));
-    // Told about Garrett, Alice went to wait for Bob at the gate.
-    assert!(flag(&app, "alice_waits_at_the_gate"));
-    crate::alices_reading_reaches_bob::hurry_unseen_travelers(&mut app);
-    cross(&mut app, body, PlayerSlot(0), CLEARING);
+    cross(&mut app, body, PlayerSlot(0), PLOUGH);
     let lines = converse(&mut app, "npc_alice", &[claim]);
     assert!(lines.iter().any(|line| line.contains("In a cell?")), "Alice learns Bob's whereabouts: {lines:?}");
 }

@@ -25,8 +25,9 @@
 
     // ---- the intro ----
     (name: "Hobford", subtitle: Some("The hill country"), rooms: [
-        "intro_wake_room", "intro_hobford_lane", "intro_high_meadow", "intro_gate_clearing",
-        "intro_freight_yard", "intro_millstream", "intro_hobford", "intro_woods",
+        "intro_wake_room", "intro_hobford_lane", "intro_woods", "intro_high_meadow", "hobford_lower_meadow",
+        "intro_gate_clearing", "hobford_gate_freight_store", "intro_hobford", "hobford_downtown",
+        "intro_millstream", "hobford_east_farm",
     ]),
     (name: "The Barrows", subtitle: Some("The old burial road"), rooms: ["intro_fell", "intro_moor", "intro_barrow", "intro_barrow_*"]),
     (name: "The High Road", subtitle: Some("Over the workshop ridge"), rooms: ["fantasy_mountain_*"]),

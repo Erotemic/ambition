@@ -45,13 +45,7 @@ fn scroll_lab_has_a_return_door_on_the_ledge() {
 /// The rooms from the hub through Garrett's workshop, down the lane past Bob's
 /// survey, and on through Hobford to the woods, each through an exit of the
 /// room before. The workshop's yard is open before the raid.
-const ROUTE_TO_BOB: &[&str] = &[
-    "intro_wake_room",
-    "intro_hobford_lane",
-    "intro_millstream",
-    "intro_hobford",
-    "intro_woods",
-];
+const ROUTE_TO_BOB: &[&str] = &["intro_wake_room", "intro_hobford_lane"];
 
 /// ⭐ THE PLAYER WALKS FROM THE HUB TO ALICE AND BOB. Each crossing is the shipped
 /// room transition, and the body got to each exit by its own movement: the
@@ -71,7 +65,7 @@ fn the_player_walks_from_the_hub_to_alice_and_bob() {
         eprintln!("WALKED `{from}` to `{target}` in {steps} steps");
         sim.step_n(base(), 30);
     }
-    assert_eq!(sim.observation().active_room, "intro_woods");
+    assert_eq!(sim.observation().active_room, "intro_hobford_lane");
 }
 
 /// Has the save recorded `encounter` as won?
@@ -111,62 +105,25 @@ fn interact_until(pad: &mut Pad, flag: &str) -> Result<(), String> {
     Err(format!("Interact for 240 frames did not set `{flag}`"))
 }
 
-/// ⭐ LEVEL-1, THE FAR HALF OF THE ROUTE: from the woods up the hill path to
-/// the gate clearing, where the barrier lever lifts the boom, and down the
-/// freight track to the siding, where Scout fights the goblins.
+/// Check the public road from the woodland to the burial hills. Walk
+/// downtown and back at Hobford, then return to the woodland by the road.
 #[test]
-#[ignore = "dev check: change the agent's walk from the hub to Alice and Bob"]
-fn the_player_walks_from_the_woods_to_the_siding_and_wins_its_fight() {
-    use crate::common::walk::{fight, walk_to, FRAMES_FOR_A_ROOM};
-    use ambition_platformer2d::engine_core as ae;
-    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_woods"))
-        .expect("the woods boot");
+#[ignore = "dev check: change a public route in Hobford Valley"]
+fn the_hobford_public_road_and_mill_are_walkable_both_ways() {
+    let mut sim = crate::common::fixed_60hz_room_sim("intro_woods");
     sim.step_n(base(), 30);
     crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
-    for target in ["intro_high_meadow", "intro_gate_clearing"] {
+    for target in [
+        "intro_high_meadow", "hobford_lower_meadow", "intro_hobford", "hobford_downtown",
+        "intro_millstream", "hobford_downtown", "intro_hobford", "hobford_east_farm",
+        "intro_fell", "intro_moor", "intro_fell", "hobford_east_farm", "intro_hobford",
+        "hobford_lower_meadow", "intro_high_meadow", "intro_woods",
+    ] {
         let from = sim.observation().active_room.clone();
-        let steps = walk_through(&mut Pad::new(&mut sim), target).unwrap_or_else(|why| panic!("`{from}` to `{target}`: {why}"));
+        let steps = walk_through(&mut Pad::new(&mut sim), target)
+            .unwrap_or_else(|why| panic!("`{from}` to `{target}`: {why}"));
         eprintln!("WALKED `{from}` to `{target}` in {steps} steps");
     }
-    // The boom across the road: its lever is on the road's side.
-    let lever = barrier_lever(sim.world_mut());
-    walk_to(&mut Pad::new(&mut sim), lever).unwrap_or_else(|why| panic!("to the barrier lever: {why}"));
-    interact_until(&mut Pad::new(&mut sim), "hobford_barrier_lifted").unwrap_or_else(|why| panic!("the barrier lever: {why}"));
-    // The boom comes down on a gate tick after the flag.
-    sim.step_n(base(), 30);
-    let steps = walk_through(&mut Pad::new(&mut sim), "intro_freight_yard").unwrap_or_else(|why| panic!("the clearing to the siding: {why}"));
-    eprintln!("WALKED `intro_gate_clearing` to `intro_freight_yard` in {steps} steps");
-
-    // The yard fight starts at its trigger on the platform (x 440-504, floor
-    // y 512); the crew, then the foreman.
-    const YARD_FIGHT: &str = "intro_freight_yard_fight";
-    // The foreman's cutscene plays on the way in (x 300): the walk takes its
-    // beats, as a player does, and the fight's trigger is past it.
-    let _ = walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(472.0, 512.0 - 24.0));
-    let saw_foreman = std::cell::Cell::new(false);
-    let goblin = |world: &bevy::prelude::World, entity: bevy::prelude::Entity| {
-        world
-            .get::<ambition_platformer2d::characters::actor::CharacterForm>(entity)
-            .is_some_and(|form| {
-                if form.id() == "npc_goblin_bruiser" {
-                    saw_foreman.set(true);
-                    return true;
-                }
-                matches!(form.id(), "npc_lab_raider" | "npc_goblin_scavenger")
-            })
-    };
-    let frames = fight(
-        &mut Pad::new(&mut sim),
-        goblin,
-        |world| won(world, YARD_FIGHT),
-        ae::Vec2::new(472.0, 512.0 - 24.0),
-        FRAMES_FOR_A_ROOM * 2,
-    )
-    .unwrap_or_else(|why| panic!("the yard fight: {why}"));
-    eprintln!("WON `{YARD_FIGHT}` in {frames} frames");
-
-    assert!(saw_foreman.get(), "the Goblin Bruiser joined the siding fight");
-    assert_eq!(sim.observation().active_room, "intro_freight_yard");
 }
 
 /// ⭐ THE GOBLIN CAMP IS OPTIONAL. From the freight track, Scout climbs the
@@ -175,7 +132,7 @@ fn the_player_walks_from_the_woods_to_the_siding_and_wins_its_fight() {
 /// Control: the yard fight above walks the platform and starts it.
 #[test]
 #[ignore = "dev check: change the freight siding, its gantry or its fight"]
-fn the_gantry_passes_the_goblin_camp_to_the_fell() {
+fn the_gantry_passes_over_the_goblin_camp() {
     use crate::common::walk::walk_to;
     use ambition_platformer2d::engine_core as ae;
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("intro_freight_yard"))
@@ -212,8 +169,8 @@ fn the_gantry_passes_the_goblin_camp_to_the_fell() {
     }
     assert!(sim.observation().player_pos.0 >= 1600.0, "Scout reached the gantry's east end: {:?}", sim.observation().player_pos);
     assert!(lowest < 296.0, "Scout kept to the deck (lowest centre y {lowest})");
-    let steps = walk_through(&mut Pad::new(&mut sim), "intro_fell").unwrap_or_else(|why| panic!("down to the drove road: {why}"));
-    eprintln!("WALKED the gantry to `intro_fell` in {steps} steps");
+    let steps = walk_through(&mut Pad::new(&mut sim), "intro_barrow_cairnfield").unwrap_or_else(|why| panic!("back to the burial hills: {why}"));
+    eprintln!("WALKED over the camp and back to the burial hills in {steps} steps");
     assert!(!flagged(sim.world(), "foreman_siding_seen"), "the foreman did not see Scout");
     assert!(!won(sim.world(), "intro_freight_yard_fight"), "the fight was not fought");
 }
@@ -260,10 +217,10 @@ fn the_meadow_oak_and_terraces_are_walked_to_the_clearing() {
         .expect("the meadow boots");
     sim.step_n(base(), 30);
     crate::common::walk::the_designed_kit(&mut Pad::new(&mut sim));
-    // The oak's high bough (x 1168-1296, top y 784).
-    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(1240.0, 784.0 - 24.0)).unwrap_or_else(|why| panic!("to the crow's nest: {why}"));
+    // The oak's high bough stands over the public road.
+    walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(760.0, 1104.0 - 24.0)).unwrap_or_else(|why| panic!("to the crow's nest: {why}"));
     let at = sim.observation().player_pos;
-    assert!((at.1 - 760.0).abs() < 40.0, "Scout stands on the oak's high bough (at {at:?})");
+    assert!((at.1 - 1080.0).abs() < 40.0, "Scout stands on the oak's high bough (at {at:?})");
     let steps = walk_through(&mut Pad::new(&mut sim), "intro_gate_clearing").unwrap_or_else(|why| panic!("up the terraces: {why}"));
     eprintln!("WALKED the meadow's terraces to `intro_gate_clearing` in {steps} steps");
 }
@@ -329,8 +286,7 @@ fn the_gate_clearing_is_walked_both_ways() {
     walk_to(&mut Pad::new(&mut sim), lever).unwrap_or_else(|why| panic!("to the barrier lever: {why}"));
     interact_until(&mut Pad::new(&mut sim), "hobford_barrier_lifted").unwrap_or_else(|why| panic!("the barrier lever: {why}"));
     sim.step_n(base(), 30);
-    stand_on(&mut sim, "the signal gantry", 3232.0, 864.0);
-    for target in ["intro_freight_yard", "intro_gate_clearing", "intro_high_meadow"] {
+    for target in ["hobford_gate_freight_store", "intro_gate_clearing", "intro_high_meadow"] {
         let steps = walk_through(&mut Pad::new(&mut sim), target).unwrap_or_else(|why| panic!("to `{target}`: {why}"));
         eprintln!("WALKED to `{target}` in {steps} steps");
     }
@@ -353,7 +309,7 @@ fn the_lane_oak_is_climbed_and_the_lane_walked_both_ways() {
     walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(2200.0, 784.0 - 24.0)).unwrap_or_else(|why| panic!("up the oak: {why}"));
     let at = sim.observation().player_pos;
     assert!((at.1 - 760.0).abs() < 40.0, "Scout sits on the oak's high bough (at {at:?})");
-    for target in ["intro_millstream", "intro_hobford_lane", "intro_wake_room"] {
+    for target in ["intro_woods", "intro_hobford_lane", "intro_wake_room"] {
         let steps = walk_through(&mut Pad::new(&mut sim), target).unwrap_or_else(|why| panic!("to `{target}`: {why}"));
         eprintln!("WALKED to `{target}` in {steps} steps");
     }

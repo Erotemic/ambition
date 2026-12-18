@@ -45,13 +45,16 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
                     .collect();
                 (character.clone(), LifeSpec {
                         domain: row.domain.clone(),
+                        active_after_flag: row.active_after_flag.clone(),
                         retrospective: !authored.schedules.contains_key(&authored.lives[character].domain),
+                        reconstruct_presence: row.reconstruct_presence,
                         facts: row.facts.clone(),
                         authored: row.authored.clone(),
                         daily: row.daily.clone(),
                         lines: row.lines.clone(),
                         observes,
                         activity_rows: row.activity_rows.clone(),
+                        activity_ends: row.activity_ends.clone(),
                     })
             })
             .collect(),
@@ -62,6 +65,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
             every_days: trip.every_days, hours: trip.hours, rendezvous: trip.rendezvous.clone(),
             brain: trip.brain.clone(), members: trip.members.clone(),
             leg_minutes: trip.leg_minutes.unwrap_or(120), site_minutes: trip.site_minutes.unwrap_or(8),
+            prep_minutes: trip.prep_minutes.unwrap_or(0), prep_rows: trip.prep_rows.clone(),
             site_rows: trip.site_rows.clone(),
         })).collect(),
         gatherings: lives.gatherings.iter().map(|(name, row)| {
@@ -83,6 +87,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
         }).collect(),
         holds: lives.holds.clone(),
         seats: lives.seats.clone(),
+        beds: lives.beds.clone(),
         seated_rows: lives.seated_rows.clone(),
     }
 }

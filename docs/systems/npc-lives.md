@@ -11,6 +11,9 @@ body executor performs those steps through the existing actor/navigation
 systems. The two Eureka scientists use this system for their lab routines.
 Mrs. Tallow uses it for her rounds at the Drover's Rest.
 The five Hobford adventurers use it for their daytime and evening table visits.
+Kit, Anvil, and Widdershins have destinations for home, work, and evening
+activities. The authoring guide explains how a life binds roles to
+[persistent places and their slots](../authoring/npc-routines.md#choose-where-and-when).
 
 ## Where to author and implement
 
@@ -44,10 +47,12 @@ planner inside the actor.
 
 | Action | Current execution |
 | --- | --- |
-| `go_to` | Start a `Visit` to a named place in the room; complete on arrival or replan on failure |
+| `go_to` | Start a `Visit` or a cross-room journey to a named place. Complete on arrival or replan on failure. |
 | `claim` / `release` | Reserve or free a named object for one body in a live room |
 | `say` | Speak the authored topic in a bubble; a missing line stops the plan |
 | `sit` | Use the claimed seat at the body's feet, face the named focus, and release the seat after standing up or leaving |
+| `sleep` | Approach a bed, align the head with its pillow, and release the bed after waking or leaving |
+| `work` | Use the claimed workstation and perform its contact pose before completing the task |
 | `use`, `rest`, or another declared `holds` verb | Spend the authored amount of game time, then apply its facts; **no underlying object interaction is performed** |
 | Unknown undeclared verb | Refuse during validation or stop with `Unsupported` |
 
@@ -59,11 +64,20 @@ ECS query iteration order.
 ## Live rooms, offscreen progression, and saves
 
 When an NPC leaves live simulation, `LifeLedger` retains personal facts and
-its last planned time. On return, catch-up advances its schedule by whole
-hours without simulating the walk or physical object interaction; at most the
-last week is replayed. The result places the NPC at its derived location.
-Offscreen resource booking is based on hour buckets and is an approximation,
-not a guarantee of nonoverlapping physical use of a bench within the hour.
+its last planned time. Catch-up evaluates supported local actions for at
+most the last week. Each hour has one budget for the actor and a separate
+capacity for each shared object. A partial task spends its share of both
+budgets. Completion effects require the full duration. A missing place
+stops the evaluation. Physical activities require a live body. A past-hour
+plan that needs current presence or witness facts is suspended. A life can
+set `reconstruct_presence` to use current presence as an estimate, as the
+two lab routines do.
+
+For a named journey, the occurrence records the active room, passage, and
+elapsed walk. Flat ground with clear headroom uses walking pace. More
+complex terrain uses an estimate. A locked passage keeps the traveler on
+its current side until it opens. Opening a room builds the same occurrence
+and resumes native navigation at its recorded position.
 
 The ledger is rollback state and is persisted to save data when changed.
 A fresh game resets it. `daily` facts (for example, `ate=false` and
@@ -89,6 +103,12 @@ or displacement can end the activity and free the seat. Missed hours in
 unloaded rooms skip the sitting plan. In Hobford each member approaches a
 preferred seat and claims it on arrival. If another body takes it first,
 the member can take the spare stool. Scout can use any free stool.
+
+Beds use the same claim and furniture action. The prop sets the approach
+point, the pillow contact, and the direction from head to foot. The
+physical body stands at the approach while its lie-down and sleep poses
+move to the pillow. The wake pose returns to the approach. Interact can
+start or end the action for a driven body.
 
 ## Extending the behavior
 

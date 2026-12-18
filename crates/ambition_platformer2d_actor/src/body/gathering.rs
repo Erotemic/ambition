@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     actors::VoiceHeld,
     life::{LifeBook, LifeLedger},
-    seating::ChairUse,
+    seating::FurnitureUse,
 };
 
 #[derive(Clone, Debug)]
@@ -117,8 +117,8 @@ pub(crate) fn hold_voices(
     book: Option<Res<LifeBook>>,
     ledger: Option<Res<LifeLedger>>,
     rooms: Option<LiveRoomSpecs>,
-    mut seated: Query<(Entity, &ChairUse, Option<&ambition_combat::components::ActorInteraction>, &mut VoiceHeld)>,
-    mut standing: Query<&mut VoiceHeld, Without<ChairUse>>,
+    mut seated: Query<(Entity, &FurnitureUse, Option<&ambition_combat::components::ActorInteraction>, &mut VoiceHeld)>,
+    mut standing: Query<&mut VoiceHeld, Without<FurnitureUse>>,
 ) {
     for mut held in &mut standing {
         held.set_if_neq(VoiceHeld(None));
@@ -234,7 +234,7 @@ pub(crate) fn advance(
         Entity,
         &CharacterForm,
         &ae::BodyKinematics,
-        &mut ChairUse,
+        &mut FurnitureUse,
         Has<DrivingParticipant>,
     )>,
     mut effects: VfxWriter,

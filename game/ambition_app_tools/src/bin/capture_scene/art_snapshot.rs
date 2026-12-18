@@ -39,6 +39,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     let mut planar_mesh_sources = Vec::new();
     let mut apertures = Vec::new();
     let mut ignition_draws = Vec::new();
+    let life_book = world.get_resource::<engine::actors::body::life::LifeBook>();
     for entity in world.iter_entities() {
         if let Some(camera) = entity.get::<Camera>() {
             let renderer = if entity.contains::<CardViewCamera>() {
@@ -298,6 +299,19 @@ pub fn snapshot(world: &World) -> serde_json::Value {
         if let Some(worn) = entity.get::<CharacterForm>() {
             bodies.push(json!({"character_id": worn.id(),
                 "stable_id": entity.get::<engine::observation::SimId>().map(|id| id.as_str()),
+                "routine": entity.get::<engine::actors::body::life::Life>().map(|life| json!({
+                    "domain": life.domain,
+                    "planned_in": life.planned_in,
+                    "doing": life.doing,
+                    "step": life.task(),
+                    "claim": life.claim,
+                    "stopped": life.stopped,
+                    "replanned_because": life.because,
+                    "facts": life.facts,
+                    "rejected_with_these_facts": life_book
+                        .and_then(|book| book.domains.get(&life.domain))
+                        .map(|domain| domain.rejected_choices(&life.facts)),
+                })),
                 "match_seat": entity.get::<engine::actor::MatchSeat>().map(|seat| seat.0),
                 "session": entity.get::<engine::platformer::lifecycle::SessionScopedEntity>().map(|scope| scope.0.0),
                 "feature_id": entity.get::<engine::combat::components::FeatureId>().map(|id| &id.0),
@@ -397,6 +411,23 @@ pub fn snapshot(world: &World) -> serde_json::Value {
         json!({"check_distance": distance, "loads": stats.load_runs, "advances": stats.advance_runs,
             "sessions_installed": stats.sessions_installed})
     });
+    let journeys = world
+        .get_resource::<engine::actors::body::journey::Journeys>()
+        .map(|journeys| {
+            journeys.records.iter().map(|(id, journey)| json!({
+                "occurrence": id.as_str(),
+                "destination_room": journey.room,
+                "destination": journey.place,
+                "leg": journey.dormant.as_ref().map(|leg| json!({
+                    "room": leg.room,
+                    "crossing": leg.hop,
+                    "position": leg.at().to_array(),
+                    "walked_ticks": leg.walked,
+                    "estimated_ticks": leg.ticks,
+                    "waiting": leg.waiting,
+                })),
+            })).collect::<Vec<_>>()
+        });
     json!({"schema": "ambition.art_runtime.v1", "tick": world.get_resource::<engine::time::SimTick>().map(|tick| tick.get()),
         "build": {"package": env!("CARGO_PKG_NAME"), "version": env!("CARGO_PKG_VERSION"), "revision": option_env!("AMBITION_BUILD_COMMIT")},
         "content_fingerprint": content,
@@ -423,7 +454,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
             rows
         }).unwrap_or_default(),
         "apertures":apertures,
-        "bodies": bodies, "items": items, "visuals": visuals, "views": views, "music": music, "material_parts": material_parts, "strikes": strikes, "portal_drawables": portal_drawables})
+        "bodies": bodies, "journeys": journeys, "items": items, "visuals": visuals, "views": views, "music": music, "material_parts": material_parts, "strikes": strikes, "portal_drawables": portal_drawables})
 }
 
 fn window_snapshot(world: &World, rig: &engine::portal_presentation::PortalViewRig) -> Option<serde_json::Value> {

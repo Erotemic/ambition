@@ -158,7 +158,7 @@ pub struct DormantLeg {
 
 /// Why a dormant traveler at the end of its leg does not go on now. Each is
 /// temporary: the traveler tries again.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum DormantWait {
     /// The zone is locked, or a gate portal is off (`CrossingAdmission`).
     Shut,
@@ -167,6 +167,10 @@ pub enum DormantWait {
     /// The next room is live more than once: no one of them is the room.
     Ambiguous,
 }
+impl ambition_persistence::durable_section::CanonicalEncoding for DormantWait {}
+
+/// Write the leg and its location at one quarter-second intervals.
+pub const DORMANT_POSITION_TICKS: u64 = 15;
 
 impl DormantLeg {
     /// Where the traveler is on this leg.
@@ -553,9 +557,8 @@ pub fn keep_journey_brains(
 }
 
 /// The journeys under way, in the durable save: a session started from the
-/// save walks them on. Each row is a [`JourneyRecord`] without its clock. The
-/// traveler's row in the authored occurrences (its own durable section) says
-/// where it is.
+/// save walks them on. A dormant leg saves its elapsed time at the same
+/// interval as the occurrence's position.
 pub struct JourneysSection;
 
 /// One journey as the save keeps it: the intention. Where the traveler is,
@@ -573,6 +576,8 @@ pub struct SavedJourney {
     pub commitment: Option<String>,
     /// The top walking speed, in whole px/s.
     pub speed: u32,
+    #[serde(default)]
+    pub leg: Option<SavedDormantLeg>,
 }
 ambition_persistence::canonical_encoding!(SavedJourney {
     traveler,
@@ -581,16 +586,53 @@ ambition_persistence::canonical_encoding!(SavedJourney {
     brain,
     arrival_fact,
     commitment,
-    speed
+    speed,
+    leg
 });
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct SavedDormantLeg {
+    room: String,
+    hop: Option<String>,
+    from: (i32, i32),
+    to: (i32, i32),
+    ticks: u64,
+    walked: u64,
+    waiting: Option<DormantWait>,
+}
+
+ambition_persistence::canonical_encoding!(SavedDormantLeg { room, hop, from, to, ticks, walked, waiting });
+
+impl SavedDormantLeg {
+    fn from_leg(leg: &DormantLeg) -> Self {
+        let point = |point: ae::Vec2| ((point.x * 16.0).round() as i32, (point.y * 16.0).round() as i32);
+        let walked = if leg.done() {
+            leg.ticks
+        } else {
+            leg.walked / DORMANT_POSITION_TICKS * DORMANT_POSITION_TICKS
+        };
+        Self {
+            room: leg.room.clone(), hop: leg.hop.clone(), from: point(leg.from), to: point(leg.to),
+            ticks: leg.ticks, walked, waiting: leg.waiting,
+        }
+    }
+
+    fn into_leg(self) -> DormantLeg {
+        let point = |(x, y): (i32, i32)| ae::Vec2::new(x as f32 / 16.0, y as f32 / 16.0);
+        DormantLeg {
+            room: self.room, hop: self.hop, from: point(self.from), to: point(self.to),
+            ticks: self.ticks, walked: self.walked.min(self.ticks), waiting: self.waiting,
+        }
+    }
+}
 
 impl ambition_persistence::save_data::DurableSection for JourneysSection {
     const KEY: &'static str = "actor.journeys";
-    const VERSION: u32 = 2;
+    const VERSION: u32 = 3;
     type Value = Vec<SavedJourney>;
 
     fn upgrade(version: u32, text: &str) -> Result<Self::Value, String> {
-        if version == 1 {
+        if matches!(version, 1 | 2) {
             ron::from_str(text).map_err(|error| error.to_string())
         } else {
             Err(format!("unknown actor.journeys version {version}"))
@@ -611,12 +653,12 @@ fn saved_journeys(journeys: &Journeys) -> Vec<SavedJourney> {
             arrival_fact: record.arrival_fact.clone(),
             commitment: record.commitment.clone(),
             speed: record.speed.max(0.0).round() as u32,
+            leg: record.dormant.as_ref().map(SavedDormantLeg::from_leg),
         })
         .collect()
 }
 
-/// The journeys to keep in the save, when they differ from what it keeps.
-/// A dormant leg is not kept, so the ticks of a walk write nothing.
+/// Mirror changes to the journey and its sampled dormant progress.
 /// (sim, the durable mirror of [`JourneysSection`])
 pub fn mirror_journeys(
     bevy::prelude::In(saved): bevy::prelude::In<Option<Vec<SavedJourney>>>,
@@ -631,9 +673,7 @@ pub fn mirror_journeys(
 
 /// Put the saved journeys back on the tick the loaded save is applied. A
 /// room that builds the traveler gives it its journey back
-/// ([`resume_journeys`]); a traveler that is not live starts a new leg from
-/// where its occurrence is, never sooner than the estimate. (sim, the
-/// durable restore of [`JourneysSection`])
+/// ([`resume_journeys`]); a traveler that is not live resumes its saved leg.
 pub fn restore_journeys(
     bevy::prelude::In(saved): bevy::prelude::In<ambition_persistence::save_data::SectionRead<Vec<SavedJourney>>>,
     mut journeys: ResMut<Journeys>,
@@ -649,7 +689,7 @@ pub fn restore_journeys(
                 arrival_fact: row.arrival_fact,
                 commitment: row.commitment,
                 speed: row.speed as f32,
-                dormant: None,
+                dormant: row.leg.map(SavedDormantLeg::into_leg),
             };
             (SimId::from_snapshot(row.traveler), record)
         })

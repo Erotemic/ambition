@@ -463,10 +463,12 @@ independent-scientist receipts.
 
 ## Dormant completion — execute a supported prefix of the plan
 
-**State:** PLANNED, source `34b4ab0b7f4f`, 2026-11-22. This refines slice 5's
-contract. Its completed witnesses prove schedule placement and aggregate
-object booking. They do not prove total actor time, native task completion,
-or historical observations. Keep those receipts closed.
+The executor admits an ordered prefix of a missed-hour plan. A partial
+timed step consumes capacity. The executor requires a valid local
+destination and suspends a historical evaluation if its observations
+need evidence that the world did not keep. An explicit author setting
+allows the two lab routines to estimate past presence from the current
+room. Native furniture and work still require a live body.
 
 ### Why this is an execution boundary
 
@@ -476,7 +478,7 @@ effects to predicted facts while searching. The executor calls `step_done`
 only when it decides that a step completed. That call is the boundary
 between a predicted fact and a settled local outcome.
 
-The live and dormant roads currently make that decision differently:
+This review recorded the following behavior before the correction:
 
 | Owner in [`body::life`](../../../crates/ambition_platformer2d_actor/src/body/life.rs) | Current decision |
 | --- | --- |
@@ -602,13 +604,12 @@ owns the larger suspension/reconstruction choice.
 
 ## Settlement routines and activities
 
-The [Hobford pilot](../game/hobford-polish.md#resident-routines) is a proposed
-extension of Radiant. Residents travel, work, eat, rest, shop, and spend time
-together while Scout is elsewhere. The same systems must support other
-settlements. Keep `ambition_htn` behind `LifePlanner`. In the current system,
-`Life` resolves local names or `room:place` targets. [Autonomous character
-travel](autonomous-character-travel.md) already carries a `Journey` across
-rooms with `Visit` and native crossings.
+The [Hobford pilot](../game/hobford-polish.md#resident-routines) uses a
+place registry for home and workplace assignments. A place supplies an
+arrival anchor and its preferred activity slots. A role can follow another
+resident's assignment. [Autonomous character travel](autonomous-character-travel.md)
+carries a `Journey` across rooms with `Visit` and native crossings.
+The same systems must support other settlements.
 
 ### Resident and place identity
 

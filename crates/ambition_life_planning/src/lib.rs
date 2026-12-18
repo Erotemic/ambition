@@ -60,6 +60,11 @@ pub trait LifePlanner: Debug + Send + Sync {
     /// The steps to take from `facts`.
     fn plan(&self, facts: &Facts) -> Result<Vec<Step>, Refusal>;
 
+    /// Explain the choices that failed for this fact snapshot.
+    fn rejected_choices(&self, _facts: &Facts) -> Vec<String> {
+        Vec::new()
+    }
+
     /// `task` was carried out: make its effects true in `facts`.
     fn step_done(&self, task: &str, facts: &mut Facts);
 }

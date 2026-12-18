@@ -205,9 +205,9 @@ where
         "actor.life",
         |life| life.probe(),
     );
-    registrar.rollback_component_clone_probed::<crate::body::seating::ChairUse>(
+    registrar.rollback_component_clone_probed::<crate::body::seating::FurnitureUse>(
         OWNER,
-        "actor.chair_use",
+        "actor.furniture_use",
         |chair| chair.probe(),
     );
     registrar.declare_rollback_derived_component::<crate::body::VoiceHeld>(

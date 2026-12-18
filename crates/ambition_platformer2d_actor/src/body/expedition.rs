@@ -39,6 +39,8 @@ pub struct Expedition {
     pub members: BTreeMap<String, (String, String)>,
     pub leg_minutes: u16,
     pub site_minutes: u16,
+    pub prep_minutes: u16,
+    pub prep_rows: BTreeMap<String, String>,
     pub site_rows: BTreeMap<String, String>,
 }
 
@@ -49,6 +51,15 @@ enum Phase {
     Returning,
     Returned,
     TurnedBack,
+    Preparing,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+enum Setback {
+    Route,
+    MemberUnavailable,
+    Injury,
+    InterruptedSurvey,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -57,6 +68,8 @@ struct Member {
     occurrence: String,
     site: String,
     home: String,
+    #[serde(default)]
+    damage: i32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,14 +80,20 @@ pub(crate) struct Commitment {
     surveyed: bool,
     brain: String,
     party: Vec<Member>,
+    #[serde(default)]
+    setback: Option<Setback>,
+    #[serde(default)]
+    site_ready_since: Option<u64>,
 }
 
 impl ambition_persistence::durable_section::CanonicalEncoding for Phase {}
+impl ambition_persistence::durable_section::CanonicalEncoding for Setback {}
 ambition_persistence::canonical_encoding!(Member {
     resident,
     occurrence,
     site,
-    home
+    home,
+    damage
 });
 ambition_persistence::canonical_encoding!(Commitment {
     day,
@@ -82,7 +101,9 @@ ambition_persistence::canonical_encoding!(Commitment {
     deadline,
     surveyed,
     brain,
-    party
+    party,
+    setback,
+    site_ready_since
 });
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -92,7 +113,7 @@ impl Commitment {
     fn active(&self) -> bool {
         matches!(
             self.phase,
-            Phase::Outbound | Phase::AtSite | Phase::Returning
+            Phase::Preparing | Phase::Outbound | Phase::AtSite | Phase::Returning
         )
     }
 }
@@ -108,7 +129,7 @@ impl ExpeditionLog {
         })
     }
 
-    pub(crate) fn site_pose<'a>(
+    pub(crate) fn activity_pose<'a>(
         &self,
         book: &'a LifeBook,
         id: &SimId,
@@ -118,11 +139,16 @@ impl ExpeditionLog {
     ) -> Option<(&'a str, f32)> {
         self.0.iter().find_map(|(name, trip)| {
             let spec = book.expeditions.get(name)?;
-            if trip.phase != Phase::AtSite || !trip.party.iter().any(|member| member.occurrence == id.as_str()) {
+            if !trip.party.iter().any(|member| member.occurrence == id.as_str()) {
                 return None;
             }
-            let row = spec.site_rows.get(resident)?;
-            let start = trip.deadline.saturating_sub(u64::from(spec.site_minutes));
+            let (rows, length) = match trip.phase {
+                Phase::Preparing => (&spec.prep_rows, spec.prep_minutes),
+                Phase::AtSite => (&spec.site_rows, spec.site_minutes),
+                _ => return None,
+            };
+            let row = rows.get(resident)?;
+            let start = trip.site_ready_since.unwrap_or_else(|| trip.deadline.saturating_sub(u64::from(length)));
             let now = f64::from(clock.day) * 1440.0 + f64::from(clock.hour(cycle)) * 60.0;
             let elapsed = (now - start as f64).max(0.0) as f32 * cycle.day_length_s / 1440.0;
             Some((row.as_str(), elapsed))
@@ -134,7 +160,16 @@ pub(crate) struct ExpeditionsSection;
 
 impl DurableSection for ExpeditionsSection {
     const KEY: &'static str = "actor.expeditions";
+    const VERSION: u32 = 2;
     type Value = BTreeMap<String, Commitment>;
+
+    fn upgrade(version: u32, text: &str) -> Result<Self::Value, String> {
+        if version == 1 {
+            ron::from_str(text).map_err(|error| error.to_string())
+        } else {
+            Err(format!("unknown actor.expeditions version {version}"))
+        }
+    }
 }
 
 pub(crate) fn mirror(
@@ -162,35 +197,41 @@ pub(crate) fn publish_conditions(app: &mut App) {
         kind: ParamKind::Name,
         summary: "the authored expedition",
     };
-    app.publish_condition(
-        ConditionDescriptor {
-            id: ConditionId::new("expedition", "returned"),
-            summary: "the party returned after it completed the objective",
-            params: &[EXPEDITION],
-        },
-        |world, args| {
-            let Some(name) = args.first().and_then(AuthoredArg::as_name) else {
-                return ConditionOutcome::unanswerable("expected an expedition name");
-            };
-            let Some(ledger) = world.get_resource::<LifeLedger>() else {
-                return ConditionOutcome::unanswerable("this session has no expedition ledger");
-            };
-            ConditionOutcome::from_bool(
-                ledger
-                    .expeditions
-                    .0
-                    .get(name)
-                    .is_some_and(|trip| trip.phase == Phase::Returned),
-                || {
-                    WhyNot::new(
-                        "expedition",
-                        name,
-                        "the party has yet to return from the objective",
-                    )
-                },
-            )
-        },
-    );
+    type Read = fn(&World, &[AuthoredArg]) -> ConditionOutcome;
+    let conditions: [(&str, &str, Read); 5] = [
+        ("returned", "the party returned after it completed the objective", |world, args| {
+            answer(world, args, |trip| trip.phase == Phase::Returned)
+        }),
+        ("preparing", "the party is preparing to leave", |world, args| {
+            answer(world, args, |trip| trip.phase == Phase::Preparing)
+        }),
+        ("turned_back", "the party ended the outing before it completed the objective", |world, args| {
+            answer(world, args, |trip| trip.phase == Phase::TurnedBack)
+        }),
+        ("injury", "the party ended the outing after a member was hurt", |world, args| {
+            answer(world, args, |trip| trip.phase == Phase::TurnedBack && trip.setback == Some(Setback::Injury))
+        }),
+        ("route_failed", "the party ended the outing because its route failed", |world, args| {
+            answer(world, args, |trip| trip.phase == Phase::TurnedBack && trip.setback == Some(Setback::Route))
+        }),
+    ];
+    for (id, summary, read) in conditions {
+        app.publish_condition(
+            ConditionDescriptor { id: ConditionId::new("expedition", id), summary, params: &[EXPEDITION] },
+            read,
+        );
+    }
+}
+
+fn answer(world: &World, args: &[AuthoredArg], matches: impl FnOnce(&Commitment) -> bool) -> ConditionOutcome {
+    let Some(name) = args.first().and_then(AuthoredArg::as_name) else {
+        return ConditionOutcome::unanswerable("expected an expedition name");
+    };
+    let Some(ledger) = world.get_resource::<LifeLedger>() else {
+        return ConditionOutcome::unanswerable("this session has no expedition ledger");
+    };
+    ConditionOutcome::from_bool(ledger.expeditions.0.get(name).is_some_and(matches),
+        || WhyNot::new("expedition", name, "the trip is in another phase"))
 }
 
 struct Traveler {
@@ -198,6 +239,7 @@ struct Traveler {
     room: String,
     feet: ae::Vec2,
     available: bool,
+    damage: i32,
 }
 
 fn traveler(
@@ -209,10 +251,9 @@ fn traveler(
     if let Some(&body) = live.get(id) {
         let entity = world.entity(body);
         let kin = entity.get::<ae::BodyKinematics>()?;
+        let health = entity.get::<BodyHealth>()?;
         let room = live_room_spec_of(world, body)?.id.clone();
-        let available = entity
-            .get::<BodyHealth>()
-            .is_some_and(|health| health.alive())
+        let available = health.alive()
             && !entity.contains::<ambition_characters::control::DrivingParticipant>()
             && !entity.contains::<Fighting>()
             && !entity.contains::<Posed>()
@@ -228,22 +269,23 @@ fn traveler(
             room,
             feet: ae::Vec2::new(kin.pos.x, kin.aabb().max.y),
             available,
+            damage: health.damage_taken(),
         });
     }
     let occurrences = world.get_resource::<AuthoredOccurrences>()?;
     let Whereabouts::At { room, at } = whereabouts_of(occurrences, rooms, id) else {
         return None;
     };
-    let available = world
+    let condition = world
         .resource::<super::condition::OccurrenceConditions>()
         .by_occurrence
-        .get(id)
-        .is_none_or(|condition| condition.health > 0);
+        .get(id);
     Some(Traveler {
         body: None,
         room,
         feet: at,
-        available,
+        available: condition.is_none_or(|condition| condition.health > 0),
+        damage: condition.map_or(0, |condition| condition.damage_taken),
     })
 }
 
@@ -319,28 +361,40 @@ fn admit(
             occurrence: id.as_str().into(),
             site: site.clone(),
             home: home.clone(),
+            damage: here.damage,
         };
         ready.push((id, here, destination, member));
     }
-    let party = ready
-        .into_iter()
-        .map(|(id, here, destination, member)| {
+    let prepared = spec.prep_minutes == 0;
+    if prepared {
+        for (id, here, destination, member) in &ready {
             send(
                 world,
-                id,
-                &here,
+                id.clone(),
+                here,
                 assigned_journey(name, destination, &member.site, &spec.brain),
             );
-            member
-        })
-        .collect();
+        }
+    } else {
+        for (_, here, _, _) in &ready {
+            let Some(body) = here.body else { continue };
+            if let Some(mut life) = world.get_mut::<super::life::Life>(body) {
+                super::life::yield_to_direction(&mut life);
+            }
+            if world.get::<Visit>(body).is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
+                world.entity_mut(body).remove::<Visit>();
+            }
+        }
+    }
     Some(Commitment {
         day,
-        phase: Phase::Outbound,
-        deadline: minute + u64::from(spec.leg_minutes),
+        phase: if prepared { Phase::Outbound } else { Phase::Preparing },
+        deadline: minute + u64::from(if prepared { spec.leg_minutes } else { spec.prep_minutes }),
         surveyed: false,
         brain: spec.brain.clone(),
-        party,
+        party: ready.into_iter().map(|(_, _, _, member)| member).collect(),
+        setback: None,
+        site_ready_since: None,
     })
 }
 
@@ -363,6 +417,39 @@ fn step(
             (member, id, here)
         })
         .collect();
+    let injury = party.iter().any(|(member, _, here)| here.as_ref().is_some_and(|here| here.damage > member.damage));
+    let missing = party.iter().any(|(_, _, here)| here.is_none());
+    if trip.phase == Phase::Preparing {
+        if injury || missing {
+            trip.setback = Some(if injury { Setback::Injury } else { Setback::MemberUnavailable });
+            trip.phase = Phase::TurnedBack;
+            return;
+        }
+        if minute < trip.deadline {
+            return;
+        }
+        let ready: Option<Vec<_>> = party.iter().map(|(member, id, here)| {
+            let here = here.as_ref().filter(|here| here.available)?;
+            let destination = room_of(rooms, &member.site).filter(|dest| route_exists(rooms, &here.room, dest))?;
+            Some((id, here, destination, member))
+        }).collect();
+        let Some(ready) = ready else {
+            trip.setback = Some(Setback::MemberUnavailable);
+            trip.phase = Phase::TurnedBack;
+            return;
+        };
+        for (id, here, room, member) in ready {
+            send(world, id.clone(), here, assigned_journey(name, room, &member.site, &trip.brain));
+        }
+        trip.phase = Phase::Outbound;
+        trip.deadline = minute + leg_minutes;
+        return;
+    }
+    if matches!(trip.phase, Phase::Outbound | Phase::AtSite) && (injury || missing) {
+        trip.setback = Some(if injury { Setback::Injury } else { Setback::MemberUnavailable });
+        trip.phase = Phase::Returning;
+        trip.deadline = minute + leg_minutes;
+    }
     if trip.phase == Phase::Outbound {
         let mut all_at_site = true;
         let mut can_continue = true;
@@ -381,18 +468,29 @@ fn step(
         }
         if all_at_site {
             trip.phase = Phase::AtSite;
-            trip.deadline = minute + site_minutes;
+            trip.site_ready_since = Some(minute);
+            trip.deadline = minute + 2 * site_minutes;
         } else if !can_continue || minute >= trip.deadline {
+            trip.setback = Some(Setback::Route);
             trip.phase = Phase::Returning;
             trip.deadline = minute + leg_minutes;
         }
     }
     if trip.phase == Phase::AtSite {
-        if minute >= trip.deadline {
-            trip.surveyed = party.iter().all(|(member, _, here)| {
-                here.as_ref()
-                    .is_some_and(|here| here.available && reached(rooms, here, &member.site))
-            });
+        let ready = party.iter().all(|(member, _, here)| {
+            here.as_ref().is_some_and(|here| here.available && reached(rooms, here, &member.site))
+        });
+        if ready {
+            trip.site_ready_since.get_or_insert(minute);
+        } else {
+            trip.site_ready_since = None;
+        }
+        let completed = trip.site_ready_since.is_some_and(|start| minute >= start + site_minutes);
+        if completed || minute >= trip.deadline {
+            trip.surveyed = completed;
+            if !trip.surveyed {
+                trip.setback = Some(Setback::InterruptedSurvey);
+            }
             trip.phase = Phase::Returning;
             trip.deadline = minute + leg_minutes;
         } else {
@@ -437,6 +535,9 @@ fn step(
         }
     }
     if all_home || minute >= trip.deadline {
+        if !all_home && trip.setback.is_none() {
+            trip.setback = Some(Setback::Route);
+        }
         trip.phase = if all_home && trip.surveyed {
             Phase::Returned
         } else {

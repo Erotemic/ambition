@@ -4,7 +4,7 @@ use ambition_app::{AgentAction, Platformer2dSimHarness};
 use ambition_platformer2d::actors::body::{
     journey::Journeys,
     life::{Life, LifeStop, Value},
-    seating::ChairUse,
+    seating::FurnitureUse,
 };
 use ambition_platformer2d::characters::{actor::CharacterForm, control::PlayerSlot};
 use ambition_platformer2d::engine_core::BodyKinematics;
@@ -212,7 +212,7 @@ fn goose_resumes_his_visit_after_a_save_and_uses_a_moved_stool() {
         ..base()
     });
     sim.step(base());
-    assert!(sim.world().get::<ChairUse>(scout).is_some());
+    assert!(sim.world().get::<FurnitureUse>(scout).is_some());
 
     until(&mut sim, 55, |sim| {
         goose(sim).is_some_and(|body| {
@@ -228,7 +228,7 @@ fn goose_resumes_his_visit_after_a_save_and_uses_a_moved_stool() {
         Some(RIGHT)
     );
     assert_contact(sim.world_mut(), body, contact);
-    assert!(sim.world().get::<ChairUse>(scout).is_some());
+    assert!(sim.world().get::<FurnitureUse>(scout).is_some());
 
     let at = sim.world().get::<BodyKinematics>(body).unwrap().pos;
     sim.teleport_player((at.x - 18.0, at.y));

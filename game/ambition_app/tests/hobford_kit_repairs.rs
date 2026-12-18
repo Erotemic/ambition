@@ -146,6 +146,60 @@ fn kit_works_at_the_moved_bench_and_returns_for_customers() {
 }
 
 #[test]
+fn kit_comes_home_and_sleeps_in_the_rented_room() {
+    use ambition_platformer2d::actors::body::life::LifeBook;
+    use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
+
+    let mut sim = fixed_60hz_room_sim("hobford_rented_home");
+    sim.world_mut().insert_resource(DormantJourneyPace(160));
+    sim.world_mut().resource_mut::<LifeBook>().holds.insert("sleep".into(), 0.05);
+    set_hour(sim.world_mut(), 21.0);
+
+    let mut rows = Vec::new();
+    for _ in 0..2100 {
+        sim.step(base());
+        let world = sim.world_mut();
+        let mut poses = world.query::<(&CharacterForm, &PinnedRow)>();
+        let row = poses.iter(world).find(|(form, _)| form.id() == KIT).and_then(|(_, pin)| pin.rows.first());
+        if let Some(row) = row.filter(|row| matches!(row.as_str(), "sleep_start" | "sleep" | "wake")) {
+            if rows.last() != Some(row) {
+                rows.push(row.clone());
+            }
+            if row == "wake" {
+                break;
+            }
+        }
+    }
+    assert_eq!(rows, ["sleep_start", "sleep", "wake"]);
+}
+
+#[test]
+fn widdershins_opens_the_office_after_the_survey_meeting() {
+    use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
+    use crate::the_gate_network::room_with;
+
+    let mut saved = ambition_platformer2d::session::AmbitionGameSaveData::default();
+    saved.set_flag("intro_survey_meeting_ended", true);
+    let mut sim = room_with("hobford_town_office", saved);
+    sim.world_mut().insert_resource(DormantJourneyPace(160));
+    set_hour(sim.world_mut(), 9.0);
+    for _ in 0..1200 {
+        sim.step(base());
+        let world = sim.world_mut();
+        let mut residents = world.query::<(&CharacterForm, &BodyKinematics, &Life)>();
+        let mayor_reached_desk = residents.iter(world).any(|(form, body, life)| {
+            form.id() == "npc_hobford_widdershins"
+                && life.facts.get("office_hours") == Some(&Value::Bool(true))
+                && (body.pos.x - 570.0).abs() < 12.0
+        });
+        if mayor_reached_desk {
+            return;
+        }
+    }
+    panic!("Widdershins did not arrive at the town office desk");
+}
+
+#[test]
 fn kit_checks_in_with_temper_and_returns_to_the_shop() {
     use ambition_platformer2d::actors::body::journey::Journeys;
     use ambition_platformer2d::characters::control::PlayerSlot;

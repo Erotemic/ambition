@@ -53,7 +53,7 @@
             SetFlag(id: "intro_creator_fragment_normal", on: true),
             CameraRelease(seconds: 0.4),
             Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.7),
-            Command(line: "workshop.advance_clock morning"),
+            Command(line: "world.advance_clock morning"),
             Fade(from_alpha: 1.0, to_alpha: 0.0, seconds: 0.9),
         ],
         seen_flag: Some("intro_creator_fragment_seen"),
@@ -77,7 +77,7 @@
         starts_when: Some("world.flag_set intro_rest_requested and world.flag_set alice_left_workshop and actor.count_is npc_alice 0"),
         beats: [
             Fade(from_alpha: 0.0, to_alpha: 1.0, seconds: 0.9),
-            Command(line: "workshop.advance_clock night"),
+            Command(line: "world.advance_clock night"),
             SetFlag(id: "alice_left_workshop", on: true),
             SetFlag(id: "intro_door_barred", on: true),
             Banner(text: "THAT NIGHT", seconds: 1.6),

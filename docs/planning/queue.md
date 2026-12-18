@@ -1323,6 +1323,13 @@ standing reservation in the workshop, since no item or placement carries
 such a rule. Witnesses: `the_raid_brute_takes_the_case` (4) and the
 content's room-line test.
 
+**The story's clock jumps are data (2026-12-18).** `workshop.advance_clock`
+took only `night` or `morning` and lived in the workshop's Rust. The world
+domain offers `world.advance_clock <phase>` for every day phase (morning,
+day, evening, night) with the same rule: forward to the phase's start hour,
+into the next day when that hour has passed. The two intro scenes name it.
+The workshop module keeps only the case's reservation.
+
 **Launcher words restated (2026-11-14):** Ambition's launcher row and its
 preparation's name (`data/ambition_text.ron`: `launcher.label`,
 `launcher.description`, `launcher.preparing`) were read once, when the

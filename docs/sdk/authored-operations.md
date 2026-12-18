@@ -338,12 +338,12 @@ rotate a room prop about its center
 - `<angle>` (Number): the clockwise angle from the authored pose, in degrees
 - `<seconds>` (Number): how long it takes, in seconds of the room
 
-### `workshop.advance_clock <phase>`
+### `world.advance_clock <phase>`
 
-advance the workshop story to nightfall or dawn
+advance the day clock to the next start of the named day phase
 
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
-- `<phase>` (Name): night or morning
+- `<phase>` (Name): the day phase to go on to: morning, day, evening or night
 
 ### `world.set_flag <flag> <on>`
 

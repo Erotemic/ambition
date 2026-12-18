@@ -12,7 +12,13 @@ python scripts/dev/combat_lab/lab.py
 
 Open `http://127.0.0.1:8765/` in a browser. Use `--port 8766` if the port is occupied. Ctrl-C stops the process. The server binds only to loopback, and serves the workbench and generated PNG/JSON endpoints, not arbitrary repository files.
 
-The earlier Fia combat-FX overlay supplies `fia_strike_fx` and `void_combat_fx`; the pose-polish overlay supplies the Descent form and its aura controls. The tool reports missing artwork instead of silently substituting a different effect. Neither overlay is bundled or overwritten by this tool. Restart the lab after changing Python or RON source; no sprite publication or Rust build is needed. Native SVG rasterization is preferred, with the existing renderer's CairoSVG review fallback if necessary. Frame preparation is lazy, with a shared-view rig cache for Mallory and per-row/facing rigs for Fia. The first pose may be slower; subsequent review uses cached frames. No persistent cache is reused after a restart.
+The Fia preview uses the base form's red effects and the Void forms'
+black and white effects. The Aura toggle shows the authoring field as
+a guide. The runtime shader draws the field in the game. Restart the
+lab after a change to Python or RON source. The lab uses native SVG
+rasterization when it is available, with CairoSVG as a fallback. The
+first pose can take time to prepare. Further views of it use the cache
+until the lab restarts.
 
 ## Review workflow
 

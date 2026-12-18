@@ -212,6 +212,21 @@
   $("preview").onclick = () => run("preview");
   $("apply").onclick = () => run("apply");
   $("undo").onclick = () => run("undo");
+  $("goto").onclick = async () => {
+    const res = await fetch("/api/game-goto", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({room})});
+    const sent = await res.json();
+    if (!res.ok) return status(`Could not ask the game: ${sent.error || res.status}`, true);
+    $("goto-status").textContent = "asked the running game…";
+    for (let i = 0; i < 120; i++) {
+      await new Promise(r => setTimeout(r, 1000));
+      const now = await (await fetch("/api/game-goto", {cache: "no-store"})).json();
+      if (now.id !== sent.id) continue;
+      $("goto-status").innerHTML = now.picture_url ? `in the game: <a href="${esc(now.picture_url)}" target="_blank">photograph</a>`
+        : esc(`${now.state}${now.detail ? ": " + now.detail : ""}`);
+      if (["photographed", "failed"].includes(now.state)) return;
+    }
+    $("goto-status").textContent += " (no answer: is a development build of the game running from this checkout?)";
+  };
   $("clear").onclick = () => { pending = []; $("ops").value = ""; $("pending-count").textContent = ""; };
   $("ops").oninput = () => { try { pending = JSON.parse($("ops").value || "[]"); $("pending-count").textContent = `(${pending.length})`; } catch {} };
   addEventListener("resize", () => model && draw());

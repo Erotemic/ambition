@@ -146,7 +146,7 @@ def _resolved_moves(root, entity, *, borrow=False):
     return list(moves.values())
 
 
-def move_list(path, entity, *, strike_sheet='fia_strike_fx', special_sheet='void_combat_fx', borrow=False):
+def move_list(path, entity, *, strike_sheet='fia_strike_fx', special_sheet='void_combat_fx', worn=None, borrow=False):
     root = Ron(path.read_text(encoding='utf8')).parse()
     source_moves=_resolved_moves(root,entity,borrow=borrow)
     result = []
@@ -200,7 +200,8 @@ def move_list(path, entity, *, strike_sheet='fia_strike_fx', special_sheet='void
             details=kind['value'] if isinstance(kind,dict) else {}
             events.append({'at':e['at_s']*1000,'kind':name,'details':details})
             if name=='Vfx':
-                fx=details['effect']; x,y=details.get('at',[0,0]); scale=details.get('scale',1.)
+                fx=details.get('by_form',{}).get(worn,details['effect'])
+                x,y=details.get('at',[0,0]); scale=details.get('scale',1.)
                 # FX_DEFAULT_WORLD_SIZE in ambition_render/src/fx.rs.
                 cues.append(dict(id=f'e{ei}',type='oneshot',effect=special_sheet+'/'+fx,
                                  start=e['at_s']*1000,x=x,y=y,w=56.,h=56.,angle=0.,scale=scale))
@@ -265,9 +266,15 @@ class Lab:
         else:
             self.fia=import_module('ambition_sprite2d_renderer.targets.characters.fia')
             self.forms={k:v.display_name for k,v in self.fia.LOOKS.items()}
-            moves=move_list(moves_path,entity)
-            self.moves_by_form={form:moves for form in self.forms}
-            effects=['fia_strike_fx','void_combat_fx']
+            self.moves_by_form={
+                form: move_list(
+                    moves_path, entity, worn='npc_'+form,
+                    strike_sheet='fia_base_strike_fx' if form=='fia' else 'fia_strike_fx',
+                    special_sheet='fia_base_combat_fx' if form=='fia' else 'void_combat_fx',
+                )
+                for form in self.forms
+            }
+            effects=['fia_base_strike_fx','fia_strike_fx','fia_base_combat_fx','void_combat_fx']
             for form in self.forms:
                 spec=self.fia.load_spec(form)
                 self.rows[form]=set(self.fia.pose_rows(form,spec))
@@ -370,7 +377,10 @@ class Lab:
         sheet,actual=self.sheet(form,row,left)
         n=next(n for r,n,_ in sheet.rows() if r==actual)
         if not 0<=i<n: raise ValueError('Frame index outside row')
-        fn=sheet.render_frame if aura or not hasattr(sheet,'body_frame') else sheet.body_frame
+        if self.fighter=='fia' and aura and row!='transform':
+            fn=sheet.preview_frame
+        else:
+            fn=sheet.render_frame if aura or not hasattr(sheet,'body_frame') else sheet.body_frame
         im=fn(actual,i,n)
         if left and actual==row: im=ImageOps.mirror(im)
         buffer=io.BytesIO(); im.save(buffer,format='PNG'); return buffer.getvalue()

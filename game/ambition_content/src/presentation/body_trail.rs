@@ -5,8 +5,7 @@
 //! moves. They stay where they were left, drift a little, and die. One
 //! world-space quad, sized to them each frame, draws them all
 //! (`shaders/body_trail.wgsl`) in the trail's [`TrailLook`]. The void's quads
-//! that lose rank are the first look; Fia's base form will add its own, on
-//! the same emitter.
+//! lose rank as they move.
 //!
 //! The hands are read from the body's posed hand parts (the reader of held
 //! items does the same), so a trail follows the art. A body not drawn from
@@ -31,18 +30,18 @@ use bevy::{
 };
 
 /// The most particles one trail draws; the oldest go first.
-pub(crate) const MAX_PARTICLES: usize = 48;
+pub(crate) const MAX_PARTICLES: usize = 24;
 /// A hand slower than this (world px a second) leaves nothing.
 const EMIT_SPEED: f32 = 160.0;
 /// One particle each this many world px along a hand's path.
-const SPACING: f32 = 9.0;
+const SPACING: f32 = 17.0;
 /// The most particles one hand leaves in one frame.
-const PER_FRAME: usize = 6;
+const PER_FRAME: usize = 3;
 /// A hand that moves further than this in one frame was placed, not moved
 /// (a respawn, a portal): it leaves nothing.
 const JUMP: f32 = 160.0;
 /// How long a particle lives, seconds: the least and the most.
-const LIFE: (f32, f32) = (0.6, 1.0);
+const LIFE: (f32, f32) = (0.25, 0.48);
 /// How the trail's quad sits against the body: just behind it.
 const BEHIND: f32 = -0.3;
 
@@ -57,6 +56,7 @@ const HAND_READERS: [(&str, &[&str]); 2] = [
 pub(crate) enum TrailLook {
     /// Black quads with white edges that lose rank and are gone.
     Void = 0,
+    Red = 1,
 }
 
 /// On a body: leave a trail of `look` behind its hands. `half_size` is a
@@ -74,6 +74,8 @@ struct Particle {
     age: f32,
     life: f32,
     seed: f32,
+    half_size: f32,
+    look: TrailLook,
 }
 
 /// The particles of a body's trail, which outlive its [`HandTrail`] until
@@ -81,9 +83,9 @@ struct Particle {
 #[derive(Component, Default)]
 struct TrailState {
     hands: [Option<Vec2>; 2],
+    distance: [f32; 2],
     particles: Vec<Particle>,
     clock: f32,
-    look: Option<HandTrail>,
     z: f32,
     draw: Option<Entity>,
 }
@@ -198,7 +200,6 @@ fn leave_trails(
         };
         state.clock = (state.clock + dt) % 10_000.0;
         state.z = placed.translation().z;
-        state.look = trail.copied();
         for particle in &mut state.particles {
             particle.age += dt;
             particle.at += particle.velocity * dt;
@@ -211,21 +212,26 @@ fn leave_trails(
             let world = draws.place.to_matrix() * part.local.to_matrix();
             Some(world.transform_point3(Vec3::ZERO).truncate())
         });
-        if trail.is_some() && dt > 0.0 {
+        if let Some(trail) = trail.filter(|_| dt > 0.0) {
             let clock = state.clock;
             for (index, now) in hands.iter().enumerate() {
                 let (Some(now), Some(then)) = (*now, state.hands[index]) else {
+                    state.distance[index] = 0.0;
                     continue;
                 };
                 let path = now - then;
                 let distance = path.length();
                 if distance / dt < EMIT_SPEED || distance > JUMP {
+                    state.distance[index] = 0.0;
                     continue;
                 }
-                let count = ((distance / SPACING).ceil() as usize).clamp(1, PER_FRAME);
+                let first = SPACING - state.distance[index];
+                let total = state.distance[index] + distance;
+                let count = (total / SPACING) as usize;
+                state.distance[index] = total % SPACING;
                 let along = path / distance;
-                for step in 1..=count {
-                    let part = step as f32 / count as f32;
+                for step in count.saturating_sub(PER_FRAME)..count {
+                    let part = ((first + step as f32 * SPACING) / distance).min(1.0);
                     let seed = hash(clock * 7.31 + index as f32 * 3.7 + step as f32 * 0.913);
                     let across = Vec2::new(-along.y, along.x) * (hash(seed * 5.1) - 0.5) * 50.0;
                     state.particles.push(Particle {
@@ -236,11 +242,15 @@ fn leave_trails(
                         age: dt * (1.0 - part),
                         life: LIFE.0 + (LIFE.1 - LIFE.0) * hash(seed * 9.7),
                         seed,
+                        half_size: trail.half_size,
+                        look: trail.look,
                     });
                 }
             }
             let extra = state.particles.len().saturating_sub(MAX_PARTICLES);
             state.particles.drain(..extra);
+        } else if trail.is_none() {
+            state.distance = [0.0; 2];
         }
         state.hands = hands;
         if trail.is_none() && state.particles.is_empty() {
@@ -278,8 +288,7 @@ fn draw_trails(
             }
             continue;
         }
-        let half_size = state.look.map_or(6.0, |look| look.half_size);
-        let look = state.look.map_or(TrailLook::Void, |look| look.look);
+        let half_size = state.particles.iter().map(|particle| particle.half_size).fold(0.0, f32::max);
         let pad = Vec2::splat(half_size * 1.6 + 8.0);
         let (low, high) = state.particles.iter().fold(
             (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN)),
@@ -288,7 +297,7 @@ fn draw_trails(
         let (low, high) = (low - pad, high + pad);
         let size = high - low;
         let mut uniform = TrailUniform {
-            control: Vec4::new(live as f32, look as u8 as f32, half_size, 0.0),
+            control: Vec4::new(live as f32, 0.0, 0.0, 0.0),
             area: size.extend(0.0).extend(0.0),
             particles: [Vec4::ZERO; MAX_PARTICLES],
             ages: [Vec4::ZERO; MAX_PARTICLES],
@@ -301,7 +310,7 @@ fn draw_trails(
                 (particle.age / particle.life).clamp(0.0, 1.0),
                 particle.seed,
             );
-            uniform.ages[slot].x = particle.age;
+            uniform.ages[slot] = Vec4::new(particle.age, particle.half_size, particle.look as u8 as f32, 0.0);
         }
         let place = Transform::from_translation(((low + high) * 0.5).extend(state.z + BEHIND))
             .with_scale(size.extend(1.0));

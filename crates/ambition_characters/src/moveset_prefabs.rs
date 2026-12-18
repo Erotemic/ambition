@@ -396,6 +396,7 @@ pub fn simple_melee(p: &SimpleMeleeParams) -> MoveSpec {
                     at_s: windup,
                     kind: MoveEventKind::Vfx {
                         effect: effect.clone(),
+                        by_form: Default::default(),
                         at: (0.0, 0.0),
                         scale: 1.0,
                         sfx: None,
@@ -720,6 +721,7 @@ pub fn simple_charge(p: &SimpleChargeParams) -> MoveSpec {
                     at_s: charge,
                     kind: MoveEventKind::Vfx {
                         effect: effect.clone(),
+                        by_form: Default::default(),
                         at: (0.0, 0.0),
                         scale: 1.0,
                         sfx: None,

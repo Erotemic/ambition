@@ -102,7 +102,7 @@ pub struct FeatureHitWriters<'w, 's> {
     /// bundled here for the same reason `body_sources` is: all three drop sites
     /// (actor, boss, breakable) already take `writers`, and a coin, a heart and
     /// an ability pickup each have to state their parent's identity or no render
-    /// family will claim them — see `ambition_platformer2d_items::loot::dynamic_drop_origin`.
+    /// family will claim them — see the item domain's `loot::dynamic_drop_origin`.
     pub identities: Query<'w, 's, &'static ambition_platformer2d_shared_tangle::sim_id::SimId>,
     pub break_responses: BreakResponses<'w, 's>,
     /// The live room each body is in, by its stamp: what falls out of a death
@@ -127,11 +127,22 @@ pub struct FeatureHitWriters<'w, 's> {
     >,
     /// What falls where each body is defeated, as its role states it.
     pub defeat_drops: Query<'w, 's, &'static ambition_combat::components::DefeatDrops>,
+    /// The item domain's builder for what a defeat leaves. See
+    /// [`Self::drop_loot`].
+    pub loot: Option<Res<'w, ambition_combat::loot::DefeatLootSpawner>>,
     /// Custody of every world object, to ask whether a dying body carries one.
     pub carried: Query<'w, 's, &'static ambition_held_items::ItemCustody, bevy::prelude::With<ambition_held_items::GroundItem>>,
 }
 
 impl FeatureHitWriters<'_, '_> {
+    /// Leave `drop` where a body fell, through the item domain's spawner. A
+    /// composition without the item domain has none and leaves nothing.
+    pub(crate) fn drop_loot(&mut self, drop: ambition_combat::loot::DefeatLootDrop<'_>) {
+        if let Some(spawner) = self.loot.as_deref().copied() {
+            (spawner.0)(&mut self.commands, drop);
+        }
+    }
+
     /// The floor a hit meets on `body` and how `body` takes a blow, as its
     /// owner holds them; a body whose owner holds neither has no floor and
     /// lets blows land.

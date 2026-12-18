@@ -1798,6 +1798,11 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
          never written again",
     ),
     (
+        "ambition_combat::loot::DefeatLootSpawner",
+        "the item domain's builder for defeat loot, a function the runtime inserts \
+         at composition; never written again",
+    ),
+    (
         "ambition_platformer2d_core::crush::CrushPolicy",
         "the game's authored crush policy, inserted at composition from its \
          gameplay defaults; never written while the game runs",

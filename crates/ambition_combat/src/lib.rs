@@ -69,6 +69,7 @@ pub mod impact_hitstop;
 pub mod landing_lag;
 pub mod hit_feel;
 pub mod ledge_trump;
+pub mod loot;
 pub mod moveset;
 pub mod on_hit;
 pub mod path_motion;

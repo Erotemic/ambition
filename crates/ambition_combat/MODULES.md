@@ -50,6 +50,7 @@
 | [`impact_hitstop`](src/impact_hitstop/mod.rs) | The match-level impact freeze: an absolute expiry tick, held in rollback state, that stops the sim clock for a connect nobody is playing. |
 | [`landing_lag`](src/landing_lag.rs) | How much of a move's landing lag a game charges: a rule that each game states for its own rooms. |
 | [`ledge_trump`](src/ledge_trump.rs) | Ledge trumping enforces one hanging body per edge. |
+| [`loot`](src/loot.rs) | What a defeat leaves in the world, in the vocabulary the death path speaks. |
 | [`moveset`](src/moveset/mod.rs) | Data-driven move playback — the runtime half of the Smash model. |
 | [`on_hit`](src/on_hit.rs) | On-hit techniques — conditional effects driven by resolved strike facts. |
 | [`path_motion`](src/path_motion.rs) | `PathMotion`: a prescribed mover's continuation along a prepared path, used by moving hazards (and carried, still unconsumed, by actor routes). |
@@ -74,7 +75,7 @@
 | [`wear`](src/wear.rs) | Wearing by request: a conversation's `<<transform "id">>` makes the character being talked to wear another catalog character. |
 | [`worn_kit`](src/worn_kit.rs) | The kit a body wears: what a character id resolves to when a body puts it on. |
 
-_67 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_68 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

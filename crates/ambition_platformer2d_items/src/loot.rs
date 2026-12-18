@@ -151,14 +151,26 @@ fn spawn_death_drop(
     entity.id()
 }
 
-/// Deterministic (FNV-1a over the id) gate so ~1 in 4 enemy *kinds* drops a heart.
-/// Deterministic, not random, so the headless sim stays reproducible — the same
-/// enemy always drops or always doesn't.
-pub fn id_drops_health(id: &str) -> bool {
-    let h = id
-        .bytes()
-        .fold(2166136261u32, |a, b| (a ^ b as u32).wrapping_mul(16777619));
-    h % 4 == 0
+/// Build one defeat drop: the item domain's [`DefeatLootSpawner`](ambition_combat::loot::DefeatLootSpawner).
+pub fn spawn_defeat_loot(commands: &mut Commands, drop: ambition_combat::loot::DefeatLootDrop<'_>) {
+    use ambition_combat::loot::DefeatLoot;
+    let ambition_combat::loot::DefeatLootDrop {
+        scope,
+        parent,
+        source,
+        pos,
+        loot,
+    } = drop;
+    match loot {
+        DefeatLoot::Coin { amount } => drop_currency_coin(commands, scope, parent, source, pos, amount),
+        DefeatLoot::Health { amount } => drop_health_pickup(commands, scope, parent, source, pos, amount),
+        DefeatLoot::Ability { id, name } => drop_ability_pickup(commands, scope, parent, source, pos, id, name),
+        DefeatLoot::Weapon {
+            spec,
+            half_extent,
+            name,
+        } => drop_held_weapon(commands, scope, parent, pos, spec, half_extent, name),
+    }
 }
 
 /// Spawn a collectible currency coin at `pos` — an enemy's death drop. Reuses the

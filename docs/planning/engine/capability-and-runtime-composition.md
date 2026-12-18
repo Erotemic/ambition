@@ -662,6 +662,16 @@ them. So the order is by column, not by row:
    Smash match published its roster in a way the gate did not see. The actor
    links the match crate only in its tests.
 
+   The actor kernel's spawns of item drops went the same day. The death
+   path built a defeat's coin, heart, ability pickup and dropped weapon
+   with the item crate's functions. It now names each as an
+   `ambition_combat::loot::DefeatLoot` and calls the `DefeatLootSpawner`
+   that the runtime installs beside the pickup systems
+   (`ambition_platformer2d_items::loot::spawn_defeat_loot`). The call is at
+   the same place, so the spawn order is the same. A composition without
+   the item domain has no spawner, and a defeat there leaves nothing. The
+   actor links the item crate only in its tests.
+
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to
 `ambition_platformer2d_interaction::switches` (the feature, the activation

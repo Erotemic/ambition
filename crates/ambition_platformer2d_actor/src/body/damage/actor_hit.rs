@@ -8,7 +8,7 @@ use bevy::prelude::Entity;
 use super::super::ae;
 use ambition_combat::components::ActorDisposition;
 use ambition_combat::events::{GameplayBanner, HitEvent, HitSource, SetFlagsRequested};
-use ambition_platformer2d_items::loot::{drop_ability_pickup, drop_currency_coin, drop_health_pickup, id_drops_health};
+use ambition_combat::loot::{id_drops_health, DefeatLoot, DefeatLootDrop};
 // Only the exploding-mite blast test pins this drop tuning constant; the drop
 // tests query `PickupFeature` directly. Both are test-only now that the drop
 // spawners live in `damage_drops`.
@@ -675,14 +675,13 @@ pub(crate) fn apply_actor_hit(
                 // player can fund the merchant / ability shop from combat, and
                 // ~1 in 4 enemy kinds also drops a heart (combat sustain).
                 if let Some(parent) = &parent {
-                    drop_currency_coin(
-                        &mut writers.commands,
-                        session_scope,
+                    writers.drop_loot(DefeatLootDrop {
+                        scope: session_scope,
                         parent,
-                        &em.identity.id,
-                        em.kin.pos,
-                        ENEMY_BOUNTY,
-                    );
+                        source: &em.identity.id,
+                        pos: em.kin.pos,
+                        loot: DefeatLoot::Coin { amount: ENEMY_BOUNTY },
+                    });
                 }
                 // A volatile body's blast and a dividing body's two halves
                 // come at the end of its death row, which draws the lead-in
@@ -728,14 +727,13 @@ pub(crate) fn apply_actor_hit(
                     }
                 }
                 if let (true, Some(parent)) = (id_drops_health(&em.identity.id), &parent) {
-                    drop_health_pickup(
-                        &mut writers.commands,
-                        session_scope,
+                    writers.drop_loot(DefeatLootDrop {
+                        scope: session_scope,
                         parent,
-                        &em.identity.id,
-                        em.kin.pos + ae::Vec2::new(18.0, 0.0),
-                        ENEMY_HEALTH_DROP,
-                    );
+                        source: &em.identity.id,
+                        pos: em.kin.pos + ae::Vec2::new(18.0, 0.0),
+                        loot: DefeatLoot::Health { amount: ENEMY_HEALTH_DROP },
+                    });
                 }
                 // Steal the enemy's weapon: a defeated body that drops what it
                 // wields leaves it as a `GroundItem` the player can grab and use
@@ -747,15 +745,17 @@ pub(crate) fn apply_actor_hit(
                 if let (true, Some(spec), Some(parent)) =
                     (caps.drops_held_item && !writers.carries_an_object(actor_entity), held_at_death.clone(), &parent)
                 {
-                    ambition_platformer2d_items::loot::drop_held_weapon(
-                        &mut writers.commands,
-                        session_scope,
+                    writers.drop_loot(DefeatLootDrop {
+                        scope: session_scope,
                         parent,
-                        em.kin.pos + ae::Vec2::new(-14.0, 0.0),
-                        spec,
-                        ae::Vec2::splat(16.0),
-                        "Dropped weapon",
-                    );
+                        source: &em.identity.id,
+                        pos: em.kin.pos + ae::Vec2::new(-14.0, 0.0),
+                        loot: DefeatLoot::Weapon {
+                            spec,
+                            half_extent: ae::Vec2::splat(16.0),
+                            name: "Dropped weapon",
+                        },
+                    });
                 }
                 // Persist the death per the authored policy (ADR 0022).
                 // `encounter:*` ids keep their own state machine; `InPlace`
@@ -826,26 +826,32 @@ fn drop_defeat_drops(
     let Some(parent) = super::drop_parent(writers, body, "body", &drops.source) else {
         return;
     };
+    let drop = |pos: ae::Vec2, loot| DefeatLootDrop {
+        scope: session_scope,
+        parent: &parent,
+        source: &drops.source,
+        pos,
+        loot,
+    };
     if drops.coins > 0 {
-        drop_currency_coin(&mut writers.commands, session_scope, &parent, &drops.source, pos, drops.coins);
+        writers.drop_loot(drop(pos, DefeatLoot::Coin { amount: drops.coins }));
     }
     if drops.heal > 0 {
-        drop_health_pickup(&mut writers.commands, session_scope, &parent, &drops.source, pos + ae::Vec2::new(24.0, 0.0), drops.heal);
+        writers.drop_loot(drop(pos + ae::Vec2::new(24.0, 0.0), DefeatLoot::Health { amount: drops.heal }));
     }
     if let Some(ability_id) = drops.ability.as_deref() {
         if let Some(name) = items.item_by_dialog_id(ability_id).and_then(|item| items.display_name(item)) {
-            drop_ability_pickup(&mut writers.commands, session_scope, &parent, &drops.source, pos, ability_id, name);
+            writers.drop_loot(drop(pos, DefeatLoot::Ability { id: ability_id, name }));
         }
     }
     if let Some(spec) = drops.weapon.as_deref().and_then(ambition_characters::brain::held_item_by_id) {
-        ambition_platformer2d_items::loot::drop_held_weapon(
-            &mut writers.commands,
-            session_scope,
-            &parent,
+        writers.drop_loot(drop(
             pos + ae::Vec2::new(36.0, 0.0),
-            spec,
-            ae::Vec2::splat(18.0),
-            "Defeat drop",
-        );
+            DefeatLoot::Weapon {
+                spec,
+                half_extent: ae::Vec2::splat(18.0),
+                name: "Defeat drop",
+            },
+        ));
     }
 }

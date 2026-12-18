@@ -150,7 +150,7 @@ The cairnfield paths open after the king falls.
 The lower meadow has a path up to the upper meadow and the Gate Authority
 precinct. The public road continues below it. The precinct barrier controls
 the ring and the service yard. The village stairs connect the upper street
-to downtown. The mill has a path to downtown and a road to the lower meadow.
+to downtown. A road west from downtown reaches the mill.
 
 | Room | Purpose |
 |---|---|
@@ -223,8 +223,8 @@ the camp.
 
 ### Riverside mill and downtown
 
-The mill road follows the stream. The bank has a walk to downtown and the
-lower meadow. Purl has a work table and cloth stall by the town stairs.
+The mill road follows the stream to downtown. Purl has a work table and
+cloth stall by the town stairs.
 
 ### Hobford (`intro_hobford`)
 

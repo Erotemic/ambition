@@ -84,18 +84,12 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
 
     let mut app = the_shipped_session();
     let body = primary_body(&mut app);
-    {
-        let mut game = app.world_mut().resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
-        for id in ["alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", "alice_knows_dennis",
-            "bob_knows_dennis", "bob_back_at_the_plough", "hobford_barrier_lifted"] {
-            game.data_mut().set_flag(id, true);
-        }
-    }
-    // Bob is home and both know: they wait for Scout at the gate
-    // (`intro_cartographers_wait_at_the_gate`). (His body walks from the
-    // tomb, as the save never walked it home; the barrier is up, so his
-    // road in from the freight side is open.)
-    crate::alices_reading_reaches_bob::hurry_unseen_travelers(&mut app);
+    use crate::the_barrow_king_keeps_a_cartographer::{bob_walks_home, set_flags};
+    set_flags(&mut app, &[
+        "alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", "alice_knows_dennis",
+        "bob_knows_dennis", "hobford_barrier_lifted",
+    ]);
+    bob_walks_home(&mut app);
     cross(&mut app, body, ambition_platformer2d::characters::control::PlayerSlot(0), CLEARING);
     let bears = |app: &mut bevy::prelude::App| {
         let world = app.world_mut();
@@ -175,5 +169,6 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
         .map(|(worn, health)| (worn.id().to_string(), health.current(), health.max()))
         .collect();
     assert!(hurt.is_empty(), "the cartographers are hurt in the bear's fight: {hurt:?}");
+    assert_eq!(crate::dev_checks::the_opening_is_played_to_the_inn::dial_and_go(&mut app, TERMINAL, RING, "SIDING"), STATION);
 }
 

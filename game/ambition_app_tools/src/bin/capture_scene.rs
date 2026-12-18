@@ -119,6 +119,8 @@ struct SceneCaptureConfig {
     hotel_express: Option<String>,
     /// The hour, day, and sim tick at which to set the clock.
     hour: Option<(f32, u32, u64)>,
+    /// Speed of journeys through unloaded rooms during capture setup.
+    unseen_travel_rate: Option<u32>,
     /// Looks to put on bodies, each on its sim tick
     /// (`--wear ID=LOOK[@TICK]`): the first body that wears catalog character
     /// ID wears LOOK from then on, as the conversation's `<<transform>>` asks.
@@ -912,6 +914,10 @@ fn build_capture_app(config: &SceneCaptureConfig) -> App {
         ),
     );
     app.insert_resource(config.clone());
+    if let Some(rate) = config.unseen_travel_rate {
+        eprintln!("capture_scene: unseen journeys at {rate} times normal speed");
+        app.insert_resource(ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace(rate));
+    }
     if let Some(preview) = config.body_warp {
         app.insert_resource(preview);
     }
@@ -2311,6 +2317,7 @@ impl SceneCaptureConfig {
         let mut gate_dials = Vec::new();
         let mut hotel_express: Option<String> = None;
         let mut hour = None;
+        let mut unseen_travel_rate = None;
         let mut wears: Vec<(String, String, u64)> = Vec::new();
         let mut portal_shots: Vec<PortalShotAt> = Vec::new();
         let mut portal_placements = Vec::new();
@@ -2543,6 +2550,13 @@ impl SceneCaptureConfig {
                         .map_err(|_| format!("--hour wants a positive day number, got '{day}'"))?;
                     let h = h.parse::<f32>().map_err(|_| format!("--hour wants an hour from 0 to 24, got '{h}'"))?;
                     hour = Some((h, day.get(), tick));
+                    2
+                }
+                "--unseen-travel-rate" => {
+                    let value = args.get(i + 1).ok_or("--unseen-travel-rate requires a positive multiplier")?;
+                    let rate = value.parse::<std::num::NonZeroU32>()
+                        .map_err(|_| format!("--unseen-travel-rate wants a positive multiplier, got '{value}'"))?;
+                    unseen_travel_rate = Some(rate.get());
                     2
                 }
                 "--switch" => {
@@ -3144,6 +3158,7 @@ impl SceneCaptureConfig {
                 gate_dials: Vec::new(),
                 hotel_express: None,
                 hour: None,
+                unseen_travel_rate: None,
                 wears: Vec::new(),
                 player_at,
                 split: None,
@@ -3271,6 +3286,7 @@ impl SceneCaptureConfig {
             gate_dials,
             hotel_express,
             hour,
+            unseen_travel_rate,
             wears,
             player_at,
             split,

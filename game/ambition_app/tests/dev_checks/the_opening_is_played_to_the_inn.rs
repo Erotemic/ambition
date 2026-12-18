@@ -4,10 +4,6 @@
 //! (`converse_walked`), and each fight is fought (`common::walk::fight`).
 //! Nothing writes a story fact, and no room is entered but by its exit.
 //!
-//! The one exception is the gate terminal: its requests are host intents, as
-//! the terminal panel writes them (`write_host_intent`), the same as the
-//! gate network's tests.
-//!
 //! By default the play is short-cut where it would only repeat a room's
 //! own walked check: between the beats, the player is put beside each exit
 //! and crosses by keys (`common::walk::pass_through`), and an unseen
@@ -24,7 +20,8 @@ use ambition_platformer2d::engine_core::AabbExt as _;
 use ambition_platformer2d::engine_core::{Aabb, Vec2};
 use ambition_platformer2d::persistence::save::AmbitionGameSave;
 use ambition_platformer2d::persistence::save_data::PersistedEncounterState;
-use ambition_platformer2d::world::rooms::{GateNetworkState, GatePortalPhases, GateTerminalAction, GateTerminalIntent};
+use ambition_content::gate_terminal::{ListRow, TerminalUi};
+use ambition_platformer2d::world::rooms::{GateNetworkState, GatePortalPhases};
 use bevy::prelude::{App, KeyCode, World};
 
 use crate::a_playthrough_of_the_persistent_world::{go_route, go_through, live_room};
@@ -121,32 +118,48 @@ fn press_until(app: &mut App, id: &str, done: impl Fn(&mut App) -> bool) {
     panic!("pressing `{id}` did not do what it should");
 }
 
-/// Send one request to the open terminal of `ring`, as its panel does.
-fn ask(app: &mut App, ring: &str, action: GateTerminalAction) {
-    let subject = subject(app.world_mut());
-    ambition_platformer2d::platformer::host_intents::write_host_intent(
-        app.world_mut(),
-        GateTerminalIntent { subject, ring: ring.to_string(), action },
-    );
-    for _ in 0..3 {
+fn choose_terminal_row(app: &mut App, ring: &str, matches: impl Fn(&ListRow) -> bool) {
+    use ambition_content::gate_network::{GateDirectoryResource, GateWordsResource};
+    use ambition_platformer2d::world::rooms::{GateNetworkCatalog, GateRingPositions};
+
+    let world = app.world_mut();
+    let ui = world.query::<&TerminalUi>().iter(world).find(|ui| ui.ring.as_deref() == Some(ring))
+        .expect("the gate terminal is open");
+    let catalog = world.resource::<GateNetworkCatalog>();
+    let words = &world.resource::<GateWordsResource>().0;
+    let directory = &world.resource::<GateDirectoryResource>().0;
+    let positions = world.resource::<GateRingPositions>();
+    let save = world.resource::<AmbitionGameSave>().data();
+    let known = ambition_content::gate_terminal::known_addresses(catalog, words, directory, positions, ring, |flag| save.flag(flag));
+    let rows = ui.list(catalog, words, world.resource::<GateNetworkState>(), &known);
+    let index = rows.iter().position(matches).unwrap_or_else(|| panic!("the terminal has no such row: {rows:?}"));
+    let from = ui.list_cursor;
+    let key = if index < from { KeyCode::ArrowUp } else { KeyCode::ArrowDown };
+    for _ in 0..from.abs_diff(index) {
+        tap(app, key);
+        app.update();
+    }
+    tap(app, KeyCode::Space);
+    for _ in 0..6 {
         app.update();
     }
 }
 
 /// Dial `address` at the terminal of `ring`, close the panel, wait for the
 /// ring, walk into it and press Interact until the room changes.
-fn dial_and_go(app: &mut App, terminal: &str, ring: &str, address: &str) -> String {
+pub(crate) fn dial_and_go(app: &mut App, terminal: &str, ring: &str, address: &str) -> String {
     press_until(app, terminal, |app| {
         let subject = subject(app.world_mut());
         app.world().resource::<GateNetworkState>().terminals.get(&subject).map(String::as_str) == Some(ring)
     });
-    let chevrons = app.world().resource::<ambition_content::gate_network::GateWordsResource>().0.spell(address)
-        .unwrap_or_else(|letter| panic!("`{address}` has '{letter}', on no chevron"));
-    ask(app, ring, GateTerminalAction::Dial(chevrons));
+    for _ in 0..6 {
+        app.update();
+    }
+    choose_terminal_row(app, ring, |row| matches!(row, ListRow::Dimension { id, .. } if id == "frontier"));
+    choose_terminal_row(app, ring, |row| matches!(row, ListRow::Address { word, .. } if word == address));
     let subject = subject(app.world_mut());
     let report = app.world().resource::<GateNetworkState>().report_for(&subject, ring).cloned().expect("the dial is answered");
     assert!(report.outcome.is_ok(), "`{address}` answers from `{ring}`: {:?}", report.outcome.err().map(|why| why.kind()));
-    ask(app, ring, GateTerminalAction::Close);
     for _ in 0..360 {
         if app.world().resource::<GatePortalPhases>().allows_traversal(ring) {
             break;

@@ -74,6 +74,10 @@ between layers. Use `--renderer plane` for a 2D reference.
 Use `--at-tick TICK` to take the first shot at an exact simulation tick.
 With `--frames`, each later shot advances by `--stride` simulation ticks.
 If the capture misses a requested tick, it stops and reports the missed tick.
+Use `--hour DAY:HOUR` to set an authored routine's day and time. For a
+pose review, `--unseen-travel-rate N` advances journeys through unloaded
+rooms faster. Movement and animation in the capture room keep their usual
+speed.
 
 For a sequence of renderer changes, repeat `--renderer-at KIND@TICK`.
 To change quality in the same run, unset `AMBITION_QUALITY_PROFILE` and use

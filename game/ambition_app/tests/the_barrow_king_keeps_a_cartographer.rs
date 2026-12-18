@@ -23,7 +23,7 @@ const PLOUGH: &str = "hobford_plough";
 const CLEARING: &str = "intro_gate_clearing";
 const CRYPT_KEY: &str = "barrowcryptkey";
 
-fn set_flags(app: &mut App, flags: &[&str]) {
+pub(crate) fn set_flags(app: &mut App, flags: &[&str]) {
     {
         let mut save = app.world_mut().resource_mut::<AmbitionGameSave>();
         for id in flags {
@@ -45,7 +45,7 @@ fn give(app: &mut App, dialog_id: &str) {
 
 /// What the rescue scene starts (`intro_bob_freed`): Bob walks from the
 /// gaol to the Plough, where Alice is.
-fn bob_walks_home(app: &mut App) {
+pub(crate) fn bob_walks_home(app: &mut App) {
     use crate::alices_reading_reaches_bob::run_line;
     crate::alices_reading_reaches_bob::hurry_unseen_travelers(app);
     run_line(app, "actor.travel_to npc_bob hobford_plough bob_lodging keeps_to_its_tasks bob_back_at_the_plough");
@@ -86,14 +86,25 @@ fn bob_resumes_his_return_to_the_inn_after_loading() {
         }
     }
     assert_eq!(app.world().resource::<Journeys>().records[&identity].room, PLOUGH);
-    app.update();
+    for _ in 0..1200 {
+        if app.world().resource::<Journeys>().records[&identity].dormant.is_some() {
+            break;
+        }
+        app.update();
+    }
+    let leg = app.world().resource::<Journeys>().records[&identity].dormant.as_ref()
+        .expect("Bob has left the gaol for the inn").clone();
     let save = app.world().resource::<AmbitionGameSave>().data().clone();
     assert!(save.flag("bob_freed") && !save.flag("bob_back_at_the_plough"));
     drop(app);
 
-    let mut sim = crate::the_gate_network::room_with(PLOUGH, save);
-    assert_eq!(sim.world().resource::<Journeys>().records[&identity].room, PLOUGH);
+    let mut sim = crate::the_gate_network::room_with(GAOL, save);
+    let resumed = &sim.world().resource::<Journeys>().records[&identity];
+    assert_eq!(resumed.room, PLOUGH);
+    assert_eq!(resumed.dormant.as_ref().map(|trip| trip.room.as_str()), Some(leg.room.as_str()));
     sim.world_mut().insert_resource(DormantJourneyPace(48));
+    let scout = crate::common::walk::the_player(sim.world_mut());
+    cross(sim.app_mut(), scout, PlayerSlot(0), PLOUGH);
     for _ in 0..3600 {
         if sim.world().resource::<AmbitionGameSave>().data().flag("intro_reunited") {
             break;
@@ -104,10 +115,12 @@ fn bob_resumes_his_return_to_the_inn_after_loading() {
     let saved = world.resource::<AmbitionGameSave>().data();
     assert!(saved.flag("bob_back_at_the_plough") && saved.flag("intro_reunited"));
     assert!(!saved.flag("intro_departure_begun"));
-    let mut cast = world.query::<(&SimId, &CharacterForm)>();
-    let survivors: Vec<_> = cast.iter(world).filter(|(_, form)| form.id() == "npc_bob")
-        .map(|(id, _)| id).collect();
-    assert_eq!(survivors, [&identity]);
+    let mut cast = world.query::<(bevy::prelude::Entity, &SimId, &CharacterForm)>();
+    let survivors: Vec<_> = cast.iter(world).filter(|(_, _, form)| form.id() == "npc_bob")
+        .map(|(body, id, _)| (body, id)).collect();
+    let [(body, id)] = survivors.as_slice() else { panic!("Bob has one live body after his return") };
+    assert_eq!(*id, &identity);
+    assert_eq!(ambition_platformer2d::world::rooms::live_room_spec_of(world, *body).map(|room| room.id.as_str()), Some(PLOUGH));
 }
 
 /// ⭐ BOB WALKS OUT OF THE CELL, AND THE NEWS GOES BETWEEN THEM. The cell

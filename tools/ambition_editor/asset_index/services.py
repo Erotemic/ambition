@@ -27,7 +27,7 @@ class Service:
 SERVICES = {
     "moveset": Service(
         title="Moveset inspector",
-        argv=("bash", "tools/ambition_moveset_inspector/serve_inspector.sh", "--no-export"),
+        argv=("bash", "tools/ambition_moveset_inspector/serve_inspector.sh"),
         port=8777,
         marker="ambition_moveset_inspector",
         data="tools/ambition_moveset_inspector/data/moveset_bundle.json",
@@ -61,7 +61,7 @@ class Services:
             result["error"] = f"Port {service.port} is held by another program (pid {pid})."
         return result
 
-    def start(self, name: str, timeout: float = 30.0) -> dict:
+    def start(self, name: str, timeout: float = 120.0) -> dict:
         service = SERVICES[name]
         current = self.state(name)
         if current["running"]:

@@ -9,8 +9,13 @@ cast, without loading the game.
 tools/ambition_moveset_inspector/serve_inspector.sh --open
 ```
 
-Serves the UI at <http://127.0.0.1:8777>. Pass `--no-export` to serve the
-bundle already on disk. Building is explicit rather than automatic:
+Serves the UI at <http://127.0.0.1:8777>. The bundle is a cache of the cast the
+composed game resolves, not a second cast: the launcher re-exports it at every
+start (about 7 s with a debug exporter), and the page's **Re-export** button
+re-makes it after a content edit (`POST /api/export`). A failed or missing
+export serves the previous bundle, and the page shows its date and whether a
+newer exporter exists. `--no-export` skips the export for a quick restart.
+Building is explicit rather than automatic:
 
 ```bash
 tools/ambition_moveset_inspector/serve_inspector.sh --build --open

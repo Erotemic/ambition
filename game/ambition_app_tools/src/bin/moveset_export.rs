@@ -863,6 +863,7 @@ fn main() {
     // The art: one atlas table per sheet the cast uses, so the viewer can
     // blit the same sub-rect the engine does.
     let sheets = sheet_atlas_json(&sprite_content, &characters);
+    let files = local_files_json(world, &characters, &sheets);
 
     let bundle = serde_json::json!({
         "schema": SCHEMA,
@@ -871,9 +872,38 @@ fn main() {
         "smash_grid": on_grid,
         "characters": characters,
         "sheets": sheets,
+        "files": files,
     });
 
     write_bundle(&out, &bundle);
+}
+
+/// The file on this machine behind each image the viewer draws, by the game's
+/// own resolver: `content://` library paths and loose asset paths alike. The
+/// inspector serves exactly these files, so it never keeps its own idea of
+/// where the art lives. An image the resolver cannot place is left out and the
+/// viewer shows its fallback.
+fn local_files_json(world: &bevy::prelude::World, characters: &[serde_json::Value], sheets: &serde_json::Value) -> serde_json::Value {
+    use ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog;
+
+    let Some(catalog) = world.get_resource::<Platformer2dAssetCatalog>() else {
+        return serde_json::json!({});
+    };
+    let mut wanted: std::collections::BTreeSet<&str> = Default::default();
+    for c in characters {
+        wanted.extend(c["portrait_art"]["image"].as_str());
+    }
+    for sheet in sheets.as_object().into_iter().flat_map(|map| map.values()) {
+        wanted.extend(sheet["image"].as_str());
+        wanted.extend(sheet["images"].as_array().into_iter().flatten().filter_map(|image| image.as_str()));
+    }
+    let mut out = serde_json::Map::new();
+    for reference in wanted {
+        if let Some(path) = catalog.resolve_local_file_path(reference).and_then(|path| std::fs::canonicalize(path).ok()) {
+            out.insert(reference.to_string(), path.to_string_lossy().into_owned().into());
+        }
+    }
+    serde_json::Value::Object(out)
 }
 
 fn write_bundle(out: &str, bundle: &serde_json::Value) {

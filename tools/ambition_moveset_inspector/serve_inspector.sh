@@ -155,10 +155,25 @@ report_bin moveset_export "serving whatever bundle is already on disk" || true
 report_bin moveset_takes  "new interactive runtime takes cannot be generated"  || true
 report_bin moveset_render "Engine Takes will use CPU-derived sprites"   || true
 
+# The bundle is a cache of the composed game, re-made at every start so the
+# cast on screen is the cast the game resolves now. A failed or impossible
+# export keeps the previous bundle and says so; the page shows its age.
+bundle="$here/data/moveset_bundle.json"
 if [[ "$export_bundle" == 1 ]]; then
   if exporter="$(find_bin moveset_export)"; then
-    "$exporter" --out "$here/data/moveset_bundle.json" >/dev/null
+    echo "[inspector] exporting the current cast..."
+    if "$exporter" --out "$bundle.partial" >/dev/null; then
+      mv -f "$bundle.partial" "$bundle"
+    else
+      rm -f "$bundle.partial"
+      echo "[inspector] WARNING: the export failed; serving the previous bundle" >&2
+    fi
+  else
+    echo "[inspector] WARNING: no moveset_export; serving the previous bundle" >&2
   fi
+fi
+if [[ -f "$bundle" ]]; then
+  echo "[inspector] bundle exported $(date -r "$bundle" '+%Y-%m-%d %H:%M')"
 fi
 
 cd "$here"

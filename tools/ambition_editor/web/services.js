@@ -29,7 +29,7 @@
       try {
         let s = await state(name);
         if (!s.running) {
-          say(`Starting the ${s.title}…`);
+          say(`Starting the ${s.title}: exporting the current cast from the game first, a few seconds…`);
           const response = await fetch(`/api/services/${name}/start`, {
             method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
           s = await response.json();

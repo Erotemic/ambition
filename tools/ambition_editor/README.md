@@ -12,9 +12,9 @@ as `python3 scripts/agent_query.py tools "<task>"`. Commands run from the
 repository root. No tool service starts when this page opens.
 
 The **Movesets** header link opens the moveset inspector. When nothing serves
-port 8777, the click asks `serve` to run the owner's
-`serve_inspector.sh --no-export` as its own process, bound like the editor. It
-serves the exported bundle on disk; the link's tooltip shows the bundle's date.
+port 8777, the click asks `serve` to run the owner's `serve_inspector.sh` as
+its own process, bound like the editor. That exports the current cast from the
+game first (seconds), so the page never shows a cast the game no longer has.
 A server the editor started stops with the editor. One already running is only
 linked to. Its log is `.agent/asset_inspector/moveset_server.log`. Start other
 services with their shown commands.

@@ -867,8 +867,15 @@ def inspector_status() -> dict:
             bundle_meta["schema"] = doc.get("schema")
             bundle_meta["fighters"] = len(doc.get("characters") or [])
             bundle_meta["sheets"] = len(doc.get("sheets") or {})
+            # Images the game resolves to a file on this machine; the rest draw a fallback.
+            bundle_meta["art_files"] = len(doc.get("files") or {})
         except (OSError, ValueError) as error:
             bundle_meta["error"] = str(error)
+        # The bundle is a cache of the composed game. An exporter built after it
+        # may resolve a different cast: say so instead of showing old names.
+        exporter = find_binary("moveset_export")
+        bundle_meta["older_than_exporter"] = bool(
+            exporter and exporter.stat().st_mtime > bundle_path.stat().st_mtime)
 
     # ⛔⛔ THE NEWEST ONE, NOT THE FIRST ONE. This took `release` before `debug`,
     # so a release binary from last week outranked a debug binary built a minute
@@ -1033,6 +1040,75 @@ def _scenario_from_query(query: dict[str, list[str]]) -> CombatScenario:
     return CombatScenario.from_mapping(raw)
 
 
+_EXPORT_LOCK = threading.Lock()
+
+
+def export_bundle(timeout: float = 600.0) -> tuple[int, dict]:
+    """Re-export the bundle from the composed game, replacing the file whole.
+
+    The bundle is a cache of what the runtime resolves, not a second cast: the
+    launcher exports it at startup and the page asks for this when the content
+    moved. A failed export keeps the previous bundle and says why.
+    """
+    exporter = find_binary("moveset_export")
+    if exporter is None:
+        return 503, {"error": "moveset_export is not built",
+                     "hint": "cargo build -p ambition_app_tools --features game --bin moveset_export"}
+    target = DATA / "moveset_bundle.json"
+    partial_out = target.with_name(target.name + ".partial")
+    with _EXPORT_LOCK:
+        started = time.monotonic()
+        try:
+            result = subprocess.run([str(exporter), "--out", str(partial_out)], capture_output=True, text=True,
+                                    timeout=timeout)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return 500, {"error": f"moveset_export failed: {error}"}
+        if result.returncode != 0 or not partial_out.is_file():
+            partial_out.unlink(missing_ok=True)
+            tail = (result.stderr or result.stdout).strip().splitlines()[-8:]
+            return 500, {"error": "moveset_export failed", "log": tail}
+        os.replace(partial_out, target)
+        return 200, {"exported": _built_at(target), "seconds": round(time.monotonic() - started, 1),
+                     "exporter": str(exporter), "exporter_built": _built_at(exporter)}
+
+
+def _gzipped(path: Path) -> Path:
+    """`path`'s gzip beside it, rewritten when the file is newer. The bundle is
+    tens of megabytes of JSON and compresses about fifteenfold."""
+    import gzip
+
+    zipped = path.with_name(path.name + ".gz")
+    with _EXPORT_LOCK:
+        if not zipped.is_file() or zipped.stat().st_mtime_ns < path.stat().st_mtime_ns:
+            partial_out = zipped.with_name(zipped.name + ".partial")
+            partial_out.write_bytes(gzip.compress(path.read_bytes(), compresslevel=6, mtime=0))
+            os.replace(partial_out, zipped)
+    return zipped
+
+
+_ART_FILES: dict = {}
+
+
+def art_file(reference: str) -> Path | None:
+    """The file the game resolves for one image the bundle names, from the
+    bundle's ``files`` map (written by the exporter with the game's resolver).
+    Only those files are served; the map is re-read when the bundle changes."""
+    bundle = DATA / "moveset_bundle.json"
+    try:
+        stamp = bundle.stat().st_mtime_ns
+    except OSError:
+        return None
+    if _ART_FILES.get("stamp") != stamp:
+        try:
+            files = json.loads(bundle.read_text()).get("files") or {}
+        except (OSError, ValueError):
+            files = {}
+        _ART_FILES.clear()
+        _ART_FILES.update(stamp=stamp, files=files)
+    path = _ART_FILES["files"].get(reference)
+    return Path(path) if path and Path(path).is_file() else None
+
+
 class InspectorHandler(SimpleHTTPRequestHandler):
     """Static files out of ``web/``, with ``data/`` and ``api/`` grafted on."""
 
@@ -1081,6 +1157,36 @@ class InspectorHandler(SimpleHTTPRequestHandler):
             if parsed.startswith(prefix):
                 return _contained(root, parsed[len(prefix):])
         return super().translate_path(path)
+
+    def send_head(self):
+        """The bundle gzipped when the browser accepts it, an image by the
+        game's resolver, everything else as is."""
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/art":
+            path = art_file((parse_qs(parsed.query).get("ref") or [""])[0])
+            if path is None:
+                self.send_error(404, "The game resolves no file for this image here")
+                return None
+            file = path.open("rb")
+            self.send_response(200)
+            self.send_header("Content-Type", self.guess_type(str(path)))
+            self.send_header("Content-Length", str(os.fstat(file.fileno()).st_size))
+            self.end_headers()
+            return file
+        bundle = DATA / "moveset_bundle.json"
+        if (urlparse(self.path).path == "/data/moveset_bundle.json" and bundle.is_file()
+                and "gzip" in self.headers.get("Accept-Encoding", "")):
+            try:
+                file = _gzipped(bundle).open("rb")
+            except OSError:
+                return super().send_head()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Content-Length", str(os.fstat(file.fileno()).st_size))
+            self.end_headers()
+            return file
+        return super().send_head()
 
     # ---- routes ----
     def do_GET(self):  # noqa: N802 - stdlib naming
@@ -1140,6 +1246,9 @@ class InspectorHandler(SimpleHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length) or b"{}")
         except json.JSONDecodeError as err:
             return self._json(400, {"error": f"bad json: {err}"})
+
+        if parsed.path == "/api/export":
+            return self._json(*export_bundle())
 
         if parsed.path == "/api/take":
             try:

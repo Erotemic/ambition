@@ -233,11 +233,19 @@ fn scout_lies_down_and_gets_up_at_a_placed_cot() {
     assert_eq!(operation(sim.world()), Some(InteractOperation::GetUp));
 
     let kin = sim.world().get::<BodyKinematics>(scout).unwrap().clone();
-    let offset = sim.world().get::<PinnedRow>(scout).unwrap().world_offset;
+    let pin = sim.world().get::<PinnedRow>(scout).unwrap();
+    let elapsed = pin.elapsed;
+    let offset = pin.world_offset;
     let mut landmarks = SystemState::<BodyLandmarks>::new(sim.world_mut());
-    let head = landmarks.get(sim.world()).unwrap().in_world(scout, Landmark::Head,
-        LandmarkPose::Row { chain: &["sleep"], elapsed_s: 0.0, looping: true }, &kin).unwrap().unwrap();
+    let landmarks = landmarks.get(sim.world()).unwrap();
+    let point = |landmark| {
+        landmarks.in_world(scout, landmark,
+            LandmarkPose::Row { chain: &["sleep"], elapsed_s: elapsed, looping: true }, &kin).unwrap().unwrap()
+    };
+    let head = point(Landmark::Head);
     assert!((head + offset).distance(pillow) < 0.1, "the head rests at the authored pillow");
+    let along_bed = point(Landmark::FootNear) - head;
+    assert!(along_bed.x > along_bed.y.abs(), "Scout lies along the cot: {along_bed:?}");
 
     sim.step(ambition_app::AgentAction { interact: true, ..base() });
     sim.step(base());

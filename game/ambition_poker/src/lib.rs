@@ -56,6 +56,7 @@ impl Plugin for AmbitionPokerPlugin {
         }
         app.init_resource::<showcase::Showcase>();
         app.init_resource::<RouteTable>();
+        app.init_resource::<TableActivation>();
         in_world::publish(app);
         // `AMBITION_POKER_STEP=0.0333`: each frame is that many seconds of the
         // table, whatever it took to draw; for recordings.
@@ -76,7 +77,14 @@ impl Plugin for AmbitionPokerPlugin {
         app.add_systems(
             Update,
             (
-                (sit_down_on_arrival, skin::settle_saloon_art, skin::open_pending_table).chain(),
+                (
+                    close_with_the_route,
+                    sit_down_on_arrival,
+                    skin::settle_saloon_art,
+                    skin::open_pending_table,
+                    note_the_table_activation,
+                )
+                    .chain(),
                 leave_when_closed,
                 tables::speak_reactions,
                 in_world::hold_the_world,
@@ -136,16 +144,60 @@ fn sit_down_on_arrival(
     pending.0 = Some(spec);
 }
 
-/// Closing the route's table goes home.
+/// Closing the route's table goes home. Only the table of the route now
+/// active: a table closed because its route ended goes nowhere.
 fn leave_when_closed(
     router: Option<Res<ShellRouter>>,
+    opened: Res<RouteTable>,
     mut finished: MessageReader<PokerSessionFinished>,
     mut shell: MessageWriter<ShellCommand>,
 ) {
-    let on_route = router.as_deref().and_then(active_poker_activation).is_some();
+    let current = router.as_deref().and_then(active_poker_activation).map(|(activation, _)| activation);
     for _ in finished.read() {
-        if on_route {
+        if current.is_some() && current == opened.activation {
             shell.write(ShellCommand::QuitToHome);
         }
     }
+}
+
+/// The route activation a table belongs to: the poker route that opened it,
+/// or the game route in which a story sat the player down.
+#[derive(Resource, Default)]
+struct TableActivation(Option<u64>);
+
+/// Note the activation a table opens in; forget it when the table closes.
+fn note_the_table_activation(
+    router: Option<Res<ShellRouter>>,
+    session: Option<Res<PokerSession>>,
+    pending: Res<skin::PendingTable>,
+    mut owner: ResMut<TableActivation>,
+) {
+    if session.is_none() && pending.0.is_none() {
+        owner.0 = None;
+    } else if owner.0.is_none() {
+        owner.0 = router.as_deref().and_then(|router| router.active.as_ref()).map(|active| active.activation_id.0);
+    }
+}
+
+/// A table ends with its route activation. Going home, or to another game,
+/// closes it, so that nothing of it stays drawn over the next route; a
+/// story's table records no result, since the game it was in has ended.
+fn close_with_the_route(world: &mut World) {
+    let Some(owner) = world.resource::<TableActivation>().0 else { return };
+    let current = world.get_resource::<ShellRouter>().and_then(|router| router.active.as_ref()).map(|active| active.activation_id.0);
+    if current == Some(owner) {
+        return;
+    }
+    world.resource_mut::<TableActivation>().0 = None;
+    world.resource_mut::<skin::PendingTable>().0 = None;
+    world.resource_mut::<showcase::Showcase>().active = false;
+    // The seat is let go first, so that standing up records nothing; the
+    // world the table held still is given back its play.
+    let seated = std::mem::take(&mut *world.resource_mut::<in_world::SeatedInWorld>());
+    if seated.table.is_some() {
+        if let Some(mut next) = world.get_resource_mut::<NextState<ambition_platformer2d::platformer::schedule::GameMode>>() {
+            next.set(ambition_platformer2d::platformer::schedule::GameMode::Playing);
+        }
+    }
+    bevy_poker::session::close_table(world);
 }

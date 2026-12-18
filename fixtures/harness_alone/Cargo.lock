@@ -216,6 +216,7 @@ dependencies = [
  "ambition_entity_catalog",
  "ambition_extension_host",
  "ambition_extension_sdk",
+ "ambition_geometry_observation",
  "ambition_interaction",
  "ambition_items",
  "ambition_platformer2d_construction",

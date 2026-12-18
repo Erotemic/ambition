@@ -16,6 +16,7 @@ use bevy::prelude::{Entity, World};
 const HOBFORD: &str = "intro_hobford";
 const BENCH: &str = "kit_repair_bench";
 const ROW: &str = "repair_receiver";
+const KIT: &str = "npc_hobford_kit";
 
 fn set_hour(world: &mut World, hour: f32) {
     let cycle = *world.resource::<DayCycle>();
@@ -67,7 +68,7 @@ fn kit_works_at_the_moved_bench_and_returns_for_customers() {
         world
             .query::<(Entity, &CharacterForm)>()
             .iter(world)
-            .find(|(_, form)| form.id() == "npc_hobford_kit")
+            .find(|(_, form)| form.id() == KIT)
             .unwrap()
             .0
     };
@@ -142,4 +143,35 @@ fn kit_works_at_the_moved_bench_and_returns_for_customers() {
     );
     assert_eq!(life.facts.get("afternoon_done"), Some(&Value::Bool(false)));
     assert!(life.claim.is_none());
+}
+
+#[test]
+fn kit_checks_in_with_temper_and_returns_to_the_shop() {
+    use ambition_platformer2d::actors::body::journey::Journeys;
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use ambition_platformer2d::platformer::sim_id::SimId;
+    use crate::common::walk::the_player;
+
+    const SUPPLIER: &str = "hobford_gate_goods";
+    let mut sim = fixed_60hz_room_sim(HOBFORD);
+    set_hour(sim.world_mut(), 12.0);
+    sim.step_n(base(), 10);
+    let id = {
+        let world = sim.world_mut();
+        let mut cast = world.query::<(&SimId, &CharacterForm)>();
+        cast.iter(world).find(|(_, form)| form.id() == KIT).unwrap().0.clone()
+    };
+    assert_eq!(sim.world().resource::<Journeys>().records[&id].place, "@temper_trade_counter");
+    let scout = the_player(sim.world_mut());
+    crate::neighbor_prefetch_prepares_rooms::cross(sim.app_mut(), scout, PlayerSlot(0), SUPPLIER);
+    for _ in 0..2700 {
+        sim.step(base());
+        let world = sim.world();
+        if world.resource::<Journeys>().records.get(&id)
+            .is_some_and(|journey| journey.room == HOBFORD && journey.place == "@kit_repair_pickup")
+        {
+            return;
+        }
+    }
+    panic!("Kit did not start the return trip: {:?}", sim.world().resource::<Journeys>().records.get(&id));
 }

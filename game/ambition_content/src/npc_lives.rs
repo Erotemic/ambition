@@ -5,7 +5,9 @@
 use std::sync::Arc;
 
 use ambition_content_schemas::npc_lives::{lowered_npc_lives, NpcLives, Observation as Authored};
+use ambition_platformer2d::actors::body::expedition::Expedition;
 use ambition_platformer2d::actors::body::life::{LifeBook, LifePlanner, LifeSpec, Observation};
+use ambition_platformer2d::actors::body::social::{Relationship, SocialBook};
 use bevy::prelude::App;
 
 /// The book of `lives`. Absent means no lives: no body plans.
@@ -13,6 +15,8 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
     let Some(lives) = lives else {
         return LifeBook::default();
     };
+    let authored = lives;
+    let lives = authored.expanded();
     LifeBook {
         domains: lives
             .domains
@@ -31,12 +35,16 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
                             Authored::Free(thing) => Observation::Free(thing.clone()),
                             Authored::Present(character) => Observation::Present(character.clone()),
                             Authored::InRoom(room) => Observation::InRoom(room.clone()),
+                            Authored::AtPlace(anchor) => Observation::AtPlace(anchor.clone()),
+                            Authored::Knows(fact) => Observation::Knows(fact.clone()),
+                            Authored::WitnessedHarm(person) => Observation::WitnessedHarm(person.clone()),
                         };
                         (name.clone(), observation)
                     })
                     .collect();
                 (character.clone(), LifeSpec {
                         domain: row.domain.clone(),
+                        retrospective: !authored.schedules.contains_key(&authored.lives[character].domain),
                         facts: row.facts.clone(),
                         authored: row.authored.clone(),
                         daily: row.daily.clone(),
@@ -46,6 +54,13 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
                     })
             })
             .collect(),
+        dormant_brains: lives.lives.iter().filter_map(|(character, row)| {
+            row.dormant_brain.as_ref().map(|brain| (character.clone(), brain.clone()))
+        }).collect(),
+        expeditions: lives.expeditions.iter().map(|(name, trip)| (name.clone(), Expedition {
+            every_days: trip.every_days, hours: trip.hours, rendezvous: trip.rendezvous.clone(),
+            brain: trip.brain.clone(), members: trip.members.clone(),
+        })).collect(),
         holds: lives.holds.clone(),
         seats: lives.seats.clone(),
         seated_rows: lives.seated_rows.clone(),
@@ -59,5 +74,36 @@ pub(super) fn register(app: &mut App) {
 
 /// The reload half: the candidate pack's lives replace the book.
 pub(crate) fn publish(world: &mut bevy::ecs::world::World, pack: &ambition_content_pack::PreparedContentPack) {
-    world.insert_resource(life_book(lowered_npc_lives(pack)));
+    let lives = lowered_npc_lives(pack);
+    world.insert_resource(life_book(lives));
+    world.insert_resource(social_book(lives));
+}
+
+fn social_book(lives: Option<&NpcLives>) -> SocialBook {
+    use ambition_content_schemas::npc_lives::Relationship as Authored;
+
+    let mut book = SocialBook::default();
+    let Some(lives) = lives else { return book };
+    for members in lives.friend_groups.values() {
+        for person in members {
+            let profile = book.0.entry(person.clone()).or_default();
+            profile.relationships.extend(members.iter().filter(|other| *other != person)
+                .map(|other| (other.clone(), Relationship::Friend)));
+        }
+    }
+    for (person, row) in &lives.people {
+        let profile = book.0.entry(person.clone()).or_default();
+        profile.knows.clone_from(&row.knows);
+        profile.relationships.extend(row.relationships.iter().map(|(other, kind)| {
+            let relation = match kind {
+                Authored::Friend => Relationship::Friend,
+                Authored::Family => Relationship::Family,
+                Authored::Colleague => Relationship::Colleague,
+                Authored::Protects => Relationship::Protects,
+                Authored::Rival => Relationship::Rival,
+            };
+            (other.clone(), relation)
+        }));
+    }
+    book
 }

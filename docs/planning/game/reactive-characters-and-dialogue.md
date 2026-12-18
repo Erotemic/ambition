@@ -86,6 +86,11 @@ make this future feature easier without selecting its product policy now.
 
 ### Hobford residents who witness harm to a friend
 
+Gordon's dialogue reads damage and death that he witnessed. It can also
+read distrust of the body that caused the harm. The
+[witness test](../../../game/ambition_app/tests/hobford_witnesses.rs)
+uses an autonomous attacker and checks the witness's memory after loading.
+
 Use this as a proposed incident for the Hobford settlement playtest. A
 resident who sees a recognized actor injure or kill an established friend
 can change what they say, what they are willing to do with that actor, and

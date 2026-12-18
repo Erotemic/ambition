@@ -42,8 +42,8 @@ the first preparation scene for periodic adventures.
   Hobford to the common room, uses a free stool, and walks back. CharGen
   supplies his goose head, travel coat, walk, and chair poses. The
   [trip test](../../../game/ambition_app/tests/hobford_goose_visit.rs)
-  loads a save from the road, moves the entrance and stools, and checks
-  seat choice, contact, and recovery from a conversation.
+  starts an unloaded trip, moves its destination to another room, and
+  checks seat choice, contact, and recovery from a conversation.
 - **Repair work.** Kit walks to the upper-street bench during the morning
   and afternoon, adjusts a receiver, and returns to the pickup point.
   The bench supplies the floor position and receiver dial. The
@@ -51,11 +51,11 @@ the first preparation scene for periodic adventures.
   moves the bench and checks hand contact, release, and return.
 - **Next furniture activity.** Choose a resident and a bed from established
   housing. Check the approach, sleep pose, and exit in play.
-- **Next trips.** Kit can visit Temper for a part. Their route can test an
-  upper-street departure and an interior approach. Widdershins can keep
-  office hours with time to attend to other duties. A regular visit or a
-  shared meal can use the inn without assigning every resident an exact
-  timetable.
+- **Visit to Temper.** Kit goes to Gate Goods near midday, asks Temper
+  about a receiver spring, and returns to the repair shop.
+- **Next trips.** Widdershins can keep office hours with time to attend to
+  other duties. A shared meal can use the inn without assigning every
+  resident an exact timetable.
 
 ### Inhabited-world playtest
 
@@ -89,6 +89,12 @@ the result. The scene itself must show enough for a player to understand it
 without the trace.
 
 ### Periodic adventures
+
+Gordon and Duckworth can check the Millstream trail every third day.
+They leave from the inn, watch the bend, and return. Gordon has a dialogue
+option after a successful return. The
+[trip test](../../../game/ambition_app/tests/hobford_expedition.rs)
+starts the outing away from Scout and loads a save during travel.
 
 Use the approved party from the story repository's
 `docs/storylines/characters/hobford-adventurers.md`. Sir Cumference,

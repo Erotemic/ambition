@@ -79,6 +79,7 @@ pub(crate) fn rally_allies_to_the_fight(
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     senses: super::perception::SenseExtent,
     tick: Option<Res<ambition_time::SimTick>>,
+    lives: Option<Res<super::life::LifeLedger>>,
     mut hits: ReplayMessageReader<BodyHitResolved>,
     mut brain_commands: MessageWriter<BrainCommand>,
     mut sources: Local<Vec<Entity>>,
@@ -194,7 +195,8 @@ pub(crate) fn rally_allies_to_the_fight(
         rallied |= witnessed_threat || (binding.is_some_and(BrainBinding::is_provoked)
             && aggression.is_some_and(|agg| matches!(agg.mode, AggressionMode::RetaliatesWhenHit { .. })));
     }
-    if sources.is_empty() && !rallied && witnessed.is_empty() {
+    let personal_rooms = lives.iter().zip(now).flat_map(|(lives, now)| lives.witnesses.active_rooms(now));
+    if sources.is_empty() && !rallied && witnessed.is_empty() && personal_rooms.clone().next().is_none() {
         return;
     }
     // The foes this tick, in canonical order, so a tie in distance is decided
@@ -244,6 +246,7 @@ pub(crate) fn rally_allies_to_the_fight(
         .filter_map(|candidate| candidate.room)
         .chain(witnessed.iter().map(|attack| attack.room))
         .filter(|room| dangerous(*room))
+        .chain(personal_rooms)
         .collect();
     if recruit_rooms.is_empty() && !rallied {
         return;
@@ -338,10 +341,6 @@ pub(crate) fn rally_allies_to_the_fight(
         // join the fight.
         let on_its_way = visit.is_some_and(|visit| visit.outcome == crate::body::visit::VisitOutcome::Pending)
             || errand.is_some_and(|errand| errand.outcome == crate::body::errand::ErrandOutcome::Pending);
-        if on_its_way {
-            continue;
-        }
-
         let Some(self_room) = rooms.of(entity).filter(|room| recruit_rooms.contains(room)) else {
             continue;
         };
@@ -368,11 +367,28 @@ pub(crate) fn rally_allies_to_the_fight(
             continue;
         }
         let reach_sq = policy.0.aggro_radius * policy.0.aggro_radius;
-        let seen_foe = extent
+        let can_help = extent
             .filter(|_| !combat.is_some_and(|combat| combat.is_knocked()))
             .filter(|_| !shield.is_some_and(|shield| shield.active))
-            .filter(|_| !witnessed.iter().any(|attack| attack.victim == entity))
-            .and_then(|extent| {
+            .filter(|_| !witnessed.iter().any(|attack| attack.victim == entity));
+        let personal_foe = can_help.zip(lives.as_ref()).zip(now).and_then(|((extent, lives), now)| {
+            let view = Viewport::around(aabb.center, extent);
+            let mut sources = lives.witnesses.sources(identity.id(), self_room, now).peekable();
+            sources.peek()?;
+            let sources: BTreeSet<_> = sources.collect();
+            bodies.iter().filter_map(|(foe, _, _, kin, (id, health, out_of_play, plane))| {
+                let id = id?;
+                let at = kin?.pos;
+                let distance = at.distance_squared(aabb.center);
+                (sources.contains(id.as_str()) && rooms.of(foe) == Some(self_room)
+                    && !ambition_combat::util::body_is_untouchable(health, out_of_play, plane)
+                    && view.contains(at) && distance <= reach_sq).then_some((distance, id, foe))
+            }).min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(b.1))).map(|(_, _, foe)| foe)
+        });
+        if personal_foe.is_none() && (on_its_way || !dangerous(self_room)) {
+            continue;
+        }
+        let seen_foe = personal_foe.or_else(|| can_help.and_then(|extent| {
                 let view = Viewport::around(aabb.center, extent);
                 witnessed.iter().filter(|attack| {
                     attack.room == self_room && attack.attacker != entity && attack.victim != entity
@@ -384,7 +400,7 @@ pub(crate) fn rally_allies_to_the_fight(
                         .total_cmp(&aabb.center.distance_squared(b.attacker_at))
                         .then_with(|| a.attacker_id.cmp(&b.attacker_id))
                 }).map(|attack| attack.attacker)
-            });
+            }));
 
         // The nearest foe of its side, in its room and in its notice range,
         // that is fighting its side now.

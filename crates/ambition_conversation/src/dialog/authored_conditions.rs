@@ -95,13 +95,26 @@ pub fn install_condition_binding(
     runner.library_mut().add_function(YARN_FUNCTION_NAME, ask);
     let verdict = commands.register_system(ask_verdict);
     runner.library_mut().add_function(VERDICT_FUNCTION_NAME, verdict);
+    let pair = commands.register_system(ask_condition_pair);
+    runner.library_mut().add_function("condition_pair", pair);
+    let pair_verdict = commands.register_system(ask_pair_verdict);
+    runner.library_mut().add_function("verdict_pair", pair_verdict);
+}
+
+fn ask_condition_pair(In((id, first, second)): In<(String, YarnValue, YarnValue)>, world: &mut World) -> bool {
+    ask_outcome(&id, [first, second], world).is_satisfied()
+}
+
+fn ask_pair_verdict(In((id, first, second)): In<(String, YarnValue, YarnValue)>, world: &mut World) -> String {
+    let question = format!("{id} {first:?} {second:?}");
+    decided(world, question, |world| ask_outcome(&id, [first, second], world)).to_string()
 }
 
 /// `verdict(id, arg)` — the same question as `condition(id, arg)`, answered
 /// with its verdict word, once per decision ([`decided`]).
 fn ask_verdict(In((raw_id, raw_arg)): In<(String, YarnValue)>, world: &mut World) -> String {
     let question = format!("{raw_id} {raw_arg:?}");
-    decided(world, question, |world| ask_outcome(&raw_id, raw_arg, world)).to_string()
+    decided(world, question, |world| ask_outcome(&raw_id, [raw_arg], world)).to_string()
 }
 
 /// `condition(id, arg)` — ask whichever domain published `id`.
@@ -121,11 +134,11 @@ fn ask_verdict(In((raw_id, raw_arg)): In<(String, YarnValue)>, world: &mut World
 /// The Boolean form is for positive gates only: a gate with an answered-negative
 /// arm asks [`ask_verdict`] instead.
 fn ask_condition(In((raw_id, raw_arg)): In<(String, YarnValue)>, world: &mut World) -> bool {
-    ask_outcome(&raw_id, raw_arg, world).is_satisfied()
+    ask_outcome(&raw_id, [raw_arg], world).is_satisfied()
 }
 
 /// Ask the catalog, logging a refusal or a no.
-fn ask_outcome(raw_id: &str, raw_arg: YarnValue, world: &mut World) -> ConditionOutcome {
+fn ask_outcome<const N: usize>(raw_id: &str, raw_args: [YarnValue; N], world: &mut World) -> ConditionOutcome {
     let Some(id) = ConditionId::parse(raw_id) else {
         warn!(
             target: "crate::dialog::authored_conditions",
@@ -157,7 +170,7 @@ fn ask_outcome(raw_id: &str, raw_arg: YarnValue, world: &mut World) -> Condition
     );
     let roles = crate::dialog::conversation_roles(crate::speaking_conversation_instance(world).as_ref());
     let outcome = world.resource_scope::<ConditionCatalog, _>(|world, catalog| {
-        let args = match prepare_argument(&catalog, &id, raw_arg, &roles) {
+        let args = match prepare_arguments(&catalog, &id, raw_args, &roles) {
             Ok(args) => args,
             Err(refusal) => return refusal,
         };
@@ -192,30 +205,34 @@ fn ask_outcome(raw_id: &str, raw_arg: YarnValue, world: &mut World) -> Condition
 /// `f32` and has no reference type at all, so inference would silently turn
 /// *"which occurrence"* into *"which name"* and hand the domain an argument that
 /// type-checks and means something else.
-fn prepare_argument(
+fn prepare_arguments<const N: usize>(
     catalog: &ConditionCatalog,
     id: &ConditionId,
-    value: YarnValue,
+    values: [YarnValue; N],
     roles: &RoleBindings,
 ) -> Result<Vec<AuthoredArg>, ConditionOutcome> {
     // Re-writing that message here would be a second, worse copy of it.
     let Some(descriptor) = catalog.describe(id) else {
         return Ok(Vec::new());
     };
-    let [param] = descriptor.params else {
+    if descriptor.params.len() != N {
         return Err(ConditionOutcome::unanswerable(format!(
-            "`{id}` takes {} argument(s); authored dialogue's `condition(id, arg)` \
-             can only ask a condition that takes exactly one",
+            "`{id}` takes {} argument(s). The dialogue supplied {N}.",
             descriptor.params.len()
         )));
-    };
+    }
+    let args = descriptor.params.iter().zip(values)
+        .map(|(param, value)| prepare_argument(id, param, value)).collect::<Result<Vec<_>, _>>()?;
+    roles.bind_args(&args).map_err(ConditionOutcome::unanswerable)
+}
+
+fn prepare_argument(id: &ConditionId, param: &ambition_platformer2d_shared_tangle::authored_logic::ParamSpec, value: YarnValue) -> Result<AuthoredArg, ConditionOutcome> {
     let arg = match (param.kind, value) {
         (ParamKind::Name, YarnValue::String(name)) => AuthoredArg::Name(name),
         (ParamKind::Number, YarnValue::Number(number)) => AuthoredArg::Number(number as f64),
         (ParamKind::Truth, YarnValue::Boolean(truth)) => AuthoredArg::Truth(truth),
         (ParamKind::Individual, YarnValue::String(text)) => {
-            let arg = prepare_authored_arg(id.as_str(), param, &text).map_err(ConditionOutcome::unanswerable)?;
-            return roles.bind_args(&[arg]).map_err(ConditionOutcome::unanswerable);
+            return prepare_authored_arg(id.as_str(), param, &text).map_err(ConditionOutcome::unanswerable);
         }
         (ParamKind::Reference, _) => {
             return Err(ConditionOutcome::unanswerable(
@@ -233,7 +250,7 @@ fn prepare_argument(
             )));
         }
     };
-    Ok(vec![arg])
+    Ok(arg)
 }
 
 #[cfg(test)]

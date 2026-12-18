@@ -70,6 +70,8 @@ impl Default for DormantJourneyPace {
 
 /// What one dormant traveler does this tick.
 enum Step {
+    /// The destination anchor moved to a different room.
+    Rebind(String),
     /// A new leg starts from where the traveler is.
     Begin(DormantLeg),
     /// One more tick on the leg; at half of it, its row moves to `row`.
@@ -109,12 +111,14 @@ pub fn advance_dormant_journeys(world: &mut World) {
             if live.contains(id) {
                 continue;
             }
-            let step = match whereabouts_of(&occurrences, specs.rooms(), id) {
+            let step = if let Some(change) = rebind(specs.rooms(), record) {
+                Some(change)
+            } else { match whereabouts_of(&occurrences, specs.rooms(), id) {
                 Whereabouts::At { room, at } => dormant_step(&specs, &admission, record, &room, at, seconds_per_tick),
                 // Carried: it goes where it is carried, and walks on after.
                 Whereabouts::Held => None,
                 Whereabouts::Gone => Some(Step::End("the occurrence is gone")),
-            };
+            }};
             if let Some(step) = step {
                 steps.push((id.clone(), step));
             }
@@ -123,6 +127,15 @@ pub fn advance_dormant_journeys(world: &mut World) {
     };
     for (sim_id, step) in steps {
         apply(world, &sim_id, step);
+    }
+}
+
+fn rebind(rooms: &ambition_platformer2d_world::rooms::RoomSet, record: &JourneyRecord) -> Option<Step> {
+    let anchor = record.place.strip_prefix('@')?;
+    match rooms.anchor_room(anchor) {
+        Some(room) if room != record.room => Some(Step::Rebind(room.to_owned())),
+        Some(_) => None,
+        None => Some(Step::End("the destination anchor is missing or ambiguous")),
     }
 }
 
@@ -212,6 +225,12 @@ fn dormant_step(
 fn apply(world: &mut World, sim_id: &SimId, step: Step) {
     let id = sim_id.clone();
     match step {
+        Step::Rebind(room) => {
+            if let Some(record) = world.resource_mut::<Journeys>().records.get_mut(&id) {
+                record.room = room;
+                record.dormant = None;
+            }
+        }
         Step::Begin(leg) => {
             if let Some(record) = world.resource_mut::<Journeys>().records.get_mut(&id) {
                 record.dormant = Some(leg);
@@ -312,10 +331,12 @@ impl Plugin for JourneyDormancyPlugin {
         // a body that left the live rooms this tick walks on from its row.
         // Not while a room replays alone: the other rooms are hidden, not
         // gone, and their travelers are not dormant.
+        use ambition_platformer2d_actor::body::life::start_dormant_lives;
         app.add_systems(
             sim,
-            advance_dormant_journeys
-                .run_if(|journeys: Option<Res<Journeys>>| journeys.is_some_and(|journeys| !journeys.records.is_empty()))
+            (ambition_platformer2d_actor::body::expedition::advance_expeditions, start_dormant_lives, advance_dormant_journeys
+                .run_if(|journeys: Option<Res<Journeys>>| journeys.is_some_and(|journeys| !journeys.records.is_empty())))
+                .chain()
                 .run_if(not(resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>))
                 .in_set(GameplayGated)
                 .after(ambition_platformer2d_actor::body::journey::keep_journey_records),

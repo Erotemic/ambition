@@ -57,6 +57,8 @@ pub mod journey;
 pub mod condition;
 pub mod crossing;
 pub mod life;
+pub mod expedition;
+pub mod social;
 pub mod visit;
 pub mod direction;
 #[cfg(test)]
@@ -442,6 +444,18 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         // so a step that arrived this tick is done this tick.
         app.init_resource::<crate::body::life::LifeBook>();
         app.init_resource::<crate::body::life::LifeLedger>();
+        app.init_resource::<crate::body::social::SocialBook>();
+        crate::body::social::publish_conditions(app);
+        crate::body::expedition::publish_conditions(app);
+        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
+            crate::body::social::SocialMemorySection, _, _,
+        >(app, crate::body::social::mirror, crate::body::social::restore);
+        ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
+            crate::body::expedition::ExpeditionsSection, _, _,
+        >(app, crate::body::expedition::mirror, crate::body::expedition::restore);
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
+            app, "resource.resident_witnesses", crate::body::social::retract_room_witnesses,
+        );
         // A rewound room takes back the bookings its lives made after the
         // tick it was saved at (ISL-2c).
         ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(

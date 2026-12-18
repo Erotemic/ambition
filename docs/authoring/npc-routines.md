@@ -1,0 +1,99 @@
+# Author a resident routine
+
+In [`npc_lives.ron`](../../game/ambition_content/assets/data/npc_lives.ron),
+add a life under the resident's character ID. Use the same ID in the
+character catalog, dialogue, and the room placement. Give each resident
+one active placement outside the gallery.
+
+## Choose where and when
+
+Give the routine a name and add its time windows under `schedules`.
+For example, Goose has a chance to sit at the inn between 10:00 and 14:00.
+His other destination is his fishing bank.
+
+```ron
+"millstream_inn_visit": (
+    otherwise: Some("$fishing_bank"),
+    windows: [
+        (id: "visited", hours: (10, 14), at: Some("$inn"),
+         activity: Sit(["inn_common_stool_left", "inn_common_stool_right"]),
+         then: Some("$fishing_bank")),
+    ],
+),
+```
+
+Set `places` on the life to bind each `$role` to an `@anchor`.
+For example, Goose binds `inn` to `@inn_common_arrival`. Place one
+`DebugLabel` named `inn_common_arrival` on a reachable floor in the
+world. Keep that name when you move the building or the entrance.
+Connect the rooms with [the usual level connections](../concepts/level-connections.md).
+Two markers with the same name make the journey destination ambiguous.
+
+- Use `Visit("place")` to reach a point, `Work("prop")` to use a workstation,
+  or `Sit(["first", "second"])` to try seats in order of preference. A
+  prop uses its authored approach and work or seat contacts. The resident
+  needs the applicable animation row.
+- The start hour is inclusive. The end hour is exclusive. The first
+  available window in the list takes priority. Each window can complete
+  once per day. Keep the ID of a published window so saved progress still
+  applies.
+- Use `then` for the next destination after success. Use `fallback` if
+  the activity is unavailable. Without a fallback, the resident waits
+  for conditions to change or for the window to close.
+- On a visit, set `requires` to the character who must be present.
+  Set `greeting` to a topic in the visitor's `lines`. Set `linger` to
+  a timed verb from `holds` to give the visit time before the return.
+- Set `dormant_brain` to a walking brain preset to let the resident
+  start cross-room journeys while its body is unloaded. The journey
+  takes time and follows the room connections. The body performs the
+  seat or work action when it is live.
+
+For conditions or choices that a schedule window cannot express, give the
+resident an HTN `domain`. It uses the same execution and travel systems.
+
+## Give the resident knowledge and relationships
+
+Use `people` to give a resident `knows` facts and directed
+`relationships`. `friend_groups` gives the members mutual friendship.
+An explicit relationship can replace a relation from a group. Use
+established relationships and facts from the character and story sources.
+
+A resident who sees a friend, relative, or someone they protect take
+damage can remember the source. A resident with a combat kit and a
+provoked policy can react when able. Use the resident's own knowledge
+in HTN observations or dialogue. For example:
+
+```yarn
+<<if condition_pair("resident.knows", "npc_hobford_kit", "temper_makes_replacement_parts")>>
+    Kit: Temper can make a replacement part for this.
+<<endif>>
+```
+
+Use `resident.witnessed_harm` or `resident.witnessed_death` with the
+victim's character ID. Use `resident.distrusts` with an individual
+reference such as `@initiator` to ask about the current speaker.
+
+## Give a party a recurring outing
+
+In `expeditions`, set the repeat interval in days and the hours when
+the group can leave. Name the meeting anchor, a travel brain, and
+each member's site and return anchors. Give members separate positions
+on reachable floors. Each journey uses the room connections.
+
+All members must be available at the rendezvous before departure. The
+party waits for the members at the site, checks the site, and goes back.
+The group can turn back when a member cannot get there in time. A
+successful return is available to dialogue with
+`condition("expedition.returned", "millstream_trail_check")`.
+
+## Check the routine in play
+
+Open the room during the window and see the resident approach and use the
+prop. Take the preferred seat and see the resident choose a free one.
+Speak to the resident during the activity and watch what they do next.
+For a trip, open the destination from a different route and check where
+the resident is. Move the destination's marker to another room and
+check that the same schedule resolves the new place.
+
+See [the settlement plan](../planning/engine/radiant-npc-planning.md#settlement-routines-and-activities)
+for shared activities, furniture, and offscreen simulation.

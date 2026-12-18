@@ -612,6 +612,9 @@ rooms with `Visit` and native crossings.
 
 ### Resident and place identity
 
+Use the [resident authoring guide](../../authoring/npc-routines.md) to
+bind schedule roles to named map anchors and publish personal knowledge.
+
 - Give each named resident a stable ID independent of its LDtk placement.
   Use that ID to keep its life and to find its current body occurrence.
   Several occurrences can use the same character definition.
@@ -729,10 +732,10 @@ changes floors. Before enabling timed object use in unloaded rooms, apply
 the actor-time, place, and capacity rules in
 [LIFE1 and LIFE2](#dormant-completion--execute-a-supported-prefix-of-the-plan).
 
-Goose's inn visit starts while his body is live. The journey then continues
-through unloaded rooms. On arrival, `InRoom` gives the planner the current
-room, and the body can approach and use a stool. Catch-up leaves a trip or
-seat approach for the live executor.
+Goose can start his inn visit while the Millstream is unloaded. The
+schedule gives the existing journey system a named anchor. On arrival,
+the room binding lets the live body approach and use a stool. Catch-up
+leaves the trip and seat approach to their execution systems.
 
 ### Shared activities and expeditions
 
@@ -744,6 +747,11 @@ window, a meeting place, a destination, and a return. Start with an
 authored choice of suitable destinations and outcomes. Use the
 [Hobford party](../game/hobford-polish.md#periodic-adventures) as the first
 expedition customer.
+
+The Millstream trail check uses one commitment for Gordon and Duckworth.
+It records the outbound leg, wait at the site, return, and result. Each
+member uses the native journey owner. The [outing test](../../../game/ambition_app/tests/hobford_expedition.rs)
+checks the commitment and both journeys through save and load.
 
 - A shared goal supplies facts and commitments to the residents' HTN
   plans. Before departure, check the availability and condition of the

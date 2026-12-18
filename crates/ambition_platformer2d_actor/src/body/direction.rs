@@ -1174,14 +1174,21 @@ fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platfor
         (Err(why), _) => return CommandOutcome::refused(why),
     };
     for (body, sim_id, at) in cast {
-        take_over(world, body, &sim_id);
         let mut journey = super::journey::Journey::to(room_id, place, brain);
         journey.arrival_fact = arrival_fact.clone();
-        world.entity_mut(body).insert(journey);
-        super::journey::note_journey(world, body);
-        world.write_message(BrainCommand::use_preset(LiveBodyId::new(sim_id, at), brain.to_owned()));
+        direct_journey(world, body, LiveBodyId::new(sim_id, at), journey);
     }
     CommandOutcome::Done
+}
+
+pub(crate) fn direct_journey(
+    world: &mut World, body: Entity, live: LiveBodyId, journey: super::journey::Journey,
+) {
+    let brain = journey.brain.clone();
+    take_over(world, body, &live.sim_id);
+    world.entity_mut(body).insert(journey);
+    super::journey::note_journey(world, body);
+    world.write_message(BrainCommand::use_preset(live, brain));
 }
 
 fn walk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {

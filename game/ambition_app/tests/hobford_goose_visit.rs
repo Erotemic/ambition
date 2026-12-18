@@ -40,6 +40,39 @@ fn goose(sim: &mut Platformer2dSimHarness) -> Option<Entity> {
     body
 }
 
+#[test]
+fn goose_can_depart_before_scout_loads_his_room() {
+    let mut sim = fixed_60hz_room_sim("intro_high_meadow");
+    sim.step(base());
+    assert!(goose(&mut sim).is_none());
+    let cycle = *sim.world().resource::<DayCycle>();
+    *sim.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 10.0);
+    until(&mut sim, 1, |sim| !sim.world().resource::<Journeys>().records.is_empty());
+    let (id, trip) = sim.world().resource::<Journeys>().records.iter().next().unwrap();
+    let id = id.clone();
+    assert_eq!(trip.place, "@inn_common_arrival");
+    assert_eq!(trip.room, INN);
+    assert_eq!(trip.dormant.as_ref().unwrap().room, MILLSTREAM);
+
+    let world = sim.world_mut();
+    let mut sets = world.query::<&mut RoomSet>();
+    for mut set in sets.iter_mut(world) {
+        if set.room_index_by_id(INN).is_none() {
+            continue;
+        }
+        let mut marker = None;
+        set.edit_room(INN, |room| {
+            let index = room.debug_labels.iter().position(|label| label.name == "inn_common_arrival").unwrap();
+            marker = Some(room.debug_labels.remove(index));
+        }).unwrap();
+        set.edit_room(HOBFORD, |room| room.debug_labels.push(marker.take().unwrap())).unwrap();
+    }
+    reseat_quietly(world);
+    until(&mut sim, 1, |sim| sim.world().resource::<Journeys>().records[&id].room == HOBFORD);
+    assert_eq!(sim.world().resource::<Journeys>().records[&id].place, "@inn_common_arrival");
+    assert!(goose(&mut sim).is_none());
+}
+
 fn until(
     sim: &mut Platformer2dSimHarness,
     seconds: u32,

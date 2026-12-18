@@ -158,6 +158,7 @@ impl RoomSet {
         };
         Ok(Self {
             rooms: SharedRooms::new(rooms),
+            anchor_rooms: Default::default(),
             exits: Arc::new(exits),
             by_id: Arc::new(by_id),
             sources,
@@ -173,6 +174,20 @@ impl RoomSet {
     /// [`Self::edit_room`].
     pub fn rooms(&self) -> &SharedRooms {
         &self.rooms
+    }
+
+    /// The room that declares this anchor. Each name must identify one anchor.
+    pub fn anchor_room(&self, name: &str) -> Option<&str> {
+        let index = self.anchor_rooms.get_or_init(|| {
+            let mut names = std::collections::BTreeMap::new();
+            for (index, room) in self.rooms.iter().enumerate().filter(|(_, room)| !room.metadata.gallery) {
+                for label in &room.debug_labels {
+                    names.entry(label.name.clone()).and_modify(|old| *old = None).or_insert(Some(index));
+                }
+            }
+            names
+        });
+        index.get(name).copied().flatten().map(|index| self.rooms[index].id.as_str())
     }
 
     /// How many rooms this set's sources resolved are alive now, anywhere
@@ -287,6 +302,7 @@ impl RoomSet {
             return Err(format!("an edit of the room `{id}` may not change its id (to `{}`)", room.id));
         }
         self.rooms.replace(index, room);
+        self.anchor_rooms = Default::default();
         Ok(())
     }
 

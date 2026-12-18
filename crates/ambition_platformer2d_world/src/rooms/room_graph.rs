@@ -528,6 +528,8 @@ pub struct RoomSet {
     /// Shared between clones: see [`SharedRooms`]. Read through
     /// [`RoomSet::rooms`].
     pub(crate) rooms: SharedRooms,
+    /// The catalog rooms of named anchors. An ambiguous anchor has no room.
+    pub(crate) anchor_rooms: std::sync::Arc<std::sync::OnceLock<std::collections::BTreeMap<String, Option<usize>>>>,
     /// Each catalog room's exits, by catalog index: every authored link that
     /// starts in it, including links to addresses a source resolves.
     pub(crate) exits: std::sync::Arc<Vec<Vec<RoomExit>>>,

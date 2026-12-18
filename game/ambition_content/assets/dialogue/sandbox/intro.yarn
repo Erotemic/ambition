@@ -798,12 +798,23 @@ Goose: Hello. Had a good walk?
 title: hobford_gordon
 ---
 <<present_speaker "npc_hobford_gordon">>
-Gordon: Oh, hello. Can I help you?
+<<if condition_pair("resident.distrusts", "npc_hobford_gordon", "@initiator")>>
+    Gordon: I saw you hurt one of my friends. I need some space.
+    <<stop>>
+<<elseif condition_pair("resident.witnessed_death", "npc_hobford_gordon", "npc_hobford_duckworth")>>
+    Gordon: I saw Duckworth fall. I keep thinking there must have been something I could do.
+<<elseif condition_pair("resident.witnessed_harm", "npc_hobford_gordon", "npc_hobford_duckworth")>>
+    Gordon: I saw Duckworth take that hit. I'd like to check on him when I get a chance.
+<<else>>
+    Gordon: Oh, hello. Can I help you?
+<<endif>>
 -> Are you a healer?
     Gordon: That's right. Cuts, sprains, the odd curse. Not sure I'd know where to start with you, though.
 -> How was the salt mine?
     Gordon: Fine once we'd dealt with the spider. I stayed behind Duckworth for that part.
     Gordon: I'm quite happy to go after a slug. It's the legs on spiders that get me.
+-> Have you been out lately? <<if condition("expedition.returned", "millstream_trail_check")>>
+    Gordon: Duckworth and I checked the path by the mill. We stayed a little while to watch the bend, then came straight back.
 -> Is everyone all right?
     Gordon: Jean-Claude turned her ankle, but she's fine now. I wish she'd give it the evening off, though.
 -> Will you go back to the Barrows?

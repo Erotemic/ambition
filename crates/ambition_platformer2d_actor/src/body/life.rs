@@ -73,7 +73,7 @@ use ambition_characters::actor::CharacterForm;
 use ambition_life_planning::{Facts, Refusal, Step};
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
-use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSpec};
+use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSet, RoomSpec};
 use bevy::ecs::change_detection::DetectChanges as _;
 use bevy::prelude::{Commands, Component, Entity, In, Local, Query, Res, ResMut, Resource, Without, World};
 
@@ -109,6 +109,9 @@ pub struct LifeBook {
     /// The planners lives plan with, by domain name.
     pub domains: BTreeMap<String, Arc<dyn LifePlanner>>,
     pub lives: BTreeMap<String, LifeSpec>,
+    /// Brain presets for residents that can start a journey while dormant.
+    pub dormant_brains: BTreeMap<String, String>,
+    pub expeditions: BTreeMap<String, super::expedition::Expedition>,
     /// How long a verb holds a body at its task (hours of the day).
     pub holds: BTreeMap<String, f32>,
     /// Room names, seat points, and the focus point for each seat.
@@ -120,6 +123,8 @@ pub struct LifeBook {
 #[derive(Clone, Debug, PartialEq)]
 pub struct LifeSpec {
     pub domain: String,
+    /// The domain can complete supported past activities on re-entry.
+    pub retrospective: bool,
     /// The facts a body starts with (what it has done: `ate`).
     pub facts: Facts,
     /// The facts the author owns (its hours): written into the body's facts
@@ -167,6 +172,12 @@ pub enum Observation {
     Present(String),
     /// This body is in the named room.
     InRoom(String),
+    /// This body is in the room of the named anchor.
+    AtPlace(String),
+    /// The resident starts with this fact.
+    Knows(String),
+    /// The resident saw this person take harm.
+    WitnessedHarm(String),
 }
 
 /// Each character's life as its body last lived it: what it knows, and the
@@ -174,6 +185,9 @@ pub enum Observation {
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct LifeLedger {
     pub rows: BTreeMap<String, LedgerRow>,
+    pub(crate) witnesses: super::social::WitnessMemory,
+    pub(crate) dormant_hour: Option<(u32, i64)>,
+    pub(crate) expeditions: super::expedition::ExpeditionLog,
     /// The hours offscreen catch-ups have booked each thing for, by (room
     /// definition id, thing, day * 24 + hour): a body that comes back on a
     /// later tick, or into a room built again, books against what the bodies
@@ -412,6 +426,9 @@ pub fn put_returning_lives(
 /// else the first authored thing of the room with that name, in a fixed order
 /// of kinds (signs, placements, props, doors).
 pub fn place_named(room: &RoomSpec, name: &str, here: ae::Vec2) -> Option<ae::Vec2> {
+    if let Some(anchor) = name.strip_prefix('@') {
+        return room.debug_labels.iter().find(|label| label.name == anchor).map(|label| label.payload.position);
+    }
     // `room:place` is a place of that room only.
     let name = match name.split_once(':') {
         Some((in_room, place)) if in_room == room.id => place,
@@ -526,6 +543,10 @@ impl RoomFacts<'_> {
             }
             Observation::Present(character) => Value::Bool((self.present)(look.room, character)),
             Observation::InRoom(place) => Value::Bool(look.place.as_ref() == Some(place)),
+            Observation::AtPlace(anchor) => Value::Bool(look.rooms.and_then(|rooms| rooms.anchor_room(anchor))
+                .is_some_and(|room| look.place.as_deref() == Some(room))),
+            Observation::Knows(fact) => Value::Bool(look.social.is_some_and(|(book, _, resident)| book.knows(resident, fact))),
+            Observation::WitnessedHarm(person) => Value::Bool(look.social.is_some_and(|(_, memory, resident)| memory.witnessed(resident, person, false))),
         }
     }
 
@@ -543,6 +564,89 @@ impl RoomFacts<'_> {
     }
 }
 
+/// Start cross-room travel from a dormant resident's current plan.
+/// A live body executes the rest of the plan when its room opens.
+pub fn start_dormant_lives(world: &mut World) {
+    use super::journey::{canonical_occurrence, send_unseen, whereabouts_of, Journeys, Whereabouts};
+    use ambition_platformer2d_shared_tangle::{
+        lifecycle::{session_world_component, AuthoredOccurrences},
+        sim_id::SimId,
+    };
+    use bevy::prelude::With;
+
+    let Some(book) = world.get_resource::<LifeBook>() else { return };
+    if book.dormant_brains.is_empty() {
+        return;
+    }
+    let (Some(clock), Some(cycle), Some(ledger)) = (
+        world.get_resource::<ambition_time::DayClock>(),
+        world.get_resource::<ambition_time::DayCycle>(),
+        world.get_resource::<LifeLedger>(),
+    ) else { return };
+    if clock.day == 0 || cycle.day_length_s <= 0.0 {
+        return;
+    }
+    let hour = clock.hour(cycle).floor() as i64;
+    let now = (clock.day, hour);
+    if ledger.dormant_hour == Some(now) {
+        return;
+    }
+    let candidates = book.dormant_brains.keys().cloned().collect::<Vec<_>>();
+    world.resource_mut::<LifeLedger>().dormant_hour = Some(now);
+    let mut live_bodies = world.query_filtered::<&SimId, With<ae::BodyKinematics>>();
+    let live = live_bodies.iter(world).cloned().collect::<BTreeSet<_>>();
+    for name in candidates {
+        let Ok(id) = canonical_occurrence(world, &name) else { continue };
+        if live.contains(&id) || world.resource::<Journeys>().records.contains_key(&id) {
+            continue;
+        }
+        let Some(rooms) = session_world_component::<RoomSet>(world) else { continue };
+        let Some(occurrences) = world.get_resource::<AuthoredOccurrences>() else { continue };
+        let Whereabouts::At { room, .. } = whereabouts_of(occurrences, rooms, &id) else { continue };
+        let book = world.resource::<LifeBook>();
+        let Some(spec) = book.lives.get(&name) else { continue };
+        let ledger = world.resource::<LifeLedger>();
+        if ledger.expeditions.commits(&name) {
+            continue;
+        }
+        let prior = ledger.rows.get(&name);
+        let mut facts = prior.map_or_else(|| spec.facts.clone(), |prior| prior.facts.clone());
+        if prior.and_then(|prior| prior.planned_in).is_none_or(|(day, _)| day != now.0) {
+            facts.extend(spec.daily.clone());
+        }
+        facts.retain(|name, _| !name.starts_with(ABSENT) && !name.starts_with(UNREACHABLE));
+        facts.extend(spec.authored.clone());
+        facts.insert("hour".into(), Value::Int(hour));
+        let social = world.get_resource::<super::social::SocialBook>();
+        for (key, observation) in &spec.observes {
+            let known = match observation {
+                Observation::InRoom(place) => &room == place,
+                Observation::AtPlace(anchor) => rooms.anchor_room(anchor) == Some(room.as_str()),
+                Observation::Knows(fact) => social.is_some_and(|book| book.knows(&name, fact)),
+                Observation::WitnessedHarm(person) => ledger.witnesses.witnessed(&name, person, false),
+                Observation::Free(_) | Observation::Present(_) => {
+                    facts.remove(key);
+                    continue;
+                }
+            };
+            facts.insert(key.clone(), Value::Bool(known));
+        }
+        let Some(planner) = book.domains.get(&spec.domain) else { continue };
+        let Ok(plan) = planner.plan(&facts) else { continue };
+        let Some(step) = plan.first().filter(|step| step.action.verb == GO_TO) else { continue };
+        let Some(place) = step.action.target.as_deref() else { continue };
+        let destination = if let Some(anchor) = place.strip_prefix('@') {
+            rooms.anchor_room(anchor).filter(|destination| *destination != room).map(|destination| (destination, place))
+        } else {
+            elsewhere(place, Some(&room))
+        };
+        let Some((destination, place)) = destination else { continue };
+        let Some(brain) = book.dormant_brains.get(&name).cloned() else { continue };
+        let (destination, place) = (destination.to_owned(), place.to_owned());
+        let _ = send_unseen(world, id, &destination, &place, &brain, None);
+    }
+}
+
 /// What one body is looked at with this tick.
 struct Look<'a> {
     body: Entity,
@@ -550,6 +654,8 @@ struct Look<'a> {
     /// The id of the room's definition: the place an offscreen booking is
     /// kept under.
     place: Option<String>,
+    rooms: Option<&'a RoomSet>,
+    social: Option<(&'a super::social::SocialBook, &'a super::social::WitnessMemory, &'a str)>,
     here: ae::Vec2,
     /// The feet of a body that can use a prop, and whether the body is still.
     ready: Option<(ae::Vec2, bool)>,
@@ -607,7 +713,7 @@ pub(crate) fn live_lives(
     mut ledger: ResMut<LifeLedger>,
     tick: Option<Res<ambition_time::SimTick>>,
     mut observed_characters: Local<BTreeSet<String>>,
-    (contacts, landmarks): (PropContacts, Option<ambition_combat::body_landmarks::BodyLandmarks>),
+    (contacts, landmarks, social): (PropContacts, Option<ambition_combat::body_landmarks::BodyLandmarks>, Option<Res<super::social::SocialBook>>),
 ) {
     if book.is_changed() {
         observed_characters.clear();
@@ -615,7 +721,8 @@ pub(crate) fn live_lives(
             book.lives.values().flat_map(|spec| spec.observes.values()).filter_map(|observation| {
                 match observation {
                     Observation::Present(character) => Some(character.clone()),
-                    Observation::Free(_) | Observation::InRoom(_) => None,
+                    Observation::Free(_) | Observation::InRoom(_) | Observation::AtPlace(_)
+                    | Observation::Knows(_) | Observation::WitnessedHarm(_) => None,
                 }
             }),
         );
@@ -662,6 +769,7 @@ pub(crate) fn live_lives(
         // `Journey` component is back (`resume_journeys`).
         let journeying = journey.is_some_and(|journey| journey.outcome == super::journey::JourneyOutcome::Pending)
             || sim_id.zip(journeys.as_ref()).is_some_and(|(id, journeys)| journeys.records.contains_key(id));
+        let committed = ledger.expeditions.commits(&character);
         let ready = seat_body.and_then(|seat| seat.routine_ready());
         let can_sit = ready.is_some() && landmarks.as_ref().zip(book.seated_rows.get(&character))
             .is_some_and(|(landmarks, row)| seating::seat_contact(landmarks, body, row).is_some());
@@ -669,6 +777,8 @@ pub(crate) fn live_lives(
             body,
             room: rooms.of(body),
             place: specs.spec_of(body).map(|room| room.id.clone()),
+            rooms: Some(specs.rooms()),
+            social: social.as_deref().map(|book| (book, &ledger.witnesses, character.as_str())),
             here: kinematics.pos,
             ready,
             can_sit,
@@ -689,7 +799,7 @@ pub(crate) fn live_lives(
         }
         // A body that comes back on a journey is not placed by its schedule:
         // the journey put it where it is.
-        if life.returning && journeying {
+        if life.returning && (journeying || committed) {
             life.returning = false;
             stop(&mut life, LifeStop::Interrupted(JOURNEY.into()));
         }
@@ -698,10 +808,20 @@ pub(crate) fn live_lives(
             life.returning = false;
             life.planned_in = Some((clock.day, hour));
         }
+        if binding.is_some_and(|binding| binding.is_provoked()) {
+            if !life.steps.is_empty() || life.claim.is_some() {
+                facts.release(body, look.room, &mut life);
+                if visit.is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
+                    commands.entity(body).remove::<Visit>();
+                }
+                stop(&mut life, LifeStop::Interrupted("danger".into()));
+            }
+            continue;
+        }
         // A scene directs the body (`yield_to_direction` stopped its plan):
         // it waits, and neither writes nor removes the scene's work. It plans
         // again, through its interruption, once `actor.release` ends it.
-        if directed(visit, errand || posed || leaving || journeying) {
+        if directed(visit, errand || posed || leaving || journeying || committed) {
             continue;
         }
         // A conversation holds the body (`interrupt_talked_to_lives` stopped
@@ -710,7 +830,8 @@ pub(crate) fn live_lives(
         if conversation.as_ref().is_some_and(|conversation| conversation.holds(body)) {
             continue;
         }
-        let new_hour = life.planned_in != Some((clock.day, hour)) && life.doing != Doing::Sitting;
+        let domain_changed = look.spec.is_some_and(|spec| spec.domain != life.domain);
+        let new_hour = (life.planned_in != Some((clock.day, hour)) || domain_changed) && life.doing != Doing::Sitting;
         let seen_change = life.doing == Doing::Idle
             && look.spec.is_some_and(|spec| {
                 spec.observes
@@ -861,6 +982,13 @@ fn catch_up(
     day: u32,
     hour: i64,
 ) {
+    if look.spec.is_some_and(|spec| !spec.retrospective) {
+        if life.planned_in.is_some_and(|(prior_day, _)| prior_day != day) {
+            begin_day(life, look.spec);
+        }
+        replan(commands, life, book, facts, look, hour);
+        return;
+    }
     let Some(domain) = book.domains.get(&life.domain).cloned() else { return };
     let (from_day, from_hour) = life.planned_in.unwrap_or((day, hour));
     let missed = ((i64::from(day) - i64::from(from_day)) * 24 + (hour - from_hour) - 1).clamp(0, CATCH_UP_HOURS);
@@ -890,7 +1018,7 @@ fn catch_up(
     while let Some(target) = life.steps.first().filter(|step| step.action.verb == GO_TO)
         .and_then(|step| step.action.target.as_deref())
     {
-        if elsewhere(target, look.place.as_deref()).is_some()
+        if target.starts_with('@') || elsewhere(target, look.place.as_deref()).is_some()
             || look.place.as_ref().and_then(|room| book.seats.get(room)).is_some_and(|seats| seats.contains_key(target))
             || life.steps.iter().any(|step| step.action.verb == WORK && step.action.target.as_deref() == Some(target))
         {
@@ -956,7 +1084,7 @@ fn plan_an_hour_away(
         let plan = domain.plan(&life.facts).ok()?;
         if plan.iter().any(|step| {
             matches!(step.action.verb.as_str(), SIT | WORK) || (step.action.verb == GO_TO && step.action.target.as_deref()
-                .is_some_and(|target| elsewhere(target, look.place.as_deref()).is_some()))
+                .is_some_and(|target| target.starts_with('@') || elsewhere(target, look.place.as_deref()).is_some()))
         }) {
             // Start journeys and use prop contacts when the body is live.
             return None;
@@ -997,6 +1125,9 @@ fn replan(commands: &mut Commands, life: &mut Life, book: &LifeBook, facts: &mut
     facts.release(look.body, look.room, life);
     if look.visit.is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
         commands.entity(look.body).remove::<Visit>();
+    }
+    if let Some(spec) = look.spec.filter(|spec| spec.domain != life.domain) {
+        life.domain.clone_from(&spec.domain);
     }
     facts_to_plan_by(life, facts, look, hour, None);
     life.revision = life.revision.wrapping_add(1);
@@ -1088,10 +1219,23 @@ fn carry_out(
             return Carried::Waits;
         };
         let target = step.action.target.clone().unwrap_or_default();
+        let journey_target = if step.action.verb == GO_TO && life.doing == Doing::Starting {
+            if let Some(anchor) = target.strip_prefix('@') {
+                let Some(room) = specs.rooms().anchor_room(anchor) else {
+                    stop(life, LifeStop::NoPlace(target));
+                    return Carried::Waits;
+                };
+                (Some(room) != look.place.as_deref()).then_some((room, target.as_str()))
+            } else {
+                elsewhere(&target, look.place.as_deref())
+            }
+        } else {
+            None
+        };
         match life.doing.clone() {
             Doing::Idle => return Carried::Waits,
-            Doing::Starting if step.action.verb == GO_TO && elsewhere(&target, look.place.as_deref()).is_some() => {
-                let Some((room, place)) = elsewhere(&target, look.place.as_deref()) else { return Carried::Waits };
+            Doing::Starting if journey_target.is_some() => {
+                let Some((room, place)) = journey_target else { return Carried::Waits };
                 // The journey there was refused: a failed step. The journey
                 // goes, so the next plan tries again.
                 if look.journey.is_some_and(|journey| {
@@ -1405,6 +1549,7 @@ pub fn restore_lives_from_save(
         }
     }
     ledger.rows = rows;
+    ledger.dormant_hour = None;
 }
 
 /// The day clock's durable section: the day, from 1, and the whole sim
@@ -1462,10 +1607,8 @@ pub fn start_lives_fresh(
     fresh: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::FreshRunRestore>>,
     mut ledger: ResMut<LifeLedger>,
 ) {
-    if fresh.is_some() && (!ledger.rows.is_empty() || !ledger.bookings.is_empty()) {
-        ledger.rows.clear();
-        ledger.bookings.clear();
-        ledger.room_bookings.clear();
+    if fresh.is_some() {
+        *ledger = LifeLedger::default();
     }
 }
 
@@ -1520,6 +1663,7 @@ mod tests {
     fn spec() -> LifeSpec {
         LifeSpec {
             domain: "bench".into(),
+            retrospective: true,
             facts: Facts::new(),
             authored: Facts::new(),
             daily: Facts::new(),
@@ -1596,6 +1740,8 @@ mod tests {
             body: Entity::PLACEHOLDER,
             room: None,
             place: None,
+            rooms: None,
+            social: None,
             here: ae::Vec2::ZERO,
             ready: None,
             can_sit: false,
@@ -1653,6 +1799,8 @@ mod tests {
                 body: Entity::PLACEHOLDER,
                 room: None,
                 place: None,
+                rooms: None,
+                social: None,
                 here: ae::Vec2::ZERO,
                 ready: None,
                 can_sit: false,
@@ -1755,6 +1903,8 @@ mod tests {
             body: Entity::PLACEHOLDER,
             room: None,
             place: Some("coil_lab".into()),
+            rooms: None,
+            social: None,
             here: ae::Vec2::ZERO,
             ready: None,
             can_sit: false,

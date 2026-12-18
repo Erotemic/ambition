@@ -542,6 +542,9 @@ impl Plugin for BrainCommandPlugin {
                 crate::body::rally_allies_to_the_fight
                     .after(crate::body::apply_actor_stimuli)
                     .before(apply_brain_commands),
+                crate::body::social::observe_harm
+                    .after(crate::body::apply_actor_stimuli)
+                    .before(crate::body::rally_allies_to_the_fight),
                 apply_brain_commands,
             )
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),

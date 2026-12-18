@@ -8,11 +8,14 @@
 //! body is the engine's (`body::life`); which characters live, and how, is
 //! this file. Design: `docs/planning/engine/radiant-npc-planning.md`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ambition_content_pack::{lowered_rules, rules_schema, PreparedContentPack, SchemaRegistration};
 use ambition_htn::{Domain, Value};
 use serde::Deserialize;
+
+mod schedule;
+pub use schedule::{Activity, Schedule, Window};
 
 /// The authored FILE kind.
 pub const NPC_LIVES_SCHEMA: &str = "npc_lives";
@@ -23,6 +26,12 @@ pub const NPC_LIVES_SCHEMA: &str = "npc_lives";
 #[serde(deny_unknown_fields)]
 pub struct LifeRow {
     pub domain: String,
+    /// Brain preset for a journey that starts with no live body.
+    #[serde(default)]
+    pub dormant_brain: Option<String>,
+    /// Place assignments for the schedule's `$role` destinations.
+    #[serde(default)]
+    pub places: BTreeMap<String, String>,
     /// The facts the character starts with (what it has done).
     #[serde(default)]
     pub facts: BTreeMap<String, Value>,
@@ -53,6 +62,38 @@ pub enum Observation {
     Present(String),
     /// This body is in the named room.
     InRoom(String),
+    /// This body is in the room of the named anchor.
+    AtPlace(String),
+    Knows(String),
+    WitnessedHarm(String),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Relationship {
+    Friend,
+    Family,
+    Colleague,
+    Protects,
+    Rival,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResidentProfile {
+    #[serde(default)]
+    pub knows: BTreeSet<String>,
+    #[serde(default)]
+    pub relationships: BTreeMap<String, Relationship>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Expedition {
+    pub every_days: u32,
+    pub hours: (u8, u8),
+    pub rendezvous: String,
+    pub brain: String,
+    pub members: BTreeMap<String, (String, String)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -60,6 +101,15 @@ pub enum Observation {
 pub struct NpcLives {
     /// Planning domains by name.
     pub domains: BTreeMap<String, Domain>,
+    #[serde(default)]
+    pub schedules: BTreeMap<String, Schedule>,
+    #[serde(default)]
+    pub people: BTreeMap<String, ResidentProfile>,
+    /// Members of a group start as friends. A personal relation can change that.
+    #[serde(default)]
+    pub friend_groups: BTreeMap<String, BTreeSet<String>>,
+    #[serde(default)]
+    pub expeditions: BTreeMap<String, Expedition>,
     /// Lives by the character id of the body that lives them.
     pub lives: BTreeMap<String, LifeRow>,
     /// How long each verb keeps a body at its task (hours). A verb not named
@@ -74,8 +124,84 @@ pub struct NpcLives {
     pub seated_rows: BTreeMap<String, String>,
 }
 
-fn problems(lives: &NpcLives) -> Vec<String> {
+impl NpcLives {
+    pub fn expanded(&self) -> Self {
+        self.expand(&mut Vec::new())
+    }
+
+    fn expand(&self, problems: &mut Vec<String>) -> Self {
+        let mut result = self.clone();
+        for (resident, life) in &mut result.lives {
+            if let Some(schedule) = self.schedules.get(&life.domain) {
+                let mut schedule = schedule.clone();
+                let mut assigned = false;
+                schedule.bind_places(|destination| {
+                    let Some(role) = destination.strip_prefix('$') else { return };
+                    assigned = true;
+                    match life.places.get(role) {
+                        Some(anchor) if anchor.starts_with('@') && anchor.len() > 1 => destination.clone_from(anchor),
+                        _ => problems.push(format!("lives.{resident}.places.{role} needs a named anchor starting with @")),
+                    }
+                });
+                schedule.prepare_life(life);
+                if assigned {
+                    let domain = format!("{} [{resident}]", life.domain);
+                    if self.domains.contains_key(&domain) {
+                        problems.push(format!("domains.{domain} overlaps a resident schedule"));
+                    }
+                    life.domain = domain;
+                }
+                result.domains.entry(life.domain.clone()).or_insert_with(|| schedule.lower());
+            }
+        }
+        result
+    }
+}
+
+fn problems(authored: &NpcLives) -> Vec<String> {
     let mut problems = Vec::new();
+    let is_anchor = |place: &str| place.starts_with('@') && place.len() > 1;
+    for (name, trip) in &authored.expeditions {
+        if trip.every_days == 0 || trip.hours.0 >= trip.hours.1 || trip.hours.1 > 24 || trip.brain.trim().is_empty() {
+            problems.push(format!("expeditions.{name} needs a cadence, a departure window, and a brain preset"));
+        }
+        if !is_anchor(&trip.rendezvous) || trip.members.len() < 2
+            || trip.members.values().any(|(site, home)| !is_anchor(site) || !is_anchor(home) || site == home)
+        {
+            problems.push(format!("expeditions.{name} needs a rendezvous anchor and site and return anchors for each member"));
+        }
+    }
+    for (name, schedule) in &authored.schedules {
+        if authored.domains.contains_key(name) {
+            problems.push(format!("`schedules.{name}` and `domains.{name}` use the same name"));
+        }
+        let mut ids = std::collections::BTreeSet::new();
+        for window in &schedule.windows {
+            if window.id.trim().is_empty() || !ids.insert(&window.id) {
+                problems.push(format!("`schedules.{name}` needs a unique id for each window"));
+            }
+            let (start, end) = window.hours;
+            if !(0..24).contains(&start) || !(0..=24).contains(&end) || start == end {
+                problems.push(format!("`schedules.{name}` has invalid hours ({start}, {end})"));
+            }
+            if window.at.as_ref().is_some_and(|anchor| !(anchor.starts_with('@') || anchor.starts_with('$')) || anchor.len() == 1) {
+                problems.push(format!("`schedules.{name}` needs a named anchor or a place role in `at`"));
+            }
+            if matches!(&window.activity, Activity::Sit(slots) if slots.is_empty()) {
+                problems.push(format!("`schedules.{name}` needs a seat for `{}`", window.id));
+            }
+            if !matches!(&window.activity, Activity::Visit(_)) && (window.greeting.is_some() || window.linger.is_some()) {
+                problems.push(format!("`schedules.{name}` uses a greeting or a hold outside a visit"));
+            }
+            if window.linger.as_ref().is_some_and(|verb| {
+                matches!(verb.as_str(), "work" | "sit" | "go_to" | "claim" | "release" | "say")
+                    || !authored.holds.get(verb).is_some_and(|hours| *hours > 0.0)
+            }) {
+                problems.push(format!("`schedules.{name}` needs a timed hold for `{}`", window.id));
+            }
+        }
+    }
+    let lives = authored.expand(&mut problems);
     for (name, domain) in &lives.domains {
         if let Err(error) = domain.validate() {
             problems.push(format!("`domains.{name}`: {error}"));

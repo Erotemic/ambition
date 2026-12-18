@@ -46,7 +46,7 @@ pub fn fire_puppy_slug_gun_system(
     // ⭐ EVERY DRIVEN BODY, not the one the primary seat happens to hold.
     // `ControlledSubject` is singular by construction, so a possessed body or a
     // second seat holding the same item simply never fired.
-    driven: ambition_held_items::DrivenBodies,
+    driven: ambition_platformer2d_interaction::DrivenBodies,
     players: Query<(&ActorControl, &BodyKinematics, &HeldItem)>,
     companions: Query<(), With<SummonedCompanion>>,
     mut effects: MessageWriter<SummonRequest>,

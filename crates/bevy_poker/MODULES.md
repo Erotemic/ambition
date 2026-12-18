@@ -10,6 +10,7 @@
 | [`input`](src/input.rs) | Keys and pads. |
 | [`layout`](src/layout.rs) | Where things sit at the table: a fixed design canvas, the table's shape, and each seat's anchors. |
 | [`motion`](src/motion.rs) | Motion: an entity travels from one pose to another along an eased arc. |
+| [`prompts`](src/prompts.rs) | Button prompts: the key or pad button beside a control's name. |
 | [`puppet`](src/puppet.rs) | Seated characters: a sheet of posed frames, played by channels. |
 | [`scene`](src/scene.rs) | The table as drawn: the room, the table, the seats, the cards and the chips, and how each presented beat moves them. |
 | [`session`](src/session.rs) | A session at the table: how a host starts one, the driver that advances the table, the commands a player gives, and the result the host receives. |
@@ -18,7 +19,7 @@
 | [`ui`](src/ui.rs) | The player's controls: the action bar, the bet sizer, the speed and skip controls, and the end-of-session panel. |
 | [`view`](src/view.rs) | What the viewer has been shown so far: the table as the presented events leave it. |
 
-_11 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_12 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

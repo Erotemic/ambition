@@ -2,8 +2,8 @@
 //! controls, and the end-of-session panel.
 //!
 //! The bar shows only what the table allows at the player's turn, with the
-//! cost of a call and the size of a raise on the buttons themselves. Keys and
-//! pad buttons are printed on each button.
+//! cost of a call and the size of a raise on the buttons themselves. Each
+//! button names its key or pad button ([`crate::prompts`]).
 
 use bevy::prelude::*;
 use bevy::ui::UiTargetCamera;
@@ -59,7 +59,7 @@ fn round_to(amount: Chips, unit: Chips) -> Chips {
     (amount + unit / 2) / unit * unit
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Preset {
     Min,
     HalfPot,
@@ -68,7 +68,7 @@ pub enum Preset {
 }
 
 /// What a control does.
-#[derive(Component, Clone, Copy, Debug, PartialEq)]
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Control {
     Fold,
     CheckCall,
@@ -83,6 +83,19 @@ pub enum Control {
     Close,
     /// The human's character's face set on or off (Scout's poker face).
     Face,
+}
+
+impl Control {
+    /// Whether the control can act now: the bet controls at the player's
+    /// turn, skip while the session runs, close once it is over.
+    pub fn applies(self, my_turn: bool, over: bool) -> bool {
+        match self {
+            Control::Fold | Control::CheckCall | Control::Raise | Control::AllIn | Control::Less | Control::More | Control::Preset(_) => my_turn,
+            Control::Skip => !over,
+            Control::Close => over,
+            Control::Speed | Control::Leave | Control::Face => true,
+        }
+    }
 }
 
 #[derive(Component)]
@@ -114,8 +127,8 @@ pub(crate) struct ViewScaled {
     pub corner: Vec2,
 }
 
-/// A button's key and pad hint: too small to read on a small screen, where
-/// it is left out.
+/// A button's key or pad button: too small to read on a small screen, where
+/// it is left out. [`crate::prompts`] fills it.
 #[derive(Component)]
 pub(crate) struct KeyHint;
 
@@ -168,7 +181,8 @@ pub(crate) fn build_controls(
     let text = move |s: &str, size: f32, color: Color| {
         (Text::new(s), TextFont { font: font.clone(), font_size: size.into(), ..default() }, TextColor(color))
     };
-    let button = |control: Control, label: &str, key: &str, color: Color, width: f32| {
+    let hint = |control: Control, size: f32| crate::prompts::hint(control, text("", size, p.plate_dim), size);
+    let button = |control: Control, label: &str, color: Color, width: f32| {
         (
             control,
             Button,
@@ -187,7 +201,7 @@ pub(crate) fn build_controls(
             BorderColor::from(p.plate_edge),
             children![
                 (ControlText::Label(control), text(label, 24.0, p.button_text)),
-                (KeyHint, text(key, 14.0, p.plate_dim)),
+                hint(control, 14.0),
             ],
         )
     };
@@ -255,10 +269,10 @@ pub(crate) fn build_controls(
                 (
                     Node { flex_direction: FlexDirection::Row, ..default() },
                     children![
-                        button(Control::Fold, "Fold", "F · pad B", p.fold, 130.0),
-                        button(Control::CheckCall, "Check", "C · pad A", p.button, 170.0),
-                        button(Control::Raise, "Raise", "R · pad Y", p.raise, 190.0),
-                        button(Control::AllIn, "All In", "A · hold X", Color::srgb(0.42, 0.22, 0.1), 130.0),
+                        button(Control::Fold, "Fold", p.fold, 130.0),
+                        button(Control::CheckCall, "Check", p.button, 170.0),
+                        button(Control::Raise, "Raise", p.raise, 190.0),
+                        button(Control::AllIn, "All In", Color::srgb(0.42, 0.22, 0.1), 130.0),
                     ],
                 ),
             ],
@@ -303,7 +317,7 @@ pub(crate) fn build_controls(
                 BorderColor::from(p.plate_edge.with_alpha(0.7)),
                 children![
                     (ControlText::Label(Control::Face), text("Poker face", 19.0, p.button_text)),
-                    (KeyHint, text("V · pad R3", 12.0, p.plate_dim)),
+                    hint(Control::Face, 12.0),
                 ],
             )],
         ));
@@ -332,9 +346,13 @@ pub(crate) fn build_controls(
         children![
             (ControlText::Title, text("", 34.0, p.gold)),
             (ControlText::Detail, text("", 22.0, p.plate_text), Node { margin: UiRect::vertical(Val::Px(6.0)), ..default() }),
-            button(Control::Close, "Leave the table", "Enter · pad A", p.button, 260.0),
+            button(Control::Close, "Leave the table", p.button, 260.0),
         ],
     ));
+}
+
+fn hands_played(n: u32) -> String {
+    format!("{n} hand{} played", if n == 1 { "" } else { "s" })
 }
 
 fn amount(n: Chips) -> String {
@@ -432,13 +450,13 @@ pub(crate) fn update_controls(
                     let now = outcome.stacks[hero];
                     let delta = i64::from(now) - i64::from(start);
                     format!(
-                        "{} hands played.\nYou {} {} chips.",
-                        outcome.hands_played,
+                        "{}.\nYou {} {} chips.",
+                        hands_played(outcome.hands_played),
                         if delta >= 0 { "won" } else { "lost" },
                         amount(delta.unsigned_abs() as Chips)
                     )
                 }
-                (Some(outcome), None) => format!("{} hands played.", outcome.hands_played),
+                (Some(outcome), None) => format!("{}.", hands_played(outcome.hands_played)),
                 _ => continue,
             },
             _ => continue,

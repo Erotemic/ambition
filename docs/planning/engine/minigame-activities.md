@@ -88,8 +88,8 @@ an independent menu. The online pause rule is not decided.
 | Players | One human seat (`hero: Option<Seat>`). A command names no seat. | `PokerSession`, `PokerCommand` in `crates/bevy_poker/src/session.rs` |
 | State | One resource outside any simulation holds the full table. | `PokerSession` |
 | Determinism | The rules engine (`chironaut`) shuffles with `thread_rng` in each new hand; `crates/bevy_poker_core/src/deal.rs` replaces the deck after it. The core depends on `rand`, which the determinism policy bans in a simulation crate (`tests/ambition_workspace_policy/policies/determinism.toml`). | `crates/bevy_poker_core/Cargo.toml` |
-| Input | Reads the keyboard and every gamepad directly. A host can turn this off with `PokerInputDefaults`. | `crates/bevy_poker/src/input.rs` |
-| Prompts | Text strings such as "F · pad B". They are wrong on PlayStation and Switch pads. | `crates/bevy_poker/src/ui.rs` |
+| Input | Reads the keyboard and every gamepad directly, from the bindings table `PokerBindings`. A host can turn this off with `PokerInputDefaults`. | `crates/bevy_poker/src/input.rs` |
+| Prompts | Ambition names each control with the glyph of the player's device (MG0, 2026-12-17). The plugin alone prints its bindings ("F · pad B"). | `crates/bevy_poker/src/prompts.rs`, `game/ambition_poker/src/prompts.rs` |
 | Views | One fixed 1920 by 1080 canvas, one 2D camera (and one 3D camera in depth), one render layer, full screen. | `crates/bevy_poker/src/layout.rs`, `crates/bevy_poker/src/scene.rs` |
 | What the viewer saw | One `TableView`. | `crates/bevy_poker/src/view.rs` |
 | In the world | `hold_the_world` sets `GameMode::Cutscene`, which stops the world for every player. `claim_input` claims every participant above the pause menu, so a seated player cannot pause. | `game/ambition_poker/src/in_world.rs` |

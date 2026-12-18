@@ -50,6 +50,14 @@ The showcase plays the same every time:
 | Leave after this hand | L | Select | Leave table |
 | Poker face on or off | V | Right stick click (R3) | Poker face button |
 
+Each button shows the picture of its key or pad button, for the device
+that the player holds now, as other prompts in the game do: Circle and
+Cross on a DualSense, the mirrored A and B on a Switch pad, no hint on a
+touch screen (`game/ambition_poker/src/prompts.rs`). The table's
+`PokerBindings` say which key or button presses what, so a prompt and a
+press always agree. `capture_scene --device playstation` photographs a pad's
+prompts.
+
 While a table is open it owns the players' input (the `poker` input
 context, above the pause menu). The world's menu does not open under it.
 

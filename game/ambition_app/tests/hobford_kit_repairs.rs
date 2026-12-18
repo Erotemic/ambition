@@ -164,14 +164,33 @@ fn kit_checks_in_with_temper_and_returns_to_the_shop() {
     assert_eq!(sim.world().resource::<Journeys>().records[&id].place, "@temper_trade_counter");
     let scout = the_player(sim.world_mut());
     crate::neighbor_prefetch_prepares_rooms::cross(sim.app_mut(), scout, PlayerSlot(0), SUPPLIER);
-    for _ in 0..2700 {
+    let mut left_the_shop = false;
+    for _ in 0..4800 {
         sim.step(base());
         let world = sim.world();
         if world.resource::<Journeys>().records.get(&id)
             .is_some_and(|journey| journey.room == HOBFORD && journey.place == "@kit_repair_pickup")
         {
+            left_the_shop = true;
+            break;
+        }
+    }
+    assert!(left_the_shop, "Kit did not start the return trip: {:?}", sim.world().resource::<Journeys>().records.get(&id));
+    let scout = the_player(sim.world_mut());
+    crate::neighbor_prefetch_prepares_rooms::cross(sim.app_mut(), scout, PlayerSlot(0), HOBFORD);
+    for _ in 0..4500 {
+        sim.step(base());
+        let world = sim.world_mut();
+        let mut cast = world.query::<(Entity, &SimId, &BodyKinematics, &Life)>();
+        if cast.iter(world).any(|(body, who, motion, life)| {
+            who == &id
+                && life.facts.get("parts_checked") == Some(&Value::Bool(true))
+                && live_room_spec_of(world, body).filter(|room| room.id == HOBFORD)
+                    .and_then(|room| place_named(room, "@kit_repair_pickup", motion.pos))
+                    .is_some_and(|pickup| pickup.distance(Vec2::new(motion.pos.x, motion.aabb().max.y)) < 16.0)
+        }) {
             return;
         }
     }
-    panic!("Kit did not start the return trip: {:?}", sim.world().resource::<Journeys>().records.get(&id));
+    panic!("Kit did not reach the repair shop: {:?}", sim.world().resource::<Journeys>().records.get(&id));
 }

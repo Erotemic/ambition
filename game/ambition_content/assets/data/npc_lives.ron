@@ -249,12 +249,12 @@
         "repair_shop_day": (
             otherwise: Some("$shop"),
             windows: [
-                (id: "morning_done", hours: (8, 12), activity: Work("kit_repair_bench"),
+                (id: "morning_done", hours: (8, 12), at: Some("$shop"), activity: Work("kit_repair_bench"),
                  then: Some("kit_repair_pickup"), fallback: Some("kit_repair_pickup")),
                 (id: "parts_checked", hours: (12, 14), at: Some("$parts_supplier"),
                  activity: Visit("temper_trade_counter"), requires: Some("dwarf_smith"),
                  greeting: Some("receiver_parts"), linger: Some("use"), then: Some("$shop")),
-                (id: "afternoon_done", hours: (14, 18), activity: Work("kit_repair_bench"),
+                (id: "afternoon_done", hours: (14, 18), at: Some("$shop"), activity: Work("kit_repair_bench"),
                  then: Some("kit_repair_pickup"), fallback: Some("kit_repair_pickup")),
             ],
         ),
@@ -304,6 +304,7 @@
         ),
         "npc_hobford_kit": (
             domain: "repair_shop_day",
+            dormant_brain: Some("keeps_to_its_tasks"),
             places: {"shop": "@kit_repair_pickup", "parts_supplier": "@temper_trade_counter"},
             lines: {"receiver_parts": "Temper, have you got a spring that will fit this receiver?"},
             activity_rows: {"work": "repair_receiver"},

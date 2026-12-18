@@ -28,6 +28,7 @@ mod boss_telegraph_cues_have_recipes;
 mod content_pack_registry;
 mod dialogue_lint;
 mod fighter_brain_ladder;
+mod lenient_content_plays_added_fields;
 mod puppy_slug_forced_seat;
 mod summoned_minions_resolve;
 mod yarn_compile;

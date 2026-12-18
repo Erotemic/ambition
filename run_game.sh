@@ -139,6 +139,7 @@ sweep=0
 sweep_apply=0
 print_plan=0
 reuse_flag=""
+lenient_content=0
 extra_features=()
 game_args=()
 card_view=0
@@ -284,6 +285,10 @@ Options and mode aliases:
   --no-build              Run the newest executable for the selected game.
                           Give a profile to use only that profile. Cargo does
                           not run. The executable keeps its build features.
+                          Implies --lenient.
+  --lenient               An unknown content field is a warning, not a
+                          refusal (AMBITION_CONTENT_LENIENT=1), so an older
+                          binary plays newer content that only added fields.
   --reuse                 Run the existing executable for the selected profile
                           (release by default). Cargo does not run.
   --print-plan            Print the launch plan this invocation resolves to
@@ -523,6 +528,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --no-build)
             reuse_flag=--no-build
+            lenient_content=1
+            ;;
+        --lenient)
+            lenient_content=1
             ;;
         --sweep)
             sweep=1
@@ -617,6 +626,10 @@ fi
 
 if [[ "$validate_only" -eq 1 ]]; then
     exit 0
+fi
+
+if [[ "${lenient_content:-0}" -eq 1 ]]; then
+    export AMBITION_CONTENT_LENIENT=1
 fi
 
 cd "$repo_root"

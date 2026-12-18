@@ -219,6 +219,10 @@ pub(crate) fn prepare_ambition_world(app: &mut App) {
 
     let mut hot_reload = hot_reload;
     hot_reload.world_provider = Some(crate::provider::AMBITION_EXPERIENCE.to_string());
+    // An agent or a script starts the game taking every saved edit live.
+    if std::env::var_os("AMBITION_WORLD_AUTO_APPLY").is_some_and(|value| value == "1") {
+        hot_reload.auto_apply = true;
+    }
     // Every world file of the manifest and each one's card file are part of
     // the world: a reload reads them all (`load_from_disk_at` merges the
     // secondaries from disk), so an edit to any of them is a change.

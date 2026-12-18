@@ -52,7 +52,9 @@
       }
     }
     if (layerOn("cards")) {
-      for (const c of model.layers.cards) {
+      // Far to near: the card on top under the pointer is the nearest, as it looks.
+      const depth = c => Number(c.fields.depth ?? c.fields.z ?? 0);
+      for (const c of [...model.layers.cards].sort((a, b) => depth(a) - depth(b))) {
         const id = String(c.fields.id || c.iid);
         parts.push(`<rect class="card${selected?.key === "card:" + id ? " sel" : ""}" data-key="card:${esc(id)}" x="${c.px[0]}" y="${c.px[1]}" width="${c.size[0]}" height="${c.size[1]}"><title>${esc(id)} · ${esc(c.fields.kind)} · depth ${esc(c.fields.depth ?? c.fields.z ?? "")}</title></rect>`);
       }
@@ -223,7 +225,7 @@
       if (now.id !== sent.id) continue;
       $("goto-status").innerHTML = now.picture_url ? `in the game: <a href="${esc(now.picture_url)}" target="_blank">photograph</a>`
         : esc(`${now.state}${now.detail ? ": " + now.detail : ""}`);
-      if (["photographed", "failed"].includes(now.state)) return;
+      if (now.picture_url || now.state === "failed") return;  // the file is saved a few frames after the request
     }
     $("goto-status").textContent += " (no answer: is a development build of the game running from this checkout?)";
   };

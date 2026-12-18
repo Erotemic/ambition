@@ -68,8 +68,10 @@ fn read_ambition_world(
     paths: &[std::path::PathBuf],
     active: &ambition_platformer2d::runtime::PreparedPlatformerSource,
 ) -> Result<ambition_platformer2d::runtime::PreparedPlatformerSource, Vec<String>> {
-    let [path] = paths else {
-        return Err(vec![format!("Ambition's world is one LDtk project; {} files are watched", paths.len())]);
+    // The primary world comes first; the others (secondary worlds, card
+    // files) are read again with it.
+    let Some(path) = paths.first() else {
+        return Err(vec!["no world file is watched".to_string()]);
     };
     let catalog = world
         .get_resource::<ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog>()
@@ -217,12 +219,19 @@ pub(crate) fn prepare_ambition_world(app: &mut App) {
 
     let mut hot_reload = hot_reload;
     hot_reload.world_provider = Some(crate::provider::AMBITION_EXPERIENCE.to_string());
-    // The world's card file is part of the world: an apply reloads it.
-    hot_reload.also_watched = hot_reload
-        .watch_path
-        .iter()
-        .filter_map(|world| ambition_platformer2d::ldtk_map::scenery_file::scenery_path(world))
-        .collect();
+    // Every world file of the manifest and each one's card file are part of
+    // the world: a reload reads them all (`load_from_disk_at` merges the
+    // secondaries from disk), so an edit to any of them is a change.
+    if hot_reload.watch_path.is_some() {
+        let secondaries = world_manifest.secondaries().filter_map(|source| catalog.hot_reload_local_path(&source.id));
+        let worlds: Vec<std::path::PathBuf> = hot_reload.watch_path.iter().cloned().chain(secondaries).collect();
+        hot_reload.also_watched = worlds
+            .iter()
+            .skip(1)
+            .cloned()
+            .chain(worlds.iter().filter_map(|world| ambition_platformer2d::ldtk_map::scenery_file::scenery_path(world)))
+            .collect();
+    }
     // The baseline is the newest watched file, or a card file newer than its
     // world would read as a change at the first poll.
     if hot_reload.last_modified.is_some() {

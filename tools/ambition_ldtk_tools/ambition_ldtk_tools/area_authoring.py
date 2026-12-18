@@ -1830,7 +1830,7 @@ def carry_scenery_cards(old: dict, new: dict) -> None:
     from its composition, not by the room's generator, so a generator run
     must not drop it. A spec that places SceneryCards itself owns them."""
     # The backdrop recipe `scenery apply` names (`scenery_<room>`) goes with
-    # the cards, unless the spec names a backdrop of its own.
+    # the cards.
     # The room's picture (`editor_pictures rooms`) is the editor's, not the
     # generator's: a regenerated room keeps showing it.
     if not new.get("bgRelPath") and old.get("bgRelPath"):
@@ -1839,10 +1839,12 @@ def carry_scenery_cards(old: dict, new: dict) -> None:
     old_backdrop = next((f.get("__value") for f in old.get("fieldInstances") or [] if f.get("__identifier") == "backdrop"), None)
     if isinstance(old_backdrop, str) and old_backdrop.startswith("scenery_"):
         fields = new.setdefault("fieldInstances", [])
+        # Once `scenery apply` has named the room's backdrop, its recipe owns
+        # the field, over a spec's own value or none.
         mine = next((f for f in fields if f.get("__identifier") == "backdrop"), None)
-        if mine is None:  # the spec does not set the field: the level gets the recipe's
+        if mine is None:
             fields.append(copy.deepcopy(next(f for f in old["fieldInstances"] if f.get("__identifier") == "backdrop")))
-        elif not mine.get("__value"):
+        else:
             mine["__value"] = old_backdrop
     if any(e.get("__identifier") == "SceneryCard"
            for li in new.get("layerInstances") or [] for e in li.get("entityInstances") or []):

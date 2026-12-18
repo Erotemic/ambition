@@ -209,10 +209,16 @@ def spec_generator(spec_text: str) -> str | None:
 def generator_for(ldtk: Path, level_id: str) -> str | None:
     """The script that makes `level_id`: as recorded, else the one district
     generator whose sources name it."""
+    from ambition_ldtk_tools.ldtk.paths import _repo_root
+
     recorded = load(ldtk)["generators"].get(level_id)
     if recorded:
+        # Older records name the script from the map repository's content
+        # directory (`generators/frontier/make_specs.py`).
+        root = _repo_root()
+        if not (root / recorded).exists() and (root / GENERATORS_DIR.parent / recorded).exists():
+            return str(GENERATORS_DIR.parent / recorded)
         return recorded
-    from ambition_ldtk_tools.ldtk.paths import _repo_root
 
     import re
 

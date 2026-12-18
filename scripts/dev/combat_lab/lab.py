@@ -377,7 +377,10 @@ class Lab:
         sheet,actual=self.sheet(form,row,left)
         n=next(n for r,n,_ in sheet.rows() if r==actual)
         if not 0<=i<n: raise ValueError('Frame index outside row')
-        fn=sheet.render_frame if aura or not hasattr(sheet,'body_frame') else sheet.body_frame
+        if self.fighter=='fia' and aura and row!='transform':
+            fn=sheet.preview_frame
+        else:
+            fn=sheet.render_frame if aura or not hasattr(sheet,'body_frame') else sheet.body_frame
         im=fn(actual,i,n)
         if left and actual==row: im=ImageOps.mirror(im)
         buffer=io.BytesIO(); im.save(buffer,format='PNG'); return buffer.getvalue()

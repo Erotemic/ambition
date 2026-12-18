@@ -1795,7 +1795,7 @@ pub fn pin_poses(
         (
             Entity,
             Option<&Posed>,
-            Option<(&super::seating::ChairUse, &CharacterForm, &ae::BodyKinematics)>,
+            Option<(&super::seating::FurnitureUse, &CharacterForm, &ae::BodyKinematics)>,
             Option<(
                 &super::life::Life, &CharacterForm, &SimId, &ae::BodyGroundState, &ae::BodyKinematics,
                 &ambition_characters::actor::BodyHealth,
@@ -1808,7 +1808,7 @@ pub fn pin_poses(
         bevy::prelude::Or<(
             bevy::prelude::With<Posed>,
             bevy::prelude::With<super::life::Life>,
-            bevy::prelude::With<super::seating::ChairUse>,
+            bevy::prelude::With<super::seating::FurnitureUse>,
             bevy::prelude::With<ambition_sprite_sheet::character::PinnedRow>,
         )>,
     >,
@@ -1821,15 +1821,15 @@ pub fn pin_poses(
             (POSE_ROW_WRITER, posed.row.as_str(), tick.get().saturating_sub(posed.since) as f32 * TICK_S, posed.looping, ae::Vec2::ZERO)
         }).or_else(|| {
             let (chair, character, kin) = chair?;
-            let row = book.as_ref()?.seated_rows.get(character.id())?;
+            let row = chair.posture.idle(book.as_deref()?, character.id())?;
             let landmarks = landmarks.as_ref()?;
             if let Some((gesture, elapsed)) = chair.gesture() {
-                if let Some(contact) = super::seating::seat_contact(landmarks, body, gesture) {
+                if let Some(contact) = chair.posture.contact(landmarks, body, gesture) {
                     let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?);
                     return Some((ACTIVITY_ROW_WRITER, gesture, elapsed, false, offset));
                 }
             }
-            let contact = super::seating::seat_contact(landmarks, body, row)?;
+            let contact = chair.posture.contact(landmarks, body, row)?;
             let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?);
             let (row, elapsed, looping) = chair.pose(row);
             Some((ACTIVITY_ROW_WRITER, row, elapsed, looping, offset))
@@ -1844,7 +1844,7 @@ pub fn pin_poses(
             let (book, clock, cycle) = (book.as_deref()?, clock.as_deref()?, cycle.as_deref()?);
             let traveling = journey.is_some_and(|journey| journey.outcome == super::journey::JourneyOutcome::Pending);
             let party_pose = ledger.as_ref().filter(|_| !traveling).and_then(|ledger| {
-                ledger.expeditions.site_pose(book, id, character.id(), clock, cycle)
+                ledger.expeditions.activity_pose(book, id, character.id(), clock, cycle)
                     .map(|(row, elapsed)| (row, elapsed, true))
             });
             let (row, elapsed, looping) = party_pose.or_else(|| book.activity_pose(character.id(), life, clock, cycle))?;

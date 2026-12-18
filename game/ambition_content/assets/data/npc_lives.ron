@@ -227,8 +227,9 @@
     people: {
         "npc_hobford_kit": (
             knows: ["temper_makes_replacement_parts"],
-            relationships: {"dwarf_smith": Colleague},
+            relationships: {"dwarf_smith": Colleague, "npc_hobford_agnes": Family},
         ),
+        "npc_hobford_agnes": (relationships: {"npc_hobford_kit": Family}),
     },
     friend_groups: {
         "hobford_pond_regulars": ["npc_hobford_goose", "npc_hobford_anvil"],
@@ -304,7 +305,8 @@
         "salt_mine_check": (
             every_days: 3, hours: (10, 12), rendezvous: "@inn_common_arrival",
             brain: "goes_on_its_way",
-            leg_minutes: Some(300), site_minutes: Some(24),
+            leg_minutes: Some(300), site_minutes: Some(24), prep_minutes: Some(12),
+            prep_rows: {"npc_hobford_cricket": "think", "npc_hobford_duckworth": "interact"},
             site_rows: {"npc_hobford_cricket": "inspect_mineral", "npc_hobford_duckworth": "block"},
             members: {
                 "npc_fantasy_knight": ("@salt_mine_entry_watch", "@inn_party_standing_one"),
@@ -315,36 +317,82 @@
             },
         ),
     },
+    places: {
+        "kit_home": (arrival: "@kit_home_arrival", beds: ["kit_bed"]),
+        "kit_shop": (arrival: "@kit_repair_pickup", workstations: ["kit_repair_bench"]),
+        "forge_home": (arrival: "@forge_home_arrival"),
+        "temper_shop": (arrival: "@temper_trade_counter"),
+        "mayor_home": (arrival: "@mayor_home_arrival"),
+        "town_office": (arrival: "@town_office_arrival"),
+        "village_common": (arrival: "@hobford_mayor_commons"),
+        "farm_pond": (arrival: "@hobford_pond_west"),
+        "goose_bank": (arrival: "@goose_fishing_bank"),
+        "drovers_rest": (arrival: "@inn_common_arrival", seats: ["inn_common_stool_left", "inn_common_stool_right"]),
+    },
     schedules: {
         "repair_shop_day": (
-            otherwise: Some("$shop"),
+            otherwise: Some("$home"),
             windows: [
-                (id: "morning_done", hours: (8, 12), at: Some("$shop"), activity: Work("kit_repair_bench"),
-                 then: Some("kit_repair_pickup"), fallback: Some("kit_repair_pickup")),
+                (id: "open_shop", hours: (6, 8), activity: Visit("$shop"), remain: Some("$shop")),
+                (id: "morning_done", hours: (8, 12), at: Some("$shop"), activity: Work(["$shop"]),
+                 then: Some("kit_repair_pickup"), remain: Some("$shop"), fallback: Some("kit_repair_pickup")),
                 (id: "parts_checked", hours: (12, 14), at: Some("$parts_supplier"),
                  activity: Visit("temper_trade_counter"), requires: Some("dwarf_smith"),
-                 greeting: Some("receiver_parts"), linger: Some("use"), then: Some("$shop")),
-                (id: "afternoon_done", hours: (14, 18), at: Some("$shop"), activity: Work("kit_repair_bench"),
-                 then: Some("kit_repair_pickup"), fallback: Some("kit_repair_pickup")),
+                 greeting: Some("receiver_parts"), linger: Some("use"), then: Some("$shop"), remain: Some("$shop")),
+                (id: "afternoon_done", hours: (14, 18), at: Some("$shop"), activity: Work(["$shop"]),
+                 then: Some("kit_repair_pickup"), remain: Some("$shop"), fallback: Some("kit_repair_pickup")),
+                (id: "home_for_supper", hours: (18, 21), at: Some("$home"),
+                 activity: Visit("$home"), remain: Some("$home")),
+                (id: "slept", hours: (21, 5), at: Some("$home"), activity: Sleep(["$home"])),
             ],
         ),
         "millstream_inn_visit": (
             otherwise: Some("$fishing_bank"),
             windows: [
                 (id: "morning_fishing", hours: (7, 10), at: Some("$pond"),
-                 activity: Work("goose_pond_rod"), requires: Some("npc_hobford_anvil"),
+                 activity: Work(["goose_pond_rod"]), requires: Some("npc_hobford_anvil"),
                  then: Some("$fishing_bank")),
                 (id: "visited", hours: (10, 14), at: Some("$inn"),
-                 activity: Sit(["inn_common_stool_left", "inn_common_stool_right"]),
+                 activity: Sit(["$inn"]),
                  then: Some("$fishing_bank")),
+                (id: "called_for_anvil", hours: (16, 18), at: Some("$anvil_home"),
+                 activity: Visit("forge_family_table_place"), requires: Some("npc_hobford_anvil"),
+                 greeting: Some("plan_to_fish"), linger: Some("use"), then: Some("$fishing_bank")),
+            ],
+        ),
+        "inn_shift_day": (
+            otherwise: Some("$home_table"),
+            windows: [
+                (id: "morning_at_home", hours: (7, 9), at: Some("$home"),
+                 activity: Visit("$home_table"), remain: Some("$home_table")),
+                (id: "worked_shift", hours: (9, 16), at: Some("$inn"),
+                 activity: Visit("inn_common_table_work"), linger: Some("use"), remain: Some("$inn")),
+                (id: "home_for_supper", hours: (18, 21), at: Some("$home"),
+                 activity: Visit("$home_table"), remain: Some("$home_table")),
             ],
         ),
         "retired_smith_day": (
             otherwise: Some("$home"),
             windows: [
                 (id: "morning_fishing", hours: (7, 10), at: Some("$pond"),
-                 activity: Work("anvil_pond_rod"), requires: Some("npc_hobford_goose"),
+                 activity: Work(["anvil_pond_rod"]), requires: Some("npc_hobford_goose"),
                  then: Some("$home")),
+                (id: "checked_forge", hours: (10, 16), activity: Visit("$forge"), remain: Some("$forge")),
+                (id: "home_for_supper", hours: (16, 21), at: Some("$home"),
+                 activity: Visit("forge_family_table_place"), remain: Some("forge_family_table_place")),
+            ],
+        ),
+        "mayor_day": (
+            otherwise: Some("$home"),
+            windows: [
+                (id: "breakfast", hours: (7, 9), at: Some("$home"),
+                 activity: Visit("mayor_kitchen"), remain: Some("mayor_kitchen")),
+                (id: "office_hours", hours: (9, 12), at: Some("$office"),
+                 activity: Visit("mayor_office_desk"), remain: Some("mayor_office_desk")),
+                (id: "walked_town", hours: (12, 15), activity: Visit("$common"), remain: Some("$common")),
+                (id: "finished_letters", hours: (15, 17), at: Some("$office"),
+                 activity: Visit("mayor_office_desk"), remain: Some("mayor_office_desk")),
+                (id: "supper", hours: (17, 19), activity: Visit("$inn"), remain: Some("$inn")),
             ],
         ),
     },
@@ -386,21 +434,35 @@
         "npc_hobford_kit": (
             domain: "repair_shop_day",
             dormant_brain: Some("keeps_to_its_tasks"),
-            places: {"shop": "@kit_repair_pickup", "parts_supplier": "@temper_trade_counter"},
+            places: {"home": "kit_home", "shop": "kit_shop", "parts_supplier": "temper_shop"},
             lines: {"receiver_parts": "Temper, have you got a spring that will fit this receiver?"},
             activity_rows: {"work": "repair_receiver"},
         ),
+        "npc_hobford_agnes": (
+            domain: "inn_shift_day",
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"home": "$npc_hobford_kit.home", "home_table": "@rented_home_table_place", "inn": "drovers_rest"},
+            activity_rows: {"use": "interact"},
+        ),
         "npc_hobford_goose": (
             domain: "millstream_inn_visit",
-            places: {"fishing_bank": "@goose_fishing_bank", "inn": "@inn_common_arrival", "pond": "@hobford_pond_west"},
+            places: {"fishing_bank": "goose_bank", "inn": "drovers_rest", "pond": "farm_pond",
+                     "anvil_home": "$npc_hobford_anvil.home"},
             dormant_brain: Some("goes_on_its_way"),
             activity_rows: {"work": "tend_fishing_line"},
+            lines: {"plan_to_fish": "If you're going down to the pond tomorrow, save me a spot."},
         ),
         "npc_hobford_anvil": (
             domain: "retired_smith_day",
-            places: {"home": "@anvil_forge_home", "pond": "@hobford_pond_west"},
+            places: {"home": "forge_home", "pond": "farm_pond", "forge": "temper_shop"},
             dormant_brain: Some("goes_on_its_way"),
             activity_rows: {"work": "tend_fishing_line"},
+        ),
+        "npc_hobford_widdershins": (
+            domain: "mayor_day",
+            active_after_flag: Some("intro_survey_meeting_ended"),
+            places: {"home": "mayor_home", "office": "town_office", "common": "village_common", "inn": "drovers_rest"},
+            dormant_brain: Some("keeps_to_its_tasks"),
         ),
         "npc_valley_innkeeper": (
             domain: "innkeeper_day",
@@ -411,6 +473,7 @@
         // Nikobolt keeps 8 to 18 and lunches at noon.
         "npc_science_nikobolt": (
             domain: "eureka_scientist_day",
+            reconstruct_presence: true,
             // The hours are authored: read from this file each time a scientist
             // plans, never kept as the scientist's own facts.
             authored: {
@@ -438,6 +501,7 @@
         // Coulomba keeps 10 to 20 and lunches at one.
         "npc_science_coulomba": (
             domain: "eureka_scientist_day",
+            reconstruct_presence: true,
             authored: {
                 "arrive_hour": Int(10),
                 "lunch_hour": Int(13),
@@ -493,5 +557,6 @@
         "tidy_table": 0.175,
         "sit": 0.65,
         "work": 0.35,
+        "sleep": 8.0,
     },
 )

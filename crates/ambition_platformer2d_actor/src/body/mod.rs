@@ -486,17 +486,17 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         app.add_systems(
             sim,
             (
-                crate::body::seating::advance.run_if(any_with_component::<crate::body::seating::ChairUse>),
+                crate::body::seating::advance.run_if(any_with_component::<crate::body::seating::FurnitureUse>),
                 crate::body::seating::press
                     .after(ambition_platformer2d_interaction::InteractSelectionSet)
-                    .run_if(|book: Res<crate::body::life::LifeBook>| !book.seats.is_empty()),
+                    .run_if(|book: Res<crate::body::life::LifeBook>| !book.seats.is_empty() || !book.beds.is_empty()),
                 crate::body::life::attach_lives.run_if(|book: Res<crate::body::life::LifeBook>| !book.lives.is_empty()),
                 crate::body::life::live_lives.run_if(any_with_component::<crate::body::life::Life>),
                 crate::body::life::put_returning_lives.run_if(any_with_component::<crate::body::life::Life>),
                 crate::body::life::keep_life_ledger.run_if(any_with_component::<crate::body::life::Life>),
                 crate::body::gathering::advance
                     .run_if(|book: Res<crate::body::life::LifeBook>| !book.gatherings.is_empty())
-                    .run_if(any_with_component::<crate::body::seating::ChairUse>),
+                    .run_if(any_with_component::<crate::body::seating::FurnitureUse>),
             )
                 .chain()
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
@@ -510,8 +510,8 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
             sim,
             crate::body::seating::offer_seats
                 .run_if(
-                    any_with_component::<crate::body::seating::ChairUse>
-                        .or_else(|book: Res<crate::body::life::LifeBook>| !book.seats.is_empty())
+                    any_with_component::<crate::body::seating::FurnitureUse>
+                        .or_else(|book: Res<crate::body::life::LifeBook>| !book.seats.is_empty() || !book.beds.is_empty())
                         .or_else(|offers: Res<ambition_platformer2d_interaction::SeatOffers>| !offers.0.is_empty()),
                 )
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerInput)

@@ -56,11 +56,8 @@
 //!
 //! **Offscreen.** A body in a room that is not live is not simulated. The
 //! [`LifeLedger`] keeps each character's facts and the hour it last planned
-//! while its body is live; a body built again (its room is live again) takes
-//! its life from there and catches up by schedule arithmetic: each whole hour
-//! it missed is planned and its steps' effects applied, with no walking, and
-//! the current hour's plan is planned and its leading `go_to` steps done at
-//! once. The body is put at the last place its schedule sent it.
+//! while its body is live. When the body returns, each missed hour can
+//! complete local placement and timed steps within that hour's capacity.
 //!
 //! Rollback state: the plan, how far it is, the facts and the claim. The
 //! planner is not: it runs on the tick a plan is asked for, from the restored
@@ -71,15 +68,17 @@ use std::sync::Arc;
 
 use ambition_characters::actor::CharacterForm;
 use ambition_life_planning::{Facts, Refusal, Step};
+use ambition_persistence::save::AmbitionGameSave;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSet, RoomSpec};
 use bevy::ecs::change_detection::DetectChanges as _;
 use bevy::prelude::{Commands, Component, Entity, In, Local, Query, Res, ResMut, Resource, Without, World};
 
 use super::visit::{Visit, VisitOutcome, VisitOwner};
 use super::prop_contacts::{PropContacts, face_point, in_reach};
-use super::seating::{self, ChairUse, SeatBody};
+use super::seating::{self, FurnitureUse, FurnitureBody, Posture};
 
 /// The planning contract's types, so a reader of a [`Life`] or a game
 /// publishing a [`LifeBook`] needs no second crate. The executor names no
@@ -96,6 +95,8 @@ pub const RELEASE: &str = "release";
 pub const SAY: &str = "say";
 /// The verb that seats a body at its claimed place.
 pub const SIT: &str = "sit";
+/// The verb that lies down at a claimed bed.
+const SLEEP: &str = "sleep";
 /// The verb that uses a work contact on a claimed prop.
 const WORK: &str = "work";
 /// The verbs the executor carries out itself; any other must be a declared
@@ -117,6 +118,8 @@ pub struct LifeBook {
     pub holds: BTreeMap<String, f32>,
     /// Room names, seat points, and the focus point for each seat.
     pub seats: BTreeMap<String, BTreeMap<String, String>>,
+    /// Names of beds offered to driven bodies.
+    pub beds: BTreeSet<String>,
     /// The chair idle row for each form that can sit.
     pub seated_rows: BTreeMap<String, String>,
 }
@@ -124,8 +127,11 @@ pub struct LifeBook {
 #[derive(Clone, Debug, PartialEq)]
 pub struct LifeSpec {
     pub domain: String,
+    pub active_after_flag: Option<String>,
     /// The domain can complete supported past activities on re-entry.
     pub retrospective: bool,
+    /// Allow missed hours to use current presence in the room.
+    pub reconstruct_presence: bool,
     /// The facts a body starts with (what it has done: `ate`).
     pub facts: Facts,
     /// The facts the author owns (its hours): written into the body's facts
@@ -140,6 +146,8 @@ pub struct LifeSpec {
     pub observes: BTreeMap<String, Observation>,
     /// Animation rows for this body's timed activities.
     pub activity_rows: BTreeMap<String, String>,
+    /// The end hour for tasks that must finish at the close of their window.
+    pub activity_ends: BTreeMap<String, i64>,
 }
 
 impl LifeBook {
@@ -187,6 +195,8 @@ pub enum Observation {
 pub struct LifeLedger {
     pub rows: BTreeMap<String, LedgerRow>,
     pub(crate) dormant_hour: Option<(u32, i64)>,
+    /// Residents that were still traveling when this hour started.
+    dormant_deferred: BTreeMap<String, SimId>,
     pub(crate) expeditions: super::expedition::ExpeditionLog,
     pub(crate) gatherings: super::gathering::GatheringLog,
     /// The hours offscreen catch-ups have booked each thing for, by (room
@@ -269,7 +279,7 @@ pub enum Doing {
     GoingTo(ae::Vec2),
     /// At the task until this time (seconds of the clock since day 0).
     Holding { until: f64 },
-    /// On a seat from entry to exit.
+    /// Using furniture from entry to exit.
     Sitting,
 }
 
@@ -294,20 +304,20 @@ pub enum LifeStop {
     Unsupported(String),
     /// A `say` topic the life authors no line for.
     NothingToSay(String),
-    /// The body cannot sit at this place.
-    SeatUnavailable(String),
+    /// The body cannot use this slot.
+    FurnitureUnavailable(String),
 }
 
 impl LifeStop {
     /// A stop that plans again at once, rather than at the next hour.
     fn replans(&self) -> bool {
-        matches!(self, Self::NoRoute(_) | Self::ExecutionFailed(_) | Self::NoPlace(_) | Self::Interrupted(_))
+        matches!(self, Self::NoRoute(_) | Self::ExecutionFailed(_) | Self::NoPlace(_) | Self::FurnitureUnavailable(_) | Self::Interrupted(_))
     }
 
     /// The fact a failed step leaves for the next plan.
     fn fact(&self) -> Option<String> {
         match self {
-            Self::NoRoute(place) | Self::ExecutionFailed(place) => Some(format!("{UNREACHABLE}{place}")),
+            Self::NoRoute(place) | Self::ExecutionFailed(place) | Self::FurnitureUnavailable(place) => Some(format!("{UNREACHABLE}{place}")),
             Self::NoPlace(place) => Some(format!("{ABSENT}{place}")),
             _ => None,
         }
@@ -375,18 +385,23 @@ pub fn attach_lives(
     mut commands: Commands,
     book: Res<LifeBook>,
     ledger: Res<LifeLedger>,
+    save: Option<Res<AmbitionGameSave>>,
     specs: LiveRoomSpecs,
     bodies: Query<(Entity, &CharacterForm), Without<Life>>,
 ) {
     for (body, worn) in &bodies {
         if let Some(spec) = book.lives.get(worn.id()) {
-            if specs.spec_of(body).is_some_and(|room| room.metadata.gallery) {
+            if !life_is_active(spec, save.as_deref()) || specs.spec_of(body).is_some_and(|room| room.metadata.gallery) {
                 continue;
             }
             let life = ledger.rows.get(worn.id()).map_or_else(|| Life::new(spec), |row| Life::returning(spec, row));
             commands.entity(body).insert(life);
         }
     }
+}
+
+fn life_is_active(spec: &LifeSpec, save: Option<&AmbitionGameSave>) -> bool {
+    spec.active_after_flag.as_deref().is_none_or(|flag| save.is_some_and(|save| save.data().flag(flag)))
 }
 
 /// Keep each living body's facts and plan hour in the ledger.
@@ -569,10 +584,7 @@ impl RoomFacts<'_> {
 /// A live body executes the rest of the plan when its room opens.
 pub fn start_dormant_lives(world: &mut World) {
     use super::journey::{canonical_occurrence, send_unseen, whereabouts_of, Journeys, Whereabouts};
-    use ambition_platformer2d_shared_tangle::{
-        lifecycle::{session_world_component, AuthoredOccurrences},
-        sim_id::SimId,
-    };
+    use ambition_platformer2d_shared_tangle::lifecycle::{session_world_component, AuthoredOccurrences};
     use bevy::prelude::With;
 
     let Some(book) = world.get_resource::<LifeBook>() else { return };
@@ -589,16 +601,36 @@ pub fn start_dormant_lives(world: &mut World) {
     }
     let hour = clock.hour(cycle).floor() as i64;
     let now = (clock.day, hour);
-    if ledger.dormant_hour == Some(now) {
+    let new_hour = ledger.dormant_hour != Some(now);
+    let candidates: Vec<_> = if new_hour {
+        let names: Vec<_> = book.dormant_brains.keys().cloned().collect();
+        let mut ledger = world.resource_mut::<LifeLedger>();
+        ledger.dormant_hour = Some(now);
+        ledger.dormant_deferred.clear();
+        names.into_iter().filter_map(|name| {
+            let id = canonical_occurrence(world, &name).ok()?;
+            Some((name, id))
+        }).collect()
+    } else {
+        let journeys = world.resource::<Journeys>();
+        ledger.dormant_deferred.iter()
+            .filter(|(_, id)| !journeys.records.contains_key(*id))
+            .map(|(name, id)| (name.clone(), id.clone())).collect()
+    };
+    if candidates.is_empty() {
         return;
     }
-    let candidates = book.dormant_brains.keys().cloned().collect::<Vec<_>>();
-    world.resource_mut::<LifeLedger>().dormant_hour = Some(now);
     let mut live_bodies = world.query_filtered::<&SimId, With<ae::BodyKinematics>>();
     let live = live_bodies.iter(world).cloned().collect::<BTreeSet<_>>();
-    for name in candidates {
-        let Ok(id) = canonical_occurrence(world, &name) else { continue };
-        if live.contains(&id) || world.resource::<Journeys>().records.contains_key(&id) {
+    for (name, id) in candidates {
+        if !new_hour {
+            world.resource_mut::<LifeLedger>().dormant_deferred.remove(&name);
+        }
+        if live.contains(&id) {
+            continue;
+        }
+        if world.resource::<Journeys>().records.contains_key(&id) {
+            world.resource_mut::<LifeLedger>().dormant_deferred.insert(name, id);
             continue;
         }
         let Some(rooms) = session_world_component::<RoomSet>(world) else { continue };
@@ -606,6 +638,9 @@ pub fn start_dormant_lives(world: &mut World) {
         let Whereabouts::At { room, .. } = whereabouts_of(occurrences, rooms, &id) else { continue };
         let book = world.resource::<LifeBook>();
         let Some(spec) = book.lives.get(&name) else { continue };
+        if !life_is_active(spec, world.get_resource::<AmbitionGameSave>()) {
+            continue;
+        }
         let ledger = world.resource::<LifeLedger>();
         if ledger.expeditions.commits(&name) {
             continue;
@@ -639,7 +674,11 @@ pub fn start_dormant_lives(world: &mut World) {
         let Some(step) = plan.first().filter(|step| step.action.verb == GO_TO) else { continue };
         let Some(place) = step.action.target.as_deref() else { continue };
         let destination = if let Some(anchor) = place.strip_prefix('@') {
-            rooms.anchor_room(anchor).filter(|destination| *destination != room).map(|destination| (destination, place))
+            let Some(destination) = rooms.anchor_room(anchor) else {
+                bevy::log::warn!("routine of `{name}` waits in `{room}`: destination `{place}` is missing or ambiguous");
+                continue;
+            };
+            (destination != room).then_some((destination, place))
         } else {
             elsewhere(place, Some(&room))
         };
@@ -662,8 +701,7 @@ struct Look<'a> {
     here: ae::Vec2,
     /// The feet of a body that can use a prop, and whether the body is still.
     ready: Option<(ae::Vec2, bool)>,
-    can_sit: bool,
-    chair: Option<&'a ChairUse>,
+    chair: Option<&'a FurnitureUse>,
     /// Where a speech bubble over the body goes.
     speaks_at: ae::Vec2,
     visit: Option<&'a Visit>,
@@ -707,10 +745,10 @@ pub(crate) fn live_lives(
             Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
             Option<&ambition_characters::control::brain_binding::BrainBinding>,
         ),
-        Option<SeatBody>,
-        Option<&ChairUse>,
+        Option<FurnitureBody>,
+        Option<&FurnitureUse>,
     )>,
-    chairs: Query<(Entity, &ChairUse)>,
+    chairs: Query<(Entity, &FurnitureUse)>,
     journeys: Option<Res<super::journey::Journeys>>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     mut ledger: ResMut<LifeLedger>,
@@ -779,8 +817,6 @@ pub(crate) fn live_lives(
             || sim_id.zip(journeys.as_ref()).is_some_and(|(id, journeys)| journeys.records.contains_key(id));
         let committed = ledger.expeditions.commits(&character);
         let ready = seat_body.and_then(|seat| seat.routine_ready());
-        let can_sit = ready.is_some() && landmarks.as_ref().zip(book.seated_rows.get(&character))
-            .is_some_and(|(landmarks, row)| seating::seat_contact(landmarks, body, row).is_some());
         let look = Look {
             body,
             room: rooms.of(body),
@@ -789,7 +825,6 @@ pub(crate) fn live_lives(
             social: social.as_deref().map(|book| (book, &*witnesses, character.as_str())),
             here: kinematics.pos,
             ready,
-            can_sit,
             chair,
             speaks_at: kinematics.pos + ae::Vec2::new(0.0, -kinematics.size().y * 0.72 - 16.0),
             visit,
@@ -858,6 +893,21 @@ pub(crate) fn live_lives(
             });
         if new_hour || seen_change {
             if new_hour {
+                let hour_start = hold_seconds(hour as f32, &cycle)
+                    + f64::from(clock.day) * f64::from(cycle.day_length_s);
+                if matches!(life.doing, Doing::Holding { until } if until <= hour_start)
+                    && life.steps.first().is_some_and(|step| {
+                        if step.action.verb != WORK {
+                            return true;
+                        }
+                        let target = step.action.target.as_deref().unwrap_or_default();
+                        life.claim.as_deref() == Some(target)
+                            && work_points(&contacts, specs.spec_of(body), target).zip(look.ready)
+                                .is_some_and(|((floor, _), (feet, still))| still && in_reach(feet, floor))
+                    })
+                {
+                    finish_step(&mut life, &book);
+                }
                 // What failed last hour may not fail now.
                 life.facts.retain(|name, _| !name.starts_with(UNREACHABLE) && !name.starts_with(ABSENT));
                 if life.planned_in.is_some_and(|(day, _)| day != clock.day) {
@@ -874,11 +924,12 @@ pub(crate) fn live_lives(
             life.because = Some(why);
             replan(&mut commands, &mut life, &book, &mut facts, &look, hour);
         }
-        if carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look, &contacts) == Carried::LostClaim {
+        let pose = (character.as_str(), landmarks.as_ref());
+        if carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look, &contacts, pose) == Carried::LostClaim {
             // Plan again at once, from what the body now sees; once a tick.
             life.because = life.stopped.clone();
             replan(&mut commands, &mut life, &book, &mut facts, &look, hour);
-            let _ = carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look, &contacts);
+            let _ = carry_out(&mut commands, &mut life, &book, &cycle, now, &specs, &mut facts, &look, &contacts, pose);
         }
     }
     // The bookings this tick's catch-ups made, kept for the bodies that come
@@ -974,11 +1025,8 @@ fn begin_day(life: &mut Life, spec: Option<&LifeSpec>) {
     }
 }
 
-/// A body built again catches up the hours it was away: each whole hour it
-/// missed is planned and its steps' effects applied (no walking; a thing one
-/// holds is booked for that hour, `plan_an_hour_away`); the current hour is planned and
-/// its leading walks done at once; and the body is to be put at the last
-/// place the schedule sent it.
+/// Complete supported steps from each missed hour. Place the body at the
+/// last valid local destination its schedule reached.
 #[allow(clippy::too_many_arguments)]
 fn catch_up(
     commands: &mut Commands,
@@ -1001,6 +1049,7 @@ fn catch_up(
     let (from_day, from_hour) = life.planned_in.unwrap_or((day, hour));
     let missed = ((i64::from(day) - i64::from(from_day)) * 24 + (hour - from_hour) - 1).clamp(0, CATCH_UP_HOURS);
     let mut last_place = None;
+    let room = specs.spec_of(look.body);
     // The day of the hour last planned; each midnight crossed begins a day.
     let mut planned_day = i64::from(from_day);
     let now = i64::from(day) * 24 + hour;
@@ -1028,7 +1077,8 @@ fn catch_up(
     {
         if target.starts_with('@') || elsewhere(target, look.place.as_deref()).is_some()
             || look.place.as_ref().and_then(|room| book.seats.get(room)).is_some_and(|seats| seats.contains_key(target))
-            || life.steps.iter().any(|step| step.action.verb == WORK && step.action.target.as_deref() == Some(target))
+            || life.steps.iter().any(|step| matches!(step.action.verb.as_str(), WORK | SLEEP) && step.action.target.as_deref() == Some(target))
+            || room.and_then(|room| place_named(room, target, look.here)).is_none()
         {
             break;
         }
@@ -1040,43 +1090,9 @@ fn catch_up(
         .filter(|place| *place != look.here);
 }
 
-/// The hours of the day each thing a plan claims is held for: the holds of
-/// its steps between the claim and the release (or the plan's end). A second
-/// claim lets the first go, as it does when carried out.
-fn held_by(plan: &[Step], book: &LifeBook) -> BTreeMap<String, f32> {
-    let mut held = BTreeMap::new();
-    let mut open: Option<String> = None;
-    for step in plan {
-        let target = step.action.target.clone().unwrap_or_default();
-        match step.action.verb.as_str() {
-            CLAIM => {
-                held.entry(target.clone()).or_insert(0.0);
-                open = Some(target);
-            }
-            RELEASE if open.as_ref() == Some(&target) => open = None,
-            verb => {
-                if let Some(thing) = &open {
-                    *held.get_mut(thing).expect("an open claim is booked") += book.holds.get(verb).copied().unwrap_or(0.0);
-                }
-            }
-        }
-    }
-    held
-}
-
-/// Plan the hour `at` (day * 24 + hour) of a body that was away, and book
-/// the things its plan holds. Nothing is simulated: a thing has the hour to
-/// give, the bodies that catch up on one tick book it in the order they are
-/// looked at (by character id, the same on every peer), and a plan that would
-/// hold a thing longer than the hour has left plans again with it taken.
-/// The booking is never overrun: when no fact the body observes can tell the
-/// planner the thing is taken (no `Free` of it, or it is already false and
-/// the planner claims it anyway), the hour has no plan and nothing it would
-/// have done is applied.
-///
-/// The booking counts hours, not intervals: two quarter-hour uses fit in one
-/// hour, and which came first is not decided. It keeps the sum of uses within
-/// the time a thing has; it is not a timetable.
+/// Select one plan for a missed hour and book the time it uses. If its first
+/// timed step cannot fit the object's capacity, let the planner try another
+/// activity before the body spends time.
 fn plan_an_hour_away(
     domain: &dyn LifePlanner,
     life: &mut Life,
@@ -1085,47 +1101,106 @@ fn plan_an_hour_away(
     look: &Look,
     at: i64,
 ) -> Option<Vec<Step>> {
-    facts_to_plan_by(life, facts, look, at.rem_euclid(24), Some(at));
-    // Each pass that plans again sets one more observed fact to false, so
-    // this ends.
-    loop {
-        let plan = domain.plan(&life.facts).ok()?;
-        if plan.iter().any(|step| {
-            matches!(step.action.verb.as_str(), SIT | WORK) || (step.action.verb == GO_TO && step.action.target.as_deref()
-                .is_some_and(|target| target.starts_with('@') || elsewhere(target, look.place.as_deref()).is_some()))
-        }) {
-            // Start journeys and use prop contacts when the body is live.
-            return None;
-        }
-        let held = held_by(&plan, book);
-        let over = held
-            .iter()
-            .find(|(thing, hours)| facts.booked(look.place.as_deref(), thing, at) + **hours > 1.0 + f32::EPSILON)
-            .map(|(thing, _)| thing.clone());
-        let Some(thing) = over else {
-            for (thing, hours) in held {
-                let key = (look.place.clone(), thing, at);
-                *facts.booked.entry(key.clone()).or_default() += hours;
-                facts.added.push((look.room, key, hours));
-            }
-            return Some(plan);
-        };
-        let names: Vec<String> = look
-            .spec?
-            .observes
-            .iter()
-            .filter(|(name, observation)| {
-                **observation == Observation::Free(thing.clone()) && life.facts.get(*name) != Some(&Value::Bool(false))
-            })
-            .map(|(name, _)| name.clone())
-            .collect();
-        if names.is_empty() {
-            return None;
-        }
-        for name in names {
-            life.facts.insert(name, Value::Bool(false));
-        }
+    let spec = look.spec?;
+    if spec.observes.values().any(|observation| match observation {
+        Observation::Present(_) => !spec.reconstruct_presence,
+        Observation::WitnessedHarm(_) => true,
+        _ => false,
+    }) {
+        return None;
     }
+    let room = look.rooms.zip(look.place.as_deref()).and_then(|(rooms, place)| {
+        rooms.spec_at(rooms.room_index_by_id(place)?)
+    });
+    facts_to_plan_by(life, facts, look, at.rem_euclid(24), Some(at));
+    loop {
+        let mut plan = domain.plan(&life.facts).ok()?;
+        let completed = match admit_past_hour(&plan, book, room, look.here, |thing| {
+            facts.booked(look.place.as_deref(), thing, at)
+        }) {
+            PastHour::Completed { steps, bookings } => {
+                for (thing, hours) in bookings {
+                    let key = (look.place.clone(), thing, at);
+                    *facts.booked.entry(key.clone()).or_default() += hours;
+                    facts.added.push((look.room, key, hours));
+                }
+                steps
+            }
+            PastHour::Taken(thing) => {
+                let mut changed = false;
+                for (name, observation) in &spec.observes {
+                    if matches!(observation, Observation::Free(slot) if slot == thing)
+                        && life.facts.get(name) != Some(&Value::Bool(false))
+                    {
+                        life.facts.insert(name.clone(), Value::Bool(false));
+                        changed = true;
+                    }
+                }
+                if !changed {
+                    return None;
+                }
+                continue;
+            }
+        };
+        plan.truncate(completed);
+        return Some(plan);
+    }
+}
+
+enum PastHour<'a> {
+    Completed { steps: usize, bookings: BTreeMap<String, f32> },
+    Taken(&'a str),
+}
+
+/// A missed hour has one body-hour and one hour per claim. Book the time
+/// spent on a partial step without settling its effects.
+fn admit_past_hour<'a>(
+    plan: &'a [Step], book: &LifeBook, room: Option<&RoomSpec>, here: ae::Vec2,
+    booked: impl Fn(&str) -> f32,
+) -> PastHour<'a> {
+    let mut steps = 0;
+    let mut bookings = BTreeMap::new();
+    let mut claim = None;
+    let mut remaining = 1.0_f32;
+    for step in plan {
+        let verb = step.action.verb.as_str();
+        let target = step.action.target.as_deref().unwrap_or_default();
+        if remaining <= f32::EPSILON && verb != RELEASE {
+            break;
+        }
+        match verb {
+            GO_TO if !target.starts_with('@') && room.and_then(|room| place_named(room, target, here)).is_some() => {}
+            CLAIM => claim = Some(target),
+            RELEASE => {
+                if claim == Some(target) {
+                    claim = None;
+                }
+            }
+            GO_TO | SIT | SLEEP | WORK | SAY => break,
+            _ => {
+                let Some(hours) = book.holds.get(verb).copied().filter(|hours| hours.is_finite() && *hours >= 0.0) else {
+                    break;
+                };
+                let wanted = hours.min(remaining);
+                let capacity = claim.map_or(remaining, |slot| {
+                    (1.0 - booked(slot) - bookings.get(slot).copied().unwrap_or(0.0)).max(0.0)
+                });
+                if let Some(slot) = claim.filter(|_| capacity + f32::EPSILON < wanted && remaining == 1.0) {
+                    return PastHour::Taken(slot);
+                }
+                let spent = wanted.min(capacity);
+                if let Some(slot) = claim.filter(|_| spent > 0.0) {
+                    *bookings.entry(slot.to_owned()).or_default() += spent;
+                }
+                remaining -= spent;
+                if spent + f32::EPSILON < hours {
+                    break;
+                }
+            }
+        }
+        steps += 1;
+    }
+    PastHour::Completed { steps, bookings }
 }
 
 fn replan(commands: &mut Commands, life: &mut Life, book: &LifeBook, facts: &mut RoomFacts, look: &Look, hour: i64) {
@@ -1199,6 +1274,11 @@ fn finish_step(life: &mut Life, book: &LifeBook) {
     life.doing = if life.steps.is_empty() { Doing::Idle } else { Doing::Starting };
 }
 
+fn work_points(contacts: &PropContacts, room: Option<&RoomSpec>, target: &str) -> Option<(ae::Vec2, ae::Vec2)> {
+    let prop = contacts.named(room?, target)?;
+    Some((prop.point("contact:approach")?, prop.point("contact:work")?))
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Carried {
     /// The body waits on its step, or its plan is spent or stopped.
@@ -1218,6 +1298,7 @@ fn carry_out(
     facts: &mut RoomFacts,
     look: &Look,
     contacts: &PropContacts,
+    pose: (&str, Option<&ambition_combat::body_landmarks::BodyLandmarks>),
 ) -> Carried {
     let body = look.body;
     // Each pass either waits (return) or finishes a step; a plan's steps are
@@ -1315,25 +1396,39 @@ fn carry_out(
                 }
                 finish_step(life, book);
             }
-            Doing::Starting if step.action.verb == SIT => {
+            Doing::Starting if matches!(step.action.verb.as_str(), SIT | SLEEP) => {
+                let verb = step.action.verb.as_str();
+                let posture = if verb == SIT { Posture::Chair } else { Posture::Bed };
+                let supported = pose.1.zip(posture.idle(book, pose.0))
+                    .is_some_and(|(landmarks, row)| posture.supported(landmarks, body, row));
                 let seat = life.claim.as_deref();
                 let points = seat.zip(specs.spec_of(body)).and_then(|(seat, room)| {
-                    let focus = book.seats.get(&room.id)?.get(seat)?;
-                    seating::seat_place(contacts, room, seat, focus)
+                    if posture == Posture::Chair {
+                        let focus = book.seats.get(&room.id)?.get(seat)?;
+                        seating::seat_place(contacts, room, seat, focus)
+                    } else {
+                        seating::bed_place(contacts, room, seat)
+                    }
                 });
-                let length = book.holds.get(SIT).copied().filter(|length| length.is_finite() && *length > 0.0);
+                let length = book.holds.get(verb).copied().filter(|length| length.is_finite() && *length > 0.0);
                 let contact = points.zip(look.ready)
-                    .filter(|(seat, (feet, _))| look.can_sit && in_reach(*feet, seat.floor));
+                    .filter(|(seat, (feet, _))| supported && in_reach(*feet, seat.floor));
                 let (Some((points, (_, still))), Some(room), Some(seat), Some(length)) = (contact, look.room, seat, length) else {
                     let name = life.claim.clone().unwrap_or(target);
                     facts.release(body, look.room, life);
-                    stop(life, LifeStop::SeatUnavailable(name));
+                    stop(life, LifeStop::FurnitureUnavailable(name));
                     return Carried::Waits;
                 };
                 if !still {
                     return Carried::Waits;
                 }
-                seating::begin(commands, body, room, seat, points, Some(hold_seconds(length, cycle) as f32));
+                let mut duration = hold_seconds(length, cycle);
+                if let Some(end) = look.spec.and_then(|spec| spec.activity_ends.get(&step.task)) {
+                    let day = f64::from(cycle.day_length_s);
+                    let remaining = (hold_seconds(*end as f32, cycle) - now.rem_euclid(day)).rem_euclid(day);
+                    duration = duration.min(remaining);
+                }
+                seating::begin(commands, body, room, seat, posture, points, Some(duration as f32));
                 life.doing = Doing::Sitting;
                 return Carried::Waits;
             }
@@ -1343,10 +1438,7 @@ fn carry_out(
                     stop(life, LifeStop::Unsupported(WORK.into()));
                     return Carried::Waits;
                 }
-                let points = specs.spec_of(body).and_then(|room| {
-                    let prop = contacts.named(room, &target)?;
-                    Some((prop.point("contact:approach")?, prop.point("contact:work")?))
-                });
+                let points = work_points(contacts, specs.spec_of(body), &target);
                 let Some((floor, work)) = points else {
                     facts.release(body, look.room, life);
                     stop(life, LifeStop::NoPlace(target));
@@ -1422,14 +1514,15 @@ fn carry_out(
             }
             Doing::Sitting => {
                 let Some(chair) = look.chair else {
+                    let verb = step.action.verb.clone();
                     facts.release(body, look.room, life);
-                    stop(life, LifeStop::Interrupted(SIT.into()));
+                    stop(life, LifeStop::Interrupted(verb));
                     return Carried::Waits;
                 };
                 if !chair.complete() {
                     return Carried::Waits;
                 }
-                commands.entity(body).remove::<ChairUse>();
+                commands.entity(body).remove::<FurnitureUse>();
                 facts.release(body, look.room, life);
                 finish_step(life, book);
             }
@@ -1558,6 +1651,7 @@ pub fn restore_lives_from_save(
     }
     ledger.rows = rows;
     ledger.dormant_hour = None;
+    ledger.dormant_deferred.clear();
 }
 
 /// The day clock's durable section: the day, from 1, and the whole sim
@@ -1673,13 +1767,16 @@ mod tests {
     fn spec() -> LifeSpec {
         LifeSpec {
             domain: "bench".into(),
+            active_after_flag: None,
             retrospective: true,
+            reconstruct_presence: false,
             facts: Facts::new(),
             authored: Facts::new(),
             daily: Facts::new(),
             lines: BTreeMap::new(),
             observes: [("bench_free".to_string(), Observation::Free("bench".into()))].into(),
             activity_rows: BTreeMap::new(),
+            activity_ends: BTreeMap::new(),
         }
     }
 
@@ -1743,7 +1840,7 @@ mod tests {
     /// What each of three bodies catching up one hour does, when a use of
     /// the bench takes `use_hours`.
     fn three_catch_up(use_hours: f32) -> Vec<String> {
-        let book = LifeBook { holds: [("use".to_string(), use_hours)].into(), ..Default::default() };
+        let book = LifeBook { holds: [("use".to_string(), use_hours), ("read".to_string(), 0.25)].into(), ..Default::default() };
         let spec = spec();
         let mut facts =
             RoomFacts { claims: BTreeMap::new(), present: &|_, _| false, said: Vec::new(), booked: BTreeMap::new(), added: Vec::new() };
@@ -1755,7 +1852,6 @@ mod tests {
             social: None,
             here: ae::Vec2::ZERO,
             ready: None,
-            can_sit: false,
             chair: None,
             speaks_at: ae::Vec2::ZERO,
             visit: None,
@@ -1782,6 +1878,27 @@ mod tests {
         // Three quarters: the hour has a quarter left, which a second use
         // would overrun, so the second body plans again with the bench taken.
         assert_eq!(three_catch_up(0.75), ["claim", "read", "read"]);
+    }
+
+    #[test]
+    fn a_missed_hour_books_the_partial_step_without_finishing_it() {
+        let book = LifeBook { holds: [("use".to_string(), 0.75)].into(), ..Default::default() };
+        let step = |verb: &str, target: &str| Step {
+            task: verb.into(),
+            action: Action { verb: verb.into(), target: Some(target.into()) },
+            because: Vec::new(),
+        };
+        let plan = [step(CLAIM, "bench"), step("use", "bench"), step(CLAIM, "desk"), step("use", "desk")];
+        let PastHour::Completed { steps, bookings } = admit_past_hour(&plan, &book, None, ae::Vec2::ZERO, |_| 0.0)
+            else { panic!("the bench is available"); };
+        assert_eq!(steps, 3);
+        assert_eq!(bookings, [("bench".to_string(), 0.75), ("desk".to_string(), 0.25)].into());
+
+        let blocked = [step(GO_TO, "missing_room:bench"), step(CLAIM, "bench"), step("use", "bench")];
+        let PastHour::Completed { steps, bookings } = admit_past_hour(&blocked, &book, None, ae::Vec2::ZERO, |_| 0.0)
+            else { panic!("a missing place stops the plan before the claim"); };
+        assert_eq!(steps, 0);
+        assert!(bookings.is_empty());
     }
 
     /// A planner that claims the bench whatever it is told.
@@ -1814,7 +1931,6 @@ mod tests {
                 social: None,
                 here: ae::Vec2::ZERO,
                 ready: None,
-                can_sit: false,
                 chair: None,
                 speaks_at: ae::Vec2::ZERO,
                 visit: None,
@@ -1824,6 +1940,12 @@ mod tests {
             };
             plan_an_hour_away(planner, &mut Life::new(spec), book, facts, &look, 9).map(|plan| plan[0].task.clone())
         }
+        let needs_company = LifeSpec {
+            observes: [("company".into(), Observation::Present("friend".into()))].into(),
+            ..spec()
+        };
+        assert_eq!(plan(&Greedy, &needs_company, &book, &mut facts), None);
+        assert!(facts.booked.is_empty());
         assert_eq!(plan(&Bench, &observing, &book, &mut facts).as_deref(), Some("claim"), "premise: the first body has the hour");
         // No `Free` of the bench to tell it: no plan, and the hour stays booked once.
         assert_eq!(plan(&Greedy, &blind, &book, &mut facts), None);
@@ -1908,7 +2030,7 @@ mod tests {
     /// the double booking this prevents.
     #[test]
     fn a_body_back_on_a_later_tick_books_against_the_earlier_ones() {
-        let book = LifeBook { holds: [("use".to_string(), 1.0)].into(), ..Default::default() };
+        let book = LifeBook { holds: [("use".to_string(), 1.0), ("read".to_string(), 0.25)].into(), ..Default::default() };
         let spec = spec();
         let look = Look {
             body: Entity::PLACEHOLDER,
@@ -1918,7 +2040,6 @@ mod tests {
             social: None,
             here: ae::Vec2::ZERO,
             ready: None,
-            can_sit: false,
             chair: None,
             speaks_at: ae::Vec2::ZERO,
             visit: None,

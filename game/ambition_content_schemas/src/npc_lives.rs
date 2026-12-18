@@ -26,10 +26,16 @@ pub const NPC_LIVES_SCHEMA: &str = "npc_lives";
 #[serde(deny_unknown_fields)]
 pub struct LifeRow {
     pub domain: String,
+    /// Start the routine after this world fact is set.
+    #[serde(default)]
+    pub active_after_flag: Option<String>,
+    /// Use current room presence when the life plans a missed hour.
+    #[serde(default)]
+    pub reconstruct_presence: bool,
     /// Brain preset for a journey that starts with no live body.
     #[serde(default)]
     pub dormant_brain: Option<String>,
-    /// Place assignments for the schedule's `$role` destinations.
+    /// Place IDs, anchor names, or another resident's role (`$resident.role`).
     #[serde(default)]
     pub places: BTreeMap<String, String>,
     /// The facts the character starts with (what it has done).
@@ -51,6 +57,8 @@ pub struct LifeRow {
     /// Animation rows for the character's timed activities.
     #[serde(default)]
     pub activity_rows: BTreeMap<String, String>,
+    #[serde(skip)]
+    pub activity_ends: BTreeMap<String, i64>,
 }
 
 /// A fact the world states, read when a body plans.
@@ -96,6 +104,9 @@ pub struct Expedition {
     pub members: BTreeMap<String, (String, String)>,
     pub leg_minutes: Option<u16>,
     pub site_minutes: Option<u16>,
+    pub prep_minutes: Option<u16>,
+    #[serde(default)]
+    pub prep_rows: BTreeMap<String, String>,
     #[serde(default)]
     pub site_rows: BTreeMap<String, String>,
 }
@@ -133,11 +144,26 @@ pub struct Cue {
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Place {
+    pub arrival: String,
+    #[serde(default)]
+    pub workstations: Vec<String>,
+    #[serde(default)]
+    pub seats: Vec<String>,
+    #[serde(default)]
+    pub beds: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct NpcLives {
     /// Planning domains by name.
     pub domains: BTreeMap<String, Domain>,
     #[serde(default)]
     pub schedules: BTreeMap<String, Schedule>,
+    /// Stable place IDs with arrival anchors and activity slots.
+    #[serde(default)]
+    pub places: BTreeMap<String, Place>,
     #[serde(default)]
     pub people: BTreeMap<String, ResidentProfile>,
     /// Members of a group start as friends. A personal relation can change that.
@@ -175,9 +201,25 @@ impl NpcLives {
                 schedule.bind_places(|destination| {
                     let Some(role) = destination.strip_prefix('$') else { return };
                     assigned = true;
-                    match life.places.get(role) {
-                        Some(anchor) if anchor.starts_with('@') && anchor.len() > 1 => destination.clone_from(anchor),
-                        _ => problems.push(format!("lives.{resident}.places.{role} needs a named anchor starting with @")),
+                    match self.place_assignment(resident, role) {
+                        Some(assignment) if assignment.starts_with('@') && assignment.len() > 1 => *destination = assignment.to_owned(),
+                        Some(assignment) if self.places.contains_key(assignment) => destination.clone_from(&self.places[assignment].arrival),
+                        _ => problems.push(format!("lives.{resident}.places.{role} needs a place ID or anchor")),
+                    }
+                });
+                schedule.bind_slots(|role, verb| {
+                    assigned = true;
+                    let slots = self.place_assignment(resident, role).and_then(|name| self.places.get(name))
+                        .map(|place| match verb {
+                            "work" => &place.workstations,
+                            "sleep" => &place.beds,
+                            _ => &place.seats,
+                        });
+                    if let Some(slots) = slots.filter(|slots| !slots.is_empty()) {
+                        slots.clone()
+                    } else {
+                        problems.push(format!("lives.{resident}.places.{role} needs a place with a {verb} slot"));
+                        Vec::new()
                     }
                 });
                 schedule.prepare_life(life);
@@ -193,11 +235,32 @@ impl NpcLives {
         }
         result
     }
+
+    fn place_assignment(&self, resident: &str, role: &str) -> Option<&str> {
+        let mut assignment = self.lives.get(resident)?.places.get(role)?.as_str();
+        let mut followed = BTreeSet::new();
+        while let Some(reference) = assignment.strip_prefix('$') {
+            let (resident, role) = reference.split_once('.')?;
+            if !followed.insert((resident, role)) {
+                return None;
+            }
+            assignment = self.lives.get(resident)?.places.get(role)?.as_str();
+        }
+        Some(assignment)
+    }
 }
 
 fn problems(authored: &NpcLives) -> Vec<String> {
     let mut problems = Vec::new();
     let is_anchor = |place: &str| place.starts_with('@') && place.len() > 1;
+    for (name, place) in &authored.places {
+        if !is_anchor(&place.arrival) {
+            problems.push(format!("places.{name}.arrival needs a named anchor"));
+        }
+        if place.workstations.iter().chain(&place.seats).chain(&place.beds).any(|slot| slot.trim().is_empty()) {
+            problems.push(format!("places.{name} has an empty slot name"));
+        }
+    }
     for (name, trip) in &authored.expeditions {
         if trip.every_days == 0 || trip.hours.0 >= trip.hours.1 || trip.hours.1 > 24 || trip.brain.trim().is_empty() {
             problems.push(format!("expeditions.{name} needs a cadence, a departure window, and a brain preset"));
@@ -208,7 +271,8 @@ fn problems(authored: &NpcLives) -> Vec<String> {
             problems.push(format!("expeditions.{name} needs a rendezvous anchor and site and return anchors for each member"));
         }
         if trip.leg_minutes == Some(0) || trip.site_minutes == Some(0)
-            || trip.site_rows.iter().any(|(resident, row)| !trip.members.contains_key(resident) || row.trim().is_empty())
+            || trip.site_rows.iter().chain(&trip.prep_rows)
+                .any(|(resident, row)| !trip.members.contains_key(resident) || row.trim().is_empty())
         {
             problems.push(format!("expeditions.{name} needs positive travel and site times and site poses for members"));
         }
@@ -255,11 +319,17 @@ fn problems(authored: &NpcLives) -> Vec<String> {
             if matches!(&window.activity, Activity::Sit(slots) if slots.is_empty()) {
                 problems.push(format!("`schedules.{name}` needs a seat for `{}`", window.id));
             }
+            if matches!(&window.activity, Activity::Work(slots) if slots.is_empty()) {
+                problems.push(format!("`schedules.{name}` needs a workstation for `{}`", window.id));
+            }
+            if matches!(&window.activity, Activity::Sleep(slots) if slots.is_empty()) {
+                problems.push(format!("`schedules.{name}` needs a bed for `{}`", window.id));
+            }
             if !matches!(&window.activity, Activity::Visit(_)) && (window.greeting.is_some() || window.linger.is_some()) {
                 problems.push(format!("`schedules.{name}` uses a greeting or a hold outside a visit"));
             }
             if window.linger.as_ref().is_some_and(|verb| {
-                matches!(verb.as_str(), "work" | "sit" | "go_to" | "claim" | "release" | "say")
+                matches!(verb.as_str(), "work" | "sit" | "sleep" | "go_to" | "claim" | "release" | "say")
                     || !authored.holds.get(verb).is_some_and(|hours| *hours > 0.0)
             }) {
                 problems.push(format!("`schedules.{name}` needs a timed hold for `{}`", window.id));

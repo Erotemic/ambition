@@ -2,7 +2,7 @@
 
 use crate::common::{base, fixed_60hz_room_sim};
 use ambition_platformer2d::actors::body::life::{Life, Value, place_named};
-use ambition_platformer2d::actors::body::seating::ChairUse;
+use ambition_platformer2d::actors::body::seating::FurnitureUse;
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::characters::actor::Landmark;
 use ambition_platformer2d::combat::body_landmarks::{BodyLandmarks, LandmarkPose};
@@ -12,13 +12,17 @@ use ambition_platformer2d::interaction_runtime::{InteractOperation, InteractSele
 use bevy::{ecs::system::SystemState, prelude::{Entity, World}};
 
 pub(crate) fn stool_points(world: &World, body: Entity, name: &str) -> (Vec2, Vec2) {
+    contact_points(world, body, name, "contact:seat")
+}
+
+fn contact_points(world: &World, body: Entity, name: &str, contact: &str) -> (Vec2, Vec2) {
     use ambition_platformer2d::sprite_sheet::{SpriteContent, prop_sheets::PropSheets};
     let room = ambition_platformer2d::world::rooms::live_room_spec_of(world, body).unwrap();
     let stool = room.props.iter().find(|prop| prop.name == name).expect("the stool is a placed prop");
     let frame = world.resource::<PropSheets>()
         .contact_frame(world.resource::<SpriteContent>(), &stool.kind, stool.draw, stool.size).unwrap();
     let point = |name| stool.pos + Vec2::from_angle(stool.rotation_radians).rotate(frame.point(name, stool.flip_y).unwrap());
-    (point("contact:approach"), point("contact:seat"))
+    (point("contact:approach"), point(contact))
 }
 
 pub(crate) fn assert_contact(world: &mut World, body: Entity, expected: Vec2) {
@@ -64,7 +68,7 @@ fn the_adventurers_gather_when_scout_takes_a_preferred_seat() {
     ));
     sim.step(ambition_app::AgentAction { interact: true, ..base() });
     sim.step(base());
-    assert!(sim.world().get::<ChairUse>(scout).is_some());
+    assert!(sim.world().get::<FurnitureUse>(scout).is_some());
     let mut entered = [false; 5];
     let mut stood = [false; 5];
     let mut gathered = false;
@@ -103,7 +107,7 @@ fn the_adventurers_gather_when_scout_takes_a_preferred_seat() {
         }
         if returned == crew.len() {
             assert!(gathered && entered.iter().all(|seen| *seen) && stood.iter().all(|seen| *seen));
-            assert!(sim.world().get::<ChairUse>(scout).is_some(), "the party left Scout in the occupied seat");
+            assert!(sim.world().get::<FurnitureUse>(scout).is_some(), "the party left Scout in the occupied seat");
             return;
         }
     }
@@ -145,14 +149,14 @@ fn supper_waits_for_company_and_uses_the_seated_pose() {
             .any(|message| matches!(&message.vfx, VfxMessage::SpeechBubble { text, .. } if text == opening))
         {
             assert!(!opened);
-            assert!(world.get::<ChairUse>(late).is_none());
-            let mut seats = world.query::<&ChairUse>();
+            assert!(world.get::<FurnitureUse>(late).is_none());
+            let mut seats = world.query::<&FurnitureUse>();
             assert!(seats.iter(world).count() >= 3);
             opened = true;
             world.entity_mut(late).remove::<Posed>();
         }
         let eating = {
-            let mut bodies = world.query::<(Entity, &Life, &ChairUse, &PinnedRow)>();
+            let mut bodies = world.query::<(Entity, &Life, &FurnitureUse, &PinnedRow)>();
             bodies.iter(world).find(|(_, _, _, row)| row.rows == ["chair_bite"])
                 .map(|(body, life, ..)| (body, life.claim.clone().unwrap()))
         };
@@ -163,7 +167,7 @@ fn supper_waits_for_company_and_uses_the_seated_pose() {
                 ate = true;
             }
         }
-        arrived |= world.get::<ChairUse>(late).is_some();
+        arrived |= world.get::<FurnitureUse>(late).is_some();
         if opened && ate && arrived {
             return;
         }
@@ -193,7 +197,7 @@ fn scout_sits_and_stands_at_stools_of_different_heights() {
         assert!(matches!(operation(sim.world()), Some(InteractOperation::Sit(_))));
         sim.step(ambition_app::AgentAction { interact: true, ..base() });
         sim.step(base());
-        assert!(sim.world().get::<ChairUse>(scout).is_some());
+        assert!(sim.world().get::<FurnitureUse>(scout).is_some());
         assert!(pinned(sim.world(), "chair_sit_down"));
         sim.step_n(base(), 45);
         assert_eq!(operation(sim.world()), Some(InteractOperation::Stand));
@@ -204,7 +208,48 @@ fn scout_sits_and_stands_at_stools_of_different_heights() {
         sim.step(base());
         assert!(pinned(sim.world(), "chair_stand_up"));
         sim.step_n(base(), 45);
-        assert!(sim.world().get::<ChairUse>(scout).is_none());
+        assert!(sim.world().get::<FurnitureUse>(scout).is_none());
         assert!(matches!(operation(sim.world()), Some(InteractOperation::Sit(_))));
     }
+}
+
+#[test]
+fn scout_lies_down_and_gets_up_at_a_placed_cot() {
+    let mut sim = fixed_60hz_room_sim("hobford_rented_home");
+    sim.step(base());
+    let scout = crate::common::walk::the_player(sim.world_mut());
+    let (approach, pillow) = contact_points(sim.world(), scout, "kit_bed", "contact:pillow");
+    let half = sim.world().get::<BodyKinematics>(scout).unwrap().size().y * 0.5;
+    let operation = |world: &World| world.resource::<InteractSelection>().of(scout).map(|selected| selected.operation);
+    let pinned = |world: &World, name: &str| world.get::<PinnedRow>(scout).is_some_and(|row| row.rows == [name]);
+    sim.teleport_player((approach.x, approach.y - half));
+    sim.step_n(base(), 10);
+    assert!(matches!(operation(sim.world()), Some(InteractOperation::LieDown(_))));
+    sim.step(ambition_app::AgentAction { interact: true, ..base() });
+    sim.step(base());
+    assert!(pinned(sim.world(), "sleep_start"));
+    sim.step_n(base(), 44);
+    assert!(pinned(sim.world(), "sleep"));
+    assert_eq!(operation(sim.world()), Some(InteractOperation::GetUp));
+
+    let kin = sim.world().get::<BodyKinematics>(scout).unwrap().clone();
+    let pin = sim.world().get::<PinnedRow>(scout).unwrap();
+    let elapsed = pin.elapsed;
+    let offset = pin.world_offset;
+    let mut landmarks = SystemState::<BodyLandmarks>::new(sim.world_mut());
+    let landmarks = landmarks.get(sim.world()).unwrap();
+    let point = |landmark| {
+        landmarks.in_world(scout, landmark,
+            LandmarkPose::Row { chain: &["sleep"], elapsed_s: elapsed, looping: true }, &kin).unwrap().unwrap()
+    };
+    let head = point(Landmark::Head);
+    assert!((head + offset).distance(pillow) < 0.1, "the head rests at the authored pillow");
+    let along_bed = point(Landmark::FootNear) - head;
+    assert!(along_bed.x > along_bed.y.abs(), "Scout lies along the cot: {along_bed:?}");
+
+    sim.step(ambition_app::AgentAction { interact: true, ..base() });
+    sim.step(base());
+    assert!(pinned(sim.world(), "wake"));
+    sim.step_n(base(), 42);
+    assert!(!sim.world().entity(scout).contains::<FurnitureUse>());
 }

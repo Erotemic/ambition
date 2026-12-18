@@ -300,6 +300,10 @@ pub enum InteractOperation {
     Sit(usize),
     /// Stand from the body's chair.
     Stand,
+    /// Lie down on the selected bed.
+    LieDown(usize),
+    /// Get up from the body's bed.
+    GetUp,
     /// The door the body stands in is shut by its mechanism, and the press
     /// calls it (a lift's landing). No target body.
     Call,

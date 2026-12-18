@@ -463,10 +463,12 @@ independent-scientist receipts.
 
 ## Dormant completion — execute a supported prefix of the plan
 
-**State:** PLANNED, source `34b4ab0b7f4f`, 2026-11-22. This refines slice 5's
-contract. Its completed witnesses prove schedule placement and aggregate
-object booking. They do not prove total actor time, native task completion,
-or historical observations. Keep those receipts closed.
+The executor admits an ordered prefix of a missed-hour plan. A partial
+timed step consumes capacity. The executor requires a valid local
+destination and suspends a historical evaluation if its observations
+need evidence that the world did not keep. An explicit author setting
+allows the two lab routines to estimate past presence from the current
+room. Native furniture and work still require a live body.
 
 ### Why this is an execution boundary
 
@@ -476,7 +478,7 @@ effects to predicted facts while searching. The executor calls `step_done`
 only when it decides that a step completed. That call is the boundary
 between a predicted fact and a settled local outcome.
 
-The live and dormant roads currently make that decision differently:
+This review recorded the following behavior before the correction:
 
 | Owner in [`body::life`](../../../crates/ambition_platformer2d_actor/src/body/life.rs) | Current decision |
 | --- | --- |
@@ -602,13 +604,12 @@ owns the larger suspension/reconstruction choice.
 
 ## Settlement routines and activities
 
-The [Hobford pilot](../game/hobford-polish.md#resident-routines) is a proposed
-extension of Radiant. Residents travel, work, eat, rest, shop, and spend time
-together while Scout is elsewhere. The same systems must support other
-settlements. Keep `ambition_htn` behind `LifePlanner`. In the current system,
-`Life` resolves local names or `room:place` targets. [Autonomous character
-travel](autonomous-character-travel.md) already carries a `Journey` across
-rooms with `Visit` and native crossings.
+The [Hobford pilot](../game/hobford-polish.md#resident-routines) uses a
+place registry for home and workplace assignments. A place supplies an
+arrival anchor and its preferred activity slots. A role can follow another
+resident's assignment. [Autonomous character travel](autonomous-character-travel.md)
+carries a `Journey` across rooms with `Visit` and native crossings.
+The same systems must support other settlements.
 
 ### Resident and place identity
 
@@ -704,6 +705,10 @@ approach. The actor faces the work point and keeps its feet on the floor.
 Author the hand motion for the receiver and body form together. Reuse
 the same contact resolver that places the inn's seats.
 
+Kit's cot supplies `contact:approach`, `contact:pillow`, and
+`contact:foot`. Kit and Scout use the same furniture action and claims.
+The body's head landmark aligns with the pillow through the sleep pose.
+
 Place usable furniture as props. Keep independent furniture out of wall
 and backdrop art. Use the furniture's named placement as the routine
 destination.
@@ -725,8 +730,9 @@ resting while standing, or report that the slot is unavailable.
 
 Use the same resident identity and intention at each level. When a room
 loads, resume a resident at a valid point for its current route leg or
-activity so Scout can meet it on the way. The existing dormant journey
-estimate uses straight distances. Check the return point against the
+activity so Scout can meet it on the way. Flat segments with continuous
+support use walking pace. Other dormant legs use distance with extra travel
+time. Check the return point against the
 resident's accessible supports, particularly where a leg crosses a gap or
 changes floors. Before enabling timed object use in unloaded rooms, apply
 the actor-time, place, and capacity rules in

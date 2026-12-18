@@ -10,12 +10,11 @@
 //!   written for that: absence keeps its meaning.
 //! - **A leg** is fixed when it starts: the room the traveler is in, the hop
 //!   the room route takes out of it (or the place, in the destination room),
-//!   the points it goes between, and the estimate (the straight walk at the
-//!   traveler's top speed, times [`DORMANT_SLACK`], plus [`DORMANT_PAUSE_S`]).
+//!   the points it goes between, and the estimate. A clear, level path
+//!   uses walking pace. Other paths add time for detours.
 //!   Gameplay ticks walk it; where the traveler is follows from them
-//!   (`DormantLeg::at`). The row is written at half the leg and at its end,
-//!   so a room built in between finds the traveler on the way, and the ledger
-//!   is not written each tick.
+//!   (`DormantLeg::at`). The occurrence samples that position at regular
+//!   intervals and at the end of the leg.
 //! - **A crossing** at the end of a leg is admitted as a live body's is: a
 //!   locked zone or an off portal keeps it (`CrossingAdmission`), and it
 //!   waits there and tries again. A connection is not a crossing.
@@ -38,6 +37,7 @@ use bevy::prelude::*;
 
 use ambition_platformer2d_actor::body::journey::{
     place_feet, whereabouts_of, zone_point, DormantLeg, DormantWait, JourneyRecord, Journeys, Whereabouts,
+    DORMANT_POSITION_TICKS,
 };
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::{AuthoredOccurrences, LiveRoomInstance, RoomInstanceRoot};
@@ -74,7 +74,7 @@ enum Step {
     Rebind(String),
     /// A new leg starts from where the traveler is.
     Begin(DormantLeg),
-    /// One more tick on the leg; at half of it, its row moves to `row`.
+    /// One more tick on the leg, with a sampled position when due.
     Walk { row: Option<(String, ae::Vec2)> },
     /// It crosses into a room that is not live: its row moves there.
     Cross { room: String, at: ae::Vec2 },
@@ -162,10 +162,33 @@ fn begin_leg(
         let hop = route.first().ok_or("no route of rooms leads there")?.zone.clone();
         (zone_point(spec, &hop, at).ok_or("the route's zone is not in the room")?, Some(hop))
     };
-    let walk = (to - at).abs();
-    let seconds = (walk.x + walk.y) * DORMANT_SLACK / record.speed.max(SLOWEST_WALK) + DORMANT_PAUSE_S;
+    let seconds = travel_seconds(spec, at, to, record.speed.max(SLOWEST_WALK));
     let ticks = (seconds / seconds_per_tick.max(1e-6)).ceil() as u64;
     Ok(DormantLeg { room: room.to_owned(), hop, from: at, to, ticks, walked: 0, waiting: None })
+}
+
+/// Use the full walking pace when one static floor supports the complete
+/// path. Stairs, gaps and other paths keep the slower estimate.
+fn travel_seconds(room: &ambition_platformer2d_world::rooms::RoomSpec, from: ae::Vec2, to: ae::Vec2, speed: f32) -> f32 {
+    let walk = (to - from).abs();
+    let left = from.x.min(to.x);
+    let right = from.x.max(to.x);
+    let floor_y = from.y.max(to.y);
+    if walk.y <= 2.0 && room.gravity_zones.is_empty() && room.moving_platforms.is_empty()
+        && room.world.blocks.iter().any(|tile| {
+            matches!(tile.kind, ae::BlockKind::Solid | ae::BlockKind::OneWay)
+                && tile.aabb.min.x <= left && tile.aabb.max.x >= right
+                && (tile.aabb.min.y - floor_y).abs() <= 2.0
+        })
+        && !room.world.blocks.iter().any(|tile| {
+            matches!(tile.kind, ae::BlockKind::Solid | ae::BlockKind::Barrier | ae::BlockKind::BlinkWall { .. })
+                && tile.aabb.min.x < right && tile.aabb.max.x > left
+                && tile.aabb.min.y < floor_y - 2.0 && tile.aabb.max.y > floor_y - 48.0
+        })
+    {
+        return walk.x / speed + DORMANT_PAUSE_S;
+    }
+    (walk.x + walk.y) * DORMANT_SLACK / speed + DORMANT_PAUSE_S
 }
 
 /// The step of one dormant traveler that is in `room`, at `at`.
@@ -195,13 +218,24 @@ fn dormant_step(
         }
     };
     if !leg.done() {
-        let half = leg.ticks / 2;
-        let row = (leg.walked + 1 == half && half > 0).then(|| (room.to_owned(), leg.at_tick(half)));
+        let next = leg.walked + 1;
+        let row = (next % DORMANT_POSITION_TICKS == 0 || next == leg.ticks)
+            .then(|| (room.to_owned(), leg.at_tick(next)));
         return Some(Step::Walk { row });
     }
     // At the end of the leg. A waiting end tries again now and then.
     if leg.waiting.is_some() && (leg.walked - leg.ticks) % RETRY_TICKS != 0 {
         return Some(Step::Walk { row: None });
+    }
+    let current_endpoint = match &leg.hop {
+        Some(hop) => zone_point(here.spec(), hop, leg.from),
+        None => place_feet(here.spec(), &record.place, leg.from),
+    };
+    if current_endpoint.is_none_or(|point| !point.abs_diff_eq(leg.to, 0.1)) {
+        return Some(match begin_leg(rooms, admission, record, room, at, seconds_per_tick) {
+            Ok(leg) => Step::Begin(leg),
+            Err(why) => Step::End(why),
+        });
     }
     let Some(hop) = &leg.hop else {
         return Some(Step::Arrive { room: room.to_owned(), at: leg.to, fact: record.arrival_fact.clone() });
@@ -282,8 +316,9 @@ fn apply(world: &mut World, sim_id: &SimId, step: Step) {
             }
         }
         Step::End(why) => {
-            warn!("journey of `{}` ends where it is: {why}", id.as_str());
-            world.resource_mut::<Journeys>().records.remove(&id);
+            if let Some(record) = world.resource_mut::<Journeys>().records.remove(&id) {
+                warn!("journey of `{}` to `{}` in `{}` ends early: {why}", id.as_str(), record.place, record.room);
+            }
         }
     }
 }

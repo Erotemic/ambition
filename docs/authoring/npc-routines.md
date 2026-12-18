@@ -22,17 +22,25 @@ This part of Goose's schedule gives him a chance to sit at the inn between
 ),
 ```
 
-Set `places` on the life to bind each `$role` to an `@anchor`.
-For example, Goose binds `inn` to `@inn_common_arrival`. Place one
-`DebugLabel` named `inn_common_arrival` on a reachable floor in the
-world. Keep that name when you move the building or the entrance.
+Use the top-level `places` table to give a home, workplace, or public
+space a stable ID. For example, `drovers_rest` has the arrival
+`@inn_common_arrival`. Place one `DebugLabel` with that name on a
+reachable floor. Keep the place ID and anchor name when you move the
+building or the entrance.
 Connect the rooms with [the usual level connections](../concepts/level-connections.md).
 Two markers with the same name make the journey destination ambiguous.
+Use `places` on each life to bind a role to a place ID. Goose binds `inn`
+to `drovers_rest`. A role can also name an anchor directly or use another
+resident's role. Goose's `$anvil_home` uses `$npc_hobford_anvil.home`.
 
-- Use `Visit("place")` to reach a point, `Work("prop")` to use a workstation,
-  or `Sit(["first", "second"])` to try seats in order of preference. A
-  prop uses its authored approach and work or seat contacts. The resident
-  needs the applicable animation row.
+- Use `Visit("$role")` to reach an arrival point. Use `Work`, `Sit`, or
+  `Sleep` with a list of slots in order of preference. A slot can name
+  a prop or a role. `Sleep(["$home"])` takes its candidates from the
+  home's `beds` list. `Work` and `Sit` use `workstations` and `seats`.
+  Add a bed to its place's `beds` list to also offer it to Scout. Give the bed
+  `approach`, `pillow`, and `foot` landmarks. The body needs
+  `sleep_start`, `sleep`, and `wake` rows and a head landmark. A sleep
+  window can cross midnight. Its end hour limits the sleep duration.
 - The start hour is inclusive. The end hour is exclusive. The first
   available window in the list takes priority. Each window can complete
   once per day. Keep the ID of a published window so saved progress still
@@ -40,13 +48,16 @@ Two markers with the same name make the journey destination ambiguous.
 - Use `then` for the next destination after success. Use `fallback` if
   the activity is unavailable. Without a fallback, the resident waits
   for conditions to change or for the window to close.
+- Use `remain` to keep a resident at a destination after the activity
+  until its window ends. Use `active_after_flag` on the life when a
+  story scene must finish before the routine starts.
 - On a visit, set `requires` to the character who must be present.
   Set `greeting` to a topic in the visitor's `lines`. Set `linger` to
   a timed verb from `holds` to give the visit time before the return.
 - Set `dormant_brain` to a walking brain preset to let the resident
   start cross-room journeys while its body is unloaded. The journey
   takes time and follows the room connections. The body performs the
-  seat or work action when it is live.
+  seat, bed, or work action when it is live.
 
 For conditions or choices that a schedule window cannot express, give the
 resident an HTN `domain`. It uses the same execution and travel systems.
@@ -101,10 +112,12 @@ each member's site and return anchors. Give members separate positions
 on reachable floors. Each journey uses the room connections.
 
 All members must be available at the rendezvous before departure. The
-party waits for the members at the site, checks the site, and goes back.
-The group can turn back when a member cannot get there in time. A
-successful return is available to dialogue with
-`condition("expedition.returned", "salt_mine_check")`.
+party can use `prep_minutes` and `prep_rows` to prepare at the
+rendezvous. The group waits for its members at the site, checks the site,
+and goes back. Injury, delays, or an interrupted site check can make
+the party turn back. Use `expedition.returned` for a completed trip and
+`expedition.turned_back` for an early return. An outcome such as
+`expedition.injury` can select a more specific return line.
 
 Set `leg_minutes` and `site_minutes` in game minutes. Give the party time
 to walk the whole route with the specified brain. Use `site_rows` to name
@@ -122,6 +135,11 @@ Speak to the resident during the activity and watch what they do next.
 For a trip, open the destination from a different route and check where
 the resident is. Move the destination's marker to another room and
 check that the same schedule resolves the new place.
+
+Use `capture_scene --art-snapshot` to inspect a resident's current
+action, selected methods, claimed slot, observations, and last stop
+reason. The snapshot also contains journey destinations and the progress
+and wait reason of an unloaded leg.
 
 See [the settlement plan](../planning/engine/radiant-npc-planning.md#settlement-routines-and-activities)
 for shared activities, furniture, and offscreen simulation.

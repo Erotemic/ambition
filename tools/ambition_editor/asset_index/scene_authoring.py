@@ -625,7 +625,13 @@ def _rgb(text, default=(1.0, 1.0, 1.0)):
 
 
 def _read_room(repo, world, room_id):
-    document = json.loads(_world_path(repo, world).read_text())
+    tool = Path(__file__).resolve().parents[3] / 'tools' / 'ambition_ldtk_tools'
+    if str(tool) not in sys.path:
+        sys.path.insert(0, str(tool))
+    from ambition_ldtk_tools.ldtk.io import load_project
+
+    # With the room's cards, from the world's card file.
+    document = load_project(_world_path(repo, world))
     level = next((l for l in document.get('levels', []) if l.get('identifier') == room_id), None)
     if level is None:
         raise ValueError(f'No room {room_id!r} in {world}')

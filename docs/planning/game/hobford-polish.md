@@ -49,16 +49,22 @@ the first preparation scene for periodic adventures.
   The bench supplies the floor position and receiver dial. The
   [repair test](../../../game/ambition_app/tests/hobford_kit_repairs.rs)
   moves the bench and checks hand contact, release, and return.
-- **Next furniture activity.** Choose a resident and a bed from established
-  housing. Check the approach, sleep pose, and exit in play.
+- **Kit's rented room.** Kit goes home for supper at 18:00 and uses the
+  cot after 21:00. The cot publishes approach, pillow, and foot landmarks.
+  Scout can use the same cot while it is free. Agnes helps at the inn
+  and returns to the same home in the evening.
 - **Visit to Temper.** Kit goes to Gate Goods near midday, asks Temper
   about a receiver spring, and returns to the repair shop.
 - **Shared supper.** The evening group waits for company. It uses different
   lines when a member is missing. Cricket and Duckworth eat in their seats.
   The [supper test](../../../game/ambition_app/tests/hobford_table_gathering.rs)
   holds one member back and checks the opening, seat contact, and late arrival.
-- **Next trips.** Widdershins can keep office hours with time to attend to
-  other duties.
+- **Forge household.** Anvil fishes with Goose before he visits Temper's
+  forge. He goes to the family table in the evening. Goose sometimes
+  calls at the forge home after fishing.
+- **Town office.** After the survey meeting, Widdershins leaves home for
+  office hours from 09:00 to noon. He visits the commons, returns to the
+  office, stops at the Drover's Rest, and goes home.
 
 ### Inhabited-world playtest
 
@@ -94,9 +100,10 @@ without the trace.
 ### Periodic adventures
 
 The five adventurers can check the first passage of the salt mine every
-third day. They leave the inn together, use separate stops at the site,
-and return. Cricket examines a salt seam while Duckworth watches the
-passage. Gordon can tell Scout about the trip after they return. The
+third day. They prepare at the inn, leave together, and use separate stops
+at the site. Cricket examines a salt seam while Duckworth watches the
+passage. They can turn back after an injury or an interruption. Gordon's
+return line follows the recorded outcome. The
 [trip test](../../../game/ambition_app/tests/hobford_expedition.rs) loads a
 save during travel and checks the activity when Scout enters the mine.
 

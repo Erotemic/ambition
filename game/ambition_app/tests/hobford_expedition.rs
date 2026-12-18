@@ -3,7 +3,7 @@
 use ambition_app::Platformer2dSimHarness;
 use ambition_platformer2d::{
     actors::body::journey::Journeys,
-    characters::actor::CharacterForm,
+    characters::actor::{BodyHealth, CharacterForm},
     platformer::{
         authored_logic::{
             AuthoredArg, AuthoredAsk, ConditionCatalog, ConditionId, ConditionOutcome,
@@ -42,16 +42,20 @@ fn until(sim: &mut Platformer2dSimHarness, ticks: usize, mut done: impl FnMut(&W
     );
 }
 
-fn reported_return(world: &World) -> bool {
+fn trip_condition(world: &World, condition: &str) -> bool {
     matches!(
         world.resource::<ConditionCatalog>().evaluate(
             world,
-            &ConditionId::new("expedition", "returned"),
+            &ConditionId::new("expedition", condition),
             &[AuthoredArg::Name("salt_mine_check".into())],
             &AuthoredAsk::new("test", "did the party return"),
         ),
         ConditionOutcome::Satisfied
     )
+}
+
+fn reported_return(world: &World) -> bool {
+    trip_condition(world, "returned")
 }
 
 fn examining_the_seam(sim: &mut Platformer2dSimHarness) -> bool {
@@ -75,7 +79,10 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
             .filter(|trip| trip.place.starts_with("@salt_mine_"))
             .count()
     };
-    until(&mut sim, 30, |world| outward(world) == 5);
+    until(&mut sim, 90, |world| trip_condition(world, "preparing"));
+    assert_eq!(outward(sim.world()), 0);
+    set_hour(sim.world_mut(), 10.45);
+    until(&mut sim, 90, |world| outward(world) == 5);
     let party = sim
         .world()
         .resource::<Journeys>()
@@ -86,10 +93,23 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
         .collect::<Vec<_>>();
     assert!(!reported_return(sim.world()));
 
+    sim.step_n(base(), 61);
+    let (traveler, leg) = party
+        .iter()
+        .find_map(|id| {
+            let leg = sim.world().resource::<Journeys>().records[id].dormant.as_ref()?;
+            (leg.walked > 45 && leg.ticks > leg.walked + 45).then(|| (id.clone(), leg.clone()))
+        })
+        .expect("one party member is underway in an unloaded room");
     let saved = save(&mut sim);
     drop(sim);
     let mut sim = room_with(MOOR, saved);
     assert_eq!(outward(sim.world()), 5);
+    let restored = sim.world().resource::<Journeys>().records[&traveler]
+        .dormant.as_ref().unwrap();
+    assert_eq!(restored.room, leg.room);
+    assert_eq!(restored.hop, leg.hop);
+    assert!(restored.walked >= leg.walked - 14);
     sim.world_mut().insert_resource(DormantJourneyPace(240));
     let scout = crate::common::walk::the_player(sim.world_mut());
     crate::neighbor_prefetch_prepares_rooms::cross(
@@ -116,7 +136,7 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
     let clock = *sim.world().resource::<DayClock>();
     let saved = save(&mut sim);
     drop(sim);
-    let mut sim = room_with(MINE, saved);
+    let mut sim = room_with(MINE, saved.clone());
     let after = *sim.world().resource::<DayClock>();
     let minute = sim.world().resource::<DayCycle>().day_length_s / 1440.0;
     assert_eq!(after.day, clock.day);
@@ -137,11 +157,25 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
         })
     });
     until(&mut sim, 600, reported_return);
-    for id in party {
+    for id in &party {
         assert!(
-            matches!(sim.world().resource::<AuthoredOccurrences>().whereabouts(&id),
+            matches!(sim.world().resource::<AuthoredOccurrences>().whereabouts(id),
             Some(OccurrenceWhereabouts::Placed { room, .. }) if room == INN)
         );
     }
     assert!(reported_return(room_with(MOOR, save(&mut sim)).world()));
+
+    let mut sim = room_with(MINE, saved);
+    sim.world_mut().insert_resource(DormantJourneyPace(240));
+    let world = sim.world_mut();
+    let (_, mut health) = world
+        .query::<(&CharacterForm, &mut BodyHealth)>()
+        .iter_mut(world)
+        .find(|(form, _)| form.id() == "npc_hobford_cricket")
+        .unwrap();
+    health.damage(1);
+    until(&mut sim, 2400, |world| trip_condition(world, "injury"));
+    assert!(trip_condition(sim.world(), "turned_back"));
+    assert!(!reported_return(sim.world()));
+    assert!(trip_condition(room_with(MOOR, save(&mut sim)).world(), "injury"));
 }

@@ -26,6 +26,8 @@ pub struct Window {
     pub linger: Option<String>,
     /// The next destination after the activity ends.
     pub then: Option<String>,
+    /// Where the resident stays after the activity until the window ends.
+    pub remain: Option<String>,
     /// The destination to use if the activity is unavailable.
     pub fallback: Option<String>,
 }
@@ -33,8 +35,9 @@ pub struct Window {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub enum Activity {
     Visit(String),
-    Work(String),
+    Work(Vec<String>),
     Sit(Vec<String>),
+    Sleep(Vec<String>),
 }
 
 const DAY: &str = "day";
@@ -49,6 +52,7 @@ impl Schedule {
                 .at
                 .iter_mut()
                 .chain(&mut window.then)
+                .chain(&mut window.remain)
                 .chain(&mut window.fallback)
             {
                 resolve(destination);
@@ -56,6 +60,24 @@ impl Schedule {
             if let Activity::Visit(destination) = &mut window.activity {
                 resolve(destination);
             }
+        }
+    }
+
+    pub(super) fn bind_slots(&mut self, mut resolve: impl FnMut(&str, &str) -> Vec<String>) {
+        for window in &mut self.windows {
+            let (verb, slots) = match &mut window.activity {
+                Activity::Visit(_) => continue,
+                Activity::Work(slots) => ("work", slots),
+                Activity::Sit(slots) => ("sit", slots),
+                Activity::Sleep(slots) => ("sleep", slots),
+            };
+            *slots = std::mem::take(slots).into_iter().flat_map(|slot| {
+                if let Some(role) = slot.strip_prefix('$') {
+                    resolve(role, verb)
+                } else {
+                    vec![slot]
+                }
+            }).collect();
         }
     }
 
@@ -77,6 +99,12 @@ impl Schedule {
                 vec![vec![open], vec![close]]
             };
             for mut when in ranges {
+                if let Some(place) = &window.remain {
+                    let mut complete = when.clone();
+                    complete.push(Condition::Eq(window.id.clone(), bool_value(true)));
+                    let stay = walk(&mut domain, format!("{}.remain", window.id), place);
+                    choices.push(method("stay for the rest of the window", complete, vec![stay]));
+                }
                 when.push(Condition::Ne(window.id.clone(), bool_value(true)));
                 choices.push(method(
                     &window.id,
@@ -110,15 +138,22 @@ impl Schedule {
                     Observation::Present(resident.clone()),
                 );
             }
-            for (slot, _) in window.slots() {
+            for (index, (slot, verb)) in window.slots().into_iter().enumerate() {
                 life.observes
                     .insert(free_fact(slot), Observation::Free(slot.into()));
+                if verb == "sleep" {
+                    life.activity_ends.insert(window.slot_task(index, verb), window.hours.1);
+                }
             }
         }
     }
 }
 
 impl Window {
+    fn slot_task(&self, index: usize, verb: &str) -> String {
+        format!("{}.{index}.{verb}", self.id)
+    }
+
     fn here_fact(&self) -> String {
         format!("schedule:{}:here", self.id)
     }
@@ -130,8 +165,9 @@ impl Window {
     pub(super) fn slots(&self) -> Vec<(&str, &str)> {
         match &self.activity {
             Activity::Visit(_) => vec![],
-            Activity::Work(slot) => vec![(slot, "work")],
+            Activity::Work(slots) => slots.iter().map(|slot| (slot.as_str(), "work")).collect(),
             Activity::Sit(slots) => slots.iter().map(|slot| (slot.as_str(), "sit")).collect(),
+            Activity::Sleep(slots) => slots.iter().map(|slot| (slot.as_str(), "sleep")).collect(),
         }
     }
 
@@ -175,7 +211,7 @@ impl Window {
             ));
         }
         for (i, (place, verb)) in self.slots().into_iter().enumerate() {
-            let task = |name| format!("{}.{i}.{name}", self.id);
+            let task = |name| self.slot_task(i, name);
             let approach = walk(domain, task("approach"), place);
             let claim = primitive(domain, task("claim"), "claim", place, vec![]);
             let use_slot = primitive(domain, task(verb), verb, place, self.done());

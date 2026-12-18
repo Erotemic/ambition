@@ -35,6 +35,15 @@ pub struct Rejection {
     pub failed: Condition,
 }
 
+impl Rejection {
+    fn describe(&self) -> String {
+        match &self.method {
+            Some(method) => format!("{} by {method}: {:?} did not hold", self.task, self.failed),
+            None => format!("{}: {:?} did not hold", self.task, self.failed),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Plan {
     pub steps: Vec<Step>,
@@ -202,16 +211,19 @@ impl ambition_life_planning::LifePlanner for Domain {
                 })
                 .collect()),
             Err(PlanFailure::NoPlan(tried)) => Err(ambition_life_planning::Refusal::NoPlan(
-                tried
-                    .iter()
-                    .map(|rejection| match &rejection.method {
-                        Some(method) => format!("{} by {method}: {:?} did not hold", rejection.task, rejection.failed),
-                        None => format!("{}: {:?} did not hold", rejection.task, rejection.failed),
-                    })
-                    .collect(),
+                tried.iter().map(Rejection::describe).collect(),
             )),
             Err(PlanFailure::OverBudget) => Err(ambition_life_planning::Refusal::OverBudget),
         }
+    }
+
+    fn rejected_choices(&self, facts: &Facts) -> Vec<String> {
+        let tried = match Domain::plan(self, facts, Budget::default()) {
+            Ok(plan) => plan.rejected,
+            Err(PlanFailure::NoPlan(tried)) => tried,
+            Err(PlanFailure::OverBudget) => return vec!["The search reached its limit.".into()],
+        };
+        tried.iter().map(Rejection::describe).collect()
     }
 
     fn step_done(&self, task: &str, facts: &mut Facts) {

@@ -217,11 +217,26 @@ pub(crate) fn prepare_ambition_world(app: &mut App) {
 
     let mut hot_reload = hot_reload;
     hot_reload.world_provider = Some(crate::provider::AMBITION_EXPERIENCE.to_string());
+    // The world's card file is part of the world: an apply reloads it.
+    hot_reload.also_watched = hot_reload
+        .watch_path
+        .iter()
+        .filter_map(|world| ambition_platformer2d::ldtk_map::scenery_file::scenery_path(world))
+        .collect();
+    // The baseline is the newest watched file, or a card file newer than its
+    // world would read as a change at the first poll.
+    if hot_reload.last_modified.is_some() {
+        hot_reload.last_modified = hot_reload
+            .watched()
+            .iter()
+            .filter_map(|path| std::fs::metadata(path).and_then(|meta| meta.modified()).ok())
+            .max();
+    }
     ambition_platformer2d::provider::declare_world_reload_source(
         app,
         crate::provider::AMBITION_EXPERIENCE,
         ambition_platformer2d::provider::WorldReloadSource {
-            files: hot_reload.watch_path.iter().cloned().collect(),
+            files: hot_reload.watched(),
             read: read_ambition_world,
         },
     );

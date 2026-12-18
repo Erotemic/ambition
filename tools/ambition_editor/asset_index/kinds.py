@@ -557,6 +557,10 @@ def worlds(ctx: dict) -> list[dict]:
 
 def _read_ldtk_rooms(path: Path) -> list[dict]:
     document = json.loads(path.read_text())
+    # A world's cards are in its card file beside the real world file.
+    real = path.resolve()
+    cards_file = real.with_name(real.stem + ".scenery.json")
+    cards = json.loads(cards_file.read_text()).get("rooms", {}) if cards_file.is_file() else {}
     rooms = []
     linear = document.get("worldLayout") in ("LinearHorizontal", "LinearVertical")
     cursor = 0
@@ -569,8 +573,7 @@ def _read_ldtk_rooms(path: Path) -> list[dict]:
             cursor += (width if document["worldLayout"] == "LinearHorizontal" else height) + 64
         rooms.append({"id": level.get("identifier"), "size": [width, height], "at": [x, y], "depth": level.get("worldDepth", 0),
                       "_breakable_placements": breakable_sounds.placements(level),
-                      "scenery_cards": sum(e.get("__identifier") == "SceneryCard" for layer in level.get("layerInstances") or []
-                                           for e in layer.get("entityInstances") or []),
+                      "scenery_cards": len(cards.get(level.get("identifier"), ())),
                       **{k: v for k, v in fields.items() if v not in (None, "")}})
     return rooms
 

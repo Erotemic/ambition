@@ -553,9 +553,33 @@ true once the named encounter has been cleared, as the save records it
 
 - `<encounter>` (Name): the encounter id, as the authored level and the save spell it
 
+### `expedition.injury <expedition>`
+
+the party ended the outing after a member was hurt
+
+- `<expedition>` (Name): the authored expedition
+
+### `expedition.preparing <expedition>`
+
+the party is preparing to leave
+
+- `<expedition>` (Name): the authored expedition
+
 ### `expedition.returned <expedition>`
 
 the party returned after it completed the objective
+
+- `<expedition>` (Name): the authored expedition
+
+### `expedition.route_failed <expedition>`
+
+the party ended the outing because its route failed
+
+- `<expedition>` (Name): the authored expedition
+
+### `expedition.turned_back <expedition>`
+
+the party ended the outing before it completed the objective
 
 - `<expedition>` (Name): the authored expedition
 

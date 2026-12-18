@@ -46,6 +46,10 @@ pub struct WorldSource {
     /// The world document's text embedded into the binary (web / Android /
     /// bundled builds). `None` on builds that only read from disk.
     pub embedded_text: Option<&'static str>,
+    /// The embedded text of the world's card file (`<world>.scenery.json`),
+    /// when this build carries one. A loose world reads its card file beside
+    /// it.
+    pub embedded_scenery: Option<&'static str>,
     /// URL path inside Bevy's `EmbeddedAssetRegistry` the catalog's
     /// `EmbeddedBinary` candidate points at (registered from
     /// `embedded_text`'s bytes when present).
@@ -157,6 +161,10 @@ impl AuthoredWorldManifest {
                         asset_path: format!("{}{}", roots.asset_prefix, world.file),
                         loose_path: Some(roots.loose_dir.join(&world.file)),
                         embedded_text,
+                        embedded_scenery: (roots.embedded_text)(&format!(
+                            "{}.scenery.json",
+                            world.file.strip_suffix(".ldtk").unwrap_or(&world.file)
+                        )),
                         // The registry requires a static key only when this
                         // world has an embedded payload.
                         embedded_bevy_path: embedded_text.map(|_| &*Box::leak(
@@ -255,6 +263,7 @@ mod tests {
             asset_path: format!("game://worlds/{file}"),
             loose_path: None,
             embedded_text: None,
+            embedded_scenery: None,
             embedded_bevy_path: None,
             required,
         };
@@ -304,6 +313,7 @@ mod tests {
             asset_path: "game://worlds/primary.ldtk".to_string(),
             loose_path: None,
             embedded_text: None,
+            embedded_scenery: None,
             embedded_bevy_path: None,
             required: true,
         };
@@ -343,6 +353,7 @@ mod tests {
             asset_path: "game://worlds/primary.ldtk".to_string(),
             loose_path: None,
             embedded_text: Some("{}"),
+            embedded_scenery: None,
             embedded_bevy_path: Some("worlds/primary.ldtk"),
             required: true,
         };

@@ -217,6 +217,59 @@ def ensure_intgrid_layer_def(project: dict, identifier: str, doc: str, values: l
     return layer_def
 
 
+#: Annotation entities, on a layer of their own: hide it in the LDtk editor
+#: and a room shows its play. `(layer, tag, entity kinds, layer uid)`; the
+#: uid is one no world file spends, the same in each.
+LABEL_LAYER = ("AmbitionLabels", "Label", ("DebugLabel",), 6802)
+
+
+def ensure_label_layer(project: dict) -> int:
+    """Give `project` the `AmbitionLabels` entity layer and put its labels
+    there. The `Ambition` layer excludes the `Label` tag and the new layer
+    requires it, so the LDtk editor and `add_entity` place a new label there
+    too. Returns how many labels moved. Idempotent."""
+    identifier, tag, kinds, uid = LABEL_LAYER
+    layers = project["defs"]["layers"]
+    if find_layer_def_optional(project, identifier) is None:
+        if any(ld.get("uid") == uid for ld in layers):
+            raise SystemExit(f"layer uid {uid} is taken in this project")
+        template = find_layer_def(project, "AmbitionCameras")
+        layer_def = dict(template, identifier=identifier, uid=uid, requiredTags=[tag], excludedTags=[],
+                         doc="Annotations (DebugLabel). Hide this layer to see the room.")
+        layers.insert(layers.index(template) + 1, layer_def)
+    for ed in project["defs"]["entities"]:
+        if ed.get("identifier") in kinds and tag not in (ed.get("tags") or []):
+            ed["tags"] = [*(ed.get("tags") or []), tag]
+    main = find_layer_def(project, "Ambition")
+    if tag not in (main.get("excludedTags") or []):
+        main["excludedTags"] = [*(main.get("excludedTags") or []), tag]
+    order = [ld["identifier"] for ld in layers]
+    moved = 0
+    for level in project.get("levels", []):
+        instances = level.setdefault("layerInstances", [])
+        target = next((li for li in instances if li.get("__identifier") == identifier), None)
+        if target is None:
+            template = next((li for name in ("AmbitionCameras", "Ambition") for li in instances
+                             if li.get("__identifier") == name), None)
+            if template is None:
+                continue
+            iid, _ = allocate_iid(project, identifier)
+            target = dict(template, __identifier=identifier, iid=iid, layerDefUid=uid, entityInstances=[])
+            # LDtk keeps a level's layers in the order of the layer defs.
+            later = [li for li in instances if li.get("__identifier") in order
+                     and order.index(li["__identifier"]) > order.index(identifier)]
+            instances.insert(instances.index(later[0]) if later else len(instances), target)
+        for li in instances:
+            if li is target or li.get("__type") != "Entities":
+                continue
+            labels = [e for e in li.get("entityInstances") or [] if e.get("__identifier") in kinds]
+            if labels:
+                li["entityInstances"] = [e for e in li["entityInstances"] if e.get("__identifier") not in kinds]
+                target["entityInstances"].extend(labels)
+                moved += len(labels)
+    return moved
+
+
 def ensure_climbable_layer_def(project: dict) -> dict:
     """Ensure the project has a Climbable IntGrid layer def
     (`ensure_intgrid_layer_def`).
@@ -1752,6 +1805,11 @@ def carry_scenery_cards(old: dict, new: dict) -> None:
     must not drop it. A spec that places SceneryCards itself owns them."""
     # The backdrop recipe `scenery apply` names (`scenery_<room>`) goes with
     # the cards, unless the spec names a backdrop of its own.
+    # The room's picture (`editor_pictures rooms`) is the editor's, not the
+    # generator's: a regenerated room keeps showing it.
+    if not new.get("bgRelPath") and old.get("bgRelPath"):
+        for key in ("bgRelPath", "bgPos", "bgPivotX", "bgPivotY"):
+            new[key] = old.get(key)
     old_backdrop = next((f.get("__value") for f in old.get("fieldInstances") or [] if f.get("__identifier") == "backdrop"), None)
     if isinstance(old_backdrop, str) and old_backdrop.startswith("scenery_"):
         for field in new.get("fieldInstances") or []:

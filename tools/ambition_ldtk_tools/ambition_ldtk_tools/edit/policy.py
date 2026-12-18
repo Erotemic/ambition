@@ -32,7 +32,7 @@ from ambition_ldtk_tools.ldtk import (
 )
 from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
 
-DEFAULT_ENTITY_LAYER_RULES = {"CameraZone": "AmbitionCameras"}
+DEFAULT_ENTITY_LAYER_RULES = {"CameraZone": "AmbitionCameras", "DebugLabel": "AmbitionLabels"}
 DEFAULT_DISALLOW_ENTITIES_ON_LAYERS = {"Collision", "Water", "Climbable"}
 
 PolicyIssue = Issue

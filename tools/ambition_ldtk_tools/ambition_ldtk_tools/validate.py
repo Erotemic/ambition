@@ -150,6 +150,10 @@ def editor_value_for(value, human_type):
     # five mount links lost in one save of sandbox.ldtk).
     if human_type == "EntityRef" and isinstance(value, dict):
         return [{"id": "V_String", "params": [str(value.get("entityIid"))]}]
+    # A tile's editor value is its rectangle, `x,y,w,h`; the tileset is the
+    # field definition's.
+    if human_type == "Tile" and isinstance(value, dict):
+        return [{"id": "V_String", "params": [",".join(str(int(value[k])) for k in ("x", "y", "w", "h"))]}]
     if human_type in {"String", "Text", "Color", "Path", "EntityRef", "Tile"}:
         return [{"id": "V_String", "params": [str(value)]}]
     if human_type == "Bool":

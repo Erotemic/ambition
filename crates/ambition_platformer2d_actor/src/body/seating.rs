@@ -1,4 +1,4 @@
-//! Seat use for a driven body or a body that follows a routine.
+//! Furniture use for a driven body or a body that follows a routine.
 
 use super::life::{Life, LifeBook, place_named};
 use super::prop_contacts::{PropContacts, face_point, in_reach};
@@ -14,10 +14,58 @@ use bevy::ecs::query::QueryData;
 use bevy::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
-const TRANSITION: f32 = 0.6;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Posture {
+    Chair,
+    Bed,
+}
+
+impl Posture {
+    fn start(self) -> (&'static str, f32) {
+        match self {
+            Self::Chair => ("chair_sit_down", 0.6),
+            Self::Bed => ("sleep_start", 0.66),
+        }
+    }
+
+    fn end(self) -> (&'static str, f32) {
+        match self {
+            Self::Chair => ("chair_stand_up", 0.6),
+            Self::Bed => ("wake", 0.6),
+        }
+    }
+
+    pub(crate) fn idle<'a>(self, book: &'a LifeBook, character: &str) -> Option<&'a str> {
+        match self {
+            Self::Chair => book.seated_rows.get(character).map(String::as_str),
+            Self::Bed => Some("sleep"),
+        }
+    }
+
+    pub(crate) fn supported(
+        self, landmarks: &ambition_combat::body_landmarks::BodyLandmarks, body: Entity, idle: &str,
+    ) -> bool {
+        self.contact(landmarks, body, idle).is_some()
+            && (self == Self::Chair || [self.start().0, self.end().0].into_iter()
+                .all(|row| self.contact(landmarks, body, row).is_some()))
+    }
+
+    pub(crate) fn contact(
+        self, landmarks: &ambition_combat::body_landmarks::BodyLandmarks, body: Entity, row: &str,
+    ) -> Option<ae::Vec2> {
+        let landmark = match self {
+            Self::Chair => ambition_characters::actor::Landmark::Seat,
+            Self::Bed => ambition_characters::actor::Landmark::Head,
+        };
+        landmarks.in_rig_space(
+            body, landmark,
+            ambition_combat::body_landmarks::LandmarkPose::Row { chain: &[row], elapsed_s: 0.0, looping: true },
+        )
+    }
+}
 
 #[derive(QueryData)]
-pub(crate) struct SeatBody {
+pub(crate) struct FurnitureBody {
     kin: &'static ae::BodyKinematics,
     ground: &'static ae::BodyGroundState,
     health: &'static BodyHealth,
@@ -27,7 +75,7 @@ pub(crate) struct SeatBody {
     driven: Has<DrivingParticipant>,
 }
 
-impl SeatBodyItem<'_, '_> {
+impl FurnitureBodyItem<'_, '_> {
     pub(crate) fn feet(&self) -> Option<ae::Vec2> {
         let down = self.frame.map_or(ae::Vec2::Y, ResolvedMotionFrame::down);
         // These slots have a horizontal seat and a floor point below it.
@@ -50,15 +98,16 @@ impl SeatBodyItem<'_, '_> {
     }
 }
 
-/// A body that occupies a seat. Keep the claim until it stands or leaves.
+/// A body that occupies furniture. Keep the claim until it stands or leaves.
 ///
 /// A seated body carries [`VoiceHeld`](super::actors::VoiceHeld) for the
 /// scenes at its table (`gathering::hold_voices`).
 #[derive(Component, Clone, Debug, PartialEq)]
 #[require(super::actors::VoiceHeld)]
-pub struct ChairUse {
+pub struct FurnitureUse {
     pub(crate) room: LiveRoomInstance,
     pub(crate) slot: String,
+    pub(crate) posture: Posture,
     floor: ae::Vec2,
     contact: ae::Vec2,
     elapsed: f32,
@@ -74,24 +123,27 @@ struct SeatedGesture {
     length: f32,
 }
 
-impl ChairUse {
+impl FurnitureUse {
     pub(crate) fn complete(&self) -> bool {
         self.remaining.is_some_and(|left| left <= 0.0)
     }
 
     pub(crate) fn pose<'a>(&self, row: &'a str) -> (&'a str, f32, bool) {
-        if self.elapsed < TRANSITION {
-            ("chair_sit_down", self.elapsed, false)
-        } else if let Some(left) = self.remaining.filter(|left| *left <= TRANSITION) {
-            ("chair_stand_up", TRANSITION - left, false)
+        let (start, entry) = self.posture.start();
+        let (end, exit) = self.posture.end();
+        if self.elapsed < entry {
+            (start, self.elapsed, false)
+        } else if let Some(left) = self.remaining.filter(|left| *left <= exit) {
+            (end, exit - left, false)
         } else {
-            (row, self.elapsed - TRANSITION, true)
+            (row, self.elapsed - entry, true)
         }
     }
 
     pub(crate) fn settled_for(&self) -> Option<f32> {
-        (self.elapsed >= TRANSITION && self.remaining.is_none_or(|left| left > TRANSITION))
-            .then_some(self.elapsed - TRANSITION)
+        let entry = self.posture.start().1;
+        let exit = self.posture.end().1;
+        (self.elapsed >= entry && self.remaining.is_none_or(|left| left > exit)).then_some(self.elapsed - entry)
     }
 
     pub(crate) fn gesture(&self) -> Option<(&str, f32)> {
@@ -105,8 +157,8 @@ impl ChairUse {
     }
 
     pub(crate) fn align(&self, body_contact: ae::Vec2) -> ae::Vec2 {
-        let entry = (self.elapsed / TRANSITION).min(1.0);
-        let exit = self.remaining.map_or(1.0, |left| (left / TRANSITION).min(1.0));
+        let entry = (self.elapsed / self.posture.start().1).min(1.0);
+        let exit = self.remaining.map_or(1.0, |left| (left / self.posture.end().1).min(1.0));
         let weight = entry.min(exit);
         (self.contact - body_contact) * (weight * weight * (3.0 - 2.0 * weight))
     }
@@ -116,26 +168,35 @@ impl ChairUse {
     }
 }
 
-pub(crate) struct SeatPlace {
+pub(crate) struct FurniturePlace {
     pub(crate) floor: ae::Vec2,
     contact: ae::Vec2,
     focus: ae::Vec2,
 }
 
-pub(crate) fn seat_place(contacts: &PropContacts, room: &RoomSpec, slot: &str, focus: &str) -> Option<SeatPlace> {
+pub(crate) fn seat_place(contacts: &PropContacts, room: &RoomSpec, slot: &str, focus: &str) -> Option<FurniturePlace> {
     let prop = contacts.named(room, slot)?;
     let floor = prop.point("contact:approach")?;
     let contact = prop.point("contact:seat")?;
-    (contact.y < floor.y).then_some(SeatPlace { floor, contact, focus: place_named(room, focus, floor)? })
+    (contact.y < floor.y).then_some(FurniturePlace { floor, contact, focus: place_named(room, focus, floor)? })
+}
+
+pub(crate) fn bed_place(contacts: &PropContacts, room: &RoomSpec, slot: &str) -> Option<FurniturePlace> {
+    let prop = contacts.named(room, slot)?;
+    let floor = prop.point("contact:approach")?;
+    let contact = prop.point("contact:pillow")?;
+    let focus = prop.point("contact:foot")?;
+    (contact.y < floor.y && (focus.x - floor.x).abs() > 1.0)
+        .then_some(FurniturePlace { floor, contact, focus })
 }
 
 pub(crate) fn begin(
     commands: &mut Commands, body: Entity, room: LiveRoomInstance, slot: &str,
-    SeatPlace { floor, contact, focus }: SeatPlace, duration: Option<f32>,
+    posture: Posture, FurniturePlace { floor, contact, focus }: FurniturePlace, duration: Option<f32>,
 ) {
-    let chair = ChairUse {
-        room, slot: slot.to_owned(), floor, contact, elapsed: 0.0,
-        remaining: duration.map(|duration| duration.max(2.0 * TRANSITION)),
+    let chair = FurnitureUse {
+        room, slot: slot.to_owned(), posture, floor, contact, elapsed: 0.0,
+        remaining: duration.map(|duration| duration.max(posture.start().1 + posture.end().1)),
         routine: duration.is_some(),
         gesture: None,
     };
@@ -147,7 +208,7 @@ pub(crate) fn advance(
     mut commands: Commands,
     time: Res<ambition_time::WorldTime>,
     rooms: LiveRooms,
-    mut bodies: Query<(Entity, Option<SeatBody>, Option<&Life>, &mut ChairUse)>,
+    mut bodies: Query<(Entity, Option<FurnitureBody>, Option<&Life>, &mut FurnitureUse)>,
 ) {
     let dt = time.sim_dt();
     for (entity, body, life, mut chair) in &mut bodies {
@@ -158,7 +219,7 @@ pub(crate) fn advance(
                 && body.feet().is_some_and(|feet| in_reach(feet, chair.floor))
         });
         if !seated || rooms.of(entity) != Some(chair.room) {
-            commands.entity(entity).remove::<ChairUse>();
+            commands.entity(entity).remove::<FurnitureUse>();
             continue;
         }
         if dt <= 0.0 {
@@ -175,7 +236,7 @@ pub(crate) fn advance(
             *left = (*left - dt).max(0.0);
         }
         if chair.complete() && !chair.routine {
-            commands.entity(entity).remove::<ChairUse>();
+            commands.entity(entity).remove::<FurnitureUse>();
         }
     }
 }
@@ -188,8 +249,8 @@ pub struct SeatOptions<'w, 's> {
     /// `Option`: the selection that holds this param runs where no session
     /// is live too, and a missing session would skip it whole.
     rooms: Option<LiveRoomSpecs<'w, 's>>,
-    bodies: Query<'w, 's, (SeatBody, &'static CharacterForm)>,
-    chairs: Query<'w, 's, (Entity, &'static ChairUse)>,
+    bodies: Query<'w, 's, (FurnitureBody, &'static CharacterForm)>,
+    chairs: Query<'w, 's, (Entity, &'static FurnitureUse)>,
     lives: Query<'w, 's, (Entity, &'static Life)>,
     contacts: PropContacts<'w>,
     landmarks: Option<ambition_combat::body_landmarks::BodyLandmarks<'w, 's>>,
@@ -202,35 +263,62 @@ impl SeatOptions<'_, '_> {
 
     pub(crate) fn selection(&self, body: Entity) -> Option<InteractSelected> {
         let (_, chair) = self.chairs.get(body).ok()?;
-        (chair.elapsed >= TRANSITION && chair.remaining.is_none()).then_some(InteractSelected {
-            operation: InteractOperation::Stand,
+        (chair.elapsed >= chair.posture.start().1 && chair.remaining.is_none()).then_some(InteractSelected {
+            operation: match chair.posture {
+                Posture::Chair => InteractOperation::Stand,
+                Posture::Bed => InteractOperation::GetUp,
+            },
             target: None,
         })
     }
 
-    fn on_offer(&self, body: Entity) -> Option<(&BTreeMap<String, String>, &RoomSpec, LiveRoomInstance, ae::Vec2)> {
-        let book = self.book.as_deref()?;
+    fn on_offer(&self, body: Entity) -> Option<(&RoomSpec, LiveRoomInstance, ae::Vec2, &str)> {
         let rooms = self.rooms.as_ref()?;
         let room = rooms.spec_of(body)?;
-        let slots = book.seats.get(&room.id)?;
         let (at, character) = self.bodies.get(body).ok()?;
         if !at.driven || !at.still() {
             return None;
         }
-        seat_contact(self.landmarks.as_ref()?, body, book.seated_rows.get(character.id())?)?;
-        Some((slots, room, rooms.live().of(body)?, at.feet()?))
+        Some((room, rooms.live().of(body)?, at.feet()?, character.id()))
+    }
+
+    fn slot<'a>(&'a self, room: &'a RoomSpec, posture: Posture, index: usize) -> Option<(&'a str, FurniturePlace)> {
+        let book = self.book.as_deref()?;
+        match posture {
+            Posture::Chair => {
+                let (name, focus) = book.seats.get(&room.id)?.iter().nth(index)?;
+                Some((name, seat_place(&self.contacts, room, name, focus)?))
+            }
+            Posture::Bed => {
+                let prop = room.props.get(index)?;
+                let name = [&prop.name, &prop.id].into_iter().find(|name| book.beds.contains(*name))?;
+                Some((name, bed_place(&self.contacts, room, name)?))
+            }
+        }
     }
 
     pub(crate) fn nearest(&self, body: Entity) -> Option<InteractSelected> {
-        let (slots, room, live, feet) = self.on_offer(body)?;
-        let (index, _) = slots.iter().enumerate()
-            .filter_map(|(index, (slot, focus))| {
-                let floor = seat_place(&self.contacts, room, slot, focus)?.floor;
-                (in_reach(feet, floor) && !self.taken(live, slot))
-                    .then_some((index, feet.distance_squared(floor)))
+        let (room, live, feet, character) = self.on_offer(body)?;
+        let book = self.book.as_deref()?;
+        let landmarks = self.landmarks.as_ref()?;
+        let counts = [
+            (Posture::Chair, book.seats.get(&room.id).map_or(0, BTreeMap::len)),
+            (Posture::Bed, if book.beds.is_empty() { 0 } else { room.props.len() }),
+        ];
+        let (posture, index, _) = counts.into_iter().filter(|(posture, count)| {
+            *count > 0 && posture.idle(book, character).is_some_and(|row| posture.supported(landmarks, body, row))
+        }).flat_map(|(posture, count)| (0..count).map(move |index| (posture, index)))
+            .filter_map(|(posture, index)| {
+                let (slot, points) = self.slot(room, posture, index)?;
+                (in_reach(feet, points.floor) && !self.taken(live, slot))
+                    .then_some((posture, index, feet.distance_squared(points.floor)))
             })
-            .min_by(|a, b| a.1.total_cmp(&b.1))?;
-        Some(InteractSelected { operation: InteractOperation::Sit(index), target: None })
+            .min_by(|a, b| a.2.total_cmp(&b.2))?;
+        let operation = match posture {
+            Posture::Chair => InteractOperation::Sit(index),
+            Posture::Bed => InteractOperation::LieDown(index),
+        };
+        Some(InteractSelected { operation, target: None })
     }
 
     fn taken(&self, room: LiveRoomInstance, slot: &str) -> bool {
@@ -252,7 +340,7 @@ impl SeatOptions<'_, '_> {
 /// before.
 pub(crate) fn offer_seats(
     seats: SeatOptions,
-    chairs: Query<Entity, With<ChairUse>>,
+    chairs: Query<Entity, With<FurnitureUse>>,
     driven: Query<Entity, With<DrivingParticipant>>,
     mut offers: ResMut<SeatOffers>,
 ) {
@@ -274,7 +362,7 @@ pub(crate) fn press(
     mut commands: Commands,
     selection: Option<Res<InteractSelection>>,
     mut acting: ActingParticipant,
-    mut queries: ParamSet<(SeatOptions, Query<&mut ChairUse>)>,
+    mut queries: ParamSet<(SeatOptions, Query<&mut FurnitureUse>)>,
     driven: Query<(Entity, &DrivingParticipant)>,
 ) {
     let Some(selection) = selection else { return };
@@ -286,41 +374,29 @@ pub(crate) fn press(
             continue;
         }
         match selection.of(body).map(|selected| selected.operation) {
-            Some(InteractOperation::Stand) => {
+            Some(InteractOperation::Stand | InteractOperation::GetUp) => {
                 let mut chairs = queries.p1();
                 let Ok(mut chair) = chairs.get_mut(body) else { continue };
-                if chair.elapsed < TRANSITION || chair.remaining.is_some() {
+                if chair.elapsed < chair.posture.start().1 || chair.remaining.is_some() {
                     continue;
                 }
-                chair.remaining = Some(TRANSITION);
+                chair.remaining = Some(chair.posture.end().1);
             }
-            Some(InteractOperation::Sit(index)) => {
+            Some(operation @ (InteractOperation::Sit(index) | InteractOperation::LieDown(index))) => {
                 let options = queries.p0();
                 if options.seated(body) {
                     continue;
                 }
-                let Some((slots, room, live, feet)) = options.on_offer(body) else { continue };
-                let Some((slot, focus)) = slots.iter().nth(index) else { continue };
-                let Some(points) = seat_place(&options.contacts, room, slot, focus) else { continue };
-                if !in_reach(feet, points.floor) || options.taken(live, slot) || !claimed.insert((live, slot.clone())) {
+                let posture = if matches!(operation, InteractOperation::Sit(_)) { Posture::Chair } else { Posture::Bed };
+                let Some((room, live, feet, _)) = options.on_offer(body) else { continue };
+                let Some((slot, points)) = options.slot(room, posture, index) else { continue };
+                if !in_reach(feet, points.floor) || options.taken(live, slot) || !claimed.insert((live, slot.to_owned())) {
                     continue;
                 }
-                begin(&mut commands, body, live, slot, points, None);
+                begin(&mut commands, body, live, slot, posture, points, None);
             }
             _ => continue,
         }
         acting.consume_interact(body);
     }
-}
-
-pub(crate) fn seat_contact(
-    landmarks: &ambition_combat::body_landmarks::BodyLandmarks,
-    body: Entity,
-    row: &str,
-) -> Option<ae::Vec2> {
-    landmarks.in_rig_space(
-        body,
-        ambition_characters::actor::Landmark::Seat,
-        ambition_combat::body_landmarks::LandmarkPose::Row { chain: &[row], elapsed_s: 0.0, looping: true },
-    )
 }

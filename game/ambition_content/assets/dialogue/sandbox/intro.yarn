@@ -653,6 +653,10 @@ title: hobford_widdershins
 title: hobford_kit
 ---
 <<present_speaker "npc_hobford_kit">>
+<<if condition_pair("resident.distrusts", "npc_hobford_kit", "@initiator")>>
+    Kit: Take your repairs somewhere else. I saw what you did.
+    <<stop>>
+<<endif>>
 Kit: Hello. Have you come about a repair?
 -> What do you repair?
     Kit: Lamps, radios, things like that. Tuppence sent me three kettles last week. Same fault in all three.
@@ -690,6 +694,10 @@ Purl: Hello there. I don't often see anyone your shape.
 title: hobford_agnes
 ---
 <<present_speaker "npc_hobford_agnes">>
+<<if condition_pair("resident.distrusts", "npc_hobford_agnes", "@initiator")>>
+    Agnes: I saw what happened. I'd rather you kept away from our house.
+    <<stop>>
+<<endif>>
 Agnes: Hello there. I owe Purl a visit.
 -> What for?
     Agnes: She mended my coat last week. She said she'd rather have a jar of blackberry jam than money, so I made her some.
@@ -699,6 +707,8 @@ Agnes: Hello there. I owe Purl a visit.
 -> Is there much work around here?
     Agnes: Oh, there's work. Mrs. Tallow could keep me busy every day of the week. I'd rather be picking fruit when the weather's good.
     Agnes: I work more than I used to. Pay more rent, too.
+-> Where can I find Kit?
+    Agnes: Try the repair bench up on the terrace. We usually have supper at home. It's next door to the gnome's cottage.
 -> What do you do when you're not working?
     Agnes: I like a sing at the inn. Goose knows the tune to everything, but he's hopeless with the words.
 -> ‹go›
@@ -751,9 +761,19 @@ title: hobford_gordon
 -> How was the salt mine?
     Gordon: Fine once we'd dealt with the spider. I stayed behind Duckworth for that part.
     Gordon: I'm quite happy to go after a slug. It's the legs on spiders that get me.
+-> Are you getting ready to go somewhere? <<if condition("expedition.preparing", "salt_mine_check")>>
+    Gordon: Back down the salt mine. Cricket's got the sketch and I'm counting bandages. Duckworth said two. I packed four.
 -> Have you been out lately? <<if condition("expedition.returned", "salt_mine_check")>>
     Gordon: We went to the salt mine. Cricket found a seam where the first steps go down. Duckworth watched the passage while she had a look.
     Gordon: Nothing came out of it. Suited me fine.
+-> How did the outing go? <<if condition("expedition.turned_back", "salt_mine_check")>>
+    <<if condition("expedition.injury", "salt_mine_check")>>
+        Gordon: Somebody got hurt, so we called it. Salt can wait.
+    <<elseif condition("expedition.route_failed", "salt_mine_check")>>
+        Gordon: We couldn't get everyone through. Duckworth called us back before we got too far apart.
+    <<else>>
+        Gordon: We had to stop before Cricket could finish. We'll give it another go when everyone's ready.
+    <<endif>>
 -> Is everyone all right?
     Gordon: Jean-Claude turned her ankle, but she's fine now. I wish she'd give it the evening off, though.
 -> Will you go back to the Barrows?

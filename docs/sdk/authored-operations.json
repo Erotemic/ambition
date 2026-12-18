@@ -1561,6 +1561,32 @@
       "summary": "true once the named encounter has been cleared, as the save records it"
     },
     {
+      "id": "expedition.injury",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "the party ended the outing after a member was hurt"
+    },
+    {
+      "id": "expedition.preparing",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "the party is preparing to leave"
+    },
+    {
       "id": "expedition.returned",
       "kind": "condition",
       "params": [
@@ -1572,6 +1598,32 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
       "summary": "the party returned after it completed the objective"
+    },
+    {
+      "id": "expedition.route_failed",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "the party ended the outing because its route failed"
+    },
+    {
+      "id": "expedition.turned_back",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "the party ended the outing before it completed the objective"
     },
     {
       "id": "inventory.holds",
@@ -1756,10 +1808,10 @@
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "321127c314e8ec83",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "b3275069b1c42dfd",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "7e593260090a56e5",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "c0f6a9d97548185d",
-    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "4922bac36f899a1a",
-    "crates/ambition_platformer2d_actor/src/body/social.rs": "216a0a62424d7521",
+    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "561dde278644ff03",
+    "crates/ambition_platformer2d_actor/src/body/social.rs": "ff326f47f02031c3",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",
     "crates/ambition_platformer2d_runtime/src/world_facts.rs": "795c92cc38143f03",

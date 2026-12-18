@@ -2,9 +2,9 @@
 
 use ambition_app::{AgentAction, Platformer2dSimHarness};
 use ambition_platformer2d::actors::body::{
-    journey::Journeys,
+    journey::{Journeys, canonical_occurrence},
     life::{Life, LifeStop, Value},
-    seating::ChairUse,
+    seating::FurnitureUse,
 };
 use ambition_platformer2d::characters::{actor::CharacterForm, control::PlayerSlot};
 use ambition_platformer2d::engine_core::BodyKinematics;
@@ -75,11 +75,11 @@ fn goose_can_depart_before_scout_loads_his_room() {
     let mut sim = before_the_pond("intro_high_meadow");
     sim.step(base());
     assert!(goose(&mut sim).is_none());
+    let id = canonical_occurrence(sim.world_mut(), GOOSE).unwrap();
     let cycle = *sim.world().resource::<DayCycle>();
     *sim.world_mut().resource_mut::<DayClock>() = DayClock::at_hour(&cycle, 10.0);
-    until(&mut sim, 1, |sim| !sim.world().resource::<Journeys>().records.is_empty());
-    let (id, trip) = sim.world().resource::<Journeys>().records.iter().next().unwrap();
-    let id = id.clone();
+    until(&mut sim, 1, |sim| sim.world().resource::<Journeys>().records.contains_key(&id));
+    let trip = &sim.world().resource::<Journeys>().records[&id];
     assert_eq!(trip.place, "@inn_common_arrival");
     assert_eq!(trip.room, INN);
     assert_eq!(trip.dormant.as_ref().unwrap().room, MILLSTREAM);
@@ -212,7 +212,7 @@ fn goose_resumes_his_visit_after_a_save_and_uses_a_moved_stool() {
         ..base()
     });
     sim.step(base());
-    assert!(sim.world().get::<ChairUse>(scout).is_some());
+    assert!(sim.world().get::<FurnitureUse>(scout).is_some());
 
     until(&mut sim, 55, |sim| {
         goose(sim).is_some_and(|body| {
@@ -228,7 +228,7 @@ fn goose_resumes_his_visit_after_a_save_and_uses_a_moved_stool() {
         Some(RIGHT)
     );
     assert_contact(sim.world_mut(), body, contact);
-    assert!(sim.world().get::<ChairUse>(scout).is_some());
+    assert!(sim.world().get::<FurnitureUse>(scout).is_some());
 
     let at = sim.world().get::<BodyKinematics>(body).unwrap().pos;
     sim.teleport_player((at.x - 18.0, at.y));

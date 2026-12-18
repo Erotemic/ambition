@@ -146,6 +146,27 @@ fn friends_remember_harm_by_a_non_player_body() {
         Some(Grudge::Body(source))
     );
 
+    move_body(sim.world_mut(), distant, at + ae::Vec2::new(32.0, 0.0));
+    sim.world_mut().entity_mut(observer).insert(ActiveCombatant);
+    strike(&mut sim, source, observer);
+    sim.spawn_enemy_character_at(
+        "second_witness_attacker", "Raptor", (at.x + 95.0, at.y), (24.0, 40.0),
+        CharacterBrain::Custom("stand_still".into()), "npc_raptor_stalker",
+    );
+    let second = {
+        let world = sim.world_mut();
+        world.entity_mut(distant).insert(ActiveCombatant);
+        world.query::<(Entity, &FeatureId)>().iter(world)
+            .find(|(_, feature)| feature.as_str() == "second_witness_attacker").unwrap().0
+    };
+    strike(&mut sim, second, distant);
+    assert!(knows(sim.world(), "witnessed_harm", GORDON, AuthoredArg::Name(CRICKET.into())));
+    assert_eq!(
+        sim.world().get::<ActorAggression>(observer).unwrap().grudge,
+        Some(Grudge::Body(source)),
+        "Gordon keeps defending against the body that struck him"
+    );
+
     let saved = save(&mut sim);
     drop(sim);
     let sim = room_with(INN, saved);

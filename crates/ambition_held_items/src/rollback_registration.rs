@@ -25,6 +25,11 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
     registrar.require_rollback::<crate::HangingItem>(OWNER, "entity:hanging_item");
     registrar
         .rollback_component_clone::<crate::GroundItem>(OWNER, "item.ground_item");
+    registrar.declare_rollback_derived_component::<ambition_platformer2d_shared_tangle::lifecycle::CustodyProjectedByOwner>(
+        OWNER,
+        "derived.custody_projected_by_owner",
+        "required by the ground item, so it is present exactly when that row is",
+    );
     registrar.rollback_component_clone::<crate::ErrandPickupOnly>(OWNER, "item.errand_pickup_only");
     registrar.rollback_component_clone::<crate::ErrandOnlyWherePlaced>(OWNER, "item.errand_only_where_placed");
     // ⭐ SLEEP IS SIMULATION STATE, and this one is presence/absence rather than

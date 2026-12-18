@@ -577,6 +577,30 @@ fn without_the_retraction_the_untaken_heart_stays_taken() {
 
 /// What the bag says of the thrown item: (its count in the bag, the spends
 /// since the checkpoint, the occurrence ledger's rows).
+/// The occurrence ledger as the two rooms of these arms (the hub and
+/// `basement_breakables`) see it. Hobford's residents walk rooms nobody has
+/// loaded and keep `Placed` rows there that move every tick; no arm here
+/// writes them.
+fn rows_of_the_played_rooms(
+    world: &World,
+) -> impl Iterator<
+    Item = (
+        &ambition_platformer2d::platformer::sim_id::SimId,
+        &ambition_platformer2d::platformer::lifecycle::OccurrenceWhereabouts,
+    ),
+> {
+    use crate::pickup_regrowth_across_rooms::{HUB, ROOM};
+    world
+        .resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>()
+        .rows()
+        .filter(|(_, row)| match row {
+            ambition_platformer2d::platformer::lifecycle::OccurrenceWhereabouts::Placed { room, .. } => {
+                room == HUB || room == ROOM
+            }
+            _ => true,
+        })
+}
+
 type BagReading = (u32, usize, Vec<String>);
 
 /// ISL-2d, the shared bag: Alice holds a gun sword out of the bag in
@@ -624,11 +648,7 @@ fn a_throw_made_only_before_the_rewind(retract: bool) -> [BagReading; 3] {
         (
             world.resource::<OwnedItems>().count(item()),
             world.resource::<ambition_platformer2d::held_items::BagSpendsSinceCheckpoint>().spends().len(),
-            world
-                .resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>()
-                .rows()
-                .map(|(id, row)| format!("{id} {row:?}"))
-                .collect(),
+            rows_of_the_played_rooms(world).map(|(id, row)| format!("{id} {row:?}")).collect(),
         )
     };
 
@@ -737,7 +757,7 @@ fn a_boss_killed_only_before_the_rewind(retract: bool) -> [BossReading; 3] {
             boss_cleared(sim, BOSS),
             boss_alive(sim.world_mut(), BOSS),
             sim.world().resource::<ambition_platformer2d::combat::defeats_since_checkpoint::BossDefeatsSinceCheckpoint>().defeats().count(),
-            sim.world().resource::<ambition_platformer2d::platformer::lifecycle::AuthoredOccurrences>().rows().count(),
+            rows_of_the_played_rooms(sim.world()).count(),
             sim.world().resource::<ambition_platformer2d::platformer::lifecycle::HeldSaveWrites>().len(),
         )
     };

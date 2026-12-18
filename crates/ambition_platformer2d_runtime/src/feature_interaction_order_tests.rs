@@ -73,10 +73,11 @@ const MEMBERSHIP: [(&str, FeatureInteractionSet); 9] = [
 /// An `App` carrying exactly the composition under test: the real plugins, doing
 /// their real `build`.
 ///
-/// ⭐ TWO PLUGINS, because the chain spans two crates. `SwitchIndex`'s member is
-/// `ambition_encounter_features`' since the encounter room-feature carve
-/// (2026-09-03) and registers itself from that crate's own plugin — the same
-/// arrangement the `conversation` members already had. `FeatureInteractionSet`
+/// ⭐ SEVERAL PLUGINS, because the chain spans several crates. `SwitchIndex`'s
+/// member is `ambition_encounter_features`' since the encounter room-feature
+/// carve (2026-09-03) and registers itself from that crate's own plugin — the
+/// same arrangement the `conversation` members already had, and the
+/// breakables' `WorldObjects` members since 2026-12-18. `FeatureInteractionSet`
 /// is `shared_tangle` vocabulary precisely so an owning crate can claim its slot
 /// without the kernel naming it.
 /// ⚠ A guard that composed only the kernel's plugin would report the moved
@@ -85,6 +86,7 @@ const MEMBERSHIP: [(&str, FeatureInteractionSet); 9] = [
 fn composed_app() -> App {
     let mut app = App::new();
     app.add_plugins(crate::world_schedule::FeatureInteractionSchedulePlugin);
+    app.add_plugins(ambition_breakables::BreakablesPlugin);
     app.add_plugins(ambition_conversation::ConversationPlugin);
     app.add_plugins(ambition_encounter_features::EncounterSimulationSchedulePlugin);
     app

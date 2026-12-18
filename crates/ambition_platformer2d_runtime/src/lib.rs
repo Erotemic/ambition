@@ -537,7 +537,10 @@ impl PluginGroup for PlatformerEnginePlugins {
             .add(ambition_world_items::WorldItemSimulationPlugin)
             // Feature (room-entity) collection + interaction schedules.
             .add(crate::FeatureCollectionSchedulePlugin)
-            .add(crate::FeatureInteractionSchedulePlugin);
+            .add(crate::FeatureInteractionSchedulePlugin)
+            // The breakables domain: its interpreter, its condition and its
+            // systems, placed in the phases above.
+            .add(ambition_breakables::BreakablesPlugin);
         // CONVERSATION IS A MEMBER OF THIS GROUP, not something the interaction
         // schedule installs from inside its own `build`: a plugin added from
         // another plugin's `build` is invisible to `PluginGroupBuilder::disable`,

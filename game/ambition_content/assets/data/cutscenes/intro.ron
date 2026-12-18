@@ -153,14 +153,9 @@
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
                     text: "Alice will be wondering where I've got to. I'll be at the inn."),
             ]),
-            // Alice waits for him at the gate when Scout told her about
-            // Garrett (`alice_plough__bob_missing`): his way home goes
-            // through the gate clearing, and he meets her there.
-            Branch(condition: "world.flag_set alice_waits_at_the_gate", then: [
-                Command(line: "actor.travel_to @bob intro_gate_clearing bob_gate_wait goes_on_its_way bob_at_the_gate"),
-            ], otherwise: [
-                Command(line: "actor.travel_to @bob hobford_plough bob_lodging goes_on_its_way bob_back_at_the_plough"),
-            ]),
+            // He walks home to the Plough, where Alice waits for him
+            // (`alice_plough__bob_missing`); they meet there.
+            Command(line: "actor.travel_to @bob hobford_plough bob_lodging goes_on_its_way bob_back_at_the_plough"),
             SetFlag(id: "bob_freed", on: true),
         ],
         seen_flag: Some("intro_bob_freed_seen"),

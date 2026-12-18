@@ -172,8 +172,25 @@ def _template_families() -> list[str]:
     return sorted(set(prefixes))
 
 
+#: Flags a gate reads ON PURPOSE before any content writes them: a way the
+#: design keeps shut until a later chapter opens it. Each names the planning
+#: row that says so. A misspelling is not a reservation, so an entry here must
+#: be the exact name the gate reads.
+RESERVED: dict[str, str] = {
+    "hobford_eastern_pass_open": (
+        "the rockfall on the eastern pass (`hobford_eastern_pass_rockfall`): "
+        "docs/planning/game/level-1.md names 'the closed pass beyond' the "
+        "raider camp; no chapter opens it yet (2026-12-18)"
+    ),
+}
+
+
 def _written(flag: str, writable: set[str], families: list[str]) -> bool:
-    return flag in writable or any(re.fullmatch(re.escape(prefix) + r"\d+", flag) for prefix in families)
+    return (
+        flag in writable
+        or flag in RESERVED
+        or any(re.fullmatch(re.escape(prefix) + r"\d+", flag) for prefix in families)
+    )
 
 
 def _writable() -> set[str]:

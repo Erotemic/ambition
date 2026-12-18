@@ -168,6 +168,13 @@ def bundle_local_fields(repo: Path = REPO) -> dict[str, dict[str, str]]:
 #: MECHANISM that makes remembering harmless here, so the next reader can check
 #: that it still holds rather than trusting the row.
 ADJUDICATED: dict[str, str] = {
+    "resolve_portal_links": (
+        "A LOG LATCH. `reported_split` is the set of link hashes whose split across "
+        "two live rooms was already warned about, so the warning is logged once per link. "
+        "The pairing reads only the portals and their live rooms; the set changes no "
+        "channel and nothing else reads it, so a rewind that keeps it changes only "
+        "whether the warning repeats (`crates/ambition_portal2d/src/link.rs`, read 2026-12-18)"
+    ),
     "deliver": (
         "A CACHED QUERY. `reads: Local<Option<DeliveryReads>>` is a `SystemState` of "
         "the room pace and the delivery policy readers, built once on the first run "

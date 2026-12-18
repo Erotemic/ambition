@@ -205,6 +205,43 @@ WAIVERS = {
         "The field steps on `PresentationTime` in `step_cell_fields`, not on the sim "
         "tick, and no sim system reads it"
     ),
+    "CellBackdrop": (
+        "a cell field drawn behind a live room. Filtered only by `book_cell_fields` "
+        "(`ambition_content/src/presentation/cell_fields.rs`, `Update`, "
+        "`SessionScopeSet::Presentation`), which takes the backdrops back when a "
+        "content reload changes the rows; no sim system reads it (2026-12-18)"
+    ),
+    "AmbitionOverheardRoot": (
+        "the overheard line box's UI root. Filtered only by "
+        "`sync_ambition_overheard_ui` and `advance_ambition_dialog_portrait` "
+        "(`ambition_content/src/presentation/dialog.rs`, `Update`, "
+        "`DialogPresentationSet`), never in the sim schedule"
+    ),
+    # Fia's void hands and envelope, 2026-12-17: drawn in `Update` from the
+    # body's published parts and frame; the sim never reads them.
+    "HandTrail": (
+        "a body's request for a hand trail. Filtered only by `ask_for_hands` and "
+        "`leave_trails` (`ambition_content/src/presentation/body_trail.rs`, "
+        "`Update`, `ActorOverlaySet`)"
+    ),
+    "TrailState": (
+        "the trail's particles. Filtered only by `leave_trails` "
+        "(`presentation/body_trail.rs`, `Update`, `ActorOverlaySet`)"
+    ),
+    "TrailDraw": (
+        "the quad that draws a trail. Filtered only by `draw_trails` "
+        "(`presentation/body_trail.rs`, `Update`, `ActorOverlaySet`)"
+    ),
+    "FiaEnvelope": (
+        "the envelope's eased strength on a body. Filtered only by "
+        "`attach_overlays` (`ambition_content/src/presentation/fia_aura.rs`, "
+        "`Update`, `ActorOverlaySet`)"
+    ),
+    "EnvelopeSource": (
+        "the overlays an envelope drew, a relationship target. Filtered only by "
+        "`attach_overlays` (`presentation/fia_aura.rs`, `Update`, "
+        "`ActorOverlaySet`)"
+    ),
     "BossAnimator": "sprite-sheet animator state, rebuilt from the sim's pose view",
     "CharacterAnimator": "sprite-sheet animator state, rebuilt from the sim's pose view",
     "PlayerTrail": "the avatar's visual trail",

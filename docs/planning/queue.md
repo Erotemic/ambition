@@ -1412,6 +1412,36 @@ No assertion was lost, and seven hosted boots are saved per run. Use
 current `AGENTS.md` verification policy: no test-count/source-count floors or
 new meta-test machinery as a proxy for behavior.
 
+**Routine lane 2026-12-18 (`./run_tests.sh --changed`, after the breakables
+schedule move).** The Python lane found 13 reds; each is fixed or ruled:
+- Mine: `MODULES.md` (a changed doc comment), the presence-filter guard
+  (`CellBackdrop`), the message-system ceiling (87 → 90: `travel_to` renamed
+  `direct_journey`, the poker `leave` command and `close_table`, the
+  workshop's `request_rest`; all population), and `resolve_portal_links`'
+  warn-once set (a log latch).
+- A real defect in the poker table: it wrote its result flags from `Update`
+  with a plain message, which a rewind across that tick does not replay.
+  It writes them as a host intent now (`HostIntentWriter`), stamped on a
+  simulation tick. A temporary probe in the shipped sandbox (not kept) saw
+  the flag land, and its control (no write) saw none.
+- Inherited: a renamed heading's link (`#the-salt-mine-intro_salt_run`), an
+  unlinked page (`authoring-tool-survey.md`), the rollback baseline without
+  `actor.chair_use` (regenerated), presentation filters with no waiver
+  (Fia's trails and envelope, the overheard root), per-attempt census rows
+  (overheard, poker), a dead cutscene branch on `alice_waits_at_the_gate`
+  (its writer left with the 2026-12-17 route change; folded to the Plough
+  arm), and the eastern pass rockfall's flag, which no content writes: it
+  is shut on purpose (level 1's "closed pass"), so the guard reserves it.
+- `terrain_palette.png` (Sanic) is a link to a product the LDtk tool makes
+  and Git ignores, so a fresh checkout has a dangling link until
+  `ambition-ldtk-tools terrain palette --ldtk <world>` runs.
+- The cargo jobs did not run at first: the renderer checkout was behind its
+  pin. Then `interact_buffered_opens_adjacent_chest` was red: the seat
+  options (2026-12-17) held a session-backed `LiveRoomSpecs`, so with no
+  session the whole interaction selection was skipped. The param is an
+  `Option` now. The other reds named unpublished art (1,660 props were never
+  published on this VM; the Hobford poses and nine characters are new).
+
 **Fixed 2026-12-13:**
 `door_entry::walking_out_of_gap_run_door_stays_clear_of_stagger_steps_platform`
 (routine-skipped, so no routine lane saw it). An arrival places a body a
@@ -2074,6 +2104,13 @@ pass is complete. **K41 (2026-12-04):** `transform_beat`, the one module
 left with no sibling read, is `ambition_combat::transform_beat` beside the
 death beat, with its rollback rows under the same keys
 ([K41](engine/actor-monolith-decomposition.md#k41--the-transform-beat-at-combat--done-2026-12-04)).
+
+**Audit 2026-12-18:** `body` has 24,930 production lines (20,648 after K45);
+still a DAG. The growth is Hobford NPC life (`journey`, `expedition`,
+`social`, `gathering`, `seating`, `condition`, `prop_contacts`), all in the
+navigation group, which stays with the brain dispatch. No module is cut
+while peers edit them; see the
+[residual audit](engine/actor-monolith-decomposition.md#residual-audit-after-k45-measured-2026-12-18).
 
 **Acceptance:** each cut moves state, behaviour and installation together and
 deletes the old edge; `python3 scripts/measure/measure_kernel_module_graph.py --scc --cuts --edges 80`

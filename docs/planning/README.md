@@ -440,6 +440,8 @@ links to.
 ### Engine: authoring, tools, build and performance
 
 - [`engine/authoring-and-tools.md`](engine/authoring-and-tools.md)
+- [`engine/authoring-tool-survey.md`](engine/authoring-tool-survey.md)
+  — what each authoring tool inspects, edits and publishes (surveyed 2026-12-15).
 - [`engine/ldtk-authoring-and-world-tools.md`](engine/ldtk-authoring-and-world-tools.md)
 - [`engine/inspection-diagnostics-and-workbench.md`](engine/inspection-diagnostics-and-workbench.md)
 - [`engine/geometry-observability-and-f1.md`](engine/geometry-observability-and-f1.md) — Godot-class F1 geometry coverage from domain-owned effective collision, hit/hurt, interaction, portal and navigation observations.

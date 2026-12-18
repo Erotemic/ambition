@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v605
+ggrs-rollback-schema-v606
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -30,6 +30,7 @@ actor.body_rig	component-clone	BodyRig	bevy_ggrs clone snapshot; not in the sess
 actor.brain	component-clone-cursor	Brain	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
 actor.brain_binding	component-canonical	BrainBinding	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.centered_aabb	component-canonical	CenteredAabb	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+actor.chair_use	component-clone	ChairUse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.charges_projectiles	component-clone	ChargesProjectiles	bevy_ggrs clone snapshot; not in the session checksum
 actor.clock_dilation	component-canonical	ClockDilation	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.conditions	resource-clone-custom-checksum	OccurrenceConditions	bevy_ggrs clone snapshot + each persistent character's health pool and damage meter while it is less than whole

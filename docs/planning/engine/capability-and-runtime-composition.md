@@ -603,10 +603,18 @@ them. So the order is by column, not by row:
    pickup (`PlacementLoweringError`), as it refuses any unknown kind.
    Breakables followed the same day: `ambition_breakables::BreakablesPlugin`
    registers their interpreter and the `breakable.broken` condition, and the
-   publication crate no longer depends on the breakables crate. The runtime
-   still schedules their systems, which share the `WorldObjects` chain with
-   the item domain's, so moving them out is a schedule-order change for
-   its own slice.
+   publication crate no longer depends on the breakables crate. Their
+   systems followed 2026-12-18: `BreakablesPlugin` places them, and the
+   core group adds the plugin as a member, so `disable` can see it. In
+   `WorldObjects` the breakables' chain runs after `open_ecs_chests` and
+   before `regrow_pickups`. Their volumes publish after
+   `WorldPrepVolumesPublished` and before `FeatureWorldOverlaySet`. These
+   are the same places the runtime's two chains gave them, so the order is
+   unchanged. The runtime still names the domain for its rows, its contact
+   consumption, its creation port and its collision overlay
+   (`--domain ambition_breakables --sites`), and the actor kernel's damage
+   pass strikes a breakable. The domain stays in every closure until those
+   go.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

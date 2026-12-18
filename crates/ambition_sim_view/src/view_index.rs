@@ -14,8 +14,6 @@ use ambition_combat::components::ActorIdentity;
 use ambition_combat::components::ActorRenderSize;
 use ambition_combat::components::DeathBeat;
 use ambition_combat::components::BossPhase;
-#[cfg(feature = "simulation")]
-use ambition_breakables::BreakableFeature;
 use ambition_world_items::containers::ChestFeature;
 use ambition_platformer2d_items::pickups::Collected;
 use ambition_combat::components::FeatureId;
@@ -257,6 +255,31 @@ impl FeatureViewIndex {
     }
 }
 
+/// The feature rows a domain states for this frame's [`FeatureViewIndex`],
+/// each by the body it is of. A domain writes them in [`DomainFeatureRows`];
+/// the rebuild takes them all and keys each by the body's `FeatureId`.
+///
+/// They rank after the pickups and chests and before the switches, actors,
+/// hazards and bosses on a colliding id: the rank the breakables had when the
+/// rebuild read them itself.
+#[derive(Resource, Default, Debug)]
+pub struct StatedFeatureViews(Vec<(Entity, FeatureView)>);
+
+impl StatedFeatureViews {
+    /// State this body's row for this frame.
+    pub fn state(&mut self, body: Entity, view: FeatureView) {
+        self.0.push((body, view));
+    }
+}
+
+/// Where a domain states its rows for this frame's feature read models:
+/// [`StatedFeatureViews`], [`SeverCutsView`] and
+/// [`DynamicFeatureViews`](crate::DynamicFeatureViews). It runs after the
+/// core's dynamic facts and before the feature view index takes the stated
+/// rows.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct DomainFeatureRows;
+
 /// The cuts each severable source (a sign) stands after, by live room and
 /// feature id: each cut a point on its line and the unit normal toward the
 /// side that stays, in room coordinates. Only a standing source with cuts has
@@ -271,23 +294,6 @@ impl SeverCutsView {
         &self, id: &str, room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
     ) -> Option<&[[ae::Vec2; 2]]> {
         self.0.get(&(room, id.to_owned())).map(Vec::as_slice)
-    }
-}
-
-/// Rebuild [`SeverCutsView`] from the standing breakables that carry cuts.
-#[cfg(feature = "simulation")]
-pub fn rebuild_sever_cuts_view(
-    mut view: bevy::prelude::ResMut<SeverCutsView>,
-    live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    breakables: Query<(Entity, &FeatureId, &BreakableFeature)>,
-) {
-    view.0.clear();
-    for (entity, id, breakable) in &breakables {
-        let cuts = breakable.sever_cuts();
-        if breakable.broken() || cuts.is_empty() {
-            continue;
-        }
-        view.0.insert((live.of(entity), id.as_str().to_owned()), cuts.lines().map(|line| [line.point, line.keep]).collect());
     }
 }
 
@@ -308,8 +314,7 @@ pub fn rebuild_feature_view_index(
     live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     pickups: Query<(Entity, &FeatureId, &CenteredAabb, Option<&Collected>), With<PickupFeature>>,
     chests: Query<(Entity, &FeatureId, &CenteredAabb, Option<&Opened>), With<ChestFeature>>,
-    #[cfg(feature = "simulation")]
-    breakables: Query<(Entity, &FeatureId, &CenteredAabb, &BreakableFeature)>,
+    mut stated: ResMut<StatedFeatureViews>,
     // A switch shows its value as its room reads it: the room's own held
     // write where rooms rewind alone (CW3), or the save's.
     (save, held_save): (
@@ -475,44 +480,10 @@ pub fn rebuild_feature_view_index(
             },
         );
     }
-    #[cfg(feature = "simulation")]
-    for (entity, id, aabb, breakable) in &breakables {
-        index.insert_if_absent(
-            id.as_str(),
-            Some(entity),
-            FeatureView {
-                pos: aabb.center,
-                size: aabb.size(),
-                kind: FeatureVisualKind::Breakable,
-                visible: !breakable.broken(),
-                submerged: false,
-                wire_anchor: None,
-                grab_reach: None,
-            line_anchor: None,
-            limb_host: None,
-            depth_plane: Default::default(),
-                flash: breakable.state().state == ambition_interaction::BreakableState::Cracking,
-                breakable_state: Some(breakable.state().state),
-                chest_opened: false,
-                fighting: false,
-                switch_on: false,
-                material: Default::default(),
-                alive: !breakable.broken(),
-                hit_flash_secs: 0.0,
-                parry_flash_secs: 0.0,
-                hp_current: breakable.state().health.current,
-                hp_max: breakable.state().health.max,
-                crack_origin: breakable.crack_origin(),
-                training_dummy: false,
-                armored: false,
-                hit_strength: 0.0,
-                unhittable: false,
-                defense_cues: crate::DefenseCueCauses::NONE,
-                sprite_offset: None,
-                room: live.of(entity),
-                order: Default::default(),
-            },
-        );
+    for (body, view) in stated.0.drain(..) {
+        if let Ok((_, Some(id))) = body_ids.get(body) {
+            index.insert_if_absent(id.as_str(), Some(body), view);
+        }
     }
     for (entity, id, aabb, switch) in &switches {
         let action = ambition_platformer2d_interaction::switches::SwitchAction::parse(&switch.activation.action);
@@ -1448,7 +1419,7 @@ mod view_index_tests {
 
         let published = |shield: BodyShieldState| {
             let mut app = bevy::prelude::App::new();
-            app.init_resource::<FeatureViewIndex>();
+            app.init_resource::<FeatureViewIndex>().init_resource::<StatedFeatureViews>();
             app.world_mut().spawn((
                 FeatureId("seat_0".to_string()),
                 CenteredAabb::from_center_size(ae::Vec2::ZERO, ae::Vec2::new(30.0, 48.0)),
@@ -1514,7 +1485,7 @@ mod view_index_tests {
         };
         let rooms_of = |two: bool| {
             let mut app = bevy::prelude::App::new();
-            app.init_resource::<FeatureViewIndex>();
+            app.init_resource::<FeatureViewIndex>().init_resource::<StatedFeatureViews>();
             app.init_resource::<ambition_persistence::save::AmbitionGameSave>();
             ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(app.world_mut(), Probe);
             let second = LiveRoomInstance::ACTIVATION.next();

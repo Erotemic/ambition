@@ -2339,41 +2339,6 @@ pub fn enforce_mount_rider_link(
 // the narrow half: nine of the fifteen are mount RULES and are expressible in the
 // nine components these systems read. See D33 for the classification.
 
-/// World position of the rider's hand (where mounted attacks originate). The
-/// hand offset is sprite-layout-derived but the SIM needs it to spawn attacks, so
-/// it lives here, not in presentation.
-const HAND_OFFSET_NORM: ambition_platformer2d_core::Vec2 =
-    ambition_platformer2d_core::Vec2::new(0.18, -0.05);
-pub fn rider_hand_world_pos(
-    rider_pos: ambition_platformer2d_core::Vec2,
-    facing: f32,
-    rider_height: f32,
-) -> ambition_platformer2d_core::Vec2 {
-    rider_hand_world_pos_in_frame(
-        rider_pos,
-        facing,
-        rider_height,
-        ambition_platformer2d_core::Vec2::new(0.0, 1.0),
-    )
-}
-
-/// World position of the rider's hand under the actor's acceleration frame.
-/// `facing` is local side-facing, so the hand offset is authored in rider-local
-/// side/down coordinates and then resolved to world.
-pub fn rider_hand_world_pos_in_frame(
-    rider_pos: ambition_platformer2d_core::Vec2,
-    facing: f32,
-    rider_height: f32,
-    gravity_dir: ambition_platformer2d_core::Vec2,
-) -> ambition_platformer2d_core::Vec2 {
-    let facing_sign = if facing >= 0.0 { 1.0 } else { -1.0 };
-    let hand_local = ambition_platformer2d_core::Vec2::new(
-        HAND_OFFSET_NORM.x * rider_height * facing_sign,
-        HAND_OFFSET_NORM.y * rider_height,
-    );
-    rider_pos + ambition_platformer2d_core::AccelerationFrame::new(gravity_dir).to_world(hand_local)
-}
-
 impl bevy::ecs::entity::MapEntities for MountSlot {
     fn map_entities<M: bevy::ecs::entity::EntityMapper>(&mut self, mapper: &mut M) {
         if let Some(entity) = self.rider.as_mut() {

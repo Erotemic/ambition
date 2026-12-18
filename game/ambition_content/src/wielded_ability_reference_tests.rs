@@ -141,7 +141,7 @@ pub mod beam {
     pub fn fire_beam_system(
         // Every driven body, not only the primary seat's `ControlledSubject`, so
         // a possessed body or a second seat can use it.
-        driven: ambition_held_items::DrivenBodies,
+        driven: ambition_platformer2d_interaction::DrivenBodies,
         mut players: Query<(
             Entity,
             &ActorControl,
@@ -248,7 +248,7 @@ use ambition_combat::projectile_spawn::{ProjectileSpawnRequest, ProjectileStart}
     pub fn fire_volley_system(
         // Every driven body, not only the primary seat's `ControlledSubject`, so
         // a possessed body or a second seat can use it.
-        driven: ambition_held_items::DrivenBodies,
+        driven: ambition_platformer2d_interaction::DrivenBodies,
         mut players: Query<(
             Entity,
             &ActorControl,
@@ -399,7 +399,7 @@ use ambition_combat::projectile_spawn::{ProjectileSpawnRequest, ProjectileStart}
     pub fn fire_meteor_system(
         // Every driven body, not only the primary seat's `ControlledSubject`, so
         // a possessed body or a second seat can use it.
-        driven: ambition_held_items::DrivenBodies,
+        driven: ambition_platformer2d_interaction::DrivenBodies,
         mut players: Query<(
             Entity,
             &ActorControl,
@@ -852,7 +852,7 @@ pub mod vortex {
     pub fn fire_vortex_system(
         // Every driven body, not only the primary seat's `ControlledSubject`, so a
         // possessed body or a second seat can cast.
-        driven: ambition_held_items::DrivenBodies,
+        driven: ambition_platformer2d_interaction::DrivenBodies,
         mut bodies: Query<(
             &ActorControl,
             &BodyKinematics,

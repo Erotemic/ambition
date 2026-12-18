@@ -16,6 +16,8 @@ crate-type = ["rlib"]
 test-support = []
 
 [dependencies]
+# `DrivenBodies`: the bodies whose presses are somebody's.
+ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_resource_spec = { path = "../ambition_resource_spec" }
 # The Mana declaration (authored data) the spend rules here read.

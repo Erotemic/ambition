@@ -67,6 +67,15 @@ PROSE = (".md", ".png", ".svg", ".jpg", ".txt")
 #: The repo tooling job runs `scripts/tests`, which reads these; no crate
 #: builds from them (the crates under `dev/` are outside the workspace).
 TOOLING_PREFIXES = ("scripts/", "dev/", ".agent/", ".llm_resource_tally/")
+#: A developer tool with a test job of its own in `run_tests.py`'s detached
+#: tools lane, by its directory. A change inside it runs that job and the repo
+#: tooling job (two repo guards import the LDtk tool); no crate compiles it.
+TOOL_JOBS = {
+    "tools/ambition_ldtk_tools/": "ldtk authoring tool tests",
+    "tools/ecs_architecture_browser/": "ECS architecture browser tests",
+    "tools/ambition_moveset_inspector/": "moveset inspection tool tests",
+    "tools/ambition_editor/": "Ambition Editor tests",
+}
 #: Paths that change what every crate is built from, or which submodule commit.
 EVERYTHING_PATHS = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml", ".gitmodules")
 
@@ -79,6 +88,8 @@ class Selection:
     packages: dict[str, list[str]] = field(default_factory=dict)
     app_modules: dict[str, list[str]] = field(default_factory=dict)
     tooling: list[str] = field(default_factory=list)
+    #: The detached tools' test jobs, by job name (`TOOL_JOBS`).
+    tools: dict[str, list[str]] = field(default_factory=dict)
     unclaimed: list[str] = field(default_factory=list)
 
     def add_package(self, package: str, reason: str) -> None:
@@ -326,7 +337,7 @@ def everything_selection(root: Path, selection: Selection) -> Selection:
     module, keeping why it selects everything: the routine lane of a change
     that no narrower rule places."""
     widened = Selection(everything=selection.everything, tooling=list(selection.tooling),
-                        unclaimed=list(selection.unclaimed))
+                        tools=dict(selection.tools), unclaimed=list(selection.unclaimed))
     for package in load_workspace(root).members:
         widened.add_package(package, f"everything: {selection.everything}")
     for module in app_modules(root):
@@ -480,7 +491,12 @@ def select(root: Path, paths: list[str], ledger: Path | None = None,
             continue
         package = workspace.package_of(path)
         if package is None:
-            if not read_from_outside(path, workspace, selection, changed_packages):
+            read = read_from_outside(path, workspace, selection, changed_packages)
+            tool = next((job for prefix, job in TOOL_JOBS.items() if path.startswith(prefix)), None)
+            if tool is not None:
+                selection.tools.setdefault(tool, []).append(f"{path}: the tool's own source")
+                selection.tooling.append(f"{path}: a repo guard may import the tool")
+            elif not read:
                 selection.unclaimed.append(path)
             continue
         if package == APP_PACKAGE and module is None:

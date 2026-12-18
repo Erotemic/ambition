@@ -282,6 +282,8 @@ def changed_jobs(selection: "test_selection.Selection", libtest: list[str],
     python_skip = [name for _, name in read_tier(PYTHON)] if PYTHON.exists() else []
     jobs = ([repo_coupled_python_job(python_skip)]
             if python and (selection.tooling or selection.packages) else [])
+    if python and selection.tools:
+        jobs.extend(job for job in build_detached_tool_jobs() if job.name in selection.tools)
     if not selection.packages:
         return jobs
     args = ["--workspace", *WORKSPACE_FEATURES]

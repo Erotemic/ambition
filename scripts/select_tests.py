@@ -41,10 +41,12 @@ def report(selection: test_selection.Selection, paths: list[str]) -> str:
         lines.append(f"EVERYTHING: {selection.everything}. `./run_tests.sh --changed` runs every crate and "
                      "app_it module under the routine tier; ./run_tests.sh is the comprehensive run.")
         selection = test_selection.everything_selection(REPO, selection)
-    if not selection.packages and not selection.tooling:
+    if not selection.packages and not selection.tooling and not selection.tools:
         lines.append("Nothing to run: no change that a test reads.")
     if selection.tooling:
         lines.append(f"repo tooling job (scripts/tests): {len(selection.tooling)} path(s), e.g. {selection.tooling[0]}")
+    for job, reasons in sorted(selection.tools.items()):
+        lines.append(f"{job}: {len(reasons)} path(s), e.g. {reasons[0]}")
     if selection.packages:
         lines.append(f"{len(selection.packages)} package(s), their unit tests and integration binaries:")
         for package, reasons in sorted(selection.packages.items()):

@@ -539,5 +539,21 @@ dwarf stacks to see them.)
    tried too (13 misses), but a literal such as `"ambition"` is in most
    Rust lines: 211 modules and 5 %. Of the 16 misses left, 3 are
    `ambition_app_tools` changes made beside a test, and 8 are content
-   changes whose lines hold no literal of the test (most in its Rust). The
-   ledger's failure rows are not yet read.
+   changes whose lines hold no literal of the test (most in its Rust).
+
+   *Ledger failure rows read 2026-12-18.* The ledger (`target/lane_ledger.jsonl`,
+   2026-10-09 to 2026-12-18) has 791 job rows, and 134 failed. A row names
+   the failed job and its tree, not a test. Each failed row was paired with
+   the same job's newest passing row before it, the two trees were diffed,
+   and today's selection was replayed on the diff. 69 rows cannot be paired:
+   29 jobs have no earlier pass, and 40 trees are no longer in the object
+   store. In the 65 that can, the selection ran the failed job every time,
+   but 54 of the diffs select everything (median 66 changed paths): the app
+   crate changed (29), a shared `app_it` helper (7), the build files (3), or
+   a path no rule knew (18). So the ledger rows test the narrow selection
+   only 11 times, and the commits above are the sharper record. Of the paths
+   no rule knew, the ones that still exist are the developer tools' own
+   source, chiefly the LDtk tool. A tool with a test job of its own in the
+   detached tools lane (`TOOL_JOBS`: the LDtk tool, the ECS architecture
+   browser, the moveset inspector, the editor) now selects that job and the
+   repo tooling job, not everything.

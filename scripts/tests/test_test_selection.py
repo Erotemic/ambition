@@ -224,6 +224,20 @@ def test_a_tool_a_test_reads_by_a_string_selects_that_test_and_a_comment_selects
     assert ts.select(repo, ["tools/other"]).everything == "tools/other: a path no rule knows"
 
 
+def test_a_tools_own_source_runs_its_test_job_and_not_everything(repo):
+    import subprocess
+    sys.path.insert(0, str(REPO / "scripts"))
+    import run_tests
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    path = "tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/defs.py"
+    selection = ts.select(repo, [path])
+    assert selection.everything is None and not selection.packages
+    assert selection.tools == {"ldtk authoring tool tests": [f"{path}: the tool's own source"]}
+    assert selection.tooling == [f"{path}: a repo guard may import the tool"]
+    jobs = run_tests.changed_jobs(selection, [])
+    assert [job.name for job in jobs][1:] == ["ldtk authoring tool tests"]
+
+
 def test_the_changed_plan_builds_the_workspace_and_narrows_only_what_runs(monkeypatch):
     sys.path.insert(0, str(REPO / "scripts"))
     import run_tests

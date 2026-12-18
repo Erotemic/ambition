@@ -142,6 +142,7 @@ fn rebind(rooms: &ambition_platformer2d_world::rooms::RoomSet, record: &JourneyR
 /// The leg a traveler at `at` in `room` starts now, or why none starts.
 fn begin_leg(
     rooms: &ambition_platformer2d_world::rooms::RoomSet,
+    admission: &ambition_platformer2d_world::rooms::CrossingAdmission,
     record: &JourneyRecord,
     room: &str,
     at: ae::Vec2,
@@ -156,7 +157,7 @@ fn begin_leg(
         let route = here
             .catalog_index()
             .zip(to.catalog_index())
-            .and_then(|(from, to)| rooms.route(from, to))
+            .and_then(|(from, to)| rooms.walking_route(from, to, admission))
             .ok_or("no route of rooms leads there")?;
         let hop = route.first().ok_or("no route of rooms leads there")?.zone.clone();
         (zone_point(spec, &hop, at).ok_or("the route's zone is not in the room")?, Some(hop))
@@ -187,7 +188,7 @@ fn dormant_step(
     let leg = match &record.dormant {
         Some(leg) if leg.room == room => leg,
         _ => {
-            return Some(match begin_leg(rooms, record, room, at, seconds_per_tick) {
+            return Some(match begin_leg(rooms, admission, record, room, at, seconds_per_tick) {
                 Ok(leg) => Step::Begin(leg),
                 Err(why) => Step::End(why),
             });

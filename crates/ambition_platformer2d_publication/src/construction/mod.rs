@@ -800,16 +800,23 @@ impl RoomFeatureConstructionPlan {
                 // A persistent character left here (`body_whereabouts`) is a
                 // placement of the foreign room. Only the records this room
                 // owes are planned, through the foreign room's own lowering.
-                let owed_placements: Vec<_> = foreign
-                    .placements
-                    .iter()
-                    .filter(|record| {
-                        owed.contains_key(&ambition_platformer2d_shared_tangle::sim_id::SimId::placement(record.id.as_str(),
-                            ),
-                        )
-                    })
-                    .cloned()
-                    .collect();
+                let mut owed_placements = Vec::new();
+                for record in &foreign.placements {
+                    let id = ambition_platformer2d_shared_tangle::sim_id::SimId::placement(record.id.as_str());
+                    if !owed.contains_key(&id) {
+                        continue;
+                    }
+                    if let Some(condition) = &record.present_when {
+                        for name in condition.flags() {
+                            presence.insert(name.to_owned(), flag_set(name));
+                        }
+                        if !condition.holds(&flag_set) {
+                            owed.remove(&id);
+                            continue;
+                        }
+                    }
+                    owed_placements.push(record.clone());
+                }
                 if !owed_placements.is_empty() {
                     let foreign_paths = room_spec_paths(foreign);
                     let planned = registry

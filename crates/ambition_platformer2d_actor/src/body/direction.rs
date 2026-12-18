@@ -87,7 +87,7 @@ use ambition_platformer2d_shared_tangle::authored_logic::{
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveBodyId, LiveRoomInstance};
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use bevy::ecs::system::SystemState;
-use bevy::prelude::{App, Commands, Component, Entity, Query, World};
+use bevy::prelude::{App, Commands, Component, Entity, Query, Res, World};
 
 use super::brain_command::BrainCommand;
 
@@ -321,12 +321,12 @@ const PLACE: ParamSpec = ParamSpec {
 const DESTINATION_PLACE: ParamSpec = ParamSpec {
     name: "place",
     kind: ParamKind::Name,
-    summary: "a name in the journey's room: a sign, a placement, a prop or a zone",
+    summary: "an authored sign, placement, prop, or zone in the destination room",
 };
 const DESTINATION_ROOM: ParamSpec = ParamSpec {
     name: "room",
     kind: ParamKind::Name,
-    summary: "the authored id of the room the journey goes to",
+    summary: "the authored id of the destination room",
 };
 const ARRIVAL_FACT: ParamSpec = ParamSpec {
     name: "fact",
@@ -587,6 +587,18 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             params: &[CHARACTER, DESTINATION_ROOM, DESTINATION_PLACE, BRAIN, ARRIVAL_FACT],
         },
         travel_to,
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "stage_offscreen"),
+            summary: "move one dormant resident to a named place in an unloaded room after an offscreen event",
+            params: &[
+                ParamSpec { summary: "the character id of the resident", ..CHARACTER_KIND },
+                DESTINATION_ROOM,
+                DESTINATION_PLACE,
+            ],
+        },
+        stage_offscreen,
     );
     app.publish_command(
         CommandDescriptor {
@@ -1191,6 +1203,44 @@ fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platfor
         journey.arrival_fact = arrival_fact.clone();
         direct_journey(world, body, LiveBodyId::new(sim_id, at), journey);
     }
+    CommandOutcome::Done
+}
+
+fn stage_offscreen(world: &mut World, args: &[AuthoredArg], _: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    use ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences;
+    use super::journey::{Whereabouts, canonical_occurrence, end_journey_of, place_feet, whereabouts_of};
+
+    let (Some(character), Some(room), Some(place)) = (args[0].as_name(), args[1].as_name(), args[2].as_name()) else {
+        return CommandOutcome::refused("`actor.stage_offscreen` needs a character, a room, and a place");
+    };
+    let id = match canonical_occurrence(world, character) {
+        Ok(id) => id,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    if !carrying(world, &id).is_empty() {
+        return CommandOutcome::refused("the resident is live");
+    }
+    let at = {
+        let mut state: SystemState<(ambition_platformer2d_world::rooms::LiveRoomSpecs, Res<AuthoredOccurrences>)> = SystemState::new(world);
+        let Ok((specs, occurrences)) = state.get(world) else {
+            return CommandOutcome::refused("there is no active world");
+        };
+        let rooms = specs.rooms();
+        let Whereabouts::At { room: from, .. } = whereabouts_of(&occurrences, rooms, &id) else {
+            return CommandOutcome::refused("the resident has no place in the world");
+        };
+        if specs.live_rooms().any(|(_, definition)| definition.id() == from || definition.id() == room) {
+            return CommandOutcome::refused("the source or destination is live");
+        }
+        let Some(at) = rooms.definition_by_id(room).and_then(|definition| place_feet(definition.spec(), place, ae::Vec2::ZERO)) else {
+            return CommandOutcome::refused(format!("room `{room}` has no place named `{place}`"));
+        };
+        at
+    };
+    if !world.resource_mut::<AuthoredOccurrences>().admit_crossing(id.clone(), room, at) {
+        return CommandOutcome::refused("the resident's whereabouts cannot change");
+    }
+    end_journey_of(world, &id);
     CommandOutcome::Done
 }
 

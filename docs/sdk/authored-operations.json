@@ -534,6 +534,32 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.stage_offscreen",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "character",
+          "summary": "the character id of the resident"
+        },
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "the authored id of the destination room"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "an authored sign, placement, prop, or zone in the destination room"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "move one dormant resident to a named place in an unloaded room after an offscreen event"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.stow",
       "kind": "command",
       "outcomes": [],
@@ -651,12 +677,12 @@
         {
           "kind": "Name",
           "name": "room",
-          "summary": "the authored id of the room the journey goes to"
+          "summary": "the authored id of the destination room"
         },
         {
           "kind": "Name",
           "name": "place",
-          "summary": "a name in the journey's room: a sign, a placement, a prop or a zone"
+          "summary": "an authored sign, placement, prop, or zone in the destination room"
         },
         {
           "kind": "Name",
@@ -1725,12 +1751,12 @@
   "sources": {
     "crates/ambition_abilities/src/body_conditions.rs": "99f845263e1f0c1c",
     "crates/ambition_boss_encounter/src/conditions.rs": "4abb709a208eca77",
-    "crates/ambition_breakables/src/lib.rs": "b1386c985203f8a7",
+    "crates/ambition_breakables/src/lib.rs": "4f7afe827c968d29",
     "crates/ambition_conversation/src/plugin.rs": "358d52371b2cd88b",
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
-    "crates/ambition_held_items/src/lib.rs": "21eb9ae31a13cfa6",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "8c768929f94c8073",
+    "crates/ambition_held_items/src/lib.rs": "321127c314e8ec83",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "b3275069b1c42dfd",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "c0f6a9d97548185d",
     "crates/ambition_platformer2d_actor/src/body/expedition.rs": "4922bac36f899a1a",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "216a0a62424d7521",

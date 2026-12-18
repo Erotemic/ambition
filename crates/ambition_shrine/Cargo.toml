@@ -17,7 +17,7 @@ ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 # `BodyHealth` (the heal) and `ActorControl` (the interact edge).
 ambition_characters = { path = "../ambition_characters" }
 # `DrivenBodies`: every body a seat drives can rest.
-ambition_held_items = { path = "../ambition_held_items" }
+ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 # The mana resource that a rest refills.
 ambition_abilities = { path = "../ambition_abilities" }
 # `LiveRooms`, the primary-player marker and the schedule vocabulary.

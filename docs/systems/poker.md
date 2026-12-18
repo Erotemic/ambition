@@ -111,6 +111,11 @@ set:
 - `poker.<table>.played`;
 - exactly one of `poker.<table>.won`, `poker.<table>.lost` or `poker.<table>.left`.
 
+A table ends with the route it opened in. When the player goes home or to
+another game while a table is open (the route's own table or a story's),
+the table closes with nothing left drawn, and a story's table sets no flags:
+the game it was in has ended.
+
 The player won if they reached the target or were the last player with chips,
 or if they left the table with more chips than they brought. A later line
 can read a flag, for example

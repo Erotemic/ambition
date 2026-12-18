@@ -19,7 +19,13 @@ pub struct AmbitionRules {
     pub day: Day,
     /// The character a player starts as: a row of the pack's catalog.
     pub starting_character: String,
-    pub symmetry_attunement: SymmetryAttunement,
+    /// The puzzles a room's switches complete by signal, by encounter id. A
+    /// room's line starts one (`encounter.start encounter:<id>`); it
+    /// completes when each of its signals came in (`encounter.signal
+    /// encounter:<id> <signal>`), shows its banner and sets its flag. A pack
+    /// with none leaves this out.
+    #[serde(default)]
+    pub signal_encounters: std::collections::BTreeMap<String, SignalEncounter>,
     /// How a quest's payout is shown.
     pub quest_payout: QuestPayout,
     pub cut_rope_victory: VictoryNpc,
@@ -293,16 +299,20 @@ pub struct VictoryNpc {
     pub height: f32,
 }
 
-/// The Noether attunement: the signals that complete it, and its banner.
+/// A puzzle completed by signals: the signals that complete it, its banner,
+/// and the save flag that remembers it.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct SymmetryAttunement {
+pub struct SignalEncounter {
     /// The puzzle completes when each of these signals came in. The level's
-    /// switches send them (`encounter.signal encounter:symmetry_attunement <signal>`).
+    /// switches send them (`encounter.signal encounter:<id> <signal>`).
     pub signals: Vec<String>,
     /// The banner when it completes, and how long it stays (seconds).
     pub banner: String,
     pub banner_seconds: f32,
+    /// The save flag set when it completes. A save that holds it builds the
+    /// puzzle completed.
+    pub flag: String,
 }
 
 /// How a quest's payout is shown. The banner's words are each quest's own
@@ -471,16 +481,27 @@ impl AmbitionRules {
         if self.starting_character.trim().is_empty() {
             problems.push("`starting_character` is empty; a player starts as a character of the catalog".to_string());
         }
-        let attunement = &self.symmetry_attunement;
-        if attunement.signals.is_empty() {
-            problems.push("`symmetry_attunement.signals` is empty; the puzzle would complete when it starts".to_string());
-        }
-        for (index, signal) in attunement.signals.iter().enumerate() {
-            if signal.trim().is_empty() || signal.contains(char::is_whitespace) {
-                problems.push(format!("`symmetry_attunement.signals[{index}]` is `{signal}`; a signal is one word"));
+        for (id, puzzle) in &self.signal_encounters {
+            let at = format!("signal_encounters.{id}");
+            if id.trim().is_empty() || id.contains(char::is_whitespace) {
+                problems.push(format!("`signal_encounters` names `{id}`; an encounter id is one word"));
             }
-            if attunement.signals[..index].contains(signal) {
-                problems.push(format!("`symmetry_attunement.signals[{index}]` repeats `{signal}`"));
+            if puzzle.signals.is_empty() {
+                problems.push(format!("`{at}.signals` is empty; the puzzle would complete when it starts"));
+            }
+            for (index, signal) in puzzle.signals.iter().enumerate() {
+                if signal.trim().is_empty() || signal.contains(char::is_whitespace) {
+                    problems.push(format!("`{at}.signals[{index}]` is `{signal}`; a signal is one word"));
+                }
+                if puzzle.signals[..index].contains(signal) {
+                    problems.push(format!("`{at}.signals[{index}]` repeats `{signal}`"));
+                }
+            }
+            if !(puzzle.banner_seconds.is_finite() && puzzle.banner_seconds > 0.0) {
+                problems.push(format!("`{at}.banner_seconds` is {}; a banner stays a while", puzzle.banner_seconds));
+            }
+            if puzzle.flag.trim().is_empty() || puzzle.flag.contains(char::is_whitespace) {
+                problems.push(format!("`{at}.flag` is `{}`; a flag is one word", puzzle.flag));
             }
         }
         let trap = &self.cut_rope_trap;
@@ -508,9 +529,6 @@ impl AmbitionRules {
         let payout = self.quest_payout.banner_seconds;
         if !(payout.is_finite() && payout > 0.0) {
             problems.push(format!("`quest_payout.banner_seconds` is {payout}; a banner stays a while"));
-        }
-        if !(attunement.banner_seconds.is_finite() && attunement.banner_seconds > 0.0) {
-            problems.push(format!("`symmetry_attunement.banner_seconds` is {}; a banner stays a while", attunement.banner_seconds));
         }
         let victory = &self.cut_rope_victory;
         if victory.name.trim().is_empty() {
@@ -660,11 +678,16 @@ mod tests {
                 daylight: vec![(0.0, (0.05, 0.08, 0.26, 0.86)), (10.0, (1.0, 1.0, 1.0, 0.0))],
             },
             starting_character: "player_robot_v3".to_string(),
-            symmetry_attunement: SymmetryAttunement {
-                signals: vec!["gravity_down".to_string()],
-                banner: "done".to_string(),
-                banner_seconds: 4.0,
-            },
+            signal_encounters: [(
+                "probe".to_string(),
+                SignalEncounter {
+                    signals: vec!["gravity_down".to_string()],
+                    banner: "done".to_string(),
+                    banner_seconds: 4.0,
+                    flag: "probe_done".to_string(),
+                },
+            )]
+            .into(),
             quest_payout: QuestPayout { banner_seconds: 3.0 },
             cut_rope_trap: CutRopeTrap {
                 heavy_objects: vec![HeavyObject { prop: "cut_rope_anvil".to_string(), name: "anvil".to_string() }],

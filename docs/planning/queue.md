@@ -1346,6 +1346,17 @@ named another room. The LDtk tool's Bool
 default parsed `false` as true (`bool("false")`); `_default_override` now
 reads the words.
 
+**Signal encounters are data (2026-12-18).** The Noether attunement's
+encounter id and save flag were Rust constants, and the rules held one
+`symmetry_attunement` section, so a second signal puzzle needed code. The
+rules now hold `signal_encounters`, by encounter id: each puzzle's signals,
+banner, banner time and flag. One system spawns each declared puzzle (built
+completed when the save holds its flag), and one pays each out on the
+generic `Completed` event. The attunement is the one row; the two example
+projects' rules moved with it. Witnesses:
+`a_signal_encounter_completes_on_the_signals_the_pack_names` adds a puzzle
+in the rules alone, and the app's `symmetry_attunement` plays the chamber.
+
 **Launcher words restated (2026-11-14):** Ambition's launcher row and its
 preparation's name (`data/ambition_text.ron`: `launcher.label`,
 `launcher.description`, `launcher.preparing`) were read once, when the

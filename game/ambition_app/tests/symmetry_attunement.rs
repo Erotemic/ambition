@@ -17,7 +17,10 @@ use ambition_app::rl_sim::TimestepMode;
 use ambition_app::AmbitionSim;
 use ambition_app::{AgentAction, Platformer2dSimHarness};
 
-use ambition_content::encounters::{SYMMETRY_ATTUNEMENT_FLAG, SYMMETRY_ATTUNEMENT_ID};
+/// The shipped pack's signal encounter (`signal_encounters` in
+/// `ambition_rules.ron`) and the flag it sets.
+const SYMMETRY_ATTUNEMENT_ID: &str = "symmetry_attunement";
+const SYMMETRY_ATTUNEMENT_FLAG: &str = "symmetry_attunement_complete";
 use ambition_platformer2d::encounter::{Encounter, EncounterLifecycle, EncounterPhase};
 use ambition_platformer2d::interaction_runtime::switches::SwitchActivation;
 

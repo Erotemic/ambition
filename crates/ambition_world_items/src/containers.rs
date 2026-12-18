@@ -314,8 +314,10 @@ impl FallingChest {
     }
 }
 
-/// ECS-native chest payload.
+/// ECS-native chest payload. A chest carries whether a press opens it now
+/// ([`offer_chests`]).
 #[derive(Component, Clone, Debug, PartialEq)]
+#[require(ambition_platformer2d_shared_tangle::markers::OpensOnPress)]
 pub struct ChestFeature {
     pub chest: ambition_interaction::Chest,
 }
@@ -327,6 +329,20 @@ impl ChestFeature {
 
     pub fn reward(&self) -> Option<&ambition_interaction::PickupKind> {
         self.chest.reward.as_ref()
+    }
+}
+
+/// Write whether a press opens each chest now: it is not opened and not
+/// falling. It runs after the input commit and before the Interact selection,
+/// which reads it in place of the chest's own state.
+pub fn offer_chests(
+    mut chests: Query<
+        (&mut ambition_platformer2d_shared_tangle::markers::OpensOnPress, Has<Opened>, Has<FallingChest>),
+        With<ChestFeature>,
+    >,
+) {
+    for (mut opens, opened, falling) in &mut chests {
+        opens.set_if_neq(ambition_platformer2d_shared_tangle::markers::OpensOnPress(!opened && !falling));
     }
 }
 

@@ -640,7 +640,6 @@ dependencies = [
  "ambition_sprite_sheet",
  "ambition_time",
  "ambition_vfx",
- "ambition_world_items",
  "bevy",
  "bevy_ecs",
  "ron 0.11.0",

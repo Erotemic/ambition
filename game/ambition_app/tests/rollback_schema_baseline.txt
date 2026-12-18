@@ -262,6 +262,7 @@ derived.mount_presses	derived	MountPresses	rebuilt each tick from the interactio
 derived.native_event_routes	derived	EventRoutes	Subscription insertion and removal update the source index, including canonical snapshot restoration.
 derived.navigation_advice	derived	NavigationAdvice	rebuilt in the Observe phase from the room's surface graph, each body and its brain's goal
 derived.nearest_interactable	derived	NearestInteractable	proximity read model recomputed per frame
+derived.opens_on_press	derived	OpensOnPress	derived from the chest's opened and falling state each tick, before the Interact selection reads it
 derived.participant_friendly_fire	derived	ParticipantFriendlyFire	immutable session rule covered by prepared content identity
 derived.participant_recovery	derived	ParticipantRecovery	immutable session rule covered by prepared content identity
 derived.pattern_situation	derived	PatternSituation	re-derived every tick by the body's encounter, before brains decide

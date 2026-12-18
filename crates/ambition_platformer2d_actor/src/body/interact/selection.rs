@@ -16,7 +16,6 @@ use ambition_platformer2d_interaction::{
     InteractCandidate, InteractKind, InteractOperation, InteractReach, InteractSelected, InteractSelection, interact_order,
 };
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
-use ambition_world_items::containers::{ChestFeature, FallingChest, Opened};
 use bevy::prelude::*;
 
 /// What one body's press reaches, from every domain that offers a target in
@@ -31,11 +30,13 @@ pub struct InteractTargets<'w, 's> {
         (Entity, &'static CenteredAabb, Has<ambition_combat::components::RequiresFacing>),
         (With<FeatureSimEntity>, With<SwitchFeature>),
     >,
+    // A container a press opens now (its owner says which: a chest that is
+    // not open and not falling).
     chests: Query<
         'w,
         's,
-        (Entity, &'static CenteredAabb, Option<&'static Opened>, Has<FallingChest>),
-        (With<FeatureSimEntity>, With<ChestFeature>),
+        (Entity, &'static CenteredAabb, &'static ambition_platformer2d_shared_tangle::markers::OpensOnPress),
+        With<FeatureSimEntity>,
     >,
     // The stable identities that break a tie, as the press breaks it.
     objects: ambition_platformer2d_shared_tangle::lifecycle::LiveObjects<'w, 's>,
@@ -86,7 +87,7 @@ impl InteractTargets<'_, '_> {
         let chests = self
             .chests
             .iter()
-            .filter(|(_, _, opened, falling)| opened.is_none() && !falling)
+            .filter(|(_, _, opens)| opens.0)
             .filter_map(|(entity, aabb, ..)| {
                 reach.touch_preference(rooms.of(entity), aabb, false)
                     .map(|preference| touched(InteractKind::Open, preference, entity))

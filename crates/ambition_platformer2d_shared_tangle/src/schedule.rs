@@ -335,13 +335,14 @@ pub struct MovingPlatformsAdvanced;
 /// unreachable. The set held up as the example of publishable vocabulary was the
 /// one nobody outside could speak.
 ///
-/// ⚠ DELIBERATELY A ONE-MEMBER SET, and that is load-bearing rather than
-/// tidiness: the obvious alternative — spanning this system and
-/// `advance_hazards` beside it in the chain — would make `.after(set)`
-/// STRICTER than the `.after(rebuild_feature_ecs_world_overlay)` it replaced,
-/// because consumers would newly wait for hazards too. One member makes the swap
-/// exactly equivalent, which is what allowed it without a judgement call about
-/// ordering inside a rollback-critical chain.
+/// ⚠ IT HOLDS THE REBUILD AND [`OverlaySlot`], AND NOTHING ELSE. The slot is
+/// the domain geometry the rebuild made itself until the domains took it out
+/// (a breakable's block), so `.after(set)` waits for the same work as before.
+/// Do not put `advance_hazards`, beside it in the chain, in this set: then
+/// `.after(set)` would be STRICTER than the `.after(rebuild_feature_ecs_world_overlay)`
+/// it replaced, because consumers would also wait for hazards. That equivalence
+/// let the swap go into a rollback-critical chain with no judgement call about
+/// its order.
 #[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone, Copy)]
 pub struct FeatureWorldOverlaySet;
 
@@ -567,6 +568,14 @@ pub enum FeatureInteractionSet {
 /// names the other's systems.
 #[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone, Copy)]
 pub struct BreakSlot;
+
+/// Where a domain adds its geometry to each live room's collision overlay:
+/// in [`FeatureWorldOverlaySet`], after the host has cleared the overlay and
+/// added its own rebound surfaces, and before the host's next system reads
+/// the world. The host orders it and a domain joins it, so neither names the
+/// other's systems.
+#[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone, Copy)]
+pub struct OverlaySlot;
 
 /// Run condition for systems that may advance gameplay only in [`GameMode::Playing`].
 pub fn gameplay_allowed(mode: Res<State<GameMode>>) -> bool {

@@ -615,11 +615,18 @@ them. So the order is by column, not by row:
    adapters and action domains are the domain's (`ambition_breakables::extension`),
    and the runtime calls `install_consumption` at the same place in its
    ordered port list, because the host lowers request ports in install
-   order (as it does for the boss, combat and ability ports). The runtime
-   still names the domain for its rows, that install call, its creation port
-   (which lowers through the runtime's object behaviors) and its collision
-   overlay (`--domain ambition_breakables --sites`), and the actor kernel's
-   damage pass strikes a breakable. The domain stays in every closure until
+   order (as it does for the boss, combat and ability ports). The collision
+   overlay followed the same day: the runtime's rebuild clears the overlay
+   and adds the rebound surfaces, and the domain's
+   `contribute_breakable_blocks` runs in `schedule::OverlaySlot`, which the
+   runtime places in `FeatureWorldOverlaySet` after the rebuild and before
+   `advance_hazards`. It puts each standing breakable's block at the front of
+   its room's list, in query order, and takes out a broken breakable's
+   rebound surfaces, so the overlay is the same as the rebuild made it. The
+   runtime still names the domain for its rows, that install call and its
+   creation port, which lowers through the runtime's object behaviors
+   (`--domain ambition_breakables --sites`), and the actor kernel's damage
+   pass strikes a breakable. The domain stays in every closure until
    those go.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch

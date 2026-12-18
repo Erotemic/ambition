@@ -773,6 +773,17 @@ impl Plugin for WorldPrepSchedulePlugin {
                 .chain()
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep),
         );
+        // A domain's overlay geometry (a breakable's block) goes in where the
+        // overlay's own pass made it: after the clear, before the hazards read
+        // the world.
+        app.configure_sets(
+            sim,
+            ambition_platformer2d_shared_tangle::schedule::OverlaySlot
+                .in_set(ambition_platformer2d_shared_tangle::schedule::FeatureWorldOverlaySet)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
+                .after(rebuild_feature_ecs_world_overlay)
+                .before(advance_hazards),
+        );
         // The boss domain's tick and animator install themselves
         // (`ambition_boss_encounter::BossEncounterSimulationPlugin`).
         // ── The SECOND publication of every body's damageable volumes ──

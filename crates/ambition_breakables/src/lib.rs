@@ -176,6 +176,9 @@ impl bevy::prelude::Plugin for BreakablesPlugin {
                 .in_set(FeatureInteractionSet::WorldObjects)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::BreakSlot),
         );
+        // A breakable's block in its room's collision overlay, where the
+        // host's own pass made it (`OverlaySlot`).
+        app.add_systems(sim, contribute_breakable_blocks.in_set(ambition_platformer2d_shared_tangle::schedule::OverlaySlot));
         // Where a breakable is hurt, after the bodies' first publication and
         // before the collision overlay that reads the same boxes.
         app.add_systems(
@@ -197,6 +200,8 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for BreakablesDomai
     }
 }
 
+mod overlay;
+pub use overlay::contribute_breakable_blocks;
 mod volumes;
 pub use volumes::refresh_breakable_damageable_volumes;
 

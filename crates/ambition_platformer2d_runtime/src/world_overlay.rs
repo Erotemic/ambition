@@ -2,12 +2,12 @@
 //!
 //! The overlay is the bridge between the static ECS world (loaded
 //! from LDtk) and dynamic feature state that explicitly contributes world
-//! collision geometry (broken breakables, moving rebound surfaces). Engine code
+//! collision geometry (rebound surfaces; a domain adds its own in
+//! `schedule::OverlaySlot`, as the breakables add their blocks). Engine code
 //! that needs the augmented collision world calls `world_with_sandbox_solids`
 //! with this resource;
 //! rebuilding it once per frame keeps the augment cheap.
 
-use ambition_breakables::BreakableFeature;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::feature_overlay::RoomOverlays;
 use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
@@ -21,23 +21,9 @@ pub fn rebuild_feature_ecs_world_overlay(
     // Every live room's overlay; each contribution goes to the room of the
     // entity that makes it.
     mut overlays: RoomOverlays,
-    // ⛔⛔ `FeatureId` IS IN THIS QUERY BECAUSE A NAME IS NOT AN IDENTITY. The
-    // published block used to carry `GeoId::anon()` and put the breakable's
-    // DISPLAY name in `Block.name` — and `FeatureName` documents itself as
-    // "human-facing authored name for debug overlays / inspectors". The durable
-    // id was one component away on the same entity the whole time
-    // (`spawn_breakable_into` inserts `FeatureId::new(authored.id)`).
-    breakables: Query<
-        (
-            &FeatureId,
-            &FeatureName,
-            &CenteredAabb,
-            &BreakableFeature,
-            Option<&InRoomInstance>,
-        ),
-        With<FeatureSimEntity>,
-    >,
     // Only declared surfaces add rebound geometry to the room's walls.
+    // A surface its domain withdraws (a broken breakable's) is taken out by
+    // that domain in `schedule::OverlaySlot`.
     pogo_targets: Query<
         (
             &FeatureId,
@@ -47,14 +33,13 @@ pub fn rebuild_feature_ecs_world_overlay(
             Option<&ae::BodyKinematics>,
             Option<&PogoTargetVolumes>,
             Option<&InRoomInstance>,
-            Option<&BreakableFeature>,
         ),
         (With<FeatureSimEntity>, With<PogoTargetContributor>),
     >,
 ) {
     // Gate contributors (encounter / intro lock walls, gnu_ton arena gate)
     // re-extend these after we run; clearing them here gives them the same
-    // clean-slate-per-frame contract the breakable blocks below have. (Portal
+    // clean-slate-per-frame contract the domains' blocks have. (Portal
     // carves are owned + cleared by the portal subsystem, so not touched here.)
     //
     // ⭐ The five clears this replaces were a HAND-KEPT LIST. The method
@@ -63,45 +48,7 @@ pub fn rebuild_feature_ecs_world_overlay(
     for mut overlay in overlays.each() {
         overlay.clear_engine_contributions();
     }
-    for (id, name, aabb, feature, room) in &breakables {
-        if feature.broken() {
-            continue;
-        }
-        if feature.state().pogo_refresh {
-            continue;
-        }
-        let kind = match feature.state().collision {
-            ambition_interaction::BreakableCollision::None => continue,
-            // A barrier, not a hard blink wall: no blink upgrade passes an
-            // unbroken crate (Q102).
-            ambition_interaction::BreakableCollision::Solid => ae::BlockKind::Barrier,
-            ambition_interaction::BreakableCollision::OneWayUp => ae::BlockKind::OneWay,
-        };
-        let Some(mut overlay) = overlays.for_room(room) else {
-            continue;
-        };
-        overlay.blocks.push(ae::Block {
-            // ⭐ The OWNING OCCURRENCE, which is what the projectile contact
-            // protocol asks a contributed object collider to carry: "tile terrain
-            // uses a stable collider/geometry identity; a contributed object
-            // collider additionally identifies its owning occurrence."
-            // ⛔ `GeoId::anon()` was wrong twice over — it is the source reserved
-            // for fixtures ("the authoring pipeline NEVER emits this"), and it
-            // left `Block.name` as the only thing telling two breakables apart.
-            id: ae::GeoId::placement(ae::PlacementId::new(id.as_str()), 0),
-            name: format!("ecs-breakable {}", name.0.as_str()),
-            aabb: aabb.aabb(),
-            kind,
-            velocity: ae::Vec2::ZERO,
-            art_color: None,
-        });
-    }
-
-    for (id, centered, policy, damageable, body, custom, room, breakable) in &pogo_targets {
-        // A broken breakable is gone: its rebound goes with its solid.
-        if breakable.is_some_and(BreakableFeature::broken) {
-            continue;
-        }
+    for (id, centered, policy, damageable, body, custom, room) in &pogo_targets {
         let Some(mut overlay) = overlays.for_room(room) else {
             continue;
         };
@@ -222,7 +169,7 @@ mod breakable_geometry_agreement {
     /// A solid breakable is published twice, by two systems in two modules that
     /// never reference each other: `refresh_breakable_damageable_volumes`
     /// (`body/target_volumes.rs`) writes the volume a hit is tested
-    /// against, and `rebuild_feature_ecs_world_overlay` above writes the block a
+    /// against, and `contribute_breakable_blocks` writes the block a
     /// projectile and a body collide with. They agree today because both read the
     /// same `CenteredAabb` — which is agreement by construction and therefore
     /// exactly the kind that is true by accident until somebody offsets one.
@@ -270,7 +217,7 @@ mod breakable_geometry_agreement {
             Update,
             (
                 ambition_breakables::refresh_breakable_damageable_volumes,
-                super::rebuild_feature_ecs_world_overlay,
+                (super::rebuild_feature_ecs_world_overlay, ambition_breakables::contribute_breakable_blocks).chain(),
             ),
         );
         app.update();
@@ -346,7 +293,7 @@ mod a_solid_breakable_is_a_barrier {
             },
             BreakableFeature::new(breakable),
         ));
-        app.add_systems(Update, super::rebuild_feature_ecs_world_overlay);
+        app.add_systems(Update, (super::rebuild_feature_ecs_world_overlay, ambition_breakables::contribute_breakable_blocks).chain());
         app.update();
         let overlay = ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component::<
             FeatureEcsWorldOverlay,
@@ -451,7 +398,7 @@ mod room_keyed_contributions {
             .insert(elsewhere);
         a_solid_crate_in(&mut app, "crate_here", here);
         a_solid_crate_in(&mut app, "crate_elsewhere", elsewhere);
-        app.add_systems(Update, super::rebuild_feature_ecs_world_overlay);
+        app.add_systems(Update, (super::rebuild_feature_ecs_world_overlay, ambition_breakables::contribute_breakable_blocks).chain());
         app.update();
 
         let world = app.world_mut();

@@ -214,7 +214,7 @@ fn ecs_overlay_ignores_broken_breakables() {
         CenteredAabb::from_center_size(ae::Vec2::ZERO, ae::Vec2::new(16.0, 16.0)),
         BreakableFeature::new(breakable),
     ));
-    app.add_systems(Update, rebuild_feature_ecs_world_overlay);
+    app.add_systems(Update, (rebuild_feature_ecs_world_overlay, ambition_breakables::contribute_breakable_blocks).chain());
     app.update();
     assert_eq!(
         ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component::<FeatureEcsWorldOverlay,
@@ -539,7 +539,7 @@ fn a_contributed_block_carries_its_owning_occurrence_not_just_a_display_name() {
         CenteredAabb::from_aabb(aabb),
         BreakableFeature::new(breakable),
     ));
-    app.add_systems(Update, rebuild_feature_ecs_world_overlay);
+    app.add_systems(Update, (rebuild_feature_ecs_world_overlay, ambition_breakables::contribute_breakable_blocks).chain());
     app.update();
 
     let overlay = ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component::<FeatureEcsWorldOverlay,

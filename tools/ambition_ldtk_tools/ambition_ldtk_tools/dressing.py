@@ -636,7 +636,7 @@ def apply(report: dict) -> str:
             done.append(real)
     except OSError:
         for real in done:  # every file or none
-            shutil.copy2(keep / "before" / _rel(real), real)
+            shutil.copyfile(keep / "before" / _rel(real), real)
         raise
     (_history(report["room"]) / "current").write_text(revision + "\n")
     shutil.rmtree(stage.root, ignore_errors=True)
@@ -653,7 +653,9 @@ def undo(room: str) -> str:
         real = REPO / item["file"]
         saved = history / current / "before" / item["file"]
         if item["existed"]:
-            shutil.copy2(saved, real)
+            # A fresh time: watchers (the running game's world watch) see the
+            # restore as the change it is; copy2 would bring back the old time.
+            shutil.copyfile(saved, real)
         else:
             real.unlink(missing_ok=True)
     revisions = sorted(p.name for p in history.iterdir() if p.is_dir() and p.name < current)

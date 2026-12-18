@@ -15,6 +15,10 @@
 //! records the room transition through the lifecycle commit, the road every
 //! level's "go on" takes. A refused jump stays pending (a live P2P timeline).
 //!
+//! `reload.json` (`{"id": "..."}`) asks for a world reload now, as the
+//! developer controls' Apply Reload does: the editor writes it after it
+//! applies an edit, so the running game shows the edit without a keypress.
+//!
 //! Host developer state otherwise: the request file, the status file and the
 //! screenshot are not rollback-registered and none affects a peer.
 
@@ -57,6 +61,8 @@ pub struct DevRequestDir(pub PathBuf);
 pub(crate) struct RoomJump {
     dir: PathBuf,
     last_seen: Option<SystemTime>,
+    /// The reload file's time at the last look; the outer `None` is "not looked yet".
+    reload_seen: Option<Option<SystemTime>>,
     since_poll: Duration,
     served: Option<String>,
     waiting: Option<Request>,
@@ -74,6 +80,7 @@ pub(crate) fn install(app: &mut App) {
             PreUpdate,
             (
                 (read_request, propose_room_jump).chain().in_set(MechanicalEditSet::Propose),
+                read_reload_request,
                 publish_room_jump.in_set(MechanicalEditSet::Publish),
             ),
         )
@@ -128,6 +135,25 @@ fn read_request(time: Res<Time<Real>>, dir: Res<DevRequestDir>, mut jump: ResMut
     jump.served = Some(request.id.clone());
     write_status(&jump, &request.id, &request.room, "requested", "");
     jump.waiting = Some(request);
+}
+
+fn read_reload_request(
+    time: Res<Time<Real>>,
+    dir: Res<DevRequestDir>,
+    mut jump: ResMut<RoomJump>,
+    mut since: Local<Duration>,
+    mut actions: MessageWriter<ambition_platformer2d::platformer::developer_hotkeys::DeveloperAction>,
+) {
+    *since += time.delta();
+    if *since < POLL {
+        return;
+    }
+    *since = Duration::ZERO;
+    let modified = std::fs::metadata(dir.0.join("reload.json")).and_then(|meta| meta.modified()).ok();
+    // A request older than the game is not one; one written since is.
+    if jump.reload_seen.replace(modified).is_some_and(|seen| seen != modified) && modified.is_some() {
+        actions.write(ambition_platformer2d::platformer::developer_hotkeys::DeveloperAction::ApplyLdtkReload);
+    }
 }
 
 fn propose_room_jump(jump: Res<RoomJump>, mut pending: ResMut<PendingMechanicalEdits>) {

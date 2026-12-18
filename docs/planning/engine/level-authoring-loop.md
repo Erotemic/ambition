@@ -174,6 +174,17 @@ shipped app's session travelled from the sandbox hub to `math_cafe` on a request
 (`a_tool_sends_the_running_game_to_a_room`). `dress --capture` still photographs a
 room with `capture_scene` when no game is running.
 
+Measured in the running game (2026-12-18; the development build in a window on
+software Vulkan under Xvfb, started with `AMBITION_WORLD_AUTO_APPLY=1` at
+`intro_hobford`): the editor's request photographed the room; `dress apply`
+moved the village cottage and a pot, and the game reloaded its world 1 s
+after the write, with no keypress or restart (the second photograph shows both
+moved); `dress undo` reloaded it back in 1 s, and a third photograph shows the
+room as authored. The editor also sends the game a reload request after every
+dress apply and undo, so a game started without the variable takes the edit
+too. Found on the way: `dress undo` restored files with their old modification
+times, which the world watch did not see; it now writes fresh ones.
+
 **A5 — One agent command.** `room edit --ops batch.json --render out/`
 applies a batch in one transaction, validates against a recorded
 baseline so only new issues print, and writes before and after renders and a
@@ -289,7 +300,7 @@ game backdrop comes from a separate recipe.
 `dress preview|apply|undo|show --room R --ops OPS.json`, the operation the web
 editor (A3) and agents share. Run on `intro_hobford`:
 
-1. A pot moved and rested on the floor (`move_prop`, `snap_to_floor`): "rests
+1. A pot moved and rested on the floor (`move_prop`, `snap_to_floor`; seen in the running game, A4): "rests
    on Solid".
 2. A cloud and a mountain moved deeper (`move_card`): the recipe changed, the
    room was re-dressed (83 cards to 80, its stale state brought current), and
@@ -388,7 +399,9 @@ removed one gives back its uids; the room file's three-way import keeps a
 hand-added entity's key, gives an LDtk duplicate its own `id` while the
 original keeps its key and id, and keeps a moved object's key
 (`test_room_file.py`, `test_room_overrides.py`). The door move validated with
-0 new issues on both sides of the link; it was not walked in play.
+0 new issues, and was walked in play both ways: `a_door_leads_both_ways`
+takes the player through the Hobford cottage door and back out beside it,
+passing with the door as authored (x 470) and moved by `dress` (x 518).
 
 *Small-model check* (Claude Haiku as the small model, from the commands' help
 alone, dry runs only, on `frontier_main_street`; the world and recipe files were
@@ -397,9 +410,9 @@ delete, add, ledge, card move); with the room file, four (cards are not in
 the prototype; it followed the help to `dress`). Where it had to guess, the
 help now says: rect and offset units (room pixels), that a card edit
 re-dresses every room of its recipe, that a dry run still writes renders,
-and `room show` lists card ids. Card edits now print what moved. Left: the
-semantic diff pairs a removed and an added prop of one kind as one changed
-prop ("paired by sole of its type"), which misled it.
+and `room show` lists card ids. Card edits now print what moved. The semantic diff no longer pairs a
+removed and an added prop of one kind as one changed prop where iids are kept
+(it had misled the model).
 
 *Decision: the room file is not promoted.* It does not keep real edits better:
 as a whole-room source it cannot coexist with the room's generator, and once

@@ -442,6 +442,11 @@ def dress(repo: Path, data: dict) -> dict:
         result = json.loads(text[text.index("{"):])
     else:
         result = {"message": text.strip()}
+    if action in {"apply", "undo"}:
+        # A running development build reloads its world now (`room_jump.rs`).
+        requests = repo / ".agent" / "game_requests"
+        requests.mkdir(parents=True, exist_ok=True)
+        (requests / "reload.json").write_text(json.dumps({"id": result.get("revision") or action}))
     for key in ("before", "after"):
         shot = (result.get("pictures") or {}).get(key)
         if shot and Path(shot).is_relative_to(repo):

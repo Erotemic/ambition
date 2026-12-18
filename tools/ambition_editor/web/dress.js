@@ -223,7 +223,7 @@
       if (now.id !== sent.id) continue;
       $("goto-status").innerHTML = now.picture_url ? `in the game: <a href="${esc(now.picture_url)}" target="_blank">photograph</a>`
         : esc(`${now.state}${now.detail ? ": " + now.detail : ""}`);
-      if (["photographed", "failed"].includes(now.state)) return;
+      if (now.picture_url || now.state === "failed") return;  // the file is saved a few frames after the request
     }
     $("goto-status").textContent += " (no answer: is a development build of the game running from this checkout?)";
   };

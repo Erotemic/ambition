@@ -1484,14 +1484,20 @@ schedule move).** The Python lane found 13 reds; each is fixed or ruled:
     stale. Republishing `port_tavern_stool`, `galwah`, `davy_hylbert` and
     `girdle` turned them green. `--only-possibly-stale` names 2,723 such
     targets on this VM.
+  - `each_killed_sheep_becomes_a_cloud`: the valley layout (map 997e5dd)
+    moved the flock from the fell to the high meadow. The test reads the
+    meadow now.
   - Not mine, and left to the Hobford staging (6286c474b and the 12-17
     commits before it), whose content moved while these tests did not:
-    `a_journey_over_rooms` (4: Alice sets off from the lane, not the
-    Plough), `hobford_goose_visit` (2: the goose's visit goes to
-    `@hobford_pond_west` and `hobford_east_farm`), `each_killed_sheep`
-    (the fell has no flock), and `the_barrow_king_keeps_a_cartographer`
-    (2: Alice offers a new set of lines, and Bob's talk at the clearing
-    ends at once).
+    `a_journey_over_rooms` (4: Alice starts in the lane, not at the
+    Plough), `the_barrow_king_keeps_a_cartographer` (2: Alice offers a new
+    set of lines, and Bob's talk at the clearing ends at once), and
+    `hobford_goose_visit` (2). For the goose, probed: the harness's boot
+    plans his day at the start hour, which is now in his new 07:00 to
+    10:00 pond window, and setting the clock to 10:00 (or 11:00) later
+    does not replace a trip under way. So both tests see the pond trip.
+    They need a harness that starts at their hour, or a replan when a
+    window closes; the second is a life-planning decision.
 
 **Fixed 2026-12-13:**
 `door_entry::walking_out_of_gap_run_door_stays_clear_of_stagger_steps_platform`

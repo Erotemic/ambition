@@ -1548,6 +1548,20 @@ schedule move).** The Python lane found 13 reds; each is fixed or ruled:
       waits (at most 5 s) until the press reaches its speaker, as a player
       does, and her own test (`tallow_runs_the_inn`) has 3,000 ticks.
 
+**Later 2026-12-18 (focused lanes):**
+- The tracked-link guard was red in every fresh checkout. 5d4b81c07 tracks
+  `game/ambition_content/assets/editor_art`, a link to the map's
+  `ambition_content/editor_art`, which was wholly untracked (the editor
+  pictures are generated). The map now tracks a README there (map
+  da98ecd, pinned in 95128262e); the pictures stay untracked.
+- `a_thing_in_the_other_live_room_gives_no_prompt` (sim_view) was red: the
+  chest cut (c3effeab1) made a chest's offer `containers::offer_chests`,
+  and this fixture chained the selection alone. It chains the offer first
+  now (d107e2bc3), as the runtime does.
+- The music cue tests were red twice after peer pins (the renderer
+  checkout behind its pin); moving the checkout to the pin turned them
+  green. No change was needed.
+
 **Fixed 2026-12-13:**
 `door_entry::walking_out_of_gap_run_door_stays_clear_of_stagger_steps_platform`
 (routine-skipped, so no routine lane saw it). An arrival places a body a

@@ -446,3 +446,19 @@ def test_git_revision_input(tmp_path: Path, capsys, monkeypatch) -> None:
     assert main(["semantic", "HEAD~1:world.ldtk", "world.ldtk"]) == 0
     assert main(["range", "HEAD~1..HEAD"]) == 0
     assert "NOISE ONLY" in capsys.readouterr().out
+
+
+def test_a_removed_and_an_added_entity_of_one_kind_stay_two_changes_where_iids_are_kept() -> None:
+    # A tool's edit keeps every other iid: the one switch removed and a new
+    # one added elsewhere are a removal and an addition, not one switch that
+    # moved and changed ("paired by sole of its type" misled a reader).
+    after = copy.deepcopy(project())
+    ents = after["levels"][0]["layerInstances"][0]["entityInstances"]
+    old = next(e for e in ents if e["__identifier"] == "Switch")
+    new = copy.deepcopy(old)
+    new["iid"], new["px"] = "switch2-iid", [200, 32]
+    new["fieldInstances"][1]["__value"] = "toggle"
+    ents.remove(old)
+    ents.append(new)
+    report = compare(project(), after)
+    assert kinds(report) == {"entity_removed", "entity_added"}

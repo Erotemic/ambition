@@ -368,28 +368,10 @@ pub fn rebuild_feature_view_index(
                 Option<&ambition_sprite_sheet::character::PinnedRow>,
             ),
         ),
-        // Bosses carry the shared actor read-models (`ActorDisposition` etc., written at
-        // construction) but are their OWN feature family below. Without this
-        // exclusion a boss matches here too and — because the actor family is inserted before the
-        // boss family (first-wins priority) — it gets classified as an invisible generic `Actor`
-        // (its `ActorStatus`/`ActorConfig` are absent), shadowing the boss view → the boss renders
-        // as the generic fallback sprite instead of its sheet.
-        Without<ambition_boss_encounter::BossConfig>,
+        // A boss matches here too (it carries the shared actor read models),
+        // but the boss domain states its row first, and the first row wins.
     >,
     hazards: Query<(Entity, &FeatureId, &CenteredAabb, &HazardFeature)>,
-    bosses: Query<(
-        Entity,
-        &FeatureId,
-        ambition_boss_encounter::BossClusterRef,
-        &ambition_characters::brain::BossAttackState,
-        // Presentation reads alive / hit-flash from here instead of the BossRuntime fields, the
-        // same component enemies/NPCs expose.
-        &ambition_characters::actor::BodyCombat,
-        Option<&ambition_characters::actor::BodyHealth>,
-        Option<&DeathBeat>,
-        Option<&BossPhase>,
-        Option<&ae::DepthPlane>,
-    )>,
     // Any body's kinematics: a limb's host, for where its bond meets it.
     hosts: Query<&ae::BodyKinematics, Without<ambition_characters::actor::Limb>>,
     body_ids: Query<AnyOf<(&SimId, &FeatureId)>>,
@@ -647,68 +629,6 @@ pub fn rebuild_feature_view_index(
             },
         );
     }
-    for (entity, id, feature, attack_state, combat, health, death_anim, phase, plane) in &bosses {
-        let boss = feature.as_boss_ref();
-        // pos / size still come from `BossRuntime` until the boss body migrates
-        // to `CenteredAabb` (ecs-cleanup-plan #9).
-        // §A1: a boss's liveness is its `BodyHealth`, never a mirror.
-        let boss_alive = health.is_some_and(|h| h.alive());
-        let visible = boss_alive
-            || death_anim.is_some_and(|d| d.visible(false))
-            || phase.is_some_and(|p| p.is_active());
-        index.insert_if_absent(
-            id.as_str(),
-            Some(entity),
-            FeatureView {
-                pos: boss.kin.pos,
-                size: boss.render_size(),
-                kind: FeatureVisualKind::Actor,
-                visible,
-                // A boss has no trapdoor: nothing puts one under the stage.
-                submerged: false,
-                wire_anchor: None,
-                grab_reach: None,
-            line_anchor: None,
-            limb_host: None,
-            // A boss that waits behind a stage door is in the backdrop plane.
-            depth_plane: plane.copied().unwrap_or_default(),
-                // Hit-flash reads the shared combat mirror; telegraph /
-                // active windows read `BossAttackState` (the move-derived
-                // source of truth, already a component).
-                flash: combat.hit_flash > 0.0
-                    || attack_state.telegraph_profile.is_some()
-                    || attack_state.active_profile.is_some(),
-                breakable_state: None,
-                chest_opened: false,
-                // A boss in its encounter is definitionally a combatant.
-                fighting: true,
-                switch_on: false,
-                material: boss.kin.material,
-                alive: boss_alive && !phase.is_some_and(|p| p.is_defeated()),
-                // A boss corpse must not read as a lit silhouette — death
-                // rows are authored sprites (the old render-side rule).
-                hit_flash_secs: if boss_alive { combat.hit_flash } else { 0.0 },
-                // A boss carries no guard, so it never catches a parry.
-                parry_flash_secs: 0.0,
-                hp_current: health.map_or(0, |h| h.current()),
-                hp_max: health.map_or(0, |h| h.max()),
-                crack_origin: None,
-                training_dummy: false,
-                armored: false,
-                hit_strength: 0.0,
-                unhittable: false,
-                defense_cues: crate::DefenseCueCauses::NONE,
-                // Its frame is drawn where its body puts it: off the body's
-                // centre when the sheet's body is off the frame's.
-                sprite_offset: {
-                    let offset = boss.frame_center() - boss.kin.pos;
-                    (offset != ae::Vec2::ZERO).then_some(offset)
-                },
-                room: live.of(entity),
-                order: Default::default(),
-            },
-        );
-    }
     // Sweep entries for features that despawned this frame (those not
     // re-inserted under the current generation); surviving keys are reused.
     index.end_rebuild();
@@ -878,7 +798,7 @@ pub struct BossRenderView {
     pub title: Option<String>,
     /// What its conductor stages around it (`ambition.boss.stage`). It
     /// changes as the boss lives, unlike the rest of this row.
-    pub stage: ambition_boss_encounter::BossStage,
+    pub stage: ambition_boss_special_port::BossStage,
     /// Its encounter has woken (left `Dormant`). A sleeping boss is not yet
     /// the fight: a successor that waits for its predecessor to fall
     /// (`BossConfig::wakes_after`) does not take the health bar from it.
@@ -889,6 +809,9 @@ pub struct BossRenderView {
     /// Wolfenstein's death and its own rise. An escort, which stands beside
     /// the fight and is not hit, never is.
     pub fighting: bool,
+    /// Its title card has been given: it is awake and past its intro. A boss
+    /// has no nameplate before it, as its name is given by its title card.
+    pub introduced: bool,
     /// How deep in its slow-motion finish it is, 0 to 1
     /// (`ambition_boss_encounter::finish`): presentation drains the picture
     /// of its colour but the boss, and draws cinema bars, this much.
@@ -944,76 +867,29 @@ impl BossRenderIndex {
     pub fn is_empty(&self) -> bool {
         self.rows.is_empty()
     }
-}
 
-/// What a boss stages, with its name card: its conductor's, or the encounter's
-/// own beat ([`ambition_boss_encounter::BossNameCardCue`]), whichever has come
-/// in further. A boss with no conductor stages only its card.
-fn staged_with_its_card(
-    config: &ambition_boss_encounter::BossConfig,
-    status: &ambition_boss_encounter::BossEncounter,
-) -> ambition_boss_encounter::BossStage {
-    let encounter = &config.seed.encounter;
-    let own = status
-        .encounter
-        .as_ref()
-        .map_or(0.0, |phases| encounter.name_card.card(encounter.intro_seconds, phases));
-    let mut stage = status.stage;
-    stage.card = stage.card.max(own);
-    stage
-}
-
-/// Rebuild [`BossRenderIndex`] from the live boss clusters before drawing.
-pub fn rebuild_boss_render_index(
-    mut index: ResMut<BossRenderIndex>,
-    bosses: Query<(Entity, &FeatureId, ambition_boss_encounter::BossClusterRef)>,
-    rooms: LiveRooms,
-) {
-    index.rows.begin_rebuild();
-    for (entity, id, boss) in &bosses {
-        let room = rooms.of(entity);
-        let phase = boss.status.encounter_phase();
-        let awake = phase != ambition_boss_encounter::BossEncounterPhase::Dormant;
-        // An escort is never the fight (`BossEncounterSpec::escort`), and a
-        // beaten boss is not fought (a yielded one lives, at full health).
-        let escort = boss.config.seed.encounter.escort;
-        let fighting = awake
-            && !matches!(
-                phase,
-                ambition_boss_encounter::BossEncounterPhase::Intro | ambition_boss_encounter::BossEncounterPhase::Death
-            )
-            && !escort;
-        let finish = ambition_boss_encounter::finish::finish_of(boss.config, boss.status);
-        let stage = staged_with_its_card(boss.config, boss.status);
-        let behavior = &boss.config.behavior;
-        let elapsed = boss.status.encounter.as_ref().and_then(|phases| {
-            phases.seconds_since_wake(boss.config.seed.encounter.intro_seconds)
-        });
-        let title = behavior.title_reveal.as_ref()
-            .filter(|reveal| elapsed.is_none_or(|time| time < reveal.seconds_after_wake))
-            .map(|reveal| reveal.lead.as_str())
-            .or(behavior.title.as_deref());
-        let fresh = |view: &BossRenderView| {
-            view.name == boss.config.name
-                && view.behavior_id == boss.config.behavior.id
-                && view.title.as_deref() == title
-                && view.stage == stage
-                && view.awake == awake
-                && view.fighting == fighting
-                && view.finish == finish
-        };
-        index.rows.refresh(id.as_str(), room, |view, _| fresh(view), || BossRenderView {
-            room,
-            name: boss.config.name.clone(),
-            behavior_id: boss.config.behavior.id.clone(),
-            title: title.map(str::to_owned),
-            stage,
-            awake,
-            fighting,
-            finish,
-        });
+    /// Begin a rebuild: a row not refreshed before [`Self::end_rebuild`] goes.
+    pub fn begin_rebuild(&mut self) {
+        self.rows.begin_rebuild();
     }
-    index.rows.end_rebuild();
+
+    /// Keep this occurrence's row when `fresh` says it is current, else build
+    /// it again. A boss's row is static for most of its life, so a rebuild
+    /// clones nothing then.
+    pub fn refresh(
+        &mut self,
+        id: &str,
+        room: Option<LiveRoomInstance>,
+        fresh: impl FnOnce(&BossRenderView) -> bool,
+        build: impl FnOnce() -> BossRenderView,
+    ) {
+        self.rows.refresh(id, room, |view, _| fresh(view), build);
+    }
+
+    /// End a rebuild: the rows of the bosses that are gone go.
+    pub fn end_rebuild(&mut self) {
+        self.rows.end_rebuild();
+    }
 }
 
 /// The display label, bounds, and drive state of one actor.
@@ -1125,13 +1001,14 @@ pub fn rebuild_nameplate_index(
             Option<&BossPhase>,
             // ⭐⭐ IS THIS BODY DRIVEN — asked of the body, not of the camera.
             bevy::prelude::Has<ambition_characters::control::DrivingParticipant>,
-            Option<(&ambition_boss_encounter::BossConfig, &ambition_boss_encounter::BossEncounter)>,
             Option<&ambition_characters::actor::CharacterForm>,
             Option<&ae::DepthPlane>,
         ),
         With<FeatureSimEntity>,
     >,
     cast: ambition_characters::session_cast::SessionCast,
+    // A boss's own rows, which say whether its title card has been given.
+    bosses: Res<BossRenderIndex>,
 ) {
     // ⛔⛔ A PLURAL POLICY WAS PROJECTED FROM ONE SINGULAR BODY. The room rule
     // `label_driven_bodies` is documented to apply uniformly to every body
@@ -1150,7 +1027,7 @@ pub fn rebuild_nameplate_index(
     // policy wants the second.
 
     index.begin_rebuild();
-    for (entity, feature_id, identity, aabb, _combat, health, boss_phase, driven, boss, worn, plane) in &actors {
+    for (entity, feature_id, identity, aabb, _combat, health, boss_phase, driven, worn, plane) in &actors {
         // A body behind the playable plane is scenery: no plate. A prize
         // that waits behind a stage door would show its name through it.
         if plane.is_some_and(|plane| !plane.is_playable()) {
@@ -1172,15 +1049,10 @@ pub fn rebuild_nameplate_index(
         // its fight begins, asleep or in its intro (Jon, 2026-10-21: "hide
         // nameplates until after the big title happens"). The sleeping
         // Inugami's plate was over Wolfenstein for his whole fight.
-        if boss.is_some_and(|(_, encounter)| {
-            matches!(
-                encounter.encounter_phase(),
-                ambition_boss_encounter::BossEncounterPhase::Dormant | ambition_boss_encounter::BossEncounterPhase::Intro
-            )
-        }) {
+        let room = live.of(entity);
+        if bosses.get_in(feature_id.as_str(), room).is_some_and(|boss| !boss.introduced) {
             continue;
         }
-        let room = live.of(entity);
         let (center, size, visible) = views
             .get_in(feature_id.as_str(), room)
             .map(|view| (view.pos, view.size, view.visible))
@@ -1574,7 +1446,7 @@ mod view_index_tests {
             ("guard".to_owned(), FeatureView { visible: east_visible, ..visible(east, 180.0) }),
             ("guard".to_owned(), visible(west, 260.0)),
         ]);
-        app.init_resource::<NameplateIndex>()
+        app.init_resource::<NameplateIndex>().init_resource::<BossRenderIndex>()
             .insert_resource(rows(true))
             .add_systems(Update, rebuild_nameplate_index);
         for (room, name) in [(east, "East guard"), (west, "West guard")] {
@@ -1625,7 +1497,7 @@ mod driven_nameplate_tests {
     fn two_driven_bodies_are_both_driven_and_an_undriven_one_is_not() {
         use ambition_characters::control::DrivingParticipant;
         let mut app = bevy::prelude::App::new();
-        app.init_resource::<NameplateIndex>();
+        app.init_resource::<NameplateIndex>().init_resource::<BossRenderIndex>();
         app.init_resource::<FeatureViewIndex>();
         app.add_systems(bevy::prelude::Update, rebuild_nameplate_index);
 
@@ -1702,7 +1574,7 @@ mod nameplate_generation_tests {
         let (_, old) = prepared_label(false);
         let (new_catalog, new) = prepared_label(true);
         let mut app = App::new();
-        app.init_resource::<NameplateIndex>();
+        app.init_resource::<NameplateIndex>().init_resource::<BossRenderIndex>();
         app.init_resource::<FeatureViewIndex>();
         app.insert_resource(ActiveSessionCast(Some(old)));
         app.add_systems(Update, rebuild_nameplate_index);

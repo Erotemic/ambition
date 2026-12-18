@@ -759,6 +759,15 @@ them. So the order is by column, not by row:
    catalog declares as Mana (`ambition_entity_catalog::mana::MANA`), which
    the abilities crate only re-exported. The read models no longer link
    `ambition_abilities`.
+   The bosses went the same day. The boss domain states each boss's
+   feature view and rebuilds its render and frame rows
+   (`ambition_boss_encounter::view_rows`). The actor family no longer
+   leaves bosses out by their type: a boss's stated row comes first, and
+   the first row wins. A nameplate waits for the boss's title card by the
+   boss's own render row (`BossRenderView::introduced`), not by its
+   encounter phase. The render row's stage is the boss port's value type
+   (`ambition_boss_special_port::BossStage`), and sim_view no longer
+   re-exports it. The read models no longer link `ambition_boss_encounter`.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

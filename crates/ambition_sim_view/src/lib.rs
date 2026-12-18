@@ -38,7 +38,7 @@ pub use trail_snapshot::{TrailSnapshot, TrailStrip, TrailStripState};
 pub use trail_snapshot::snapshot_emitted_trails;
 
 pub use anim_index::{
-    rebuild_boss_frame_index, ActorAnimFrame, ActorRoadBody, ActorRoadBodyItem, ActorAnimIndex, BossFrameIndex, BossFrameView,
+    ActorAnimFrame, ActorRoadBody, ActorRoadBodyItem, ActorAnimIndex, BossFrameIndex, BossFrameView,
     ClipRequest, ClipTime, HazardLaneFact, ACTOR_ROAD_WRITER, SMASH_CHARGE_CLIP,
 };
 pub use combat_geometry_view::{
@@ -90,10 +90,8 @@ pub use presented_pose::{
     DeclaredPoseWarps, PresentationPhase, CrossingLeg, PresentedCrossing, PresentedFeaturePoses, PresentedPose, PresentedPosePlugin, PresentedPoseSet,
     PresentedPoseStage,
 };
-/// What a conductor stages around its boss, as [`BossRenderView::stage`] carries it.
-pub use ambition_boss_encounter::BossStage;
 pub use view_index::{
-    rebuild_actor_render_index, rebuild_boss_render_index,
+    rebuild_actor_render_index,
     rebuild_nameplate_index, ActorRenderIndex, ActorRenderView, BossRenderIndex, BossRenderView,
     DomainFeatureRows, FeatureView, FeatureViewIndex, OrderBlock, SeverCutsView, NameplateFact, NameplateIndex,
     StatedFeatureViews,
@@ -184,10 +182,6 @@ impl bevy::prelude::Plugin for FeatureViewSyncSchedulePlugin {
                 pose_view::rebuild_body_pose_views,
                 anim_index::rebuild_actor_anim_index,
                 rebuild_actor_render_index,
-                rebuild_boss_render_index
-                    .run_if(sources_or_rows::<ambition_boss_encounter::BossConfig, BossRenderIndex>),
-                rebuild_boss_frame_index
-                    .run_if(sources_or_rows::<ambition_boss_encounter::BossConfig, BossFrameIndex>),
                 // A host with no character catalog (an SDK game) has no forms
                 // to resolve, and the system needs the catalog.
                 rebuild_attack_vfx_views.run_if(bevy::prelude::resource_exists::<

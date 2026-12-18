@@ -22,9 +22,9 @@ pub enum SeatKind {
     Human,
     Computer(Personality),
     Custom(StrategyFactory),
-    /// The viewer's seat, played by the computer: its cards are shown and the
-    /// table is drawn from it, but nobody is asked to act. For showcases,
-    /// attract modes and scenes the story plays out.
+    /// A hero's seat played by the computer: a view drawn from it shows its
+    /// cards, but nobody is asked to act. For showcases, attract modes and
+    /// scenes the story plays out.
     Autopilot(StrategyFactory),
 }
 
@@ -101,9 +101,12 @@ impl TablePresentation {
     }
 }
 
-/// Where the table renders: its camera and render layer.
+/// Where the table renders, and from which seat.
 #[derive(Clone, Copy, Debug)]
 pub struct PokerView {
+    /// The seat the table is drawn from: its cards face up, its corner
+    /// near. `None`: a spectator's view.
+    pub seat: Option<Seat>,
     /// The render layer every table entity is on.
     pub layer: usize,
     /// The table camera's order: above a host's own cameras when it draws over
@@ -115,7 +118,7 @@ pub struct PokerView {
 
 impl Default for PokerView {
     fn default() -> Self {
-        Self { layer: 23, camera_order: 50, presentation: TablePresentation::Plane }
+        Self { seat: None, layer: 23, camera_order: 50, presentation: TablePresentation::Plane }
     }
 }
 
@@ -139,30 +142,28 @@ pub struct PokerSessionSpec {
 }
 
 impl PokerSessionSpec {
+    /// A session viewed from its first hero's seat.
     pub fn new(seats: Vec<SeatSpec>, stakes: Stakes, seed: u64) -> Self {
-        let hero = seats.iter().position(|s| matches!(s.kind, SeatKind::Human | SeatKind::Autopilot(_)));
-        Self {
+        let mut spec = Self {
             seats,
             stakes,
             seed,
             first_button: None,
             deals: Vec::new(),
-            limits: SessionLimits { hero, end_when_hero_busts: true, ..default() },
+            limits: SessionLimits { end_when_heroes_bust: true, ..default() },
             view: PokerView::default(),
             layout: None,
             speed: 1.0,
             auto_deal: true,
-        }
+        };
+        spec.view.seat = spec.heroes().first().copied();
+        spec
     }
 
-    /// The viewer's seat: the human's, or the one on autopilot.
-    pub fn hero(&self) -> Option<Seat> {
-        self.seats.iter().position(|s| matches!(s.kind, SeatKind::Human | SeatKind::Autopilot(_)))
-    }
-
-    /// The viewer's seat is played by the computer.
-    pub fn autopilot(&self) -> bool {
-        self.seats.iter().any(|s| matches!(s.kind, SeatKind::Autopilot(_)))
+    /// The seats the session is about: the human ones, and those on
+    /// autopilot. The table's limits count these.
+    pub fn heroes(&self) -> Vec<Seat> {
+        (0..self.seats.len()).filter(|&s| matches!(self.seats[s].kind, SeatKind::Human | SeatKind::Autopilot(_))).collect()
     }
 
     pub fn table_config(&self) -> TableConfig {
@@ -172,7 +173,7 @@ impl PokerSessionSpec {
             seed: self.seed,
             first_button: self.first_button,
             deals: self.deals.clone(),
-            limits: SessionLimits { hero: self.hero(), ..self.limits },
+            limits: SessionLimits { heroes: self.heroes(), ..self.limits.clone() },
         }
     }
 }
@@ -181,24 +182,27 @@ impl PokerSessionSpec {
 #[derive(Message, Clone, Debug)]
 pub struct StartPokerSession(pub PokerSessionSpec);
 
-/// What a player (or a host on its behalf) tells the table.
+/// What a player (or a host on its behalf) tells the table. A command about
+/// a seat names it: the table takes an action only from the seat whose turn
+/// the presentation waits on.
 #[derive(Message, Clone, Copy, Debug, PartialEq)]
 pub enum PokerCommand {
-    /// The human's action at its turn.
-    Act(PlayerAction),
-    /// Get up: fold at the next turn and end the session after this hand.
-    Leave,
-    /// Present everything up to the human's next turn at once.
+    /// A human seat's action at its turn.
+    Act { seat: Seat, action: PlayerAction },
+    /// The seat gets up: it folds at its next turn, and the session ends
+    /// after this hand.
+    Leave { seat: Seat },
+    /// Present everything up to the next human turn at once.
     Skip,
     SetSpeed(f32),
     /// Deal the next hand (when the session does not deal by itself).
     DealNext,
     /// Close the table now and remove it, whatever its state.
     Close,
-    /// Turn the human's character's face set on or off (Scout's poker face:
-    /// its visor dark). Only the picture changes: no seat sees the human's
-    /// face, as no seat sees its cards.
-    ToggleFace,
+    /// Turn the seat's character's face set on or off (Scout's poker face:
+    /// its visor dark). Only the picture changes: no seat sees another's
+    /// face, as no seat sees another's cards.
+    ToggleFace { seat: Seat },
 }
 
 /// A session has finished and its table is closed.
@@ -206,7 +210,7 @@ pub enum PokerCommand {
 pub struct PokerSessionFinished {
     /// `None` when the table was closed before the session ended.
     pub outcome: Option<SessionOutcome>,
-    pub hero: Option<Seat>,
+    pub heroes: Vec<Seat>,
     /// Every event of the session, complete (not hidden from the viewer).
     pub log: Vec<PokerEvent>,
 }
@@ -217,7 +221,6 @@ pub struct PokerSession {
     pub table: Table,
     pub players: bevy_poker_core::Players,
     pub spec: PokerSessionSpec,
-    pub hero: Option<Seat>,
     /// Every event, complete.
     pub log: Vec<PokerEvent>,
     /// The host holds the next deal (a conversation between hands).
@@ -239,15 +242,14 @@ impl PokerSession {
                 })
                 .collect(),
         );
-        let hero = spec.hero();
-        Ok(Self { table, players, hero, log: Vec::new(), hold_deal: false, deal_asked: false, spec })
+        Ok(Self { table, players, log: Vec::new(), hold_deal: false, deal_asked: false, spec })
     }
 
     /// Record events and queue them for presentation, hidden from the viewer
-    /// as the viewer's seat requires.
+    /// as the view's seat requires.
     fn present(&mut self, director: &mut Director, events: Vec<PokerEvent>) {
-        let hero = self.hero;
-        director.queue.extend(events.iter().map(|e| Beat::Event(e.visible_to(hero))));
+        let seat = self.spec.view.seat;
+        director.queue.extend(events.iter().map(|e| Beat::Event(e.visible_to(seat))));
         self.log.extend(events);
     }
 
@@ -264,7 +266,7 @@ pub(crate) fn drive(
     mut commands: Commands,
     session: Option<ResMut<PokerSession>>,
     mut director: ResMut<Director>,
-    mut view: ResMut<TableView>,
+    view: Res<TableView>,
     mut orders: MessageReader<PokerCommand>,
     mut clock: ResMut<crate::motion::PresentationClock>,
 ) {
@@ -275,59 +277,46 @@ pub(crate) fn drive(
     let session = &mut *session;
     for order in orders.read() {
         match *order {
-            PokerCommand::Act(action) => {
-                let Some(hero) = session.hero else { continue };
-                // Only at the turn the viewer has been shown.
-                if view.hero_turn.is_none() || session.table.to_act() != Some(hero) {
+            PokerCommand::Act { seat, action } => {
+                // Only at the turn the presentation has shown.
+                if director.turn != Some(seat) || session.table.to_act() != Some(seat) {
                     continue;
                 }
-                match session.table.act(hero, action) {
+                match session.table.act(seat, action) {
                     Ok(events) => {
-                        debug!("poker: the player chose {action:?}");
-                        // The turn is answered: the director, which waits while
-                        // the hero has a turn, goes on to present the answer.
-                        view.hero_turn = None;
+                        debug!("poker: seat {seat} chose {action:?}");
+                        // The turn is answered: the director goes on to
+                        // present the answer.
+                        director.turn = None;
                         session.present(&mut director, events);
                     }
-                    Err(error) => warn!("poker: the table refused {action:?}: {error}"),
+                    Err(error) => warn!("poker: the table refused {action:?} from seat {seat}: {error}"),
                 }
             }
-            PokerCommand::Leave => {
-                if let Some(hero) = session.hero {
-                    view.leaving = true;
-                    match session.table.leave(hero) {
-                        Ok(events) => {
-                            // Leaving folds a hand the hero was to act in; the
-                            // turn is answered.
-                            view.hero_turn = None;
-                            session.present(&mut director, events);
-                        }
-                        Err(error) => warn!("poker: could not leave: {error}"),
+            PokerCommand::Leave { seat } => match session.table.leave(seat) {
+                Ok(events) => {
+                    // Leaving folds a hand the seat was to act in: the turn
+                    // is answered.
+                    if director.turn == Some(seat) {
+                        director.turn = None;
                     }
+                    session.present(&mut director, events);
                 }
-            }
+                Err(error) => warn!("poker: seat {seat} could not leave: {error}"),
+            },
             PokerCommand::Skip => director.skipping = true,
             PokerCommand::SetSpeed(speed) => clock.speed = speed.clamp(0.1, 16.0),
             PokerCommand::DealNext => session.deal_asked = true,
             PokerCommand::Close => commands.queue(close_table),
-            PokerCommand::ToggleFace => {}
+            PokerCommand::ToggleFace { .. } => {}
         }
     }
-    // Computer seats act at once: their thinking is a beat, not a delay.
+    // Computer seats act at once: their thinking is a beat, not a delay. A
+    // human seat's turn waits for its command (the table folds a seat that
+    // is getting up by itself).
     for _ in 0..64 {
         let TablePhase::Acting { seat } = session.table.phase().clone() else { break };
         if session.players.is_human(seat) {
-            // A hero on the way out folds each turn until the hand ends.
-            if Some(seat) == session.hero && session.table.hero_leaving() {
-                match session.table.act(seat, PlayerAction::Fold) {
-                    Ok(events) => session.present(&mut director, events),
-                    Err(error) => {
-                        error!("poker: the leaving hero could not fold: {error}");
-                        break;
-                    }
-                }
-                continue;
-            }
             break;
         }
         let Some(decision) = session.players.decide(&session.table, seat) else { break };
@@ -370,7 +359,7 @@ pub fn close_table(world: &mut World) {
     *world.resource_mut::<TableView>() = TableView::default();
     #[cfg(feature = "spatial")]
     world.remove_resource::<crate::spatial::SpatialTable>();
-    world.write_message(PokerSessionFinished { outcome, hero: session.hero, log: session.log });
+    world.write_message(PokerSessionFinished { outcome, heroes: session.spec.heroes(), log: session.log });
 }
 
 /// A decision's record kept for reactions.

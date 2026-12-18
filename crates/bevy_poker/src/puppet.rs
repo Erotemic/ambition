@@ -587,24 +587,21 @@ pub(crate) fn direct_puppets(
     }
 }
 
-/// The human's character puts its face set on or takes it off
+/// A seat's character puts its face set on or takes it off
 /// ([`crate::PokerCommand::ToggleFace`]): the first set its sheet has.
 pub(crate) fn toggle_faces(
     mut commands: MessageReader<crate::PokerCommand>,
-    session: Option<Res<PokerSession>>,
     library: Option<Res<PuppetLibrary>>,
     mut puppets: Query<&mut Puppet>,
 ) {
-    let (Some(session), Some(library)) = (session, library) else {
+    let Some(library) = library else {
         commands.clear();
         return;
     };
     for command in commands.read() {
-        if !matches!(command, crate::PokerCommand::ToggleFace) {
-            continue;
-        }
+        let crate::PokerCommand::ToggleFace { seat } = *command else { continue };
         for mut puppet in &mut puppets {
-            if Some(puppet.seat) != session.hero {
+            if puppet.seat != seat {
                 continue;
             }
             let Some(sheet) = library.0.get(&puppet.key) else { continue };

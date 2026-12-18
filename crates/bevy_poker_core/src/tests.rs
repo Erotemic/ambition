@@ -333,9 +333,14 @@ fn play_session(seed: u64, stacks: &[Chips], max_hands: u32) -> (Vec<PokerEvent>
     let mut cfg = config(stacks, (seed % stacks.len() as u64) as usize);
     cfg.seed = seed;
     cfg.limits.max_hands = Some(max_hands);
-    let total: Chips = stacks.iter().sum();
+    play(cfg)
+}
+
+fn play(cfg: TableConfig) -> (Vec<PokerEvent>, SessionOutcome) {
+    let total: Chips = cfg.seats.iter().map(|s| s.stack).sum();
+    let (seed, n) = (cfg.seed, cfg.seats.len());
     let mut table = Table::new(cfg).unwrap();
-    let mut players = bots(seed, stacks.len(), None);
+    let mut players = bots(seed, n, None);
     let mut ledger = Ledger::new();
     let mut log = Vec::new();
     loop {
@@ -380,9 +385,41 @@ fn computer_players_finish_sessions_and_keep_every_chip() {
 }
 
 #[test]
+fn with_two_heroes_the_session_ends_when_both_bust_and_names_who_reached_the_target() {
+    let mut played_on = 0;
+    for seed in 0..12u64 {
+        let mut cfg = config(&[600, 600, 600, 600], (seed % 4) as usize);
+        cfg.seed = 900 + seed;
+        cfg.limits = SessionLimits { heroes: vec![0, 1], end_when_heroes_bust: true, max_hands: Some(400), hero_target: None };
+        let (log, outcome) = play(cfg);
+        if outcome.end == SessionEnd::HeroesBusted {
+            assert_eq!((outcome.stacks[0], outcome.stacks[1]), (0, 0));
+        }
+        // One hero out is not the end while the other plays.
+        let first_out = log.iter().position(|e| matches!(e, PokerEvent::Eliminated { seat: 0 | 1, .. }));
+        if first_out.is_some_and(|at| log[at..].iter().any(|e| matches!(e, PokerEvent::HandStarted { .. }))) {
+            played_on += 1;
+        }
+    }
+    assert!(played_on > 0, "no session went on after one hero was out");
+    let mut reached = [0; 2];
+    for seed in 0..12u64 {
+        let mut cfg = config(&[600, 600, 600, 600], (seed % 4) as usize);
+        cfg.seed = 950 + seed;
+        cfg.limits = SessionLimits { heroes: vec![0, 1], end_when_heroes_bust: false, max_hands: Some(400), hero_target: Some(900) };
+        let (_, outcome) = play(cfg);
+        if let SessionEnd::TargetReached { seat } = outcome.end {
+            assert!(seat <= 1 && outcome.stacks[seat] >= 900, "{outcome:?}");
+            reached[seat] += 1;
+        }
+    }
+    assert!(reached[0] > 0 && reached[1] > 0, "each hero reaches the target in some session: {reached:?}");
+}
+
+#[test]
 fn the_hero_leaves_by_folding_and_the_session_ends_with_the_hand() {
     let mut cfg = config(&[500, 500, 500], 0);
-    cfg.limits.hero = Some(0);
+    cfg.limits.heroes = vec![0];
     let mut table = Table::new(cfg).unwrap();
     let mut players = bots(3, 3, Some(0));
     let mut ledger = Ledger::new();
@@ -398,7 +435,7 @@ fn the_hero_leaves_by_folding_and_the_session_ends_with_the_hand() {
         all.extend(events);
     }
     let TablePhase::Over(outcome) = table.phase() else { unreachable!() };
-    assert_eq!(outcome.end, SessionEnd::HeroLeft);
+    assert_eq!(outcome.end, SessionEnd::Left { seat: 0 });
     assert_eq!(outcome.hands_played, 1);
     for event in &all {
         ledger.apply(event);

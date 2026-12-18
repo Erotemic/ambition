@@ -227,7 +227,7 @@ pub(crate) fn build_controls(
     };
 
     // The bar: bottom right, above the player's cards' right side.
-    if session.hero.is_some() {
+    if session.spec.view.seat.is_some() {
         commands.spawn((
             TableOwned,
             UiTargetCamera(camera),
@@ -291,7 +291,7 @@ pub(crate) fn build_controls(
         },
         children![small(Control::Speed, "1×"), small(Control::Skip, "Skip >>"), small(Control::Leave, "Leave table")],
     ));
-    if session.hero.is_some() {
+    if session.spec.view.seat.is_some() {
         // In the hero's corner, beside its name plate.
         commands.spawn((
             TableOwned,
@@ -438,9 +438,11 @@ pub(crate) fn update_controls(
             ControlText::Title => match view.session_over.as_ref().map(|o| &o.end) {
                 Some(SessionEnd::LastStanding { winner }) if Some(*winner) == view.hero => "You cleaned out the table!".to_owned(),
                 Some(SessionEnd::LastStanding { winner }) => format!("{} takes the table", view.seats[*winner].name),
-                Some(SessionEnd::HeroBusted) => "You're out of chips".to_owned(),
-                Some(SessionEnd::HeroLeft) => "You leave the table".to_owned(),
-                Some(SessionEnd::TargetReached) => "You hit your mark".to_owned(),
+                Some(SessionEnd::HeroesBusted) => "You're out of chips".to_owned(),
+                Some(SessionEnd::Left { seat }) if Some(*seat) == view.hero => "You leave the table".to_owned(),
+                Some(SessionEnd::Left { seat }) => format!("{} leaves the table", view.seats[*seat].name),
+                Some(SessionEnd::TargetReached { seat }) if Some(*seat) == view.hero => "You hit your mark".to_owned(),
+                Some(SessionEnd::TargetReached { seat }) => format!("{} hits the mark", view.seats[*seat].name),
                 Some(SessionEnd::HandLimit) => "Last hand dealt".to_owned(),
                 None => continue,
             },
@@ -504,19 +506,22 @@ pub(crate) fn press_controls(
             continue;
         }
         used.write(crate::ControlUsed(*control));
-        if let Some(order) = control_order(*control, view.hero_turn, &mut bet, session.spec.stakes.big_blind, clock.speed) {
+        if let Some(order) = control_order(*control, &view, &mut bet, session.spec.stakes.big_blind, clock.speed) {
             orders.write(order);
         }
     }
 }
 
-/// What a control asks of the table. Shared by clicks, keys and pads.
-pub fn control_order(control: Control, turn: Option<LegalActions>, bet: &mut BetSize, big_blind: Chips, speed: f32) -> Option<PokerCommand> {
+/// What a control asks of the table, for the seat `view` is drawn from.
+/// Shared by clicks, keys and pads.
+pub fn control_order(control: Control, view: &TableView, bet: &mut BetSize, big_blind: Chips, speed: f32) -> Option<PokerCommand> {
+    let turn = view.hero_turn;
+    let act = |l: LegalActions, action: PlayerAction| PokerCommand::Act { seat: l.seat, action };
     match control {
-        Control::Fold => turn.map(|_| PokerCommand::Act(PlayerAction::Fold)),
-        Control::CheckCall => turn.map(|l| PokerCommand::Act(if l.can_check { PlayerAction::Check } else { PlayerAction::Call })),
-        Control::Raise => turn.and_then(|l| l.clamp_raise(bet.to)).map(PokerCommand::Act),
-        Control::AllIn => turn.filter(|l| l.allows(PlayerAction::AllIn)).map(|_| PokerCommand::Act(PlayerAction::AllIn)),
+        Control::Fold => turn.map(|l| act(l, PlayerAction::Fold)),
+        Control::CheckCall => turn.map(|l| act(l, if l.can_check { PlayerAction::Check } else { PlayerAction::Call })),
+        Control::Raise => turn.and_then(|l| l.clamp_raise(bet.to).map(|raise| act(l, raise))),
+        Control::AllIn => turn.filter(|l| l.allows(PlayerAction::AllIn)).map(|l| act(l, PlayerAction::AllIn)),
         Control::Less => {
             if let Some(l) = turn {
                 bet.nudge(&l, big_blind, -1);
@@ -541,8 +546,8 @@ pub fn control_order(control: Control, turn: Option<LegalActions>, bet: &mut Bet
             _ => 1.0,
         })),
         Control::Skip => Some(PokerCommand::Skip),
-        Control::Leave => Some(PokerCommand::Leave),
+        Control::Leave => view.hero.map(|seat| PokerCommand::Leave { seat }),
         Control::Close => Some(PokerCommand::Close),
-        Control::Face => Some(PokerCommand::ToggleFace),
+        Control::Face => view.hero.map(|seat| PokerCommand::ToggleFace { seat }),
     }
 }

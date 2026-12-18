@@ -52,12 +52,12 @@ fn hero_won(outcome: &SessionOutcome, hero: Option<usize>) -> bool {
     let Some(hero) = hero else { return false };
     match outcome.end {
         SessionEnd::LastStanding { winner } => winner == hero,
-        SessionEnd::TargetReached => true,
+        SessionEnd::TargetReached { seat } => seat == hero,
         SessionEnd::HandLimit => {
             let most = outcome.stacks.iter().copied().max().unwrap_or(0);
             outcome.stacks.get(hero).is_some_and(|stack| *stack == most && most > 0)
         }
-        SessionEnd::HeroBusted | SessionEnd::HeroLeft => false,
+        SessionEnd::HeroesBusted | SessionEnd::Left { .. } => false,
     }
 }
 
@@ -117,7 +117,7 @@ mod tests {
         assert_eq!(song(&view).0, ALL_IN_TUNE);
         view.session_over = Some(outcome(SessionEnd::LastStanding { winner: 0 }, vec![4000, 0]));
         assert_eq!(song(&view).0, WIN_TUNE);
-        view.session_over = Some(outcome(SessionEnd::HeroBusted, vec![0, 4000]));
+        view.session_over = Some(outcome(SessionEnd::HeroesBusted, vec![0, 4000]));
         assert_ne!(song(&view).0, WIN_TUNE);
         view.session_over = Some(outcome(SessionEnd::HandLimit, vec![2500, 1500]));
         assert_eq!(song(&view).0, WIN_TUNE);

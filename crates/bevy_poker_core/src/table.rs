@@ -37,18 +37,19 @@ pub struct SeatConfig {
 }
 
 /// When a session ends, besides one player holding every chip.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SessionLimits {
-    /// The seat the session is about (the human player), if any.
+    /// The seats the session is about: its human players. None is a table
+    /// of computer players.
     #[serde(default)]
-    pub hero: Option<Seat>,
-    /// End when the hero has no chips left.
+    pub heroes: Vec<Seat>,
+    /// End when every hero has no chips left.
     #[serde(default)]
-    pub end_when_hero_busts: bool,
+    pub end_when_heroes_bust: bool,
     /// End after this many hands.
     #[serde(default)]
     pub max_hands: Option<u32>,
-    /// End when the hero holds at least this many chips between hands.
+    /// End when a hero holds at least this many chips between hands.
     #[serde(default)]
     pub hero_target: Option<Chips>,
 }
@@ -167,10 +168,13 @@ pub struct Pot {
 pub enum SessionEnd {
     /// One seat holds every chip.
     LastStanding { winner: Seat },
-    HeroBusted,
-    HeroLeft,
+    /// Every hero is out of chips.
+    HeroesBusted,
+    /// A seat got up: the first to ask, if several did in one hand.
+    Left { seat: Seat },
     HandLimit,
-    TargetReached,
+    /// A hero holds the chip target.
+    TargetReached { seat: Seat },
 }
 
 /// The end of a session.
@@ -276,7 +280,8 @@ pub struct Table {
     dealt_in: Vec<bool>,
     history: Vec<PublicAction>,
     eliminated: Vec<Seat>,
-    hero_leaving: bool,
+    /// The seats that asked to get up, in the order they asked.
+    leaving: Vec<Seat>,
 }
 
 impl Table {
@@ -320,7 +325,7 @@ impl Table {
             dealt_in: vec![false; seats],
             history: Vec::new(),
             eliminated: Vec::new(),
-            hero_leaving: false,
+            leaving: Vec::new(),
             config,
         })
     }
@@ -591,18 +596,21 @@ impl Table {
         Ok(events)
     }
 
-    /// The hero gets up. Between hands the session ends now. In a hand the hero
+    /// A seat gets up. Between hands the session ends now. In a hand the seat
     /// folds at its next turn (now, if it is to act), and the session ends when
-    /// the hand does.
+    /// the hand does. The engine has no empty seat, so one seat that leaves
+    /// ends the session for every seat.
     pub fn leave(&mut self, seat: Seat) -> Result<Vec<PokerEvent>, TableError> {
-        if self.config.limits.hero != Some(seat) {
-            return Err(TableError::Config(format!("seat {seat} is not the hero")));
+        if seat >= self.seats() {
+            return Err(TableError::Config(format!("no seat {seat}")));
         }
-        self.hero_leaving = true;
+        if !self.leaving.contains(&seat) {
+            self.leaving.push(seat);
+        }
         match self.phase.clone() {
             TablePhase::BetweenHands => {
                 let mut events = Vec::new();
-                self.end_session(SessionEnd::HeroLeft, &mut events);
+                self.end_session(SessionEnd::Left { seat: self.leaving[0] }, &mut events);
                 Ok(events)
             }
             TablePhase::Acting { seat: to_act } if to_act == seat => self.act(seat, PlayerAction::Fold),
@@ -610,9 +618,9 @@ impl Table {
         }
     }
 
-    /// Whether the hero asked to leave: a driver folds the hero's next turn.
-    pub fn hero_leaving(&self) -> bool {
-        self.hero_leaving
+    /// Whether the seat asked to get up: a driver folds its turns.
+    pub fn leaving(&self, seat: Seat) -> bool {
+        self.leaving.contains(&seat)
     }
 
     /// After an engine change: deal what the engine dealt, run the board out
@@ -656,7 +664,7 @@ impl Table {
         }
         if let Some(seat) = self.current_seat() {
             self.phase = TablePhase::Acting { seat };
-            if self.hero_leaving && self.config.limits.hero == Some(seat) {
+            if self.leaving(seat) {
                 let mut fold = self.act(seat, PlayerAction::Fold)?;
                 events.append(&mut fold);
                 return Ok(());
@@ -801,16 +809,16 @@ impl Table {
         }
         self.phase = TablePhase::BetweenHands;
         let funded = final_stacks.iter().filter(|&&c| c > 0).count();
-        let limits = self.config.limits;
-        let hero_chips = limits.hero.map(|h| final_stacks[h]);
+        let limits = &self.config.limits;
+        let on_target = limits.hero_target.and_then(|target| limits.heroes.iter().copied().find(|&h| final_stacks[h] >= target));
         let end = if funded <= 1 {
             Some(SessionEnd::LastStanding { winner: (0..seats).find(|&s| final_stacks[s] > 0).unwrap_or(0) })
-        } else if self.hero_leaving {
-            Some(SessionEnd::HeroLeft)
-        } else if limits.end_when_hero_busts && hero_chips == Some(0) {
-            Some(SessionEnd::HeroBusted)
-        } else if limits.hero_target.is_some_and(|target| hero_chips.is_some_and(|c| c >= target)) {
-            Some(SessionEnd::TargetReached)
+        } else if let Some(&seat) = self.leaving.first() {
+            Some(SessionEnd::Left { seat })
+        } else if limits.end_when_heroes_bust && !limits.heroes.is_empty() && limits.heroes.iter().all(|&h| final_stacks[h] == 0) {
+            Some(SessionEnd::HeroesBusted)
+        } else if let Some(seat) = on_target {
+            Some(SessionEnd::TargetReached { seat })
         } else if limits.max_hands.is_some_and(|max| self.hand >= max) {
             Some(SessionEnd::HandLimit)
         } else {

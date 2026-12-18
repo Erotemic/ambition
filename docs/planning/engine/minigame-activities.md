@@ -339,7 +339,13 @@ Each step ends committed, with its check. The selected step goes to
   refused, a character speaks a catalog line, and every character stays
   drawn.
 - **MG1. Seats and viewers in `bevy_poker`.** D2 and D3, with the layout for
-  each view size.
+  each view size. Done (2026-12-17): D2. The core's `SessionLimits` names
+  several heroes; any seat can leave, and the session ends for every seat
+  (the engine has no empty seat: D6 in MG4). Commands that concern a seat
+  name it. The director makes a human seat's `ToAct` a `Beat::Turn`, waits
+  on that seat (`Director::turn`), and the driver takes an action only from
+  it. The view is again a pure function of the beats: the driver no longer
+  writes its turn flags. Open: D3.
   *Check:* a headless test where two human seats and two computer players
   finish a session; the test that skipping the presentation does not change
   the game passes for each viewer; the capture matrix of D3.

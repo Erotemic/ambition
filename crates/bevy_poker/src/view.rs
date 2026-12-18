@@ -18,6 +18,9 @@ pub enum Beat {
     Think { seat: Seat, decision: Decision },
     /// Both rounds of hole cards, dealt as one sweep around the table.
     Deal { order: Vec<(Seat, Option<[Card; 2]>)> },
+    /// A human seat's turn: the presentation waits for its answer. The
+    /// director makes it from the table's `ToAct`.
+    Turn(LegalActions),
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -51,13 +54,9 @@ pub struct TableView {
     pub middle: Chips,
     pub current_bet: Chips,
     pub to_act: Option<Seat>,
-    /// The hero's turn: what it may do.
+    /// The hero's turn, while the table waits for its answer: what it may do.
     pub hero_turn: Option<LegalActions>,
-    /// The viewer's seat plays itself: it never has a turn to answer.
-    pub autopilot: bool,
-    /// The viewer asked to leave: the driver folds its turns until the hand
-    /// ends, so it has none to answer.
-    pub leaving: bool,
+    /// The seat the view is drawn from.
     pub hero: Option<Seat>,
     /// The winning five cards of the last award with a showdown.
     pub winning_cards: Vec<Card>,
@@ -98,7 +97,18 @@ impl TableView {
                     }
                 }
             }
+            Beat::Turn(legal) => self.turn_to(legal, true),
             Beat::Event(event) => self.apply_event(event),
+        }
+    }
+
+    /// The seat is to act; `answers` when a human answers for it, so the
+    /// table waits.
+    fn turn_to(&mut self, legal: &LegalActions, answers: bool) {
+        self.to_act = Some(legal.seat);
+        self.hero_turn = (answers && Some(legal.seat) == self.hero).then_some(*legal);
+        for (i, s) in self.seats.iter_mut().enumerate() {
+            s.thinking = i == legal.seat && Some(i) != self.hero;
         }
     }
 
@@ -141,13 +151,7 @@ impl TableView {
             PokerEvent::HoleCards { seat, cards } => {
                 self.seats[*seat].cards = Some(cards.map_or([None, None], |c| [Some(c[0]), Some(c[1])]));
             }
-            PokerEvent::ToAct { legal } => {
-                self.to_act = Some(legal.seat);
-                self.hero_turn = (Some(legal.seat) == self.hero && !self.autopilot && !self.leaving).then_some(*legal);
-                for (i, s) in self.seats.iter_mut().enumerate() {
-                    s.thinking = i == legal.seat && Some(i) != self.hero;
-                }
-            }
+            PokerEvent::ToAct { legal } => self.turn_to(legal, false),
             PokerEvent::Acted { seat, kind, put_in, street_total, all_in, stack } => {
                 let s = &mut self.seats[*seat];
                 s.stack = *stack;

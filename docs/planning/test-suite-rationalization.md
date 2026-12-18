@@ -506,10 +506,11 @@ dwarf stacks to see them.)
    is checked only for existing in its current form.
    *Read 2026-12-18: `gnu_ton_fight` is not removed.* 25 of its 48 tests
    pin GNU-ton's own moves, AI and orchard (the 2026-12-04 boss rule). But
-   all except one are already in `scripts/baselines/routine_skip.txt`, so
-   the routine lane does not run them, and a removal shortens only the full
-   run. Seven are cited as evidence by the fight's debt record, the queue,
-   the portal similarity page and the GNU2 cinematics page. The other 23
+   23 of the 25 are already in `scripts/baselines/routine_skip.txt`, and of
+   the other two one is an ignored measurement, so the routine lane runs one
+   of them, and a removal shortens only the full run. Nine are cited as
+   evidence by the fight's debt record, the queue, the portal similarity
+   page and the GNU2 cinematics page. The other 23
    name an engine contract with GNU-ton as its only customer: a port, a
    rewind, a persistence or gate defect, construction facts, limb and
    portal damage, drawn-surface standing, and the finale association.

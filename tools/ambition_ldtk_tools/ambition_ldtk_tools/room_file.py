@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import sys
 import json
 from pathlib import Path
 
@@ -96,6 +97,13 @@ def apply_ops(doc: dict, ops: list[dict]) -> list[str]:
     objects = doc["objects"]
     for op in ops:
         kind = op["op"]
+        if kind in ("move_prop", "set_prop", "remove_prop") and not op.get("iid"):
+            want = {k: op[k] for k in ("kind", "name") if k in op}
+            hits = [key for key, o in objects.items()
+                    if want and all(o["fields"].get(k) == v or (k == "kind" and o["kind"] == v) for k, v in want.items())]
+            if len(hits) != 1:
+                raise SystemExit(f"{kind} {want}: {len(hits)} objects match; give its iid (the room file's object key)")
+            op = {**op, "iid": hits[0]}
         if kind == "move_prop":
             o = objects[op["iid"]]
             o["at"] = list(op["px"]) if op.get("px") else [o["at"][0] + int(op.get("dx", 0)), o["at"][1] + int(op.get("dy", 0))]
@@ -260,9 +268,15 @@ def main(argv=None) -> int:
         else:
             sp.add_argument("--file", type=Path, required=True)
         if name == "apply":
-            sp.add_argument("--ops", type=Path, required=True)
+            sp.add_argument("--ops", required=True, help="a JSON file's path, or the JSON itself: one operation or a list")
         if name in ("compile", "import"):
             sp.add_argument("--dry-run", action="store_true")
+    # Options may come before the action (`--file F apply --ops O`).
+    argv = list(sys.argv[1:] if argv is None else argv)
+    action = next((a for a in argv if a in ("export", "apply", "compile", "import")), None)
+    if action is not None and argv[0] != action:
+        argv.remove(action)
+        argv.insert(0, action)
     args = ap.parse_args(argv)
     if args.action == "export":
         world = find_world(args.level)
@@ -275,7 +289,9 @@ def main(argv=None) -> int:
         return 0
     doc = json.loads(args.file.read_text())
     if args.action == "apply":
-        for line in apply_ops(doc, json.loads(args.ops.read_text())):
+        from .dressing import load_ops
+
+        for line in apply_ops(doc, load_ops(args.ops)):
             print(line)
         args.file.write_text(json.dumps(doc, indent=1) + "\n")
         return 0

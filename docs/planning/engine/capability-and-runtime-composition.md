@@ -627,9 +627,9 @@ them. So the order is by column, not by row:
    rebound surfaces, so the overlay is the same as the rebuild made it. The
    runtime still names the domain for its rows, that install call and its
    creation port, which lowers through the runtime's object behaviors
-   (`--domain ambition_breakables --sites`), and the actor kernel's damage
-   pass strikes a breakable. The domain stays in every closure until
-   those go.
+   (`--domain ambition_breakables --sites`). The kernel's strike went
+   2026-12-18 (the record below). The domain stays in every closure until
+   the runtime's names go.
 
    The actor kernel's one read of world items went 2026-12-18. The
    Interact selection read a chest's `ChestFeature`, `Opened` and
@@ -695,6 +695,25 @@ them. So the order is by column, not by row:
    them now, with the same sets and the same order, so a composition that
    disables the item domain does not run them. The runtime keeps the
    abilities' mana refill, after `PickupCollect`.
+
+   The actor kernel's strike on a breakable went the same day. The
+   bodies' hit drain (`apply_feature_hit_events`) also chose which
+   breakables each hit reached, kept the swing's repeat-hit keys for them
+   and called the domain's strike: a hit breaking a wall is integration
+   between two domains, so it belongs to the upper one. The breakables
+   domain reads the same hits now (`ambition_breakables::hits::apply_breakable_hits`),
+   in `schedule::ObjectHitSlot`, which the runtime places just after the
+   bodies' drain and before the spoils drop. A hit names a body or a world
+   object, never both, so no hit is applied twice. The outgoing scales a
+   driven attacker's hit takes are one rule both drains read
+   (`PlayerDamagePolicy::dealt_by`). The bodies' volume publication left
+   breakables out by their type; it now reads
+   `components::VolumesPublishedByOwner`, which a breakable requires. Two
+   things changed order, both inside one tick: a body's hit and a
+   breakable's hit from different events no longer interleave (all the
+   bodies' hits apply first), and the breakables' commands apply at their
+   own sync point. Neither changes what a hit does. The actor links the
+   breakables crate only in its tests.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

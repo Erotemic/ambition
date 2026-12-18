@@ -94,7 +94,7 @@ impl GatheringLog {
     ) -> bool {
         self.runs.iter().any(|(name, run)| {
             run.room == Some(room)
-                && run.next_tick > tick
+                && run.next_tick >= tick
                 && book
                     .gatherings
                     .get(name)

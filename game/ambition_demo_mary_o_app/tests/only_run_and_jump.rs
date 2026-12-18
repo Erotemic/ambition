@@ -439,8 +439,8 @@ fn her_sparks_leave_at_their_authored_cadence_and_two_fly_at_once() {
 /// A body that restarts while its weapon recharges comes back ready to fire.
 ///
 /// Combat owns `RangedRefire`, so combat answers `BodyRestarted`. The restart
-/// is raised through the body's own latch, which is the road every reset
-/// takes, so this also shows the shipped composition installs the answer.
+/// is raised through the body's own latch, which every reset raises, so this
+/// also shows the shipped composition installs the answer.
 #[test]
 fn a_restart_gives_her_weapon_back_ready() {
     use ambition_platformer2d::combat::components::RangedRefire;
@@ -473,6 +473,11 @@ fn a_restart_gives_her_weapon_back_ready() {
     }
     assert!(recharging(&app), "the premise: a spark left and her weapon recharges");
 
+    // A step's press reaches the simulation on the next tick, so the press of
+    // the last step would fire a fresh spark in the restart tick. Release the
+    // button for one step (the refire still recharges), then restart.
+    step(&mut app, ControlFrame::default());
+    assert!(recharging(&app), "her weapon still recharges after the release");
     app.world_mut()
         .get_mut::<ambition_platformer2d::engine_core::BodyRestartLatch>(body)
         .expect("her body carries the restart latch")

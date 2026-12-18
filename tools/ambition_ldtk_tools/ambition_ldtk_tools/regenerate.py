@@ -45,7 +45,8 @@ def main(argv=None) -> int:
     ap.add_argument("--ldtk", type=Path, help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
 
-    from ambition_ldtk_tools import generated_record
+    from ambition_ldtk_tools import generated_record, room_overrides
+    from ambition_ldtk_tools.ldtk import scenery_file
     from ambition_ldtk_tools.edit.semantic_diff import compare, format_text
     from ambition_ldtk_tools.ldtk.locate import display, resolve_ldtk
     from ambition_ldtk_tools.ldtk.paths import WORLDS_DIR_ENV, _repo_root, default_worlds_dir
@@ -85,6 +86,11 @@ def main(argv=None) -> int:
             record = generated_record.record_path(path)
             if record.exists():
                 shutil.copyfile(record, generated_record.record_path(scratch / path.name))
+            # Read-only inputs of the run: the room's cards and its recorded
+            # overrides (applied when the generator records the room).
+            for sidecar in (scenery_file.path_for(path), room_overrides.path_for(path)):
+                if sidecar.exists():
+                    shutil.copyfile(sidecar, scratch / sidecar.name)
         saved = {name: (scratch / name).read_bytes() for name in live}
         records = {name: _read(generated_record.record_path(scratch / name)) for name in live}
 

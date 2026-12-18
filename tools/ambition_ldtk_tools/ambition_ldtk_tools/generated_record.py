@@ -68,13 +68,13 @@ def load(ldtk: Path) -> dict:
     return data
 
 
-def save(ldtk: Path, data: dict) -> None:
+def save(ldtk: Path, data: dict, path: Path | None = None) -> None:
     data["ldtk_owned"] = sorted(set(data["ldtk_owned"]))
     data["generated"] = dict(sorted(data["generated"].items()))
     data["generators"] = dict(sorted(data.get("generators", {}).items()))
     if not data["generators"]:
         del data["generators"]
-    record_path(ldtk).write_text(json.dumps(data, indent=2) + "\n")
+    (path or record_path(ldtk)).write_text(json.dumps(data, indent=2) + "\n")
 
 
 def _plain(value):
@@ -161,7 +161,14 @@ def record(ldtk: Path, level_ids, generator: str | dict | None = None) -> None:
     """Record each of `level_ids` as its generator leaves it now.
 
     `generator`: the script that made them (repo-relative), or a map from
-    level to script. `level regenerate` runs it."""
+    level to script. `level regenerate` runs it.
+
+    A room's recorded overrides (`room_overrides`) are applied first: they
+    are part of what its generator makes, so a regeneration keeps them."""
+    from . import room_overrides
+
+    for line in room_overrides.apply_to_world(ldtk, level_ids):
+        print(line)
     data = load(ldtk)
     levels = _levels(ldtk)
     for level_id in level_ids:

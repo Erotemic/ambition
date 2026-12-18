@@ -1711,6 +1711,7 @@ def carry_identities(
     new: dict,
     next_uid_before: int,
     identity_fields: dict[str, str] | None = None,
+    original_px: dict[str, list] | None = None,
 ) -> None:
     """Give a rebuilt level the identities of the level it replaces.
 
@@ -1721,6 +1722,9 @@ def carry_identities(
     entity's iid as its id when it has no `id` field, so a fresh iid loses
     the state saved against the old one, and another level's reference to an
     old iid points at nothing. Only an entity with no match keeps its new iid.
+
+    `original_px`: where the generator places an entity that a recorded
+    override has moved (`room_overrides`), by iid; it is matched there.
 
     When every identity was carried, `nextUid` goes back to its value before
     the build, so a second run on unchanged input writes the same bytes.
@@ -1745,7 +1749,10 @@ def carry_identities(
     old_entities: dict[tuple, list[str]] = {}
     for previous in old.get("layerInstances") or []:
         for entity in previous.get("entityInstances") or []:
-            old_entities.setdefault(entity_key(entity), []).append(entity["iid"])
+            key = entity_key(entity)
+            if original_px and entity.get("iid") in original_px and len(key) == 2:
+                key = (key[0], tuple(original_px[entity["iid"]]))
+            old_entities.setdefault(key, []).append(entity)
     for layer in new.get("layerInstances") or []:
         layer["levelId"] = old["uid"]
         previous = old_layers.get(layer.get("__identifier"))
@@ -1757,9 +1764,11 @@ def carry_identities(
         for entity in layer.get("entityInstances") or []:
             key = entity_key(entity)
             if old_entities.get(key):
-                carried = old_entities[key].pop(0)
+                was = old_entities[key].pop(0)
+                carried = was["iid"]
                 iid_map[entity["iid"]] = carried
                 entity["iid"] = carried
+                _carry_editor_fields(was, entity)
 
     def remap(value):
         if isinstance(value, dict):
@@ -1796,6 +1805,22 @@ def carry_identities(
         project["nextUid"] = next_uid_before
 
 
+def _carry_editor_fields(old: dict, new: dict) -> None:
+    """Keep the editor-only fields (`generated_record.EDITOR_ONLY_FIELDS`: the
+    entity's picture) a generator does not write: they belong to the entity,
+    and a regeneration that dropped them would blank the LDtk view."""
+    from ambition_ldtk_tools.generated_record import EDITOR_ONLY_FIELDS
+
+    kept = {fi["__identifier"]: fi for fi in old.get("fieldInstances") or [] if fi.get("__identifier") in EDITOR_ONLY_FIELDS}
+    if not kept:
+        return
+    fields = new.setdefault("fieldInstances", [])
+    for n, fi in enumerate(fields):
+        if fi.get("__identifier") in kept and fi.get("__value") is None:
+            fields[n] = kept.pop(fi["__identifier"])
+    fields.extend(f for name, f in kept.items() if not any(x.get("__identifier") == name for x in fields))
+
+
 def carry_scenery_cards(old: dict, new: dict) -> None:
     """Keep the old level's `SceneryCard`s, and the backdrop recipe they
     stand in front of, in its regenerated level.
@@ -1825,12 +1850,19 @@ def carry_scenery_cards(old: dict, new: dict) -> None:
             layers[li["__identifier"]].setdefault("entityInstances", []).extend(cards)
 
 
+def _override_positions(ldtk: Path, level_id: str) -> dict[str, list]:
+    from ambition_ldtk_tools import room_overrides
+
+    return room_overrides.original_positions(ldtk, level_id) if Path(ldtk).exists() else {}
+
+
 def compile_area_create_plan(
     project: dict,
     spec: dict,
     *,
     replace_existing: bool = False,
     keep_position: bool = False,
+    original_px: dict[str, list] | None = None,
 ) -> tuple[AreaPatchPlan, dict, list[str]]:
     """Compile an area spec into explicit patch operations.
 
@@ -1870,7 +1902,7 @@ def compile_area_create_plan(
     if existing_index is not None:
         carry_identities(
             project, project["levels"][existing_index], level, next_uid_before,
-            spec.get("entity_identity_fields"),
+            spec.get("entity_identity_fields"), original_px,
         )
         carry_scenery_cards(project["levels"][existing_index], level)
         plan.add_op(ReplaceExistingLevelOp(existing_index))
@@ -2158,6 +2190,7 @@ def main(argv=None) -> int:
             spec,
             replace_existing=args.replace_existing,
             keep_position=args.keep_position,
+            original_px=_override_positions(args.ldtk, str(spec["level_id"])),
         )
     except SystemExit as ex:
         return _fail(str(ex))

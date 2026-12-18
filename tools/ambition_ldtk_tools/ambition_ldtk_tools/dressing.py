@@ -9,12 +9,18 @@ The web editor and agents send the same operations (`OPS.json` is a list):
 
     {"op": "move_prop", "iid": "Prop-107574", "dx": 32, "dy": 0}       (or "px": [x, y]; "snap_to_floor": true
                                                                          rests it on the first floor under it)
+    {"op": "set_prop", "iid": "Prop-107574", "fields": {"active": false}}
+    {"op": "remove_prop", "iid": "Prop-107574"}
+    {"op": "add_prop", "entity": {"type": "Prop", "px": [x, y], "size": [w, h], "fields": {"kind": "..."}}}
+    {"op": "paint", "layer": "Collision", "value": 1, "rect": [x, y, w, h]}   (0 erases)
     {"op": "move_card", "id": "cloud-0", "dx": 40, "dy": 0, "dz": -100} (room units; dz toward the camera)
     {"op": "set_card", "id": "cloud-0", "changes": {"scale": 2.0}}      (any Scene Composer `set` field)
     {"op": "backdrop", "sky_depth": 2600, "sky_center_y": 200}           (the room's backdrop row)
     {"op": "annotate", "kind": "fantasy_upland_hill", "attach": {...}, "probe": {...}, "edges": [...]}
 
-Each edit goes to its owner (`room_owners`): a prop to the room's LDtk world, a
+Each edit goes to its owner (`room_owners`): a prop, entity or cell to the
+room's LDtk world, and, when a generator owns the room, also to its overrides
+(`room_overrides`), which its regeneration keeps; a
 card to the room's Scene Composer recipe, the backdrop to its
 `room_scenery.json` row, an annotation to the edge-audit sidecar. A recipe
 edit re-dresses every room the recipe dresses (the report names them), so no
@@ -218,19 +224,9 @@ def prepare(room: str, ops: list[dict]) -> dict:
         return projects[real][1]
 
     before_level = copy.deepcopy(_level(io.load_project(world), room))
-    for op in ops:
-        if op["op"] == "move_prop":
-            from .edit.entity_edit import move_entity, select
-
-            project = project_of(world)
-            level = _level(project, room)
-            (_, entity), = select(level, {"iid": op["iid"]})
-            px = op.get("px") or [entity["px"][0] + int(op.get("dx", 0)), entity["px"][1] + int(op.get("dy", 0))]
-            item = {"target": {"iid": op["iid"]}, "px": [int(px[0]), int(px[1])]}
-            if op.get("snap_to_floor"):
-                item["snap_to_floor"] = {"prefer_y": int(px[1]) + entity["height"]}
-            lines.append(move_entity(project, level, item))
-            touched_props.add(op["iid"])
+    layout_ops = [op for op in ops if op["op"] in LAYOUT_OPS]
+    if layout_ops:
+        lines.extend(_layout(room, world, project_of(world), layout_ops, stage, touched_props))
     backdrops_real = scenery.BACKDROPS
     if rooms_to_dress:
         staged_backdrops = stage.take(backdrops_real)
@@ -251,8 +247,83 @@ def prepare(room: str, ops: list[dict]) -> dict:
             "touched_props": sorted(touched_props)}
 
 
+LAYOUT_OPS = {"move_prop", "set_prop", "remove_prop", "add_prop", "paint"}
+
+
+def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage, touched: set[str]) -> list[str]:
+    """Props, entities and cells: edited in the world, and, in a room its
+    generator owns, recorded as overrides the generator keeps
+    (`room_overrides`), with the room's record moved to the result so the
+    edit does not read as a hand edit."""
+    import uuid
+
+    from . import generated_record, room_overrides
+    from .edit.entity_edit import move_entity
+
+    level = _level(project, room)
+    status, generator = generated_record.owner(world, room)
+    keeps = status == "generated" and bool(generator)
+    overrides = room_overrides.load(world).get(room, [])
+    lines: list[str] = []
+    for op in ops:
+        kind = op["op"]
+        if kind == "paint":
+            edit = {"op": "cells", "layer": op.get("layer", "Collision"), "value": int(op["value"]), "rect": [int(v) for v in op["rect"]]}
+        elif kind == "add_prop":
+            entity = dict(op["entity"])
+            entity.setdefault("size", [32, 32])
+            edit = {"op": "add", "iid": op.get("iid") or str(uuid.uuid4()), "entity": entity}
+        else:
+            hit = room_overrides.find(level, {"iid": op["iid"]})
+            if hit is None:
+                raise SystemExit(f"{room} has no entity {op['iid']!r}; list them with `room owners --level {room}`")
+            _, entity = hit
+            at = list(entity["px"])
+            base = {"iid": op["iid"], "kind": entity["__identifier"]}
+            if kind == "move_prop":
+                px = op.get("px") or [at[0] + int(op.get("dx", 0)), at[1] + int(op.get("dy", 0))]
+                item = {"target": {"iid": op["iid"]}, "px": [int(px[0]), int(px[1])]}
+                if op.get("snap_to_floor"):
+                    item["snap_to_floor"] = {"prefer_y": int(px[1]) + entity["height"]}
+                lines.append(move_entity(project, level, item))
+                edit = {"op": "move", **base, "from": at, "to": list(entity["px"])}
+            elif kind == "set_prop":
+                edit = {"op": "set", **base, "at": at, "fields": dict(op["fields"])}
+            else:
+                edit = {"op": "remove", **base, "at": at}
+        if kind != "move_prop":
+            changed, orphans = room_overrides.apply_level(project, level, [edit])
+            if orphans:
+                raise SystemExit(f"{room}: {kind} found nothing to change")
+            lines.extend(changed)
+        if edit.get("iid"):
+            touched.add(edit["iid"])
+        if keeps:
+            overrides = room_overrides.note(overrides, edit)
+    if keeps:
+        staged = stage.take(room_overrides.path_for(world))
+        rooms = room_overrides.load(world)
+        rooms[room] = overrides
+        room_overrides.save(world, rooms, staged)
+        record = stage.take(generated_record.record_path(world))
+        data = generated_record.load(world)
+        data["generated"][room] = generated_record.fingerprint(level)
+        generated_record.save(world, data, record)
+        lines.append(f"{room} is made by {generator}: the edit is recorded as an override its regeneration keeps")
+    elif status == "HAND-EDITED":
+        lines.append(f"{room} was edited in LDtk since {generator} wrote it, so regeneration stays blocked; "
+                     f"`level overrides capture {room}` turns those edits into overrides")
+    else:
+        lines.append(f"{room} is authored in LDtk ({status}): the world file is its only source")
+    return lines
+
+
 def _why(real: Path) -> str:
     name = real.name
+    if name.endswith(".overrides.json"):
+        return "the room's overrides (edits its generator keeps)"
+    if name.endswith(".generated.json"):
+        return "the generator record (the room as its generator and overrides leave it)"
     if name.endswith(".scenery.json"):
         return "the world's card file (cards re-made)"
     if name.endswith(".ldtk"):

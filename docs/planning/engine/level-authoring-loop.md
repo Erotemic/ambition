@@ -172,6 +172,31 @@ an automatic apply can show mismatched results. The operation must therefore:
   `frontier_western_capital_generic_lobby_study` 17, so a drag that looks local
   can change many rooms.
 
+**Edges meant to be hidden.** Some dressing art is drawn on the assumption
+that another piece covers one of its edges: the cut bottom of a hill, the root
+line of a tree, the top of a hanging drape. A placement that exposes such an
+edge looks broken, and nothing in the asset says which edges must stay
+covered. The
+[scenery edge-visibility audit](../game/scenery-edge-visibility-audit.md)
+(`dev/experiments/scenery-edge-audit/`) calibrated the per-kind metadata
+for it: an `attach` band (the seam that must meet ground or cover), a `probe`
+(the side and distance to look for that cover), and `edges` (regions whose
+exposure is measured), kept for now in its `annotations.json` sidecar. The
+audit samples cameras across the room and classifies each placement as
+attached, floating but concealed, floating and visible, or never on screen.
+
+No asset carries this metadata yet; it is authored as the dressing work meets
+each kind. In this deliverable:
+
+- the first time a kind is placed or moved in a dressing pass, its hidden edges
+  and attach band are annotated (in the sidecar until the audit's schema moves
+  into `prop_sheets.ron`), and the annotation is part of the same change;
+- the preview runs the edge audit on the cards the edit touched and marks any
+  exposed hidden edge on the render, alongside the foreground-cue check;
+- an agent placing a kind reads its annotation before choosing a position, so
+  it can put a hill's cut edge behind cover the first time;
+- a kind with no annotation is reported as unchecked, not as passing.
+
 Measured starting state (2026-12-18): the room's card file holds 83 cards,
 which Scene Composer's "as placed" view shows over a flat background colour;
 `scenery plan` would write 80, and `scenery check` reports the room stale. Its

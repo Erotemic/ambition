@@ -51,7 +51,11 @@ impl SeatBodyItem<'_, '_> {
 }
 
 /// A body that occupies a seat. Keep the claim until it stands or leaves.
+///
+/// A seated body carries [`VoiceHeld`](super::actors::VoiceHeld) for the
+/// scenes at its table (`gathering::hold_voices`).
 #[derive(Component, Clone, Debug, PartialEq)]
+#[require(super::actors::VoiceHeld)]
 pub struct ChairUse {
     pub(crate) room: LiveRoomInstance,
     pub(crate) slot: String,

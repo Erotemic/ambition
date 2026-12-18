@@ -2829,8 +2829,18 @@ fn npc_idle_bark_jitter(id: &str, counter: u32, base_s: f32, span_ms: u32) -> f3
     base_s + (h % span_ms.max(1)) as f32 / 1000.0
 }
 
+/// The last tick on which a scene holds this body's voice, or `None`. The
+/// ambient bark is quiet through that tick.
+///
+/// The owner of the scene derives it each tick before the bark reads it (the
+/// residents' gatherings: `gathering::hold_voices`), so the bark names no part
+/// of the residents' lives.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct VoiceHeld(pub Option<u64>);
+
 /// Ambient speech from each NPC's own live room and authored pool.
-/// A control hold, hostility, a recent strike, or death suppresses idle speech.
+/// A control hold, hostility, a recent strike, death, or a scene that holds
+/// the voice ([`VoiceHeld`]) suppresses idle speech.
 pub fn tick_npc_idle_barks(
     world_time: Res<WorldTime>,
     npcs: Query<
@@ -2854,12 +2864,11 @@ pub fn tick_npc_idle_barks(
         &ambition_platformer2d_core::BodyKinematics,
         &ActorInteraction,
         &ambition_combat::components::FeatureId,
-        Option<&crate::body::seating::ChairUse>,
+        Option<&VoiceHeld>,
     )>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     // Optional so narrow fixtures without a room set still bark.
     room_set: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
-    gathering: (Option<Res<crate::body::life::LifeBook>>, Option<Res<crate::body::life::LifeLedger>>),
     // The authored voices, from the session's prepared cast: a reload's
     // catalog speaks from the activation that brings it, with the rest of
     // the character.
@@ -2906,19 +2915,11 @@ pub fn tick_npc_idle_barks(
         } else {
             (BarkSituation::Idle, 12.0, 8_000)
         };
-        let Ok((kin, interaction, feature_id, chair)) = details.get(entity) else {
+        let Ok((kin, interaction, feature_id, held)) = details.get(entity) else {
             continue;
         };
-        if let (Some(chair), (Some(book), Some(ledger)), Some(rooms)) = (chair, &gathering, &room_set) {
-            if let Some((table, resident)) = rooms.spec_of(entity)
-                .and_then(|room| book.seats.get(&room.id))
-                .and_then(|slots| slots.get(&chair.slot))
-                .zip(crate::body::npcs::npc_character_id(&interaction.interactable))
-            {
-                if ledger.gatherings.occupies_voice(book, chair.room, table, resident, vfx.tick()) {
-                    continue;
-                }
-            }
+        if held.and_then(|held| held.0).is_some_and(|through| through >= vfx.tick()) {
+            continue;
         }
         let rotation = clock.as_ref().map_or(0, |clock| clock.rotation);
         let Some(line) = crate::body::npcs::npc_ambient_bark_line(

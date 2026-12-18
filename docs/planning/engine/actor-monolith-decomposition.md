@@ -1014,7 +1014,14 @@ From the dispatch to the group, which the cut must remove:
   `life::LifeBook` and `life::LifeLedger` to ask whether a seated
   resident's gathering holds that resident's voice. This is a value read.
   The group publishes the answer on the body in the kernel's vocabulary,
-  and the bark reads that.
+  and the bark reads that. **Cut 2026-12-18:** the bark reads `VoiceHeld`
+  (the last tick a scene holds the voice), a kernel component that a chair
+  requires. The group's `gathering::hold_voices` writes it in `WorldPrep`
+  just before the bark, and clears it on a body that stood up. No system
+  changes the scenes, the chairs or the book in `WorldPrep`, so the bark
+  reads the same answer. It is a derived rollback row
+  (`derived.voice_held`). The cut adds one system, which runs only while a
+  body carries the value (a body that sat down).
 
 No other site in `brain_command`, `actors` or `visit` names `life`,
 `direction`, `journey`, `expedition`, `seating`, `gathering`, `social`,

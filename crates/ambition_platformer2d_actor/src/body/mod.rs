@@ -88,7 +88,7 @@ pub(crate) use actors::{
 
 pub use actors::{
     ActorSteering, apply_actor_contact_damage, integrate_sim_bodies, route_boss_strikes_to_limbs,
-    snapshot_body_contact, tick_actor_brains, tick_npc_idle_barks,
+    snapshot_body_contact, tick_actor_brains, tick_npc_idle_barks, VoiceHeld,
 };
 pub use aggression::{
     CHALLENGE_GRACE_S, ChallengeRequested, PendingChallenge, apply_actor_stimuli,
@@ -500,6 +500,15 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                 .after(crate::body::visit::settle_visits)
                 .before(ambition_platformer2d_shared_tangle::schedule::HeldItemStep::Use),
+        );
+        // The scenes at a table hold their residents' voices; the ambient
+        // bark reads the held value and names none of this group.
+        app.add_systems(
+            sim,
+            crate::body::gathering::hold_voices
+                .run_if(any_with_component::<VoiceHeld>)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::WorldPrep)
+                .before(tick_npc_idle_barks),
         );
         // The lives in the durable save: mirrored like every other durable
         // family, restored on the tick a loaded save is applied, and cleared

@@ -1,7 +1,7 @@
 # Level authoring loop: inspect and edit rooms quickly, for people and agents
 
-**State:** PROPOSED 2026-12-18. Gap analysis, phases, and a selected design
-study; no phase is selected.
+**State:** PROPOSED 2026-12-18. Gap analysis and phases. Selected: the
+Hobford dressing deliverable, then the room-file design study.
 **Related:** [LDtk authoring and world tools](ldtk-authoring-and-world-tools.md)
 (owns LDtk schema, typed references and semantic operations),
 [authoring tool survey](authoring-tool-survey.md),
@@ -83,7 +83,7 @@ a card.
 ## Proposed phases
 
 Order: A0 first; A1 is a prerequisite for A2–A5, because each reads its
-ownership data; A6 follows A0–A3.
+ownership data; A6 follows A0–A3. The first deliverable below comes before A1.
 
 **A0 — Decide the owner of each object kind.** A table with one owner per kind:
 collision, doors and exits, gameplay entities, props, cards, backdrop. The open
@@ -130,32 +130,85 @@ semantic diff as JSON.
 *Done when:* a batch edit to a generator room applies in one call, prints only
 issues new against the baseline, and writes both renders and the semantic diff.
 
-**A6 — Godot gate.** After A0–A3, decide on evidence: rooms that are mostly
-cards, curves and portals, or edits made more in our tools than in LDtk, favour
-moving the room editor to Godot. A move to Godot needs cards to live outside
-LDtk; they already do.
+**A6 — Editor gate.** After A0–A3, choose editors by what each saves us from
+building, not by room features. Requirement for any editor: its UI can be
+replaced while the authored work, the edit operations and the game preview are
+kept. Bounded trials, each judged in the running Bevy game:
+
+- Tiled, for conventional tile, object and layer work: it has layer controls,
+  object templates with per-instance overrides, and a scriptable writer.
+- Godot, for card composition: the existing trial (`godot_scene_trial.py`)
+  already exported a card move back into Scene Composer operations.
+
 *Done when:* the decision and its evidence are recorded in this plan.
 
-## Design study (selected 2026-12-18)
+## First deliverable: one Hobford room genuinely dressable (selected 2026-12-18)
 
-**Rooms.** Two real rooms written in a draft room file: a generator-made
-frontier street (the frontier world) and a hand-tuned Hobford room.
+Make `intro_hobford` dressable with the existing editors (Scene Composer for
+cards and backdrop, LDtk for layout and props), behind one preview-and-apply
+operation that the web editor and agents share. Judge the result in the
+running Bevy game.
 
-**Edits.** The same set of edits is made on each room: move a prop, deactivate
-a prop, move a card, repaint a ledge, add an entity by hand, then change the
-generator so a building appears or disappears and regenerate.
+**Tasks.**
 
-**Two paths.** Each edit is made twice:
+1. Move a prop against a collision surface.
+2. Change the position or depth of an existing background layer.
+3. Check that foreground art leaves a gameplay cue visible as the camera moves.
+4. Save, undo, and reopen the room.
 
-1. *Room file:* through the draft room file and its operations.
-2. *Baseline:* through today's owners and tools: prepared LDtk edits
-   (`--dry-run`, then `--in-place`), `diff semantic`, validation against the
-   pre-edit state, and a small generator-side override file.
+Each step shows which source file it edited and which revision the game is
+displaying.
 
-**Output.** A table with one row per edit and path: the manual step count, and
-whether the edit survives regeneration.
+**One apply for the whole change.** `scenery apply` can replace a room's
+cards, remove superseded props, change room fields and write backdrop recipes,
+and it writes the world file and the backdrop file in sequence. The game reads
+cards through the world watcher and backdrops through the content library, so
+an automatic apply can show mismatched results. The operation must therefore:
 
-**The room file path must also show:**
+- prepare every affected output together and show what will change;
+- have the preview adopt one successful revision, or none;
+- say when an edit changes a shared recipe rather than this room. The
+  `frontier_western_capital_overview_study` recipe dresses 11 rooms and
+  `frontier_western_capital_generic_lobby_study` 17, so a drag that looks local
+  can change many rooms.
+
+Measured starting state (2026-12-18): the room's card file holds 83 cards,
+which Scene Composer's "as placed" view shows over a flat background colour;
+`scenery plan` would write 80, and `scenery check` reports the room stale. Its
+game backdrop comes from a separate recipe.
+
+## Design study: room file against today's owners (selected 2026-12-18)
+
+**Rooms.** Two real rooms: a generator-made frontier street (the frontier
+world) and `intro_hobford` (Hobford, the fantasy world's village).
+
+**Pinned baseline first.** Before scoring either design, pin the rooms and
+recover a verified generator baseline in scratch copies, keeping genuine hand
+edits. On 2026-12-18 a migration bug made 441 generator rooms read as
+HAND-EDITED; the fingerprint fix restored 360 matches, but 90 still differ,
+including all 58 reported in frontier before the migration and three Hobford
+rooms edited since. A refusal caused by stale bookkeeping must not count
+against either design.
+
+**Edits.** On each room: move a prop, deactivate a prop, move a card, change a
+background layer's depth, repaint a ledge, add an entity by hand, then change
+the generator so a building appears or disappears and regenerate. One task
+crosses a room boundary: move a linked edge exit and check both sides in play.
+
+**Two designs, same tools.** Both designs get the same operations, preview and
+validation, so the comparison measures the source format and not tool quality:
+
+1. *Room file:* a draft layered room file.
+2. *Today's owners:* LDtk, the Scene Composer recipe and a small generator-side
+   override file, behind the same operations. Scene Composer already shares its
+   card operations between browser and CLI; start there.
+
+**Scoring.** Per design: the work to keep edits through regeneration, to
+diagnose a conflict, and to extend the model with a new kind of object.
+Solo editing is measured on repeated tasks; agent editing by whether the
+intended result comes out of the same operations.
+
+**The room file must also show:**
 
 - LDtk import as a three-way merge of the export the human edited, the current
   room-file revision, and the edit. Disjoint edits merge. Two writers editing
@@ -167,11 +220,12 @@ whether the edit survives regeneration.
   instance id (iid) keeps its saved state when moved.
 
 **Small-model check.** A small model (for example a Qwen model) makes the same
-edits through each path from the written instructions alone. Record which edits
-it completes, and where it fails.
+edits through each design from the written instructions alone. Record which
+edits it completes, and where it fails.
 
-A decision to change room ownership is taken in this plan, on the study's
-evidence.
+Promote the room file only if it keeps real edits, or makes new authoring
+tasks substantially easier, once both designs have the same tools. That
+decision is taken in this plan.
 
 ## First measurement
 

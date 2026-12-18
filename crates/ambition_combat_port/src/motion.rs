@@ -87,7 +87,7 @@ impl ambition_extension_sdk::structure::Field<Place> for Place {
 /// * **Operation** — move the body at once to `to`. [`Destination::Along`]:
 ///   up to `distance` along the unit `direction` (world); the body stops a
 ///   body-half short of the first wall of its own live room and never ends
-///   inside a solid (`ambition_abilities::traversal::blink::blink_target`);
+///   inside a solid (`ambition_platformer2d_core::movement::blink_target`);
 ///   the half is of the box the body has, turned to the DOWN of its last
 ///   step. [`Destination::To`]: to the point, as it is (a place the module
 ///   knows the body can be, for example its mark). Its velocity is kept.

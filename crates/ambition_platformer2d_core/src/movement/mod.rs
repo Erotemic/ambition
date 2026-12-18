@@ -30,6 +30,8 @@ mod abilities;
 mod adhesive_crawler;
 mod authority;
 mod blink;
+mod line_teleport;
+pub use line_teleport::blink_target;
 pub mod body_contact;
 pub(crate) mod collision;
 pub mod containment;

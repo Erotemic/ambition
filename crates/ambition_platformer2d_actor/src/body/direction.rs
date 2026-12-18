@@ -1802,6 +1802,7 @@ pub fn pin_poses(
                 Option<&ambition_characters::actor::BodyCombat>,
                 Option<&ambition_combat::components::ActorDisposition>,
                 Option<&super::journey::Journey>,
+                Option<&super::performance::PlayingItem>,
             )>,
             Option<&mut ambition_sprite_sheet::character::PinnedRow>,
         ),
@@ -1829,12 +1830,13 @@ pub fn pin_poses(
                     return Some((ACTIVITY_ROW_WRITER, gesture, elapsed, false, offset));
                 }
             }
+            let row = chair.performance_row.as_deref().filter(|_| chair.settled_for().is_some()).unwrap_or(row);
             let contact = chair.posture.contact(landmarks, body, row)?;
             let offset = chair.align(landmarks.place_rig_point(body, contact, kin).ok()?);
             let (row, elapsed, looping) = chair.pose(row);
             Some((ACTIVITY_ROW_WRITER, row, elapsed, looping, offset))
         }).or_else(|| {
-            let (life, character, id, ground, motion, health, combat, disposition, journey) = life?;
+            let (life, character, id, ground, motion, health, combat, disposition, journey, playing) = life?;
             if !ground.on_ground || motion.vel.length_squared() > 1.0 || !health.alive()
                 || combat.is_some_and(|combat| combat.is_knocked())
                 || disposition.is_some_and(|disposition| disposition.is_hostile())
@@ -1842,6 +1844,10 @@ pub fn pin_poses(
                 return None;
             }
             let (book, clock, cycle) = (book.as_deref()?, clock.as_deref()?, cycle.as_deref()?);
+            if let Some(playing) = playing.filter(|playing| life.uses_slot(super::life::PLAY, &playing.slot)) {
+                let elapsed = (super::life::day_seconds(clock, cycle) - playing.started).max(0.0) as f32;
+                return Some((ACTIVITY_ROW_WRITER, playing.row.as_str(), elapsed, true, ae::Vec2::ZERO));
+            }
             let traveling = journey.is_some_and(|journey| journey.outcome == super::journey::JourneyOutcome::Pending);
             let party_pose = ledger.as_ref().filter(|_| !traveling).and_then(|ledger| {
                 ledger.expeditions.activity_pose(book, id, character.id(), clock, cycle)

@@ -77,6 +77,7 @@ actor.pending_challenge	component-clone	PendingChallenge	bevy_ggrs clone snapsho
 actor.perception_memory	component-canonical	PerceptionMemory	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.persona_baseline	component-clone	PersonaBaseline	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.pet_beat	component-clone	PetBeat	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+actor.playing_item	component-clone	PlayingItem	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.policy	component-canonical	ActorPolicy	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 actor.pose_claims	component-clone	PoseClaims	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 actor.posed	component-clone	Posed	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum

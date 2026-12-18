@@ -152,6 +152,28 @@ pub struct Place {
     pub seats: Vec<String>,
     #[serde(default)]
     pub beds: Vec<String>,
+    #[serde(default)]
+    pub instruments: Vec<String>,
+}
+
+/// An instrument slot and its playing row.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub enum Instrument {
+    Seated {
+        row: String,
+        #[serde(default)]
+        prop_row: Option<String>,
+    },
+    Portable { item: String, row: String },
+}
+
+/// The cue and the required slots for one arrangement.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PerformanceScore {
+    pub cue: String,
+    pub state: String,
+    pub requires: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -185,6 +207,10 @@ pub struct NpcLives {
     /// Chair idle rows by character form.
     #[serde(default)]
     pub seated_rows: BTreeMap<String, String>,
+    #[serde(default)]
+    pub instruments: BTreeMap<String, Instrument>,
+    #[serde(default)]
+    pub performance_scores: Vec<PerformanceScore>,
 }
 
 impl NpcLives {
@@ -213,6 +239,7 @@ impl NpcLives {
                         .map(|place| match verb {
                             "work" => &place.workstations,
                             "sleep" => &place.beds,
+                            "play" => &place.instruments,
                             _ => &place.seats,
                         });
                     if let Some(slots) = slots.filter(|slots| !slots.is_empty()) {
@@ -257,8 +284,15 @@ fn problems(authored: &NpcLives) -> Vec<String> {
         if !is_anchor(&place.arrival) {
             problems.push(format!("places.{name}.arrival needs a named anchor"));
         }
-        if place.workstations.iter().chain(&place.seats).chain(&place.beds).any(|slot| slot.trim().is_empty()) {
+        if place.workstations.iter().chain(&place.seats).chain(&place.beds).chain(&place.instruments).any(|slot| slot.trim().is_empty()) {
             problems.push(format!("places.{name} has an empty slot name"));
+        }
+    }
+    for score in &authored.performance_scores {
+        if score.cue.trim().is_empty() || score.state.trim().is_empty()
+            || score.requires.is_empty() || score.requires.iter().any(|slot| !authored.instruments.contains_key(slot))
+        {
+            problems.push(format!("performance score `{}/{}` needs a cue, state, and known instrument slots", score.cue, score.state));
         }
     }
     for (name, trip) in &authored.expeditions {
@@ -387,6 +421,17 @@ fn problems(authored: &NpcLives) -> Vec<String> {
             }
         }
         for (task, primitive) in &domain.primitive {
+            if primitive.action.verb == "play" {
+                let target = primitive.action.target.as_deref().unwrap_or_default();
+                match lives.instruments.get(target) {
+                    None => problems.push(format!("`lives.{character}` needs an instrument slot for `{task}`: `{target}`")),
+                    Some(Instrument::Seated { row, .. }) if row.trim().is_empty() || !lives.seated_rows.contains_key(character) =>
+                        problems.push(format!("`lives.{character}` needs playing and seated rows for `{task}`")),
+                    Some(Instrument::Portable { item, row }) if item.trim().is_empty() || row.trim().is_empty() =>
+                        problems.push(format!("instrument slot `{target}` needs an item placement ID and a row")),
+                    _ => {}
+                }
+            }
             if primitive.action.verb == "sit" && !lives.seated_rows.contains_key(character) {
                 problems.push(format!("`lives.{character}` needs a seated row for `{task}`"));
             }

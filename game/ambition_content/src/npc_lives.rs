@@ -89,12 +89,29 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
         seats: lives.seats.clone(),
         beds: lives.places.values().flat_map(|place| place.beds.iter().cloned()).collect(),
         seated_rows: lives.seated_rows.clone(),
+        instruments: lives.instruments.iter().map(|(name, instrument)| {
+            use ambition_content_schemas::npc_lives::Instrument as Authored;
+            use ambition_platformer2d::actors::body::performance::Instrument;
+            let instrument = match instrument {
+                Authored::Seated { row, prop_row } => Instrument::Seated { row: row.clone(), prop_row: prop_row.clone() },
+                Authored::Portable { item, row } => Instrument::Portable { item: item.clone(), row: row.clone() },
+            };
+            (name.clone(), instrument)
+        }).collect(),
     }
 }
 
 pub(super) fn register(app: &mut App) {
     let pack = crate::pack::select(app.world_mut());
     publish(app.world_mut(), &pack);
+    #[cfg(feature = "audio")]
+    {
+        use bevy::prelude::{IntoScheduleConfigs, Update};
+        app.init_resource::<ambition_audio::music::LiveRoomMusic>();
+        app.add_systems(Update, publish_performance_music
+            .after(ambition_platformer2d::platformer::schedule::GameplaySimulationRoot)
+            .before(ambition_audio::music::MusicGoalPublication));
+    }
 }
 
 /// The reload half: the candidate pack's lives replace the book.
@@ -102,6 +119,8 @@ pub(crate) fn publish(world: &mut bevy::ecs::world::World, pack: &ambition_conte
     let lives = lowered_npc_lives(pack);
     world.insert_resource(life_book(lives));
     world.insert_resource(social_book(lives));
+    #[cfg(feature = "audio")]
+    world.insert_resource(PerformanceScores(lives.map_or_else(Vec::new, |book| book.performance_scores.clone())));
 }
 
 fn social_book(lives: Option<&NpcLives>) -> SocialBook {
@@ -131,4 +150,37 @@ fn social_book(lives: Option<&NpcLives>) -> SocialBook {
         }));
     }
     book
+}
+
+#[cfg(feature = "audio")]
+#[derive(bevy::prelude::Resource)]
+struct PerformanceScores(Vec<ambition_content_schemas::npc_lives::PerformanceScore>);
+
+#[cfg(feature = "audio")]
+fn publish_performance_music(
+    scores: bevy::prelude::Res<PerformanceScores>,
+    mut music: bevy::prelude::ResMut<ambition_audio::music::LiveRoomMusic>,
+    rooms: ambition_platformer2d::platformer::lifecycle::LiveRooms,
+    playing: bevy::prelude::Query<(bevy::prelude::Entity, Option<&ambition_platformer2d::actors::body::seating::FurnitureUse>,
+        Option<&ambition_platformer2d::actors::body::performance::PlayingItem>), bevy::prelude::Or<(
+        bevy::prelude::With<ambition_platformer2d::actors::body::seating::FurnitureUse>,
+        bevy::prelude::With<ambition_platformer2d::actors::body::performance::PlayingItem>,
+    )>>,
+) {
+    use std::collections::{BTreeMap, BTreeSet};
+
+    let mut slots: BTreeMap<_, BTreeSet<_>> = BTreeMap::new();
+    for (body, seated, handheld) in &playing {
+        let slot = seated.and_then(|seat| seat.performance().map(|(slot, _)| slot)).or_else(|| handheld.map(|held| held.slot()));
+        if let Some((room, slot)) = rooms.of(body).zip(slot) {
+            slots.entry(room.ordinal()).or_default().insert(slot);
+        }
+    }
+    let audible = slots.into_iter().filter_map(|(room, slots)| {
+        let score = scores.0.iter().find(|score| score.requires.iter().all(|slot| slots.contains(slot.as_str())))?;
+        Some((room, (score.cue.clone(), score.state.clone())))
+    }).collect();
+    if music.0 != audible {
+        music.0 = audible;
+    }
 }

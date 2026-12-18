@@ -165,6 +165,10 @@ CONCEPTS over claims about spellings.
   — LDtk/Tiled external formats and Unity/Godot editor-native tilemaps compared
   with Ambition's backend-neutral `RoomSpec`/placement/room-graph IR and adapter
   boundary. Checked 2026-08-07.
+* [Level editors for humans and agents](level-editors-for-humans-and-agents.md)
+  — which editors agents can operate (LDtk, Tiled, Godot, Unity, Unreal, Bevy),
+  LLM level-authoring evidence, and keeping hand edits across regeneration.
+  Checked 2026-12-18.
 
 ## Source-grounded comparison map
 

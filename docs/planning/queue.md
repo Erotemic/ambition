@@ -169,6 +169,15 @@ and each owner's next incomplete slice. A shared helper, an admitted input
 or a retained value does not by itself complete the consumer contract.
 The product order above is unchanged.
 
+The review's six steering items have landed (checked 2026-12-18): CLIP3's
+phase half 2026-12-01 (its geometry half waits for an `alice_v2` sheet
+with Hash's per-frame track), ACT1 2026-12-02 and its acceptance
+2026-12-14, the technique link and the world-post result 2026-11-30, W4
+2026-12-02, K3 2026-11-30 and CB4 2026-12-14. Do not start them again.
+The open slices are the owners': the
+[optional domains](engine/capability-and-runtime-composition.md#optional-domains-are-customers-of-the-core)
+cut one at a time, and the reviews below.
+
 The [simulation clock and replay review](engine/simulation-authority-and-determinism.md#simulation-clock-and-replay-review)
 adds bounded work at existing owners. ACT2's dilated reaction producer
 landed 2026-12-01, as did the lift's saved native key for continuation

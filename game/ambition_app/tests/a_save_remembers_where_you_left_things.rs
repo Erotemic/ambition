@@ -156,6 +156,22 @@ fn throw_it_down(sim: &mut Platformer2dSimHarness) {
 // The save and the load.
 // ───────────────────────────────────────────────────────────────────────────
 
+/// The file's occurrence rows for the rooms these arms play in. Hobford's
+/// residents walk rooms nobody has loaded and the file keeps their `Placed`
+/// rows there (`intro_hobford`, `intro_millstream`); no arm here writes them,
+/// so "exactly one occurrence" is about these rooms.
+fn occurrences_of_the_played_rooms(file: &AmbitionGameSaveData) -> Vec<PersistedOccurrence> {
+    let played = [SOURCE_ROOM, TARGET_ROOM, TWO_ITEM_ROOM];
+    file.occurrences()
+        .iter()
+        .filter(|row| match &row.whereabouts {
+            PersistedWhereabouts::Placed { room, .. } => played.contains(&room.as_str()),
+            _ => true,
+        })
+        .cloned()
+        .collect()
+}
+
 /// THE FILE. What `persist_occurrence_horizon_to_save` has mirrored into
 /// The exact value the autosave would commit to disk: `AmbitionGameSave`
 /// with the live poses of placed items joined (IR4). The simulation's save
@@ -302,7 +318,7 @@ fn an_object_left_in_another_room_is_lying_there_after_a_load() {
 
     let file = the_file(&mut sim);
     assert_eq!(
-        file.occurrences(),
+        occurrences_of_the_played_rooms(&file),
         vec![PersistedOccurrence::new(
             authored.as_str(),
             PersistedWhereabouts::Placed {
@@ -396,7 +412,7 @@ fn a_weapon_in_your_hands_is_still_in_your_hands_after_a_load() {
 
     let file = the_file(&mut sim);
     assert_eq!(
-        file.occurrences(),
+        occurrences_of_the_played_rooms(&file),
         vec![PersistedOccurrence::new(
             reward.as_str(),
             PersistedWhereabouts::InCustody

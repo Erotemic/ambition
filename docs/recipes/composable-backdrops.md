@@ -14,6 +14,12 @@ legacy theme or a named recipe in the selected content library's
 slot, not another recipe. The five slots are `sky`, `far_backplate`,
 `near_background`, `foreground_atmosphere` and `foreground`.
 
+A backdrop is background art at depth. Do not place furniture you walk near on
+a backdrop card, because it draws far behind the player. Place furniture as a
+prop on the play plane. For an enclosed interior room, use an interior dressing
+skin with a dark `bg`; see
+[room scenery](../systems/parallax-backgrounds.md#interior-rooms-and-dressing-skins).
+
 For example, the authored library includes:
 
 ```json

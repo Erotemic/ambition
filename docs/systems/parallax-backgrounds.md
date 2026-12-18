@@ -332,6 +332,32 @@ block/fixture artwork remains.
   removed, the removed block's trims go with it; the remaining neighbors do
   not automatically acquire newly exposed trim.
 
+## Interior rooms and dressing skins
+
+A collision block takes its surface from the room's scenery theme. The engine
+resolves a theme's block art through content-library catalog entries keyed
+`room.dressing.<theme>.<part>`. A skin provides eight parts: the five
+block-surface parts `cap`, `fill`, `oneway`, `side` and `under`, and the three
+structural parts `structure_post`, `structure_beam` and `structure_rail`.
+
+A skin does not need its own art. A catalog entry can point at published tile
+art, so a skin can reuse tiles another theme already published. The two timber
+interiors do this: `fantasy_timber_interior` (the Hobford interiors) and
+`ninja_timber_interior` (the ninja village interiors) both alias the shared
+workshop timber tiles. Register a skin by adding its eight entries to
+`game/ambition_content_library/authored/catalog.json`.
+
+An enclosed building is an interior room. Give it:
+
+- `parallax_theme` set to an interior dressing skin, so the floor, walls and
+  ceiling draw interior art instead of the biome's outdoor ground.
+- `bg` set to a dark fill, so a gap shows a dark interior instead of sky.
+- Furniture as **props** on the play plane, near the player.
+
+Do not place furniture on a backdrop card. A backdrop card is background art at
+depth, so furniture on a card draws far behind the player. See
+[composable backdrops](../recipes/composable-backdrops.md).
+
 ## Motes, shadows and view limitations
 
 `rendering/ambient_motes.rs` uses theme-specific `MoteStyle` and a

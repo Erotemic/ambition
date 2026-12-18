@@ -52,7 +52,9 @@
       }
     }
     if (layerOn("cards")) {
-      for (const c of model.layers.cards) {
+      // Far to near: the card on top under the pointer is the nearest, as it looks.
+      const depth = c => Number(c.fields.depth ?? c.fields.z ?? 0);
+      for (const c of [...model.layers.cards].sort((a, b) => depth(a) - depth(b))) {
         const id = String(c.fields.id || c.iid);
         parts.push(`<rect class="card${selected?.key === "card:" + id ? " sel" : ""}" data-key="card:${esc(id)}" x="${c.px[0]}" y="${c.px[1]}" width="${c.size[0]}" height="${c.size[1]}"><title>${esc(id)} · ${esc(c.fields.kind)} · depth ${esc(c.fields.depth ?? c.fields.z ?? "")}</title></rect>`);
       }

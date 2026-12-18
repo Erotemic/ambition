@@ -147,8 +147,12 @@ move, Delete to remove, click to add a prop or card, fields as JSON. Each edit
 is a `dress` operation sent to `/api/dress` and applied at once (or queued and
 previewed). Measured in headless Chromium on `intro_hobford`: a prop drag and a
 card drag each applied in one action (the card in 13 s), and `level regenerate`
-kept both (no change). Cells are painted by dragging a rectangle with a chosen
-value (G5). The edit of a generator room goes through the
+kept both (no change). Rechecked once the room was current with its recipe:
+a pot dragged 682 → 586 and a tree card 1853 → 1933 (one drag each), both
+unchanged by `level regenerate`, the room still its generator's. That check
+found the page drawing cards in file order, so a far mountain's outline lay
+over a near tree and took its drag; cards are drawn far to near now. Cells
+are painted by dragging a rectangle with a chosen value (G5). The edit of a generator room goes through the
 **overrides** a generator keeps (`<world>.overrides.json`, `room_overrides.py`):
 move, set, remove, add and cell edits applied when the generator records the
 room, with a moved entity keeping its iid.
@@ -195,7 +199,9 @@ issues new against the baseline, and writes both renders and the semantic diff.
 [--dry-run]` (`room_edit.py`). Measured on `math_cafe`: a prop move, a painted
 ledge and an added prop in one call, 8 s; 0 new issues against the recorded
 baseline (the world's own issues are not printed); renders and `diff.json`
-written; `level regenerate` kept all three (noise-only diff). For G7, `dress`
+written; `level regenerate` kept all three (noise-only diff). An edit pointing
+`math_cafe`'s door at a room that does not exist printed exactly that one
+error, not the world's 118 baseline issues (dry run). For G7, `dress`
 and `room edit` report each touched prop's footing (the cells under it; "in
 the air" when none) and whether a foreground card hides it, as for cues.
 

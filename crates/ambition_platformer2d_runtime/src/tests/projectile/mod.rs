@@ -150,6 +150,8 @@ fn projectile_test_app(world: World, player_pos: ae::Vec2, facing: f32) -> App {
             charge_projectile_input,
             ambition_combat::projectile_spawn::materialize_projectiles_for_next_tick,
             ambition_platformer2d_actor::body::apply_feature_hit_events,
+            // The breakables take their hits after the bodies, as in production.
+            ambition_breakables::hits::apply_breakable_hits,
         )
             .chain(),
     );

@@ -722,9 +722,15 @@ them. So the order is by column, not by row:
    held as a rider's hand and which only the held-item domain used.
    `DrivenBodies`, the bodies whose presses are somebody's, is press
    vocabulary: `ambition_platformer2d_interaction::DrivenBodies`. The rest
-   point no longer depends on the held-item crate. The kernel still names
-   held items for custody: the crossing cohort, a death's carried object,
-   errands, scripted item acts and performances.
+   point no longer depends on the held-item crate, and the held-item crate
+   no longer depends on the mount crate. A death's carried object followed:
+   the death path asked whether the dying body carried a world object, to
+   mint no weapon for it (the object comes down by custody). The spoils
+   fact now names the body (`DefeatSpoils::body`) and the item domain asks
+   when it drops them. No custody changes between the two reads in one
+   tick, so the answer is the same. The kernel still names held items for
+   custody: the crossing cohort, errands, scripted item acts and
+   performances.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

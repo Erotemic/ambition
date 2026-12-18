@@ -104,8 +104,6 @@ pub struct FeatureHitWriters<'w, 's> {
     /// The spoils of each defeat, stated for the item domain, which decides
     /// what falls. `Option` like `defeats`: a fixture need not register it.
     pub spoils: Option<MessageWriter<'w, ambition_combat::loot::DefeatSpoils>>,
-    /// Custody of every world object, to ask whether a dying body carries one.
-    pub carried: Query<'w, 's, &'static ambition_held_items::ItemCustody, bevy::prelude::With<ambition_held_items::GroundItem>>,
 }
 
 impl FeatureHitWriters<'_, '_> {
@@ -120,12 +118,6 @@ impl FeatureHitWriters<'_, '_> {
             |_| Default::default(),
             |(floor, turns, _)| (floor.copied().unwrap_or_default(), turns.copied().unwrap_or_default()),
         )
-    }
-
-    /// Whether `body` carries a world object. Its death then mints no weapon:
-    /// the object itself comes down (`return_released_items`).
-    pub fn carries_an_object(&self, body: bevy::prelude::Entity) -> bool {
-        self.carried.iter().any(|custody| custody.held_by(body))
     }
 
     /// The presentation source for one body, if it has one.

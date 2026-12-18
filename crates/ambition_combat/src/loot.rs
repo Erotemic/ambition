@@ -9,7 +9,7 @@
 use ambition_characters::brain::HeldItemSpec;
 use ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope;
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
-use bevy::prelude::{Message, Vec2};
+use bevy::prelude::{Entity, Message, Vec2};
 
 use crate::components::DefeatDrops;
 
@@ -19,6 +19,9 @@ use crate::components::DefeatDrops;
 /// family.
 #[derive(Message, Clone, Debug)]
 pub struct DefeatSpoils {
+    /// The defeated body. The item domain asks whether it carried a world
+    /// object, which comes down by custody instead of a minted weapon.
+    pub body: Entity,
     /// The defeated body's identity. Each drop states it as its provenance.
     pub parent: SimId,
     /// The session and room the drops belong to: the dead body's.
@@ -40,6 +43,6 @@ pub struct EconomySpoils {
     /// the heart from it.
     pub id: String,
     /// The weapon the body wielded as its own equipment, when the body drops
-    /// what it wields and its hand held no world object.
+    /// what it wields. It falls only when the body carried no world object.
     pub weapon: Option<HeldItemSpec>,
 }

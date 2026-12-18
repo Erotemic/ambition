@@ -16,13 +16,11 @@ The field is authored in her sprite sheets, follows the displayed form,
 and reads with every shader off. The transformation row supplies its own
 shroud and eases the field in and out.
 
-The room answers her with the void field pass
-(`crates/ambition_render/src/void_field.rs`, `VoidAura` + `VoidRend`): the
-picture about her goes to black-and-white ink, slides in narrow columns
-with white streaks running up them, and loose blocks shift and go black,
-as in the Void Form pages of the `fia-mallory-clause-encounter` comic. The
-pass only moves and tones the picture; it draws no shapes, and a core
-about her body is left whole. Tune its levels in
-`game/ambition_content/src/presentation/fia_aura.rs`. Check it over dark
-and light rooms and during a flip, when the outline must still show how
-the head, arms, and legs fold.
+In play a thin envelope hugs her drawn picture
+(`game/ambition_content/src/presentation/fia_aura.rs` and
+`shaders/fia_envelope.wgsl`): her body image's own alpha, grown by a band a
+few hundredths of her height wide that wavers and runs upward, pale next to
+her and a grey veil at its outer edge. The room beyond it keeps its colour;
+the void does not desaturate the stage. Check it over dark and light rooms
+and during a flip, when the outline must still show how the head, arms, and
+legs fold.

@@ -7,14 +7,6 @@
 //! each one. It is a whole-screen pass because an overlay can not read the
 //! picture under it.
 //!
-//! A visual with a [`VoidRend`] beside its aura also tears the picture about
-//! it: the grey goes to ink, the picture slides in narrow columns with white
-//! streaks running up them, and blocks of it shift and go black. It is the
-//! picture moved and toned, not shapes drawn: the void's own shapes are in
-//! the sprite of the thing. A core about the thing is not moved, so the
-//! thing itself is not torn, and the dark of the picture stays dark, so a
-//! black body in the field still reads.
-//!
 //! A visual with a [`VoidWard`] is the opposite: about it the void takes
 //! nothing, and the picture has the colour it had.
 //!
@@ -43,19 +35,6 @@ pub const MAX_VOID_SOURCES: usize = 8;
 pub struct VoidAura {
     pub radius: f32,
     pub strength: f32,
-}
-
-/// On a visual with a [`VoidAura`]: how much the void tears the picture
-/// about it, from 0 to 1. See the module docs. `core` is the half size of the
-/// part about its middle that is not moved (the thing's own body), as parts
-/// of the aura's radius: x across, y up and down. With `tones_core` the core
-/// still goes to ink with the rest (a thing that is black and white
-/// already); without it the core keeps its colours.
-#[derive(Component, Clone, Copy, Debug, PartialEq)]
-pub struct VoidRend {
-    pub amount: f32,
-    pub core: Vec2,
-    pub tones_core: bool,
 }
 
 /// The most wards one camera draws.
@@ -116,14 +95,6 @@ pub struct VoidFieldSettings {
     pub sources: [Vec4; MAX_VOID_SOURCES],
     /// For each ward, as for a source.
     pub wards: [Vec4; MAX_VOID_WARDS],
-    /// For each source, in the order of `sources`: x = how much it tears the
-    /// picture (0 to 1, see [`VoidRend`]); y, z = the half size of the core it
-    /// does not move, in parts of its radius; w = 1 when the core is toned
-    /// with the rest ([`VoidRend::tones_core`]).
-    pub rends: [Vec4; MAX_VOID_SOURCES],
-    /// x = seconds, the clock of the rend (0 while no source tears the
-    /// picture, so a field with no rend does not change each frame).
-    pub clock: Vec4,
     /// The view of the camera in its target: x, y = its top left, z, w = its
     /// size, each as a part of the target (0 to 1).
     ///
@@ -144,37 +115,18 @@ impl ScreenPass for VoidFieldSettings {
 }
 
 /// Pack the sources and the wards of one camera: the nearest to the middle
-/// of the view first, and no more than the shader has places for. Each
-/// source carries its rend (zero for none). `None` with no source: a ward has
-/// nothing to stop.
-fn pack_sources(
-    mut seen: Vec<(Vec4, Vec4)>,
-    wards: Vec<Vec4>,
-    aspect: f32,
-    view: Vec4,
-    seconds: f32,
-) -> Option<VoidFieldSettings> {
+/// of the view first, and no more than the shader has places for. `None`
+/// with no source: a ward has nothing to stop.
+fn pack_sources(seen: Vec<Vec4>, wards: Vec<Vec4>, aspect: f32, view: Vec4) -> Option<VoidFieldSettings> {
     if seen.is_empty() {
         return None;
     }
-    // The rend rides in the source's sort, so each place keeps its own.
-    let from_middle = |source: &Vec4| (source.truncate().truncate() - Vec2::splat(0.5)).length_squared();
-    seen.sort_by(|a, b| from_middle(&a.0).total_cmp(&from_middle(&b.0)));
-    seen.truncate(MAX_VOID_SOURCES);
-    let mut sources = [Vec4::ZERO; MAX_VOID_SOURCES];
-    let mut rends = [Vec4::ZERO; MAX_VOID_SOURCES];
-    for (k, (source, rend)) in seen.iter().enumerate() {
-        sources[k] = *source;
-        rends[k] = *rend;
-    }
-    let torn = seen.iter().any(|(_, rend)| rend.x > 0.0);
+    let (sources, count) = nearest::<MAX_VOID_SOURCES>(seen);
     let (wards, ward_count) = nearest::<MAX_VOID_WARDS>(wards);
     Some(VoidFieldSettings {
-        control: Vec4::new(seen.len() as f32, aspect, VOID_DARKEN, ward_count as f32),
+        control: Vec4::new(count as f32, aspect, VOID_DARKEN, ward_count as f32),
         sources,
         wards,
-        rends,
-        clock: Vec4::new(if torn { seconds } else { 0.0 }, 0.0, 0.0, 0.0),
         view,
     })
 }
@@ -183,9 +135,8 @@ fn pack_sources(
 /// pass away from a camera that sees none.
 fn sync_void_fields(
     mut commands: Commands,
-    time: Option<Res<Time>>,
     quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
-    auras: Query<(&VoidAura, Option<&VoidRend>, FieldSite)>,
+    auras: Query<(&VoidAura, FieldSite)>,
     wards: Query<(&VoidWard, FieldSite)>,
     views: FieldViews,
     mut settings: Query<&mut VoidFieldSettings>,
@@ -193,22 +144,15 @@ fn sync_void_fields(
     // A visual that is hidden has no field. A visual that is only out of the
     // view keeps its field: the field is wider than the visual.
     let in_budget = quality.is_none_or(|quality| quality.budget.shaders.draws_screen_shaders());
-    // The clock wraps, so a long session keeps its precision.
-    let seconds = time.map_or(0.0, |time| time.elapsed_secs_wrapped());
     for (entity, view) in views.iter() {
         let next = view.filter(|_| in_budget).and_then(|view| {
             let seen = auras.iter()
-                .filter_map(|(aura, rend, site)| {
-                    let rend = rend.filter(|rend| rend.amount > 0.0).map_or(Vec4::ZERO, |rend| {
-                        Vec4::new(rend.amount.clamp(0.0, 1.0), rend.core.x, rend.core.y, f32::from(u8::from(rend.tones_core)))
-                    });
-                    views.project(&view, site, aura.radius, aura.strength).map(|source| (source, rend))
-                })
+                .filter_map(|(aura, site)| views.project(&view, site, aura.radius, aura.strength))
                 .collect();
             let wards = wards.iter()
                 .filter_map(|(ward, site)| views.project(&view, site, ward.radius, ward.strength))
                 .collect();
-            pack_sources(seen, wards, view.aspect(), view_in_target(view.camera), seconds)
+            pack_sources(seen, wards, view.aspect(), view_in_target(view.camera))
         });
         match (next, settings.get_mut(entity).ok()) {
             (Some(next), Some(mut current)) => {
@@ -382,23 +326,13 @@ mod tests {
     /// of the view are kept.
     #[test]
     fn the_sources_nearest_to_the_middle_of_the_view_are_kept() {
-        let seen: Vec<(Vec4, Vec4)> = (0..12)
-            .map(|index| (Vec4::new(0.5 + index as f32 * 0.04, 0.5, 0.1, 1.0), Vec4::new(index as f32, 0.0, 0.0, 0.0)))
-            .collect();
-        let packed = pack_sources(seen, vec![Vec4::new(0.5, 0.5, 0.2, 1.0)], 16.0 / 9.0, WHOLE_TARGET, 3.0).unwrap();
+        let seen: Vec<Vec4> = (0..12).map(|index| Vec4::new(0.5 + index as f32 * 0.04, 0.5, 0.1, 1.0)).collect();
+        let packed = pack_sources(seen, vec![Vec4::new(0.5, 0.5, 0.2, 1.0)], 16.0 / 9.0, WHOLE_TARGET).unwrap();
         assert_eq!(packed.view, WHOLE_TARGET);
         assert_eq!(packed.control.w, 1.0);
         assert_eq!(packed.control.x as usize, MAX_VOID_SOURCES);
         assert!(packed.sources.iter().all(|source| source.x < 0.5 + 8.0 * 0.04));
-        // Each kept source keeps its own rend.
-        for (source, rend) in packed.sources.iter().zip(&packed.rends) {
-            assert_eq!(rend.x, ((source.x - 0.5) / 0.04).round(), "{source:?} {rend:?}");
-        }
-        assert_eq!(packed.clock.x, 3.0, "a source tears the picture, so the rend has a clock");
         // A ward with no void in the view is no pass.
-        assert!(pack_sources(Vec::new(), vec![Vec4::ONE], 1.0, WHOLE_TARGET, 0.0).is_none());
-        // With no rend the field does not change with the clock.
-        let still = pack_sources(vec![(Vec4::new(0.5, 0.5, 0.1, 1.0), Vec4::ZERO)], Vec::new(), 1.0, WHOLE_TARGET, 7.0).unwrap();
-        assert_eq!(still.clock, Vec4::ZERO);
+        assert!(pack_sources(Vec::new(), vec![Vec4::ONE], 1.0, WHOLE_TARGET).is_none());
     }
 }

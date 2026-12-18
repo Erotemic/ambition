@@ -1,49 +1,127 @@
-//! The void about Fia's powered looks: the picture near her loses its colour
-//! and tears (`ambition_render::void_field`).
+//! The envelope about Fia's powered looks: a thin, pale band that hugs the
+//! picture she is drawn as (her authored field with it), wavers in width and
+//! runs upward. Near her it is nearly white; at its outer edge it is a thin
+//! grey veil, the room with its colour taken. The room beyond it is
+//! untouched.
 //!
 //! Her own field, its cuts and fragments, is authored in her sprite sheets
-//! and is whole with every shader off. This is the room's answer to her: the
-//! world goes to ink about her, slides in columns, and breaks into blocks.
-//! The field stands on a child at the middle of her standing body, eases in
-//! and out on the presentation clock, and is gone while she transforms (the
-//! transformation row draws its own shroud).
+//! and is whole with every shader off; the envelope adds to it. It is read
+//! from her current body image, so it follows every pose, facing and portal.
+//! It eases in and out on the presentation clock, and is gone while she
+//! transforms (the transformation row draws its own shroud).
 
 use ambition_platformer2d_shared_tangle::lifecycle::{
-    InRoomInstance, PresentationOf, SessionScopedEntity, SpawnSessionScopedExt,
+    InRoomInstance, LiveRooms, SessionScopedEntity, SpawnSessionScopedExt,
+};
+use ambition_render::rendering::planar_mesh::{
+    install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh,
 };
 use ambition_render::rendering::{
-    ActorOverlaySet, BodyOwnedDrawableSync, FeatureVisual, PlayerVisual, RoomVisual,
+    ActorOverlaySet, BodyImageReader, BodyOwnedDrawableSync, BodySurfaceOverlay,
+    CharacterAnimation, FeatureVisual, PlayerVisual, RoomVisual, SpriteVisualSync,
 };
-use ambition_render::void_field::{VoidAura, VoidFieldPlugin, VoidRend};
-use ambition_sprite_sheet::character::{CharacterAnim, CharacterAnimator};
-use bevy::prelude::*;
+use ambition_sprite_sheet::character::{
+    rigged::{ComposedBodyDemand, ComposedBodyDemandSet},
+    CharacterAnim, CharacterAnimator,
+};
+use bevy::{
+    prelude::*,
+    reflect::TypePath,
+    render::render_resource::AsBindGroup,
+    shader::ShaderRef,
+    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
+};
 
 const FADE_SECONDS: f32 = 0.22;
+/// Behind her body, so her own translucent edges lie over the band.
+const OVERLAY_DEPTH: f32 = -0.25;
+/// How far the envelope's quad reaches past her body's on each side.
+const QUAD_REACH: f32 = 0.08;
+/// The band's width at full strength, in parts of her frame's height.
+const BAND: f32 = 0.028;
 
-/// The body's field, on its child: its level now, eased toward the look's.
-#[derive(Component)]
-struct FiaAura(Entity);
+#[derive(Asset, AsBindGroup, TypePath, Debug, Clone, PartialEq)]
+struct FiaEnvelopeMaterial {
+    #[uniform(0)]
+    uv_rect: Vec4,
+    #[uniform(1)]
+    control: Vec4,
+    #[uniform(2)]
+    frame_rect: Vec4,
+    #[uniform(3)]
+    geometry: Vec4,
+    #[texture(4)]
+    #[sampler(5)]
+    image: Handle<Image>,
+}
 
-#[derive(Component)]
-struct FiaVoidField {
+impl Material2d for FiaEnvelopeMaterial {
+    fn fragment_shader() -> ShaderRef {
+        "embedded://ambition_content/presentation/shaders/fia_envelope.wgsl".into()
+    }
+
+    fn alpha_mode(&self) -> AlphaMode2d {
+        AlphaMode2d::Blend
+    }
+}
+
+#[cfg(feature = "card_view")]
+impl ambition_render::rendering::card_view::CardMaterialSource for FiaEnvelopeMaterial {}
+
+/// The envelope's strength on a body now, eased toward its look's level.
+#[derive(Component, Debug, Clone, Copy)]
+struct FiaEnvelope {
     level: f32,
+    seconds: f32,
+}
+
+#[derive(Component, Debug)]
+#[relationship_target(relationship = EnvelopeOverlay, linked_spawn)]
+struct EnvelopeSource(Entity);
+
+#[derive(Component, Debug)]
+#[relationship(relationship_target = EnvelopeSource)]
+struct EnvelopeOverlay {
+    #[relationship]
+    source: Entity,
 }
 
 pub(super) fn install(app: &mut App) {
-    if app.get_sub_app(bevy::render::RenderApp).is_none() {
+    if !app
+        .world()
+        .contains_resource::<bevy::asset::io::embedded::EmbeddedAssetRegistry>()
+    {
         return;
     }
-    if !app.is_plugin_added::<VoidFieldPlugin>() {
-        app.add_plugins(VoidFieldPlugin);
+    ambition_platformer2d::content_asset!(app, "src/presentation/shaders/fia_envelope.wgsl");
+    if app.get_sub_app(bevy::render::RenderApp).is_none()
+        || !app.world().contains_resource::<Assets<Mesh>>()
+    {
+        return;
     }
+    app.add_plugins(Material2dPlugin::<FiaEnvelopeMaterial>::default());
+    install_planar_mesh_2d::<FiaEnvelopeMaterial>(app);
+    #[cfg(feature = "card_view")]
+    ambition_render::rendering::card_view::install_card_mesh_material::<FiaEnvelopeMaterial>(app);
+    // After the animators publish the frame, so the body image is this one.
     app.add_systems(
         Update,
-        follow_fia
+        advance_envelopes
+            .after(CharacterAnimation)
+            .in_set(ComposedBodyDemandSet)
+            .in_set(SpriteVisualSync),
+    );
+    app.add_systems(
+        Update,
+        (attach_overlays, sync_overlays)
+            .chain()
             .in_set(ActorOverlaySet)
             .in_set(BodyOwnedDrawableSync),
     );
 }
 
+/// The envelope's level for the look she is drawn in: faint on the touched
+/// look, full on the void forms, and wider on Descent.
 fn aura_level(animator: &CharacterAnimator) -> f32 {
     if animator.current == CharacterAnim::Transform {
         return 0.0;
@@ -56,123 +134,136 @@ fn aura_level(animator: &CharacterAnimator) -> f32 {
     }
 }
 
-/// Where she is drawn: the middle of the frame shown now (her body and her
-/// authored field), in her visual's space, and its size; and the height of
-/// her standing frame, which sizes the field so it does not pulse with her
-/// poses.
-struct Drawn {
-    center: Vec2,
-    size: Vec2,
-    standing: f32,
-}
-
-fn drawn(animator: &CharacterAnimator) -> Option<Drawn> {
-    let basis = animator.render_basis?;
-    let idle = animator.spec.frame_trim_at(animator.spec.slot_for_anim(CharacterAnim::Idle), 0);
-    let trim = animator.spec.frame_trim_at(animator.drawn_row()?, animator.frame);
-    let logical = trim.logical.as_vec2();
-    let size = trim.trimmed.as_vec2();
-    let middle = (trim.offset.as_vec2() + size * 0.5) / logical;
-    // A mirror row's feet are at the mirrored anchor.
-    let mut anchor = basis.feet_anchor;
-    if animator.draws_mirror_row() {
-        anchor.x = -anchor.x;
-    }
-    Some(Drawn {
-        center: (Vec2::new(middle.x - 0.5, 0.5 - middle.y) - anchor) * basis.render_size,
-        size: size / logical * basis.render_size,
-        standing: idle.trimmed.y as f32 / idle.logical.y as f32 * basis.render_size.y,
-    })
-}
-
-/// The field at `level` about a body drawn at `drawn`: the touched look's is
-/// quiet and keeps her colours, the void forms' tear the picture and tone her
-/// with it (she is black and white already), and Descent's goes wider.
-fn field_at(level: f32, drawn: &Drawn) -> (VoidAura, VoidRend) {
-    let radius = drawn.standing * (0.9 + 0.3 * level);
-    let aura = VoidAura { radius, strength: (level * 0.95).min(1.0) };
-    // The core left whole: the frame she is drawn in, her own field with it.
-    let core = drawn.size * 0.5 / radius;
-    let rend = VoidRend {
-        amount: (level * 0.85 - 0.12).clamp(0.0, 1.0),
-        core,
-        tones_core: level >= 1.0,
-    };
-    (aura, rend)
+/// The band's width at `level`, in parts of her frame's height.
+fn band_at(level: f32) -> f32 {
+    BAND * (0.6 + 0.4 * level)
 }
 
 #[allow(clippy::type_complexity)]
-fn follow_fia(
+fn advance_envelopes(
     mut commands: Commands,
     time: ambition_time::PresentationTime,
-    actors: Query<
-        (
-            Entity,
-            &CharacterAnimator,
-            Option<&FiaAura>,
-            Option<&SessionScopedEntity>,
-            Option<&InRoomInstance>,
-        ),
+    mut demand: ResMut<ComposedBodyDemand>,
+    mut bodies: Query<
+        (Entity, &CharacterAnimator, Option<&mut FiaEnvelope>),
         Or<(With<FeatureVisual>, With<PlayerVisual>)>,
     >,
-    mut fields: Query<(
-        &mut FiaVoidField,
-        &mut VoidAura,
-        &mut VoidRend,
-        &mut Transform,
-        Option<&InRoomInstance>,
-    )>,
 ) {
-    let step = time.wall_dt().clamp(0.0, 0.1) / FADE_SECONDS;
-    for (body, animator, current, session, room) in &actors {
+    let dt = time.wall_dt().clamp(0.0, 0.1);
+    for (body, animator, state) in &mut bodies {
         let target = aura_level(animator);
-        if target == 0.0 && current.is_none() {
+        let mut next = match state.as_deref() {
+            Some(state) => *state,
+            None if target > 0.0 => FiaEnvelope { level: 0.0, seconds: 0.0 },
+            None => continue,
+        };
+        next.level += (target - next.level).clamp(-dt / FADE_SECONDS, dt / FADE_SECONDS);
+        next.seconds = (next.seconds + dt) % 1000.0;
+        if target <= 0.0 && next.level <= 0.0 {
+            commands.entity(body).try_remove::<FiaEnvelope>();
             continue;
         }
-        let drawn = drawn(animator);
-        if let Some(FiaAura(field)) = current {
-            let live = fields
-                .get_mut(*field)
-                .ok()
-                .filter(|(.., stamp)| *stamp == room);
-            if let Some(((mut state, mut aura, mut rend, mut transform, _), drawn)) =
-                live.zip(drawn.as_ref())
-            {
-                let level = state.level + (target - state.level).clamp(-step, step);
-                if level > 0.0 || target > 0.0 {
-                    state.level = level;
-                    let (next_aura, next_rend) = field_at(level, drawn);
-                    aura.set_if_neq(next_aura);
-                    rend.set_if_neq(next_rend);
-                    transform.set_if_neq(Transform::from_translation(drawn.center.extend(0.0)));
-                    continue;
-                }
+        match state {
+            Some(mut state) => *state = next,
+            None => {
+                commands.entity(body).try_insert(next);
             }
-            commands.entity(*field).try_despawn();
-            commands.entity(body).try_remove::<FiaAura>();
         }
-        let Some(drawn) = drawn.filter(|_| target > 0.0) else {
+        // The band is read from one image of her: ask a part-drawn body for
+        // the same composed image a hit flash or a portal uses.
+        demand.declare(body);
+    }
+}
+
+fn attach_overlays(
+    mut commands: Commands,
+    quad: Res<PlanarUnitQuad>,
+    mut materials: ResMut<Assets<FiaEnvelopeMaterial>>,
+    sources: Query<
+        (Entity, Option<&SessionScopedEntity>, Option<&InRoomInstance>),
+        (With<FiaEnvelope>, Without<EnvelopeSource>),
+    >,
+) {
+    for (source, session, room) in &sources {
+        let material = materials.add(FiaEnvelopeMaterial {
+            uv_rect: Vec4::ZERO,
+            control: Vec4::ZERO,
+            frame_rect: Vec4::new(0.0, 0.0, 1.0, 1.0),
+            geometry: Vec4::ZERO,
+            image: Handle::default(),
+        });
+        commands.spawn_session_scoped(
+            super::overlay_scope_of(session, room),
+            (
+                Name::new("Fia Void envelope"),
+                RoomVisual,
+                quad.prepare(material),
+                Transform::IDENTITY,
+                Visibility::Hidden,
+                BodySurfaceOverlay::for_body(source),
+                EnvelopeOverlay { source },
+            ),
+        );
+    }
+}
+
+#[allow(clippy::type_complexity)]
+fn sync_overlays(
+    mut commands: Commands,
+    images: BodyImageReader,
+    states: Query<&FiaEnvelope>,
+    rooms: LiveRooms,
+    mut overlays: Query<
+        (
+            Entity,
+            &EnvelopeOverlay,
+            &mut Transform,
+            &mut Visibility,
+            &PreparedPlanarMesh<FiaEnvelopeMaterial>,
+        ),
+        With<BodySurfaceOverlay>,
+    >,
+    mut materials: ResMut<Assets<FiaEnvelopeMaterial>>,
+) {
+    for (entity, overlay, mut transform, mut visibility, draw) in &mut overlays {
+        let Ok(state) = states.get(overlay.source) else {
+            commands.entity(entity).try_despawn();
             continue;
         };
-        // It starts at nothing and eases in.
-        let (aura, rend) = field_at(0.0, &drawn);
-        let field = commands
-            .spawn_session_scoped(
-                super::overlay_scope_of(session, room),
-                (
-                    Name::new("Fia Void field"),
-                    RoomVisual,
-                    ChildOf(body),
-                    PresentationOf(body),
-                    FiaVoidField { level: 0.0 },
-                    aura,
-                    rend,
-                    Transform::from_translation(drawn.center.extend(0.0)),
-                    Visibility::default(),
-                ),
-            )
-            .id();
-        commands.entity(body).try_insert(FiaAura(field));
+        if rooms.of(entity) != rooms.of(overlay.source) {
+            commands.entity(entity).try_despawn();
+            continue;
+        }
+        let Some(image) = images.get(overlay.source) else {
+            visibility.set_if_neq(Visibility::Hidden);
+            continue;
+        };
+        let Some(mut material) = materials.get_mut(&draw.material) else {
+            continue;
+        };
+        let frame = image.content_rect();
+        let frame_pixels =
+            image.region.rect.size() * Vec2::new(frame.z - frame.x, frame.w - frame.y);
+        material.uv_rect = image.region.uv_rect();
+        material.frame_rect = frame;
+        material.control = Vec4::new(
+            state.seconds,
+            image.flip_bits() as f32,
+            state.level.min(1.0),
+            image.opacity,
+        );
+        material.geometry = Vec4::new(
+            frame_pixels.x.max(1.0),
+            frame_pixels.y.max(1.0),
+            QUAD_REACH,
+            frame_pixels.y * band_at(state.level),
+        );
+        let mut place = image.overlay_transform(OVERLAY_DEPTH);
+        material.image = image.image;
+        place.scale.x *= 1.0 + 2.0 * QUAD_REACH;
+        place.scale.y *= 1.0 + 2.0 * QUAD_REACH;
+        transform.set_if_neq(place);
+        visibility.set_if_neq(Visibility::Visible);
     }
 }
 
@@ -181,19 +272,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_field_grows_with_the_look_and_leaves_her_body_whole() {
-        let body = Drawn { center: Vec2::ZERO, size: Vec2::new(60.0, 100.0), standing: 100.0 };
-        let (quiet_aura, quiet) = field_at(0.55, &body);
-        let (full_aura, full) = field_at(1.0, &body);
-        let (descent_aura, descent) = field_at(1.35, &body);
-        assert!(quiet.amount < full.amount && full.amount < descent.amount);
-        assert!(quiet_aura.radius < full_aura.radius && full_aura.radius < descent_aura.radius);
-        assert!(!quiet.tones_core && full.tones_core && descent.tones_core);
-        // Her drawn frame is inside the core at every level.
-        for (aura, rend) in [(quiet_aura, quiet), (full_aura, full), (descent_aura, descent)] {
-            assert_eq!(rend.core * aura.radius, Vec2::new(30.0, 50.0), "{aura:?} {rend:?}");
-        }
-        let (none, nothing) = field_at(0.0, &body);
-        assert_eq!((none.strength, nothing.amount), (0.0, 0.0));
+    fn the_band_is_thin_and_widens_with_the_look() {
+        let (quiet, full, descent) = (band_at(0.55), band_at(1.0), band_at(1.35));
+        assert!(quiet < full && full < descent);
+        // Thin: a few hundredths of her height, and inside the overlay's quad
+        // even at its widest waver (1.15 of the band).
+        assert!(descent * 1.15 < QUAD_REACH, "{descent}");
     }
 }

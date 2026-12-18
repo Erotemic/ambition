@@ -104,7 +104,7 @@ pub fn can_for(world: &World, subject: bevy::prelude::Entity, args: &[AuthoredAr
 /// a crawlspace for an 80-unit vessel. Measured against the possession authority
 /// rather than assumed.
 ///
-/// ⭐ These are `ambition_held_items::DrivenBodies`' semantics — the controlled
+/// ⭐ These are `ambition_platformer2d_interaction::DrivenBodies`' semantics — the controlled
 /// subject plus real seat holders — reached without that `SystemParam`, because
 /// an authored condition is a plain `fn(&World, &[AuthoredArg])` and cannot take
 /// one. The AUTHORITY is shared even though the access is not; if that struct's

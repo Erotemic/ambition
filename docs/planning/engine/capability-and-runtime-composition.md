@@ -627,9 +627,9 @@ them. So the order is by column, not by row:
    rebound surfaces, so the overlay is the same as the rebuild made it. The
    runtime still names the domain for its rows, that install call and its
    creation port, which lowers through the runtime's object behaviors
-   (`--domain ambition_breakables --sites`), and the actor kernel's damage
-   pass strikes a breakable. The domain stays in every closure until
-   those go.
+   (`--domain ambition_breakables --sites`). The kernel's strike went
+   2026-12-18 (the record below). The domain stays in every closure until
+   the runtime's names go.
 
    The actor kernel's one read of world items went 2026-12-18. The
    Interact selection read a chest's `ChestFeature`, `Opened` and
@@ -695,6 +695,49 @@ them. So the order is by column, not by row:
    them now, with the same sets and the same order, so a composition that
    disables the item domain does not run them. The runtime keeps the
    abilities' mana refill, after `PickupCollect`.
+
+   The actor kernel's strike on a breakable went the same day. The
+   bodies' hit drain (`apply_feature_hit_events`) also chose which
+   breakables each hit reached, kept the swing's repeat-hit keys for them
+   and called the domain's strike: a hit breaking a wall is integration
+   between two domains, so it belongs to the upper one. The breakables
+   domain reads the same hits now (`ambition_breakables::hits::apply_breakable_hits`),
+   in `schedule::ObjectHitSlot`, which the runtime places just after the
+   bodies' drain and before the spoils drop. A hit names a body or a world
+   object, never both, so no hit is applied twice. The outgoing scales a
+   driven attacker's hit takes are one rule both drains read
+   (`PlayerDamagePolicy::dealt_by`). The bodies' volume publication left
+   breakables out by their type; it now reads
+   `components::VolumesPublishedByOwner`, which a breakable requires. Two
+   things changed order, both inside one tick: a body's hit and a
+   breakable's hit from different events no longer interleave (all the
+   bodies' hits apply first), and the breakables' commands apply at their
+   own sync point. Neither changes what a hit does. The actor links the
+   breakables crate only in its tests.
+
+   Two of the actor kernel's lighter reads of held items went the same day.
+   The holding hand (where a body holds a weapon, and where a hand shot
+   leaves) is body geometry: `ambition_combat::body_landmarks::holding_hand_world`,
+   with its fixed fallback `fixed_hand_world_pos`, which the mount crate
+   held as a rider's hand and which only the held-item domain used.
+   `DrivenBodies`, the bodies whose presses are somebody's, is press
+   vocabulary: `ambition_platformer2d_interaction::DrivenBodies`. The rest
+   point no longer depends on the held-item crate, and the held-item crate
+   no longer depends on the mount crate. A death's carried object followed:
+   the death path asked whether the dying body carried a world object, to
+   mint no weapon for it (the object comes down by custody). The spoils
+   fact now names the body (`DefeatSpoils::body`) and the item domain asks
+   when it drops them. No custody changes between the two reads in one
+   tick, so the answer is the same. The bodies' custody projection
+   (`project_body_custody`) left items out by their type; it reads
+   `lifecycle::CustodyProjectedByOwner` now, which a ground item requires,
+   as the volume publication reads `VolumesPublishedByOwner`. The kernel
+   still names held items for custody: the crossing cohort, errands,
+   scripted item acts and performances.
+
+   The read models' geometry provider for breakables (`combat.breakables`,
+   their impact bounds for F1) is registered by `BreakablesPlugin`, as the
+   observation registry intends: the owning crate installs its provider.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

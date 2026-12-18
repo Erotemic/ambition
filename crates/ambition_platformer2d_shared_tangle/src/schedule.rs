@@ -577,6 +577,16 @@ pub struct BreakSlot;
 #[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone, Copy)]
 pub struct OverlaySlot;
 
+/// Where a world object takes this tick's hits, in [`CombatSet::Resolve`]:
+/// after the bodies have taken theirs, and before the spoils of a defeat
+/// drop and the attacker's move learns what landed. A hit on a body and a
+/// hit on an object read different fields of the attacker's move (each its
+/// own repeat-hit keys), so the bodies go first for all of the tick's hits.
+/// The host orders its hit drain around it and the breakables domain joins
+/// it, so neither names the other's systems.
+#[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone, Copy)]
+pub struct ObjectHitSlot;
+
 /// Run condition for systems that may advance gameplay only in [`GameMode::Playing`].
 pub fn gameplay_allowed(mode: Res<State<GameMode>>) -> bool {
     mode.get().allows_gameplay()

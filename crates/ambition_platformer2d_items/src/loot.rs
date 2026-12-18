@@ -182,6 +182,10 @@ pub fn id_drops_health(id: &str) -> bool {
 pub fn drop_defeat_spoils(
     mut spoils: bevy::prelude::MessageReader<ambition_combat::loot::DefeatSpoils>,
     items: ambition_items::ItemCatalogRead,
+    // Custody of every world object. A body's custody changes only at the
+    // next tick's release (`return_released_items`), so this reads it as the
+    // hit that killed the body left it.
+    carried: bevy::prelude::Query<&ambition_held_items::ItemCustody, bevy::prelude::With<ambition_held_items::GroundItem>>,
     rules: ambition_platformer2d_world::governing_rules::GoverningRules<ambition_combat::loot::DefeatSpoilsRule>,
     rooms: ambition_platformer2d_world::governing_rules::LiveRuleRooms,
     mut commands: Commands,
@@ -211,7 +215,10 @@ pub fn drop_defeat_spoils(
             }
             // A defeated body that drops what it wields leaves it as a
             // `GroundItem` the player can grab and use (a pirate's gun-sword).
-            if let Some(spec) = economy.weapon.clone() {
+            // A body that carries a world object mints nothing: the object
+            // itself comes down, so it is not doubled.
+            let carries_an_object = carried.iter().any(|custody| custody.held_by(defeat.body));
+            if let Some(spec) = economy.weapon.clone().filter(|_| !carries_an_object) {
                 drop_held_weapon(
                     &mut commands,
                     scope,

@@ -1058,15 +1058,28 @@ fn bind_direction(entity: &mut bevy::ecs::world::EntityWorldMut<'_>) {
     remember_autonomous_source(entity);
 }
 
+/// Cancel the caller's tickets of `body`'s errand, walk, departure and
+/// fight, in that order, which another direction is about to replace.
+fn cancel_replaced(world: &mut World, body: Entity) {
+    super::errand::cancel_replaced(world, body);
+    let leave = world.get_mut::<Leaving>(body).and_then(|mut leaving| leaving.reply.take());
+    let fight = world.get_mut::<Fighting>(body).and_then(|mut fighting| fighting.reply.take());
+    for (reply, code) in [(leave, "leave_replaced"), (fight, "fight_replaced")] {
+        let Some(reply) = reply else { continue };
+        ambition_platformer2d_shared_tangle::action_results::publish_action_result(world, Some(&reply),
+            ambition_extension_sdk::action::ActionStage::Canceled, true, code, "", Vec::new());
+    }
+}
+
 /// A direction takes `body` over for new work: the one place a scene's or a
 /// script's command replaces what the body was doing. The work it held ends
-/// (a reply it owed is answered `*_replaced`, `errand::cancel_replaced`), its
+/// (a reply it owed is answered `*_replaced`, [`cancel_replaced`]), its
 /// journey ends with its record (no rebuilt body takes it up again), its
 /// life yields (`life::yield_to_direction`), it is bound to direction, and
 /// where it goes is kept (`KeepsItsWhereabouts`). The caller then gives it
 /// the new work.
 fn take_over(world: &mut World, body: Entity, sim_id: &SimId) {
-    super::errand::cancel_replaced(world, body);
+    cancel_replaced(world, body);
     super::journey::end_journey_of(world, sim_id);
     let mut entity = world.entity_mut(body);
     bind_direction(&mut entity);
@@ -1224,7 +1237,7 @@ fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
         Err(why) => return CommandOutcome::refused(why),
     };
     for (body, sim_id, at) in cast {
-        super::errand::cancel_replaced(world, body);
+        cancel_replaced(world, body);
         super::journey::end_journey_of(world, &sim_id);
         let mut entity = world.entity_mut(body);
         let from = entity.take::<DirectedFrom>();
@@ -1629,7 +1642,7 @@ fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     let Some(foe) = world.get::<SimId>(foe).cloned() else {
         return CommandOutcome::refused("the foe has no identity to follow the fight by");
     };
-    super::errand::cancel_replaced(world, body);
+    cancel_replaced(world, body);
     world.entity_mut(body).insert(Fighting { foe, reply: Some(reply) });
     CommandOutcome::Queued
 }

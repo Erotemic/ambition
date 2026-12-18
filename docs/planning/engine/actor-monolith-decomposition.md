@@ -1018,6 +1018,28 @@ No other site in `brain_command`, `actors` or `visit` names `life`,
 `direction`, `journey`, `expedition`, `seating`, `gathering`, `social`,
 `condition` or `prop_contacts`.
 
+The rest of the kernel, measured the same day, names the group at three
+more sites. Each is a seam the cut must remove too:
+
+- `rally` reads `LifeLedger::witnesses` to find a resident's personal foe.
+  The witness record is what `social::observe_harm` writes. The kernel owns
+  that record in its own vocabulary; the group writes it and `rally` reads
+  it.
+- Interaction selection (`interact/selection.rs`) takes
+  `seating::SeatOptions` to offer a seat. The group offers the seat through
+  a value that interaction reads, as the mount domain offers a saddle
+  (`ambition_mount::BoardFacts`).
+- `errand::cancel_replaced` took the replies of `direction::Leaving` and
+  `direction::Fighting` as well as its own. `errand` stays in the kernel:
+  `navigation` and `rally` read it. **Cut 2026-12-18:** `errand` cancels
+  its errand and walk replies only, and `direction::cancel_replaced` calls
+  it, then cancels its own departure and fight replies. The order of the
+  four answers is unchanged.
+
+`lib.rs` resets `LifeLedger`, `Journeys` and `OccurrenceConditions` with
+each session, and `rollback_registration.rs` declares the group's rows.
+Both move with the group to its plugin and its `DomainDeclaration`.
+
 ### Migration acceptance for each packet
 
 Capture a before/after record with: removed file paths and edges, resolved

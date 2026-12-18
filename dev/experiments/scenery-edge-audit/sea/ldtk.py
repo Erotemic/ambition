@@ -7,6 +7,7 @@ so the Python checker works on the same data the game lowers.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from dataclasses import dataclass, field
 
 
@@ -80,8 +81,22 @@ def _f(text, default=0.0):
 
 
 def load_world(path: str) -> dict:
+    """The world with each room's SceneryCards, which live in the world's
+    card file (`<world>.scenery.json`) since 2026-12-18, not in the LDtk file."""
     with open(path) as fh:
-        return json.load(fh)
+        world = json.load(fh)
+    real = Path(path).resolve()
+    cards_file = real.with_name(real.stem + ".scenery.json")
+    rooms = json.loads(cards_file.read_text()).get("rooms", {}) if cards_file.is_file() else {}
+    for level in world.get("levels", []):
+        cards = rooms.get(level.get("identifier"))
+        layers = [li for li in level.get("layerInstances") or [] if li.get("__type") == "Entities"]
+        if cards and layers:
+            layers[0].setdefault("entityInstances", []).extend(
+                {"__identifier": "SceneryCard", "iid": c["iid"], "px": c["px"], "width": c["size"][0],
+                 "height": c["size"][1], "fieldInstances": [{"__identifier": k, "__value": v} for k, v in c["fields"].items()]}
+                for c in cards)
+    return world
 
 
 def cards_of(world: dict) -> list[Card]:

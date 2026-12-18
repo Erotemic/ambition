@@ -44,3 +44,31 @@ def test_an_xy_card_sits_at_its_box_and_depth():
     corners, depth = editor_pictures._corners([10, 20], (100, 50), {"depth": -300.0})
     assert depth == -300.0
     assert corners[0] == [10, -20, -300.0] and corners[2] == [110, -70, -300.0]
+
+
+def test_editor_organization_is_not_a_hand_edit():
+    """Moving labels to their own layer and giving entities editor pictures must
+    leave a generated room's fingerprint as it was: otherwise every generator
+    room reads as hand-edited and its regeneration refuses."""
+    import copy
+
+    from ambition_ldtk_tools.area_authoring import ensure_label_layer
+    from ambition_ldtk_tools.generated_record import fingerprint
+
+    label = {"__identifier": "DebugLabel", "iid": "DebugLabel-0001", "px": [0, 0], "width": 8, "height": 8,
+             "fieldInstances": [{"__identifier": "text", "__value": "MILL"}]}
+    npc = {"__identifier": "NpcSpawn", "iid": "NpcSpawn-0002", "px": [40, 0], "width": 8, "height": 8,
+           "fieldInstances": [{"__identifier": "character_id", "__value": "director"}]}
+    level = {"identifier": "hall", "pxWid": 64, "pxHei": 64, "fieldInstances": [], "layerInstances": [
+        {"__identifier": "Ambition", "__type": "Entities", "entityInstances": [label, npc]},
+        {"__identifier": "AmbitionCameras", "__type": "Entities", "entityInstances": []}]}
+    project = {"nextUid": 20, "levels": [level],
+               "defs": {"layers": [{"identifier": "Ambition", "uid": 1, "type": "Entities", "excludedTags": []},
+                                   {"identifier": "AmbitionCameras", "uid": 2, "type": "Entities"}],
+                        "entities": [{"identifier": "DebugLabel", "tags": []}]}}
+    before = fingerprint(copy.deepcopy(level))
+    ensure_label_layer(project)
+    npc["fieldInstances"].append({"__identifier": "picture", "__value": {"tilesetUid": 6803, "x": 0, "y": 0, "w": 8, "h": 8}})
+    assert fingerprint(level) == before
+    label["fieldInstances"][0]["__value"] = "MILLS"
+    assert fingerprint(level) != before, "a real edit of a moved label still counts"

@@ -118,6 +118,12 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                 if name not in SERVICES:
                     return self.reply(404, {"error": f"No service {name!r}."})
                 return self.reply(200, services.state(name))
+            if path == "/api/room-owners":
+                try:
+                    query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
+                    return self.reply(200, room_owners(repo, query.get("world", ""), query.get("room", "")))
+                except (ValueError, OSError, KeyError, SystemExit) as error:
+                    return self.reply(400, {"error": str(error)})
             if path == "/api/transform-gifs" and out is not None:
                 try:
                     character = parse_qs(url.query, max_num_fields=1).get("character", [""])[0]
@@ -296,6 +302,33 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
         do_POST = mutate
 
     return Handler
+
+
+def room_owners(repo: Path, world: str, room: str) -> dict:
+    """Every object of one room with its owner and edit route (`ambition_ldtk_tools.room_owners`)."""
+    import re
+    import sys
+    from dataclasses import asdict
+
+    if not re.fullmatch(r"[A-Za-z0-9_]+", world) or not re.fullmatch(r"[A-Za-z0-9_]+", room):
+        raise ValueError("world and room are identifiers")
+    tool = repo / "tools" / "ambition_ldtk_tools"
+    if str(tool) not in sys.path:
+        sys.path.insert(0, str(tool))
+    from ambition_ldtk_tools import room_owners as owners_tool
+    from ambition_ldtk_tools.ldtk.io import load_project
+    from ambition_ldtk_tools.ldtk.locate import world_files
+
+    ldtk = next((path for path in world_files() if path.stem == world), None)
+    if ldtk is None:
+        raise ValueError(f"no world {world!r}")
+    project = load_project(ldtk)
+    level = next((l for l in project["levels"] if l["identifier"] == room), None)
+    if level is None:
+        raise ValueError(f"no room {room!r} in {world}")
+    table = owners_tool._rows_of_table()
+    rows = owners_tool.owners(ldtk, level, table, owners_tool._recipe_reach(table), project)
+    return {"world": world, "room": room, "rows": [asdict(row) for row in rows]}
 
 
 #: Words in the command line of a server this tool may stop (`--kill`); `art_inspector` is the old name.

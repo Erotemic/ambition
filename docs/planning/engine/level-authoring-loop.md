@@ -1,6 +1,7 @@
 # Level authoring loop: inspect and edit rooms quickly, for people and agents
 
-**State:** PROPOSED 2026-12-18. Gap analysis and phases; no phase is selected.
+**State:** PROPOSED 2026-12-18. Gap analysis and phases. Selected: the
+Hobford dressing deliverable, then the room-file design study.
 **Related:** [LDtk authoring and world tools](ldtk-authoring-and-world-tools.md)
 (owns LDtk schema, typed references and semantic operations),
 [authoring tool survey](authoring-tool-survey.md),
@@ -9,19 +10,27 @@
 **Background research:** [level editors for humans and agents](../../related-work/level-editors-for-humans-and-agents.md)
 (2026-12-18): existing editors, LLM authoring evidence, generated-plus-manual patterns.
 
+**Commands:** every command in the "What exists" table exists today. Commands
+in the phases are marked *(proposed)* and do not exist yet.
+
 ## Goal
 
 A person or an LLM agent can find a room, see it as the game draws it, change
 its layout, gameplay entities, props and dressing, and check the result in the
-game, in seconds per step. Each object in a room has one owner, and the
-tools say which one.
+game. Each object in a room has one owner, and the tools say which one.
+Smaller models must be able to do this too: the room format and the tool
+interface are judged by whether a small model completes the study edits, not
+only a frontier model.
+
+Measurable form: one command per object change, and each change returns its
+semantic diff, the issues new against a recorded baseline, and a render.
 
 ## What exists (measured 2026-12-18 unless marked)
 
 | Surface | Covers |
 | --- | --- |
-| 20 LDtk worlds, 618 rooms | Layout, collision cells, gameplay entities, props (`Prop`, 691 in fantasy alone) |
-| 31 Python room generators | Of 618 live rooms at map `dbe5729`: 450 generator-recorded and not LDtk-owned, 163 LDtk-owned, 5 neither (`<world>.generated.json`; the raw 485/164 record counts include 31 overlaps and 5 removed rooms) |
+| 20 LDtk worlds, 618 rooms | Layout, collision cells, gameplay entities, props (`Prop`, 691 in the fantasy world alone) |
+| 31 Python room generators | Of 618 live rooms (map revision `dbe5729`): 450 generator-recorded, 163 LDtk-owned, 5 neither. Records: `<world>.generated.json` |
 | Scene Composer recipes | Scenery cards for 109 rooms (`room_scenery.json`), written to `<world>.scenery.json` by `scenery apply` |
 | Content library data | Parallax themes (135 in use), scenery backdrops, room dressing images |
 | Ambition Editor (web) | Browse worlds and rooms, room SVGs, a read-only "as placed" room view; edits only room music and cast |
@@ -33,15 +42,16 @@ tools say which one.
 
 **G1 — Four owners per room, and no per-object answer.** Collision may come from
 a generator, a prop from LDtk, a card from a recipe and the sky from library
-data. A hand edit to a generator room blocks its regeneration (`area create`
-refuses while the room differs from its record) until the edit moves into the
-script or the whole room is adopted, which stops its generator. Neither the
-web editor nor LDtk says, per object, where to make a change.
+data. A hand edit to a generator room blocks its regeneration: `area create`
+refuses while the room differs from its record. The edit must move into the
+generator script, or the whole room must be adopted into LDtk. Adoption stops
+the room's generator. Neither the web editor nor LDtk says, per object, where
+to make a change.
 
 **G2 — Props and cards are two dressing systems with two editors.** Props are
 LDtk entities (Decoration, Structure, Enclosure; optional `scenery_depth`).
 Cards are Scene Composer placements in a study, not in the room. Moving a
-house is an LDtk edit; moving the hill behind it is a recipe edit plus
+house is an LDtk edit; moving the hill behind it is a recipe edit followed by
 `scenery apply`. The room view that shows both is read-only.
 
 **G3 — No fast, game-accurate view of a room.** The LDtk picture is one
@@ -49,9 +59,10 @@ flattened camera. `room render` draws collision and boxes, not art. The game's
 look needs `capture_scene` (a Cargo build and a GPU) or the running game.
 
 **G4 — The live loop stops at the primary world (reasoned from code).** Hot
-reload watches `sandbox.ldtk` and its card file only; an edit to fantasy or
-frontier while the game runs does not reload. A recipe edit also needs `scenery
-apply`, and a generator edit `level regenerate`, before anything reloads.
+reload watches `sandbox.ldtk` and its card file only. An edit to another world,
+such as `fantasy.ldtk`, while the game runs does not reload. A recipe edit also
+needs `scenery apply`, and a generator edit needs `level regenerate`, before
+anything reloads.
 
 **G5 — The web editor cannot edit a room.** The semantic CLI operations exist
 but have no UI: no select, move, add or delete of entities, props or cards
@@ -60,74 +71,208 @@ over a picture of the room, and no collision paint.
 **G6 — The agent loop is many stateless steps.** Each command reparses a large
 world file. There is no one call that applies a batch of edits, validates only
 what changed, renders before and after images, and reports a semantic diff.
-Validation prints 43 to 118 warnings per world, so a new problem is hard to see.
+`validate` printed 43 to 118 warnings on each of the three worlds checked
+(history, fantasy, math; 2026-12-18), so a new problem is hard to see.
 
 **G7 — Checks cover parts of the look.** `scenery check/audit` covers cards
-against recipes and floating feet; four Hobford rooms are out of date with their
-recipes and nothing outside `scenery check` says so. No check finds a prop
-standing in the air or hidden behind a card.
+against recipes and floating feet. Four rooms of Hobford, the fantasy world's
+village, are out of date with their recipes, and nothing outside
+`scenery check` reports it. No check finds a prop standing in the air or hidden behind
+a card.
 
 ## Proposed phases
+
+Order: A0 first; A1 is a prerequisite for A2–A5, because each reads its
+ownership data; A6 follows A0–A3. The first deliverable below comes before A1.
 
 **A0 — Decide the owner of each object kind.** A table with one owner per kind:
 collision, doors and exits, gameplay entities, props, cards, backdrop. The open
 question is props: keep them as LDtk entities, or make decorative props
 Scene Composer cards placed in the room, so dressing has one editor.
 Structure and breakable props stay gameplay entities either way.
+*Done when:* the table is in this plan, and every object kind in the 618 rooms
+maps to exactly one owner.
 
-**A1 — Ownership report.** `room owners --level R` and the web room page list
-each object with its owner and the command or file that changes it, from the
-generated records, LDtk, the card file and library data. Cheap, and needed by
-every later phase.
+**A0 decided 2026-12-18.** Props stay LDtk entities with the room's owner;
+dressing gets one editor through the shared apply operation, not through one
+data system. Moving 2,700 props (Decoration mixed with Structure and breakable
+ones) into cards costs more than it saves while the room-file study is open.
+
+| Object kind | Owner | Edit route |
+| --- | --- | --- |
+| Room shell (size, fields), cells, doors and exits, gameplay entities, props, labels, camera zones | The room's owner: its generator script, or LDtk when adopted or never generated (`generated_record.owner`) | Generator: edit the script, then `level regenerate`. LDtk: the LDtk editor or `entity`/`intgrid` commands |
+| Scenery cards | The room's Scene Composer recipe (its `room_scenery.json` row), or the room's generator when no row dresses it | `scene` operations, then `scenery apply --room R`; or the generator |
+| Backdrop | The room field `parallax_theme` or `backdrop` (the room's owner); a `scenery_<room>` backdrop is derived from the room's recipe by `scenery apply` | As the room, or the recipe |
+| Editor pictures (LDtk room background, entity `picture`) | Derived; nobody authors them | `scripts/regen/editor_pictures.sh` |
+
+Census (`room owners --census`, 2026-12-18): 630 rooms (the 618 Ambition rooms
+and 12 demo rooms), 0 unowned objects. The layout edit route is blocked
+(HAND-EDITED) in 90 rooms.
+
+**A1 — Ownership report.** `room owners --level R` and the web
+room page list each object with its owner and the command or file that changes
+it, from the generated records, LDtk, the card file and library data.
+*Done when:* for any room, every object is listed with one owner and one edit
+command or file, and objects with no owner are reported as errors.
+**A1 done 2026-12-18:** `room owners --level R [--format json]` and
+`--census` (`ambition_ldtk_tools/room_owners.py`); the editor's room panel
+lists owners from `/api/room-owners`. Unowned objects exit 1 and are named.
 
 **A2 — One room model.** A read-only service, cached per file stamp, returns a
-room as data and as layers: backdrop, cards, collision, entities with their
+room as data and as layers. The layer list follows A0's decision; with props
+kept as LDtk entities it is backdrop, cards, collision, entities with their
 pictures, labels. The web editor, the agent CLI and the LDtk pictures read it.
 It reuses `room_geometry`, `room view` and `editor_pictures`; it does not
 reimplement conversion (the game's preparation stays the authority).
+*Done when:* the web editor, the agent CLI and `editor_pictures` read rooms
+only through it, and a second read of an unchanged room is served from cache.
 
 **A3 — Edit props and dressing on the room.** In the web editor, select, move,
 add and delete props and cards over the room picture. Each edit is written
 by its owner: an LDtk entity operation, a recipe operation followed by
 `scenery apply`, or, for a generator room, a spec patch or an explicit adopt.
 Every save shows the semantic diff.
+*Done when:* moving a prop and moving a card in the same room each take one
+action in the web editor, and both edits survive the room's regeneration.
 
 **A4 — Live game loop.** Watch every world and card file, apply recipe edits
 automatically, and let the editor send the running game to a room and capture
 it. A capture from the running game replaces the flattened approximation when
 one is available.
+*Done when:* an edit to any world or card file shows in the running game
+without a restart or a manual command.
 
-**A5 — One agent command.** `room edit --ops batch.json --render out/` applies a
-batch in one transaction, validates against a recorded baseline so only new
-issues print, and writes before and after renders and a semantic diff as JSON.
+**A5 — One agent command.** `room edit --ops batch.json --render out/`
+*(proposed)* applies a batch in one transaction, validates against a recorded
+baseline so only new issues print, and writes before and after renders and a
+semantic diff as JSON.
+*Done when:* a batch edit to a generator room applies in one call, prints only
+issues new against the baseline, and writes both renders and the semantic diff.
 
-**A6 — Godot gate.** After A0 to A3, decide on evidence: rooms that are mostly
-cards, curves and portals, or edits made more in our tools than in LDtk, favour
-moving the room editor to Godot. Cards already live outside LDtk, which a move
-needs.
+**A6 — Editor gate.** After A0–A3, choose editors by what each saves us from
+building, not by room features. Requirement for any editor: its UI can be
+replaced while the authored work, the edit operations and the game preview are
+kept. Bounded trials, each judged in the running Bevy game:
 
-## Design study (selected 2026-12-18)
+- Tiled, for conventional tile, object and layer work: it has layer controls,
+  object templates with per-instance overrides, and a scriptable writer.
+- Godot, for card composition: the existing trial (`godot_scene_trial.py`)
+  already exported a card move back into Scene Composer operations.
 
-Write two real rooms, a generator frontier street and hand-tuned Hobford, in a
-draft room file, and run the same edits against a **baseline** of today's
-owners and tools: prepared LDtk edits, semantic diffs, validation against the
-pre-edit state, and a small generator-side override file. Compare manual steps
-and survival under regeneration. The study must also show:
+*Done when:* the decision and its evidence are recorded in this plan.
 
-- LDtk import as a three-way merge (the export the human edited, the current
-  source revision, the edit): disjoint edits merge, an edit of the same field
-  by two writers is a named conflict, and a rejected import leaves the human's
-  file untouched;
-- identity through ordinary editor actions: a hand-added entity and a
-  duplicated keyed entity get new keys while the original keeps its key, state
-  and references; a generated object identified only by its LDtk iid keeps its
-  state when moved.
+## First deliverable: one Hobford room genuinely dressable (selected 2026-12-18)
 
-Background: [level editors for humans and agents](../../related-work/level-editors-for-humans-and-agents.md).
-A decision to change room ownership is taken here, on the study's evidence.
+Make `intro_hobford` dressable with the existing editors (Scene Composer for
+cards and backdrop, LDtk for layout and props), behind one preview-and-apply
+operation that the web editor and agents share. Judge the result in the
+running Bevy game.
+
+**Tasks.**
+
+1. Move a prop against a collision surface.
+2. Change the position or depth of an existing background layer.
+3. Check that foreground art leaves a gameplay cue visible as the camera moves.
+4. Save, undo, and reopen the room.
+
+Each step shows which source file it edited and which revision the game is
+displaying.
+
+**One apply for the whole change.** `scenery apply` can replace a room's
+cards, remove superseded props, change room fields and write backdrop recipes,
+and it writes the world file and the backdrop file in sequence. The game reads
+cards through the world watcher and backdrops through the content library, so
+an automatic apply can show mismatched results. The operation must therefore:
+
+- prepare every affected output together and show what will change;
+- have the preview adopt one successful revision, or none;
+- say when an edit changes a shared recipe rather than this room. The
+  `frontier_western_capital_overview_study` recipe dresses 11 rooms and
+  `frontier_western_capital_generic_lobby_study` 17, so a drag that looks local
+  can change many rooms.
+
+**Edges meant to be hidden.** Some dressing art is drawn on the assumption
+that another piece covers one of its edges: the cut bottom of a hill, the root
+line of a tree, the top of a hanging drape. A placement that exposes such an
+edge looks broken, and nothing in the asset says which edges must stay
+covered. The
+[scenery edge-visibility audit](../game/scenery-edge-visibility-audit.md)
+(`dev/experiments/scenery-edge-audit/`) calibrated the per-kind metadata
+for it: an `attach` band (the seam that must meet ground or cover), a `probe`
+(the side and distance to look for that cover), and `edges` (regions whose
+exposure is measured), kept for now in its `annotations.json` sidecar. The
+audit samples cameras across the room and classifies each placement as
+attached, floating but concealed, floating and visible, or never on screen.
+
+No asset carries this metadata yet; it is authored as the dressing work meets
+each kind. In this deliverable:
+
+- the first time a kind is placed or moved in a dressing pass, its hidden edges
+  and attach band are annotated (in the sidecar until the audit's schema moves
+  into `prop_sheets.ron`), and the annotation is part of the same change;
+- the preview runs the edge audit on the cards the edit touched and marks any
+  exposed hidden edge on the render, alongside the foreground-cue check;
+- an agent placing a kind reads its annotation before choosing a position, so
+  it can put a hill's cut edge behind cover the first time;
+- a kind with no annotation is reported as unchecked, not as passing.
+
+Measured starting state (2026-12-18): the room's card file holds 83 cards,
+which Scene Composer's "as placed" view shows over a flat background colour;
+`scenery plan` would write 80, and `scenery check` reports the room stale. Its
+game backdrop comes from a separate recipe.
+
+## Design study: room file against today's owners (selected 2026-12-18)
+
+**Rooms.** Two real rooms: a generator-made frontier street (the frontier
+world) and `intro_hobford` (Hobford, the fantasy world's village).
+
+**Pinned baseline first.** Before scoring either design, pin the rooms and
+recover a verified generator baseline in scratch copies, keeping genuine hand
+edits. On 2026-12-18 a migration bug made 441 generator rooms read as
+HAND-EDITED; the fingerprint fix restored 360 matches, but 90 still differ,
+including all 58 reported in frontier before the migration and three Hobford
+rooms edited since. A refusal caused by stale bookkeeping must not count
+against either design.
+
+**Edits.** On each room: move a prop, deactivate a prop, move a card, change a
+background layer's depth, repaint a ledge, add an entity by hand, then change
+the generator so a building appears or disappears and regenerate. One task
+crosses a room boundary: move a linked edge exit and check both sides in play.
+
+**Two designs, same tools.** Both designs get the same operations, preview and
+validation, so the comparison measures the source format and not tool quality:
+
+1. *Room file:* a draft layered room file.
+2. *Today's owners:* LDtk, the Scene Composer recipe and a small generator-side
+   override file, behind the same operations. Scene Composer already shares its
+   card operations between browser and CLI; start there.
+
+**Scoring.** Per design: the work to keep edits through regeneration, to
+diagnose a conflict, and to extend the model with a new kind of object.
+Solo editing is measured on repeated tasks; agent editing by whether the
+intended result comes out of the same operations.
+
+**The room file must also show:**
+
+- LDtk import as a three-way merge of the export the human edited, the current
+  room-file revision, and the edit. Disjoint edits merge. Two writers editing
+  the same field of the same object is a named conflict. A rejected import
+  leaves the human's LDtk file untouched.
+- Identity through ordinary editor actions. A hand-added entity gets a new key.
+  A duplicated keyed entity gets a new key, while the original keeps its key,
+  saved state and references. A generated object identified only by its LDtk
+  instance id (iid) keeps its saved state when moved.
+
+**Small-model check.** A small model (for example a Qwen model) makes the same
+edits through each design from the written instructions alone. Record which
+edits it completes, and where it fails.
+
+Promote the room file only if it keeps real edits, or makes new authoring
+tasks substantially easier, once both designs have the same tools. That
+decision is taken in this plan.
 
 ## First measurement
 
 Before A3, time today's loops on one room each: move a prop, move a card,
 repaint a ledge in a generator room, and see each change in the running game.
-Record the step count and seconds; A1 to A5 are judged against them.
+Record the step count and seconds; A1–A5 are judged against them.

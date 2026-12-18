@@ -89,8 +89,14 @@ def _plain(value):
     return value
 
 
+#: Editor-only fields: the editor's picture of an entity (`entity_pictures`),
+#: which the game does not read and a regeneration does not lose.
+EDITOR_ONLY_FIELDS = {"picture"}
+
+
 def _fields(instances) -> list:
-    return sorted([f.get("__identifier"), _plain(f.get("__value"))] for f in instances or [])
+    return sorted([f.get("__identifier"), _plain(f.get("__value"))] for f in instances or []
+                  if f.get("__identifier") not in EDITOR_ONLY_FIELDS)
 
 
 #: Layers added to the projects after levels were recorded. An empty one is
@@ -98,12 +104,23 @@ def _fields(instances) -> list:
 #: and it is left out of the hash, so each record made before stays true.
 LATER_LAYERS = {"Structure"}
 
+#: Editor-organization layers: their entities are hashed as the layer they
+#: came from, so moving them there is not an edit (labels moved to their own
+#: hideable layer on 2026-12-18; `area_authoring.ensure_label_layer`).
+HASHED_AS = {"AmbitionLabels": "Ambition"}
+
 
 def fingerprint(level: dict) -> str:
     """A hash of what an edit inside `level` can change, and a regeneration
     of it can lose."""
     layers = []
+    moved: dict[str, list] = {}
     for layer in level.get("layerInstances") or []:
+        if layer.get("__identifier") in HASHED_AS:
+            moved.setdefault(HASHED_AS[layer["__identifier"]], []).extend(layer.get("entityInstances") or [])
+    for layer in level.get("layerInstances") or []:
+        if layer.get("__identifier") in HASHED_AS:
+            continue
         if (layer.get("__identifier") in LATER_LAYERS and not any(layer.get("intGridCsv") or [])
                 and not layer.get("entityInstances") and not layer.get("gridTiles")):
             continue
@@ -115,7 +132,7 @@ def fingerprint(level: dict) -> str:
                 _plain(e.get("height")),
                 _fields(e.get("fieldInstances")),
             ]
-            for e in layer.get("entityInstances") or []
+            for e in [*(layer.get("entityInstances") or []), *moved.get(layer.get("__identifier"), [])]
             # A regeneration carries the room's scenery cards over
             # (`area_authoring.carry_scenery_cards`): no edit of them is lost.
             if e.get("__identifier") != "SceneryCard"
@@ -127,8 +144,17 @@ def fingerprint(level: dict) -> str:
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:16]
 
 
+_LEVELS: dict = {}
+
+
 def _levels(ldtk: Path) -> dict:
-    return {level["identifier"]: level for level in json.loads(Path(ldtk).read_text()).get("levels", [])}
+    """The world's levels by identifier, parsed once per file version."""
+    st = Path(ldtk).stat()
+    key = (str(Path(ldtk).resolve()), st.st_mtime_ns, st.st_size)
+    if key not in _LEVELS:
+        _LEVELS.clear()
+        _LEVELS[key] = {level["identifier"]: level for level in json.loads(Path(ldtk).read_text()).get("levels", [])}
+    return _LEVELS[key]
 
 
 def record(ldtk: Path, level_ids, generator: str | dict | None = None) -> None:

@@ -2,8 +2,8 @@
 //!
 //! On the morning before the raid, Alice visits Garrett's workshop and asks
 //! Scout to take a message to Bob, who surveys the bank path in the lane.
-//! Scout may refuse. Bob hears the message and gives Scout a copy of the map. A
-//! talk with Bob before Alice asks writes nothing.
+//! Alice gives Scout the map when they meet. Scout can then take her message
+//! to Bob or decline the errand.
 //!
 //! The test drives the shipped shell session with real key presses: Interact
 //! starts the conversation, the arrow keys select a choice by its label
@@ -25,8 +25,7 @@ pub(crate) const BOB: &str = "intro_hobford_lane";
 /// Alice's answer when Scout takes her message, and the fact it records.
 pub(crate) const ACCEPT_CHOICE: &str = "I'll tell him.";
 pub(crate) const ERRAND_FLAG: &str = "alice_errand_accepted";
-/// Bob's answer when Scout gives him the message, the fact it records, and
-/// the map he gives Scout.
+/// The choice to tell Bob, the delivery fact, and Alice's map.
 pub(crate) const MESSAGE_CHOICE: &str = "Alice says she'll be at the inn at six.";
 pub(crate) const DELIVERED_FLAG: &str = "bob_message_delivered";
 pub(crate) const FIELD_SURVEY: &str = "fieldsurvey";
@@ -371,10 +370,7 @@ pub(crate) fn bag(app: &App, dialog_id: &str) -> u32 {
         .count(item)
 }
 
-/// ⭐ THE MESSAGE IS ALICE'S TO GIVE. Each fact is written by a
-/// conversation: Alice's records the errand, Bob's hears the message and
-/// gives Scout a map. Control: before Alice asks, a talk with Bob gives
-/// nothing.
+/// Alice gives Scout a map and offers the errand. Bob records the delivery.
 #[test]
 fn alices_message_reaches_bob() {
     let mut app = the_shipped_session();
@@ -383,7 +379,7 @@ fn alices_message_reaches_bob() {
     assert_eq!(room_of(&app, body).as_deref(), Some(BOB));
     // ⛔ THE BAG STARTS WITHOUT A FIELD SURVEY. A grant of one to a bag that holds
     // one leaves one, so a starting bag that held it would pass below.
-    assert_eq!(bag(&app, FIELD_SURVEY), 0, "maps in the bag before Bob gives one");
+    assert_eq!(bag(&app, FIELD_SURVEY), 0, "maps in the bag before Scout meets Alice");
 
     converse(&mut app, "npc_bob", &["What are you doing?"]);
     assert_eq!(
@@ -396,6 +392,7 @@ fn alices_message_reaches_bob() {
     let lines = converse(&mut app, "npc_alice", &["What are you working on?", "I'll tell Bob."]);
     assert!(lines.iter().any(|line| line.contains("A map of the valley.")), "Alice answers the optional question: {lines:?}");
     assert!(flag(&app, ERRAND_FLAG), "Alice's errand is recorded after Scout takes it");
+    assert_eq!(bag(&app, FIELD_SURVEY), 1, "Alice gives Scout the map on their first meeting");
 
     cross(&mut app, body, PlayerSlot(0), BOB);
     converse(&mut app, "npc_bob", &[MESSAGE_CHOICE]);
@@ -406,7 +403,7 @@ fn alices_message_reaches_bob() {
     );
 
     converse(&mut app, "npc_bob", &["‹go›"]);
-    assert_eq!(bag(&app, FIELD_SURVEY), 1, "Bob does not give a second copy on a revisit");
+    assert_eq!(bag(&app, FIELD_SURVEY), 1, "Scout keeps the copy from Alice");
 
     cross(&mut app, body, PlayerSlot(0), ALICE);
     let lines = converse(&mut app, "npc_alice", &[]);
@@ -427,5 +424,5 @@ fn scout_can_decline_alices_errand() {
     cross(&mut app, body, PlayerSlot(0), BOB);
     converse(&mut app, "npc_bob", &["What are you doing?"]);
     assert!(!flag(&app, DELIVERED_FLAG), "no message was delivered");
-    assert_eq!(bag(&app, FIELD_SURVEY), 0, "no map from the declined errand");
+    assert_eq!(bag(&app, FIELD_SURVEY), 1, "Scout keeps the map after declining the errand");
 }

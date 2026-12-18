@@ -44,9 +44,12 @@ const LANE_TO_HOBFORD: &[&str] = &[BOB, "intro_woods", "intro_high_meadow", "hob
 const HOBFORD_TO_BARROWS: &[&str] = &["hobford_east_farm", "intro_fell", "intro_moor", "intro_barrow"];
 
 fn new_game() -> App {
-    use ambition_app::app::{build_visible_app_with, VisibleRenderMode};
+    use ambition_app::app::{build_visible_app_with, StartRoomMustResolve, StartRoomOverride, VisibleRenderMode};
 
-    let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, true, |_| {});
+    let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, true, |app| {
+        app.insert_resource(StartRoomOverride(ALICE.into()));
+        app.insert_resource(StartRoomMustResolve);
+    });
     app.finish();
     let mut app = the_player_enters(app, false);
     assert_eq!(live_room(&mut app), ALICE, "a new game starts in the workshop");
@@ -255,18 +258,21 @@ impl Phases {
 
 /// The first day and the night: Alice's errand, the message to Bob, the
 /// rest, the raid and Garrett's death. Scout is in the workshop at its end.
-fn the_first_day_and_the_raid(app: &mut App, phases: &Phases) {
-    // Alice walks up from the Plough unseen: the play does not wait for her
-    // at a player's pace (`AMBITION_WALK_EVERY_ROOM` keeps it).
+fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
     if !crate::common::walk::walks_every_room() {
         crate::alices_reading_reaches_bob::hurry_unseen_travelers(app);
     }
-    converse_walked(app, "npc_alice", &[ACCEPT_CHOICE]);
-    go_through(app, BOB);
-    converse_walked(app, "npc_bob", &[MESSAGE_CHOICE]);
-    assert!(flag(app, "bob_message_delivered"), "the message reached Bob");
-    go_through(app, ALICE);
-    converse_walked(app, "npc_creator", &["Ignore Garrett.", "Ignore Garrett again."]);
+    if do_errand {
+        converse_walked(app, "npc_alice", &[ACCEPT_CHOICE]);
+        go_through(app, BOB);
+        converse_walked(app, "npc_bob", &[MESSAGE_CHOICE]);
+        go_through(app, ALICE);
+        converse_walked(app, "npc_creator", &["Ignore Garrett.", "Ignore Garrett again."]);
+    } else {
+        converse_walked(app, "npc_alice", &["Not today."]);
+    }
+    assert_eq!(flag(app, "alice_errand_accepted"), do_errand);
+    assert_eq!(flag(app, "bob_message_delivered"), do_errand);
     pull(app, "workshop_overnight_rest", "intro_rest_requested");
     phases.done(app, "the first day");
 
@@ -398,10 +404,10 @@ fn the_departure(app: &mut App, phases: &Phases, told: &str) {
     crate::alices_reading_reaches_bob::npc(app, "npc_alice");
     crate::alices_reading_reaches_bob::npc(app, "npc_bob");
     assert_eq!(
-        ["alice_errand_accepted", "bob_message_delivered", "intro_creator_dead", "bob_freed", "alice_knows_dennis",
+        ["intro_creator_dead", "bob_freed", "alice_knows_dennis",
             "intro_departure_agreed", "hobford_dial_smashed", "intro_departed", "intro_arrived_siding"]
             .map(|id| flag(app, id)),
-        [true; 9],
+        [true; 7],
         "each fact of the opening's chronology is in the save"
     );
     phases.done(app, "done");
@@ -417,7 +423,7 @@ fn the_opening_is_played_from_the_cart_to_the_inn() {
     let phases = Phases(Instant::now());
     let mut app = new_game();
     crate::common::walk::the_designed_kit(&mut Keys::new(&mut app));
-    the_first_day_and_the_raid(&mut app, &phases);
+    the_first_day_and_the_raid(&mut app, &phases, true);
 
     // The morning: the Plough, where Alice hears it from Scout.
     go_route(&mut app, LANE_TO_HOBFORD);
@@ -443,7 +449,7 @@ fn the_opening_is_played_the_barrows_first() {
     let phases = Phases(Instant::now());
     let mut app = new_game();
     crate::common::walk::the_designed_kit(&mut Keys::new(&mut app));
-    the_first_day_and_the_raid(&mut app, &phases);
+    the_first_day_and_the_raid(&mut app, &phases, false);
 
     go_route(&mut app, LANE_TO_HOBFORD);
     go_route_again_after_a_death(&mut app, HOBFORD_TO_BARROWS);

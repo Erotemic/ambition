@@ -388,7 +388,7 @@ def _changes(before: dict, after: dict) -> dict:
 # -- checks -------------------------------------------------------------------
 
 
-def cue_check(level: dict, frames=None) -> list[dict]:
+def cue_check(level: dict, frames=None, also: set[str] = frozenset()) -> list[dict]:
     """Gameplay cues a foreground card covers as the camera follows a player past them.
 
     Foreground cards (depth > 0, toward the camera) are magnified about the
@@ -398,7 +398,8 @@ def cue_check(level: dict, frames=None) -> list[dict]:
     from its published frame (repeat, mirror and clip applied): the cue is
     covered when opaque art hides at least `COVERED` of the points. Without
     `frames`, only a card's `core` rectangles count, and a card with no core
-    is reported as unchecked."""
+    is reported as unchecked. `also`: more entities to check by iid (the props
+    an edit touched: one hidden behind a card is a check too)."""
     import numpy as np
 
     from .editor_pictures import _card_image
@@ -428,7 +429,8 @@ def cue_check(level: dict, frames=None) -> list[dict]:
             for u0, v0, u1, v1 in cores:
                 alpha[int(v0 * 64):max(int(v0 * 64) + 1, int(v1 * 64)), int(u0 * 64):max(int(u0 * 64) + 1, int(u1 * 64))] = True
         fore.append((x, y, w, h, z, alpha, f.get("id")))
-    cues = [e for li in level.get("layerInstances") or [] for e in li.get("entityInstances") or [] if e.get("__identifier") in CUES]
+    cues = [e for li in level.get("layerInstances") or [] for e in li.get("entityInstances") or []
+            if e.get("__identifier") in CUES or e.get("iid") in also]
     view_w = VIEW_HEIGHT * VIEW_ASPECT
 
     def clamp(v, lo, hi):
@@ -470,6 +472,30 @@ def cue_check(level: dict, frames=None) -> list[dict]:
     if unknown:
         found.append({"cue": "(unchecked)", "covered": None, "by": sorted({u for u in unknown if u}), "camera": None})
     return found
+
+
+def footing(level: dict, iids) -> list[dict]:
+    """What each of `iids` stands on: the Collision cells right under its
+    bottom edge. A prop meant to stand that has nothing under it stands in
+    the air; a wall-hung one is expected to (the report says, it does not judge)."""
+    layer = next((li for li in level.get("layerInstances") or [] if li.get("__identifier") == "Collision"), None)
+    out = []
+    if layer is None:
+        return out
+    g, cw, ch = layer["__gridSize"], layer["__cWid"], layer["__cHei"]
+    csv = layer.get("intGridCsv") or []
+    for e in (e for li in level.get("layerInstances") or [] for e in li.get("entityInstances") or []):
+        if e.get("iid") not in iids:
+            continue
+        x, y = e["px"]
+        row = (y + e["height"]) // g
+        cols = range(max(0, x // g), min(cw, (x + e["width"] + g - 1) // g))
+        under = [csv[row * cw + c] for c in cols] if 0 <= row < ch else []
+        solid = sum(1 for v in under if v)
+        out.append({"entity": e["iid"], "kind": e["__identifier"],
+                    "stands_on": f"{solid}/{len(under)} cells" if under else "the room's bottom edge",
+                    "in_the_air": bool(under) and solid == 0})
+    return out
 
 
 def edge_check(world_file: Path, room: str, touched: dict[str, str], world: str, samples: int = 6,
@@ -678,7 +704,9 @@ def main(argv=None) -> int:
                          and real == find_world(args.room).resolve()), find_world(args.room))
     result = {
         "room": args.room, "edits": report["lines"], "files": report["files"], "changes": report["changes"],
-        "cue_check": {"before": cue_check(report["before"], frames), "after": cue_check(report["after"], frames)},
+        "cue_check": {"before": cue_check(report["before"], frames, set(report["touched_props"])),
+                      "after": cue_check(report["after"], frames, set(report["touched_props"]))},
+        "footing": footing(report["after"], set(report["touched_props"])),
         "edge_check": edge_check(staged_world, args.room, touched_card_kinds, report["world"].removesuffix(".ldtk"),
                                  annotations_file=report["stage"].files.get(ANNOTATIONS.resolve(), ANNOTATIONS)),
         "pictures": {"before": str(picture(report["before"], out / "before.png", touched)),
@@ -713,6 +741,8 @@ def main(argv=None) -> int:
                 print(f"    unchecked: foreground cards with no opaque core: {', '.join(c['by'][:6])}{' …' if len(c['by']) > 6 else ''}")
         for e in result["edge_check"]:
             print(f"  edges: {e['card']} ({e['kind']}): {e['verdict']}")
+        for f in result["footing"]:
+            print(f"  footing: {f['kind']} {f['entity']} stands on {f['stands_on']}" + (" (IN THE AIR)" if f["in_the_air"] else ""))
         if result.get("game_picture"):
             g = result["game_picture"]
             print(f"  game: {g.get('picture')} shows revision {g.get('revision')}" if g.get("ok") else f"  game: capture failed {g.get('error')}")

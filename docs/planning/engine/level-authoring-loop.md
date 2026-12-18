@@ -1,7 +1,9 @@
 # Level authoring loop: inspect and edit rooms quickly, for people and agents
 
-**State:** PROPOSED 2026-12-18. Gap analysis and phases. Selected: the
-Hobford dressing deliverable, then the room-file design study.
+**State:** DONE 2026-12-18 but for one part of A4 (sending a running game to
+another room: a rollback schema decision). Delivered: the Hobford dressing
+operation, A0–A6, the generator overrides, the design study (room file not
+promoted) and the editor gate (no new editor).
 **Related:** [LDtk authoring and world tools](ldtk-authoring-and-world-tools.md)
 (owns LDtk schema, typed references and semantic operations),
 [authoring tool survey](authoring-tool-survey.md),
@@ -10,8 +12,9 @@ Hobford dressing deliverable, then the room-file design study.
 **Background research:** [level editors for humans and agents](../../related-work/level-editors-for-humans-and-agents.md)
 (2026-12-18): existing editors, LLM authoring evidence, generated-plus-manual patterns.
 
-**Commands:** every command in the "What exists" table exists today. Commands
-in the phases are marked *(proposed)* and do not exist yet.
+**Commands:** the "What exists" table is the state before this plan. The phases'
+commands (`room owners`, `room show`, `room edit`, `dress`, `level overrides`)
+exist now; each phase's *done* note names them.
 
 ## Goal
 
@@ -145,7 +148,8 @@ move, Delete to remove, click to add a prop or card, fields as JSON. Each edit
 is a `dress` operation sent to `/api/dress` and applied at once (or queued and
 previewed). Measured in headless Chromium on `intro_hobford`: a prop drag and a
 card drag each applied in one action (the card in 13 s), and `level regenerate`
-kept both (no change). The edit of a generator room goes through the
+kept both (no change). Cells are painted by dragging a rectangle with a chosen
+value (G5). The edit of a generator room goes through the
 **overrides** a generator keeps (`<world>.overrides.json`, `room_overrides.py`):
 move, set, remove, add and cell edits applied when the generator records the
 room, with a moved entity keeping its iid.
@@ -174,7 +178,7 @@ way adds a field to the replicated control frame, a rollback schema change
 with its baselines, so it waits for that decision.
 
 **A5 — One agent command.** `room edit --ops batch.json --render out/`
-*(proposed)* applies a batch in one transaction, validates against a recorded
+applies a batch in one transaction, validates against a recorded
 baseline so only new issues print, and writes before and after renders and a
 semantic diff as JSON.
 *Done when:* a batch edit to a generator room applies in one call, prints only
@@ -183,7 +187,9 @@ issues new against the baseline, and writes both renders and the semantic diff.
 [--dry-run]` (`room_edit.py`). Measured on `math_cafe`: a prop move, a painted
 ledge and an added prop in one call, 8 s; 0 new issues against the recorded
 baseline (the world's own issues are not printed); renders and `diff.json`
-written; `level regenerate` kept all three (noise-only diff).
+written; `level regenerate` kept all three (noise-only diff). For G7, `dress`
+and `room edit` report each touched prop's footing (the cells under it; "in
+the air" when none) and whether a foreground card hides it, as for cues.
 
 **A6 — Editor gate.** After A0–A3, choose editors by what each saves us from
 building, not by room features. Requirement for any editor: its UI can be
@@ -363,8 +369,13 @@ restored after each design; measured on this VM).
 the rooms that read HAND-EDITED that morning (90), the causes found were
 bookkeeping, now fixed: the recipe's `backdrop` field counted as a hand edit
 (24 rooms), records naming their script without the map repository's prefix
-(18 frontier rooms), and room fields that overrides could not hold (5 barrow
-rooms; now a `field` override). The census of the rest is below.
+(17 frontier rooms), and room fields that overrides could not hold (5 barrow
+rooms; now a `field` override). Census of the 65 rooms left (`level overrides
+capture --dry-run` on each): 58 are stale records (the generator remakes the room
+exactly); 6 hold genuine LDtk edits that overrides reproduce (`boss_lobby`, a
+field set; five barrow rooms, `darkness`); `hall_of_characters` has no recorded
+generator (its generator is not a district `make_rooms` script). The 64 that
+reproduce were then recorded (`capture`), so regeneration keeps their edits.
 
 | Edit (both rooms) | Design 2: today's owners + generator overrides | Design 1: room file |
 | --- | --- | --- |

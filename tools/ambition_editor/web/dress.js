@@ -28,6 +28,9 @@
       : `authored in LDtk (${doc.owner.status})`;
     $("room-title").textContent = `${room} · ${world} · ${doc.size.join("×")} · ${owner}`;
     $("overrides").textContent = doc.overrides.length ? doc.overrides.map(op => JSON.stringify(op)).join("\n") : "(none)";
+    const legend = (doc.layers.collision.find(g => g.layer === "Collision") || {values: {}}).values;
+    $("paint-value").innerHTML = '<option value="0">0 · erase</option>' + Object.entries(legend)
+      .map(([v, name]) => `<option value="${esc(v)}">${esc(v)} · ${esc(name)}</option>`).join("");
     $("prop-kinds").innerHTML = [...new Set(doc.layers.entities.filter(e => e.kind === "Prop").map(e => e.fields.kind).filter(Boolean))]
       .sort().map(k => `<option value="${esc(k)}">`).join("");
     draw();
@@ -138,6 +141,7 @@
       <p>Files:</p><ul>${(doc.files || []).map(f => `<li><code>${esc(f.file)}</code> — ${esc(f.why)}</li>`).join("") || "<li>none</li>"}</ul>
       <p>Cues covered by foreground cards: ${covered.length} (${covered.filter(c => !before.has(c.cue)).length} new)</p>
       ${(doc.edge_check || []).map(e => `<p>Edges: ${esc(e.card)} (${esc(e.kind)}): ${esc(e.verdict)}</p>`).join("")}
+      ${(doc.footing || []).map(f => `<p${f.in_the_air ? ' class="err"' : ""}>Footing: ${esc(f.kind)} ${esc(f.entity)} stands on ${esc(f.stands_on)}${f.in_the_air ? " — in the air" : ""}</p>`).join("")}
       <p><a href="${esc(doc.pictures?.before)}" target="_blank">before</a> · <a href="${esc(doc.pictures?.after)}" target="_blank">after</a>
       ${doc.game_picture?.ok ? ` · <a href="/${esc(doc.game_picture.picture.replace(/^.*?\/(\.agent\/)/, "$1"))}" target="_blank">in the game</a>` : ""}</p>`;
     status(doc.applied ? `Applied ${esc(doc.revision)}.` : "Preview ready.");
@@ -147,8 +151,10 @@
   const svg = $("overlay");
   const toRoom = event => { const p = svg.createSVGPoint(); p.x = event.clientX; p.y = event.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
   let drag = null;
+  let painting = null;
   svg.addEventListener("pointerdown", event => {
     const at = toRoom(event);
+    if (adding === "paint") { painting = {start: at}; svg.setPointerCapture(event.pointerId); return; }
     if (adding) {
       const x = Math.round(at.x), y = Math.round(at.y);
       if (adding === "prop") {
@@ -175,7 +181,15 @@
     const rect = svg.querySelector(`[data-key="${CSS.escape(selected.key)}"]`);
     if (rect) { rect.setAttribute("x", drag.px[0] + dx); rect.setAttribute("y", drag.px[1] + dy); }
   });
-  svg.addEventListener("pointerup", () => {
+  svg.addEventListener("pointerup", event => {
+    if (painting) {
+      const end = toRoom(event), g = (model.layers.collision.find(l => l.layer === "Collision") || {grid: 16}).grid;
+      const x0 = Math.floor(Math.min(painting.start.x, end.x) / g) * g, y0 = Math.floor(Math.min(painting.start.y, end.y) / g) * g;
+      const x1 = Math.ceil(Math.max(painting.start.x, end.x) / g) * g, y1 = Math.ceil(Math.max(painting.start.y, end.y) / g) * g;
+      painting = null; adding = null; draw();
+      queue({op: "paint", layer: "Collision", value: Number($("paint-value").value), rect: [x0, y0, Math.max(g, x1 - x0), Math.max(g, y1 - y0)]});
+      return;
+    }
     if (!drag?.moved) { drag = null; return; }
     const {dx, dy} = drag; drag = null;
     if (selected.kind === "ent") {
@@ -194,6 +208,7 @@
   $("zoom").onchange = draw;
   $("add-prop").onclick = () => { adding = "prop"; draw(); status("Click where the prop's top-left goes (Escape cancels)."); };
   $("add-card").onclick = () => { adding = "card"; draw(); status("Click where the card goes (Escape cancels)."); };
+  $("paint").onclick = () => { adding = "paint"; draw(); status("Drag a rectangle to paint the chosen cell value (Escape cancels)."); };
   $("preview").onclick = () => run("preview");
   $("apply").onclick = () => run("apply");
   $("undo").onclick = () => run("undo");

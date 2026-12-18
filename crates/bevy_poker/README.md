@@ -173,7 +173,7 @@ The default bindings:
 - keys F, C or Space, R or Enter, and A (fold, check or call, raise, all in);
 - the arrows and the mouse wheel (bet size);
 - keys 1 to 3 (bet presets), S (skip), Tab (speed), L (leave) and V (face set);
-- the pad: East, South, North, a held West for all in, the D-pad, the triggers, Select, Start and the right stick click (face set);
+- the pad: East, South, North, a held West for all in, the D-pad, the bumpers (bet presets), Select (leave), the left trigger (speed) and the right trigger (face set). Start and the stick clicks stay free: a host commonly opens its menus with them;
 - the mouse and touch on the buttons.
 
 The bindings are data (`PokerBindings`): a key or pad button and the
@@ -189,8 +189,18 @@ while the picture loads. A control without a prompt has no hint, as on a
 touch screen, where the button is its own prompt. `HintPicture` marks each
 hint's picture, for a host that animates it.
 
-To read input yourself, insert `PokerInputDefaults(false)` and write
-`PokerCommand`s.
+`PokerInputSource` says which devices the reader reads (the keyboard and
+mouse wheel, and every pad or a list of pads) and whether it reads now. A
+host narrows it to one player's devices, and stops it while another surface,
+such as its pause menu, has that player's input. The reader keeps track of
+the keys while it is stopped, so a key held when it starts again (the key
+that closed the menu) is not a press, and a hold that began before does not
+go all in. To read input yourself, insert `PokerInputSource::off()` and
+write `PokerCommand`s.
+
+`PokerView::camera_order` is the order the table's cameras start at;
+`TableCameraOrder` moves them at any time, for example under a host's menu
+camera while a menu is open.
 
 ## Tests
 

@@ -44,22 +44,31 @@ The showcase plays the same every time:
 | Check or call | C, Space | South (A) | Call button |
 | Raise to the sized bet | R, Enter | North (Y) | Raise button |
 | All in | A | Hold West (X) | All In button |
-| Bet size | Arrows, wheel; 1, 2, 3 for min, ½ pot, pot | D-pad; triggers for ½ pot, pot | − and + buttons, presets |
+| Bet size | Arrows, wheel; 1, 2, 3 for min, ½ pot, pot | D-pad; bumpers for ½ pot, pot | − and + buttons, presets |
 | Skip the presentation | S, Enter (not your turn) | South (not your turn) | Skip |
-| Speed (1×, 2×, 4×) | Tab | Start | 1× button |
+| Speed (1×, 2×, 4×) | Tab | Left trigger | 1× button |
 | Leave after this hand | L | Select | Leave table |
-| Poker face on or off | V | Right stick click (R3) | Poker face button |
+| Poker face on or off | V | Right trigger | Poker face button |
 
 Each button shows the picture of its key or pad button, for the device
 that the player holds now, as other prompts in the game do: Circle and
 Cross on a DualSense, the mirrored A and B on a Switch pad, no hint on a
-touch screen (`game/ambition_poker/src/prompts.rs`). The table's
+touch screen (`game/ambition_poker/src/controls.rs`). The table's
 `PokerBindings` say which key or button presses what, so a prompt and a
 press always agree. `capture_scene --device playstation` photographs a pad's
 prompts.
 
 While a table is open it owns the players' input (the `poker` input
-context, above the pause menu). The world's menu does not open under it.
+context), below the pause menu, conversations and cutscenes, and above
+gameplay. The player pauses at a table as anywhere else: Escape or the pad's
+Start opens the menu over the table, and the table waits. The table reads
+only the player's own keyboard and pads, and only while it has the input; a
+key that closes the menu is not a press at the table. The menus keep their
+buttons (Start, Escape, I, M and the stick clicks): the table binds none of
+them. The table draws over the game's HUD while the player plays, and under
+the HUD camera, which draws the menus, while a menu has the input
+(`ACTIVITY_CAMERA_ORDER` and `ACTIVITY_UNDER_HUD_CAMERA_ORDER` in the camera
+layer registry).
 
 ## Tables in the story
 

@@ -75,7 +75,7 @@ pub use actions::InputAction;
 #[cfg(feature = "input")]
 pub use contextual::{ButtonRoute, ContextualButtonHistory, InputProfile, MenuButtonIntent, MenuShortcutPages, contextual_button_rows};
 #[cfg(feature = "input")]
-pub use active_input::update_seat_active_devices;
+pub use active_input::{update_seat_active_devices, SeatDeviceOwners};
 pub use active_input::{gamepad_style_of, ActiveDevice, GamepadStyle, SeatActiveDevices};
 pub use ambition_platformer2d_core::AttackStrengthHint;
 pub use ambition_platformer2d_core::ControlFrame;

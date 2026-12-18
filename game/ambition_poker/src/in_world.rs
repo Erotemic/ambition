@@ -155,11 +155,11 @@ pub(crate) fn hold_the_world(
 }
 
 /// The table's input context. While a table is open it owns the local
-/// players' input: the world's menu (and its on-screen Menu button, drawn
-/// under the table) does not open behind it. Above the pause menu, below the
-/// developer tools.
+/// players' input. Below the pause menu (a seated player pauses as anywhere
+/// else), cutscenes and conversations (a story can speak at the table);
+/// above gameplay.
 pub const POKER_CONTEXT: InputContextId = InputContextId("poker");
-const POKER_PRIORITY: i32 = context_priority::PAUSE + 2;
+const POKER_PRIORITY: i32 = context_priority::DIALOGUE - 10;
 
 /// Claim the players' input while a table is open; give it back when it closes.
 pub(crate) fn claim_input(session: Option<Res<PokerSession>>, mut participants: Query<&mut ParticipantContexts, With<InputParticipant>>) {

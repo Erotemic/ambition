@@ -68,3 +68,62 @@ fn speed_and_skipping_do_not_change_the_game() {
     assert_eq!(normal, fast, "16x presentation changed the game");
     assert_eq!(normal, skipped, "skipping changed the game");
 }
+
+/// The reader reads only while its host lets it. A key held when reading
+/// resumes (the key that closed a menu) is not a press, and a hold carried
+/// over does not stake the stack; a fresh press and a fresh hold do.
+#[test]
+fn a_press_from_before_reading_resumes_does_not_reach_the_table() {
+    use crate::input::{Binding, PokerBindings, PokerInputSource, Press};
+    use crate::ui::Control;
+
+    let mut app = table_app();
+    // As the input plugin does each frame: a press is "just pressed" only in
+    // the frame it arrives.
+    app.add_systems(PreUpdate, |mut keys: ResMut<ButtonInput<KeyCode>>| keys.clear());
+    let seats = vec![
+        SeatSpec::human("You", 600),
+        SeatSpec::computer("Bo", 600, Personality::conservative()),
+        SeatSpec::computer("Cy", 600, Personality::conservative()),
+    ];
+    app.world_mut().write_message(StartPokerSession(PokerSessionSpec::new(seats, Stakes { small_blind: 10, big_blind: 20 }, 7)));
+    // All in on a held A, for the test; F folds as always.
+    let mut bindings = PokerBindings::default();
+    bindings.0.retain(|b| b.press != Press::Key(KeyCode::KeyA));
+    bindings.0.push(Binding { press: Press::Key(KeyCode::KeyA), controls: vec![Control::AllIn], hold: true });
+    app.insert_resource(bindings);
+    let my_turn = |app: &App| app.world().resource::<TableView>().hero_turn.is_some();
+    for _ in 0..4000 {
+        if my_turn(&app) {
+            break;
+        }
+        app.world_mut().write_message(PokerCommand::Skip);
+        app.update();
+    }
+    assert!(my_turn(&app), "the player never got a turn");
+    let hand = app.world().resource::<TableView>().hand;
+    let keys = |app: &mut App, f: &dyn Fn(&mut ButtonInput<KeyCode>)| f(&mut app.world_mut().resource_mut::<ButtonInput<KeyCode>>());
+    let frames = |app: &mut App, n: usize| (0..n).for_each(|_| app.update());
+
+    app.world_mut().resource_mut::<PokerInputSource>().reading = false;
+    keys(&mut app, &|k| {
+        k.press(KeyCode::KeyF);
+        k.press(KeyCode::KeyA);
+    });
+    frames(&mut app, 40);
+    assert!(my_turn(&app), "a press reached the table while it was not reading");
+
+    app.world_mut().resource_mut::<PokerInputSource>().reading = true;
+    frames(&mut app, 40);
+    assert!(my_turn(&app), "a key held from before reading resumed acted at the table");
+
+    keys(&mut app, &|k| {
+        k.release(KeyCode::KeyF);
+        k.release(KeyCode::KeyA);
+    });
+    frames(&mut app, 2);
+    keys(&mut app, &|k| k.press(KeyCode::KeyA));
+    frames(&mut app, 40);
+    let view = app.world().resource::<TableView>();
+    assert!(view.hand != hand || view.seats[0].all_in, "a fresh hold did not go all in");
+}

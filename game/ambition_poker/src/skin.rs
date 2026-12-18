@@ -189,13 +189,15 @@ pub(crate) fn open_pending_table(
     if art.is_some_and(|art| !art.settled) {
         return;
     }
-    if let Some(spec) = pending.0.take() {
+    if let Some(mut spec) = pending.0.take() {
+        // The game's activity camera band: over the world, under the menus.
+        use ambition_platformer2d::platformer::camera_layers::{ACTIVITY_CAMERA_ORDER, ACTIVITY_RENDER_LAYER};
+        spec.view.layer = ACTIVITY_RENDER_LAYER;
+        spec.view.camera_order = ACTIVITY_CAMERA_ORDER;
         #[cfg(feature = "card_view")]
-        let spec = {
-            let mut spec = spec;
+        {
             spec.view.presentation = presentation(renderer.as_deref());
-            spec
-        };
+        }
         start.write(StartPokerSession(spec));
     }
 }

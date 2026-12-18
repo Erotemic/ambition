@@ -32,6 +32,34 @@ pub(crate) fn table_projection() -> Projection {
 #[derive(Resource, Clone, Debug)]
 pub struct TableLayer(pub RenderLayers);
 
+/// The order the table's cameras draw at now. It starts as the session's
+/// `PokerView::camera_order`; a host may move it, for example under its
+/// menus while a menu has the player's input and back over its HUD after.
+#[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TableCameraOrder(pub isize);
+
+/// Draw the table at [`TableCameraOrder`]. In depth the 3D camera takes the
+/// order and the overlay follows it (`spatial::overlay_camera`).
+pub(crate) fn order_cameras(
+    order: Option<Res<TableCameraOrder>>,
+    mut flat: Query<&mut Camera, With<TableCamera>>,
+    #[cfg(feature = "spatial")] mut deep: Query<&mut Camera, (With<crate::spatial::TableCamera3d>, Without<TableCamera>)>,
+) {
+    let Some(order) = order else { return };
+    #[cfg(feature = "spatial")]
+    if let Some(mut camera) = deep.iter_mut().next() {
+        if camera.order != order.0 {
+            camera.order = order.0;
+        }
+        return;
+    }
+    for mut camera in &mut flat {
+        if camera.order != order.0 {
+            camera.order = order.0;
+        }
+    }
+}
+
 /// A seat's presentation anchor: a host draws its character as children of
 /// this entity, whose transform is the seat's anchor.
 #[derive(Component, Clone, Debug)]
@@ -421,6 +449,7 @@ pub(crate) fn open_table(
     commands.insert_resource(view);
     commands.insert_resource(layout);
     commands.insert_resource(TableLayer(layer));
+    commands.insert_resource(TableCameraOrder(spec.view.camera_order));
     commands.insert_resource(session);
 }
 

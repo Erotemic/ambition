@@ -131,7 +131,7 @@ mod tests {
         assert_eq!(words(Control::CheckCall), "C · pad A");
         assert_eq!(words(Control::Raise), "R · pad Y");
         assert_eq!(words(Control::AllIn), "A · hold X");
-        assert_eq!(words(Control::Face), "V · pad R3");
+        assert_eq!(words(Control::Face), "V · pad RT");
         assert_eq!(words(Control::Close), "Enter · pad A");
     }
 }

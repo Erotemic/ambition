@@ -283,6 +283,7 @@ pub(crate) fn drive(
                 }
                 match session.table.act(hero, action) {
                     Ok(events) => {
+                        debug!("poker: the player chose {action:?}");
                         // The turn is answered: the director, which waits while
                         // the hero has a turn, goes on to present the answer.
                         view.hero_turn = None;

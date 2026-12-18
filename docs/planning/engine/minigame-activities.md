@@ -88,11 +88,11 @@ an independent menu. The online pause rule is not decided.
 | Players | One human seat (`hero: Option<Seat>`). A command names no seat. | `PokerSession`, `PokerCommand` in `crates/bevy_poker/src/session.rs` |
 | State | One resource outside any simulation holds the full table. | `PokerSession` |
 | Determinism | The rules engine (`chironaut`) shuffles with `thread_rng` in each new hand; `crates/bevy_poker_core/src/deal.rs` replaces the deck after it. The core depends on `rand`, which the determinism policy bans in a simulation crate (`tests/ambition_workspace_policy/policies/determinism.toml`). | `crates/bevy_poker_core/Cargo.toml` |
-| Input | Reads the keyboard and every gamepad directly, from the bindings table `PokerBindings`. A host can turn this off with `PokerInputDefaults`. | `crates/bevy_poker/src/input.rs` |
+| Input | Reads the bindings table `PokerBindings` from the devices that `PokerInputSource` names. Ambition names the primary seat's keyboard and pads, and stops the reader while a menu, a conversation or a cutscene has that seat's input (MG0, 2026-12-17). | `crates/bevy_poker/src/input.rs`, `game/ambition_poker/src/controls.rs` |
 | Prompts | Ambition names each control with the glyph of the player's device (MG0, 2026-12-17). The plugin alone prints its bindings ("F · pad B"). | `crates/bevy_poker/src/prompts.rs`, `game/ambition_poker/src/prompts.rs` |
 | Views | One fixed 1920 by 1080 canvas, one 2D camera (and one 3D camera in depth), one render layer, full screen. | `crates/bevy_poker/src/layout.rs`, `crates/bevy_poker/src/scene.rs` |
 | What the viewer saw | One `TableView`. | `crates/bevy_poker/src/view.rs` |
-| In the world | `hold_the_world` sets `GameMode::Cutscene`, which stops the world for every player. `claim_input` claims every participant above the pause menu, so a seated player cannot pause. | `game/ambition_poker/src/in_world.rs` |
+| In the world | `hold_the_world` sets `GameMode::Cutscene`, which stops the world for every player. `claim_input` claims every participant, below the pause menu (MG0): a seated player can pause. | `game/ambition_poker/src/in_world.rs` |
 | Results | Flags, written from `Update`. Not a confirmed world operation. | `game/ambition_poker/src/in_world.rs` |
 | Local seats | Ambition offers two local seats (`AMBITION_SEATS`); the engine has four input slots. | `game/ambition_content/src/provider.rs` |
 
@@ -308,7 +308,8 @@ Use these in the poker glue now, with no new dependency:
 - character lines in `CharacterBarks` (`bark_line`), and names from the
   character catalog;
 - Bevy's own ease functions in place of the plugin's own;
-- the render layer and camera order from the game's camera layer registry;
+- the render layer and camera order from the game's camera layer registry
+  (done in MG0);
 - the menu sounds on button presses.
 
 ## Executable work
@@ -317,15 +318,18 @@ Each step ends committed, with its check. The selected step goes to
 [`../queue.md`](../queue.md) when it starts.
 
 - **MG0. One player, done right.** Done: prompts with the controller glyph
-  icons from the host (D7); the music reads `TableView`, not sound cues.
-  Open: input from the seat; the poker claim below the pause menu (the
-  plugin's reader must then stop under the pause menu, and the pad's Start
-  and the keyboard's Enter must not both pause and act); the glue items of
+  icons from the host (D7); the music reads `TableView`, not sound cues;
+  input from the seat's own devices (`PokerInputSource`, with the device
+  rules of `SeatDeviceOwners`); the poker claim below the pause menu, with
+  the table's cameras under the HUD camera while a menu has the input
+  (`TableCameraOrder`, the camera layer registry). Open: the glue items of
   D9.
-  *Check:* a unit test maps each `GamepadStyle` to the icon for each
-  control (done); captures with a keyboard prompt and with each pad style
-  (done); an app test that the pause menu opens over a table and a key
-  pressed under it does not reach the table.
+  *Check (done):* a unit test maps each `GamepadStyle` to the icon for each
+  control; captures with a keyboard prompt and with each pad style; a
+  plugin test that a press from before the reader resumes does not reach
+  the table; captures and a trace of an in-world table: Escape opens the
+  menu over the table, C under the menu does nothing, and C after it calls
+  once.
 - **MG1. Seats and viewers in `bevy_poker`.** D2 and D3, with the layout for
   each view size.
   *Check:* a headless test where two human seats and two computer players

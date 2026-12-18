@@ -32,11 +32,11 @@ pub use bevy_poker_core as core;
 use bevy_poker_core::{Chips, Seat};
 
 pub use director::{Director, Presented};
-pub use input::{Binding, PokerBindings, Press};
+pub use input::{Binding, PokerBindings, PokerInputSource, Press};
 pub use layout::{SeatLayout, TableLayout};
 pub use prompts::{ControlPrompts, HintPicture, Prompt};
 pub use puppet::{Puppet, PuppetFaceDef, PuppetLibrary, PuppetPose, PuppetSheet, PuppetSheetDef, PuppetSheetLoader, SeatHands};
-pub use scene::{SeatPresenter, TableCamera};
+pub use scene::{SeatPresenter, TableCamera, TableCameraOrder};
 pub use session::{TablePresentation, 
     PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec, PokerView, PresenterSpec, SeatKind, SeatSpec,
     StartPokerSession,
@@ -125,7 +125,7 @@ impl Plugin for PokerPlugin {
             .init_resource::<Director>()
             .init_resource::<TableView>()
             .init_resource::<ui::BetSize>()
-            .init_resource::<input::PokerInputDefaults>()
+            .init_resource::<input::PokerInputSource>()
             .init_resource::<input::PokerBindings>()
             .init_resource::<puppet::SeatHands>()
             .add_message::<StartPokerSession>()
@@ -185,6 +185,7 @@ impl Plugin for PokerPlugin {
                         .in_set(PokerSystems::Draw),
                 ),
             )
+            .add_systems(Update, scene::order_cameras.in_set(PokerSystems::Draw))
             // The ribbon fits the line's layout, made in this frame's PostUpdate.
             .add_systems(PostUpdate, scene::fit_result_ribbon.after(bevy::sprite::update_text2d_layout));
         #[cfg(feature = "spatial")]

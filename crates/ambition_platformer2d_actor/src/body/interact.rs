@@ -278,7 +278,7 @@ pub fn interact_ecs_actors_and_switches(
     // `ActingParticipant` keys the buffered interact off the body's OWN driving
     // slot — and only the subject was singular, so a couch's second seat could
     // stand on a switch and press interact forever.
-    driven: ambition_held_items::DrivenBodies,
+    driven: ambition_platformer2d_interaction::DrivenBodies,
     // the buffered interact belongs to the SEAT DRIVING THE ACTING BODY,
     // not to slot 0. Under possession those are different controllers, and
     // reading slot 0 meant a possessed body's interaction spent — and was gated

@@ -11,7 +11,7 @@ crate-type = ["rlib"]
 
 [features]
 default = ["simulation"]
-simulation = ["dep:ambition_breakables", "dep:ambition_platformer2d_actor", "dep:ambition_platformer2d_session"]
+simulation = ["dep:ambition_platformer2d_actor", "dep:ambition_platformer2d_session"]
 # The blink-preview fact reads device actions, so it exists only with the
 # input layer; forwarded so a mismatched combination is a compile error.
 input = ["ambition_input/input"]
@@ -29,10 +29,7 @@ ambition_world_port = { path = "../ambition_world_port" }
 ambition_extension_host = { path = "../ambition_extension_host" }
 ambition_extension_sdk = { path = "../ambition_extension_sdk" }
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
-ambition_platformer2d_items = { path = "../ambition_platformer2d_items" }
-ambition_breakables = { path = "../ambition_breakables", optional = true }
 ambition_platformer2d_session = { path = "../ambition_platformer2d_session", optional = true }
-ambition_abilities = { path = "../ambition_abilities" }
 # The sim this crate observes (Tier 3 → Tier 4 arrow; render depends on THIS
 # crate for views instead of querying the sim heart).
 ambition_platformer2d_actor = { path = "../ambition_platformer2d_actor", default-features = false, optional = true }
@@ -48,7 +45,8 @@ ambition_projectiles = { path = "../ambition_projectiles" }
 ambition_combat = { path = "../ambition_combat" }
 ambition_dialog = { path = "../ambition_dialog", optional = true }
 ambition_conversation = { path = "../ambition_conversation", optional = true }
-ambition_boss_encounter = { path = "../ambition_boss_encounter" }
+# The stage a boss's conductor sets, which a boss's render row carries.
+ambition_boss_special_port = { path = "../ambition_boss_special_port" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_entity_catalog = { path = "../ambition_entity_catalog" }
@@ -72,5 +70,3 @@ ambition_geometry_observation = { path = "../ambition_geometry_observation" }
 [dev-dependencies]
 
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet", features = ["test-support"] }
-# The boss fixture reads Ambition's encounter files from its pack manifest.
-ambition_boss_encounter = { path = "../ambition_boss_encounter", features = ["test-support"] }

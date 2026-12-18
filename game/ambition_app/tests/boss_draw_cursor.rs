@@ -112,7 +112,8 @@ fn boss_draw_cursor_is_published_and_advances() {
 fn two_live_copies_publish_and_retire_their_own_boss_frames() {
     use ambition_platformer2d::combat::components::FeatureId;
     use ambition_platformer2d::platformer::lifecycle::{spawn_live_room, InRoomInstance, LiveRoomInstance};
-    use ambition_platformer2d::sim_view::{rebuild_boss_frame_index, BossFrameIndex};
+    use ambition_platformer2d::boss_encounter::view_rows::rebuild_boss_frame_index;
+    use ambition_platformer2d::sim_view::BossFrameIndex;
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::{Entity, Name};
 

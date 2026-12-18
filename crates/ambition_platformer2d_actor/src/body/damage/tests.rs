@@ -1,4 +1,4 @@
-//! Tests for hit-event application to ECS actors/bosses/breakables and the
+//! Tests for hit-event application to ECS actors and bosses and the
 //! death-driven drop/explosion/split spawners.
 
 use super::super::death_effects::{spawn_death_explosion,
@@ -6,6 +6,7 @@ use super::super::death_effects::{spawn_death_explosion,
 use ambition_platformer2d_items::pickups::PickupFeature;
 use super::*;
 use ambition_characters::actor::BodyHealth;
+use ambition_combat::components::CenteredAabb;
 use ambition_combat::events::{HitMode, HitTarget};
 use ambition_platformer2d_actor_spawn::conversion::enemy_component_snapshot;
 use ambition_platformer2d_core as ae;
@@ -1355,148 +1356,6 @@ fn struck_surface_walker_holds_on_when_cling_does_not_break() {
         ae::Vec2::new(1.0, 0.0),
         "and stays oriented to its wall"
     );
-}
-
-#[test]
-fn player_slash_shatters_a_breakable() {
-    use ambition_entity_catalog::placements::{BreakableReward, BreakRewardTrigger};
-    use ambition_combat::moveset::{MovePlayback, SimpleMeleeParams, simple_melee};
-    use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
-    use ambition_sfx::{OwnedSfxMessage, SfxId, SfxMessage};
-    use ambition_platformer2d_world::scoped_rules::{DeclareRulesExt as _, RulesScope};
-    use ambition_vfx::fracture_material::FractureMaterials;
-    use ambition_vfx::vfx::{BreakCause, FractureSource};
-
-    let mut app = App::new();
-    let materials: FractureMaterials = ron::from_str(r#"(
-        profiles: {"stone": (
-            tuning: (dust: (101, 102, 103), bounce: 0.2, spin: 3.0),
-            light: Some("world.rock.hit"),
-            destroyed: Some("world.rock.break"),
-        )},
-        look_defaults: {"stone_fixture": "stone"},
-    )"#).unwrap();
-    app.declare_rules(RulesScope::EveryRoom, materials);
-    app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
-    app.insert_resource(GameplayBanner::default());
-    app.insert_resource(ambition_characters::actor::character_catalog::CharacterCatalog::empty());
-    app.init_resource::<ambition_platformer2d_construction::mechanics::SessionMechanics>();
-    install_hit_reaction_consumers(&mut app);
-    app.add_systems(Update, apply_feature_hit_events);
-
-    let aabb = ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::new(20.0, 20.0));
-    let breakable = app
-        .world_mut()
-        .spawn((
-            FeatureSimEntity,
-            FeatureId::new("crate"),
-            FeatureName::new("crate"),
-            // The identity the construction executor stamps on every authored
-            // placement before its recipe runs. The coin needs it: a drop states
-            // the prop it fell out of, or no render family claims it.
-            ambition_platformer2d_shared_tangle::sim_id::SimId::placement("crate"),
-            CenteredAabb::from_center_size(aabb.center(), aabb.half_size() * 2.0),
-            BreakableFeature::new(ambition_interaction::Breakable::new("crate", 2))
-                .with_look(Some("stone_fixture".into()))
-                .with_reward(BreakableReward::OnBreak {
-                    pickup: ambition_interaction::PickupKind::Currency { amount: 2 },
-                    trigger: BreakRewardTrigger::Hit,
-                }),
-        ))
-        .id();
-    assert!(!app
-        .world()
-        .get::<BreakableFeature>(breakable)
-        .unwrap()
-        .broken());
-
-    let mut playback = MovePlayback::new(simple_melee(&SimpleMeleeParams::default()), 1.0);
-    playback.instance = 7;
-    let attacker = app.world_mut().spawn(playback.clone()).id();
-    let second_attacker = app.world_mut().spawn(playback).id();
-    let strike_sfx = SfxId::from_static("test.strike");
-    let slash = HitEvent {
-        status: None,
-        origin: None,
-        properties: Default::default(),
-        contact: None,
-        pieces: Vec::new(),
-        strike_sfx: Some(strike_sfx),
-        volume: aabb.into(),
-        damage: 1,
-        source: HitSource::Melee,
-        attacker: Some(attacker),
-        room: None,
-        target: HitTarget::Feature(breakable),
-        mode: HitMode::Knockback,
-        knockback: None,
-        ignored_targets: Vec::new(),
-        attacker_move_instance: Some(7),
-    };
-    for event in [
-        HitEvent { room: Some(LiveRoomInstance::ACTIVATION), ..slash.clone() },
-        HitEvent { damage: 0, ..slash.clone() },
-        slash.clone(),
-        slash.clone(),
-        HitEvent { attacker: Some(second_attacker), ..slash.clone() },
-        HitEvent { attacker: Some(second_attacker), ..slash.clone() },
-        slash,
-    ] {
-        app.world_mut().write_message(event);
-    }
-    app.update();
-
-    assert!(
-        app.world()
-            .get::<BreakableFeature>(breakable)
-            .unwrap()
-            .broken(),
-        "two separate slashes shatter the breakable"
-    );
-
-    let events = app.world().resource::<bevy::ecs::message::Messages<VfxInRoom>>();
-    let fractures: Vec<_> = events.iter_current_update_messages().filter_map(|event| {
-        match &event.vfx {
-            VfxMessage::Fracture(fracture) => Some(fracture),
-            _ => None,
-        }
-    }).collect();
-    assert_eq!(fractures.len(), 2);
-    assert_eq!(fractures[0].look.as_deref(), Some("stone_fixture"));
-    assert_eq!(fractures[0].material.dust, (101, 102, 103));
-    assert_eq!(fractures[0].material, fractures[1].material);
-    assert_eq!(fractures[0].bounds, aabb);
-    assert!(matches!(fractures[0].motion, BreakMotion::Strike { .. }));
-    assert_eq!(fractures[0].pattern_seed, fractures[1].pattern_seed);
-    assert_ne!(fractures[0].launch_seed, fractures[1].launch_seed);
-    let hp: Vec<_> = fractures.iter().map(|fracture| {
-        let FractureSource::Breakable(impact) = &fracture.source else {
-            panic!("a real strike names its source");
-        };
-        assert_eq!(impact.feature, "crate");
-        assert_eq!(impact.cause, BreakCause::Hit);
-        (impact.ordinal, impact.old_hp, impact.new_hp, impact.max_hp)
-    }).collect();
-    assert_eq!(hp, [(0, 2, 1, 2), (1, 1, 0, 2)]);
-    let sounds: Vec<_> = app.world().resource::<bevy::ecs::message::Messages<OwnedSfxMessage>>()
-        .iter_current_update_messages()
-        .filter_map(|row| match row.request {
-            SfxMessage::Play { id, .. } => Some((id, row.group.map(|group| group.id))),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(sounds, [
-        (strike_sfx, None),
-        (ambition_sfx::ids::WORLD_ROCK_BREAK, Some(SfxId::from_static("breakable-destruction"))),
-    ]);
-
-    // Shattering a crate drops one collectible coin.
-    let mut q = app.world_mut().query::<&PickupFeature>();
-    let coins = q
-        .iter(app.world())
-        .filter(|p| matches!(p.kind(), ambition_interaction::PickupKind::Currency { .. }))
-        .count();
-    assert_eq!(coins, 1, "shattering a crate drops one coin");
 }
 
 #[test]
@@ -3257,37 +3116,6 @@ fn a_damaging_boss_hit_confirms_the_move_that_landed_it() {
         }
     }
 }
-
-#[test]
-fn a_resolved_feature_recipient_is_not_selected_again_from_its_current_box() {
-    for contact in [None, Some(ambition_combat::events::HitContact {
-        time: 0.5, point: ae::Vec2::ZERO, normal: ae::Vec2::NEG_X, target_path: vec![2],
-    })] {
-        let mut app = App::new();
-        app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
-        app.insert_resource(GameplayBanner::default());
-        app.insert_resource(ambition_characters::actor::character_catalog::CharacterCatalog::empty());
-        app.init_resource::<ambition_platformer2d_construction::mechanics::SessionMechanics>();
-        install_hit_reaction_consumers(&mut app);
-        app.add_systems(Update, apply_feature_hit_events);
-        let recipient = app.world_mut().spawn((
-            FeatureSimEntity, FeatureId::new("moved_crate"), FeatureName::new("crate"),
-            CenteredAabb::new(ae::Vec2::splat(500.0), ae::Vec2::ONE),
-            ambition_breakables::BreakableFeature::new(ambition_interaction::Breakable::new("moved_crate", 1)),
-        )).id();
-        app.world_mut().write_message(HitEvent { status: None,
-            origin: None,
-            properties: Default::default(),
-            contact, volume: ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::ONE).into(), pieces: Vec::new(),
-            damage: 1, source: HitSource::Projectile, attacker: None, room: None,
-            target: HitTarget::Feature(recipient), mode: HitMode::Knockback, knockback: None,
-            ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
-        });
-        app.update();
-        assert!(app.world().get::<ambition_breakables::BreakableFeature>(recipient).unwrap().broken());
-    }
-}
-
 
 #[test]
 fn resolved_hit_damage_comes_from_health_resolution_instead_of_the_proposed_amount() {

@@ -49,8 +49,8 @@ impl CharacterForm {
 
 /// The look a body is drawn in, when it is not its worn character's own
 /// sheet: a catalog row that is a look of the worn character (a Smash skin).
-/// Art only. The body, its kit and everything the sim reads stay the worn
-/// character's; the sprite, and nothing else, draws this row's sheet.
+/// The skin supplies sprite and attack art. The worn character supplies the
+/// body and its kit.
 #[derive(Component, Clone, Debug, PartialEq, Eq)]
 pub struct WornSkin(pub ambition_entity_catalog::CharacterId);
 

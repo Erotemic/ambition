@@ -325,6 +325,33 @@ fn move_event_dispatch_asks_for_a_paired_cosmetic_effect() {
         "an authored override never reached the request, so a sustained burst \
          could only be expressed as a hand-written pair again",
     );
+
+    app.world_mut()
+        .entity_mut(owner)
+        .insert(ambition_characters::actor::WornSkin("charged".into()));
+    app.world_mut().write_message(MoveEventMessage {
+        action_interval: None,
+        ranged: None,
+        move_instance: 1,
+        world_offset: ae::Vec2::ZERO,
+        owner,
+        move_id: "smash".into(),
+        presentation_source: ambition_sfx::PresentationSourceId::unscoped(),
+        kind: MoveEventKind::Vfx {
+            effect: "starburst".into(),
+            by_form: [("base".into(), "red_burst".into())].into(),
+            at: (0.0, 0.0),
+            scale: 1.0,
+            sfx: None,
+            follows: false,
+        },
+        world_pose: ambition_vfx::FxPose::UPRIGHT,
+    });
+    app.update();
+    assert_eq!(
+        app.world().resource::<Seen>().0.as_ref().unwrap().fx,
+        ambition_vfx::FxId::new("starburst"),
+    );
 }
 
 /// The cosmetic effect of a move is asked for in the live room of the body

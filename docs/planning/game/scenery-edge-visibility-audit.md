@@ -1,6 +1,7 @@
 # Scenery edge-visibility audit
 
-Status: proposal, not selected. No implementation yet.
+Status: approved for the initial calibration experiment (maintainer feedback
+2026-12-18). No production change and no renderer change during calibration.
 Date opened: 2026-12-18.
 
 ## Goal
@@ -41,6 +42,23 @@ These receipts are from recon on 2026-12-18 at commit `6fb2c70400`.
   projection is one scale and one translation. Cards at different depths move
   relative to each other when the camera moves (parallax), so a single camera
   position is not enough.
+* **Projection equations in the code, resolved 2026-12-18.** Three distinct
+depth math forms exist, and they are not interchangeable:
+  * `HeadOnEye::scale(depth) = d / (d + depth)`
+    (`rendering/parallax/scenery.rs`) is the true perspective scale for the
+    head-on parallax view, with positive depth behind the play plane.
+  * The card camera is a real Bevy `PerspectiveProjection` (fov 22°) with the
+    eye at `CAMERA_DISTANCE = 2000` / `eye_distance()`
+    (`rendering/card_view.rs`). True perspective: magnification at offset z
+    from the play plane is `d / (d - z)` with z toward the camera.
+  * `1 + depth / d` appears once, in `SceneryLayout::migrate`
+    (`parallax/scenery.rs`), as a panel-size heuristic for backdrop layer
+    sizing. It is the first-order Taylor approximation of the perspective
+    scale, and it is NOT the draw-time projection. An earlier draft of this
+    plan cited it by mistake.
+  The checker must reuse the production projection code (`HeadOnEye::scale`
+  for the head-on view, or the same `lens()` parameters as `card_view`), not
+  an approximation. One division costs nothing.
 * Camera reach is already a first-class concept.
   `crates/ambition_sim_view/src/camera_snapshot.rs` holds the follow-camera
   policy: world bounds, clamp modes, arena clamps, padding. The checker can
@@ -101,22 +119,32 @@ y down, before the mirror, separated by `;`. Do not restrict annotations to
 the four cardinal edges. Polygons or masks can come later if rectangles are
 not enough. Do not build them now.
 
-### 4. Attachment: investigate reuse, do not assume it
+### 4. Attachment: geometric grounding and apparent attachment are different
 
 Prop grounding fits a `PropSpec` to a named surface chain at load time and
 refuses a bad fit. For `Prop` entities, an attachment check can reuse
 `PropGrounding` and `painted_floor_under`. For `SceneryCard` entities there
-is no grounding today. The open question is whether the checker should ask
-"does the attachment region overlap a terrain surface or another card's
-opaque region in room space", and whether that overlaps the load-time
-grounding contract or stays purely diagnostic. Decide during the experiment.
+is no grounding today.
+
+Distinguish two attachment outcomes:
+
+* **Geometric attachment**: the region meets real terrain or geometry. This
+  matters for gameplay-plane objects.
+* **Apparent attachment**: the rendered composition reads as connected, even
+  if no surface is under the roots. For background scenery this is often all
+  that matters.
+
+A technically floating tree can be artistically correct when a nearer bank
+or haze hides the gap. Do not impose gameplay collision semantics on distant
+decorative scenery. Decide during the experiment which case the card's depth
+and role imply.
 
 ### 5. Camera sampling is the main approximation
 
-At one card depth, projection is scale plus translation, and the magnification
-is `1 + depth / eye_distance` (the parallax layer already uses this). But the
-checker must sample reachable camera positions, not one position per room,
-because parallax changes which occluders cover an edge. The sample set should
+Projection is exact when the checker reuses the production code (see the
+projection receipts above). The approximation is in camera reach: the checker
+must sample reachable camera positions, not one position per room, because
+parallax changes which occluders cover an edge. The sample set should
 include:
 
 * camera positions across the room's reachable bounds (from the
@@ -141,7 +169,25 @@ Each finding reports:
 This lets thousands of placements be ranked, so repair work starts with the
 placements that hurt ordinary traversal.
 
-### 7. Validate the checker with the renderer
+### 7. Classify three outcomes, not two
+
+Only 2,756 of 6,315 placements author an opaque `core`. A card without a
+`core` can still be almost fully opaque. Treating "no core metadata" as
+"no occluder" is the largest source of false positives. Every marked region
+gets one of three classifications:
+
+| Classification | Meaning |
+| --- | --- |
+| Concealed | Known opaque geometry covers the marked region. |
+| Exposed | The region appears visible from the available geometry and opacity data. |
+| Uncertain | Potential occluders exist, but their coverage is not characterized well enough. |
+
+To shrink the Uncertain class, investigate extracting conservative opaque
+rectangles automatically from the sprite alpha channel, cached per asset.
+This is measurement of existing art, not mask-based constraint authoring:
+artists still specify simple rectangular constraints.
+
+### 8. Validate the checker with the renderer
 
 The analytic model will differ from production rendering in transparency,
 skirts, paint ties, repeats, shaders, and incomplete `core` metadata. Use
@@ -165,22 +211,40 @@ the report, and let the capture pass settle the difference.
 ## Small initial experiment
 
 Purpose: measure how much of the full tool existing infrastructure can
-deliver, before committing to the metadata schema.
+deliver, before committing to the metadata schema. Do not change scenery
+placement or renderer behavior during calibration.
 
 1. Pick about 20 placements from `fantasy.ldtk`: hillside fringes, one tree
-   kind, and a root curtain.
-2. Hand-write `hidden_regions` for three to five of those kinds directly in
-   `prop_sheets.ron` rows, as a schema sketch, without Rust changes.
-3. Write a throwaway script that reads the LDtk placements and the hand
-   annotations, projects the hidden regions at a few sampled camera positions,
-   and reports exposed fractions. Reuse `SceneryCardSpec::point` and
+   kind, and a root curtain. The set must include known-good placements,
+   known-bad placements, and borderline cases. A checker that only finds the
+   worst offenders does not prove it can tell good composition from bad.
+2. Write the annotations for three to five kinds in a **temporary sidecar
+   file**, not in production `prop_sheets.ron`. The production rows use
+   `deny_unknown_fields`; unsupported fields there would break the loader.
+   Move the annotations into the real schema only after the experiment shows
+   they are useful.
+3. Annotate both `hidden_regions` and `attachment_regions`. The attachment
+   cases must cover all three outcomes: attached (roots meet terrain),
+   floating with a visible separation, and floating but concealed by nearer
+   art. Classify each as geometric or apparent attachment.
+4. Write a throwaway checker that reads the LDtk placements and the sidecar
+   annotations, projects the marked regions with the production projection,
+   samples reachable camera positions, and reports the three-outcome
+   classification with exposed fractions. Reuse `SceneryCardSpec::point` and
    `pieces()` semantics by hand or by a small Rust test harness.
-4. Render the top offenders with `capture_scene` and compare with the script.
-5. Record in this document: what matched, what diverged, and the smallest
-   schema and checker that the calibration supports.
+5. Extract conservative opaque rectangles from the alpha channels of the
+   involved sheet pages, and measure how much they shrink the Uncertain class.
+6. Render the top offenders and the known-good controls with `capture_scene`.
+   Produce annotated screenshots in this experiment: draw a rectangle around
+   the offending region on the capture. Annotated images are part of the
+   initial output, not a later feature.
+7. Record in this document: precision against the known-good/bad controls,
+   false positives, what matched the renders, what diverged, computational
+   cost, and the smallest schema and checker that the calibration supports.
 
-Success for the experiment: the script and the renders agree on the obvious
-cases, and the disagreement list is short enough to motivate a real checker.
+Success for the experiment: the checker separates the known-good from the
+known-bad set, the disagreement list against the renders is short, and the
+recommended permanent metadata schema is written down.
 
 ## Non-goals
 
@@ -191,7 +255,18 @@ cases, and the disagreement list is short enough to motivate a real checker.
 
 ## Future direction (recorded, not scheduled)
 
-The same kind-level metadata tells a placing agent what its card needs:
-"this bottom and these sides need coverage", "these roots need ground".
-Composition-time guidance is the larger prize; the audit finds today's
-mistakes with the same data.
+The progression is:
+
+**asset annotation → placement audit → repair suggestions → constraint-aware
+composition**
+
+The severity measurements can become an objective function for automated
+placement refinement: an agent evaluates small changes to a hillside's
+position, scale or depth, and keeps the changes that reduce exposed boundaries
+without altering the intended composition. The same kind-level metadata also
+tells a placing agent what its card needs at placement time ("this bottom and
+these sides need coverage", "these roots need ground"), which matters most
+when composing reusable scenery atoms across biome transitions.
+
+Do not implement automatic repair yet. First establish that the diagnostic
+correlates with what we actually consider visually incorrect.

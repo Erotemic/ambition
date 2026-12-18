@@ -334,6 +334,10 @@ pub struct MusicTrack {
     ///
     /// The tier stays claimed after the sting ends, so silence follows, not
     /// the level theme.
+    ///
+    /// A sting also cuts in: when a situation claims it, the music it
+    /// replaces stops at once instead of crossfading (the music intent's
+    /// `STING_CUT_SECONDS`).
     #[serde(default)]
     pub one_shot: bool,
 }

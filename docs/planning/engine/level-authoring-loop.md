@@ -21,7 +21,7 @@ tools say which one.
 | Surface | Covers |
 | --- | --- |
 | 20 LDtk worlds, 618 rooms | Layout, collision cells, gameplay entities, props (`Prop`, 691 in fantasy alone) |
-| 31 Python room generators | 485 rooms are generator-owned; 164 were adopted into LDtk ownership after generation (`<world>.generated.json`) |
+| 31 Python room generators | Of 618 live rooms at map `dbe5729`: 450 generator-recorded and not LDtk-owned, 163 LDtk-owned, 5 neither (`<world>.generated.json`; the raw 485/164 record counts include 31 overlaps and 5 removed rooms) |
 | Scene Composer recipes | Scenery cards for 109 rooms (`room_scenery.json`), written to `<world>.scenery.json` by `scenery apply` |
 | Content library data | Parallax themes (135 in use), scenery backdrops, room dressing images |
 | Ambition Editor (web) | Browse worlds and rooms, room SVGs, a read-only "as placed" room view; edits only room music and cast |
@@ -33,8 +33,9 @@ tools say which one.
 
 **G1 — Four owners per room, and no per-object answer.** Collision may come from
 a generator, a prop from LDtk, a card from a recipe and the sky from library
-data. A hand edit to a generator room is lost on regeneration unless the room
-is adopted, and adoption stops the generator for the whole room. Neither the
+data. A hand edit to a generator room blocks its regeneration (`area create`
+refuses while the room differs from its record) until the edit moves into the
+script or the whole room is adopted, which stops its generator. Neither the
 web editor nor LDtk says, per object, where to make a change.
 
 **G2 — Props and cards are two dressing systems with two editors.** Props are
@@ -104,6 +105,26 @@ issues print, and writes before and after renders and a semantic diff as JSON.
 cards, curves and portals, or edits made more in our tools than in LDtk, favour
 moving the room editor to Godot. Cards already live outside LDtk, which a move
 needs.
+
+## Design study (selected 2026-12-18)
+
+Write two real rooms, a generator frontier street and hand-tuned Hobford, in a
+draft room file, and run the same edits against a **baseline** of today's
+owners and tools: prepared LDtk edits, semantic diffs, validation against the
+pre-edit state, and a small generator-side override file. Compare manual steps
+and survival under regeneration. The study must also show:
+
+- LDtk import as a three-way merge (the export the human edited, the current
+  source revision, the edit): disjoint edits merge, an edit of the same field
+  by two writers is a named conflict, and a rejected import leaves the human's
+  file untouched;
+- identity through ordinary editor actions: a hand-added entity and a
+  duplicated keyed entity get new keys while the original keeps its key, state
+  and references; a generated object identified only by its LDtk iid keeps its
+  state when moved.
+
+Background: [level editors for humans and agents](../../related-work/level-editors-for-humans-and-agents.md).
+A decision to change room ownership is taken here, on the study's evidence.
 
 ## First measurement
 

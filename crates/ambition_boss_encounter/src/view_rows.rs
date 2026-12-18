@@ -9,7 +9,7 @@ use ambition_platformer2d_core::AabbExt as _;
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 use ambition_sim_view::{
-    BossFrameIndex, BossFrameView, BossRenderIndex, BossRenderView, DefenseCueCauses, DomainFeatureRows, FeatureView,
+    BossFrameIndex, BossFrameView, BossRenderIndex, BossRenderView, BossStageView, DefenseCueCauses, DomainFeatureRows, FeatureView,
     HazardLaneFact, RowView, StatedFeatureViews,
 };
 use bevy::prelude::*;
@@ -156,6 +156,7 @@ pub fn rebuild_boss_render_index(
         let introduced = awake && phase != BossEncounterPhase::Intro;
         let finish = crate::finish::finish_of(boss.config, boss.status);
         let stage = staged_with_its_card(boss.config, boss.status);
+        let stage = BossStageView { lit: stage.lit, flash: stage.flash, card: stage.card };
         let behavior = &boss.config.behavior;
         let elapsed = boss.status.encounter.as_ref().and_then(|phases| {
             phases.seconds_since_wake(boss.config.seed.encounter.intro_seconds)

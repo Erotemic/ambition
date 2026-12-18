@@ -798,7 +798,7 @@ pub struct BossRenderView {
     pub title: Option<String>,
     /// What its conductor stages around it (`ambition.boss.stage`). It
     /// changes as the boss lives, unlike the rest of this row.
-    pub stage: ambition_boss_special_port::BossStage,
+    pub stage: BossStageView,
     /// Its encounter has woken (left `Dormant`). A sleeping boss is not yet
     /// the fight: a successor that waits for its predecessor to fall
     /// (`BossConfig::wakes_after`) does not take the health bar from it.
@@ -816,6 +816,25 @@ pub struct BossRenderView {
     /// (`ambition_boss_encounter::finish`): presentation drains the picture
     /// of its colour but the boss, and draws cinema bars, this much.
     pub finish: f32,
+}
+
+/// What a boss's conductor stages around it, as presentation draws it. The
+/// boss domain states it from the conductor's request (`ambition.boss.stage`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BossStageView {
+    /// How lit the room is, from 0 (dark) to 1.
+    pub lit: f32,
+    /// A flash over the room, from 0 to 1.
+    pub flash: f32,
+    /// How far the boss's name card has come in, from 0 to 1.
+    pub card: f32,
+}
+
+impl Default for BossStageView {
+    /// A lit room, no flash, no card.
+    fn default() -> Self {
+        Self { lit: 1.0, flash: 0.0, card: 0.0 }
+    }
 }
 
 impl LiveRoomRow for BossRenderView {

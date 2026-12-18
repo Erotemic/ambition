@@ -765,9 +765,10 @@ them. So the order is by column, not by row:
    leaves bosses out by their type: a boss's stated row comes first, and
    the first row wins. A nameplate waits for the boss's title card by the
    boss's own render row (`BossRenderView::introduced`), not by its
-   encounter phase. The render row's stage is the boss port's value type
-   (`ambition_boss_special_port::BossStage`), and sim_view no longer
-   re-exports it. The read models no longer link `ambition_boss_encounter`.
+   encounter phase. The render row's stage is the read model's own
+   (`BossStageView`): the boss domain states it from the conductor's
+   request, and sim_view no longer re-exports the port's type. The read
+   models link neither `ambition_boss_encounter` nor the boss port.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

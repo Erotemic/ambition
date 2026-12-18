@@ -92,7 +92,7 @@ pub use presented_pose::{
 };
 pub use view_index::{
     rebuild_actor_render_index,
-    rebuild_nameplate_index, ActorRenderIndex, ActorRenderView, BossRenderIndex, BossRenderView,
+    rebuild_nameplate_index, ActorRenderIndex, ActorRenderView, BossRenderIndex, BossRenderView, BossStageView,
     DomainFeatureRows, FeatureView, FeatureViewIndex, OrderBlock, SeverCutsView, NameplateFact, NameplateIndex,
     StatedFeatureViews,
 };

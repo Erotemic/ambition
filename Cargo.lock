@@ -1948,7 +1948,6 @@ name = "ambition_render"
 version = "0.1.0"
 dependencies = [
  "ambition_asset_manager",
- "ambition_boss_special_port",
  "ambition_camera_presentation",
  "ambition_characters",
  "ambition_cutscene",
@@ -2054,7 +2053,6 @@ dependencies = [
 name = "ambition_sim_view"
 version = "0.1.0"
 dependencies = [
- "ambition_boss_special_port",
  "ambition_camera_presentation",
  "ambition_character_sprites",
  "ambition_characters",

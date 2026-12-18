@@ -96,5 +96,3 @@ required-features = ["capture"]
 
 [dev-dependencies]
 ambition_sprite_sheet = { path = "../ambition_sprite_sheet", features = ["test-support"] }
-# A boss stage, for the rows the boss stage tests build.
-ambition_boss_special_port = { path = "../ambition_boss_special_port" }

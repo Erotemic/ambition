@@ -160,9 +160,8 @@ impl bevy::prelude::Plugin for BreakablesPlugin {
         };
         use bevy::prelude::{any_with_component, IntoScheduleConfigs as _};
         let sim = app.sim_schedule();
-        // Between the chests a press opened and the pickups that return: a
-        // break's reward drops after this tick's chests, and a respawn is
-        // mirrored before the returns read their records.
+        // Between the chests a press opened and the pickups that return
+        // (`BreakSlot` says why).
         app.add_systems(
             sim,
             (
@@ -174,8 +173,7 @@ impl bevy::prelude::Plugin for BreakablesPlugin {
             )
                 .chain()
                 .in_set(FeatureInteractionSet::WorldObjects)
-                .after(ambition_platformer2d_items::chests::open_ecs_chests)
-                .before(ambition_platformer2d_items::regrowth::regrow_pickups),
+                .in_set(ambition_platformer2d_shared_tangle::schedule::BreakSlot),
         );
         // Where a breakable is hurt, after the bodies' first publication and
         // before the collision overlay that reads the same boxes.

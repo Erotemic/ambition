@@ -606,8 +606,9 @@ them. So the order is by column, not by row:
    publication crate no longer depends on the breakables crate. Their
    systems followed 2026-12-18: `BreakablesPlugin` places them, and the
    core group adds the plugin as a member, so `disable` can see it. In
-   `WorldObjects` the breakables' chain runs after `open_ecs_chests` and
-   before `regrow_pickups`. Their volumes publish after
+   `WorldObjects` the breakables' chain runs in `schedule::BreakSlot`, a
+   shared set the runtime places after `open_ecs_chests` and before
+   `regrow_pickups`, so the domain names neither system. Their volumes publish after
    `WorldPrepVolumesPublished` and before `FeatureWorldOverlaySet`. These
    are the same places the runtime's two chains gave them, so the order is
    unchanged. The runtime still names the domain for its rows, its contact

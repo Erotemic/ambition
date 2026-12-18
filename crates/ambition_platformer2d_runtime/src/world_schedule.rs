@@ -366,11 +366,16 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
                 .in_set(FeatureInteractionSet::CutBarkCast),
         );
         // The breakables domain's systems run between the chests and the
-        // returns; its plugin places them (`BreakablesPlugin`).
+        // returns, in `BreakSlot`; its plugin places them (`BreakablesPlugin`).
+        app.add_systems(
+            sim,
+            open_ecs_chests
+                .in_set(FeatureInteractionSet::WorldObjects)
+                .before(ambition_platformer2d_shared_tangle::schedule::BreakSlot),
+        );
         app.add_systems(
             sim,
             (
-                open_ecs_chests,
                 // Q152: a collected pickup comes back when its regrowth is due.
                 ambition_platformer2d_items::regrowth::regrow_pickups,
                 // A palm grows its coconut again once it is taken.
@@ -380,7 +385,9 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
                 update_ecs_falling_chests.run_if(any_with_component::<ambition_world_items::containers::FallingChest>),
             )
                 .chain()
-                .in_set(FeatureInteractionSet::WorldObjects),
+                .in_set(FeatureInteractionSet::WorldObjects)
+                .after(open_ecs_chests)
+                .after(ambition_platformer2d_shared_tangle::schedule::BreakSlot),
         );
         // The return records the mirrors above write, kept true across a
         // replay, a restore, a rewind and a room's retirement.

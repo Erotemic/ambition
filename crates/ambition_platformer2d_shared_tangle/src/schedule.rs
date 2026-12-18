@@ -559,6 +559,15 @@ pub enum FeatureInteractionSet {
     SwitchIndex,
 }
 
+/// The place in [`FeatureInteractionSet::WorldObjects`] where a world object
+/// breaks: after this tick's chests open, so a break's reward drops after
+/// them, and before a collected pickup regrows, so a respawn is mirrored
+/// before the returns read their records. The host orders its chest and
+/// regrowth systems around it and the breakables domain joins it, so neither
+/// names the other's systems.
+#[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone, Copy)]
+pub struct BreakSlot;
+
 /// Run condition for systems that may advance gameplay only in [`GameMode::Playing`].
 pub fn gameplay_allowed(mode: Res<State<GameMode>>) -> bool {
     mode.get().allows_gameplay()

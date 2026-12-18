@@ -218,6 +218,10 @@ const STEP_SECONDS: f32 = 0.07;
 /// How long each frame of a face's change shows.
 const FACE_STEP_SECONDS: f32 = 0.075;
 
+/// The longest step of the squash spring. Its explicit step is stable only
+/// well under 0.2 seconds.
+const SPRING_STEP_SECONDS: f32 = 1.0 / 120.0;
+
 /// A face changing: into `to` (or back to the character's own face).
 #[derive(Clone, Debug)]
 struct FaceChange {
@@ -422,10 +426,17 @@ impl Puppet {
         self.talking = (self.talking - dt).max(0.0);
         self.talk_clock += dt;
         self.hop = (self.hop - dt * 2.4).max(0.0);
-        // A spring for the squash.
-        let accel = -90.0 * self.squash - 9.0 * self.squash_vel;
-        self.squash_vel += accel * dt;
-        self.squash += self.squash_vel * dt;
+        // A spring for the squash, in short steps: one long step (a skip
+        // gives a whole second, a fast speed a fifth) throws it to infinity,
+        // and the puppet's scale with it.
+        let mut left = dt;
+        while left > 0.0 {
+            let step = left.min(SPRING_STEP_SECONDS);
+            let accel = -90.0 * self.squash - 9.0 * self.squash_vel;
+            self.squash_vel += accel * step;
+            self.squash += self.squash_vel * step;
+            left -= step;
+        }
     }
 
     /// The frame to draw now, in the face shown.

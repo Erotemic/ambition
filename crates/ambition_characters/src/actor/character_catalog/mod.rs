@@ -196,6 +196,13 @@ impl CharacterCatalog {
         self.voices(character_id).find_map(|row| row.bark(situation, rotation))
     }
 
+    /// What this character says on an occasion a game names
+    /// ([`CharacterBarks::occasions`]), from its own row or the rows it speaks
+    /// with. `None` when none of them has lines for it.
+    pub fn occasion_line(&self, character_id: &str, occasion: &str, rotation: u32) -> Option<&str> {
+        self.voices(character_id).find_map(|row| row.barks.occasion(occasion, rotation))
+    }
+
     /// The rows whose lines this character speaks, in the order they answer:
     /// its own, then the character it is a generation of, then the one it is
     /// a form of. A generation is an earlier look of its lineage's character
@@ -604,6 +611,13 @@ mod tests {
         // An empty pool yields no line (caller falls back).
         assert_eq!(barks.pick(BarkSituation::Hall, 0), None);
         assert_eq!(barks.pick(BarkSituation::Idle, 7), None);
+        // A named occasion rotates its own pool and is silent without one.
+        let barks = CharacterBarks {
+            occasions: [("cards.won".to_owned(), vec!["x".into(), "y".into()])].into(),
+            ..Default::default()
+        };
+        assert_eq!(barks.occasion("cards.won", 3), Some("y"));
+        assert_eq!(barks.occasion("cards.lost", 0), None);
     }
 
     #[test]

@@ -86,7 +86,7 @@ impl Plugin for AmbitionPokerPlugin {
         );
         app.add_systems(
             Update,
-            (showcase::run_showcase, showcase::keep_dealing, sounds::play_cues, music::follow_the_table)
+            (showcase::run_showcase, showcase::keep_dealing, sounds::play_cues, sounds::click_controls, music::follow_the_table)
                 .chain()
                 .after(bevy_poker::PokerSystems::Present)
                 .before(bevy_poker::PokerSystems::Draw),
@@ -118,6 +118,7 @@ fn sit_down_on_arrival(
     mut opened: ResMut<RouteTable>,
     mut showcase: ResMut<showcase::Showcase>,
     mut pending: ResMut<skin::PendingTable>,
+    catalog: Res<ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog>,
 ) {
     let Some((activation, is_showcase)) = router.as_deref().and_then(active_poker_activation) else {
         return;
@@ -127,7 +128,11 @@ fn sit_down_on_arrival(
     }
     opened.activation = Some(activation);
     *showcase = showcase::Showcase { active: is_showcase, ..default() };
-    let spec = if is_showcase { showcase::showcase_table() } else { tables::demo_table(tables::session_seed(), tables::avatar()) };
+    let spec = if is_showcase {
+        showcase::showcase_table(&catalog)
+    } else {
+        tables::demo_table(tables::session_seed(), tables::avatar(&catalog), &catalog)
+    };
     pending.0 = Some(spec);
 }
 

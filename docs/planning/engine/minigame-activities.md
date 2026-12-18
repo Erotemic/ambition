@@ -300,36 +300,44 @@ the platformer without a reason.
 | Sprite-to-card drawing for 2.5D: quads for atlas, sliced and tiled sprites, the card material, the mesh cache, the paint-order hook for blended cards, the off-axis projection | `crates/ambition_render/src/rendering/card_view.rs`, `crates/ambition_render/src/rendering/card_view/paint_order.rs`, `crates/bevy_poker/src/spatial.rs` | Poker has a smaller copy of each. Two paint-order overrides of one render phase can conflict when both run in one app. |
 | Presentation motion: tweens, a presentation clock with speed and skip | `crates/bevy_poker/src/motion.rs`; the repository has about fifteen private copies of an ease function | Extract when a second minigame needs it, not before. |
 
-Use these in the poker glue now, with no new dependency:
+The poker glue uses these now, with no new dependency (done in MG0):
 
-- sound takes by the `ambition_sfx` convention (`<cue>.01`, `<cue>.02`), with
-  `SfxVariation` for jitter (the route's allowlist still names each take,
-  because it authorizes clips);
-- character lines in `CharacterBarks` (`bark_line`), and names from the
-  character catalog;
-- Bevy's own ease functions in place of the plugin's own;
-- the render layer and camera order from the game's camera layer registry
-  (done in MG0);
-- the menu sounds on button presses.
+- sound takes by the `ambition_sfx` convention (`poker.card.deal.01` to
+  `.03`), picked by `SfxVariation`. The route's allowlist names each take,
+  because it authorizes clips.
+- names and table talk from the character catalog: the display name, and
+  lines under `barks.occasions` (`poker.won`, `poker.all_in`, ...), read by
+  `CharacterCatalog::occasion_line`. An occasion is a free key, so another
+  activity adds its own without a change to the catalog's code.
+- Bevy's `EaseFunction` for the linear and cubic eases. The plugin keeps its
+  own back and bounce curves: Bevy's `BackOut` overshoots by 10% (the
+  plugin's by 7%), and its `BounceOut` falls back 0.30 after the first
+  contact (the plugin's 0.25). A card placed or a chip dropped wants the
+  smaller motion.
+- the render layer and camera order from the game's camera layer registry.
+- the menu sounds on the controls that are not table actions (`ControlUsed`:
+  the bet size moves, speed and skip accept, leave and close go back).
 
 ## Executable work
 
 Each step ends committed, with its check. The selected step goes to
 [`../queue.md`](../queue.md) when it starts.
 
-- **MG0. One player, done right.** Done: prompts with the controller glyph
-  icons from the host (D7); the music reads `TableView`, not sound cues;
-  input from the seat's own devices (`PokerInputSource`, with the device
-  rules of `SeatDeviceOwners`); the poker claim below the pause menu, with
-  the table's cameras under the HUD camera while a menu has the input
-  (`TableCameraOrder`, the camera layer registry). Open: the glue items of
-  D9.
+- **MG0. One player, done right.** Done (2026-12-17): prompts with the
+  controller glyph icons from the host (D7); the music reads `TableView`,
+  not sound cues; input from the seat's own devices (`PokerInputSource`,
+  with the device rules of `SeatDeviceOwners`); the poker claim below the
+  pause menu, with the table's cameras under the HUD camera while a menu has
+  the input (`TableCameraOrder`, the camera layer registry); the glue items
+  of D9.
   *Check (done):* a unit test maps each `GamepadStyle` to the icon for each
   control; captures with a keyboard prompt and with each pad style; a
   plugin test that a press from before the reader resumes does not reach
   the table; captures and a trace of an in-world table: Escape opens the
   menu over the table, C under the menu does nothing, and C after it calls
-  once.
+  once; a route session at 4× with a skip, where 57 sounds play with none
+  refused, a character speaks a catalog line, and every character stays
+  drawn.
 - **MG1. Seats and viewers in `bevy_poker`.** D2 and D3, with the layout for
   each view size.
   *Check:* a headless test where two human seats and two computer players

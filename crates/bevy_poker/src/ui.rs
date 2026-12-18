@@ -495,13 +495,15 @@ pub(crate) fn press_controls(
     session: Option<Res<PokerSession>>,
     mut bet: ResMut<BetSize>,
     mut orders: MessageWriter<PokerCommand>,
+    mut used: MessageWriter<crate::ControlUsed>,
     clock: Res<crate::motion::PresentationClock>,
 ) {
     let Some(session) = session else { return };
     for (control, interaction) in &pressed {
-        if *interaction != Interaction::Pressed {
+        if *interaction != Interaction::Pressed || !control.applies(view.hero_turn.is_some(), view.session_over.is_some()) {
             continue;
         }
+        used.write(crate::ControlUsed(*control));
         if let Some(order) = control_order(*control, view.hero_turn, &mut bet, session.spec.stakes.big_blind, clock.speed) {
             orders.write(order);
         }

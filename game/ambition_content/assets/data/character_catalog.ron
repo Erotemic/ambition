@@ -3150,6 +3150,17 @@
             ],
         barks: (
             hall: ["Jump, fall, repeat. That's the whole job.", "Somewhere, someone is holding a controller. I try not to dwell."],
+            // Table talk (`game/ambition_poker`): provisional, not story.
+            occasions: {
+                "poker.all_in": ["*whirrs loudly*", "*beep beep BEEP*"],
+                "poker.big_bet": ["*eager whirring*", "*beeps, very sure of itself*"],
+                "poker.won": ["*triumphant chiming*", "*does a little spin*"],
+                "poker.folded": ["*sad descending beep*"],
+                "poker.lost": ["*bwomp*"],
+                "poker.faced_big_bet": ["*nervous clicking*"],
+                "poker.strong_reveal": ["*proud beep*"],
+                "poker.eliminated": ["*powers down dramatically*"],
+            },
         ),
         hall_dialogue_id: Some("hall_player"),
         ),
@@ -5444,6 +5455,18 @@
             barks: (
                 idle: ["Where did I put the smaller wrench?", "Oiler, could you look at this when you have a moment?"],
                 hall: ["I saved a place for you by the bench.", "Tell me if it hurts when you move.", "Oiler showed me how to make that part.", "I need to finish this before the owner comes back."],
+                // Table talk (`game/ambition_poker`): provisional, not story.
+                occasions: {
+                    "poker.all_in": ["Everything. I measured twice.", "All of it. Don't make me regret this."],
+                    "poker.big_bet": ["Let me tighten this up.", "That's a solid build. Raise."],
+                    "poker.big_win": ["Now that's how you put a pot together.", "Good. I needed new tools."],
+                    "poker.won": ["I'll take that.", "Small jobs add up."],
+                    "poker.folded": ["Loose bolt. I'm out.", "Not worth the parts."],
+                    "poker.faced_big_bet": ["Hm. That's a lot of pressure on one joint.", "You sure about that?"],
+                    "poker.strong_reveal": ["Built it myself."],
+                    "poker.eliminated": ["Well. Back to the workshop."],
+                    "poker.lost": ["Should have checked my work."],
+                },
             ),
             hall_dialogue_id: Some("hall_npc_fia"),
         ),
@@ -6111,6 +6134,19 @@
             provoked: ["Galwah is DONE being nice!"],
             idle: ["The days here have a pleasant sameness.", "I wonder what lies beyond the loading zone.", "Galwah waits. Galwah is patient."],
             hall: ["Some equations no formula can ever unlock. I proved which.", "I write fast. I have always written against the dawn."],
+            // Table talk (`game/ambition_poker`): provisional, not story.
+            occasions: {
+                "poker.all_in": ["No time for half measures. All in!", "Galwah stakes everything. As always."],
+                "poker.big_bet": ["The odds favor Galwah.", "I have proved this hand. Raise."],
+                "poker.big_win": ["As the equations foretold.", "Elegant. Galwah approves."],
+                "poker.won": ["A small proof, but a proof.", "Q.E.D."],
+                "poker.folded": ["Some hands no formula can save.", "Galwah declines this problem."],
+                "poker.faced_big_bet": ["Interesting. Galwah recalculates.", "Bold. Perhaps foolish."],
+                "poker.considering": ["Let Galwah think.", "Five unknowns..."],
+                "poker.strong_reveal": ["Behold the structure of it."],
+                "poker.eliminated": ["Galwah has run out of time. Again."],
+                "poker.lost": ["An error in the third line."],
+            },
         ),
         hall_dialogue_id: Some("hall_npc_galwah"),
         ),
@@ -23699,6 +23735,18 @@
                 hall: ["Care to cut the deck? I'll even let you see the top card.", "House always wins. I am the house. Also the shark."],
                 on_hit: ["Misdeal!", "I was bluffing!"],
                 idle: ["*it shuffles one-handed, the cards never touching the fins*"],
+                // Table talk (`game/ambition_poker`): provisional, not story.
+                occasions: {
+                    "poker.all_in": ["Let's see what you're made of.", "All of it. Pay up or go home."],
+                    "poker.big_bet": ["You're bluffing. I can smell it.", "Raise. Keep up."],
+                    "poker.big_win": ["Read 'em and weep.", "Cards always come home to me."],
+                    "poker.won": ["Thank you kindly.", "Easy money."],
+                    "poker.folded": ["Not this time.", "I'll get you next hand."],
+                    "poker.faced_big_bet": ["Oh, now we're playing.", "Cute."],
+                    "poker.strong_reveal": ["Don't look so surprised."],
+                    "poker.eliminated": ["This deck is cold. I'm done."],
+                    "poker.lost": ["Lucky river."],
+                },
             ),
         ),
         "sea_serpent": (

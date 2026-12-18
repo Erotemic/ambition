@@ -4,28 +4,35 @@
 
 use ambition_platformer2d::sfx::{SfxEmitter, SfxId, SfxMessage, SfxWriter};
 use bevy::prelude::*;
-use bevy_poker::PokerAudioCue;
+use bevy_poker::ui::Control;
+use bevy_poker::{ControlUsed, PokerAudioCue};
 
-/// The takes of a card landing and of a card turned over: cards dealt in a
-/// run play them in turn, so a deal is not one sound repeated.
-const DEAL_TAKES: [&str; 3] = ["poker.card.deal", "poker.card.deal.2", "poker.card.deal.3"];
-const FLIP_TAKES: [&str; 3] = ["poker.card.flip", "poker.card.flip.2", "poker.card.flip.3"];
+/// A card landing and a card turned over: each is a set of takes
+/// (`<cue>.01` to `.03`), of which playback chooses one and varies its pitch
+/// and loudness, so a deal is not one sound repeated.
+const DEAL: &str = "poker.card.deal";
+const FLIP: &str = "poker.card.flip";
+const TAKES: u8 = 3;
 
-/// Every sound effect the table plays: the route allows these.
+/// Every sound effect the table plays: the route allows these. The route
+/// allows clips, so a take set is allowed take by take.
 pub(crate) fn ids() -> impl Iterator<Item = SfxId> {
-    DEAL_TAKES.into_iter().chain(FLIP_TAKES).chain([
-        "poker.card.shuffle", "poker.card.reveal", "poker.check", "poker.card.fold", "poker.chip.bet",
-        "poker.chip.clack", "poker.chip.gather", "poker.chip.all_in", "poker.win", "poker.turn", "poker.session_over",
-    ]).map(SfxId::from_static)
+    let takes = [DEAL, FLIP].into_iter().flat_map(|cue| (1..=TAKES).map(move |n| SfxId::from_static(cue).take(n)));
+    takes.chain(
+        [
+            "poker.card.shuffle", "poker.card.reveal", "poker.check", "poker.card.fold", "poker.chip.bet",
+            "poker.chip.clack", "poker.chip.gather", "poker.chip.all_in", "poker.win", "poker.turn", "poker.session_over",
+        ]
+        .map(SfxId::from_static),
+    )
 }
 
-/// The sound effect for a cue, and how loud (0 to 1); `take` counts the
-/// cues played, to choose among takes.
-fn sound(cue: PokerAudioCue, take: usize) -> (&'static str, f32) {
+/// The sound effect for a cue, and how loud (0 to 1).
+fn sound(cue: PokerAudioCue) -> (&'static str, f32) {
     match cue {
         PokerAudioCue::Shuffle => ("poker.card.shuffle", 0.8),
-        PokerAudioCue::Deal { .. } => (DEAL_TAKES[take % DEAL_TAKES.len()], 0.75),
-        PokerAudioCue::Flip => (FLIP_TAKES[take % FLIP_TAKES.len()], 0.8),
+        PokerAudioCue::Deal { .. } => (DEAL, 0.75),
+        PokerAudioCue::Flip => (FLIP, 0.8),
         PokerAudioCue::Reveal => ("poker.card.reveal", 0.9),
         PokerAudioCue::Check => ("poker.check", 0.9),
         PokerAudioCue::Fold => ("poker.card.fold", 0.8),
@@ -40,10 +47,31 @@ fn sound(cue: PokerAudioCue, take: usize) -> (&'static str, f32) {
     }
 }
 
-pub(crate) fn play_cues(mut cues: MessageReader<PokerAudioCue>, mut sfx: SfxWriter, mut take: Local<usize>) {
+pub(crate) fn play_cues(mut cues: MessageReader<PokerAudioCue>, mut sfx: SfxWriter) {
     for cue in cues.read() {
-        *take = take.wrapping_add(1);
-        let (id, gain) = sound(*cue, *take);
+        let (id, gain) = sound(*cue);
         sfx.write(SfxMessage::PlayWithGain { id: SfxId::from_static(id), emitter: SfxEmitter::Global, gain });
+    }
+}
+
+/// The game's interface sounds for the table's controls, as its menus make
+/// them: sizing a bet moves, a choice accepts, getting up goes back. The
+/// actions themselves (fold, call, raise, all in) sound as the table
+/// presents them.
+fn interface_sound(control: Control) -> Option<SfxId> {
+    use ambition_platformer2d::sfx::ids;
+    match control {
+        Control::Less | Control::More | Control::Preset(_) => Some(ids::UI_MENU_MOVE),
+        Control::Speed | Control::Skip | Control::Face => Some(ids::UI_MENU_ACCEPT),
+        Control::Leave | Control::Close => Some(ids::UI_MENU_BACK),
+        Control::Fold | Control::CheckCall | Control::Raise | Control::AllIn => None,
+    }
+}
+
+pub(crate) fn click_controls(mut used: MessageReader<ControlUsed>, mut sfx: SfxWriter) {
+    for ControlUsed(control) in used.read() {
+        if let Some(id) = interface_sound(*control) {
+            sfx.write(SfxMessage::Play { id, emitter: SfxEmitter::Global });
+        }
     }
 }

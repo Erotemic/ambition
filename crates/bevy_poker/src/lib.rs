@@ -92,6 +92,12 @@ pub struct PokerReaction {
     pub kind: ReactionKind,
 }
 
+/// A player used one of the table's controls, by any device: a click, a
+/// tap, a key or a pad button. For the host's interface sounds; the table's
+/// own sounds come as [`PokerAudioCue`]s when the action is presented.
+#[derive(Message, Clone, Copy, Debug, PartialEq)]
+pub struct ControlUsed(pub ui::Control);
+
 /// Words for a seat to say, shown in a bubble for `seconds`.
 #[derive(Message, Clone, Debug, PartialEq)]
 pub struct SeatSpeech {
@@ -135,6 +141,7 @@ impl Plugin for PokerPlugin {
             .add_message::<PokerAudioCue>()
             .add_message::<PokerReaction>()
             .add_message::<SeatSpeech>()
+            .add_message::<ControlUsed>()
             .configure_sets(
                 Update,
                 (PokerSystems::Input, PokerSystems::Drive, PokerSystems::Present, PokerSystems::Draw).chain(),

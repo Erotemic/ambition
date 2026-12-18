@@ -46,15 +46,12 @@ impl Ease {
     pub fn apply(self, t: f32) -> f32 {
         let t = t.clamp(0.0, 1.0);
         match self {
-            Ease::Linear => t,
-            Ease::OutCubic => 1.0 - (1.0 - t).powi(3),
-            Ease::InOutCubic => {
-                if t < 0.5 {
-                    4.0 * t * t * t
-                } else {
-                    1.0 - (-2.0 * t + 2.0).powi(3) / 2.0
-                }
-            }
+            Ease::Linear => EaseFunction::Linear.sample_clamped(t),
+            Ease::OutCubic => EaseFunction::CubicOut.sample_clamped(t),
+            Ease::InOutCubic => EaseFunction::CubicInOut.sample_clamped(t),
+            // The table's own two: Bevy's `BackOut` overshoots by 10% and
+            // its `BounceOut` bounces higher; a card placed or a chip
+            // dropped wants less.
             Ease::OutBack => {
                 let c1 = 1.4;
                 let c3 = c1 + 1.0;

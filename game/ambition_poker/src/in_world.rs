@@ -22,12 +22,15 @@ use ambition_platformer2d::platformer::authored_logic::{
 use ambition_platformer2d::platformer::schedule::GameMode;
 use bevy::prelude::*;
 use bevy_poker::core::{SessionEnd, Stakes};
-use bevy_poker::{PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec, PresenterSpec, SeatSpec};
+use bevy_poker::{PokerCommand, PokerSession, PokerSessionFinished, PokerSessionSpec};
 
 use crate::skin::PendingTable;
 use serde::Deserialize;
 
-use crate::tables::{character, hero_seat, session_seed, DEFAULT_AVATAR};
+use ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog;
+use bevy_poker::SeatKind;
+
+use crate::tables::{character, session_seed, DEFAULT_AVATAR};
 
 /// A table a story can open.
 #[derive(Clone, Debug, Deserialize)]
@@ -62,19 +65,15 @@ impl TableDef {
     /// (`playing_as`; Scout if that one does not play cards), and the table's
     /// characters without that one: a character does not sit across from
     /// itself.
-    pub fn spec(&self, seed: u64, playing_as: Option<&str>) -> PokerSessionSpec {
+    pub fn spec(&self, seed: u64, playing_as: Option<&str>, catalog: &CharacterCatalog) -> PokerSessionSpec {
         let avatar = playing_as.and_then(character).or_else(|| character(DEFAULT_AVATAR)).expect("Scout plays cards");
-        let mut seats = vec![hero_seat(avatar, self.stack)];
+        let mut seats = vec![avatar.seat(catalog, SeatKind::Human, self.stack)];
         for id in self.characters.iter().filter(|id| id.as_str() != avatar.id) {
             let Some(c) = character(id) else {
                 warn!("poker: table {} names {id}, who does not play cards", self.id);
                 continue;
             };
-            seats.push(
-                SeatSpec::computer(c.name, self.stack, (c.personality)())
-                    .presented_by(PresenterSpec::Host(c.id.to_owned()))
-                    .tinted(c.color),
-            );
+            seats.push(c.seat(catalog, SeatKind::Computer((c.personality)()), self.stack));
         }
         let mut spec = PokerSessionSpec::new(seats, Stakes { small_blind: self.stakes.0, big_blind: self.stakes.1 }, seed);
         spec.limits.max_hands = self.max_hands;
@@ -121,7 +120,8 @@ fn sit(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOu
         return CommandOutcome::refused("the player is already at a poker table");
     }
     let playing_as = player_character(world);
-    world.resource_mut::<PendingTable>().0 = Some(def.spec(session_seed(), playing_as.as_deref()));
+    let spec = def.spec(session_seed(), playing_as.as_deref(), world.resource::<CharacterCatalog>());
+    world.resource_mut::<PendingTable>().0 = Some(spec);
     *world.resource_mut::<SeatedInWorld>() = SeatedInWorld { table: Some(def.id.clone()), stack: def.stack };
     CommandOutcome::Done
 }

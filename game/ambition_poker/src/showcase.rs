@@ -20,7 +20,7 @@ use bevy::prelude::*;
 use bevy_poker::core::{AuthoredDeal, Personality, PersonalityStrategy, PlayerAction, ScriptStep, Scripted, Stakes};
 use bevy_poker::scene::TableLayer;
 use bevy_poker::{
-    PokerCommand, PokerSession, PokerSessionSpec, PokerSkin, PresenterSpec, Puppet, PuppetLibrary, PuppetPose, SeatKind, SeatSpec, SeatSpeech, TableOwned,
+    PokerCommand, PokerSession, PokerSessionSpec, PokerSkin, Puppet, PuppetLibrary, PuppetPose, SeatKind, SeatSpeech, TableOwned,
     TableView,
 };
 
@@ -39,7 +39,7 @@ fn scripted(steps: Vec<ScriptStep>, then: Personality) -> bevy_poker::session::S
 
 /// The showcase table: Scout on autopilot in the player's seat, and the
 /// three others, each with its script for the first two hands.
-pub fn showcase_table() -> PokerSessionSpec {
+pub fn showcase_table(catalog: &ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog) -> PokerSessionSpec {
     use PlayerAction as A;
     // Seats: 0 Scout, 1 Galwah, 2 Fia, 3 the card shark. The card shark has
     // the first button, so Scout posts the small blind.
@@ -56,21 +56,9 @@ pub fn showcase_table() -> PokerSessionSpec {
         vec![step(A::Fold, 0.3), step(A::Call, 0.4), step(A::Call, 0.9)],
     ];
     let scout = character(DEFAULT_AVATAR).expect("Scout plays cards");
-    let mut seats = vec![SeatSpec {
-        name: scout.name.into(),
-        stack: 1000,
-        kind: SeatKind::Autopilot(scripted(scripts[0].clone(), Personality::analytical())),
-        presenter: PresenterSpec::Host(scout.id.to_owned()),
-        color: scout.color,
-    }];
+    let mut seats = vec![scout.seat(catalog, SeatKind::Autopilot(scripted(scripts[0].clone(), Personality::analytical())), 1000)];
     for (i, c) in opponents(DEFAULT_AVATAR).enumerate() {
-        seats.push(SeatSpec {
-            name: c.name.into(),
-            stack: 1000,
-            kind: SeatKind::Custom(scripted(scripts[i + 1].clone(), (c.personality)())),
-            presenter: PresenterSpec::Host(c.id.to_owned()),
-            color: c.color,
-        });
+        seats.push(c.seat(catalog, SeatKind::Custom(scripted(scripts[i + 1].clone(), (c.personality)())), 1000));
     }
     let mut spec = PokerSessionSpec::new(seats, Stakes { small_blind: 10, big_blind: 20 }, 2026);
     spec.first_button = Some(3);

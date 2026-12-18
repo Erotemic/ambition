@@ -186,6 +186,7 @@ pub(crate) fn read_input(
     session: Option<Res<PokerSession>>,
     mut bet: ResMut<BetSize>,
     mut orders: MessageWriter<PokerCommand>,
+    mut used: MessageWriter<crate::ControlUsed>,
     clock: Res<crate::motion::PresentationClock>,
     time: Res<Time<Real>>,
     mut memory: Local<ReaderMemory>,
@@ -259,6 +260,7 @@ pub(crate) fn read_input(
         }
     }
     for control in controls {
+        used.write(crate::ControlUsed(control));
         if let Some(order) = control_order(control, turn, &mut bet, bb, clock.speed) {
             orders.write(order);
         }

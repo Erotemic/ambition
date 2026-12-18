@@ -146,6 +146,9 @@ pub fn validate_content_graph(sprite_content: &ambition_platformer2d::sprite_she
     let mut not_generated = Vec::new();
     let door_locks = crate::door_locks::lowered_door_locks(pack);
     validate_room_links(&rooms, &links, &|zone: &str| door_locks.contains_key(zone), &mut report);
+    if let Err(errors) = crate::world_preparation::validate_breakable_placements(&rooms, Some(pack)) {
+        report.extend_errors(errors);
+    }
     warn_of_hall_doors_with_no_way_back(&links, &mut report);
     if let Some(music) = music {
         validate_room_music_tracks(project, music, &mut not_generated);

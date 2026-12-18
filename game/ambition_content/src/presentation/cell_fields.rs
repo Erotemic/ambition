@@ -21,7 +21,9 @@
 //! field, again only in a frame with a new generation. Nothing in the
 //! simulation reads a cell, and a rewind does not take a field back.
 //!
-//! Limit: a content reload does not restate the fields: a restart does.
+//! A content reload that changes the rows shows them at once: each shown
+//! field is taken back and shown again from the new book, seeded anew. A
+//! reload that leaves the rows alone leaves the fields running.
 
 use std::collections::BTreeMap;
 
@@ -32,8 +34,8 @@ use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
 use ambition_cells::{Edges, Field, Growth, Rule, Watch};
 use ambition_content_schemas::cell_fields::{
-    lowered_cell_fields, parse_color, placed_pattern, CellBackdropRow, CellEdges, CellFieldRow, CellGrowth, CellSeed,
-    CellShape, CELL_PROP_PREFIX,
+    lowered_cell_fields, parse_color, placed_pattern, CellBackdropRow, CellEdges, CellFieldRow, CellFields, CellGrowth,
+    CellSeed, CellShape, CELL_PROP_PREFIX,
 };
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, InRoomInstance, SessionScopeSet, SessionSpawnScope, SpawnSessionScopedExt,
@@ -69,6 +71,9 @@ pub fn install(app: &mut App) {
 /// The pack's fields, read into what the presenter runs.
 #[derive(Resource, Clone, Debug, Default)]
 pub struct CellFieldBook {
+    /// The rows the book was read from: a new pack with the same rows keeps
+    /// the book, and the fields it shows.
+    rows: Option<CellFields>,
     fields: BTreeMap<String, FieldRecipe>,
     backdrops: Vec<CellBackdropRow>,
 }
@@ -131,7 +136,7 @@ impl CellFieldBook {
                 Err(error) => warn!("cell field `{name}`: {error}"),
             }
         }
-        CellFieldBook { fields, backdrops: file.backdrops.clone() }
+        CellFieldBook { rows: Some(file.clone()), fields, backdrops: file.backdrops.clone() }
     }
 }
 
@@ -354,13 +359,33 @@ fn shape_mask(shape: CellShape, gap: f32, texels: u32) -> Vec<u8> {
 }
 
 /// Read the selected pack's fields: when there is a pack and no book, and
-/// again when the pack is replaced.
-fn book_cell_fields(mut commands: Commands, pack: Option<Res<SelectedContentPack>>, book: Option<Res<CellFieldBook>>) {
+/// again when the pack is replaced. A replacement with other rows takes back
+/// each shown field, and the systems after this one show it again from the
+/// new book.
+fn book_cell_fields(
+    mut commands: Commands,
+    pack: Option<Res<SelectedContentPack>>,
+    book: Option<Res<CellFieldBook>>,
+    props: Query<Entity, (With<LiveCellField>, Without<CellBackdrop>)>,
+    backdrops: Query<Entity, With<CellBackdrop>>,
+) {
     let Some(pack) = pack else {
         return;
     };
-    if book.is_none() || pack.is_changed() {
+    let Some(book) = book else {
         commands.insert_resource(CellFieldBook::of(pack.get()));
+        return;
+    };
+    if !pack.is_changed() || book.rows.as_ref() == lowered_cell_fields(pack.get()) {
+        return;
+    }
+    commands.insert_resource(CellFieldBook::of(pack.get()));
+    for entity in &props {
+        // The prop goes back to how the renderer spawned it: no picture.
+        commands.entity(entity).try_remove::<(LiveCellField, PreparedSpriteFrame, Sprite, bevy::sprite::Anchor)>();
+    }
+    for entity in &backdrops {
+        commands.entity(entity).try_despawn();
     }
 }
 

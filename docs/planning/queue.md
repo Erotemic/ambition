@@ -1270,16 +1270,35 @@ delete any duplicate Rust value. The [packet catalog](engine/fast-iteration-impl
 owns candidate ports and checks; recheck the current source rather than using
 the 2026-10-16 declaration count as a new inventory.
 
-**Census 2026-11-30 (source, not the old count).**
+**Census 2026-12-17 (source, not the old count).**
 - Every demo pack's test pins zero unwatched schemas: Smash, versus, Sanic
   and Mary-O.
-- A temporary probe (not kept) listed Ambition's shipped pack: 43 schemas,
-  and one, `world_manifest` (`data/worlds.ron`), does not take part in a
-  reload. An edit to it is refused and costs a restart, not a Cargo build.
-- Restating it would mean adding and removing whole LDtk worlds in a
-  running session. Under the restart-is-fine rule that is not selected.
-- No other startup-only authored value was found. Reopen this row when a
-  new schema or reader appears.
+- Ambition's shipped pack has a kept census:
+  `every_schema_of_the_pack_reloads_but_the_world_list`. Only
+  `world_manifest` (`data/worlds.ron`) does not take part in a reload. An
+  edit to it is refused and costs a restart, not a Cargo build. Restating it
+  would mean adding and removing whole LDtk worlds in a running session.
+  Under the restart-is-fine rule that is not selected.
+- Three schemas arrived after the 2026-11-30 census with no reload family,
+  so a save of any of them refused the whole reload. Each now takes part:
+  - `door_locks`: a shared-row product of the `DoorLockRegistry`
+    (`publish_door_locks`). A door reads the registry when it is crossed.
+    Another provider's zone refuses the candidate, and so does a link to a
+    lock that the candidate drops (the content graph).
+  - `fracture_materials`: a `PACK_RULES` row, restated for Ambition's rooms.
+    The breakables read the rules each frame. The content graph now refuses
+    a candidate that drops a profile or look that a placement names (it
+    called only the launch check before).
+  - `cell_fields`: the presenter reads the selected pack. When the rows
+    change, it takes back each shown field and shows it again from the new
+    rows. When the rows stay the same, the fields keep running.
+- Temporary probes (not kept) moved a lock from `Key` to `Bars` and a
+  fracture bounce from 0.22 to 0.33 through a reload and an activation, and
+  swapped a panel's rule from W90 to W30. A same-rows pack was the control,
+  and the field and its picture stayed. A candidate without `fabric` was
+  refused (`lab_woven_bags`). The probe run took about 7 s, with no Cargo
+  build of the content.
+- Reopen this row when the census test names a new schema.
 
 **Launcher words restated (2026-11-14):** Ambition's launcher row and its
 preparation's name (`data/ambition_text.ron`: `launcher.label`,

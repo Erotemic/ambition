@@ -865,6 +865,14 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_gate_portals,
     },
     PackDerivedFamily {
+        domain: ambition_content_schemas::cell_fields::CELL_FIELDS_SCHEMA,
+        publish: publish_nothing_the_cell_presenter_reads_from_the_selection,
+    },
+    PackDerivedFamily {
+        domain: ambition_platformer2d::world::rooms::DOOR_LOCKS_SCHEMA,
+        publish: publish_door_locks,
+    },
+    PackDerivedFamily {
         domain: ambition_content_schemas::gate_network::GATE_NETWORK_SCHEMA,
         publish: publish_gate_network,
     },
@@ -945,6 +953,14 @@ const PACK_RULES: &[PackRules] = &[
         state: |world, pack, statement| state_pack_rules::<ambition_platformer2d_world::creation::BreakableCreationLimits>(
             world, pack, ambition_platformer2d_world::creation::BREAKABLE_CREATION_RULES_SCHEMA, RulesScope::UntaggedRooms, statement),
     },
+    // The breakables of a room read their fracture materials each frame, so
+    // a restated material shows on the next blow. The content graph refuses a
+    // candidate that drops a material a placement names.
+    PackRules {
+        domain: ambition_vfx::fracture_material::SCHEMA,
+        state: |world, pack, statement| state_pack_rules::<ambition_vfx::fracture_material::FractureMaterials>(
+            world, pack, ambition_vfx::fracture_material::SCHEMA, RulesScope::UntaggedRooms, statement),
+    },
     PackRules {
         domain: ambition_platformer2d_world::creation::ACTOR_CREATION_RULES_SCHEMA,
         state: |world, pack, statement| state_pack_rules::<ambition_platformer2d_world::creation::ActorCreationLimits>(
@@ -993,6 +1009,15 @@ fn publish_nothing_a_running_game_reads(
 /// them from the selected pack each time it spawns, so the next start draws
 /// the candidate's gifts.
 fn publish_nothing_the_vanity_card_reads_at_spawn(
+    _world: &mut bevy::ecs::world::World,
+    _pack: &ambition_content_pack::PreparedContentPack,
+) {
+}
+
+/// The cell fields publish nothing at the commit: their presenter reads the
+/// selected pack when it is replaced, and shows each field again from rows
+/// that changed (`presentation::cell_fields`).
+fn publish_nothing_the_cell_presenter_reads_from_the_selection(
     _world: &mut bevy::ecs::world::World,
     _pack: &ambition_content_pack::PreparedContentPack,
 ) {
@@ -1191,6 +1216,10 @@ fn shared_row_products() -> Vec<ambition_platformer2d::content::live_reload::Res
             ambition_platformer2d::world::rooms::GATE_PORTALS_SCHEMA,
             move |registry, pack| registry.state(provider, &crate::gate_portals::lowered_gate_portals(pack)),
         ),
+        Restater::rows_in::<ambition_platformer2d::world::rooms::DoorLockRegistry>(
+            ambition_platformer2d::world::rooms::DOOR_LOCKS_SCHEMA,
+            move |registry, pack| registry.state(provider, &crate::door_locks::lowered_door_locks(pack)),
+        ),
         #[cfg(feature = "render")]
         wielded_item_art_product(),
     ]
@@ -1386,6 +1415,17 @@ pub(crate) fn publish_gate_portals(
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
     publish_shared_rows(world, pack, ambition_platformer2d::world::rooms::GATE_PORTALS_SCHEMA);
+}
+
+/// The door locks restate Ambition's rows of the registry, which a door
+/// asks each time it is crossed. Another provider's zone refuses the reload
+/// ([`candidate_shared_rows`]); a link that names a lock the candidate drops
+/// refuses it as well (the content graph).
+pub(crate) fn publish_door_locks(
+    world: &mut bevy::ecs::world::World,
+    pack: &ambition_content_pack::PreparedContentPack,
+) {
+    publish_shared_rows(world, pack, ambition_platformer2d::world::rooms::DOOR_LOCKS_SCHEMA);
 }
 
 /// The gate network is replaced whole: it is one game's network. The live

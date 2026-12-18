@@ -39,11 +39,14 @@ use bevy::{
 };
 
 const FADE_SECONDS: f32 = 0.22;
-/// Behind her body, so her own translucent edges lie over the band.
-const OVERLAY_DEPTH: f32 = -0.25;
+/// The aura is drawn twice: behind her body, and (a sparse part of it, and
+/// the near halves of the rings about her fists) in front of it.
+const BEHIND: f32 = -0.25;
+const IN_FRONT: f32 = 0.7;
 /// How far the envelope's quad reaches past her body's on each side.
-const QUAD_REACH: f32 = 0.24;
-/// The band's width at full strength, in parts of her frame's height.
+const QUAD_REACH: f32 = 0.3;
+/// One band, the unit of the aura's sizes and speeds, in parts of her
+/// frame's height.
 const BAND: f32 = 0.05;
 /// The readers of her hand parts, and the tracks each reads.
 const HAND_READERS: [(&str, &[&str]); 2] = [
@@ -98,13 +101,15 @@ struct FiaEnvelope {
 
 #[derive(Component, Debug)]
 #[relationship_target(relationship = EnvelopeOverlay, linked_spawn)]
-struct EnvelopeSource(Entity);
+struct EnvelopeSource(Vec<Entity>);
 
 #[derive(Component, Debug)]
 #[relationship(relationship_target = EnvelopeSource)]
 struct EnvelopeOverlay {
     #[relationship]
     source: Entity,
+    /// The overlay in front of her body, else the one behind.
+    front: bool,
 }
 
 pub(super) fn install(app: &mut App) {
@@ -218,27 +223,29 @@ fn attach_overlays(
     >,
 ) {
     for (source, session, room) in &sources {
-        let material = materials.add(FiaEnvelopeMaterial {
-            uv_rect: Vec4::ZERO,
-            control: Vec4::ZERO,
-            frame_rect: Vec4::new(0.0, 0.0, 1.0, 1.0),
-            geometry: Vec4::ZERO,
-            image: Handle::default(),
-            hands: Vec4::splat(-1.0),
-            style: Vec4::ZERO,
-        });
-        commands.spawn_session_scoped(
-            super::overlay_scope_of(session, room),
-            (
-                Name::new("Fia Void envelope"),
-                RoomVisual,
-                quad.prepare(material),
-                Transform::IDENTITY,
-                Visibility::Hidden,
-                BodySurfaceOverlay::for_body(source),
-                EnvelopeOverlay { source },
-            ),
-        );
+        for front in [false, true] {
+            let material = materials.add(FiaEnvelopeMaterial {
+                uv_rect: Vec4::ZERO,
+                control: Vec4::ZERO,
+                frame_rect: Vec4::new(0.0, 0.0, 1.0, 1.0),
+                geometry: Vec4::ZERO,
+                image: Handle::default(),
+                hands: Vec4::splat(-1.0),
+                style: Vec4::ZERO,
+            });
+            commands.spawn_session_scoped(
+                super::overlay_scope_of(session, room),
+                (
+                    Name::new(if front { "Fia Void aura (front)" } else { "Fia Void aura (behind)" }),
+                    RoomVisual,
+                    quad.prepare(material),
+                    Transform::IDENTITY,
+                    Visibility::Hidden,
+                    BodySurfaceOverlay::for_body(source),
+                    EnvelopeOverlay { source, front },
+                ),
+            );
+        }
     }
 }
 
@@ -295,7 +302,7 @@ fn sync_overlays(
             QUAD_REACH,
             frame_pixels.y * band_at(state.level),
         );
-        let mut place = image.overlay_transform(OVERLAY_DEPTH);
+        let mut place = image.overlay_transform(if overlay.front { IN_FRONT } else { BEHIND });
         material.image = image.image;
         place.scale.x *= 1.0 + 2.0 * QUAD_REACH;
         place.scale.y *= 1.0 + 2.0 * QUAD_REACH;
@@ -314,7 +321,7 @@ fn sync_overlays(
         // The touched look's void is in her hands; with no hands to read it
         // streaks off her whole outline.
         let whole = state.target >= 1.0 || (near.x < 0.0 && far.x < 0.0);
-        material.style = Vec4::new(f32::from(u8::from(whole)), 0.0, 0.0, 0.0);
+        material.style = Vec4::new(f32::from(u8::from(whole)), f32::from(u8::from(overlay.front)), 0.0, 0.0);
         transform.set_if_neq(place);
         visibility.set_if_neq(Visibility::Visible);
     }
@@ -328,8 +335,8 @@ mod tests {
     fn the_band_is_thin_and_widens_with_the_look() {
         let (quiet, full, descent) = (band_at(0.55), band_at(1.0), band_at(1.35));
         assert!(quiet < full && full < descent);
-        // Close about her: a few hundredths of her height, and inside the
-        // overlay's quad even where it reaches furthest (1.9 bands, upward).
-        assert!(descent < 0.06 && descent * 1.9 < QUAD_REACH, "{descent}");
+        // A quad flies at most 3 bands a second for 2.3 seconds (7 bands),
+        // and must stay inside the overlay's quad.
+        assert!(descent * 7.0 < QUAD_REACH * 1.5, "{descent}");
     }
 }

@@ -9,9 +9,10 @@
 //! bands and frame rects only say where a frame is drawn from.
 //!
 //! In the projection: the key, the target, the frame size, the body metrics
-//! (boxes, parts, polygons, feet, per-animation hurtboxes, hitboxes and frame
-//! durations), the tuning, the drawn facing, each row's animation, frame
-//! count, durations and mirror, and the standing-surface anchors of each of
+//! (boxes, parts, polygons, feet, per-animation hurtboxes, hitboxes, named
+//! body points and frame durations), the tuning, the drawn facing, each row's
+//! animation, frame count, durations and mirror, and the standing-surface
+//! anchors of each of
 //! its frames (`crate::surfaces`). Out of it: `image`, `images`,
 //! `label_width`, `y_offset`, and each row's `row_index`, `page` and the rest
 //! of its `rects`.
@@ -97,6 +98,13 @@ fn write_animation(out: &mut Vec<u8>, animation: &AnimationMetrics) {
     put_opt(out, animation.frame_duration_secs.as_ref(), |out, secs| put_f32(out, *secs));
     put_opt(out, animation.hurtbox.as_ref(), write_box);
     put_opt(out, animation.hitbox.as_ref(), write_box);
+    // The simulation reads the body's named points (a conductor measures from
+    // the drawn core).
+    put_u64(out, animation.points.len() as u64);
+    for (name, point) in &animation.points {
+        put_str(out, name);
+        put_seq(out, &point.frames, write_point);
+    }
 }
 
 fn write_box(out: &mut Vec<u8>, volume: &AnimationBox) {

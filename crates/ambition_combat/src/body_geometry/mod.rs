@@ -194,6 +194,18 @@ pub fn animation_frame_index(
     ambition_sprite_sheet::frame_at(entry, elapsed_s)
 }
 
+/// A named body point (`AnimationMetrics::points`, sprite-frame pixels) in
+/// world units, by the same map as the boxes below, before any mirroring.
+pub fn world_space_animation_point(
+    point: (f32, f32),
+    frame_width: u32,
+    frame_height: u32,
+    world_center: ae::Vec2,
+    world_size: ae::Vec2,
+) -> ae::Vec2 {
+    world_point_from_pixel(point.0, point.1, frame_width, frame_height, world_center, world_size)
+}
+
 /// World-space volumes for one authored animation box, at the frame being shown.
 ///
 /// Per-frame data still outranks the coarse per-animation box, so a large moving

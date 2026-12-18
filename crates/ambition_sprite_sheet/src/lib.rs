@@ -433,6 +433,20 @@ pub struct AnimationMetrics {
     /// `spike_halo`, etc.) author one or more rects.
     #[serde(default)]
     pub hitbox: Option<AnimationBox>,
+    /// Named points of the drawn body, one per frame of the row, in
+    /// sprite-frame pixels (the space of `hitbox`): where the art draws a part
+    /// the game reads, such as the Gram Reaper's core. Sampled by frame like
+    /// [`AnimationBox::frames`], at `frame_duration_secs`.
+    #[serde(default)]
+    pub points: std::collections::BTreeMap<String, AnimationPoint>,
+}
+
+/// One named point of the drawn body ([`AnimationMetrics::points`]).
+#[derive(Debug, Clone, Deserialize, Default, PartialEq)]
+pub struct AnimationPoint {
+    /// Where each frame draws it, in sprite-frame pixels.
+    #[serde(default)]
+    pub frames: Vec<(f32, f32)>,
 }
 
 /// One animation's hit-or-hurt box, expressed as multi-rect parts

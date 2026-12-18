@@ -17,8 +17,10 @@ use bevy::prelude::Component;
 use ambition_platformer2d_core::BodyKinematics;
 
 /// Authored configuration + identity for a boss actor. Also serves as
-/// the boss marker component (see module docs).
+/// the boss marker component (see module docs). A boss carries its drawn
+/// points from birth, so the simulation never inserts them mid-timeline.
 #[derive(Component, Clone, Debug)]
+#[require(crate::conduct::DrawnPoints)]
 pub struct BossConfig {
     pub id: String,
     pub name: String,

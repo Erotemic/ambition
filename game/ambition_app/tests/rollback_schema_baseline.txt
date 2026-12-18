@@ -152,6 +152,7 @@ boss.conducted_facing	component-clone-custom-checksum	ConductedFacing	bevy_ggrs 
 boss.conducted_sequence	component-clone-cursor	ConductedSequence	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
 boss.config	component-clone	BossConfig	bevy_ggrs clone snapshot; not in the session checksum
 boss.defeats_since_checkpoint	resource-clone-custom-checksum	BossDefeatsSinceCheckpoint	bevy_ggrs clone snapshot + the boss placements cleared since the last checkpoint and who won each, which a replay of their room retracts
+boss.drawn_points	component-clone-custom-checksum	DrawnPoints	bevy_ggrs clone snapshot + the named points of the frame a conducted boss drew, read by its next trigger
 boss.encounter	component-clone-cursor	BossEncounter	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
 boss.limb_strike_box	component-clone-cursor	LimbStrikeBox	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
 boss.limb_surface_contact	component-clone-custom-checksum	LimbSurfaceContact	bevy_ggrs clone snapshot + the solid contact point in world coordinates from the last limb pose

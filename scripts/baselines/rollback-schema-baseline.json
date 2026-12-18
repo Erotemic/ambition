@@ -74,6 +74,7 @@
       "boss.conducted_facing\tcomponent-clone-custom-checksum\tConductedFacing\tbevy_ggrs clone snapshot + the side a conducted boss faces while its module holds its pose",
       "boss.conducted_sequence\tcomponent-clone-cursor\tConductedSequence",
       "boss.defeats_since_checkpoint\tresource-clone-custom-checksum\tBossDefeatsSinceCheckpoint\tbevy_ggrs clone snapshot + the boss placements cleared since the last checkpoint and who won each, which a replay of their room retracts",
+      "boss.drawn_points\tcomponent-clone-custom-checksum\tDrawnPoints\tbevy_ggrs clone snapshot + the named points of the frame a conducted boss drew, read by its next trigger",
       "boss.encounter\tcomponent-clone-cursor\tBossEncounter",
       "boss.limb_strike_box\tcomponent-clone-cursor\tLimbStrikeBox",
       "boss.limb_surface_contact\tcomponent-clone-custom-checksum\tLimbSurfaceContact\tbevy_ggrs clone snapshot + the solid contact point in world coordinates from the last limb pose",

@@ -168,6 +168,9 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::drain_drawn_rows::<InBossConduct>.pipe(crate::conduct::draw_rows),
     );
+    // What the boss drew this tick, for its conductor's next trigger: after
+    // every request of the phase, every tick.
+    app.install_extension_lowering_maintenance(BOSS_CONDUCT, crate::conduct::record_drawn_points);
     // The held strike reads the pose and row that the earlier adapters set.
     app.install_extension_submitted_request::<ambition_combat_port::HeldArtStrikePort, _>(
         BOSS_CONDUCT,

@@ -71,6 +71,31 @@ fn a_sheet_whose_mechanics_differ_has_another_digest() {
     let mut taller = super::tests::base();
     taller.frame_height = 97;
     assert_ne!(base, digest(&taller), "the frame size changed and the digest did not");
+    // A named body point is read by the simulation (a conductor measures from
+    // the drawn core), so where the art draws it is mechanics.
+    let with_core = |point: &str| {
+        let text = format!(
+            r#"[(target: "bob", image: "bob_spritesheet.png", label_width: 100, frame_width: 64, frame_height: 96,
+                body_metrics: Some((body_pixel_bbox: Some((x: 10, y: 20, w: 40, h: 70)),
+                    animations: {{"attack": (frame_duration_secs: Some(0.05),
+                        hurtbox: Some((poly: [(1.0, 2.0), (8.0, 9.0), (3.0, 9.0)])){point})}},
+                    feet_anchor_norm: Some((x: 0.5, y: 0.98)))),
+                rows: [
+                    (animation: "idle", row_index: 0, frame_count: 2, duration_ms: 200, duration_secs: 0.2,
+                     rects: [(x: 100, y: 0, w: 64, h: 96), (x: 164, y: 0, w: 64, h: 96)]),
+                    (animation: "attack", row_index: 1, frame_count: 1, duration_ms: 50, duration_secs: 0.05,
+                     page: 0, rects: [(x: 100, y: 96, w: 64, h: 96)]),
+                ])]"#
+        );
+        let mut records: Vec<SheetRecord> = ron::from_str(&text).expect("the fixture sheet parses");
+        let mut record = records.remove(0);
+        record.key = "bob".to_string();
+        digest(&record)
+    };
+    assert_eq!(base, with_core(""), "control: the same sheet written again");
+    let with_core = |x: f32| with_core(&format!(r#", points: {{"core": (frames: [({x}, 40.0)])}}"#));
+    assert_ne!(base, with_core(30.0), "a body point appeared and the digest did not move");
+    assert_ne!(with_core(30.0), with_core(31.0), "a body point moved and the digest did not");
 }
 
 /// Two records cannot be read as one: the boundary between them is in the

@@ -52,6 +52,9 @@ pub struct LightningLook {
     /// The radius of the light where a bolt lands (and at an aura's middle).
     /// Zero: none.
     pub contact_glow: f32,
+    /// A tint colours the middle too, not only the halo ([`Self::tinted`]):
+    /// a look drawn in one colour, which its tint's alpha fades out whole.
+    pub tint_core: bool,
 }
 
 impl LightningLook {
@@ -66,6 +69,7 @@ impl LightningLook {
         flicker_s: 0.045,
         grow_s: 0.05,
         contact_glow: 46.0,
+        tint_core: false,
     };
 
     /// A channel held from a hand or a node to a target: thinner, wilder,
@@ -80,6 +84,7 @@ impl LightningLook {
         flicker_s: 0.035,
         grow_s: 0.08,
         contact_glow: 26.0,
+        tint_core: false,
     };
 
     /// Short arcs between two close points (a pair of neck bolts).
@@ -93,6 +98,7 @@ impl LightningLook {
         flicker_s: 0.05,
         grow_s: 0.0,
         contact_glow: 10.0,
+        tint_core: false,
     };
 
     /// A powered-up body's crackle (a Super Saiyan 2's): arcs that crawl the
@@ -107,6 +113,7 @@ impl LightningLook {
         flicker_s: 0.07,
         grow_s: 0.0,
         contact_glow: 0.0,
+        tint_core: false,
     };
 
     /// A sight line: where a shot is about to go. Thin, dead straight and
@@ -121,6 +128,7 @@ impl LightningLook {
         flicker_s: 0.1,
         grow_s: 0.14,
         contact_glow: 8.0,
+        tint_core: false,
     };
 
     /// A steady link between parts of a formation.
@@ -134,6 +142,24 @@ impl LightningLook {
         flicker_s: 0.11,
         grow_s: 0.0,
         contact_glow: 0.0,
+        tint_core: false,
+    };
+
+    /// A guide: a still, dead-straight line shown to the player (where to
+    /// bring a boss), not a bolt. Its tint colours it whole, so its alpha
+    /// fades all of it, at every detail level (the halo is drawn only at the
+    /// richer ones).
+    pub const GUIDE: LightningLook = LightningLook {
+        glow: [0.58, 0.80, 1.0, 0.16],
+        core: [0.58, 0.80, 1.0, 0.35],
+        width: 1.7,
+        glow_scale: 3.2,
+        jag: 0.0,
+        forks: 0,
+        flicker_s: 3600.0,
+        grow_s: 0.0,
+        contact_glow: 0.0,
+        tint_core: true,
     };
 
     /// The look a module names on the lightning ports, or `None`.
@@ -145,12 +171,19 @@ impl LightningLook {
             "aura" => Self::AURA,
             "sight" => Self::SIGHT,
             "tether" => Self::TETHER,
+            "guide" => Self::GUIDE,
             _ => return None,
         })
     }
 
-    /// This look in another hue: `glow`'s colour, the core kept white-hot.
+    /// This look in another hue: `glow`'s colour, the core kept white-hot;
+    /// for a look that [`tint_core`](Self::tint_core)s, the core is `glow`
+    /// itself and the halo a fainter `glow`.
     pub fn tinted(self, glow: [f32; 4]) -> LightningLook {
+        if self.tint_core {
+            let [r, g, b, a] = glow;
+            return LightningLook { glow: [r, g, b, a * 0.45], core: glow, ..self };
+        }
         LightningLook { glow, ..self }
     }
 }
@@ -196,8 +229,20 @@ mod tests {
     }
 
     #[test]
+    fn a_guide_is_tinted_whole_and_a_bolt_keeps_its_white_middle() {
+        let gold = [1.0, 0.8, 0.3, 0.6];
+        let guide = LightningLook::GUIDE.tinted(gold);
+        assert_eq!(guide.core, gold, "a guide's middle is its tint");
+        assert_eq!(guide.glow, [1.0, 0.8, 0.3, 0.6 * 0.45]);
+        let gone = LightningLook::GUIDE.tinted([1.0, 0.8, 0.3, 0.0]);
+        assert_eq!((gone.core[3], gone.glow[3]), (0.0, 0.0), "a guide fades out whole with its tint");
+        let bolt = LightningLook::TETHER.tinted(gold);
+        assert_eq!((bolt.glow, bolt.core), (gold, LightningLook::TETHER.core), "a bolt's middle stays white-hot");
+    }
+
+    #[test]
     fn every_named_look_is_found_and_an_unknown_one_is_not() {
-        for name in ["strike", "force", "spark_gap", "aura", "sight"] {
+        for name in ["strike", "force", "spark_gap", "aura", "sight", "tether", "guide"] {
             assert!(LightningLook::named(name).is_some(), "{name}");
         }
         assert_eq!(LightningLook::named("plasma"), None);

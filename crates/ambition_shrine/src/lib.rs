@@ -53,7 +53,7 @@ impl Plugin for ShrinePlugin {
 /// checkpoint is one fact a tick, written for the first body (in the driven
 /// bodies' rewind-stable order) that rests, and it is where that body stood.
 pub fn heal_save_shrine_system(
-    driven: ambition_held_items::DrivenBodies,
+    driven: ambition_platformer2d_interaction::DrivenBodies,
     mut bodies: Query<(
         &ActorControl,
         &BodyKinematics,

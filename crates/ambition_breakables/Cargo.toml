@@ -14,6 +14,7 @@ ambition_extension_sdk = { path = "../ambition_extension_sdk" }
 ambition_world_port = { path = "../ambition_world_port" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_combat = { path = "../ambition_combat" }
+ambition_damage = { path = "../ambition_damage" }
 ambition_interaction = { path = "../ambition_interaction" }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
@@ -25,3 +26,7 @@ ambition_time = { path = "../ambition_time" }
 ambition_sfx = { path = "../ambition_sfx" }
 ambition_vfx = { path = "../ambition_vfx" }
 bevy = { version = "0.19.1", default-features = false }
+
+[dev-dependencies]
+# The hit tests read a fracture-material table written as RON.
+ron = { workspace = true }

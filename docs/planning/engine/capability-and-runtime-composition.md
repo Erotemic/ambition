@@ -458,10 +458,12 @@ them. So the order is by column, not by row:
    fight already stated under a summon's name, which the match now grants
    with the seat. And its touch is not an attack: the match's preparation
    builds the seat's body with no contact damage, as a summoner declines the
-   hazard for a mount, so the contact pass has no rule about seats. Two
-   reads remain (`--domain ambition_match --sites`, the `actor` rows): the
-   terms a match puts on the kit a seat wears, and the match as the context
-   of the bark draw. Read the rest of the boss rows the same way
+   hazard for a mount, so the contact pass has no rule about seats. The
+   two reads left after that (the terms a match puts on the kit a seat
+   wears, and the match as the context of the bark draw) went 2026-12-18:
+   the match publishes both in lower vocabularies (`SeatTermsBook`,
+   `MatchRandomContext`; see the record under "Optional domains"), and the
+   kernel links the match only in its tests. Read the rest of the boss rows the same way
    (`--domain ambition_boss_encounter --sites`, the `actor` rows): a site
    that takes one authored fact from the config is a grant in that fact's
    vocabulary; a site that asks "is this a boss" is the filter above.

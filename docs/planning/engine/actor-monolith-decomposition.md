@@ -1003,11 +1003,13 @@ the kernel may keep:
 
 From the dispatch to the group, which the cut must remove:
 
-- The dispatch's plugin schedules `social::observe_harm` after
+- The dispatch's plugin scheduled `social::observe_harm` after
   `apply_actor_stimuli` and before `rally_allies_to_the_fight`. This is
   the "installs a system that is not the domain's" row of
-  [the cut](capability-and-runtime-composition.md#optional-domains-are-customers-of-the-core):
-  the group's plugin installs it with the same two edges.
+  [the cut](capability-and-runtime-composition.md#optional-domains-are-customers-of-the-core).
+  **Cut 2026-12-18:** the body plugin's lives block, which installs the
+  rest of the group, installs it with the same two edges and the same
+  phase.
 - The idle bark in `actors/update.rs` reads `seating::ChairUse`,
   `life::LifeBook` and `life::LifeLedger` to ask whether a seated
   resident's gathering holds that resident's voice. This is a value read.

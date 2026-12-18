@@ -258,7 +258,6 @@ profile = ["bevy/trace", "bevy/trace_tracy"]
 [dependencies]
 ambition_geometry_observation = { path = "../ambition_geometry_observation" }
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
-ambition_breakables = { path = "../ambition_breakables" }
 bevy_ecs = { version = "0.19.1", default-features = false }
 # `ambition_sfx` stays in the dep graph regardless of the `audio`
 # feature: it has no audio backend deps and the sim layer
@@ -373,6 +372,8 @@ ambition_abilities = { path = "../ambition_abilities", features = ["test-support
 ambition_match = { path = "../ambition_match" }
 # The drop tests build pickups with the item domain's spawners and read them.
 ambition_platformer2d_items = { path = "../ambition_platformer2d_items" }
+# A projectile test breaks a crate; the breakables apply their own hits.
+ambition_breakables = { path = "../ambition_breakables" }
 # Tests use developer fixtures and counters. Runtime code must not depend
 # on the developer-tools crate.
 ambition_dev_tools = { path = "../ambition_dev_tools" }

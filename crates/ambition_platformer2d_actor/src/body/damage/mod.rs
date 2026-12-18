@@ -1,17 +1,14 @@
-//! Hit event application for ECS-owned feature entities.
+//! Hit event application for ECS-owned bodies.
 //!
 //! Drains [`HitEvent`] messages and applies them to actors (peaceful +
-//! hostile), bosses, and breakables — including the side effects
-//! (banners, VFX, SFX, debris, gameplay effects, hit-stop) those hits
-//! produce. Pogo-orb resolution lives in this same drain loop and
-//! branches on `HitSource::Pogo` to do orb-AABB matching rather
-//! than broadcast volume overlap. Read-only `ecs_hit_event_hits_*`
-//! predicates live here too so the attack / projectile systems can
-//! pre-check whether a queued hit will actually land before kicking off
-//! cues.
+//! hostile) and bosses, including the side effects (banners, VFX, SFX,
+//! debris, gameplay effects, hit-stop) those hits produce. A hit on a world
+//! object (a breakable, a pogo on one) is its domain's to apply
+//! (`ambition_breakables::hits`), after this drain. Read-only
+//! `ecs_hit_event_hits_*` predicates live here too so the attack /
+//! projectile systems can pre-check whether a queued hit will actually land
+//! before kicking off cues.
 
-use ambition_breakables::{AcceptedImpact, BreakEffect, BreakResponses, BreakStrike, BreakableFeature, StrikeCause, StrikeOrigin};
-use ambition_vfx::vfx::BreakMotion;
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::{
@@ -19,30 +16,15 @@ use bevy::prelude::{
 };
 
 use super::BodyCombat;
-use ambition_combat::components::{
-    ActorDisposition, CenteredAabb, FeatureId, FeatureName};
-use ambition_combat::events::{GameplayBanner, HitEvent, HitSource, HitTarget, SetFlagsRequested};
-use ambition_combat::util::approximately_same_aabb;
+use ambition_combat::components::{ActorDisposition, FeatureId};
+use ambition_combat::events::{GameplayBanner, HitEvent, HitSource, SetFlagsRequested};
 use ambition_combat::events::ActorStimulus;
-use ambition_platformer2d_shared_tangle::{
-    lifecycle::{BrokenCommitted, FeatureSimEntity, SessionScopedEntity, SessionSpawnScope},
-    sim_id::SimId,
-};
+use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 use ambition_sfx::SfxWriter;
 use ambition_vfx::vfx::DebrisBurstMessage;
 #[cfg(test)]
 use ambition_vfx::vfx::VfxMessage;
 use ambition_vfx::vfx::VfxWriter;
-
-/// Whether an event's ignore list names `prefix:id`.
-fn target_is_ignored(ignored_targets: &[String], prefix: &str, id: &str) -> bool {
-    ignored_targets.iter().any(|ignored| {
-        ignored
-            .strip_prefix(prefix)
-            .and_then(|rest| rest.strip_prefix(':'))
-            == Some(id)
-    })
-}
 
 #[derive(SystemParam)]
 pub struct FeatureHitWriters<'w, 's> {
@@ -97,7 +79,6 @@ pub struct FeatureHitWriters<'w, 's> {
     /// an ability pickup each have to state their parent's identity or no render
     /// family will claim them — see the item domain's `loot::dynamic_drop_origin`.
     pub identities: Query<'w, 's, &'static ambition_platformer2d_shared_tangle::sim_id::SimId>,
-    pub break_responses: BreakResponses<'w, 's>,
     /// The live room each body is in, by its stamp: what falls out of a death
     /// lands in the dead body's room (see [`Self::spawn_scope_from`]). Read
     /// apart from `identities`, because a body's room does not depend on
@@ -139,33 +120,6 @@ impl FeatureHitWriters<'_, '_> {
             |_| Default::default(),
             |(floor, turns, _)| (floor.copied().unwrap_or_default(), turns.copied().unwrap_or_default()),
         )
-    }
-
-    fn emit_breakable_impact(
-        &mut self,
-        origin: &StrikeOrigin<'_>,
-        feature: &BreakableFeature,
-        outcome: AcceptedImpact,
-        motion: BreakMotion,
-        event: &HitEvent,
-        weight: Option<ambition_combat::strike_weight::StrikeWeightRules>,
-    ) {
-        let attacker_source = self.source_of(event.attacker);
-        let effect = BreakEffect {
-            bounds: origin.bounds,
-            motion,
-            tick: self.tick.as_deref().map_or(0, |tick| tick.0),
-            object: origin.object,
-            session: origin.scope.id(),
-            strike: Some(BreakStrike {
-                damage: event.damage,
-                launch: event.scenery_launch(origin.bounds),
-                weight,
-                cue: event.strike_sfx,
-                attacker_source: attacker_source.as_ref(),
-            }),
-        };
-        self.break_responses.emit(effect, feature, outcome, &mut self.sfx, &mut self.vfx.for_room(origin.scope.room()));
     }
 
     /// Whether `body` carries a world object. Its death then mints no weapon:
@@ -429,18 +383,6 @@ pub fn apply_feature_hit_events(
     // The session's prepared cast (a struck NPC's own voice), its generation
     // and the item catalog.
     catalogs: FeatureHitCatalogs,
-    mut breakables: Query<
-        (
-            Entity,
-            &FeatureId,
-            &FeatureName,
-            &CenteredAabb,
-            Option<&SimId>,
-            Option<&SessionScopedEntity>,
-            &mut BreakableFeature,
-        ),
-        With<FeatureSimEntity>,
-    >,
     mut actors: Query<
         (
             Entity,
@@ -551,40 +493,23 @@ pub fn apply_feature_hit_events(
         return;
     }
     let base_feel = bark_draw.feel();
-    // Wave-1 follow-up: apply the player's outgoing power-slider scale to their
-    // MELEE, the way `ProjectileKind::spec` already scales player projectiles.
-    // Enemy melee (a non-`PlayerSlash` source) is untouched; incoming
-    // difficulty/assist is the separate `resolve_body_hit` scale.
-    let outgoing_melee_scale = damage_policy
-        .as_deref()
-        .copied()
-        .unwrap_or_default()
-        .outgoing;
+    let damage_policy = damage_policy.as_deref().copied().unwrap_or_default();
     let powers = powers.as_deref().copied().unwrap_or_default();
     for mut event in hit_events.read().cloned() {
-        // The ONE seam the human's outgoing melee is scaled by their difficulty
-        // slider. Scale once, before any victim reads `event.damage`; projectiles
-        // are already scaled at spawn, so melee-only avoids double-scaling.
-        //
-        // A possessed enemy's swing carries that spelling and an empowered ally's does not, so the
-        // slider reached the wrong strikes in both directions. And it blocks the cause-vocabulary
-        // fold outright: once one `Melee` covers every swing, this gate would scale ENEMY damage by
-        // the player's own multiplier.
+        // A pogo strikes only world objects, and their domain applies it
+        // (`ambition_breakables::hits`).
+        if matches!(event.source, HitSource::Pogo) {
+            continue;
+        }
+        // The human's outgoing scales, once, before any victim reads
+        // `event.damage` (`PlayerDamagePolicy::dealt_by`).
         let attacker_is_controlled = event
             .attacker
             .is_some_and(|attacker| controlled_attackers.contains(attacker));
-        if attacker_is_controlled && matches!(event.source, HitSource::Melee) {
-            // A real hit keeps at least one; an authored zero (a windbox) stays
-            // a push, as the hitbox's staling keeps it (CR1).
-            event.damage = ambition_combat::hitbox::scale_authored_damage(event.damage, outgoing_melee_scale);
-        }
-        if attacker_is_controlled {
-            event.damage = powers.outgoing_damage(event.damage);
-        }
+        event.damage = damage_policy.dealt_by(&event, attacker_is_controlled, powers);
         // The live room the hit is in (`HitEvent::live_room`). A hit that
-        // names no victim reaches only that room's bodies, bosses and
-        // breakables, and two instances of one room have the same crates at
-        // the same places.
+        // names no victim reaches only that room's bodies, and two instances
+        // of one room have the same bodies at the same places.
         let event_room = event.live_room(&rooms);
         // The rules of the hit's live room: two live rooms can play under two
         // games' rules (OW1). A 3-damage robot hit in an Ambition room is heavy
@@ -592,69 +517,12 @@ pub fn apply_feature_hit_events(
         let resolved_rules = bark_draw.rules_in(event_room);
         let mut feel = base_feel;
         resolved_rules.fold_into_feel(&mut feel);
-        if matches!(event.source, HitSource::Pogo) {
-            for (entity, _id, name, aabb, object, session, mut feature) in &mut breakables {
-                if feature.broken() || !StrikeCause::Pogo.applies_to(&feature) {
-                    continue;
-                }
-                if rooms.of(entity) != event_room {
-                    continue;
-                }
-                let matches = match event.target {
-                    HitTarget::Feature(victim) => victim == entity,
-                    HitTarget::OrbMatch => approximately_same_aabb(aabb.aabb(), event.volume.bounds()),
-                    _ => false,
-                };
-                if !matches {
-                    continue;
-                }
-                let origin = StrikeOrigin {
-                    bounds: aabb.aabb(),
-                    object,
-                    scope: SessionSpawnScope::new(session.map(|session| session.0)).in_room(event_room),
-                    notice: event_room.and_then(|room| writers.objects.reference(entity).map(|object| BrokenCommitted { object, room })),
-                };
-                let Some(outcome) = ambition_breakables::strike(
-                    &mut writers.commands,
-                    entity,
-                    &mut feature,
-                    event.damage,
-                    StrikeCause::Pogo,
-                    &origin,
-                ) else {
-                    continue;
-                };
-                if outcome.broke() && feature.break_banner() {
-                    banner.show_in(rooms.of(entity), format!("shattered {}", name.0.as_str()), 2.6);
-                }
-                writers.emit_breakable_impact(&origin, &feature, outcome,
-                    BreakMotion::Collapse, &event, resolved_rules.strike_weight);
-            }
-            continue;
-        }
         // Relational actor-vs-actor (S3e): an event pre-resolved to a single
         // non-player actor victim (`HitTarget::Body`) is applied to exactly that
         // body, whatever its source direction — this is how an Enemy/Boss swing
         // damages another actor without flowing through the player path.
         let actor_target = match event.target {
             ambition_combat::events::HitTarget::Body(entity) => Some(entity),
-            _ => None,
-        };
-        // ⛔⛔ **A NAMED FEATURE RECIPIENT, AND WITHOUT IT A BROADCAST PICKED ITS
-        // OWN VICTIM.** `UnresolvedFeatures` hands this drain a VOLUME, and the
-        // breakable fold below damages EVERY breakable that volume overlaps — so
-        // one projectile whose contact box spanned two adjacent crates broke
-        // both, and which part of a multi-part boss took the hit was a
-        // query-order answer a rewind need not reproduce. The projectile's swept
-        // contact already chose exactly one recipient; this carries that choice
-        // through to application instead of re-deriving it.
-        //
-        // ⚠ IT NARROWS, IT DOES NOT ROUTE. Both folds still run and both skip
-        // everything that is not this entity, so "exactly one receiver owns a
-        // recipient" stays true by the entity being in one family, not by a
-        // dispatcher deciding which family to ask.
-        let feature_target = match event.target {
-            ambition_combat::events::HitTarget::Feature(entity) => Some(entity),
             _ => None,
         };
         // Is the attacker a HEAVY body? — asked of the attacker entity, which
@@ -841,91 +709,6 @@ pub fn apply_feature_hit_events(
             // now belongs to the ONE victim-side reaction, keyed on the attack's
             // `strike_sfx` over the victim's `HurtFeedback`. This block keeps only
             // the ATTACKER's feel (hitstop / flash / combo-confirm dedup).
-        }
-
-        // Read the live move ledger so two queued volumes of the same move
-        // cannot both damage the same prop before the next tick.
-        let mut breakable_move = if matches!(event.source, HitSource::Melee) {
-            target_attacker
-                .and_then(|attacker| attacker_moves.get_mut(attacker).ok())
-                .filter(|playback| event.attacker_move_instance == Some(playback.instance))
-        } else {
-            None
-        };
-        for (entity, id, name, aabb, object, session, mut feature) in
-            breakables.iter_mut().filter(|_| actor_target.is_none())
-        {
-            if rooms.of(entity) != event_room || feature_target.is_some_and(|named| named != entity) {
-                continue;
-            }
-            if target_is_ignored(&event.ignored_targets, "breakable", id.as_str()) {
-                continue;
-            }
-            if feature.broken() || !StrikeCause::Hit.applies_to(&feature) {
-                continue;
-            }
-            // A cut source is met only where it still stands.
-            if feature_target.is_none() && !event.meets_aabb(feature.struck_bounds(aabb.aabb())) {
-                continue;
-            }
-            if breakable_move.as_ref().is_some_and(|playback| {
-                target_is_ignored(&playback.hit_targets, "breakable", id.as_str())
-            }) {
-                continue;
-            }
-            let origin = StrikeOrigin {
-                bounds: aabb.aabb(),
-                object,
-                scope: SessionSpawnScope::new(session.map(|session| session.0)).in_room(event_room),
-                notice: event_room.and_then(|room| writers.objects.reference(entity).map(|object| BrokenCommitted { object, room })),
-            };
-            let source = event.attacker.and_then(|attacker| actors.get(attacker).ok()).map(|row| row.7.kin.pos);
-            let accepted = event.scenery_contact(entity, aabb.aabb(), source);
-            let (contact, inward) = accepted.unwrap_or_else(|| {
-                let impact = event.impact_on(aabb.center, &ambition_platformer2d_core::CombatVolume::aabb(aabb.aabb()));
-                (impact, aabb.center - impact)
-            });
-            let cuts = accepted.is_some() && matches!(event.source, HitSource::Melee) && event.properties.cuts_scenery;
-            // A blade's blow on a severable source (a sign) cuts it along the
-            // blade's travel, and it can take several cuts.
-            // The blade travels the move's authored launch direction when it
-            // has one (a thrust), and level along the attacker's facing when it
-            // has none (a swing): the hit event carries no record of the
-            // blade's own motion, and the line to the attacker is the same for
-            // every swing.
-            let travel = event.scenery_launch(aabb.aabb()).unwrap_or_else(|| {
-                let facing = breakable_move.as_ref().map(|playback| playback.facing)
-                    .filter(|facing| *facing != 0.0)
-                    .unwrap_or(if inward.x < 0.0 { -1.0 } else { 1.0 });
-                ambition_platformer2d_core::Vec2::new(facing.signum(), 0.0)
-            });
-            let blow = (cuts && writers.break_responses.severs(&feature, event_room)).then(|| {
-                ambition_breakables::SeverBlow { contact, travel, ink: writers.break_responses.sever_ink(&feature, event_room) }
-            });
-            let Some(outcome) = ambition_breakables::sever_or_strike(
-                &mut writers.commands,
-                entity,
-                &mut feature,
-                event.damage,
-                StrikeCause::Hit,
-                &origin,
-                blow,
-            ) else {
-                continue;
-            };
-            if let Some(playback) = &mut breakable_move {
-                playback.hit_targets.push(format!("breakable:{}", id.as_str()));
-            }
-            if outcome.broke() && feature.break_banner() {
-                banner.show_in(rooms.of(entity), format!("broke {}", name.0.as_str()), 2.6);
-            }
-            feature.remember_crack_origin(contact);
-            let motion = if cuts {
-                BreakMotion::Cut { contact, inward }
-            } else {
-                BreakMotion::Strike { contact, inward }
-            };
-            writers.emit_breakable_impact(&origin, &feature, outcome, motion, &event, resolved_rules.strike_weight);
         }
 
     }

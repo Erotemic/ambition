@@ -51,7 +51,7 @@ fn measure_moving_view_publication() {
             for sample in 0..3 {
                 let mut app = App::new();
                 app.init_resource::<Clock>();
-                app.init_resource::<FeatureViewIndex>();
+                app.init_resource::<FeatureViewIndex>().init_resource::<crate::StatedFeatureViews>();
                 app.init_resource::<CombatStrikesView>();
                 app.init_resource::<ambition_persistence::save::AmbitionGameSave>();
                 if workload == "features" {

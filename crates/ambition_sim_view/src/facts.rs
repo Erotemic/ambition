@@ -412,7 +412,7 @@ pub fn rebuild_held_item_view(
                 |frame| frame.basis(),
             );
             let resolved = supported_carry_fact(&positions, &landmarks, &features, body, basis.down)
-                .and_then(|support| ambition_held_items::holding_hand_world(&landmarks, body, kin)
+                .and_then(|support| ambition_combat::body_landmarks::holding_hand_world(&landmarks, body, kin)
                     .map(|hand| (support, hand)));
             let (support, hand_world, material) = match resolved.and_then(|(support, hand)| Ok((support, hand, in_hand(body, kin)?))) {
                 Ok(resolved) => resolved,
@@ -885,7 +885,7 @@ pub fn rebuild_hostile_wielded_items_view(
         let wielder_height = kin.size().y;
         let down = motion_frame.map_or(ae::DEFAULT_GRAVITY_DIR, |frame| frame.down());
         let resolved = supported_carry_fact(&positions, &landmarks, &features, entity, down)
-            .and_then(|support| ambition_held_items::holding_hand_world(&landmarks, entity, kin)
+            .and_then(|support| ambition_combat::body_landmarks::holding_hand_world(&landmarks, entity, kin)
                 .map(|hand| (support, hand)));
         let (support, hand_world) = match resolved {
             Ok(resolved) => resolved,
@@ -996,7 +996,8 @@ pub struct DynamicFeatureFact {
     /// Display label for the visual's debug `Name`.
     pub label: String,
     /// Family label ("Encounter mob" / "Staged actor" / "Post-boss NPC" /
-    /// "Reward chest" / "Dropped pickup") — presentation naming only.
+    /// "Reward chest" / "Dropped pickup", or a domain's own) — presentation
+    /// naming only.
     pub family: &'static str,
     pub pos: ae::Vec2,
     pub size: ae::Vec2,
@@ -1015,6 +1016,9 @@ pub struct DynamicFeatureFact {
     pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 }
 
+/// The features a room's visual pass could not have seen. The core's rebuild
+/// clears it and writes its own families; a domain adds its features after
+/// that, in [`DomainFeatureRows`](crate::DomainFeatureRows).
 #[derive(Resource, Default, Clone, Debug)]
 pub struct DynamicFeatureViews(pub Vec<DynamicFeatureFact>);
 
@@ -1053,40 +1057,6 @@ pub fn rebuild_dynamic_feature_views(
             Option<&ActorEntrance>,
         ),
         With<ambition_combat::components::PostBossNpc>,
-    >,
-    ecs_reward_chests: Query<
-        (
-            bevy::prelude::Entity,
-            &ambition_combat::components::FeatureId,
-            &ambition_combat::components::CenteredAabb,
-            &ambition_world_items::containers::ChestFeature,
-        ),
-        bevy::prelude::Or<(
-            With<ambition_combat::components::EncounterRewardChest>,
-            With<ambition_combat::components::BossRewardChest>,
-        )>,
-    >,
-    #[cfg(feature = "simulation")]
-    breakables: Query<(Entity, &ambition_combat::components::FeatureId,
-        &ambition_combat::components::FeatureName, &ambition_combat::components::CenteredAabb,
-        &ambition_breakables::BreakableFeature, Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>), With<ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity>>,
-    // Loot the running simulation MINTED — Sanic's scattered rings, and every
-    // future drop. Selected by construction PROVENANCE (`SpawnOrigin::Dynamic`)
-    // rather than a per-game marker: "this pickup was not in the room spec" is
-    // exactly the condition under which the room-load visual pass could not have
-    // seen it, so it is exactly the set that needs discovering here. An authored
-    // pickup already has its visual and is filtered out below.
-    dropped_pickups: Query<
-        (
-            bevy::prelude::Entity,
-            &ambition_combat::components::FeatureId,
-            &ambition_combat::components::FeatureName,
-            &ambition_combat::components::CenteredAabb,
-            &ambition_platformer2d_items::pickups::PickupFeature,
-            &ambition_platformer2d_shared_tangle::construction::SpawnOrigin,
-            Option<&ambition_platformer2d_items::pickups::PickupArt>,
-        ),
-        Without<ambition_platformer2d_items::pickups::Collected>,
     >,
 ) {
     use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
@@ -1143,70 +1113,6 @@ pub fn rebuild_dynamic_feature_views(
             sprite_key,
             sheet: None,
             entrance: entrance.copied(),
-            room: live.of(entity),
-        });
-    }
-    for (entity, id, aabb, chest) in &ecs_reward_chests {
-        view.0.push(DynamicFeatureFact {
-            object: None,
-            fracture_progress: Default::default(),
-            fracture_style: None,
-            id: id.as_str().to_string(),
-            label: id.as_str().to_string(),
-            family: "Reward chest",
-            pos: aabb.center,
-            size: aabb.size(),
-            visual_kind: FeatureVisualKind::Chest,
-            fighting: false,
-            sprite_key: game_assets::entity_sprite_for_runtime_chest(&chest.chest),
-            sheet: None,
-            entrance: None,
-            room: live.of(entity),
-        });
-    }
-    #[cfg(feature = "simulation")]
-    for (entity, id, name, aabb, feature, object) in &breakables {
-        let sheet = feature.appearance().cloned().map(FeatureSheet::Prop)
-            .or_else(|| feature.look().map(|look| FeatureSheet::Structure(look.into())));
-        view.0.push(DynamicFeatureFact {
-            object: Some(object.cloned().unwrap_or_else(|| ambition_platformer2d_shared_tangle::sim_id::SimId::placement(id.as_str()))),
-            fracture_progress: feature.fracture_progress(),
-            fracture_style: feature.fracture_style(),
-            id: id.as_str().into(), label: name.0.clone(), family: "Breakable",
-            pos: aabb.center, size: aabb.size(), visual_kind: FeatureVisualKind::Breakable,
-            fighting: false, sprite_key: Some(if feature.fracture_progress().is_none() {
-                game_assets::breakable_state_sprite(feature.state().state)
-            } else {
-                game_assets::EntitySprite::BreakableIntact
-            }),
-            sheet,
-            entrance: None,
-            room: live.of(entity),
-        });
-    }
-    for (entity, id, name, aabb, pickup, origin, art) in &dropped_pickups {
-        if !matches!(
-            origin,
-            ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { .. }
-        ) {
-            continue;
-        }
-        view.0.push(DynamicFeatureFact {
-            object: None,
-            fracture_progress: Default::default(),
-            fracture_style: None,
-            id: id.as_str().to_string(),
-            label: name.0.clone(),
-            family: "Dropped pickup",
-            pos: aabb.center,
-            size: aabb.size(),
-            visual_kind: FeatureVisualKind::Pickup,
-            fighting: false,
-            // The static per-kind fallback, used only when the drop names no animated sheet or
-            // that sheet hasn't loaded.
-            sprite_key: game_assets::entity_sprite_for_runtime_pickup(pickup.kind()),
-            sheet: art.map(|art| FeatureSheet::Animated(art.0.clone())),
-            entrance: None,
             room: live.of(entity),
         });
     }

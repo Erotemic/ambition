@@ -115,7 +115,8 @@ def edit(room: str, ops: list[dict], out: Path, *, dry_run: bool = False, force:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="ambition_ldtk_tools room edit", description=__doc__.splitlines()[0],
-                                 epilog=__doc__.split("\n\n", 1)[1], formatter_class=argparse.RawDescriptionHelpFormatter)
+                                 epilog=__doc__.split("\n\n", 1)[1] + "\n" + dressing.operations_help(),
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--level", required=True)
     ap.add_argument("--ops", type=Path, required=True, help="a JSON list of dress operations")
     ap.add_argument("--render", type=Path, help="where before.png, after.png, diff.json and report.json go")

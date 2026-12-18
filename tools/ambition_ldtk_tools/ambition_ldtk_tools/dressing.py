@@ -9,7 +9,7 @@ The web editor and agents send the same operations (`OPS.json` is a list):
 
     {"op": "move_prop", "iid": "Prop-107574", "dx": 32, "dy": 0}       (or "px": [x, y]; "snap_to_floor": true
                                                                          rests it on the first floor under it)
-    {"op": "set_prop", "iid": "Prop-107574", "fields": {"active": false}}
+    {"op": "set_prop", "iid": "Prop-107574", "fields": {"name": "well_2"}}  (the entity's own fields)
     {"op": "remove_prop", "iid": "Prop-107574"}
     {"op": "add_prop", "entity": {"type": "Prop", "px": [x, y], "size": [w, h], "fields": {"kind": "..."}}}
     {"op": "paint", "layer": "Collision", "value": 1, "rect": [x, y, w, h]}   (0 erases)
@@ -47,6 +47,13 @@ from pathlib import Path
 from . import room_model, scenery
 from .ldtk import io, scenery_file
 from .ldtk.locate import find_world
+
+def operations_help() -> str:
+    """The operation list of this module's docstring: what `--help` of every
+    command that takes operations prints."""
+    text = __doc__.split("The web editor and agents send the same operations", 1)[1]
+    return "Operations (a JSON list):\n" + text.split("\n\n", 1)[1].split("\n\nEach edit goes", 1)[0]
+
 
 REPO = Path(__file__).resolve().parents[3]
 STATE = REPO / ".agent" / "dressing"

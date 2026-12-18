@@ -245,7 +245,12 @@ def _fix_duplicated_ids(base: dict, doc: dict) -> None:
 def main(argv=None) -> int:
     from .ldtk import io
 
-    ap = argparse.ArgumentParser(prog="ambition_ldtk_tools room-file", description=__doc__.splitlines()[0])
+    from .dressing import operations_help
+
+    ap = argparse.ArgumentParser(prog="python -m ambition_ldtk_tools.room_file", description=__doc__.split("\n\n", 1)[0],
+                                 epilog=__doc__.split("\n\n", 1)[1] + "\n" + operations_help()
+                                 + "\n(apply takes the prop, entity and cell operations; card edits go through `dress`.)",
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="action", required=True)
     for name in ("export", "apply", "compile", "import"):
         sp = sub.add_parser(name)

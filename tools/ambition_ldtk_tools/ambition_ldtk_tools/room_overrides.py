@@ -329,7 +329,7 @@ def diff_room(made: dict, edited: dict) -> tuple[list[dict], list[str]]:
     return ops, left
 
 
-def capture(level_id: str, ldtk: Path | None = None, *, write: bool = True) -> dict:
+def capture(level_id: str, ldtk: Path | None = None, *, write: bool = True, replace_overrides: bool = False) -> dict:
     """Turn the LDtk edits of a generator room into its overrides.
 
     The generator makes the room again in a scratch copy (with the overrides
@@ -348,15 +348,21 @@ def capture(level_id: str, ldtk: Path | None = None, *, write: bool = True) -> d
         project = io.load_project(scratch / world.name)
     made = next(lv for lv in project["levels"] if lv["identifier"] == level_id)
     new_ops, left = diff_room(made, edited)
-    ops = load(world).get(level_id, [])
+    recorded = load(world).get(level_id, [])
+    ops = recorded
     for op in new_ops:
         ops = note(ops, op)
+    # An edit that changes or undoes an override already recorded may be a
+    # deliberate change, or an LDtk save of a copy opened before the
+    # override was made (a stale save): the file cannot say which. Named,
+    # and kept unless asked.
+    changed = [op for op in recorded if op not in ops]
     check = copy.deepcopy(made)
     _lines, orphans = apply_level(project, check, new_ops)
     same = generated_record.fingerprint(check) == generated_record.fingerprint(edited)
     report = {"room": level_id, "generator": generator, "overrides": new_ops, "not_capturable": left,
-              "orphans": orphans, "reproduces": same, "written": False}
-    if write and same and not orphans:
+              "orphans": orphans, "reproduces": same, "written": False, "changes_recorded": changed}
+    if write and same and not orphans and (replace_overrides or not changed):
         rooms = load(world)
         rooms[level_id] = ops
         save(world, rooms)
@@ -377,6 +383,8 @@ def main(argv=None) -> int:
     cap.add_argument("--dry-run", action="store_true")
     cap.add_argument("--ldtk", type=Path)
     cap.add_argument("--format", choices=["text", "json"], default="text")
+    cap.add_argument("--replace-overrides", action="store_true",
+                     help="write even when the LDtk edits change or undo overrides already recorded")
     show = sub.add_parser("list", help="a room's recorded overrides")
     show.add_argument("level")
     show.add_argument("--ldtk", type=Path)
@@ -388,7 +396,7 @@ def main(argv=None) -> int:
         print(json.dumps(load(resolve_ldtk(args.ldtk, args.level)).get(args.level, []), indent=1))
         return 0
     try:
-        report = capture(args.level, args.ldtk, write=not args.dry_run)
+        report = capture(args.level, args.ldtk, write=not args.dry_run, replace_overrides=args.replace_overrides)
     except Refused as why:
         print(why)
         return why.code
@@ -402,6 +410,10 @@ def main(argv=None) -> int:
             print(f"  NOT AN OVERRIDE: {line}")
         for op in report["orphans"]:
             print(f"  ORPHAN: {json.dumps(op)}")
+        for op in report["changes_recorded"]:
+            print(f"  CHANGES A RECORDED OVERRIDE (a later edit, or an LDtk save of an older copy?): {json.dumps(op)}")
+        if report["changes_recorded"] and not report["written"] and report["reproduces"] and not args.dry_run:
+            print("  nothing written: check the room, then --replace-overrides to keep what LDtk holds")
         verdict = ("written; the room is regenerable again" if report["written"] else
                    "the overrides reproduce the room" + ("; dry run, nothing written" if args.dry_run else "")
                    if report["reproduces"] else "the overrides do NOT reproduce the room: nothing written")

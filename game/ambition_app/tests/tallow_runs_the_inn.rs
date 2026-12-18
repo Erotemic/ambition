@@ -30,7 +30,7 @@ fn tallow_tidies_the_common_room_then_returns_to_the_counter() {
     let mut walked = false;
     let mut visible_work = false;
     let mut back_at_counter = false;
-    for _ in 0..2100 {
+    for _ in 0..3000 {
         sim.step(base());
         let world = sim.world();
         let x = world.get::<BodyKinematics>(tallow).unwrap().pos.x;

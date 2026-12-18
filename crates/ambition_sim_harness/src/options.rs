@@ -58,6 +58,15 @@ pub struct Platformer2dSimHarnessOptions {
     pub save: Option<ambition_platformer2d::session::AmbitionGameSaveData>,
     /// Loaded module files (`.wasm`) that replace the linked modules.
     pub extension_module_files: Vec<std::path::PathBuf>,
+    /// The hour (0 to 24) the session's day begins at, in place of the day
+    /// cycle's own start hour.
+    ///
+    /// The residents plan their day on the first tick, at the hour the day
+    /// begins. A test that sets the clock later finds a plan for the earlier
+    /// hour, and a journey under way keeps its plan until it ends. A test about
+    /// what a resident does at an hour boots at that hour. The composition
+    /// applies it, as it applies [`Self::start_room`]: the day is a game's.
+    pub start_hour: Option<f32>,
 }
 
 impl Platformer2dSimHarnessOptions {
@@ -129,8 +138,12 @@ impl Platformer2dSimHarnessOptions {
         self
     }
 
-    /// Builder: number of seats in a sync-test session. No-op when rollback is
-    /// disabled.
+    /// Builder: begin the day at `hour` (see [`Self::start_hour`]).
+    pub fn with_start_hour(mut self, hour: f32) -> Self {
+        self.start_hour = Some(hour);
+        self
+    }
+
     /// Load these `.wasm` module files; their modules replace the linked
     /// modules of the same key (`ExtensionModuleFiles`).
     pub fn with_extension_module_files(mut self, files: Vec<std::path::PathBuf>) -> Self {
@@ -138,6 +151,8 @@ impl Platformer2dSimHarnessOptions {
         self
     }
 
+    /// Builder: number of seats in a sync-test session. No-op when rollback is
+    /// disabled.
     pub fn with_rollback_players(mut self, count: usize) -> Self {
         if let RollbackMode::SyncTest { players, .. } = &mut self.rollback {
             *players = count;

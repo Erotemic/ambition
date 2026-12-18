@@ -1,10 +1,14 @@
 //! A JOURNEY OVER ROOMS (`body/journey.rs`,
 //! `docs/planning/engine/autonomous-character-travel.md`): Alice lodges at
-//! the Plough in Hobford. In the morning she walks up to Garrett's workshop
-//! by Hobford, the millstream and the lane; when her visit ends she walks
-//! home the same way. She is live where a room is live and walks in
-//! simulation time where none is. She is one occurrence: the Alice that
-//! Scout meets anywhere on the way is the one who walks.
+//! the Plough in Hobford. From there she walks up to Garrett's workshop by
+//! Hobford, the millstream and the lane; when her visit ends she walks home
+//! the same way. She is live where a room is live and walks in simulation
+//! time where none is. She is one occurrence: the Alice that Scout meets
+//! anywhere on the way is the one who walks.
+//!
+//! The game begins with Alice on the lane, at her survey station. A test of
+//! the walk up from the Plough sends her home first
+//! ([`alice_lodges_at_the_plough`]).
 
 use ambition_platformer2d::actors::body::journey::Journeys;
 use ambition_platformer2d::characters::actor::CharacterForm;
@@ -53,8 +57,33 @@ fn flag(sim: &ambition_app::Platformer2dSimHarness, name: &str) -> bool {
 }
 
 /// Alice's occurrence: the journey's record names it from the first tick.
-fn traveler(sim: &ambition_app::Platformer2dSimHarness) -> SimId {
-    sim.world().resource::<Journeys>().records.keys().next().cloned().expect("Alice's journey is recorded")
+/// Other residents keep journeys of their own, so hers is the one that
+/// writes `arrival` when it ends.
+fn traveler(sim: &ambition_app::Platformer2dSimHarness, arrival: &str) -> SimId {
+    let records = &sim.world().resource::<Journeys>().records;
+    records
+        .iter()
+        .find(|(_, record)| record.arrival_fact.as_deref() == Some(arrival))
+        .map(|(id, _)| id.clone())
+        .unwrap_or_else(|| panic!("Alice's journey is recorded: {records:?}"))
+}
+
+/// Send Alice home from the lane, quickly, and wait until she is there.
+fn alice_lodges_at_the_plough(scenario: &mut Scenario) {
+    use ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace;
+    scenario.sim.world_mut().insert_resource(DormantJourneyPace(8));
+    scenario
+        .run("actor.travel_to npc_alice hobford_plough alice_lodging keeps_to_its_tasks alice_lodged_before_the_test")
+        .expect("she is sent home");
+    let id = traveler(&scenario.sim, "alice_lodged_before_the_test");
+    for _ in 0..60 * 120 {
+        scenario.sim.step(base());
+        if !scenario.sim.world().resource::<Journeys>().records.contains_key(&id) {
+            break;
+        }
+    }
+    assert!(flag(&scenario.sim, "alice_lodged_before_the_test"), "premise: she is at the Plough: {:?}", whereabouts(&scenario.sim, &id));
+    scenario.sim.world_mut().insert_resource(DormantJourneyPace::default());
 }
 
 fn cross(scenario: &mut Scenario, room: &str) {
@@ -127,8 +156,9 @@ fn largest_step(path: &[ae::Vec2]) -> f32 {
 #[test]
 fn alice_comes_up_to_the_workshop_and_walks_home() {
     let mut scenario = Scenario::in_room(WORKSHOP);
+    alice_lodges_at_the_plough(&mut scenario);
     scenario.run(TO_THE_WORKSHOP).expect("her journey is admitted while no room of hers is live");
-    let id = traveler(&scenario.sim);
+    let id = traveler(&scenario.sim, "alice_at_the_workshop");
     let rows = until_alice_is_live(&mut scenario, &id, 300);
     eprintln!("[journey] Alice's row went by {rows:?}");
     assert_eq!(rows.first().map(String::as_str), Some(PLOUGH), "she set off from her lodging: {rows:?}");
@@ -149,6 +179,9 @@ fn alice_comes_up_to_the_workshop_and_walks_home() {
     let path = walk_while_live(&mut scenario, 60, |_| false);
     assert!(alice_live(&mut scenario.sim).is_none(), "she walked out of the workshop");
     assert!(largest_step(&path) < 40.0, "she walked out, no jump");
+    // The valley road home is five rooms of about 3,000 px: walk its unseen
+    // legs quickly. The rooms and their order are the same.
+    scenario.sim.world_mut().insert_resource(ambition_platformer2d::runtime::journey_dormancy::DormantJourneyPace(8));
     let mut home_rows = Vec::new();
     for _ in 0..60 * 300 {
         scenario.sim.step(base());
@@ -165,7 +198,7 @@ fn alice_comes_up_to_the_workshop_and_walks_home() {
     assert!(flag(&scenario.sim, "alice_back_at_the_plough"), "she reached the Plough: {home_rows:?}");
     assert_eq!(home_rows.first().map(String::as_str), Some(LANE), "out by the lane door: {home_rows:?}");
     assert_eq!(home_rows.last().map(String::as_str), Some(PLOUGH));
-    assert!(scenario.sim.world().resource::<Journeys>().records.is_empty(), "the journey is done");
+    assert!(!scenario.sim.world().resource::<Journeys>().records.contains_key(&id), "the journey is done");
 
     cross(&mut scenario, PLOUGH);
     scenario.sim.step_n(base(), 30);
@@ -179,11 +212,12 @@ fn alice_comes_up_to_the_workshop_and_walks_home() {
 #[test]
 fn scout_waits_in_the_lane_and_sees_alice_walk_through() {
     let mut scenario = Scenario::in_room(WORKSHOP);
+    alice_lodges_at_the_plough(&mut scenario);
     cross(&mut scenario, LANE);
     scenario.sim.step_n(base(), 30);
     assert!(alice_live(&mut scenario.sim).is_none(), "premise: Alice is not in the lane");
     scenario.run(TO_THE_WORKSHOP).expect("her journey is admitted");
-    let id = traveler(&scenario.sim);
+    let id = traveler(&scenario.sim, "alice_at_the_workshop");
     let rows = until_alice_is_live(&mut scenario, &id, 300);
     let (_, entered) = alice_live(&mut scenario.sim).unwrap_or_else(|| panic!("Alice came into the lane: {rows:?}"));
     eprintln!("[journey] Alice comes into the lane at {entered:?} after {rows:?}");
@@ -203,7 +237,7 @@ fn scout_waits_in_the_lane_and_sees_alice_walk_through() {
 fn scout_follows_alice_out_of_the_workshop() {
     let mut scenario = Scenario::in_room(WORKSHOP);
     scenario.run(TO_THE_WORKSHOP).expect("her journey is admitted");
-    let id = traveler(&scenario.sim);
+    let id = traveler(&scenario.sim, "alice_at_the_workshop");
     until_alice_is_live(&mut scenario, &id, 300);
     walk_while_live(&mut scenario, 60, |scenario| flag(&scenario.sim, "alice_at_the_workshop"));
     scenario.run(HOME).expect("she sets off home");
@@ -230,23 +264,23 @@ fn scout_follows_alice_out_of_the_workshop() {
 }
 
 /// ⭐ A ROAD THE GRAPH HAS AND HER BODY CANNOT TAKE, UNTIL IT OPENS. The
-/// gate clearing joins the freight yard by the freight track, past the
-/// barrier, which stays down until its lever is pulled. Alice, by the gate
-/// office on the near side, is sent to the yard: her legs cannot pass the
-/// barrier, so her leg fails (a setback) where she stands, with no arrival fact.
-/// It stays her intention: when the barrier is lifted, the same journey takes
-/// her through it and on to the yard.
+/// gate clearing joins the gate's freight store past the barrier, which
+/// stays down until its lever is pulled. Alice, by the gate office on the
+/// near side, is sent to the store: her legs cannot pass the barrier, so her
+/// leg fails (a setback) where she stands, with no arrival fact. It stays
+/// her intention: when the barrier is lifted, the same journey takes her
+/// through it and on to the store.
 #[test]
 fn a_closed_barrier_holds_her_journey_until_it_opens() {
     use ambition_platformer2d::actors::body::journey::{Journey, JourneyOutcome};
     const CLEARING: &str = "intro_gate_clearing";
-    const YARD: &str = "intro_freight_yard";
-    const TO_THE_YARD: &str = "actor.travel_to npc_alice intro_freight_yard intro_freight_yard keeps_to_its_tasks alice_in_the_yard";
+    const STORE: &str = "hobford_gate_freight_store";
+    const TO_THE_STORE: &str = "actor.travel_to npc_alice hobford_gate_freight_store hobford_gate_freight_store keeps_to_its_tasks alice_in_the_store";
     let mut scenario = Scenario::in_room(CLEARING);
     scenario
         .run("actor.travel_to npc_alice intro_gate_clearing alice_gate_wait keeps_to_its_tasks alice_at_the_gate")
         .expect("she is sent to the gate");
-    let id = traveler(&scenario.sim);
+    let id = traveler(&scenario.sim, "alice_at_the_gate");
     let rows = until_alice_is_live(&mut scenario, &id, 400);
     assert!(alice_live(&mut scenario.sim).is_some(), "premise: Alice came into the clearing: {rows:?}");
     walk_while_live(&mut scenario, 90, |scenario| flag(&scenario.sim, "alice_at_the_gate"));
@@ -257,7 +291,7 @@ fn a_closed_barrier_holds_her_journey_until_it_opens() {
         let world = scenario.sim.world_mut();
         world.query::<(&CharacterForm, &Journey)>().iter(world).find(|(form, _)| form.id() == "npc_alice").map(|(_, journey)| journey.clone())
     };
-    scenario.run(TO_THE_YARD).expect("the journey is admitted: the graph has a road");
+    scenario.run(TO_THE_STORE).expect("the journey is admitted: the graph has a road");
     let mut set_back = false;
     for _ in 0..60 * 120 {
         scenario.sim.step(base());
@@ -266,24 +300,24 @@ fn a_closed_barrier_holds_her_journey_until_it_opens() {
             break;
         }
     }
-    eprintln!("[journey] to the yard with the barrier down: {:?}; {}", journey(&mut scenario), alice_state(&mut scenario.sim));
+    eprintln!("[journey] to the store with the barrier down: {:?}; {}", journey(&mut scenario), alice_state(&mut scenario.sim));
     assert!(set_back, "her leg past the barrier fails: a setback");
     assert_eq!(journey(&mut scenario).map(|journey| journey.outcome), Some(JourneyOutcome::Pending), "and still her intention");
-    assert!(!flag(&scenario.sim, "alice_in_the_yard"), "no false arrival");
+    assert!(!flag(&scenario.sim, "alice_in_the_store"), "no false arrival");
     assert!(alice_live(&mut scenario.sim).is_some(), "she is still in the clearing");
 
     scenario.run("world.set_flag hobford_barrier_lifted true").expect("the barrier is lifted");
     walk_while_live(&mut scenario, 150, |_| false);
-    eprintln!("[journey] to the yard with the barrier up: {:?}; {}", journey(&mut scenario), alice_state(&mut scenario.sim));
+    eprintln!("[journey] to the store with the barrier up: {:?}; {}", journey(&mut scenario), alice_state(&mut scenario.sim));
     assert!(alice_live(&mut scenario.sim).is_none(), "the same journey took her out of the clearing past the barrier");
     for _ in 0..60 * 120 {
         scenario.sim.step(base());
-        if flag(&scenario.sim, "alice_in_the_yard") {
+        if flag(&scenario.sim, "alice_in_the_store") {
             break;
         }
     }
-    assert!(flag(&scenario.sim, "alice_in_the_yard"), "and reached the yard: {:?}", whereabouts(&scenario.sim, &id));
-    assert!(matches!(whereabouts(&scenario.sim, &id), Some(OccurrenceWhereabouts::Placed { room, .. }) if room == YARD));
+    assert!(flag(&scenario.sim, "alice_in_the_store"), "and reached the store: {:?}", whereabouts(&scenario.sim, &id));
+    assert!(matches!(whereabouts(&scenario.sim, &id), Some(OccurrenceWhereabouts::Placed { room, .. }) if room == STORE));
 }
 
 /// ⭐ A TRAVELER WHO IS DOWN GOES NO FURTHER. Alice is felled on her way
@@ -296,7 +330,7 @@ fn a_traveler_felled_on_the_way_goes_no_further() {
     use ambition_platformer2d::characters::actor::BodyHealth;
     let mut scenario = Scenario::in_room(WORKSHOP);
     scenario.run(TO_THE_WORKSHOP).expect("her journey is admitted");
-    let id = traveler(&scenario.sim);
+    let id = traveler(&scenario.sim, "alice_at_the_workshop");
     until_alice_is_live(&mut scenario, &id, 300);
     walk_while_live(&mut scenario, 60, |scenario| flag(&scenario.sim, "alice_at_the_workshop"));
     scenario.run(HOME).expect("she sets off home");
@@ -315,7 +349,7 @@ fn a_traveler_felled_on_the_way_goes_no_further() {
         world.query::<(&CharacterForm, &Journey)>().iter(world).find(|(form, _)| form.id() == "npc_alice").map(|(_, journey)| journey.outcome)
     };
     assert_eq!(outcome, Some(JourneyOutcome::Refused(JourneyRefusal::Incapacitated)), "the journey ends where she fell");
-    assert!(scenario.sim.world().resource::<Journeys>().records.is_empty(), "no record walks her on unseen");
+    assert!(!scenario.sim.world().resource::<Journeys>().records.contains_key(&id), "no record walks her on unseen");
     scenario.sim.step_n(base(), 60 * 60);
     assert!(!flag(&scenario.sim, "alice_back_at_the_plough"), "she never arrives");
     assert!(matches!(whereabouts(&scenario.sim, &id), Some(OccurrenceWhereabouts::Placed { room, .. }) if room == WORKSHOP),

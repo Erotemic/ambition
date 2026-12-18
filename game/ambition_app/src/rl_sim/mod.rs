@@ -94,6 +94,15 @@ pub fn ambition_sim_composition(
     // audio goes to `AudioOutputMode::Recording` rather than the speakers.
     app.insert_resource(ambition_platformer2d::persistence::PersistenceRoot::isolated());
     app.add_plugins(ambition_platformer2d::persistence::PersistenceSchedulePlugin);
+    // The clock takes the cycle's start hour on the first tick, and the
+    // residents plan from that clock.
+    if let Some(hour) = options.start_hour {
+        let mut cycle = app
+            .world_mut()
+            .get_resource_mut::<ambition_platformer2d::time::DayCycle>()
+            .ok_or_else(|| format!("a start hour ({hour}) for a composition with no day cycle"))?;
+        cycle.start_hour = hour;
+    }
     Ok(())
 }
 

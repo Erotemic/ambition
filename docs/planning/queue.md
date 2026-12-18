@@ -1487,17 +1487,32 @@ schedule move).** The Python lane found 13 reds; each is fixed or ruled:
   - `each_killed_sheep_becomes_a_cloud`: the valley layout (map 997e5dd)
     moved the flock from the fell to the high meadow. The test reads the
     meadow now.
-  - Not mine, and left to the Hobford staging (6286c474b and the 12-17
-    commits before it), whose content moved while these tests did not:
-    `a_journey_over_rooms` (4: Alice starts in the lane, not at the
-    Plough), `the_barrow_king_keeps_a_cartographer` (2: Alice offers a new
-    set of lines, and Bob's talk at the clearing ends at once), and
-    `hobford_goose_visit` (2). For the goose, probed: the harness's boot
-    plans his day at the start hour, which is now in his new 07:00 to
-    10:00 pond window, and setting the clock to 10:00 (or 11:00) later
-    does not replace a trip under way. So both tests see the pond trip.
-    They need a harness that starts at their hour, or a replan when a
-    window closes; the second is a life-planning decision.
+  - The Hobford staging (6286c474b and the 12-17 commits before it) moved
+    content while eight tests did not. Fixed the same day:
+    - `hobford_goose_visit` (2): the harness's boot plans his day at the
+      start hour, now inside his 07:00 to 10:00 pond window, and a clock set
+      to 10:00 later does not replace a trip under way. The harness takes a
+      start hour now (`with_start_hour`); both tests begin the day at 06:00,
+      so he is at his bank when the clock reaches ten. Life planning is
+      unchanged.
+    - `a_journey_over_rooms` (4): Alice begins on the lane, not at the
+      Plough (map ba4b3ac), and other residents keep journeys of their own,
+      so "the first record" was not hers. The tests find her record by its
+      arrival fact and send her home first where a walk starts at the
+      Plough. The valley road home is now five rooms of about 3,000 px, so
+      its unseen legs are hurried (`DormantJourneyPace`). The barrier test
+      goes to the gate's freight store: since the valley layout (map
+      997e5dd) the freight yard is not behind the barrier.
+    - `the_barrow_king_keeps_a_cartographer` (2): Bob's arrival at the
+      Plough starts `intro_reunion_hello`, which holds both cartographers,
+      and the talk opened inside it. `converse` now lets the scene a
+      speaker's arrival starts play out first. And Mrs. Tallow's table work
+      point (map 2ae5fba) was 1 px from `alice_lodging`, so a talk with
+      Alice reached Tallow (probed: Alice at x 383, Tallow at x 389). A
+      player had the same problem. Tallow tidies from the table's west end
+      now (map 376572c). On her longer round she passes Alice, so `converse`
+      waits (at most 5 s) until the press reaches its speaker, as a player
+      does, and her own test (`tallow_runs_the_inn`) has 3,000 ticks.
 
 **Fixed 2026-12-13:**
 `door_entry::walking_out_of_gap_run_door_stays_clear_of_stagger_steps_platform`

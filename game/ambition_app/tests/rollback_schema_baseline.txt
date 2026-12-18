@@ -376,6 +376,7 @@ gravity.zone	component-clone	GravityZone	bevy_ggrs clone snapshot; value-probed 
 interaction.activation	component-canonical	ActivationState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 item.bag_uses_in_rooms	resource-clone-custom-checksum	BagUsesInRooms	bevy_ggrs clone snapshot + the cells bodies used from the shared bag, and what a room's conversation added to it or sold from it, within the rewind horizon, with the room and tick of each, which a room rewind takes back (ISL-2d)
 item.body_inventory	component-clone	BodyInventory	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+item.errand_only_where_placed	component-clone	ErrandOnlyWherePlaced	bevy_ggrs clone snapshot; not in the session checksum
 item.errand_pickup_only	component-clone	ErrandPickupOnly	bevy_ggrs clone snapshot; not in the session checksum
 item.ground_item	component-clone	GroundItem	bevy_ggrs clone snapshot; not in the session checksum
 item.hanging_item	component-clone	HangingItem	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum

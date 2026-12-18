@@ -299,6 +299,11 @@ def _default_override(human_type: str, value):
         "Enum": "V_String",
     }.get(human_type if human_type in {"String", "Bool", "Int", "Float"} else "Enum")
     if human_type == "Bool":
+        # A command line gives the text `false`, and `bool("false")` is true.
+        if isinstance(value, str):
+            if value.strip().lower() not in {"true", "false"}:
+                raise SystemExit(f"a Bool default is `true` or `false`, not {value!r}")
+            value = value.strip().lower() == "true"
         params = [bool(value)]
     elif human_type == "Int":
         params = [int(value)]

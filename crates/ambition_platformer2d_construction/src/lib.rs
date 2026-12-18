@@ -929,6 +929,9 @@ fn construct_authored_ground_item(
         Some(seconds) => ctx.insert_in_session((placed, ambition_held_items::HangingItem::for_seconds(seconds))),
         None => ctx.insert_in_session(placed),
     };
+    if spec.errand_only_where_placed {
+        ctx.insert(ambition_held_items::ErrandOnlyWherePlaced);
+    }
 }
 
 fn construct_staged_actor(

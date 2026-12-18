@@ -3148,6 +3148,7 @@ mod tests {
                 regrow_seconds: None,
                 regrow_limit: None,
                 hang_seconds: None,
+                errand_only_where_placed: false,
                 id: "axe".into(),
                 name: "Axe".into(),
                 held_item: "gun_sword".into(),
@@ -3236,6 +3237,7 @@ mod tests {
             regrow_seconds: None,
             regrow_limit: None,
             hang_seconds: None,
+            errand_only_where_placed: false,
             id: "axe".into(), name: "Axe".into(), held_item: "gun_sword".into(),
             pos: ae::Vec2::new(80.0, 80.0), half_extent: ae::Vec2::splat(8.0),
         });
@@ -3271,6 +3273,7 @@ mod tests {
             regrow_seconds: None,
             regrow_limit: None,
             hang_seconds: None,
+            errand_only_where_placed: false,
             id: "axe".into(), name: "Axe".into(), held_item: "gun_sword".into(),
             pos: ae::Vec2::splat(80.0), half_extent: ae::Vec2::splat(8.0),
         });

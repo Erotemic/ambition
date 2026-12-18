@@ -355,6 +355,11 @@ pub struct GroundItemSpec {
     /// each one the placement grows again. `None` puts it down at rest.
     #[serde(default)]
     pub hang_seconds: Option<f32>,
+    /// A story's object: while it lies in the room it is placed in, only an
+    /// assigned fetch errand takes it (`ErrandOnlyWherePlaced`), so no hand
+    /// carries it off before its scene. In another room any hand takes it.
+    #[serde(default)]
+    pub errand_only_where_placed: bool,
 }
 
 /// Portal channel color, re-exported here to keep the room-spec API stable.

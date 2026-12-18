@@ -1318,17 +1318,33 @@ names all three, then writes `intro_case_in_transit` with a `SetFlag` (a
 refused command fails the scene, so the flag means the case left). The
 workshop's `while_live_when` states the raid's flags itself in the map,
 in place of `workshop.raid_in_progress`. `workshop.rest` had no caller (the
-Yarn sets the flag and checkpoints) and is gone. Still native: the case's
-standing reservation in the workshop, since no item or placement carries
-such a rule. Witnesses: `the_raid_brute_takes_the_case` (4) and the
-content's room-line test.
+Yarn sets the flag and checkpoints) and is gone. The case's standing
+reservation stayed native until it became a ground item's field (below).
+Witnesses: `the_raid_brute_takes_the_case` (4) and the content's room-line
+test.
 
 **The story's clock jumps are data (2026-12-18).** `workshop.advance_clock`
 took only `night` or `morning` and lived in the workshop's Rust. The world
 domain offers `world.advance_clock <phase>` for every day phase (morning,
 day, evening, night) with the same rule: forward to the phase's start hour,
 into the next day when that hour has passed. The two intro scenes name it.
-The workshop module keeps only the case's reservation.
+
+**The case's reservation is data; the workshop's Rust is gone
+(2026-12-18).** `intro/workshop.rs` kept Garrett's case for the brute's
+errand while it lay in `intro_wake_room`, by the case's id and the room's
+name in code. A ground item now has the field `errand_only_where_placed`
+(every content world's `GroundItem` offers it). The construction gives such
+an item `ErrandOnlyWherePlaced` (rollback state), and a press does not take
+it while it lies in the room its `SpawnOrigin::Authored` names. An errand,
+an authored take and a checkpoint restore still take it. The rule is read at
+the press, so nothing toggles and no owner can lift another's reservation.
+The workshop generator sets the field on the case. Temporary probes (not
+kept): the built case carries the marker, and its origin names
+`intro_wake_room`. In `hall_of_biomes` a press took a plain coconut (the
+control), did not take one kept where it lay, and took one whose origin
+named another room. The LDtk tool's Bool
+default parsed `false` as true (`bool("false")`); `_default_override` now
+reads the words.
 
 **Launcher words restated (2026-11-14):** Ambition's launcher row and its
 preparation's name (`data/ambition_text.ron`: `launcher.label`,

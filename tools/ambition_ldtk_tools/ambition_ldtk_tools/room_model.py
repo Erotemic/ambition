@@ -133,7 +133,10 @@ def summary(model: dict) -> str:
     lines = [f"{model['room']} ({model['world']}) {model['size'][0]}x{model['size'][1]} at {model['world_position']}; "
              f"owner {owner['status']}" + (f" by {owner['generator']}" if owner["generator"] else "")]
     lines.append("backdrop: " + (", ".join(f"{k}={v}" for k, v in layers["backdrop"].items()) or "none"))
-    lines.append(f"cards: {len(layers['cards'])}")
+    lines.append(f"cards: {len(layers['cards'])} (id, kind, room px, depth)")
+    for c in layers["cards"]:
+        f = c["fields"]
+        lines.append(f"  {str(f.get('id', c['iid'])):<28} {str(f.get('kind', '')):<36} {str(c['px']):<14} {f.get('depth', '')}")
     for grid in layers["collision"]:
         filled = sum(1 for v in grid["csv"] if v)
         lines.append(f"cells {grid['layer']}: {grid['cells'][0]}x{grid['cells'][1]} of {grid['grid']} px, {filled} filled")

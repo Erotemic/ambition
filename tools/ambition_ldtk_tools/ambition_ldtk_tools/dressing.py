@@ -5,7 +5,9 @@
     dress undo    --room R                              restore the files of the room's last revision
     dress show    --room R                              the room's current revision and history
 
-The web editor and agents send the same operations (`OPS.json` is a list):
+The web editor and agents send the same operations (`OPS.json` is a list;
+positions, offsets and rects are room pixels, y down, from the room's top-left;
+a card edit changes the room's recipe and so re-dresses every room it dresses):
 
     {"op": "move_prop", "iid": "Prop-107574", "dx": 32, "dy": 0}       (or "px": [x, y]; "snap_to_floor": true
                                                                          rests it on the first floor under it)
@@ -52,7 +54,7 @@ def operations_help() -> str:
     """The operation list of this module's docstring: what `--help` of every
     command that takes operations prints."""
     text = __doc__.split("The web editor and agents send the same operations", 1)[1]
-    return "Operations (a JSON list):\n" + text.split("\n\n", 1)[1].split("\n\nEach edit goes", 1)[0]
+    return "Operations" + text.split("\n\nEach edit goes", 1)[0]
 
 
 REPO = Path(__file__).resolve().parents[3]
@@ -191,16 +193,19 @@ def prepare(room: str, ops: list[dict]) -> dict:
                 pos = [x - ox, oy - y, float(op.get("z", 0))]
                 translated.append({"op": "place", "id": card_id, "target": op["target"], "pos": pos,
                                    **{k: v for k, v in (op.get("changes") or {}).items()}})
+                lines.append(f"card {card_id}: added ({op['target']}) at room {op['room_px']} in recipe {row['recipe']}")
                 touched_cards.add(card_id)
                 continue
             if card_id not in by_id:
                 raise SystemExit(f"recipe {row['recipe']} has no card {card_id!r}")
             if op["op"] == "remove_card":
                 translated.append({"op": "remove", "id": card_id})
+                lines.append(f"card {card_id}: removed from recipe {row['recipe']}")
             elif op["op"] == "move_card":
                 x, y, z = by_id[card_id]["pos"]
                 pos = [x + float(op.get("dx", 0)), y - float(op.get("dy", 0)), z + float(op.get("dz", 0))]
                 translated.append({"op": "set", "id": card_id, "changes": {"pos": pos}})
+                lines.append(f"card {card_id}: moved dx={op.get('dx', 0)} dy={op.get('dy', 0)} dz={op.get('dz', 0)} in recipe {row['recipe']}")
             else:
                 translated.append({"op": "set", "id": card_id, "changes": op["changes"]})
             touched_cards.add(card_id)

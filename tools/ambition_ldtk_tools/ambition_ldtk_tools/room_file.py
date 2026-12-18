@@ -1,7 +1,7 @@
 """Design-study prototype: a room file as a room's one source (design 1).
 
     room-file export  --level R [--out FILE]     the room as a room file (and its import base)
-    room-file apply   --file FILE --ops OPS.json the same dress operations, on the room file
+    room-file apply   --file FILE --ops OPS.json the same dress operations, on the room file only
     room-file compile --file FILE [--dry-run]    write the room file into the world
     room-file import  --file FILE [--dry-run]    take the room's LDtk edits back: a three-way merge
 

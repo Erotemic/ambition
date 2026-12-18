@@ -11,8 +11,9 @@ entities, cells, cards, the backdrop row, edge annotations. In one call:
 2. the edited world is validated, and only the issues the edit introduced are
    printed: the world's own issues are a baseline recorded once per version of
    the world file (`.agent/dressing/baselines/`);
-3. `OUT/` receives `before.png`, `after.png`, `diff.json` (the semantic diff
-   of the world) and `report.json`;
+3. `OUT/` (default `.agent/dressing/edits/R/`) receives `before.png`,
+   `after.png`, `diff.json` (the semantic diff of the world) and
+   `report.json`, on a dry run too;
 4. the batch is applied as one revision (`dress undo --room R` takes it back),
    unless `--dry-run`, or the edit introduced a validation error (`--force`
    applies it anyway).

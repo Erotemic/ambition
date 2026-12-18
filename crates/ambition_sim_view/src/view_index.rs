@@ -269,10 +269,12 @@ impl StatedFeatureViews {
 }
 
 /// Where a domain states its rows for this frame's feature read models:
-/// [`StatedFeatureViews`], [`SeverCutsView`] and
-/// [`DynamicFeatureViews`](crate::DynamicFeatureViews). It runs after the
-/// core's dynamic facts and before the feature view index takes the stated
-/// rows.
+/// [`StatedFeatureViews`], [`SeverCutsView`],
+/// [`DynamicFeatureViews`](crate::DynamicFeatureViews),
+/// [`GroundItemsView`](crate::GroundItemsView) and
+/// [`MarkBeaconsView`](crate::MarkBeaconsView). It runs after the core's
+/// dynamic facts and ground items, and before the feature view index takes
+/// the stated rows.
 #[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct DomainFeatureRows;
 

@@ -115,6 +115,7 @@ dependencies = [
  "ambition_projectiles",
  "ambition_resource_spec",
  "ambition_sfx",
+ "ambition_sim_view",
  "ambition_time",
  "ambition_vfx",
  "bevy",
@@ -1388,7 +1389,6 @@ dependencies = [
 name = "ambition_sim_view"
 version = "0.1.0"
 dependencies = [
- "ambition_abilities",
  "ambition_boss_encounter",
  "ambition_camera_presentation",
  "ambition_character_sprites",

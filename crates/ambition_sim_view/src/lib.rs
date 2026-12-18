@@ -202,6 +202,7 @@ impl bevy::prelude::Plugin for FeatureViewSyncSchedulePlugin {
             DomainFeatureRows
                 .in_set(FrameViewSync)
                 .after(facts::rebuild_dynamic_feature_views)
+                .after(facts::rebuild_ground_items_view)
                 .before(rebuild_feature_view_index),
         );
         app.add_systems(

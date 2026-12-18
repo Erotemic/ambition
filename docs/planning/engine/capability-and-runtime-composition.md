@@ -751,6 +751,14 @@ them. So the order is by column, not by row:
    chests and minted pickups in the dynamic facts. The index takes the
    stated rows before its own families, so the three families keep their
    rank. The read models no longer link `ambition_platformer2d_items`.
+   The abilities went next. The recall marks' beacons are rebuilt by the
+   domain that drops the marks, and the lit fuse on a thrown bomb is stated
+   on its ground-item row after the core rebuilds the rows
+   (`ambition_abilities::view_rows`, in `DomainFeatureRows`, which now also
+   follows the ground items). The HUD's mana meter reads the pool the entity
+   catalog declares as Mana (`ambition_entity_catalog::mana::MANA`), which
+   the abilities crate only re-exported. The read models no longer link
+   `ambition_abilities`.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

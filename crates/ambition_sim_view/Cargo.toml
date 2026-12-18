@@ -30,7 +30,6 @@ ambition_extension_host = { path = "../ambition_extension_host" }
 ambition_extension_sdk = { path = "../ambition_extension_sdk" }
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_platformer2d_session = { path = "../ambition_platformer2d_session", optional = true }
-ambition_abilities = { path = "../ambition_abilities" }
 # The sim this crate observes (Tier 3 → Tier 4 arrow; render depends on THIS
 # crate for views instead of querying the sim heart).
 ambition_platformer2d_actor = { path = "../ambition_platformer2d_actor", default-features = false, optional = true }

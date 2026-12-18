@@ -1097,6 +1097,32 @@ pub struct PlayerDamagePolicy {
     pub outgoing: f32,
 }
 
+impl PlayerDamagePolicy {
+    /// What `event` deals once its attacker's own scales apply: a driven
+    /// body's melee is scaled by the outgoing power, and any driven body's
+    /// hit by the developer powers. Projectiles are scaled when they are
+    /// fired, so only melee takes the power here. Every road that applies a
+    /// hit (bodies, breakables) reads this one rule.
+    pub fn dealt_by(
+        self,
+        event: &ambition_combat::events::HitEvent,
+        driven: bool,
+        powers: ambition_platformer2d_core::DeveloperPowers,
+    ) -> i32 {
+        if !driven {
+            return event.damage;
+        }
+        let damage = if matches!(event.source, ambition_combat::events::HitSource::Melee) {
+            // A real hit keeps at least one; an authored zero (a windbox)
+            // stays a push, as the hitbox's staling keeps it (CR1).
+            ambition_combat::hitbox::scale_authored_damage(event.damage, self.outgoing)
+        } else {
+            event.damage
+        };
+        powers.outgoing_damage(damage)
+    }
+}
+
 impl Default for PlayerDamagePolicy {
     /// ⭐ UNSCALED, which is the same answer every one of the three readers gave
     /// when `UserSettings` was absent — so a composition that installs no

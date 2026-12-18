@@ -296,6 +296,7 @@ derived.tick_obstructions	derived	TickObstructions	Cleared and rebuilt every tic
 derived.tick_parries	derived	TickParries	written again in each tick's hit_reaction collect and read only by that tick's lowering
 derived.turns_blows	derived	TurnsBlows	re-derived every tick by the body's owner, before any hit reads it
 derived.voice_held	derived	VoiceHeld	derived from the gatherings and the chairs each tick, before the ambient bark reads it
+derived.volumes_published_by_owner	derived	VolumesPublishedByOwner	required by the breakable feature, so it is present exactly when that row is
 derived.wallet_shield	derived	BodyWalletShield	re-derived from the worn character and the room's rules every tick, before any hit is resolved
 derived.weapon_readiness	derived	BodyWeaponReadiness	re-derived every tick from the fire-rate floor, the authored action and the shots in flight, before the prompt reads it
 derived.zone_routes	derived	ZoneRoutes	each owner states its zones' routes again on every step from its own registered state

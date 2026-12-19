@@ -190,9 +190,16 @@ fn arena_projectile_app(relations: ambition_combat::targeting::FactionRelations)
     );
     app.init_resource::<ambition_gameplay_trace::GameplayTraceBuffer>();
     app.insert_resource(relations);
+    // The breakables state which of them a shot strikes, before the step, as
+    // in production (`ShotTargetSlot`).
     app.add_systems(
         Update,
-        (ambition_projectile_combat::step_projectiles, capture_hits).chain(),
+        (
+            ambition_breakables::hits::offer_breakables_to_shots,
+            ambition_projectile_combat::step_projectiles,
+            capture_hits,
+        )
+            .chain(),
     );
     app
 }

@@ -432,7 +432,10 @@ Commit: `d48699d2a`.
 `ambition_breakables` owns destructible state, accepted damage, stand collapse,
 return timers, collision volumes, and destruction loot. State reads are public.
 The damage operation changes health and starts the return timer together.
-Hit dispatch keeps its recipient, room, and repeat-hit rules.
+Hit dispatch keeps its recipient, room, and repeat-hit rules. (Since 2026-12-18
+the breakables domain applies its own hits, `ambition_breakables::hits`, with
+their recipient, room and repeat-hit rules; the kernel's drain applies hits to
+bodies only.)
 
 `ambition_platformer2d_items` owns pickup and chest grants, collection locks,
 consumed occurrence horizons, and loot construction. `ambition_world_items`
@@ -1036,7 +1039,7 @@ more sites. Each is a seam the cut must remove too:
   it. **Cut 2026-12-18:** the record is the kernel's `ResidentWitnesses`
   (`body::witnesses`), a resource of its own and not a `LifeLedger`
   field. `observe_harm` writes it, the lives and the social conditions
-  read it, and `rally` reads it. Its rollback row is
+  (`resident.witnessed_harm`) read it, and `rally` reads it. Its rollback row is
   `actor.resident_witnesses`, with the same text checksum the ledger used.
   It is reset with each session and by a New Game (`start_lives_fresh`, as
   the ledger was), the room rewind retracts its recent sightings, and the

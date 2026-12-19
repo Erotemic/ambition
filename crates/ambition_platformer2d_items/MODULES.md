@@ -24,9 +24,10 @@
 | [`regrowth`](src/regrowth.rs) | Regrow collected pickups and keep their admitted return times. |
 | [`rollback_registration`](src/rollback_registration.rs) | Register domain state for rollback. |
 | [`starting_bag`](src/starting_bag.rs) | The bag that a session begins with. |
+| [`view_rows`](src/view_rows.rs) | The pickups', chests' and world items' rows in the core's feature read models: the feature view index, the dynamic feature facts and the world items view. |
 | [`wallet_conditions`](src/wallet_conditions.rs) | Authored WALLET conditions — "can the player pay for this?" |
 
-_19 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_20 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

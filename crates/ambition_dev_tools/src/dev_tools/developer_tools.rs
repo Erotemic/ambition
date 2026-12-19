@@ -172,6 +172,17 @@ pub struct DeveloperTools {
     #[serde(skip)]
     #[reflect(ignore)]
     pub camera_look_at: Option<ae::Vec2>,
+    /// The room editor's zoom while it looks at `camera_look_at`: the view
+    /// over the ordinary one. Not kept between sessions.
+    #[serde(skip, default = "one")]
+    #[reflect(ignore)]
+    pub camera_look_scale: f32,
+    /// A tool's overview for one photograph (the room jump's `overview`):
+    /// the scale, in place of the overview settings, which a photograph must
+    /// not change (they are saved). Not kept between sessions.
+    #[serde(skip)]
+    #[reflect(ignore)]
+    pub photograph_overview: Option<f32>,
 
     // Manual override for camera zoom tweaking
     pub camera_view_override_enabled: bool,
@@ -250,6 +261,8 @@ impl Default for DeveloperTools {
             overview_camera: false,
             overview_camera_scale: 2.35,
             camera_look_at: None,
+            camera_look_scale: 1.0,
+            photograph_overview: None,
             camera_view_override_enabled: false,
             camera_view_w: 800.0,
             camera_view_h: 450.0,
@@ -579,6 +592,10 @@ pub fn feel_metrics_summary(base_size: ae::Vec2, tuning: ae::MovementTuning) -> 
     view_note
 }
 
+fn one() -> f32 {
+    1.0
+}
+
 pub fn world_inspector_visible(tools: Res<DeveloperTools>) -> bool {
     tools.world_inspector_visible
 }
@@ -595,8 +612,12 @@ pub fn publish_camera_debug_view(
         view_size: tools
             .camera_view_override_enabled
             .then(|| ae::Vec2::new(tools.camera_view_w, tools.camera_view_h)),
-        overview: tools.overview_camera,
-        overview_scale: tools.overview_camera_scale,
+        overview: tools.overview_camera || tools.photograph_overview.is_some(),
+        overview_scale: tools.photograph_overview.unwrap_or(if tools.camera_look_at.is_some() {
+            tools.camera_look_scale
+        } else {
+            tools.overview_camera_scale
+        }),
         look_at: tools.camera_look_at,
     });
 }

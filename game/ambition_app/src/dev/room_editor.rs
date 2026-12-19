@@ -480,8 +480,8 @@ fn point(
     });
     if let (Some(cursor), Some((per_pixel, centre))) = (cursor, units) {
         if mouse.just_pressed(MouseButton::Right) && !over_panel {
-            if tools.camera_look_at.is_none() && !tools.overview_camera {
-                tools.overview_camera_scale = 1.0;
+            if tools.camera_look_at.is_none() {
+                tools.camera_look_scale = 1.0;
             }
             editor.pan = Some((cursor, tools.camera_look_at.map_or(centre, |at| Vec2::new(at.x, at.y))));
         }
@@ -491,13 +491,11 @@ fn point(
         }
         if !over_panel && scroll.delta.y != 0.0 {
             if tools.camera_look_at.is_none() {
-                if !tools.overview_camera {
-                    tools.overview_camera_scale = 1.0;
-                }
+                tools.camera_look_scale = 1.0;
                 tools.camera_look_at = Some(ae::Vec2::new(centre.x, centre.y));
             }
             let factor = if scroll.delta.y > 0.0 { 0.9 } else { 1.0 / 0.9 };
-            tools.overview_camera_scale = (tools.overview_camera_scale * factor).clamp(0.5, 8.0);
+            tools.camera_look_scale = (tools.camera_look_scale * factor).clamp(1.0, 8.0);
         }
     }
     if !mouse.pressed(MouseButton::Right) {

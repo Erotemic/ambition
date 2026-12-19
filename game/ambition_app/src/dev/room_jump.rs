@@ -77,8 +77,8 @@ pub(crate) struct RoomJump {
     /// When this game started: a request written before it is an old one,
     /// left behind by an earlier run, and is not served.
     started: Option<SystemTime>,
-    /// The developer camera to put back a few frames after an overview photograph.
-    restore_camera: Option<(u32, bool, f32)>,
+    /// Frames until an overview photograph's camera goes back to the player.
+    restore_camera: Option<u32>,
 }
 
 pub(crate) fn install(app: &mut App) {
@@ -217,15 +217,14 @@ fn follow_room_jump(
     carriers: Query<&Departure, With<RoomJumpCarrier>>,
     mut tools: Option<ResMut<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>>,
 ) {
-    if let Some((frames, overview, scale)) = jump.restore_camera {
+    if let Some(frames) = jump.restore_camera {
         if frames == 0 {
             if let Some(tools) = tools.as_deref_mut() {
-                tools.overview_camera = overview;
-                tools.overview_camera_scale = scale;
+                tools.photograph_overview = None;
             }
             jump.restore_camera = None;
         } else {
-            jump.restore_camera = Some((frames - 1, overview, scale));
+            jump.restore_camera = Some(frames - 1);
         }
     }
     let Some(request) = jump.travelling.clone() else { return };
@@ -240,16 +239,13 @@ fn follow_room_jump(
     jump.settle += 1;
     if jump.settle == 1 {
         write_status(&jump, &request.id, &request.room, "arrived", "");
-        // A camera an earlier overview photograph left out is put back now,
-        // before this photograph (its countdown can outlast a short trip).
-        if let (Some((_, overview, scale)), Some(tools)) = (jump.restore_camera.take(), tools.as_deref_mut()) {
-            tools.overview_camera = overview;
-            tools.overview_camera_scale = scale;
-        }
-        if let (Some(scale), Some(tools)) = (request.overview, tools.as_deref_mut()) {
-            jump.restore_camera = Some((u32::MAX, tools.overview_camera, tools.overview_camera_scale));
-            tools.overview_camera = true;
-            tools.overview_camera_scale = scale.max(1.0);
+        // An overview an earlier photograph left on goes off now, before
+        // this photograph (its countdown can outlast a short trip). The
+        // overview is the photograph's own (`photograph_overview`), never the
+        // saved overview settings.
+        if let Some(tools) = tools.as_deref_mut() {
+            tools.photograph_overview = request.overview.map(|scale| scale.max(1.0));
+            jump.restore_camera = request.overview.map(|_| u32::MAX);
         }
     }
     let Some(path) = request.screenshot.clone() else {
@@ -261,9 +257,9 @@ fn follow_room_jump(
     }
     jump.travelling = None;
     photograph(&mut commands, &jump, &request, path);
-    if let Some((_, overview, scale)) = jump.restore_camera {
+    if jump.restore_camera.is_some() {
         // A few frames on: the screenshot is read from a frame already drawn.
-        jump.restore_camera = Some((10, overview, scale));
+        jump.restore_camera = Some(10);
     }
 }
 

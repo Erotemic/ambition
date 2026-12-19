@@ -13,8 +13,9 @@ older report as approval of geometry, sprite assignments or rewards.
 
 ## An hour in Act Zero (playtest guide)
 
-Start a new game (`./run_game.sh`; a fresh save). The main route, about
-twenty minutes for someone who knows it: the workshop and Garrett, Alice's
+Start a new game (`./run_game.sh`; a fresh save). The main route (the automated
+playthroughs take it in 8 to 10 minutes of game time; a first-time player
+will take longer): the workshop and Garrett, Alice's
 map to Bob on the meadow, the night and the raid, the Barrows (Bob's survey,
 the Barrow King, Bob's cell), and the report at the Drover's Rest. Around it,
 things to find, in no order:

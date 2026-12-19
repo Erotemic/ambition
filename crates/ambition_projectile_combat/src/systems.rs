@@ -1,7 +1,6 @@
 //! The Bevy gameplay system that ticks projectiles, samples motion
 //! input, and routes hits through ECS-native feature damage messages.
 
-use ambition_breakables::BreakableFeature;
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
@@ -718,7 +717,8 @@ pub(crate) fn emit_landing_splash(
 }
 
 /// Step every live projectile in deterministic spawn order.
-/// Every body (players, actors, bosses) shares the body path; breakables use the feature-hit path.
+/// Every body (players, actors, bosses) shares the body path; a world object a
+/// shot strikes (`StruckByShots`) uses the feature-hit path.
 pub fn step_projectiles(
     mut commands: Commands,
     world_time: Res<ambition_time::WorldTime>,
@@ -776,8 +776,9 @@ pub fn step_projectiles(
     // access to the component.
     mut guards: Query<&mut ae::BodyShieldState, Without<LiveProjectile>>,
     mut feature_damage: ambition_combat::HitWriter<'_, '_>,
-    ecs_breakables: Query<
-        (Entity, &FeatureId, &CenteredAabb, &BreakableFeature),
+    // The world objects a shot strikes now, as their owners state it.
+    struck_objects: Query<
+        (Entity, &FeatureId, &CenteredAabb, &ambition_combat::components::StruckByShots),
         With<FeatureSimEntity>,
     >,
     mut sfx: SfxWriter,
@@ -1163,7 +1164,7 @@ pub fn step_projectiles(
             // impact, and a family name is not a time.
             // Every recipient query must succeed before motion or contact is committed.
             let prepared = (|| -> Result<_, ae::frame::thread::Refusal> {
-                let breakable_contact = super::feature_contact::projectile_reaches_breakable(
+                let breakable_contact = super::feature_contact::projectile_reaches_object(
                     &source_cells,
                     collision.body_geometry(),
                     shot_room,
@@ -1171,7 +1172,7 @@ pub fn step_projectiles(
                         may_touch(target)
                             && collision.room_of(target) == shot_room
                     },
-                    &ecs_breakables,
+                    &struck_objects,
                 )?;
                 // A wall earlier on the leg stops the shot before it reaches a
                 // crate: the ordering is "whichever came first", not "feature

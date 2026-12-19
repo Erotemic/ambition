@@ -206,6 +206,7 @@ mod tests {
                 stage: Default::default(),
                 awake: true,
                 fighting: false,
+                introduced: true,
                 finish,
             },
         )]);

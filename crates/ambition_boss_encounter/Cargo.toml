@@ -59,6 +59,8 @@ ambition_encounter = { path = "../ambition_encounter" }
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_entity_catalog = { path = "../ambition_entity_catalog" }
 ambition_persistence = { path = "../ambition_persistence" }
+# The core's read models this domain states its rows in.
+ambition_sim_view = { path = "../ambition_sim_view", default-features = false }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 # `BodyKinematics`, `FeatureSimEntity`, and `MountDied` — the body facts this
 # domain reads from below rather than from the monolith it left.

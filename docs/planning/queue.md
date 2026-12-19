@@ -1358,8 +1358,8 @@ projects' rules moved with it. Witnesses:
 in the rules alone, and the app's `symmetry_attunement` plays the chamber.
 
 **Launcher words restated (2026-11-14):** Ambition's launcher row and its
-preparation's name (`data/ambition_text.ron`: `launcher.label`,
-`launcher.description`, `launcher.preparing`) were read once, when the
+preparation's name (`data/ambition_text.ron`: the `launcher` keys `label`,
+`description` and `preparing`) were read once, when the
 provider registered, and kept their start words until the next start; the
 reload table said so (`publish_nothing_the_selection_carries`). The text
 family now restates them from the candidate at the activation
@@ -1561,6 +1561,40 @@ schedule move).** The Python lane found 13 reds; each is fixed or ruled:
 - The music cue tests were red twice after peer pins (the renderer
   checkout behind its pin); moving the checkout to the pin turned them
   green. No change was needed.
+
+**Routine lane 2026-12-18, evening (`--changed bc940b5d5`, after the
+held-items cut).** The reds that were not mine:
+- LDtk tool tests (the tool's interpreter had no numpy; declared in
+  dc484d226):
+  - `test_level_clone` read the GNU-ton arena from the sandbox world; it
+    is in `hall_of_bosses.ldtk` now.
+  - `test_boss_encounters_ron`: GNU2 has one phase
+    (`phase1_to_transition_hp: 0.0`), so it has no transition to time.
+  - `test_no_placeholder_signage`: an empty `DebugLabel` with an authored
+    name is a story mark (`StoryMark`), not a sign; it draws nothing.
+  - `test_entity_contract`: seven fields that `fantasy.ldtk` and
+    `math.ldtk` define and the sandbox's definitions do not; recorded.
+  - The Hall's order named no wing for 44 exhibits (the civilian robots,
+    Hobford's people and four others). They have wings, and the Hall is
+    generated again (922 exhibits, map 0d303bc). Its `hall_of_characters`
+    room read HAND-EDITED, but its content was what its spec generates;
+    only its record was old.
+  - `dressing.py` and `test_write_levels.py` (ba0ff3825) built the worlds
+    path themselves; they ask `ldtk/paths.py` now (absence contract).
+- The authoring policy refused Mary-O's world and Sanic's three: the labels
+  move gave only the main worlds the `AmbitionLabels` layer (map 5f557ea).
+- The three bards (229d009fb) authored no body; they have the pool of every
+  Hobford resident (`max_health: Some(4)`).
+- `the_errand_and_the_lifted_barrier_survive_a_reload` compared the loaded
+  session's save with its file, but the residents travel while that session
+  settles. It (and the consignment dev check) compares the save without the
+  residents' journeys and the whereabouts of `NpcSpawn` placements.
+- Stale art on this VM, no code change: `hobford_band` (the drum kit's seat
+  read 42 px over the floor, so Roan gave up the drums) and
+  `kit_comes_home_and_sleeps_in_the_rented_room`
+  (`FurnitureUnavailable("kit_bed")`: Kit's `gnome_tinker` sheet had no bed
+  contacts). Publishing `band_drum_kit`, `ranger_station_cot`,
+  `port_tavern_stool` and `gnome_tinker` turned them green.
 
 **Fixed 2026-12-13:**
 `door_entry::walking_out_of_gap_run_door_stays_clear_of_stagger_steps_platform`

@@ -30,11 +30,11 @@ def _project():
 def test_a_one_room_write_is_the_whole_world_write(tmp_path):
     """On a real world file: move one entity of one room."""
     import shutil
-    from pathlib import Path
 
     from ambition_ldtk_tools.ldtk import scenery_file
+    from ambition_ldtk_tools.ldtk.paths import default_worlds_dir
 
-    source = Path(__file__).resolve().parents[3] / "game" / "ambition_content" / "assets" / "worlds" / "art.ldtk"
+    source = default_worlds_dir() / "art.ldtk"
     whole, one = tmp_path / "art.ldtk", tmp_path / "one" / "art.ldtk"
     one.parent.mkdir()
     for target in (whole, one):

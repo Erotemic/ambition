@@ -162,7 +162,7 @@ fn known_role_color(role: &str) -> Option<Color> {
         "contact_ground" | "contact_head" | "contact_wall" => Color::srgba(0.2, 1.0, 0.2, 1.0),
         // What an interact press reaches.
         "interact_touch" | "interact_talk" | "interact_front" => Color::srgba(1.0, 0.75, 0.3, 0.8),
-        "talk" | "switch" | "chest" | "door" => Color::srgba(1.0, 0.95, 0.6, 0.9),
+        "talk" | "switch" | "container" | "door" => Color::srgba(1.0, 0.95, 0.6, 0.9),
         // Navigation, in the overlay's colours.
         "nav_surface" => Color::srgba(0.2, 1.0, 0.2, 0.9),
         "nav_hop" => Color::srgba(1.0, 1.0, 0.2, 0.9),

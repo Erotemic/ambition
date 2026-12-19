@@ -142,6 +142,7 @@ npc_valley_knight
 npc_valley_wizard
 npc_valley_ranger
 npc_goblin_scavenger
+npc_goblin_pipe_lookout
 npc_fell_sheep
 barrow_king
 npc_fantasy_trail_keeper
@@ -173,7 +174,27 @@ air_elemental
 fire_elemental
 water_elemental
 earth_elemental
+salt_elemental
 lightning_elemental
+
+[Hobford, its farms, the moor and the freight yard]
+npc_hobford_gherkin
+npc_hobford_widdershins
+npc_hobford_purl
+npc_hobford_kit
+npc_hobford_agnes
+npc_hobford_goose
+npc_hobford_anvil
+npc_hobford_gordon
+npc_hobford_duckworth
+npc_hobford_cricket
+npc_hobford_jean_claude
+npc_hobford_bard_mara
+npc_hobford_bard_roan
+npc_hobford_bard_sable
+npc_moor_eli
+npc_siding_foreman
+npc_siding_camper
 
 [Dry Dock, the Frontier's spaceport town]
 npc_frontier_clerk
@@ -285,6 +306,7 @@ npc_station_pippin
 
 [The Magical dimension's people]
 npc_magical_celeste
+npc_magic_walrus_mayor
 npc_magical_lumen
 npc_magical_wanda
 will_o_the_wisp
@@ -370,6 +392,7 @@ npc_math_fibbs
 npc_math_monty
 npc_math_goat
 npc_math_car
+npc_math_ken_sparrow
 npc_new_car
 npc_math_zeno
 npc_math_kleinbottle
@@ -1003,6 +1026,31 @@ npc_goblin_shaman_staff
 [Robot specialists]
 npc_robot_guardian
 npc_robot_runner
+
+[Civilian robots]
+npc_robot_tally
+npc_robot_dispatch
+npc_robot_patch
+npc_robot_sweep
+npc_robot_usher
+npc_robot_index
+npc_robot_crema
+npc_robot_caliper
+npc_robot_parcel
+npc_robot_tonic
+npc_robot_glyph
+npc_robot_moss
+npc_robot_beacon
+npc_robot_nook
+npc_robot_spool
+npc_robot_porter
+npc_robot_plumb
+npc_robot_loom
+npc_robot_sift
+npc_robot_quill
+npc_robot_bolt
+npc_robot_fetch
+npc_robot_trek
 
 [Western Capital]
 npc_capital_dispatcher

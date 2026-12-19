@@ -184,8 +184,8 @@ pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
 
     let mut app = a_session_loaded_from(&root);
     assert_eq!(
-        app.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data(),
-        &written,
+        without_resident_travel(app.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data()),
+        without_resident_travel(&written),
     );
     assert_eq!(live_room(&mut app), BOB, "the map handoff is the last checkpoint");
     assert!(flag(&app, "hobford_ga_survey_pass"));
@@ -277,6 +277,24 @@ pub(crate) fn a_rendered_shipped_session() -> App {
 /// A new App, in this process, whose persistence root is `root`: its Startup
 /// reads the save file there (`load_save_at_startup`), before the gameplay
 /// route starts.
+/// `save` without what moves on its own while a loaded session settles: the
+/// residents' journeys (`actor.journeys`) and where their bodies stand (the
+/// whereabouts of `NpcSpawn` placements). Residents travel by the day clock,
+/// so a session that has run frames has moved them on from its file; the rest
+/// of the save is still the file's.
+pub(crate) fn without_resident_travel(
+    save: &ambition_platformer2d::persistence::save_data::AmbitionGameSaveData,
+) -> serde_json::Value {
+    let mut value = serde_json::to_value(save).expect("a save serializes");
+    if let Some(sections) = value.get_mut("durable_sections").and_then(serde_json::Value::as_object_mut) {
+        sections.remove("actor.journeys");
+    }
+    if let Some(rows) = value.get_mut("occurrences").and_then(serde_json::Value::as_array_mut) {
+        rows.retain(|row| !row["id"].as_str().is_some_and(|id| id.starts_with("placement:NpcSpawn-")));
+    }
+    value
+}
+
 pub(crate) fn a_session_loaded_from(root: &ambition_platformer2d::persistence::PersistenceRoot) -> App {
     use ambition_app::app::{build_visible_app_with, VisibleRenderMode};
     use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId};

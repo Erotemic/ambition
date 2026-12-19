@@ -15,7 +15,7 @@ const OUTCOMES: &[ambition_platformer2d_shared_tangle::action_results::ActionOut
     ambition_platformer2d_shared_tangle::action_results::ActionOutcome::refusal("breakable_creation_refused", "the batch was refused whole; the message says why"),
 ];
 
-pub fn install(app: &mut App) {
+pub(crate) fn install(app: &mut App) {
     ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, "world.create_breakables",
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, OUTCOMES);
     ambition_extension_host::install_submitted_request_in_body_phases!(app, CreateBreakablesPort,
@@ -42,7 +42,7 @@ fn lower<L: LowersIn>(world: &mut World, mut rules: Local<Option<CreationRules>>
             .ok()
             .and_then(|rules| rules.of(submitted.scope).copied())
             .unwrap_or_default();
-        let result = crate::object_behaviors::prepare_creation(world, submitted.scope,
+        let result = ambition_platformer2d_runtime::object_behaviors::prepare_creation(world, submitted.scope,
             &request.objects.iter().map(|object| object.bindings.as_slice()).collect::<Vec<_>>()).and_then(|bindings| {
             let objects = request.objects.iter().zip(bindings)
                 .map(|(object, bindings)| runtime_breakable(object, bindings)).collect::<Vec<_>>();
@@ -78,11 +78,11 @@ fn lower<L: LowersIn>(world: &mut World, mut rules: Local<Option<CreationRules>>
 
 /// A requested prop's root state (none) and private behavior instances.
 pub(crate) type PropInitialization = ambition_platformer2d_construction::runtime::ComposedInitialization<
-    (), crate::object_behaviors::BehaviorInitialization>;
+    (), ambition_platformer2d_runtime::object_behaviors::BehaviorInitialization>;
 
 /// The native breakable `object` asks for, with its prepared bindings.
 pub(crate) fn runtime_breakable(object: &BreakableNode,
-    bindings: Vec<crate::object_behaviors::PreparedBehaviorState>) -> RuntimeBreakable<PropInitialization> {
+    bindings: Vec<ambition_platformer2d_runtime::object_behaviors::PreparedBehaviorState>) -> RuntimeBreakable<PropInitialization> {
     use ambition_entity_catalog::placements as native;
     let mut spec = native::BreakableSpec::new(object.health);
     // Keep the requested health for native validation; the authored constructor clamps.

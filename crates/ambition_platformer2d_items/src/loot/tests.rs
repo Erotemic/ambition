@@ -209,6 +209,7 @@ fn a_game_whose_defeats_leave_nothing_drops_nothing() {
         }
         app.insert_resource(declared);
         app.world_mut().write_message(DefeatSpoils {
+            body: bevy::prelude::Entity::PLACEHOLDER,
             parent: SimId::placement("snake_body"),
             scope: SessionSpawnScope::UNSCOPED,
             pos: ae::Vec2::new(32.0, 48.0),

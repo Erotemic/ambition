@@ -81,8 +81,6 @@ fn prompt(arm: Arm) -> InteractVariant {
     app.add_systems(
         Update,
         (
-            // A chest offers itself before the selection reads it, as in the runtime.
-            ambition_world_items::containers::offer_chests,
             ambition_platformer2d_actor::body::select_interactions,
             update_nearest_interactable,
         )
@@ -154,7 +152,8 @@ fn prompt(arm: Arm) -> InteractVariant {
         }
         Thing::Chest => app
             .world_mut()
-            .spawn(ChestFeature::new(ambition_interaction::Chest::new("chest", None)))
+            // A chest that is shut and settled: a press opens it.
+            .spawn(ambition_platformer2d_shared_tangle::markers::OpensOnPress(true))
             .id(),
         Thing::Switch | Thing::GatedSwitch => app
             .world_mut()

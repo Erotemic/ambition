@@ -39,6 +39,7 @@ pub mod ride;
 pub mod thrown;
 pub mod traversal;
 pub mod whereabouts;
+mod view_rows;
 
 #[cfg(any(test, feature = "test-support"))]
 // Test-only. `any(test, feature)`, not the feature alone: this crate's own
@@ -57,6 +58,8 @@ pub struct AbilitySimulationPlugin;
 
 impl Plugin for AbilitySimulationPlugin {
     fn build(&self, app: &mut App) {
+        // Its rows in the core's read models.
+        view_rows::install(app);
         let sim = app.sim_schedule();
         // Both variants nest in the player phase. Their order relative to
         // `CoreHeldItems` is the kernel's; see the module header.

@@ -422,6 +422,7 @@ def dress_palette(repo: Path, room: str = "") -> dict:
         collision = next((g for g in rooms["layers"]["collision"] if g["layer"] == "Collision"), None)
         out["cell_values"] = (collision or {}).get("values", {})
         out["grid"] = (collision or {}).get("grid", 16)
+        out["room_fields"] = rooms["fields"]
     return out
 
 

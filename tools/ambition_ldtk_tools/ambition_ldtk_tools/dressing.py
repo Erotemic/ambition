@@ -19,6 +19,7 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
                                                                          (or "foot": [x, y] for px; no "size": the usual
                                                                           size of its kind or character in the world)
     {"op": "paint", "layer": "Collision", "value": 1, "rect": [x, y, w, h]}   (0 erases)
+    {"op": "set_room", "fields": {"music_track": "doves_of_the_commons", "darkness": 25}}  (the room's own fields)
     {"op": "move_card", "id": "cloud-0", "dx": 40, "dy": 0, "dz": -100} (room units; dz toward the camera)
     {"op": "set_card", "id": "cloud-0", "changes": {"scale": 2.0}}      (any Scene Composer `set` field)
     {"op": "add_card", "id": "bush-9", "target": "fantasy_bush", "room_px": [x, y], "z": 0}   (a new card of the recipe)
@@ -351,7 +352,7 @@ def prepare(room: str, ops: list[dict]) -> dict:
             "touched_props": sorted(touched_props)}
 
 
-LAYOUT_OPS = {"move_prop", "set_prop", "remove_prop", "add_prop", "paint"}
+LAYOUT_OPS = {"move_prop", "set_prop", "remove_prop", "add_prop", "paint", "set_room"}
 CARD_OPS = {"move_card", "set_card", "add_card", "remove_card"}
 
 
@@ -390,9 +391,15 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
     keeps = status == "generated" and bool(generator)
     overrides = room_overrides.load(world).get(room, [])
     lines: list[str] = []
+    # A room's own fields: one override per field.
+    ops = [single for op in ops for single in (
+        [{"op": "set_room_field", "name": k, "value": v} for k, v in (op.get("fields") or {}).items()]
+        if op["op"] == "set_room" else [op])]
     for op in ops:
         kind = op["op"]
-        if kind == "paint":
+        if kind == "set_room_field":
+            edit = {"op": "field", "name": op["name"], "value": op["value"]}
+        elif kind == "paint":
             edit = {"op": "cells", "layer": op.get("layer", "Collision"), "value": int(op["value"]), "rect": [int(v) for v in op["rect"]]}
         elif kind == "add_prop":
             entity = dict(op["entity"])
@@ -435,6 +442,9 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
                 edit = {"op": "remove", **base, "at": at}
         if kind != "move_prop":
             changed, orphans = room_overrides.apply_level(project, level, [edit])
+            if kind == "set_room_field" and not changed:
+                changed = [f"{room}: room field {op['name']} already {op['value']!r}"]
+                orphans = []
             if orphans:
                 raise SystemExit(f"{room}: {kind} found nothing to change")
             lines.extend(changed)

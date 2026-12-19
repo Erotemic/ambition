@@ -155,6 +155,10 @@ pub(crate) struct RoomEditor {
     palette: Option<serde_json::Value>,
     palette_room: String,
     fields: Option<FieldsView>,
+    /// The room's own fields (music, darkness, backdrop, ...), as text, and
+    /// a new field's name and value.
+    room_rows: Vec<(String, serde_json::Value, String)>,
+    new_room_field: (String, String),
     /// The selection whose fields were asked for (asked once).
     fields_asked: Option<(Kind, String)>,
     fetched_tx: Sender<Fetched>,
@@ -234,6 +238,8 @@ impl Default for RoomEditor {
             palette: None,
             palette_room: String::new(),
             fields: None,
+            room_rows: Vec::new(),
+            new_room_field: (String::new(), String::new()),
             fields_asked: None,
             fetched_tx,
             fetched_rx: Mutex::new(fetched_rx),
@@ -770,8 +776,9 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
         if reply.ok {
             // Show what was written: the world reload the developer controls' Apply Reload does.
             actions.write(DeveloperAction::ApplyLdtkReload);
-            // The selection's fields may have changed: ask again.
+            // The selection's fields and the room's may have changed: ask again.
             editor.fields_asked = None;
+            editor.palette_room.clear();
         }
         editor.status = if reply.ok { reply.text } else { format!("Not saved: {}", reply.text) };
     }
@@ -797,7 +804,15 @@ fn read_replies(mut editor: ResMut<RoomEditor>, mut actions: MessageWriter<Devel
     let fetched: Vec<Fetched> = editor.fetched_rx.lock().map(|inbox| inbox.try_iter().collect()).unwrap_or_default();
     for answer in fetched {
         match answer {
-            Fetched::Palette(room, value) if room == editor.room => editor.palette = Some(value),
+            Fetched::Palette(room, value) if room == editor.room => {
+                let mut rows: Vec<(String, serde_json::Value, String)> = value["room_fields"]
+                    .as_object()
+                    .map(|fields| fields.iter().map(|(name, value)| (name.clone(), value.clone(), field_text(value))).collect())
+                    .unwrap_or_default();
+                rows.sort_by(|a, b| a.0.cmp(&b.0));
+                editor.room_rows = rows;
+                editor.palette = Some(value);
+            }
             Fetched::Palette(..) => {}
             Fetched::Entity(key, value) if editor.selected.as_ref() == Some(&key) => {
                 let mut rows: Vec<(String, serde_json::Value, String)> = value["fields"]
@@ -958,6 +973,7 @@ fn panel(mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut ed
             });
             add_section(ui, editor);
             paint_section(ui, editor);
+            room_section(ui, editor);
             ui.separator();
             for (band, name) in BANDS {
                 let mut shown = !editor.hidden.contains(&band);
@@ -1082,6 +1098,44 @@ fn add_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
             }
         });
     });
+}
+
+/// The room's own fields (its music, darkness, backdrop, ...): edit and
+/// Apply; a new field by name (one the world declares).
+fn room_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
+    let mut apply = false;
+    egui::CollapsingHeader::new("Room fields").default_open(false).show(ui, |ui| {
+        egui::Grid::new("room_editor_room_fields").num_columns(2).striped(true).show(ui, |ui| {
+            for (name, _, text) in editor.room_rows.iter_mut() {
+                ui.label(name.as_str());
+                ui.add(egui::TextEdit::singleline(text).desired_width(190.0));
+                ui.end_row();
+            }
+            ui.add(egui::TextEdit::singleline(&mut editor.new_room_field.0).hint_text("new field").desired_width(110.0));
+            ui.add(egui::TextEdit::singleline(&mut editor.new_room_field.1).hint_text("value").desired_width(190.0));
+            ui.end_row();
+        });
+        apply = ui.button("Apply room fields").clicked();
+    });
+    if !apply {
+        return;
+    }
+    let mut changed: serde_json::Map<String, serde_json::Value> = editor
+        .room_rows
+        .iter()
+        .filter(|(_, was, text)| field_text(was) != *text)
+        .map(|(name, was, text)| (name.clone(), field_value(was, text)))
+        .collect();
+    let (name, value) = editor.new_room_field.clone();
+    if !name.trim().is_empty() {
+        changed.insert(name.trim().to_owned(), field_value(&serde_json::Value::Null, &value));
+        editor.new_room_field = (String::new(), String::new());
+    }
+    if changed.is_empty() {
+        editor.status = "No room field changed.".into();
+    } else {
+        editor.send("apply", serde_json::json!([{"op": "set_room", "fields": changed}]));
+    }
 }
 
 /// Paint collision cells: choose a value, then drag a rectangle in the room.

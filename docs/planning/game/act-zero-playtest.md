@@ -345,6 +345,14 @@ changed:
   store behind one, with their tin (20 coins) and a chalk note: USE POWDER.
   Checked by `a_bomb_opens_the_divers_store`.
 
+- **Placement fixes from a photographed tour of every Act 0 room.** The
+  divers' wall is a cracked rock seam with the divers' slate on the bank (it
+  drew as a thin post). The Eastern Pass rockfall in the freight yard is a crag
+  of rock (it drew as a stretched blue castle-brick pillar). The trophy room's
+  walls match its picture (Scout could walk 16 px into the brickwork and the
+  gravity plate's edge drew on the wall). Four Hobford homes that shared one
+  bare shell carry something of who lives there.
+
 Seen and left for a decision or a later pass:
 
 | Item | What |

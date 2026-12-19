@@ -77,6 +77,8 @@ pub struct RestCheckpoints<'w, 's> {
     replay: Option<Res<'w, RoomReplay>>,
     pending: Option<ResMut<'w, PendingAuthoredCheckpoint>>,
     activation: Option<ResMut<'w, ShrineActivationPulse>>,
+    // The chests a rest renews: their spent rows go back.
+    occurrences: Option<ResMut<'w, ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
 }
 
 impl RestCheckpoints<'_, '_> {
@@ -94,6 +96,7 @@ impl RestCheckpoints<'_, '_> {
             }
             return RestCheckpoint::Held;
         }
+        renew_chests(&mut self.save, self.occurrences.as_deref_mut());
         let revived = self.save.data_mut().clear_dead_until_rest_flags();
         if revived > 0 {
             bevy::log::info!(
@@ -113,6 +116,25 @@ impl RestCheckpoints<'_, '_> {
         }
         RestCheckpoint::Committed
     }
+}
+
+/// Renew the chests that renew on a rest (`ChestSpec::renews`): each opened
+/// one left a flag naming its sim id; its spent row goes back, so the next
+/// build of its room builds it closed and full. A chest in a live room stays
+/// open until its room is built again.
+fn renew_chests(
+    save: &mut ambition_persistence::save::AmbitionGameSave,
+    occurrences: Option<&mut ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>,
+) {
+    let renewed = save.data_mut().take_chests_renewed_by_rest();
+    if renewed.is_empty() {
+        return;
+    }
+    if let Some(occurrences) = occurrences {
+        let ids = renewed.iter().map(|id| ambition_platformer2d_shared_tangle::sim_id::SimId::placement(id)).collect();
+        occurrences.retract(&ids);
+    }
+    bevy::log::info!(target: "ambition_platformer2d::checkpoint", "rest renewed {} chest(s)", renewed.len());
 }
 
 /// Record where `subject` comes back: its room and place. A body in no room
@@ -167,11 +189,13 @@ pub fn commit_authored_checkpoint(
     room_set: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     mut save: ResMut<ambition_persistence::save::AmbitionGameSave>,
     mut committed: Option<MessageWriter<CheckpointCommitted>>,
+    mut occurrences: Option<ResMut<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
 ) {
     let Some(seat) = pending.asked.take() else {
         return;
     };
     if std::mem::take(&mut pending.rest) {
+        renew_chests(&mut save, occurrences.as_deref_mut());
         save.data_mut().clear_dead_until_rest_flags();
         if let Some(activation) = activation.as_deref_mut() {
             activation.remaining = REST_PULSE_SECONDS;

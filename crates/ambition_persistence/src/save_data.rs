@@ -17,6 +17,18 @@ use serde::{Deserialize, Serialize};
 /// The suffix every `OnRest` death flag ends with.
 pub const DEAD_UNTIL_REST_SUFFIX: &str = "_dead_until_rest";
 
+/// The prefix of the flag an opened chest that renews on a rest writes
+/// ([`chest_renews_on_rest_flag`]); the rest takes them all
+/// ([`AmbitionGameSaveData::take_chests_renewed_by_rest`]).
+pub const CHEST_RENEWS_ON_REST_PREFIX: &str = "chest_renews_on_rest:";
+
+/// The save flag an opened chest that renews on a rest writes: the chest's
+/// authored id, whose spent row the rest takes back so the chest is built
+/// closed and full again.
+pub fn chest_renews_on_rest_flag(placement: &str) -> String {
+    format!("{CHEST_RENEWS_ON_REST_PREFIX}{placement}")
+}
+
 // The save owns the spellings of a body's durable fate. The death writer, the
 // room construction that reads a fate back, and the rest that clears one must
 // use the same id. If two crates each wrote a `format!`, a rename in one would
@@ -1062,6 +1074,22 @@ impl AmbitionGameSaveData {
         self.flags
             .retain(|f| !f.id.ends_with(DEAD_UNTIL_REST_SUFFIX));
         before - self.flags.len()
+    }
+
+    /// Take every [`chest_renews_on_rest_flag`] that is set, and return the
+    /// authored ids of their chests: the rest renews them.
+    pub fn take_chests_renewed_by_rest(&mut self) -> Vec<String> {
+        let mut renewed = Vec::new();
+        self.flags.retain(|f| match f.id.strip_prefix(CHEST_RENEWS_ON_REST_PREFIX) {
+            Some(sim_id) => {
+                if f.on {
+                    renewed.push(sim_id.to_owned());
+                }
+                false
+            }
+            None => true,
+        });
+        renewed
     }
 
     /// Bring a just-deserialized save up to [`CURRENT_SAVE_VERSION`], reporting

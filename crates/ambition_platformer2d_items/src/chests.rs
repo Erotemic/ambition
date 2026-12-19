@@ -24,7 +24,7 @@ pub fn open_ecs_chests(
     // `ActingParticipant` keys the buffered interact off the body's OWN driving
     // slot — and only the subject was singular, so a couch's second seat could
     // stand on a chest and press interact forever.
-    driven: ambition_platformer2d_interaction::DrivenBodies,
+    driven: ambition_held_items::DrivenBodies,
     // the buffered interact belongs to the SEAT DRIVING THE ACTING BODY.
     // Slot 0 was the wrong source the moment a body other than the home avatar
     // can be driven: a possessed actor's chest open spent the home seat's press.
@@ -173,6 +173,27 @@ pub fn open_ecs_chests(
                             .definition_of(entity)
                             .map(|definition| specs.rooms().spec(definition).id.clone())
                     });
+                    // A chest that renews on a rest says so in the save: the
+                    // rest takes its spent row back (`take_chests_renewed_by_rest`).
+                    // Written from its room at this tick, so a rewind of the
+                    // room takes it back with the opening.
+                    let renews = room_specs.as_ref().and_then(|specs| specs.definition_of(entity).map(|definition| {
+                        specs.rooms().spec(definition).placements.iter().any(|record| {
+                            record.id.as_str() == id.as_str()
+                                && matches!(&record.schema,
+                                    ambition_entity_catalog::placements::PlacementSchema::Chest(spec) if spec.renews)
+                        })
+                    })).unwrap_or(false);
+                    if let (true, Some(key)) = (renews, chest_sim_id.placement_key()) {
+                        let written = rooms.of(entity).zip(tick.as_deref()).map(|(room, tick)| {
+                            ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 }
+                        });
+                        set_flag.write(SetFlagsRequested {
+                            changes: vec![(ambition_persistence::save_data::chest_renews_on_rest_flag(&key), true)],
+                            reply: None,
+                            written,
+                        });
+                    }
                     if let (Some(room), Some(spent_since)) = (room, spent_since.as_deref_mut()) {
                         spent_since.record_spent(
                             chest_sim_id.clone(),

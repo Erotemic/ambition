@@ -222,6 +222,11 @@ pub struct ChestSpec {
     /// sprites. Presentation only: the simulation does not read it.
     #[serde(default)]
     pub look: Option<String>,
+    /// The chest renews when Scout rests (a game's shrine): opened, it is
+    /// remembered opened until the next rest, then built closed and full
+    /// again. `false`: opened for good.
+    #[serde(default)]
+    pub renews: bool,
 }
 
 impl ChestSpec {
@@ -230,6 +235,7 @@ impl ChestSpec {
             reward,
             opened: false,
             look: None,
+            renews: false,
         }
     }
 }

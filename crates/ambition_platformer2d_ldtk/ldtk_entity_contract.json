@@ -998,6 +998,13 @@
           "on_invalid": "open",
           "sample": "true",
           "note": "the chest starts opened: its reward is already taken (Q105). A chest a body opens in play is remembered by the occurrence ledger, not by this field. Absent is false."
+        },
+        {
+          "name": "renews",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "note": "the chest renews when Scout rests: opened, it stays opened until the next rest, then its room builds it closed and full again (story: renewable treasure). Absent is false: opened for good."
         }
       ]
     },

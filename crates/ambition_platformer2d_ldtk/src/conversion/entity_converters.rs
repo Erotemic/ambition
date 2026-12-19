@@ -994,6 +994,7 @@ pub(super) fn convert_chest_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissio
         field_string(entity, "reward").map(|value| parse_pickup_kind(&value)),
     );
     chest.opened = field_bool(entity, "opened").unwrap_or(false);
+    chest.renews = field_bool(entity, "renews").unwrap_or(false);
     chest.look = field_string(entity, "look")
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty());

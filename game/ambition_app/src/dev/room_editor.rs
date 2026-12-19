@@ -146,6 +146,9 @@ pub(crate) struct RoomEditor {
     card_depth: f32,
     paint_value: i64,
     paint_start: Option<Vec2>,
+    /// A right drag in progress: where the cursor was, and the room point
+    /// the camera looked at then.
+    pan: Option<(Vec2, Vec2)>,
     palette: Option<serde_json::Value>,
     palette_room: String,
     fields: Option<FieldsView>,
@@ -224,6 +227,7 @@ impl Default for RoomEditor {
             card_depth: -60.0,
             paint_value: 1,
             paint_start: None,
+            pan: None,
             palette: None,
             palette_room: String::new(),
             fields: None,
@@ -301,8 +305,13 @@ fn open_at_start(tools: Option<ResMut<DeveloperTools>>, mut done: Local<bool>) {
     }
 }
 
-fn report_open_and_close(tools: Option<Res<DeveloperTools>>, mut was: Local<bool>) {
-    let open = tools.is_some_and(|tools| tools.room_editor_visible);
+fn report_open_and_close(tools: Option<ResMut<DeveloperTools>>, mut was: Local<bool>) {
+    let Some(mut tools) = tools else { return };
+    let open = tools.room_editor_visible;
+    if !open && *was {
+        // The camera follows the player again when the editor closes.
+        tools.camera_look_at = None;
+    }
     if open != *was {
         eprintln!("[room-editor] {}", if open { "open (Shift+F11 closes)" } else { "closed" });
         *was = open;
@@ -424,7 +433,8 @@ fn survey(
 #[allow(clippy::too_many_arguments)]
 fn point(
     mut editor: ResMut<RoomEditor>,
-    tools: Res<DeveloperTools>,
+    mut tools: ResMut<DeveloperTools>,
+    scroll: Res<bevy::input::mouse::AccumulatedMouseScroll>,
     window: Query<&Window, With<PrimaryWindow>>,
     sights: Res<ViewSights>,
     cameras: Query<&Camera>,
@@ -459,6 +469,43 @@ fn point(
         sight.center + Vec2::new(t.x * sight.size.x, -t.y * sight.size.y)
     });
     editor.pointer = if over_panel { None } else { at };
+
+    // Look around without moving the player: a right drag pans what the
+    // camera looks at, the wheel zooms, Home follows the player again.
+    let units = cursor.zip(window).zip(sight).map(|((_, window), sight)| {
+        let frame = cameras.get(sight.view).ok().and_then(Camera::logical_viewport_rect)
+            .filter(|rect| rect.width() > 1.0 && rect.height() > 1.0)
+            .unwrap_or_else(|| Rect::new(0.0, 0.0, window.width(), window.height()));
+        (sight.size / frame.size(), editor.room_point(sight.center))
+    });
+    if let (Some(cursor), Some((per_pixel, centre))) = (cursor, units) {
+        if mouse.just_pressed(MouseButton::Right) && !over_panel {
+            if tools.camera_look_at.is_none() && !tools.overview_camera {
+                tools.overview_camera_scale = 1.0;
+            }
+            editor.pan = Some((cursor, tools.camera_look_at.map_or(centre, |at| Vec2::new(at.x, at.y))));
+        }
+        if let (Some((start, from)), true) = (editor.pan, mouse.pressed(MouseButton::Right)) {
+            let moved = (cursor - start) * per_pixel;
+            tools.camera_look_at = Some(ae::Vec2::new(from.x - moved.x, from.y - moved.y));
+        }
+        if !over_panel && scroll.delta.y != 0.0 {
+            if tools.camera_look_at.is_none() {
+                if !tools.overview_camera {
+                    tools.overview_camera_scale = 1.0;
+                }
+                tools.camera_look_at = Some(ae::Vec2::new(centre.x, centre.y));
+            }
+            let factor = if scroll.delta.y > 0.0 { 0.9 } else { 1.0 / 0.9 };
+            tools.overview_camera_scale = (tools.overview_camera_scale * factor).clamp(0.5, 8.0);
+        }
+    }
+    if !mouse.pressed(MouseButton::Right) {
+        editor.pan = None;
+    }
+    if !typing && keys.just_pressed(KeyCode::Home) {
+        tools.camera_look_at = None;
+    }
 
     editor.where_text = match (cursor, at) {
         (Some(_), Some(at)) => {
@@ -826,7 +873,7 @@ fn panel(mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut ed
         .default_width(330.0)
         .order(egui::Order::Foreground)
         .show(context, |ui| {
-            ui.weak("Click selects · drag moves · Tab: the next object under the pointer · arrows nudge (Shift ×16) · PgUp/PgDn nearer/deeper · Delete removes · Ctrl+Z undoes · F5 shows the whole room · Shift+F11 closes");
+            ui.weak("Click selects · drag moves · Tab: the next object under the pointer · arrows nudge (Shift ×16) · PgUp/PgDn nearer/deeper · Delete removes · Ctrl+Z undoes · right-drag pans, the wheel zooms, Home follows the player · Shift+F11 closes");
             ui.label(egui::RichText::new(&editor.status).strong());
             ui.weak(&editor.where_text);
             ui.separator();

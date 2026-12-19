@@ -240,6 +240,12 @@ fn follow_room_jump(
     jump.settle += 1;
     if jump.settle == 1 {
         write_status(&jump, &request.id, &request.room, "arrived", "");
+        // A camera an earlier overview photograph left out is put back now,
+        // before this photograph (its countdown can outlast a short trip).
+        if let (Some((_, overview, scale)), Some(tools)) = (jump.restore_camera.take(), tools.as_deref_mut()) {
+            tools.overview_camera = overview;
+            tools.overview_camera_scale = scale;
+        }
         if let (Some(scale), Some(tools)) = (request.overview, tools.as_deref_mut()) {
             jump.restore_camera = Some((u32::MAX, tools.overview_camera, tools.overview_camera_scale));
             tools.overview_camera = true;

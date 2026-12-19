@@ -378,6 +378,9 @@ pub struct CameraDebugView {
     pub overview: bool,
     /// How much more of the room the overview shows.
     pub overview_scale: f32,
+    /// Look at this world point instead of the player (the room editor's
+    /// pan), at the overview's scale, held by nothing.
+    pub look_at: Option<ae::Vec2>,
 }
 
 impl Default for CameraDebugView {
@@ -386,6 +389,7 @@ impl Default for CameraDebugView {
             view_size: None,
             overview: false,
             overview_scale: 2.35,
+            look_at: None,
         }
     }
 }

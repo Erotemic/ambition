@@ -167,6 +167,11 @@ pub struct DeveloperTools {
     pub overview_camera: bool,
     /// Orthographic scale used while overview camera is enabled.
     pub overview_camera_scale: f32,
+    /// The room editor's pan: the world point the camera looks at instead
+    /// of the player, at the overview scale. Not kept between sessions.
+    #[serde(skip)]
+    #[reflect(ignore)]
+    pub camera_look_at: Option<ae::Vec2>,
 
     // Manual override for camera zoom tweaking
     pub camera_view_override_enabled: bool,
@@ -244,6 +249,7 @@ impl Default for DeveloperTools {
             show_rebound_vectors: false,
             overview_camera: false,
             overview_camera_scale: 2.35,
+            camera_look_at: None,
             camera_view_override_enabled: false,
             camera_view_w: 800.0,
             camera_view_h: 450.0,
@@ -591,6 +597,7 @@ pub fn publish_camera_debug_view(
             .then(|| ae::Vec2::new(tools.camera_view_w, tools.camera_view_h)),
         overview: tools.overview_camera,
         overview_scale: tools.overview_camera_scale,
+        look_at: tools.camera_look_at,
     });
 }
 

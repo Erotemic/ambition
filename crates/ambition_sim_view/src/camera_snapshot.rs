@@ -2342,6 +2342,12 @@ pub fn resolve_camera_observation(
             presentation.extra_clamp_center_world.is_some() || presentation.chart_transit.is_some();
         let smooths_relocation = portal_presents_this_translation || blink.is_some_and(CameraBlinkInput::arriving);
         let snap_camera = snap_camera || (subject_placed && !smooths_relocation);
+        // The room editor's pan: the view is centred on its point, not on the
+        // subject, and held by nothing (the overview's rules).
+        let focus = match debug_view.look_at {
+            Some(at) => CameraFocus2d { center_world: at, tick_center_world: at, velocity_world: ae::Vec2::ZERO, look: 0.0, ..focus },
+            None => focus,
+        };
         let mut resolve_input = CameraSnapshotResolveInput {
             policy: None,
             cutscene: None,
@@ -2358,7 +2364,7 @@ pub fn resolve_camera_observation(
                 .as_deref()
                 .map_or(1.0, |requests| requests.zoom_in(Some(room)))
                 .max(1.0),
-            overview_camera: debug_view.overview,
+            overview_camera: debug_view.overview || debug_view.look_at.is_some(),
             snap_camera,
             blink,
             dt: time.delta_secs(),

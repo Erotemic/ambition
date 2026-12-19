@@ -420,6 +420,19 @@ and `room show` lists card ids. Card edits now print what moved. The semantic di
 removed and an added prop of one kind as one changed prop where iids are kept
 (it had misled the model).
 
+*Qwen check* (2026-12-18; Qwen2.5-3B- and 7B-Instruct, 4-bit, on CPU through
+llama.cpp, in a turn-by-turn harness that runs one command per turn with dry
+runs enforced; the world files were checked unchanged after). Neither model
+completed the five edits: the 3B did 1 of 5 with `room edit` (the prop move)
+and 0 with the room file; the 7B wrote a fully correct batch for `room edit`,
+which reached the tool only after the harness was fixed to stop saving its
+next command into the file, and the run was stopped before it finished.
+Where they failed: they did not look up iids with `room show` (they named
+props by kind), passed JSON inline, put options before the room file's
+action, and stopped when a dry run was mentioned. The tools now take inline
+JSON, name props by kind or name, report bad JSON as a message, and accept
+options in either order. Not yet measured: a full 7B run with the fixed harness.
+
 *Decision: the room file is not promoted.* It does not keep real edits better:
 as a whole-room source it cannot coexist with the room's generator, and once
 it holds an override layer it is design 2 in another file. It does name

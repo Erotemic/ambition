@@ -34,7 +34,7 @@ The player is held while the editor is open.
 |---|---|
 | Move | Drag it, or arrows (Shift: 16 px). A prop rests on the floor when "Props rest on the floor" is on. |
 | Nearer / deeper (cards) | PgUp / PgDn, or the panel's buttons. |
-| Remove | Delete, or the panel's Remove. |
+| Remove | Delete, or the panel's Remove. A card is hidden in this room only ("Hide here"; its row's `exclude_ids`): its recipe dresses other rooms. "Remove from recipe" takes it out of all of them. |
 | Edit fields | Select it: its fields are listed; change text, Apply fields. |
 | Add | "Add a prop, character or card": pick one, click where its feet go. A new prop or character gets the usual size of its kind in the world. |
 | Paint collision | "Paint collision": pick a value (Erase for none), drag a rectangle. |

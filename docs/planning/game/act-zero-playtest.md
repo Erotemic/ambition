@@ -290,6 +290,19 @@ changed:
   cell); the salt-cutters' strongbox holds 25 coins. Not yet played by a
   person: the crystal heights assume a pogo rises about 115 and a jump 88.
 
+- **The lane, second pass.** Its recipe's left-front plants and seedheads
+  read as growing under the hill; they are hidden in the lane alone (the
+  row's `exclude_ids`, by the new `hide_card` dress op), and Slatewater keeps
+  them. The WEST MAIL STOP board stood in front of the tram booth's door; a
+  MAIL TRAM slate is on the booth, as at the precinct end.
+- **Hobford's day.** Gherkin keeps a day (stall; vegetables to the inn at
+  noon; his cabbage at the commons, where the mayor walks) and Purl keeps
+  one (mending at her stall; Kit's at noon; supper at the inn).
+- **The farm to the fell.** The playthrough stood at the farm's east exit
+  for good while Alice's search walked the fell: a voided crossing kept
+  its pinned preparation, so every later attempt was prepared from the
+  first's world. Fixed in the rollback host; the crossing succeeds.
+
 Seen and left for a decision or a later pass:
 
 | Item | What |
@@ -297,7 +310,6 @@ Seen and left for a decision or a later pass:
 | ACT0-START-BAG | A new game starts with the development starter bag (`OwnedItems::starter`: five bombs, three health cells, held gadgets). The story gives Scout only the sword, and the bomb bag on the first King victory. A story-route bag is a provider choice that the hub and demos share today. |
 | ACT0-GATE-DEVICE | The story's early gate authorization device (base-kit pogo in the salt mine) does not exist; the cavern's shelf holds a health cell in its place. |
 | ACT0-PARTY-MINE | The adventurers' optional mine trip is not built. |
-| ACT0-LANE-FOREGROUND | Two foreground plants of the lane's recipe (`left-front-plants`, `left-front-seedheads`, depth 155) read as growing under the hill from the hilltop. The recipe is shared with `fantasy_slatewater`. |
 | ACT0-WOODS | The canopy is still the rangers' decks on posts; `fantasy_forest_bough` is published but drawn over the cast and not a walkable branch. |
 
 ## Independent engine defects (not new Act Zero prerequisites)

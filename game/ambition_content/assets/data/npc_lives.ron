@@ -325,6 +325,8 @@
         "kit_home": (arrival: "@kit_home_arrival", beds: ["kit_bed"]),
         "kit_shop": (arrival: "@kit_repair_pickup", workstations: ["kit_repair_bench"]),
         "purl_tailor_stall": (arrival: "@hobford_tailor_workshop"),
+        "tuppence_counter": (arrival: "@tuppence_counter"),
+        "rusk_mill": (arrival: "@rusk_mill_door"),
         "forge_home": (arrival: "@forge_home_arrival"),
         "temper_shop": (arrival: "@temper_trade_counter"),
         "mayor_home": (arrival: "@mayor_home_arrival"),
@@ -442,6 +444,33 @@
                 (id: "supper", hours: (17, 19), activity: Visit("$inn"), remain: Some("$inn")),
             ],
         ),
+        // Tuppence (story: hobford-residents.md): her counter of gate goods; at
+        // eleven, Temper's, where they disagree about what to order; supper
+        // at the Drover's Rest.
+        "import_day": (
+            otherwise: Some("$counter"),
+            windows: [
+                (id: "opened_counter", hours: (7, 11), activity: Visit("$counter"), remain: Some("$counter")),
+                (id: "ordered_with_temper", hours: (11, 12), at: Some("$smith"),
+                 activity: Visit("temper_trade_counter"), requires: Some("dwarf_smith"),
+                 greeting: Some("new_model"), linger: Some("use"), then: Some("$counter"), remain: Some("$counter")),
+                (id: "afternoon_trade", hours: (12, 18), activity: Visit("$counter"), remain: Some("$counter")),
+                (id: "supper", hours: (18, 20), activity: Visit("$inn"), remain: Some("$inn")),
+            ],
+        ),
+        // Rusk (story: hobford-residents.md): his mill; at ten, flour up to his
+        // sister Tallow at the Drover's Rest, who still orders his for a few
+        // recipes; the mill again.
+        "miller_day": (
+            otherwise: Some("$mill"),
+            windows: [
+                (id: "milled_morning", hours: (6, 10), activity: Visit("$mill"), remain: Some("$mill")),
+                (id: "delivered_flour", hours: (10, 12), at: Some("$inn"),
+                 activity: Visit("inn_common_arrival"), requires: Some("npc_valley_innkeeper"),
+                 greeting: Some("flour"), linger: Some("use"), then: Some("$mill"), remain: Some("$mill")),
+                (id: "milled_afternoon", hours: (12, 19), activity: Visit("$mill"), remain: Some("$mill")),
+            ],
+        ),
         "mayor_day": (
             otherwise: Some("$home"),
             windows: [
@@ -509,6 +538,20 @@
             places: {"home": "kit_home", "shop": "kit_shop", "parts_supplier": "temper_shop"},
             lines: {"receiver_parts": "Temper, have you got a spring that will fit this receiver?"},
             activity_rows: {"work": "repair_receiver"},
+        ),
+        "npc_valley_trader": (
+            domain: "import_day",
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"counter": "tuppence_counter", "smith": "temper_shop", "inn": "drovers_rest"},
+            lines: {"new_model": "Temper. I can get the new model by Thursday."},
+            activity_rows: {"use": "interact"},
+        ),
+        "npc_valley_miller": (
+            domain: "miller_day",
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"mill": "rusk_mill", "inn": "drovers_rest"},
+            lines: {"flour": "Six sacks, Tallow. The good flour, for the bread."},
+            activity_rows: {"use": "interact"},
         ),
         "npc_hobford_purl": (
             domain: "tailor_day",

@@ -745,13 +745,22 @@ fn duplicate(editor: &mut RoomEditor) {
     editor.send("apply", serde_json::json!([op]));
 }
 
+/// Take the object out. A card is hidden in this room only (its row's
+/// `exclude_ids`): its recipe dresses other rooms, which keep it.
+/// [`remove_from_recipe`] is the edit that reaches them.
 fn remove(editor: &mut RoomEditor, kind: Kind, id: &str) {
     let op = match kind {
-        Kind::Card => serde_json::json!({"op": "remove_card", "id": recipe_id(id)}),
+        Kind::Card => serde_json::json!({"op": "hide_card", "id": recipe_id(id)}),
         _ => serde_json::json!({"op": "remove_prop", "iid": id}),
     };
     editor.selected = None;
     editor.send("apply", serde_json::json!([op]));
+}
+
+/// Take a card out of its recipe, and so out of every room the recipe dresses.
+fn remove_from_recipe(editor: &mut RoomEditor, id: &str) {
+    editor.selected = None;
+    editor.send("apply", serde_json::json!([{"op": "remove_card", "id": recipe_id(id)}]));
 }
 
 /// Hide the cards of the hidden bands; show them all again on close.
@@ -952,8 +961,18 @@ fn panel(mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut ed
                         if ui.button("Duplicate").clicked() {
                             duplicate(editor);
                         }
-                        if ui.button("Remove").clicked() {
+                        let (label, tip) = if object.kind == Kind::Card {
+                            ("Hide here", "Take the card out of this room only; the recipe's other rooms keep it (Delete)")
+                        } else {
+                            ("Remove", "Take it out of the room (Delete)")
+                        };
+                        if ui.button(label).on_hover_text(tip).clicked() {
                             remove(editor, object.kind, &object.id);
+                        }
+                        if object.kind == Kind::Card
+                            && ui.button("Remove from recipe").on_hover_text("Every room the recipe dresses loses it").clicked()
+                        {
+                            remove_from_recipe(editor, &object.id);
                         }
                         if ui.button("Deselect").clicked() {
                             editor.selected = None;

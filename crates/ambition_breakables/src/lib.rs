@@ -14,8 +14,10 @@ use bevy::prelude::*;
 
 const BREAK_ON_STAND_SECONDS: f32 = 0.85;
 
-/// ECS-native breakable payload.
+/// ECS-native breakable payload. Its volumes are published by this domain
+/// (`refresh_breakable_damageable_volumes`), not by the bodies' pass.
 #[derive(Component, Clone, Debug, PartialEq)]
+#[require(ambition_combat::components::VolumesPublishedByOwner, ambition_combat::components::StruckByShots)]
 pub struct BreakableFeature {
     breakable: ambition_interaction::Breakable,
     look: Option<String>,
@@ -128,6 +130,9 @@ mod returns;
 pub use returns::{mirror_breakable_respawns, record_spent_breakables};
 
 pub mod conditions;
+pub mod hits;
+mod observation;
+mod view_rows;
 pub mod construction;
 pub mod creation;
 pub mod consumption;
@@ -137,10 +142,14 @@ mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
 
 /// The breakables domain's own registrations: the interpreter that lowers an
-/// authored breakable placement, the `breakable.broken` room condition, and
-/// the domain's systems in the core's phases. A composition without it
-/// refuses a room that places a breakable (`PlacementLoweringError`), as it
-/// refuses any unknown kind.
+/// authored breakable placement, the `breakable.broken` room condition, the
+/// domain's systems in the core's phases and its script ports. A composition
+/// without it refuses a room that places a breakable (`PlacementLoweringError`),
+/// as it refuses any unknown kind, and admits no module that asks for its ports.
+///
+/// The ports need the extension host, so add this plugin after the core group.
+/// Its rollback rows are its [`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration),
+/// which the composition installs with it.
 pub struct BreakablesPlugin;
 
 impl bevy::prelude::Plugin for BreakablesPlugin {
@@ -176,6 +185,22 @@ impl bevy::prelude::Plugin for BreakablesPlugin {
                 .in_set(FeatureInteractionSet::WorldObjects)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::BreakSlot),
         );
+        // This tick's hits on breakables, after the bodies have taken theirs
+        // (`ObjectHitSlot` says why).
+        hits::install(app);
+        // Whether a shot strikes each one, before the projectile step reads it
+        // (`ShotTargetSlot`).
+        app.add_systems(
+            sim,
+            hits::offer_breakables_to_shots
+                .run_if(any_with_component::<BreakableFeature>)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::ShotTargetSlot),
+        );
+        // Their impact bounds, for the geometry observation (F1).
+        observation::install(app);
+        // Their rows in the core's feature read models.
+        view_rows::install(app);
         // A breakable's block in its room's collision overlay, where the
         // host's own pass made it (`OverlaySlot`).
         app.add_systems(sim, contribute_breakable_blocks.in_set(ambition_platformer2d_shared_tangle::schedule::OverlaySlot));
@@ -188,13 +213,13 @@ impl bevy::prelude::Plugin for BreakablesPlugin {
                 .after(ambition_combat::components::WorldPrepVolumesPublished)
                 .before(FeatureWorldOverlaySet),
         );
+        // A module consumes its own breakable, or one it touches, and reads
+        // how hurt its breakable is.
+        extension::install_consumption(app);
     }
 }
 
-/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
-pub struct BreakablesDomain;
-
-impl ambition_platformer2d_core::snapshot::DomainDeclaration for BreakablesDomain {
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for BreakablesPlugin {
     fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
         register_rollback_state(registrar);
     }

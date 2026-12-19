@@ -41,9 +41,11 @@ ambition_extension_sdk::port_record! {
     CallRow { call: ObjectCall, origin: CallOrigin, entry: String, written: u64,
         progress: DeliveryProgress, terminal: bool, remaining: u32, max_attempts: u32 }
 }
+/// An object's private behavior. Public only because a prepared behavior
+/// ([`BehaviorInitialization`]) carries it to an adapter above this crate.
 #[derive(Component, Clone, Debug, PartialEq)]
 #[component(on_insert = insert_open_call_work, on_remove = remove_open_call_work)]
-pub(crate) struct BehaviorInstance {
+pub struct BehaviorInstance {
     key: String,
     methods: Vec<BehaviorMethod>,
     params: ScriptValue,
@@ -259,7 +261,7 @@ fn behavior_method_bound(world: &World, path: &str) -> bool {
 }
 
 #[derive(Clone)]
-pub(crate) struct BehaviorInitialization {
+pub struct BehaviorInitialization {
     instance: BehaviorInstance,
     records: BodyRecords,
     references: Vec<(String, ambition_world_port::object_target::ObjectTarget)>,
@@ -288,7 +290,7 @@ impl ambition_platformer2d_construction::runtime::ObjectInitialization for Behav
         Ok((instance, self.records.clone(), events))
     }
 }
-pub(crate) type PreparedBehaviorState = ambition_platformer2d_construction::runtime::OwnedObjectState<BehaviorInitialization>;
+pub type PreparedBehaviorState = ambition_platformer2d_construction::runtime::OwnedObjectState<BehaviorInitialization>;
 fn prepare_bindings(world: &World, bindings: &[BehaviorBinding],
     limits: ObjectBehaviorLimits) -> Result<Vec<PreparedBehaviorState>, String> {
     let admitted = &world.resource::<AdmittedExtensions>().0;
@@ -355,7 +357,7 @@ fn island_population(world: &mut World, island: SimulationIsland) -> usize {
 }
 
 /// Validate the complete creation batch before the native owner mints any root.
-pub(crate) fn prepare_creation(world: &mut World, caller: Entity, groups: &[&[BehaviorBinding]])
+pub fn prepare_creation(world: &mut World, caller: Entity, groups: &[&[BehaviorBinding]])
     -> Result<Vec<Vec<PreparedBehaviorState>>, String> {
     let island = simulation_island(world, caller).ok_or("The creator has no session.")?;
     let limits = limits(world, caller);

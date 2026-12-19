@@ -1,6 +1,6 @@
 """`level clone`: a copy of a room is its own room.
 
-On the shipped sandbox world: the GNU-ton arena is the room whose boss names
+On the Hall of Bosses world: the GNU-ton arena is the room whose boss names
 the giant it fights beside by EntityRef (`fights_beside`), so it is the case
 where re-pointing an in-level reference matters.
 """
@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 
 from ambition_ldtk_tools.edit.level_clone import clone_level
-from ambition_ldtk_tools.ldtk.paths import default_sandbox_ldtk
+from ambition_ldtk_tools.ldtk.paths import default_worlds_dir
 
 
 def _entities(level):
@@ -18,7 +18,7 @@ def _entities(level):
 
 
 def test_a_cloned_room_has_fresh_ids_and_points_at_its_own_entities():
-    project = json.loads(default_sandbox_ldtk().read_text())
+    project = json.loads((default_worlds_dir() / "hall_of_bosses.ldtk").read_text())
     source = next(l for l in project["levels"] if l["identifier"] == "gnu_ton_arena")
     uid_before = project["nextUid"]
 

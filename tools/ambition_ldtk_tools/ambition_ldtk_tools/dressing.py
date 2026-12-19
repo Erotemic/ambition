@@ -16,6 +16,8 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
     {"op": "set_prop", "iid": "Prop-107574", "fields": {"name": "well_2"}}  (the entity's own fields)
     {"op": "remove_prop", "iid": "Prop-107574"}
     {"op": "add_prop", "entity": {"type": "Prop", "px": [x, y], "size": [w, h], "fields": {"kind": "..."}}}
+                                                                         (or "foot": [x, y] for px; no "size": the usual
+                                                                          size of its kind or character in the world)
     {"op": "paint", "layer": "Collision", "value": 1, "rect": [x, y, w, h]}   (0 erases)
     {"op": "move_card", "id": "cloud-0", "dx": 40, "dy": 0, "dz": -100} (room units; dz toward the camera)
     {"op": "set_card", "id": "cloud-0", "changes": {"scale": 2.0}}      (any Scene Composer `set` field)
@@ -51,6 +53,7 @@ from pathlib import Path
 from . import room_model, scenery
 from .ldtk import io, scenery_file
 from .ldtk.locate import find_world
+from .ldtk.paths import default_worlds_dir
 
 def load_ops(value) -> list[dict]:
     """`--ops`: a JSON file's path, or the JSON itself; one operation or a list."""
@@ -333,7 +336,7 @@ def prepare(room: str, ops: list[dict]) -> dict:
         staged_backdrops = stage.take(backdrops_real)
         recipes = json.loads(staged_backdrops.read_text())["backdrops"]
         for r in rooms_to_dress:
-            lines.append(redress(r, project_of(REPO / "game" / "ambition_content" / "assets" / "worlds" / r["world"]), scenes, recipes))
+            lines.append(redress(r, project_of(default_worlds_dir() / r["world"]), scenes, recipes))
         _write_backdrops(staged_backdrops, recipes, [scenery.backdrop_name(r) for r in rows])
     for real, (staged, project) in projects.items():
         io.write_project(staged, project)
@@ -350,6 +353,28 @@ def prepare(room: str, ops: list[dict]) -> dict:
 
 LAYOUT_OPS = {"move_prop", "set_prop", "remove_prop", "add_prop", "paint"}
 CARD_OPS = {"move_card", "set_card", "add_card", "remove_card"}
+
+
+def _usual_size(project: dict, entity: dict) -> list[int]:
+    """The size to give a new entity that names none: the size most
+    placements of its kind (a prop's `kind`, a character's `character_id`)
+    have in the world, else a body's size for a character, else 32 x 32."""
+    fields = entity.get("fields") or {}
+    key = ("kind", fields.get("kind")) if fields.get("kind") else (("character_id", fields.get("character_id"))
+                                                                   if fields.get("character_id") else None)
+    sizes: dict[tuple, int] = {}
+    if key:
+        for level in project.get("levels") or []:
+            for layer in level.get("layerInstances") or []:
+                for e in layer.get("entityInstances") or []:
+                    if e.get("__identifier") != entity.get("type"):
+                        continue
+                    if any(f.get("__identifier") == key[0] and f.get("__value") == key[1] for f in e.get("fieldInstances") or []):
+                        size = (e.get("width"), e.get("height"))
+                        sizes[size] = sizes.get(size, 0) + 1
+    if sizes:
+        return list(max(sizes, key=sizes.get))
+    return [32, 48] if entity.get("type") == "NpcSpawn" else [32, 32]
 
 
 def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage, touched: set[str]) -> list[str]:
@@ -371,7 +396,12 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
             edit = {"op": "cells", "layer": op.get("layer", "Collision"), "value": int(op["value"]), "rect": [int(v) for v in op["rect"]]}
         elif kind == "add_prop":
             entity = dict(op["entity"])
-            entity.setdefault("size", [32, 32])
+            entity.setdefault("size", _usual_size(project, entity))
+            # `foot`: where its feet go (the middle of its bottom edge), for an
+            # editor that places a thing whose size it does not know.
+            foot = entity.pop("foot", None)
+            if foot is not None:
+                entity["px"] = [int(foot[0]) - int(entity["size"][0]) // 2, int(foot[1]) - int(entity["size"][1])]
             edit = {"op": "add", "iid": op.get("iid"), "entity": entity}  # the iid the world gives it
         else:
             hit = room_overrides.find(level, {"iid": op["iid"]})
@@ -635,7 +665,7 @@ def picture(level: dict, out: Path, highlight: set[str]) -> Path:
     from .editor_pictures import art_dir
 
     scale = image.width / level["pxWid"]
-    atlas_path = art_dir(REPO / "game" / "ambition_content" / "assets" / "worlds") / "entity_pictures.png"
+    atlas_path = art_dir(default_worlds_dir()) / "entity_pictures.png"
     atlas = Image.open(atlas_path).convert("RGBA") if atlas_path.is_file() else None
     image = image.convert("RGBA")
     draw = ImageDraw.Draw(image)
@@ -922,7 +952,7 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
             staged_backdrops = stage.take(scenery.BACKDROPS)
             recipes = json.loads(staged_backdrops.read_text())["backdrops"]
             for r in rooms_to_dress:
-                other = REPO / "game" / "ambition_content" / "assets" / "worlds" / r["world"]
+                other = default_worlds_dir() / r["world"]
                 lines.append(redress(r, _working(other)[0], scenes, recipes))
                 worlds.setdefault(other.resolve(), []).append(r["room"])
             _write_backdrops(staged_backdrops, recipes, [scenery.backdrop_name(r) for r in rows])

@@ -67,8 +67,14 @@ def note(ops: list[dict], edit: dict) -> list[dict]:
     ops = [dict(op) for op in ops]
     kind = edit["op"]
     if kind == "cells":
-        ops.append(edit)
-        return ops
+        # A later paint covers an earlier one inside its rectangle: the
+        # earlier no longer says anything.
+        x, y, w, h = edit["rect"]
+        def covered(op):
+            ox, oy, ow, oh = op["rect"]
+            return (op["op"] == "cells" and op.get("layer") == edit.get("layer")
+                    and ox >= x and oy >= y and ox + ow <= x + w and oy + oh <= y + h)
+        return [op for op in ops if not covered(op)] + [edit]
     if kind == "field":
         return [op for op in ops if not (op["op"] == "field" and op["name"] == edit["name"])] + [edit]
     iid = edit["iid"]

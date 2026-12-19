@@ -103,10 +103,10 @@ fn lower<L: LowersIn>(world: &mut World, mut rules: Local<Option<CreationRules>>
 }
 
 /// A requested actor's root state and private behavior instances.
-pub(crate) type ActorInitialization = ComposedInitialization<BodyRecords, crate::object_behaviors::BehaviorInitialization>;
+pub type ActorInitialization = ComposedInitialization<BodyRecords, crate::object_behaviors::BehaviorInitialization>;
 
 /// The native actors `nodes` ask for, with their prepared state and bindings.
-pub(crate) fn runtime_actors(world: &World, caller: Entity, nodes: &[ActorNode],
+pub fn runtime_actors(world: &World, caller: Entity, nodes: &[ActorNode],
     states: Vec<Vec<crate::record_seeds::PreparedSeed>>,
     bindings: Vec<Vec<crate::object_behaviors::PreparedBehaviorState>>) -> Vec<RuntimeActor<ActorInitialization>> {
     let inherit = world.get::<ambition_characters::actor::ActorFaction>(caller)
@@ -125,7 +125,7 @@ pub(crate) fn runtime_actors(world: &World, caller: Entity, nodes: &[ActorNode],
 }
 
 /// The native relations `links` ask for.
-pub(crate) fn runtime_links(links: &[ActorLink]) -> Vec<RuntimeLink> {
+pub fn runtime_links(links: &[ActorLink]) -> Vec<RuntimeLink> {
     links.iter().map(|link| RuntimeLink {
         from: link.from.clone(), to: link.to.clone(), relation: match link.kind {
             ActorLinkKind::Grudge => ambition_platformer2d_construction::ActorRelation::Grudge,
@@ -135,7 +135,7 @@ pub(crate) fn runtime_links(links: &[ActorLink]) -> Vec<RuntimeLink> {
 }
 
 /// Check each actor's box and prepare its declared state records.
-pub(crate) fn prepare_state(world: &World, entry: &str, actors: &[ActorNode], limits: ActorCreationLimits)
+pub fn prepare_state(world: &World, entry: &str, actors: &[ActorNode], limits: ActorCreationLimits)
     -> Result<Vec<Vec<crate::record_seeds::PreparedSeed>>, String> {
     if actors.len() > limits.max_actors as usize { return Err("Too many requested actors.".into()); }
     let admitted = &world.resource::<AdmittedExtensions>().0;

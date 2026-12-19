@@ -109,11 +109,13 @@ dependencies = [
  "ambition_mount",
  "ambition_persistence",
  "ambition_platformer2d_core",
+ "ambition_platformer2d_interaction",
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
  "ambition_projectiles",
  "ambition_resource_spec",
  "ambition_sfx",
+ "ambition_sim_view",
  "ambition_time",
  "ambition_vfx",
  "bevy",
@@ -189,6 +191,7 @@ dependencies = [
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
  "ambition_sfx",
+ "ambition_sim_view",
  "ambition_sprite_sheet",
  "ambition_time",
  "ambition_vfx",
@@ -203,30 +206,6 @@ name = "ambition_boss_special_port"
 version = "0.1.0"
 dependencies = [
  "ambition_extension_sdk",
-]
-
-[[package]]
-name = "ambition_breakables"
-version = "0.1.0"
-dependencies = [
- "ambition_characters",
- "ambition_combat",
- "ambition_entity_catalog",
- "ambition_extension_host",
- "ambition_extension_sdk",
- "ambition_interaction",
- "ambition_items",
- "ambition_platformer2d_construction",
- "ambition_platformer2d_core",
- "ambition_platformer2d_items",
- "ambition_platformer2d_shared_tangle",
- "ambition_platformer2d_world",
- "ambition_sfx",
- "ambition_time",
- "ambition_vfx",
- "ambition_world_port",
- "ambition_world_returns",
- "bevy",
 ]
 
 [[package]]
@@ -466,8 +445,8 @@ dependencies = [
  "ambition_characters",
  "ambition_combat",
  "ambition_items",
- "ambition_mount",
  "ambition_platformer2d_core",
+ "ambition_platformer2d_interaction",
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
  "ambition_time",
@@ -581,7 +560,6 @@ dependencies = [
  "ambition_audio",
  "ambition_body_seed",
  "ambition_boss_encounter",
- "ambition_breakables",
  "ambition_camera_presentation",
  "ambition_character_sprites",
  "ambition_characters",
@@ -641,7 +619,6 @@ name = "ambition_platformer2d_actor"
 version = "0.2.0"
 dependencies = [
  "ambition_body_seed",
- "ambition_breakables",
  "ambition_characters",
  "ambition_combat",
  "ambition_conversation",
@@ -786,7 +763,6 @@ dependencies = [
 name = "ambition_platformer2d_items"
 version = "0.1.0"
 dependencies = [
- "ambition_abilities",
  "ambition_characters",
  "ambition_combat",
  "ambition_damage",
@@ -806,6 +782,8 @@ dependencies = [
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
  "ambition_sfx",
+ "ambition_sim_view",
+ "ambition_sprite_sheet",
  "ambition_time",
  "ambition_vfx",
  "ambition_world_items",
@@ -890,7 +868,6 @@ dependencies = [
  "ambition_binding",
  "ambition_body_seed",
  "ambition_boss_encounter",
- "ambition_breakables",
  "ambition_camera_presentation",
  "ambition_character_sprites",
  "ambition_characters",
@@ -1016,7 +993,6 @@ dependencies = [
 name = "ambition_projectile_combat"
 version = "0.1.0"
 dependencies = [
- "ambition_breakables",
  "ambition_characters",
  "ambition_combat",
  "ambition_damage",
@@ -1112,9 +1088,6 @@ dependencies = [
 name = "ambition_sim_view"
 version = "0.1.0"
 dependencies = [
- "ambition_abilities",
- "ambition_boss_encounter",
- "ambition_breakables",
  "ambition_camera_presentation",
  "ambition_character_sprites",
  "ambition_characters",
@@ -1125,7 +1098,6 @@ dependencies = [
  "ambition_extension_host",
  "ambition_extension_sdk",
  "ambition_geometry_observation",
- "ambition_held_items",
  "ambition_input",
  "ambition_interaction",
  "ambition_mount",
@@ -1134,14 +1106,12 @@ dependencies = [
  "ambition_platformer2d_actor_spawn",
  "ambition_platformer2d_core",
  "ambition_platformer2d_interaction",
- "ambition_platformer2d_items",
  "ambition_platformer2d_session",
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
  "ambition_projectiles",
  "ambition_sprite_sheet",
  "ambition_time",
- "ambition_world_items",
  "ambition_world_port",
  "bevy",
  "bevy_math",

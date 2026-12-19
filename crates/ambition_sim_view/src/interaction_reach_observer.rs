@@ -4,12 +4,12 @@
 //! `interaction.reach` asks the rule the press and the prompt ask
 //! ([`InteractReach`], and gameplay's choice of target,
 //! `ambition_platformer2d_actor::body::InteractTargets`) for one body:
-//! - its touch (`interact_touch`: what a chest or a switch must touch: the
+//! - its touch (`interact_touch`: what a container or a switch must touch: the
 //!   collision box, or each admitted part when an opening cuts the body),
 //!   its talk box (`interact_talk`) and the point it reaches with
 //!   (`interact_front`: the press is for the nearest thing to it);
-//! - every person, switch and chest in its live room (`talk`, `switch`,
-//!   `chest`), active when the press could take it, else inactive with the
+//! - every person, switch and container in its live room (`talk`, `switch`,
+//!   `container`), active when the press could take it, else inactive with the
 //!   clause of the rule that refuses it; the one the press is for also has
 //!   the role `interact_chosen`.
 
@@ -22,13 +22,13 @@ use ambition_platformer2d_core::CenteredAabb;
 use ambition_platformer2d_interaction::InteractReach;
 use bevy::prelude::*;
 
-use crate::affordances::interactable_proximity::{Chests, Reaching, Switches, Talkers};
+use crate::affordances::interactable_proximity::{Containers, Reaching, Switches, Talkers};
 
 pub fn install(app: &mut App) {
     app.add_geometry_observer(
         ObserverInfo {
             name: "interaction.reach",
-            description: "what one body's interact press reaches: its boxes, and each person, switch and chest in its room, with why one is refused",
+            description: "what one body's interact press reaches: its boxes, and each person, switch and container in its room, with why one is refused",
             needs_subject: true,
         },
         reach_of_subject,
@@ -59,7 +59,7 @@ fn reach_of_subject(
     names: Query<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     actors: Talkers,
-    chests: Chests,
+    containers: Containers,
     switches: Switches,
     targets: ambition_platformer2d_actor::body::InteractTargets,
     geometry: Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
@@ -78,7 +78,7 @@ fn reach_of_subject(
     let name = |entity: Entity| names.get(entity).map_or_else(|_| format!("{entity}"), |id| id.as_str().to_owned());
     let me = name(subject);
     let (touch, talk) = (reach.collision_box(), reach.talk_box());
-    // What a chest or switch must touch: the admitted parts when an opening
+    // What a container or switch must touch: the admitted parts when an opening
     // cuts the body, each its own piece; else the collision box.
     let mut out = match reach.touch_parts() {
         None => vec![piece(format!("{me}/touch"), "interact_touch", false, ObservedShape::aabb(touch.min.to_array(), touch.max.to_array()), None)],
@@ -143,18 +143,14 @@ fn reach_of_subject(
         let refused = reach.refuses_touch(room, aabb, requires_facing);
         out.push(piece(name(entity), "switch", chosen == Some(entity), boxed(aabb), refused));
     }
-    for (entity, aabb, opened, falling) in &chests {
+    for (entity, aabb, opens) in &containers {
         if rooms.live().of(entity) != room {
             continue;
         }
-        let refused = if opened.is_some() {
-            Some("opened")
-        } else if falling {
-            Some("falling")
-        } else {
-            reach.refuses_touch(room, aabb, false)
-        };
-        out.push(piece(name(entity), "chest", chosen == Some(entity), boxed(aabb), refused));
+        // The container's owner says whether a press opens it now (a chest
+        // that is opened or falling does not open).
+        let refused = if !opens.0 { Some("it does not open now") } else { reach.refuses_touch(room, aabb, false) };
+        out.push(piece(name(entity), "container", chosen == Some(entity), boxed(aabb), refused));
     }
     out
 }

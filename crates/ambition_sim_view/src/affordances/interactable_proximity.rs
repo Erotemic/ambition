@@ -19,10 +19,6 @@ use ambition_platformer2d_core::CenteredAabb;
 #[cfg(feature = "simulation")]
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 use ambition_platformer2d_shared_tangle::markers::ControlledSubject;
-#[cfg(feature = "simulation")]
-use ambition_world_items::containers::ChestFeature;
-#[cfg(feature = "simulation")]
-use ambition_world_items::containers::Opened;
 
 /// Resource: the nearest live interactable overlapping the controlled
 /// subject's AABB, classified into an [`InteractVariant`]. Default is
@@ -78,18 +74,14 @@ pub(crate) type Talkers<'w, 's> = Query<
         Or<(With<ActorInteraction>, With<ambition_characters::actor::CharacterForm>)>),
 >;
 
-/// The chests the reach observer explains.
+/// The containers the reach observer explains, with whether a press opens
+/// each now: the fact the press itself reads (`OpensOnPress`).
 #[cfg(feature = "simulation")]
-pub(crate) type Chests<'w, 's> = Query<
+pub(crate) type Containers<'w, 's> = Query<
     'w,
     's,
-    (
-        Entity,
-        &'static CenteredAabb,
-        Option<&'static Opened>,
-        bevy::prelude::Has<ambition_world_items::containers::FallingChest>,
-    ),
-    (With<FeatureSimEntity>, With<ChestFeature>),
+    (Entity, &'static CenteredAabb, &'static ambition_platformer2d_shared_tangle::markers::OpensOnPress),
+    With<FeatureSimEntity>,
 >;
 
 /// The switches the reach observer explains.

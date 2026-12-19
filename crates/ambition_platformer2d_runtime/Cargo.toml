@@ -13,7 +13,6 @@ ambition_body_seed = { path = "../ambition_body_seed" }
 ambition_interaction = { path = "../ambition_interaction" }
 leafwing-input-manager = "0.21"
 ambition_world_returns = { path = "../ambition_world_returns" }
-ambition_breakables = { path = "../ambition_breakables" }
 ambition_platformer2d_assets = { path = "../ambition_platformer2d_assets" }
 ambition_match = { path = "../ambition_match" }
 ambition_projectile_combat = { path = "../ambition_projectile_combat" }
@@ -119,6 +118,9 @@ bevy = { version = "0.19.1", default-features = false, features = [
 # The wave encounter domain is selected above this crate; two tests here
 # compose it with the core (the switch-index slot, an encounter-gated wall).
 ambition_encounter_features = { path = "../ambition_encounter_features" }
+# The breakables are selected above this crate too; the overlay, projectile
+# and phase-order tests put a breakable in a room.
+ambition_breakables = { path = "../ambition_breakables" }
 
 # Transit moves no root (portal M2): hand-posed test bodies cross through this
 # minimal motion owner.

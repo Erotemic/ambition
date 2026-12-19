@@ -201,43 +201,107 @@ mod reaper_basis {
         panic!("no guarded basis of {count} crystals formed (have {nodes:?}, guarded {})", guarded(app));
     }
 
-    /// Break every crystal but `keep`, check they still guard him while his
-    /// core is off their line, then move him so his drawn core is on it (at
-    /// its own height: the line is shallow) until he weakens.
+    /// The anchored crystals: they never break, and a blow slides them.
+    pub fn anchors(app: &mut App) -> Vec<(Entity, ae::Vec2)> {
+        use ambition_platformer2d::characters::actor::CharacterForm;
+        let found = crystals(app);
+        found.into_iter().filter(|(e, _)| {
+            app.world().get::<CharacterForm>(*e).is_some_and(|form| form.id() == "gram_reaper_basis_anchor")
+        }).collect()
+    }
+
+    /// Put the player at `x` on the hall's floor, standing still.
+    pub fn stand_player_at(app: &mut App, x: f32) {
+        let world = app.world_mut();
+        let mut q = world.query_filtered::<&mut ae::BodyKinematics, ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>();
+        for mut body in q.iter_mut(world) {
+            body.pos = ae::Vec2::new(x, 672.0);
+            body.vel = ae::Vec2::ZERO;
+        }
+    }
+
+    /// Where the line through `a` and `b` is at height `y`.
+    pub fn crossing(a: ae::Vec2, b: ae::Vec2, y: f32) -> f32 {
+        a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y)
+    }
+
+    /// Lure him onto the line through `a` and `b` the way a player does: by
+    /// standing where his hunt (118 px from the player, on the side he is
+    /// on) brings his drawn core onto it. He is never moved by hand, so this
+    /// fails for a line he cannot walk onto. Returns the core he weakened
+    /// with.
+    pub fn lure_onto(app: &mut App, a: ae::Vec2, b: ae::Vec2) -> ae::Vec2 {
+        let mut seen: Vec<(f32, ae::Vec2, usize)> = Vec::new();
+        for _ in 0..1500 {
+            let (boss, ..) = reaper(app);
+            let centre = app.world().get::<ae::BodyKinematics>(boss).unwrap().pos;
+            let at = core(app);
+            // His centre when his core is on the line, at the height it is.
+            let x = crossing(a, b, at.y) - (at.x - centre.x);
+            // He keeps the side of the player he is on, 118 px off: stand
+            // beyond the line from him. Inside the hall (its exits are at
+            // the room's ends; the lock wall stands at 1408). While he is
+            // still high, his core's height puts the line far off: he comes
+            // down before it counts.
+            let player = (x + 118.0 * (x - centre.x).signum()).clamp(120.0, 1380.0);
+            stand_player_at(app, player);
+            let recorded = app.world().get::<ambition_platformer2d::boss_encounter::conduct::DrawnPoints>(boss)
+                .and_then(|p| p.0.iter().find(|p| p.name == "core").map(|p| ae::Vec2::new(p.at[0], p.at[1])));
+            let judged = recorded.unwrap_or_else(|| core(app));
+            seen.push((distance_from_line(a, b, judged), judged, crystals(app).len()));
+            app.update();
+            if !guarded(app) {
+                let off = distance_from_line(a, b, judged);
+                let last = &seen[seen.len().saturating_sub(12)..];
+                let player = {
+                    let world = app.world_mut();
+                    let mut q = world.query_filtered::<&ae::BodyKinematics, ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>();
+                    q.iter(world).map(|k| k.pos).collect::<Vec<_>>()
+                };
+                let now = (crystals(app), crate::common::world::live_room(app), player);
+                assert!(off < 12.0, "he weakened with his core {off} px off the line {a:?}-{b:?} (last frames: {last:?}; now {now:?})");
+                return judged;
+            }
+        }
+        let at = core(app);
+        let (boss, ..) = reaper(app);
+        let centre = app.world().get::<ae::BodyKinematics>(boss).unwrap().pos;
+        let nodes = crystals(app);
+        let track: Vec<_> = seen.iter().step_by(100).map(|(d, c, _)| (*d as i32, c.x as i32, c.y as i32)).collect();
+        panic!("lured toward the line {a:?}-{b:?} (his core {at:?}, centre {centre:?}, the line at x {} there; crystals {nodes:?}), the Reaper never weakened; every 100 frames (off, x, y): {track:?}",
+            crossing(a, b, at.y));
+    }
+
+    /// Break every crystal but `keep` (and any anchored one, which cannot
+    /// break), check what is left still guards him while his core is off its
+    /// line, then lure him onto it until he weakens.
     pub fn weaken_on(app: &mut App, nodes: &[(Entity, ae::Vec2)], keep: &[usize]) {
         for (i, (node, _)) in nodes.iter().enumerate() {
             if !keep.contains(&i) { hit(app, *node, 99); }
         }
         for _ in 0..4 { app.update(); }
         assert_eq!(crystals(app).len(), keep.len(), "the line's crystals stand");
-        let (boss, ..) = reaper(app);
         let (a, b) = (nodes[keep[0]].1, nodes[keep[keep.len() - 1]].1);
         let off = distance_from_line(a, b, core(app));
         if off > 30.0 {
             assert!(guarded(app), "crystals on a line his core is {off} px off still span the plane");
         }
+        lure_onto(app, a, b);
+    }
+
+    /// Strike the anchored crystal `node` from the side away from `toward`
+    /// (the player stands there), and let it settle. Returns where it went.
+    pub fn shove(app: &mut App, node: Entity, toward: f32) -> ae::Vec2 {
+        let at = app.world().get::<ae::BodyKinematics>(node).unwrap().pos;
+        let dir = (toward - at.x).signum();
+        stand_player_at(app, at.x - dir * 60.0);
+        app.update();
+        hit(app, node, 1);
         for _ in 0..40 {
-            let at = core(app);
-            // Where the line is at his core's height.
-            let x = a.x + (at.y - a.y) * (b.x - a.x) / (b.y - a.y);
-            app.world_mut().get_mut::<ae::BodyKinematics>(boss).unwrap().pos.x += x - at.x;
-            // The core this tick's conductor reads: the frame drawn before it.
-            // (Once open he draws another row, whose core sits elsewhere.)
-            let judged_at = core(app);
-            let judged = distance_from_line(a, b, judged_at);
+            stand_player_at(app, at.x - dir * 60.0);
             app.update();
-            if !guarded(app) {
-                assert!(judged < 12.0, "he weakened with his core {judged} px off the line");
-                // He lines up clear of the line's crystals: none is drawn
-                // inside his body (half his width is 114).
-                for &i in keep {
-                    let gap = (nodes[i].1.x - judged_at.x).abs();
-                    assert!(gap > 120.0, "a crystal of the line sits inside him as he lines up: {gap} px from his core");
-                }
-                return;
-            }
         }
-        panic!("with his core on the line (off by {}), the Reaper did not weaken", distance_from_line(a, b, core(app)));
+        app.world().get::<ae::BodyKinematics>(node).unwrap().pos
     }
 
     /// Wound him to `hp`, or until a phase change makes him untouchable.
@@ -255,24 +319,15 @@ mod reaper_basis {
 }
 
 /// The Reaper's basis is the vectors from his drawn gold core to the live
-/// crystals. Phase I raises a pair on one shallow line and one crystal off
-/// it: break that one and he stays guarded until his core comes onto the
-/// pair's line, where the pair no longer spans the plane. No crystal is
-/// inside his body when he does.
+/// crystals. Phase I raises three that all break, and ANY two of them make a
+/// line he can be lured onto: break the third and he stays guarded until his
+/// core comes onto their line, where they no longer span the plane. Crossing
+/// a line opens him far longer than breaking all but one crystal.
 #[test]
 #[ignore = "dev check: Gram Reaper rank deficiency on a dependent pair"]
 fn the_gram_reaper_weakens_when_he_lines_up_with_a_dependent_pair() {
     use reaper_basis::*;
     let mut app = in_the_hall();
-    let first = formed(&mut app, 3, &mut Default::default());
-    // The pair: the two crystals nearest each other.
-    let pair = [(0, 1), (0, 2), (1, 2)].into_iter()
-        .min_by(|x, y| first[x.0].1.distance(first[x.1].1).total_cmp(&first[y.0].1.distance(first[y.1].1)))
-        .unwrap();
-    weaken_on(&mut app, &first, &[pair.0, pair.1]);
-    assert!(crystals(&mut app).is_empty(), "the rest of a failed basis shatters with it");
-    // The reward for the line: he stays open far longer than when his basis
-    // is simply broken down to one crystal.
     let open_for = |app: &mut bevy::prelude::App| {
         let mut frames = 0;
         while crystals(app).is_empty() && frames < 1200 {
@@ -281,7 +336,14 @@ fn the_gram_reaper_weakens_when_he_lines_up_with_a_dependent_pair() {
         }
         frames
     };
-    let by_line = open_for(&mut app);
+    let mut by_line = 0;
+    for pair in [[0, 1], [0, 2], [1, 2]] {
+        let nodes = formed(&mut app, 3, &mut Default::default());
+        assert!(anchors(&mut app).is_empty(), "Phase I's crystals all break");
+        weaken_on(&mut app, &nodes, &pair);
+        assert!(crystals(&mut app).is_empty(), "the rest of a failed basis shatters with it");
+        by_line = open_for(&mut app);
+    }
     let again = formed(&mut app, 3, &mut Default::default());
     hit(&mut app, again[0].0, 99);
     hit(&mut app, again[1].0, 99);
@@ -297,11 +359,13 @@ fn the_gram_reaper_weakens_when_he_lines_up_with_a_dependent_pair() {
         "crossing the line must open him longer than breaking all but one ({by_line} vs {by_breaking} frames)");
 }
 
-/// Each phase raises a larger basis with crystals on shared lines: five in
-/// Phase II (one line of three), six in the enrage (two lines of three).
-/// Breaking only the crystals off a line, then bringing his core onto it,
-/// weakens him; the rest of the line need not be touched. Each phase lock
-/// plays its transition row, and an open Reaper's heart beats.
+/// Each phase raises a larger basis. Phase II's five include two ANCHORED
+/// crystals: a blow cannot break one, only slide it along its level track,
+/// away from the player. Their line starts out of his reach; slide them
+/// together and it tilts into it, and luring him onto it weakens him. The
+/// enrage's six hold a line of three anchored at its ends: break the three
+/// off it, lure him on, and he weakens. Each phase lock plays its transition
+/// row, and an open Reaper's heart beats.
 #[test]
 #[ignore = "dev check: Gram Reaper formations grow with the phases"]
 fn the_gram_reapers_basis_grows_and_keeps_a_dependent_line_each_phase() {
@@ -329,17 +393,50 @@ fn the_gram_reapers_basis_grows_and_keeps_a_dependent_line_each_phase() {
     rows.clear();
     let second = formed(&mut app, 5, &mut rows);
     assert!(rows.contains("phase_shift"), "the lock into Phase II plays `phase_shift` (wore {rows:?})");
-    let second_lines = lines(&second);
-    assert_eq!(second_lines.len(), 1, "Phase II has one line of three");
-    weaken_on(&mut app, &second, &second_lines[0]);
+    let held = anchors(&mut app);
+    assert_eq!(held.len(), 2, "Phase II anchors two of its crystals");
+    // Break the three that break; the anchored two survive any blow.
+    for (node, _) in &second {
+        if !held.iter().any(|(a, _)| a == node) { hit(&mut app, *node, 99); }
+    }
+    for (node, _) in &held { hit(&mut app, *node, 99); }
+    for _ in 0..30 { app.update(); }
+    assert_eq!(crystals(&mut app).len(), 2, "only the anchored crystals stand");
+    assert!(guarded(&mut app), "two anchored crystals off his core still guard him");
+    // A blow slides one level, away from the player.
+    let (a, b) = (held[0].0, held[1].0);
+    let pos = |app: &mut bevy::prelude::App, e| app.world().get::<ae::BodyKinematics>(e).unwrap().pos;
+    let before = pos(&mut app, a);
+    let toward = pos(&mut app, b).x;
+    let after = shove(&mut app, a, toward);
+    assert!((after.y - before.y).abs() < 0.5, "a shoved anchor stays on its level track ({before:?} -> {after:?})");
+    assert!((after.x - before.x).abs() > 30.0, "a blow shoves an anchor along its track ({before:?} -> {after:?})");
+    assert!((after.x - before.x).signum() == (toward - before.x).signum(), "it slides away from the player");
+    // Out of his reach at first: slide them together until their line
+    // meets his core's height inside the hall, well clear of both.
+    let mut shoves = 1;
+    loop {
+        let (pa, pb) = (pos(&mut app, a), pos(&mut app, b));
+        let x = crossing(pa, pb, core(&mut app).y);
+        if (360.0..1240.0).contains(&x) && (x - pa.x).abs() > 60.0 && (x - pb.x).abs() > 60.0 { break; }
+        assert!(shoves < 14, "fourteen shoves did not bring the anchors' line into his reach (crossing at {x})");
+        let far = if (pa.x - 800.0).abs() > (pb.x - 800.0).abs() { a } else { b };
+        let other = if far == a { pb } else { pa };
+        shove(&mut app, far, other.x);
+        shoves += 1;
+    }
+    assert!(guarded(&mut app), "a line he is not on does not open him");
+    let (pa, pb) = (pos(&mut app, a), pos(&mut app, b));
+    lure_onto(&mut app, pa, pb);
     wound_to(&mut app, 9);
 
     rows.clear();
     let third = formed(&mut app, 6, &mut rows);
     assert!(rows.contains("ascend"), "the lock into the enrage plays `ascend` (wore {rows:?})");
+    assert_eq!(anchors(&mut app).len(), 2, "the enrage anchors two of its crystals");
     let third_lines = lines(&third);
-    assert_eq!(third_lines.len(), 2, "the enrage has two lines of three");
-    weaken_on(&mut app, &third, &third_lines[1]);
+    assert_eq!(third_lines.len(), 1, "the enrage has one line of three");
+    weaken_on(&mut app, &third, &third_lines[0]);
     let (_, before, _) = reaper(&mut app);
     wound_to(&mut app, before - 2);
 }

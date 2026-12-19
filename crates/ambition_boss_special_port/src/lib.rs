@@ -222,6 +222,15 @@ ambition_extension_sdk::port_record! {
 }
 ambition_extension_sdk::script_port!(BossDismissSummonPort);
 
+ambition_extension_sdk::port_record! {
+    BossPlaceSummon {
+        label: String,
+        serial: Vec<u32>,
+        position: [f32; 2],
+    }
+}
+ambition_extension_sdk::script_port!(BossPlaceSummonPort);
+
 /// Read the current phase and the bodies this boss summoned in its live room.
 /// Only actual constructed bodies are included, not submitted requests.
 /// Entries are in label and serial order. Dead bodies can still be present.
@@ -392,6 +401,63 @@ impl Port for BossDismissSummonPort {
     }
 }
 
+/// The boss domain's request port for moving a minion of its own.
+///
+/// Port card (`docs/planning/engine/extension-domain-contracts.md`):
+///
+/// * **Operation** — the boss's minion named by `label` and `serial` (the
+///   pair its [`BossSummonPort`] request gave it) is put at `position` (its
+///   centre, world px) and stilled: a piece the boss slides, such as a
+///   crystal a struck blow shoves along its track. The boss says where; the
+///   move is not swept, so the boss keeps it inside its arena.
+/// * **Owner** — `ambition_boss_encounter::extension`.
+/// * **Scope and grant** — only a BOSS, and only a body it summoned (as
+///   [`BossDismissSummonPort`]). A request that names no such body changes
+///   nothing.
+/// * **Time** — `boss_conduct`; the body is there before the next tick.
+/// * **Result** — submitted is not applied: no acknowledgement port. The
+///   roster reads the body where it is.
+pub struct BossPlaceSummonPort;
+
+/// Where a boss puts one of its minions.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BossPlaceSummon {
+    pub label: String,
+    pub serial: Vec<u32>,
+    pub position: [f32; 2],
+}
+
+impl BossPlaceSummon {
+    /// The minion's id for the boss `boss_id`, as [`BossSummon::id`] gives it.
+    pub fn id(&self, boss_id: &str) -> Option<String> {
+        BossDismissSummon { label: self.label.clone(), serial: self.serial.clone() }.id(boss_id)
+    }
+}
+
+impl Port for BossPlaceSummonPort {
+    const KEY: PortKey = PortKey::new("ambition.boss.place_summon", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = BossPlaceSummon;
+
+    fn encode(v: &BossPlaceSummon, out: &mut Vec<u8>) {
+        wire::put_str(out, &v.label);
+        wire::put_u32(out, v.serial.len() as u32);
+        for n in &v.serial {
+            wire::put_u32(out, *n);
+        }
+        wire::put_f32(out, v.position[0]);
+        wire::put_f32(out, v.position[1]);
+    }
+
+    fn decode(r: &mut WireReader<'_>) -> Result<BossPlaceSummon, WireError> {
+        let label = r.str()?.to_owned();
+        let len = r.u32()?;
+        let serial = (0..len).map(|_| r.u32()).collect::<Result<Vec<_>, _>>()?;
+        let position = [r.f32()?, r.f32()?];
+        Ok(BossPlaceSummon { label, serial, position })
+    }
+}
+
 impl BossSummon {
     /// The minion's id for the boss `boss_id`, or `None` when the label is
     /// refused.
@@ -475,6 +541,11 @@ mod roster_script_tests {
         assert_eq!(BossSummonPort::from_script(&BossSummonPort::to_script(&summon)).unwrap(), summon);
         let dismissal = BossDismissSummon { label: summon.label.clone(), serial: summon.serial.clone() };
         assert_eq!(BossDismissSummonPort::from_script(&BossDismissSummonPort::to_script(&dismissal)).unwrap(), dismissal);
+        let placed = BossPlaceSummon { label: summon.label.clone(), serial: summon.serial.clone(), position: [12.5, -3.0] };
+        assert_eq!(BossPlaceSummonPort::from_script(&BossPlaceSummonPort::to_script(&placed)).unwrap(), placed);
+        let mut bytes = Vec::new();
+        BossPlaceSummonPort::encode(&placed, &mut bytes);
+        assert_eq!(BossPlaceSummonPort::decode(&mut WireReader::new(&bytes)).unwrap(), placed);
         let roster = BossRoster { phase: "phase2".into(), summons: vec![BossSummonView {
             label: summon.label.clone(), serial: summon.serial.clone(), position: summon.position,
             health: 0, alive: false,

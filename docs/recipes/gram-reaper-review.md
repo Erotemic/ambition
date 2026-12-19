@@ -15,26 +15,37 @@ Bosses has a practice copy at `hall_gram_reaper_arena`.
   crystals, measured where his core is drawn now: the sheet publishes the
   core of every frame (`points.core`), and the conductor reads it
   (`BossConduct::points`). It holds while the crystals and his core are not
-  all on one line. Phase I raises three (a pair on a shallow line and one
-  off it), Phase II five (a line of three and two off it), the enrage six
-  (two lines of three falling outward from the middle). Every crystal is
-  within a jump of the floor, and the lines are shallow (13°) and meet his
-  core's height 140 px or more from their nearest crystal, so no crystal is
-  inside him when he lines up. The line that can weaken him forms on the far
-  side from him. No three crystals are nearly on one line unless they are an
-  authored line.
+  all on one line. Phase I raises three crystals, all breakable: one above
+  his core's height and two below, laid out so that ANY two of them make a
+  line that crosses his standing core height inside his roam (his glide
+  range, within 85 px of the crystals), 90 px or more from both. Phase II
+  raises five: two ANCHORED (`gram_reaper_basis_anchor`) and three that
+  break. The enrage raises six: a falling line of three anchored at its
+  ends, and three crystals above it. Every crystal is within a jump of the
+  floor. No three crystals are nearly on one line unless they are an
+  authored line. `formation_fits` checks all of it for the hall at hand, and
+  a smaller hall falls back to a narrower spread, then a smaller basis.
+- **Anchored crystals.** They never break (health 9999; a blow only shows as
+  a drop in it). A blow shoves one 44 px along its level track, away from
+  the player, and the conductor slides it there (`ambition.boss.place_summon`);
+  it stops at the hall's edges and short of a crystal in its row. A short
+  faint rail runs through each. With anchors, breaking down to one crystal
+  is impossible: the way in is a line through them. Phase II's anchors start
+  with a line too level to reach his core; slide them together and it tilts
+  up into his reach.
 - **The basis, drawn.** Ghostly threads (the `ghost` line look, never
   lightning: lightning is the fight's attacks) run from his core to each
   live crystal: the basis vectors. A faint fan from his core fills the
   triangle of the two vectors that span the most area, the determinant; his
   guard aura thins with that area.
-- **Rank deficiency.** When the live crystals (two or more) lie on one line,
-  that line emerges across the hall (`ghost_surge`: the same blue, roused,
-  pulsing, growing out from its middle as it fades in, and fading when it
-  goes). His core crossing it (within 9 px) leaves the vectors dependent:
+- **Rank deficiency.** When the live crystals (two or more) lie on one line
+  he can reach (from his standing core height up 30 px of hover, inside his
+  roam), that line emerges across the hall (`ghost_surge`: the same blue,
+  roused, pulsing, growing out from its middle as it fades in, and fading
+  when it goes). A line out of his reach is only a faint `ghost` line. His core crossing it (within 9 px) leaves the vectors dependent:
   the basis shatters and he opens. He crosses a line walking along it or
-  rising out of a strike's recovery. Any two crystals make such a line.
-  Breaking all but one also opens him, at once.
+  rising out of a strike's recovery. Breaking all but one also opens him,
+  at once, where no crystal is anchored.
 - **The reward.** He stays open for 1.4 s when his basis was broken down to
   one crystal, 3.4 s when he crossed the line of two, 4.6 s when he crossed
   a line of three, and a line collapse shatters harder. He never breaks his

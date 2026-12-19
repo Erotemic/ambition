@@ -240,6 +240,11 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         lower_boss_dismissals::<InBossConduct>,
     );
+    app.install_extension_submitted_request::<ambition_boss_special_port::BossPlaceSummonPort, _>(
+        BOSS_CONDUCT,
+        "ambition_boss_encounter",
+        lower_boss_placements,
+    );
 }
 
 fn lower_boss_summons<L: LowersIn>(
@@ -327,6 +332,52 @@ fn lower_boss_dismissals<L: LowersIn>(
     gone.dedup();
     for body in gone {
         commands.entity(body).despawn();
+    }
+}
+
+/// Put each minion a boss placed where it said, stilled: a body whose id is
+/// the one the boss minted for it and that the simulation made with the boss
+/// as its parent (as a dismissal). The move is admitted against the room's
+/// solids; one a solid refuses leaves the body where it was.
+#[allow(clippy::type_complexity)]
+fn lower_boss_placements(
+    poses: ambition_platformer2d_shared_tangle::body::pose::BodyPoseAdmission,
+    mut outbox: ResMut<ExtensionOutbox>,
+    bosses: Query<(&BossConfig, &ambition_platformer2d_shared_tangle::sim_id::SimId)>,
+    mut minions: Query<(
+        Entity,
+        &ambition_combat::components::FeatureId,
+        &ambition_platformer2d_shared_tangle::construction::SpawnOrigin,
+        &mut BodyKinematics,
+        &mut ambition_platformer2d_core::CenteredAabb,
+        Option<&mut ambition_platformer2d_core::SweepSample>,
+    )>,
+) {
+    for submitted in outbox.drain::<ambition_boss_special_port::BossPlaceSummonPort>(&ambition_extension_sdk::phases::BOSS_CONDUCT) {
+        let Ok((boss, boss_sim)) = bosses.get(submitted.scope) else {
+            warn!(
+                "extension entry {} asked to place a minion for {:?}, which is not a boss; refused",
+                submitted.entry, submitted.scope
+            );
+            continue;
+        };
+        let Some(id) = submitted.value.id(&boss.id) else {
+            continue;
+        };
+        let to = ambition_platformer2d_core::Vec2::from(submitted.value.position);
+        for (body, feature, origin, mut kin, mut aabb, mut sweep) in &mut minions {
+            let parent = matches!(
+                origin,
+                ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { parent, .. } if parent == boss_sim
+            );
+            if !parent || feature.0 != id {
+                continue;
+            }
+            let desired = BodyKinematics { pos: to, vel: ambition_platformer2d_core::Vec2::ZERO, ..*kin };
+            if poses.constrain(body, &mut kin, sweep.as_deref_mut(), desired).is_ok() {
+                aabb.center = kin.pos;
+            }
+        }
     }
 }
 

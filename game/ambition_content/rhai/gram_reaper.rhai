@@ -32,8 +32,13 @@ fn declare() {
                 #{ tag: 4, name: "positions", kind: #{ seq: 6, of: "vec2" } },
                 #{ tag: 6, name: "origin", kind: "vec2" },
                 #{ tag: 7, name: "axis", kind: "vec2" },
-                #{ tag: 8, name: "guides", kind: #{ seq: 4, of: "vec2" } },
                 #{ tag: 9, name: "open_for", kind: "f32" },
+                // Which crystals are anchored (struck, they slide; never break),
+                // the health each was last seen with (a blow shows as a drop),
+                // and where along its track each is sliding to.
+                #{ tag: 10, name: "anchored", kind: #{ seq: 6, of: "bool" } },
+                #{ tag: 11, name: "struck", kind: #{ seq: 6, of: "i32" } },
+                #{ tag: 12, name: "track", kind: #{ seq: 6, of: "vec2" } },
             ] },
         ],
         entries: [#{
@@ -44,7 +49,7 @@ fn declare() {
             requests: ["attack_mark", "held_damage_box", "held_art_strike", "held_ray", "drawn_row",
                        "conducted_pose", "boss_drive",
                        "boss_guard", "sound", "burst", "camera_shake", "lightning", "effect",
-                       "boss_summon", "dismiss_summon", "lightning_aura"],
+                       "boss_summon", "dismiss_summon", "place_summon", "lightning_aura"],
             limit: 128,
         }],
     }
@@ -280,6 +285,22 @@ fn live_basis(roster, generation, n) {
     slots
 }
 
+// The health each live crystal of the generation has, by slot (`()` gone).
+fn basis_health(roster, generation, n) {
+    let health = [];
+    for i in 0..n { health.push(()); }
+    if roster != () {
+        for member in roster.summons {
+            if member.label == "reaper_basis" && member.serial.len() == 2 &&
+               member.serial[0] == generation && member.alive {
+                let slot = member.serial[1];
+                if slot >= 0 && slot < n { health[slot] = member.health; }
+            }
+        }
+    }
+    health
+}
+
 fn complete_basis(slots) {
     if slots.len() == 0 { return false; }
     for at in slots { if at == () { return false; } }
@@ -302,12 +323,15 @@ fn dismiss_basis(generation, n) {
 
 // The basis is the vectors from the Reaper's gold core to each live crystal,
 // measured where his core is drawn NOW. It guards him while they span the
-// plane: while the crystals and his core are not all on one line. Every
-// formation puts some crystals on one shallow line (a dependent set): break
-// the others and bring his core onto that line, and what is left no longer
-// spans: he weakens. Any two crystals are such a line, so a basis worn down
-// to two always has a way in; the authored sets let a player who reads the
-// geometry stop breaking sooner.
+// plane: while the crystals and his core are not all on one line. Break
+// crystals until what is left lies on one line, and bring his core onto it:
+// what is left no longer spans, and he weakens. Breaking down to one crystal
+// always works, and opens him briefly; a line opens him long.
+//
+// Phase I's three crystals all break, and every two of them make a line his
+// core can reach. Later formations add ANCHORED crystals: they never break,
+// so the only way in is a line through them; struck, one slides along its
+// track, which swings their line, until it is a line he can cross.
 
 // His core where the frame on screen draws it: the sheet's `core` point.
 // Without one (the first tick, before the conductor has drawn a row; a
@@ -376,41 +400,104 @@ fn shallow_line(x, c, dir, rising, offsets) {
     dependent_line([x, c], if dir > 0.0 { deg } else { 180.0 - deg }, offsets)
 }
 
-// The formation for `count` crystals with spread `w`. `s` points from where he
-// stands toward the far half of the hall: the line that weakens him is drawn
-// there, so the player has to bring him to it. Every crystal is within a
-// jump of the floor `f`; `c` is the height of his core when he stands on it.
-fn formation(cx, f, c, w, s, count) {
+// The formation for `count` crystals with spread `w`, its crystals' heights
+// measured from `c`, the height of his core when he stands (+y down). `s`
+// points from where he stands toward the far half of the hall. Every crystal
+// is within a jump of the floor. (Laid out by search, checked for every hall
+// from 1000 px wide up: see `formation_fits`.)
+fn formation(cx, c, w, s, count) {
     switch count {
-        // Phase I: a falling pair, and one crystal off it. Break the lone one
-        // and bring him onto the pair's line.
-        3 => shallow_line(cx + s*w*0.25, c, s, false, [150.0, 250.0])
-             + [[cx - s*w*0.45, f - 55.0]],
-        // Phase II: a falling line of three, and two crystals off it.
-        5 => shallow_line(cx + s*w*0.10, c, s, false, [140.0, 210.0, 280.0])
-             + [[cx - s*w*0.65, f - 100.0], [cx - s*w*0.25, f - 50.0]],
-        // Enrage: two lines of three falling outward from either side of the
-        // middle, a roof over it. Clear one line, and the other is his
-        // weakness. (Two lines with one slope would read as one line twice;
-        // a line rising toward the middle would hang a crystal over his core
-        // as he lines up with the other.)
-        6 => shallow_line(cx + s*w*0.12, c, s, false, [140.0, 210.0, 280.0])
-             + shallow_line(cx - s*w*0.12, c, -s, false, [150.0, 200.0, 250.0]),
+        // Phase I: one crystal above his core, two below. Break any one, and
+        // the other two make a line that crosses his height in his reach,
+        // well clear of both.
+        3 => [[cx + s*w*0.74, c - 40.0], [cx - s*w*0.80, c + 55.0], [cx + s*w*0.06, c + 25.0]],
+        // Phase II: two anchored crystals low on the near side, their line
+        // too level to reach his core: bring them together and it tilts up
+        // into his reach. Three crystals that break, off their track rows.
+        5 => [[cx - s*w*0.80, c + 55.0], [cx + s*w*0.10, c + 40.0],
+              [cx - s*w*0.82, c - 3.0], [cx + s*w*0.32, c - 7.0], [cx - s*w*0.23, c - 39.0]],
+        // Enrage: a falling line of three, anchored at its ends, and three
+        // crystals above it, one far on the near side (it keeps the line's
+        // crossing inside his roam). Break those three and keep the middle one, and
+        // the line of three opens him longest; break it too, and the anchors'
+        // line is the same line.
+        6 => shallow_line(cx + s*w*0.02, c, s, false, [140.0, 210.0, 280.0])
+             + [[cx - s*w*0.90, c - 12.0], [cx + s*w*0.36, c - 35.0], [cx + s*w*0.69, c - 34.0]],
         _ => [],
+    }
+}
+
+// Which of a formation's crystals are anchored.
+fn formation_anchors(count) {
+    switch count {
+        5 => [true, true, false, false, false],
+        6 => [true, false, true, false, false, false],
+        _ => [false, false, false],
     }
 }
 
 // The authored lines of a formation, as pairs of end crystals.
 fn formation_guides(points) {
     switch points.len() {
-        3 => [points[0], points[1]],
-        5 => [points[0], points[2]],
-        6 => [points[0], points[2], points[3], points[5]],
+        6 => [points[0], points[2]],
         _ => [],
     }
 }
 
-fn formation_fits(points, b) {
+// The height his core is drawn at while he stands: the height he lines up at.
+// `stand_core` is its offset from his centre (0 before it was seen).
+fn stand_height(boss, stand_core) {
+    let b = basis_bounds(boss);
+    let below = if stand_core != 0.0 { stand_core } else { drawn_core(boss)[1] - boss.position[1] };
+    b.floor - boss.size[1]*0.5 - 2.0 + below
+}
+
+// Where he can take his core, across: his glide keeps him off the walls and
+// within reach of the crystals (`glide`, `formation_limit`).
+fn roam_x(boss, points) {
+    let margin = boss.size[0]*0.5 + 16.0;
+    let lo = if boss.hall != () { boss.hall.left + margin } else { margin };
+    let hi = if boss.hall != () { boss.hall.right - margin } else { boss.room[0] - margin };
+    if points.len() > 0 {
+        let left = points[0][0];
+        let right = left;
+        for at in points {
+            left = min(left, at[0]);
+            right = max(right, at[0]);
+        }
+        lo = max(lo, left - 85.0);
+        hi = min(hi, right + 85.0);
+    }
+    [lo, hi]
+}
+
+// Where the line through `a` and `b` is at height `y`; `()` when it is level.
+fn crossing_x(a, b, y) {
+    if abs(b[1]-a[1]) < 0.5 { return (); }
+    a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])
+}
+
+// Whether he can stand with his core on the line through `a` and `b`: it
+// crosses his standing core height `c` inside his roam `range`, at least
+// `clear` px from both.
+fn crossable(a, b, c, range, clear) {
+    let x = crossing_x(a, b, c);
+    if x == () { return abs(a[1] - c) <= on_line_px(); }
+    x >= range[0] && x <= range[1] && min(abs(x - a[0]), abs(x - b[0])) >= clear
+}
+
+// Whether his core can reach the line at all: from his standing height up to
+// as high as his hover lifts it (`glide`), somewhere in his roam.
+fn reachable(a, b, c, range) {
+    let top = c - 30.0;
+    let bottom = c + 2.0;
+    let x0 = crossing_x(a, b, top);
+    if x0 == () { return a[1] >= top && a[1] <= bottom; }
+    let x1 = crossing_x(a, b, bottom);
+    max(x0, x1) >= range[0] && min(x0, x1) <= range[1]
+}
+
+fn formation_fits(points, b, boss, c, strict) {
     for i in 0..points.len() {
         let at = points[i];
         if at[0] < b.left || at[0] > b.right || at[1] < 32.0 || at[1] > b.floor-30.0 || at[1] < b.floor-165.0 {
@@ -432,12 +519,20 @@ fn formation_fits(points, b) {
         i += 2;
     }
     // No three crystals nearly on one line but an authored line's: an
-    // accidental line would weaken him where no guide shows it. Twice the
-    // tolerance the fight reads lines with.
+    // accidental line would weaken him where no formation meant one. Twice
+    // the tolerance the fight reads lines with. Only threes that can be left
+    // count: anchored crystals never break, so a three without every anchor
+    // in it is never all that is left.
     let n = points.len();
+    let anchors = formation_anchors(n);
     for i in 0..n {
         for j in (i+1)..n {
             for k in (j+1)..n {
+                let left = true;
+                for a in 0..n {
+                    if anchors[a] && a != i && a != j && a != k { left = false; }
+                }
+                if !left { continue; }
                 let three = [points[i], points[j], points[k]];
                 let pair = widest_pair(three);
                 let lined = true;
@@ -448,6 +543,21 @@ fn formation_fits(points, b) {
             }
         }
     }
+    // The lines a player can leave him must be lines he can cross: in Phase I
+    // any two crystals; later, the line the formation is authored around.
+    // (`strict` false only for a hall too small for that: one pair will do.)
+    let range = roam_x(boss, points);
+    if n == 3 {
+        let pairs = 0;
+        for i in 0..n {
+            for j in (i+1)..n {
+                if crossable(points[i], points[j], c, range, 90.0) { pairs += 1; }
+            }
+        }
+        let needed = if strict { 3 } else { 1 };
+        if pairs < needed { return false; }
+    }
+    if n == 6 && !crossable(guides[0], guides[1], c, range, 90.0) { return false; }
     true
 }
 
@@ -472,14 +582,17 @@ fn authored(three, guides) {
 fn basis_positions(boss, count, stand_core) {
     let b = basis_bounds(boss);
     let cx = (b.left + b.right) * 0.5;
-    let below = if stand_core != 0.0 { stand_core } else { drawn_core(boss)[1] - boss.position[1] };
-    let c = b.floor - boss.size[1]*0.5 - 2.0 + below;
+    // The formations are laid out for a core 95 to 125 px above the floor
+    // (his is about 112); a misread stance must not leave him with none.
+    let c = max(b.floor - 125.0, min(b.floor - 95.0, stand_height(boss, stand_core)));
     let s = if boss.position[0] > cx { -1.0 } else { 1.0 };
     let half = (b.right - b.left) * 0.5 - boss.size[0]*0.5;
-    for spread in [1.0, 0.85, 0.7, 0.55] {
-        for side in [s, -s] {
-            let points = formation(cx, b.floor, c, max(120.0, half*spread), side, count);
-            if points.len() == count && formation_fits(points, b) { return points; }
+    for strict in [true, false] {
+        for spread in [1.0, 0.85, 0.7, 0.55] {
+            for side in [s, -s] {
+                let points = formation(cx, c, max(120.0, half*spread), side, count);
+                if points.len() == count && formation_fits(points, b, boss, c, strict) { return points; }
+            }
         }
     }
     // A smaller hall raises a smaller basis; a cramped one none (never
@@ -563,8 +676,11 @@ fn ghost_link(key, from, to, glow) {
 // more) lie on one line, his core crossing it leaves them dependent. It
 // emerges when that line becomes available (`ghost_surge` grows out of its
 // middle and fades in) and fades when it goes: the same blue as the basis,
-// roused. Drawn across the hall, so it reads as a line, not a mark.
-fn collapse_line(boss, points) {
+// roused. Drawn across the hall, so it reads as a line, not a mark. A line
+// out of his reach (`c` is his standing core height, `range` his roam) is
+// only a faint ghost: shove an anchored crystal, and it swings; once he can
+// reach it, it rouses.
+fn collapse_line(boss, points, c, range) {
     if points.len() < 2 { return []; }
     let pair = widest_pair(points);
     for p in points {
@@ -578,6 +694,9 @@ fn collapse_line(boss, points) {
     let b = basis_bounds(boss);
     let from = clip_hall([mid[0]-u[0]*1600.0, mid[1]-u[1]*1600.0], mid, b);
     let to = clip_hall([mid[0]+u[0]*1600.0, mid[1]+u[1]*1600.0], mid, b);
+    if !reachable(pair[0], pair[1], c, range) {
+        return [ghost_link("basis.out_of_reach", from, to, [0.50, 0.74, 1.0, 0.20])];
+    }
     [request("lightning", #{ key: "basis.collapse_line", from: #{ world: from }, to: #{ world: to },
         glow: [0.55, 0.86, 1.0, 0.85], look: "ghost_surge", hold_s: 0.05 })]
 }
@@ -698,11 +817,59 @@ fn severed_links(boss, positions, progress) {
     requests
 }
 
+// How far one blow shoves an anchored crystal along its track, in px, and
+// how quickly it eases there (per second).
+fn push_px() { 44.0 }
+fn slide_rate() { 14.0 }
+
+// An anchored crystal struck (its health dropped since last seen) is shoved
+// along its horizontal track, away from whoever struck it: the player, whom
+// he hunts. It stops short of the hall's walls (room to get behind it) and
+// of a crystal in its row. Each tick it eases toward where it was shoved,
+// and is held on its row: the conductor places it.
+fn push_anchors(basis, boss, roster, slots, dt) {
+    let requests = [];
+    let n = slots.len();
+    if basis.anchored.len() != n { return #{ basis: basis, requests: requests }; }
+    let health = basis_health(roster, basis.generation, n);
+    let b = basis_bounds(boss);
+    for i in 0..n {
+        if !basis.anchored[i] || slots[i] == () || health[i] == () { continue; }
+        let at = slots[i];
+        if health[i] < basis.struck[i] {
+            let from = if boss.target_body != () { boss.target_body.position[0] } else { boss.position[0] };
+            let dir = if at[0] >= from { 1.0 } else { -1.0 };
+            let to = max(b.left + 40.0, min(b.right - 40.0, basis.track[i][0] + dir*push_px()));
+            for j in 0..n {
+                if j == i || slots[j] == () || abs(slots[j][1] - at[1]) >= 46.0 { continue; }
+                if dir > 0.0 && slots[j][0] > at[0] { to = min(to, slots[j][0] - 50.0); }
+                if dir < 0.0 && slots[j][0] < at[0] { to = max(to, slots[j][0] + 50.0); }
+            }
+            // Never back past where it stands: a blocked shove is no shove.
+            let track = basis.track[i];
+            track[0] = if dir > 0.0 { max(at[0], to) } else { min(at[0], to) };
+            basis.track[i] = track;
+            requests.push(request("burst", #{ at: at, count: 8, speed: 150.0,
+                color: [0.62, 0.78, 1.0, 1.0], kind: "streak" }));
+            requests.push(request("sound", #{ cue: "world.crystal.hit", at: at }));
+        }
+        basis.struck[i] = health[i];
+        let to = basis.track[i];
+        let gap = to[0] - at[0];
+        if abs(gap) > 0.25 || abs(to[1] - at[1]) > 0.05 {
+            let x = if abs(gap) < 0.5 { to[0] } else { at[0] + gap*min(1.0, slide_rate()*dt) };
+            requests.push(request("place_summon", #{ label: "reaper_basis",
+                serial: [basis.generation, i], position: [x, to[1]] }));
+        }
+    }
+    #{ basis: basis, requests: requests }
+}
+
 // The basis vectors themselves: a ghostly thread from his drawn core to
 // each live crystal (where it is, not where it formed), the area the
 // strongest pair spans, and his guard, which thins as that area does.
 // Non-damaging presentation leases, renewed only while protected.
-fn basis_links(boss, slots) {
+fn basis_links(boss, slots, basis, stand_core) {
     let requests = [];
     let core = drawn_core(boss);
     let at_core = [core[0]-boss.position[0], core[1]-boss.position[1]];
@@ -715,7 +882,15 @@ fn basis_links(boss, slots) {
     let points = live_points(slots);
     let span = span_area(core, points);
     requests += span_fan(core, span);
-    requests += collapse_line(boss, points);
+    requests += collapse_line(boss, points, stand_height(boss, stand_core), roam_x(boss, basis.positions));
+    // An anchored crystal's track: a short, faint rail through it, level,
+    // the only way it moves.
+    for i in 0..slots.len() {
+        if slots[i] == () || basis.anchored.len() <= i || !basis.anchored[i] { continue; }
+        let at = slots[i];
+        requests.push(ghost_link("basis.rail." + i, [at[0]-64.0, at[1]], [at[0]+64.0, at[1]],
+            [0.50, 0.72, 1.0, 0.22]));
+    }
     // A spanning pair of 200 px vectors at right angles guards fully.
     let strength = if span == () { 0.0 } else { min(1.0, span.area / 20000.0) };
     requests.push(request("lightning_aura", #{ key: "basis.guard", center: [0.0,-boss.size[1]*0.14],
@@ -761,7 +936,6 @@ fn basis_step(basis, boss, roster, new_phase, stand_core, dt) {
         basis.stage = "absent";
         basis.age = 0.0;
         basis.positions = [];
-        basis.guides = [];
         return #{ basis: basis, active: false, guarded: false, slots: [], requests: requests };
     }
     if new_phase {
@@ -791,7 +965,6 @@ fn basis_step(basis, boss, roster, new_phase, stand_core, dt) {
         basis.stage = "forming";
         basis.age = 0.0;
         basis.positions = basis_positions(boss, basis_count(roster, boss), stand_core);
-        basis.guides = formation_guides(basis.positions);
         basis.origin = origin;
         requests += formation_tell(basis.positions);
     } else {
@@ -809,7 +982,6 @@ fn basis_step(basis, boss, roster, new_phase, stand_core, dt) {
         basis.stage = "forming";
         basis.age = 0.0;
         basis.positions = basis_positions(boss, basis_count(roster, boss), stand_core);
-        basis.guides = formation_guides(basis.positions);
         basis.origin = origin;
         requests += formation_tell(basis.positions);
     }
@@ -819,10 +991,19 @@ fn basis_step(basis, boss, roster, new_phase, stand_core, dt) {
     if basis.stage == "forming" && basis.age >= 0.80 {
         if basis.positions.len() >= 3 {
             basis.generation += 1;
+            let anchored = formation_anchors(basis.positions.len());
+            basis.anchored = anchored;
+            basis.struck = [];
+            basis.track = [];
             for i in 0..basis.positions.len() {
+                basis.struck.push(0);
+                basis.track.push(basis.positions[i]);
+                // An anchored crystal's health is never spent: a blow only
+                // shows as a drop in it, and shoves it along its track.
                 requests.push(request("boss_summon", #{ label: "reaper_basis", serial: [basis.generation,i],
-                    position: basis.positions[i], half_size: [21.0,21.0], character_id: "gram_reaper_basis_node",
-                    health: 2, side: "boss", keeps_contact_damage: false }));
+                    position: basis.positions[i], half_size: if anchored[i] { [23.0,23.0] } else { [21.0,21.0] },
+                    character_id: if anchored[i] { "gram_reaper_basis_anchor" } else { "gram_reaper_basis_node" },
+                    health: if anchored[i] { 9999 } else { 2 }, side: "boss", keeps_contact_damage: false }));
             }
             basis.stage = "await";
             basis.age = 0.0;
@@ -840,6 +1021,8 @@ fn basis_step(basis, boss, roster, new_phase, stand_core, dt) {
         if complete_basis(slots) {
             basis.stage = "ready";
             basis.age = 0.0;
+            let health = basis_health(roster, basis.generation, n);
+            for i in 0..n { basis.struck[i] = health[i]; }
             requests.push(request("burst", #{ at: boss.position, count: 14, speed: 110.0,
                 color: [0.55,0.86,1.0,1.0], kind: "spark" }));
         } else if basis.age >= 0.50 {
@@ -855,7 +1038,10 @@ fn basis_step(basis, boss, roster, new_phase, stand_core, dt) {
         for i in 0..n {
             if slots[i] != () { basis.positions[i] = slots[i]; }
         }
-        requests += basis_links(boss, slots);
+        let pushed = push_anchors(basis, boss, roster, slots, dt);
+        basis = pushed.basis;
+        requests += pushed.requests;
+        requests += basis_links(boss, slots, basis, stand_core);
     }
     #{ basis: basis, active: active, guarded: guarded, slots: slots, requests: requests }
 }
@@ -953,9 +1139,12 @@ fn perform() {
                    && (beat.stage == "idle" || (beat.stage == "recovery" &&
                        (beat.age > 0.46 || !cut.cast_allowed))) && guard.basis.age >= 0.21;
     if pursuing {
-        // His stance: where his core is drawn while he glides, eased so one
-        // frame of another row (an attack's recovery) does not move it.
-        if core_is_drawn(boss) {
+        // His stance: where his core is drawn while he glides, eased. Read
+        // only when the row drawn last tick was his glide's own (`walk` or
+        // `idle`: he glided then), never an attack's recovery, whose core
+        // sits elsewhere and would carry every later formation off his
+        // height.
+        if core_is_drawn(boss) && cut.drive {
             let seen = drawn_core(boss)[1] - boss.position[1];
             cut.stand_core = if cut.stand_core == 0.0 { seen } else { cut.stand_core*0.9 + seen*0.1 };
         }

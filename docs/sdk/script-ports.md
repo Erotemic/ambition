@@ -153,6 +153,16 @@ Port `ambition.boss.dismiss_summon@1`, request: `this.requests.push(request("<al
 | `label` | text | required |  |
 | `serial` | list of integer (u32) | required |  |
 
+## `place_summon`
+
+Port `ambition.boss.place_summon@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `label` | text | required |  |
+| `serial` | list of integer (u32) | required |  |
+| `position` | [x, y] | required |  |
+
 ## `boss_drive`
 
 Port `ambition.boss.drive@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.

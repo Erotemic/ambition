@@ -99,6 +99,15 @@ impl CapturedRoomPreparation {
     pub fn checksum(&self) -> u64 {
         self.0.as_ref().map_or(0, |selected| selected.0.checksum)
     }
+
+    /// Forget the pinned inputs. A host that drops the admission they were
+    /// pinned for calls it in the same write: an admission is named by its
+    /// frame and kind, and a rebased timeline counts frames from one again,
+    /// so the same crossing recorded anew would otherwise match the old pin
+    /// and be prepared from a world that has since moved on.
+    pub fn clear(&mut self) {
+        self.0 = None;
+    }
 }
 
 /// The continuity projection shared by admission and publication.

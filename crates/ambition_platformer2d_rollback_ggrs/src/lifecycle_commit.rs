@@ -471,6 +471,20 @@ pub fn commit_confirmed_lifecycle(world: &mut World) {
             if let Some(mut pending) = world.get_resource_mut::<PendingLifecycleCommit>() {
                 pending.take();
             }
+            // ⛔ AND ITS PINNED INPUTS GO WITH IT. The rebase below starts the
+            // timeline at frame one, so the same crossing, recorded again
+            // from where the body still stands, is the same (frame, kind):
+            // the old pin matched it and every attempt was prepared from the
+            // world as it was at the first one. A crossing voided by
+            // `StaleContinuity` (somebody walking through the destination
+            // while it was prepared) was then void forever and the player
+            // stood at the exit (2026-12-19, the farm to the fell while Alice
+            // walked the fell).
+            if let Some(mut captured) = ambition_platformer2d_shared_tangle::lifecycle::session_world_component_mut::<
+                ambition_platformer2d_session::room_preparation::CapturedRoomPreparation,
+            >(world) {
+                captured.clear();
+            }
             // `begin_room_transition_load_system` returns early whenever no intent is pending,
             // so nothing else would ever come back for it — and the next crossing to the SAME
             // destination matches `same_destination`, returns early against the orphan, and

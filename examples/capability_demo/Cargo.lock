@@ -1064,7 +1064,6 @@ dependencies = [
  "ambition_binding",
  "ambition_body_seed",
  "ambition_boss_encounter",
- "ambition_breakables",
  "ambition_camera_presentation",
  "ambition_character_sprites",
  "ambition_characters",

@@ -45,7 +45,7 @@ python3 scripts/measure/measure_minimum_profile_closure.py --minimum
   any planning page that disagrees. It also fails if `ambition_render` re-enters
   the facade's mandatory graph.
 
-The capability-footprint sentinel (`fixtures/minimal_game`) links 73 other
+The capability-footprint sentinel (`fixtures/minimal_game`) links 72 other
 workspace packages besides the facade — the `ambition_closure` of
 `scripts/baselines/capability-footprint-baseline.json`, a different subject
 from the facade closure. Re-quote this sentence in the commit that changes the
@@ -785,6 +785,22 @@ them. So the order is by column, not by row:
    `OpensOnPress` before the Interact selection. `ambition_projectile_combat`
    no longer links the breakables crate; the runtime and the facade are the
    breakables' last core edges.
+   The runtime's edge went the same day. Breakables are the facade's
+   `ambition_breakables` feature, and the facade's engine group adds them
+   with `add_domain`: `BreakablesPlugin` states its rollback rows and
+   installs its interpreter, systems and script ports (consume self, consume
+   by contact, the destructible state). A prop is a breakable, so the ports
+   that create props, `world.create_breakables` and `world.create_objects`,
+   are an adapter between the runtime's behavior bindings and the breakables
+   (`ambition_platformer2d::object_creation`), in the facade, the one crate
+   that depends on both. A build without the feature refuses a room that
+   places a breakable, offers neither port and keeps `world.create_actors`.
+   Each request port lowers after the port installed before it in its phase,
+   so the breakables' ports now lower after the core's. The runtime still
+   offers the `broken` event under the breakables' owner ID: the event and
+   its message (`BrokenCommitted`) are the core's vocabulary, as `defeated`
+   and `collected` are. The movement-only sentinel no longer links the
+   crate (74 crates to 73).
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

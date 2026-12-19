@@ -4,6 +4,12 @@
 //! This adapter reserves one identity range for the whole batch and commits
 //! the rows together, so a behavior binding of either kind can name an object
 //! of the other kind by its local key.
+//!
+//! A prop is a breakable, so this adapter joins the runtime's behavior
+//! bindings to the breakables domain, and the facade is the one crate that
+//! depends on both. A build without the breakables offers neither
+//! `world.create_objects` nor `world.create_breakables`; `world.create_actors`
+//! is the runtime's.
 
 use std::collections::BTreeMap;
 
@@ -25,16 +31,27 @@ const OUTCOMES: &[ActionOutcome] = &[
     ActionOutcome::refusal("object_creation_refused", "the batch was refused whole; the message says why"),
 ];
 
-pub fn install(app: &mut App) {
+fn install(app: &mut App) {
     ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, CREATE_OBJECTS_DOMAIN,
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, OUTCOMES);
     ambition_extension_host::install_submitted_request_in_body_phases!(app, CreateObjectsPort,
         "ambition_platformer2d_construction", lower);
 }
 
+/// The ports that create breakables, alone or with actors. Add it after the
+/// core group: the ports need its extension host and its behavior bindings.
+pub(crate) struct ObjectCreationPlugin;
+
+impl Plugin for ObjectCreationPlugin {
+    fn build(&self, app: &mut App) {
+        crate::breakable_creation::install(app);
+        install(app);
+    }
+}
+
 /// The private instances both kinds carry. An actor's root records are
 /// added at commit (`create_objects`), since a prop has none.
-type Initialization = ComposedInitialization<(), crate::object_behaviors::BehaviorInitialization>;
+type Initialization = ComposedInitialization<(), ambition_platformer2d_runtime::object_behaviors::BehaviorInitialization>;
 
 /// The roots one mixed batch published, each kind in request order.
 pub(crate) struct CreatedObjects {
@@ -48,7 +65,7 @@ pub(crate) struct CreatedObjects {
 pub(crate) fn create_objects(
     world: &mut World,
     caller: Entity,
-    actors: &[RuntimeActor<crate::actor_creation::ActorInitialization>],
+    actors: &[RuntimeActor<ambition_platformer2d_runtime::actor_creation::ActorInitialization>],
     links: &[RuntimeLink],
     actor_limits: ActorCreationLimits,
     props: &[RuntimeBreakable<crate::breakable_creation::PropInitialization>],
@@ -114,16 +131,16 @@ fn lower<L: LowersIn>(world: &mut World, mut rules: Local<Option<Rules>>) {
             .map(|(actors, props)| (actors.of(submitted.scope).copied().unwrap_or_default(),
                 props.of(submitted.scope).copied().unwrap_or_default()))
             .unwrap_or_default();
-        let result = crate::actor_creation::prepare_state(world, &submitted.entry, &request.actors, actor_limits)
+        let result = ambition_platformer2d_runtime::actor_creation::prepare_state(world, &submitted.entry, &request.actors, actor_limits)
             .and_then(|states| {
                 let groups: Vec<_> = request.actors.iter().map(|actor| actor.bindings.as_slice())
                     .chain(request.props.iter().map(|prop| prop.bindings.as_slice())).collect();
-                let mut bindings = crate::object_behaviors::prepare_creation(world, submitted.scope, &groups)?;
+                let mut bindings = ambition_platformer2d_runtime::object_behaviors::prepare_creation(world, submitted.scope, &groups)?;
                 let prop_bindings = bindings.split_off(request.actors.len());
-                let actors = crate::actor_creation::runtime_actors(world, submitted.scope, &request.actors, states, bindings);
+                let actors = ambition_platformer2d_runtime::actor_creation::runtime_actors(world, submitted.scope, &request.actors, states, bindings);
                 let props: Vec<_> = request.props.iter().zip(prop_bindings)
                     .map(|(prop, bindings)| crate::breakable_creation::runtime_breakable(prop, bindings)).collect();
-                let links = crate::actor_creation::runtime_links(&request.links);
+                let links = ambition_platformer2d_runtime::actor_creation::runtime_links(&request.links);
                 let created = create_objects(world, submitted.scope, &actors, &links, actor_limits, &props, prop_limits)?;
                 Ok(created.actors.into_iter().chain(created.props).map(|entity|
                     ambition_platformer2d_shared_tangle::action_results::object_action_subject(world, entity)

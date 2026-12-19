@@ -17,16 +17,14 @@ mod movement_fx;
 mod door_locks;
 pub mod obstructions;
 pub mod staged_actors;
-mod actor_creation;
+pub mod actor_creation;
 pub mod technique_link;
-mod object_behaviors;
+pub mod object_behaviors;
 mod record_seeds;
 mod behavior_inbox;
 pub mod behavior_events;
 pub mod world_posts;
 pub mod world_values;
-mod breakable_creation;
-mod object_creation;
 mod mechanism_creation;
 pub mod form_change;
 pub mod authored_switch_commands;
@@ -536,10 +534,7 @@ impl PluginGroup for PlatformerEnginePlugins {
             .add(ambition_world_items::WorldItemSimulationPlugin)
             // Feature (room-entity) collection + interaction schedules.
             .add(crate::FeatureCollectionSchedulePlugin)
-            .add(crate::FeatureInteractionSchedulePlugin)
-            // The breakables domain: its interpreter, its condition and its
-            // systems, placed in the phases above.
-            .add(ambition_breakables::BreakablesPlugin);
+            .add(crate::FeatureInteractionSchedulePlugin);
         // CONVERSATION IS A MEMBER OF THIS GROUP, not something the interaction
         // schedule installs from inside its own `build`: a plugin added from
         // another plugin's `build` is invisible to `PluginGroupBuilder::disable`,

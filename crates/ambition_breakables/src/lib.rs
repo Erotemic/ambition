@@ -142,10 +142,14 @@ mod rollback_registration;
 pub use rollback_registration::register_rollback_state;
 
 /// The breakables domain's own registrations: the interpreter that lowers an
-/// authored breakable placement, the `breakable.broken` room condition, and
-/// the domain's systems in the core's phases. A composition without it
-/// refuses a room that places a breakable (`PlacementLoweringError`), as it
-/// refuses any unknown kind.
+/// authored breakable placement, the `breakable.broken` room condition, the
+/// domain's systems in the core's phases and its script ports. A composition
+/// without it refuses a room that places a breakable (`PlacementLoweringError`),
+/// as it refuses any unknown kind, and admits no module that asks for its ports.
+///
+/// The ports need the extension host, so add this plugin after the core group.
+/// Its rollback rows are its [`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration),
+/// which the composition installs with it.
 pub struct BreakablesPlugin;
 
 impl bevy::prelude::Plugin for BreakablesPlugin {
@@ -209,13 +213,13 @@ impl bevy::prelude::Plugin for BreakablesPlugin {
                 .after(ambition_combat::components::WorldPrepVolumesPublished)
                 .before(FeatureWorldOverlaySet),
         );
+        // A module consumes its own breakable, or one it touches, and reads
+        // how hurt its breakable is.
+        extension::install_consumption(app);
     }
 }
 
-/// This domain's part in the rewind and the session ([`DomainDeclaration`](ambition_platformer2d_core::snapshot::DomainDeclaration)).
-pub struct BreakablesDomain;
-
-impl ambition_platformer2d_core::snapshot::DomainDeclaration for BreakablesDomain {
+impl ambition_platformer2d_core::snapshot::DomainDeclaration for BreakablesPlugin {
     fn rollback_rows<R: ambition_platformer2d_core::snapshot::RollbackRegistrar>(registrar: &mut R) {
         register_rollback_state(registrar);
     }

@@ -345,6 +345,12 @@ changed:
   store behind one, with their tin (20 coins) and a chalk note: USE POWDER.
   Checked by `a_bomb_opens_the_divers_store`.
 
+- **Mutton keeps a day (canon).** He was placed twice (the meadow and his
+  bothy). Now one Mutton keeps `shepherd_day`: his flock on the high meadow,
+  his wool to Purl's stall in the morning (overheard: `hobford_the_grey_ones_fleece`),
+  an hour by the inn door, home to his bothy at night. Checked in
+  `hobford_residents_keep_their_days`.
+
 - **The King's bomb bag (canon).** His first defeat opens the grave goods
   grille in the royal tomb, and the bomb bag (`bombbag`, a key item) lies
   there with his grave goods. It is the story's reward; whether a new game

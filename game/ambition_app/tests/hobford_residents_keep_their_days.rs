@@ -1,7 +1,8 @@
 #![cfg(feature = "rl_sim")]
 //! Hobford's grocer, tailor, merchant, miller and smith keep the days
 //! `npc_lives.ron` gives them: each sets off for the place the hour names
-//! (`grocer_day`, `tailor_day`, `import_day`, `miller_day`, `smith_day`).
+//! (`grocer_day`, `tailor_day`, `import_day`, `miller_day`, `smith_day`,
+//! `shepherd_day`).
 
 use crate::common::{base, fixed_60hz_room_options};
 use ambition_app::Platformer2dSimHarness;
@@ -65,6 +66,14 @@ fn tuppence_orders_with_temper_and_rusk_takes_flour_to_the_inn() {
 fn temper_keeps_his_counter_and_spends_the_evening_at_the_inn() {
     keeps("hobford_gate_goods", "dwarf_smith", 12.0, "kept_the_counter", "@temper_trade_counter");
     keeps("hobford_gate_goods", "dwarf_smith", 19.0, "evening_at_the_inn", "@inn_common_arrival");
+}
+
+#[test]
+fn mutton_keeps_his_flock_brings_purl_the_wool_and_goes_home_to_his_bothy() {
+    keeps("intro_high_meadow", "npc_valley_shepherd", 6.0, "counted_the_flock", "@meadow_flock");
+    keeps("intro_high_meadow", "npc_valley_shepherd", 9.0, "wool_to_purl", "@hobford_tailor_workshop");
+    keeps("intro_high_meadow", "npc_valley_shepherd", 18.0, "by_the_inn_door", "@inn_common_arrival");
+    keeps("intro_high_meadow", "npc_valley_shepherd", 20.0, "home_to_the_bothy", "@bothy_hearth");
 }
 
 /// Their days bring two residents together, and Scout overhears them: at

@@ -83,6 +83,21 @@
             ],
         ),
         (
+            // Mutton's wool at Purl's stall in the morning (shepherd_day).
+            id: "hobford_the_grey_ones_fleece",
+            speakers: ["npc_valley_shepherd", "npc_hobford_purl"],
+            earshot: 300.0,
+            lines: [
+                ("npc_valley_shepherd", "Two fleeces. Same as last month."),
+                ("npc_hobford_purl", "This one's the grey ewe. The one that walks into the wind."),
+                ("npc_valley_shepherd", "She does. How did you know?"),
+                ("npc_hobford_purl", "It's coarser on one side."),
+                ("npc_valley_shepherd", "Tuppence wants twice as much next year."),
+                ("npc_hobford_purl", "And what did you tell her?"),
+                ("npc_valley_shepherd", "I'd need twice as many sheep. And somewhere to put them."),
+            ],
+        ),
+        (
             // Gherkin's vegetables at the inn at noon (grocer_day).
             id: "hobford_some_of_the_beans",
             speakers: ["npc_hobford_gherkin", "npc_valley_innkeeper"],

@@ -327,6 +327,8 @@
         "purl_tailor_stall": (arrival: "@hobford_tailor_workshop"),
         "tuppence_counter": (arrival: "@tuppence_counter"),
         "rusk_mill": (arrival: "@rusk_mill_door"),
+        "mutton_flock": (arrival: "@meadow_flock"),
+        "meadow_bothy": (arrival: "@bothy_hearth"),
         "forge_home": (arrival: "@forge_home_arrival"),
         "temper_shop": (arrival: "@temper_trade_counter"),
         "mayor_home": (arrival: "@mayor_home_arrival"),
@@ -473,6 +475,21 @@
         ),
         // Temper (story: blacksmith.md): his trade counter all day, where Kit
         // and Tuppence find him; an evening at the Drover's Rest.
+        // Mutton (story: hobford-residents.md): the flock on the high meadow,
+        // the wool to Purl himself in the morning, an hour by the inn door
+        // where he can see the sky, and home to his bothy.
+        "shepherd_day": (
+            otherwise: Some("$flock"),
+            windows: [
+                (id: "counted_the_flock", hours: (5, 8), activity: Visit("$flock"), remain: Some("$flock")),
+                (id: "wool_to_purl", hours: (8, 10), at: Some("$stall"),
+                 activity: Visit("hobford_tailor_workshop"), requires: Some("npc_hobford_purl"),
+                 greeting: Some("wool"), linger: Some("use"), then: Some("$flock"), remain: Some("$flock")),
+                (id: "watched_the_flock", hours: (10, 17), activity: Visit("$flock"), remain: Some("$flock")),
+                (id: "by_the_inn_door", hours: (17, 19), activity: Visit("$inn"), remain: Some("$inn")),
+                (id: "home_to_the_bothy", hours: (19, 23), activity: Visit("$bothy"), remain: Some("$bothy")),
+            ],
+        ),
         "smith_day": (
             otherwise: Some("$counter"),
             windows: [
@@ -565,6 +582,13 @@
             dormant_brain: Some("keeps_to_its_tasks"),
             places: {"mill": "rusk_mill", "inn": "drovers_rest"},
             lines: {"flour": "Six sacks, Tallow. The good flour, for the bread."},
+            activity_rows: {"use": "interact"},
+        ),
+        "npc_valley_shepherd": (
+            domain: "shepherd_day",
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"flock": "mutton_flock", "stall": "purl_tailor_stall", "inn": "drovers_rest", "bothy": "meadow_bothy"},
+            lines: {"wool": "Purl. Two fleeces. The grey one's in there. You'll know which."},
             activity_rows: {"use": "interact"},
         ),
         "npc_hobford_purl": (

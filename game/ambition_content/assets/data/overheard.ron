@@ -54,5 +54,70 @@
                 ("teacup", "On a shelf, together. That doesn't sound so bad."),
             ],
         ),
+        // Hobford (story: hobford-residents.md). Each meets where the
+        // residents' days bring them together (npc_lives.ron).
+        (
+            // Tuppence at Temper's counter at eleven (import_day).
+            id: "hobford_the_new_model",
+            speakers: ["dwarf_smith", "npc_valley_trader"],
+            earshot: 300.0,
+            lines: [
+                ("dwarf_smith", "The hinge springs. Did they come?"),
+                ("npc_valley_trader", "Not yet. But look at this. It folds up. I don't know why you'd want it to, but it does."),
+                ("dwarf_smith", "Spare parts?"),
+                ("npc_valley_trader", "I can get the new model by Thursday."),
+                ("dwarf_smith", "I didn't ask about the new model."),
+            ],
+        ),
+        (
+            // Rusk brings his sister flour at ten (miller_day).
+            id: "hobford_the_good_flour",
+            speakers: ["npc_valley_miller", "npc_valley_innkeeper"],
+            earshot: 300.0,
+            lines: [
+                ("npc_valley_miller", "Six sacks. The coarse one, for the bread."),
+                ("npc_valley_innkeeper", "Six is right. The rest of the kitchen runs on the other."),
+                ("npc_valley_miller", "I saw the sacks in the storeroom."),
+                ("npc_valley_innkeeper", "I know you did. Half the people who eat here are on a carter's wage, Rusk."),
+                ("npc_valley_miller", "I know. My father used to stop the wheel one day a week. I ran it twice last week."),
+            ],
+        ),
+        (
+            // Gherkin's vegetables at the inn at noon (grocer_day).
+            id: "hobford_some_of_the_beans",
+            speakers: ["npc_hobford_gherkin", "npc_valley_innkeeper"],
+            earshot: 300.0,
+            lines: [
+                ("npc_hobford_gherkin", "Tallow! The beans came in. Well. Some of them did."),
+                ("npc_valley_innkeeper", "How many is some?"),
+                ("npc_hobford_gherkin", "Eleven. But look at this one. They said these would grow anywhere. I tried anywhere."),
+                ("npc_valley_innkeeper", "I'll take the carrots, Gherkin."),
+            ],
+        ),
+        (
+            // The cabbage at the commons, where the mayor walks (grocer_day).
+            id: "hobford_a_different_category",
+            speakers: ["npc_hobford_gherkin", "npc_hobford_widdershins"],
+            earshot: 300.0,
+            lines: [
+                ("npc_hobford_gherkin", "Thirty-eight pounds! Go on, pick it up!"),
+                ("npc_hobford_widdershins", "Most impressive. How does it taste?"),
+                ("npc_hobford_gherkin", "That's a different category."),
+                ("npc_hobford_widdershins", "This year the show weighs them without the stalk. I've written to the committee."),
+                ("npc_hobford_gherkin", "You are the committee."),
+            ],
+        ),
+        (
+            // Purl at Kit's at noon (tailor_day).
+            id: "hobford_the_winder",
+            speakers: ["npc_hobford_purl", "npc_hobford_kit"],
+            earshot: 300.0,
+            lines: [
+                ("npc_hobford_purl", "The winder you fixed winds."),
+                ("npc_hobford_kit", "Good. Anything else wrong with it?"),
+                ("npc_hobford_purl", "It came with a booklet. I didn't need the booklet."),
+                ("npc_hobford_kit", "Nobody needs the booklet."),
+            ],
+        ),
     ],
 )

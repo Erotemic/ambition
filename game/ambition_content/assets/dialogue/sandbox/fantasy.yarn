@@ -191,6 +191,11 @@ Temper: Hello. Do you need something mended?
     Temper: Crossguard, handle, that sort of thing. If there's something wrong inside, take it to Kit.
 -> What else do you make?
     Temper: Hinges, ploughshares, knives. Whatever somebody needs. I've got two orders for new hinges up at the inn.
+-> A lantern for the salt mine, 15 coins. <<if can_buy("lantern", 15) and not condition("inventory.holds", "lantern")>>
+    <<buy_item "lantern" 15>>
+    Temper: Iron frame, glass you can drop once. Tuppence sells a brighter one. Mine still works when it's wet.
+-> Do you have a lantern? <<if not can_buy("lantern", 15) and not condition("inventory.holds", "lantern")>>
+    Temper: Fifteen coins, when you have them. The salt mine eats the cheap ones.
 -> Do you ever make anything for yourself?
     Temper: A few little iron animals. Got a fox nearly finished.
     Temper: No, they're not for sale.

@@ -83,6 +83,9 @@ struct Object {
     cover: Vec<[f32; 4]>,
     flip: bool,
     entity: Option<Entity>,
+    /// A card's art (its prop sheet kind) and depth, for a copy of it.
+    art: String,
+    depth: f32,
 }
 
 impl Object {
@@ -373,6 +376,8 @@ fn survey(
             cover: card.spec.cover.clone(),
             flip: card.spec.flip_x,
             entity: Some(entity),
+            art: card.spec.kind.clone(),
+            depth,
         });
     }
     let prop_entities: std::collections::HashMap<&str, (Entity, f32)> =
@@ -392,6 +397,8 @@ fn survey(
             cover: Vec::new(),
             flip: false,
             entity,
+            art: prop.kind.clone(),
+            depth: 0.0,
         });
     }
     for (index, door) in spec.loading_zones.iter().enumerate() {
@@ -407,6 +414,8 @@ fn survey(
             cover: Vec::new(),
             flip: false,
             entity: None,
+            art: String::new(),
+            depth: 0.0,
         });
     }
     for (index, placement) in spec.placements.iter().enumerate() {
@@ -423,6 +432,8 @@ fn survey(
             cover: Vec::new(),
             flip: false,
             entity: None,
+            art: String::new(),
+            depth: 0.0,
         });
     }
     // Top of the draw order first: the first hit under the pointer is what it shows.
@@ -631,6 +642,10 @@ fn point(
         remove(editor, kind, &id);
         return;
     }
+    if ctrl && keys.just_pressed(KeyCode::KeyD) {
+        duplicate(editor);
+        return;
+    }
     let step = if keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]) { 16.0 } else { 1.0 };
     let nudge = [(KeyCode::ArrowLeft, -step, 0.0), (KeyCode::ArrowRight, step, 0.0), (KeyCode::ArrowUp, 0.0, -step), (KeyCode::ArrowDown, 0.0, step)];
     for (key, dx, dy) in nudge {
@@ -691,6 +706,35 @@ fn send_move(editor: &mut RoomEditor, id: &str, kind: Kind, dx: f32, dy: f32) {
             }
             op
         }
+    };
+    editor.send("apply", serde_json::json!([op]));
+}
+
+/// A copy of the selection, a little to its right: a card of the same art
+/// at the same depth, or an entity of the same type with the same fields
+/// (but its own id).
+fn duplicate(editor: &mut RoomEditor) {
+    let Some(object) = editor.selected.clone().and_then(|key| editor.find(&key).cloned()) else { return };
+    let top_left = editor.room_point(Vec2::new(object.rect.min.x, object.rect.max.y));
+    let size = object.rect.size() / object.scale.max(1e-3);
+    let op = if object.kind == Kind::Card {
+        let foot = editor.room_point(Vec2::new(object.rect.center().x, object.rect.min.y)) + Vec2::new(32.0, 0.0);
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() % 100_000);
+        serde_json::json!({"op": "add_card", "id": format!("{}-{stamp}", recipe_id(&object.id)), "target": object.art,
+            "room_px": [foot.x.round(), foot.y.round()], "z": object.depth})
+    } else {
+        let Some(view) = editor.fields.as_ref().filter(|view| view.key.1 == object.id) else {
+            editor.status = "Its fields are still being read; try again in a moment.".into();
+            return;
+        };
+        let fields: serde_json::Map<String, serde_json::Value> = view
+            .rows
+            .iter()
+            .filter(|(name, value, _)| name != "id" && !value.is_null())
+            .map(|(name, value, _)| (name.clone(), value.clone()))
+            .collect();
+        serde_json::json!({"op": "add_prop", "entity": {"type": view.kind, "px": [(top_left.x + 32.0).round(), top_left.y.round()],
+            "size": [size.x.round(), size.y.round()], "fields": fields}})
     };
     editor.send("apply", serde_json::json!([op]));
 }
@@ -871,7 +915,7 @@ fn panel(mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut ed
         .default_width(330.0)
         .order(egui::Order::Foreground)
         .show(context, |ui| {
-            ui.weak("Click selects · drag moves · Tab: the next object under the pointer · arrows nudge (Shift ×16) · PgUp/PgDn nearer/deeper · Delete removes · Ctrl+Z undoes · right-drag pans, the wheel zooms, Home follows the player · Shift+F11 closes");
+            ui.weak("Click selects · drag moves · Tab: the next object under the pointer · arrows nudge (Shift ×16) · PgUp/PgDn nearer/deeper · Ctrl+D duplicates · Delete removes · Ctrl+Z undoes · right-drag pans, the wheel zooms, Home follows the player · Shift+F11 closes");
             ui.label(egui::RichText::new(&editor.status).strong());
             ui.weak(&editor.where_text);
             ui.separator();
@@ -889,6 +933,9 @@ fn panel(mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>, mut ed
                             if ui.button("Deeper").clicked() {
                                 editor.send("apply", serde_json::json!([{"op": "move_card", "id": recipe_id(&object.id), "dz": -50}]));
                             }
+                        }
+                        if ui.button("Duplicate").clicked() {
+                            duplicate(editor);
                         }
                         if ui.button("Remove").clicked() {
                             remove(editor, object.kind, &object.id);
@@ -1139,6 +1186,8 @@ mod tests {
             cover,
             flip,
             entity: None,
+            art: "fantasy_forest_oak".into(),
+            depth: -100.0,
         }
     }
 

@@ -83,6 +83,21 @@
             ],
         ),
         (
+            // Kit at Temper's counter for parts (repair_shop_day): the story's
+            // radio mounting plate, each doing his own job.
+            id: "hobford_the_mounting_plate",
+            speakers: ["npc_hobford_kit", "dwarf_smith"],
+            earshot: 300.0,
+            lines: [
+                ("npc_hobford_kit", "Temper. The radio's mounting plate cracked. Can you cut me another?"),
+                ("dwarf_smith", "Same holes?"),
+                ("npc_hobford_kit", "Same holes. The new receiver sits a finger lower, though."),
+                ("dwarf_smith", "Then I'll file the slot long. You set the board in it."),
+                ("npc_hobford_kit", "I wasn't going to let you near the board."),
+                ("dwarf_smith", "And I wasn't going to let you near the file."),
+            ],
+        ),
+        (
             // Mutton's wool at Purl's stall in the morning (shepherd_day).
             id: "hobford_the_grey_ones_fleece",
             speakers: ["npc_valley_shepherd", "npc_hobford_purl"],

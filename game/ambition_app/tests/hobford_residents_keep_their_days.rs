@@ -100,3 +100,27 @@ fn scout_overhears_tuppence_and_temper_argue_the_order() {
     assert!(heard.len() >= 3 && heard.iter().all(|who| who == "dwarf_smith" || who == "npc_valley_trader"),
             "Scout did not overhear Tuppence and Temper: {heard:?}");
 }
+
+/// Kit comes to Temper's counter for parts at noon (`repair_shop_day`), and
+/// Scout overhears the two of them on the radio's mounting plate
+/// (`hobford_the_mounting_plate`).
+#[test]
+fn scout_overhears_kit_and_temper_make_the_mounting_plate() {
+    use ambition_app::AmbitionSim as _;
+    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("hobford_gate_goods").with_start_hour(12.2))
+        .expect("the room boots");
+    sim.step_n(base(), 10);
+    sim.teleport_player((620.0, 352.0 - 24.0));
+    let mut heard: Vec<String> = Vec::new();
+    for _ in 0..12000 {
+        sim.step(base());
+        let view = &sim.world().resource::<ambition_content::overheard::OverheardView>().0;
+        if view.active && !view.body.is_empty() && heard.last() != Some(&view.speaker_character_id) {
+            heard.push(view.speaker_character_id.clone());
+        }
+        if heard.windows(2).any(|pair| pair[0] == "npc_hobford_kit" && pair[1] == "dwarf_smith") {
+            return;
+        }
+    }
+    panic!("Scout did not overhear Kit and Temper: {heard:?}");
+}

@@ -23,7 +23,6 @@ ambition_vfx = { path = "../ambition_vfx" }
 ambition_sfx = { path = "../ambition_sfx" }
 ambition_time = { path = "../ambition_time" }
 ambition_world_returns = { path = "../ambition_world_returns" }
-ambition_abilities = { path = "../ambition_abilities" }
 ambition_characters = { path = "../ambition_characters" }
 ambition_combat = { path = "../ambition_combat" }
 ambition_damage = { path = "../ambition_damage" }

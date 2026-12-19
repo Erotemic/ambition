@@ -703,7 +703,8 @@ mod tests {
     fn cells_restore_only_the_requesting_participants_body() {
         use ambition_characters::actor::{BodyHealth, Health};
         use ambition_platformer2d_core::resources::ActorResources;
-        use ambition_abilities::mana::{bank, MANA};
+        use ambition_entity_catalog::mana::{MANA, POOL};
+        let bank = || ActorResources::declared(&[POOL]).expect("one pool is a layout").expect("a pool is a bank");
         for participant in [PlayerSlot(0), PlayerSlot(1)] {
             let catalog = ambition_items::test_item_catalog();
             let mut app = App::new();

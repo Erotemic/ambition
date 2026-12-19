@@ -237,12 +237,16 @@ def apply_to_world(world: Path, level_ids) -> list[str]:
 # -- capturing LDtk edits ------------------------------------------------------
 
 
-def _plain_fields(entity: dict) -> dict:
-    from .generated_record import EDITOR_ONLY_FIELDS
+def _plain_fields(entity: dict, defaults: dict | None = None) -> dict:
+    """An entity's fields by name; with `defaults` (`generated_record.defaults_of`),
+    one at its definition's default is left out (an LDtk save writes them all)."""
+    from .generated_record import EDITOR_ONLY_FIELDS, _plain
 
     out = {}
     for fi in entity.get("fieldInstances") or []:
         if fi["__identifier"] in EDITOR_ONLY_FIELDS:
+            continue
+        if defaults is not None and fi.get("defUid") in defaults and _plain(fi.get("__value")) == defaults[fi.get("defUid")]:
             continue
         value = fi.get("__value")
         if isinstance(value, dict) and "entityIid" in value:
@@ -280,16 +284,17 @@ def _cell_rects(layer_id: str, grid: int, c_wid: int, made: list[int], edited: l
     return rects
 
 
-def diff_room(made: dict, edited: dict) -> tuple[list[dict], list[str]]:
+def diff_room(made: dict, edited: dict, defaults: dict | None = None) -> tuple[list[dict], list[str]]:
     """Overrides that turn `made` (the generator's room) into `edited` (the
-    room as LDtk holds it), and what cannot be an override."""
+    room as LDtk holds it), and what cannot be an override. With `defaults`,
+    a field the LDtk editor wrote out at its default is not an edit."""
     ops: list[dict] = []
     left: list[str] = []
     for key in ("pxWid", "pxHei"):
         if made.get(key) != edited.get(key):
             left.append(f"room size {key} {made.get(key)} -> {edited.get(key)}: change it in the generator script")
-    mf = {fi["__identifier"]: fi.get("__value") for fi in made.get("fieldInstances") or []}
-    ef = {fi["__identifier"]: fi.get("__value") for fi in edited.get("fieldInstances") or []}
+    mf = _plain_fields({"fieldInstances": made.get("fieldInstances")}, defaults)
+    ef = _plain_fields({"fieldInstances": edited.get("fieldInstances")}, defaults)
     for name in sorted(set(mf) | set(ef)):
         if mf.get(name) != ef.get(name):
             ops.append({"op": "field", "name": name, "value": ef.get(name)})
@@ -305,7 +310,7 @@ def diff_room(made: dict, edited: dict) -> tuple[list[dict], list[str]]:
     # Moved in LDtk: the generator made it again under a new iid at its old
     # place. Same kind and same fields is the same entity.
     for e in list(e_rest):
-        twin = next((m for m in m_rest if m["__identifier"] == e["__identifier"] and _plain_fields(m) == _plain_fields(e)
+        twin = next((m for m in m_rest if m["__identifier"] == e["__identifier"] and _plain_fields(m, defaults) == _plain_fields(e, defaults)
                      and (m["width"], m["height"]) == (e["width"], e["height"])), None)
         if twin is not None:
             m_rest.remove(twin)
@@ -318,7 +323,7 @@ def diff_room(made: dict, edited: dict) -> tuple[list[dict], list[str]]:
                         f"change it in the generator script")
         if list(m["px"]) != list(e["px"]):
             ops.append({"op": "move", **base, "from": list(m["px"]), "to": list(e["px"])})
-        mf, ef = _plain_fields(m), _plain_fields(e)
+        mf, ef = _plain_fields(m, defaults), _plain_fields(e, defaults)
         changed = {k: ef.get(k) for k in sorted(set(mf) | set(ef)) if mf.get(k) != ef.get(k)}
         if changed:
             ops.append({"op": "set", **base, "at": list(e["px"]), "fields": changed})
@@ -358,7 +363,8 @@ def capture(level_id: str, ldtk: Path | None = None, *, write: bool = True, repl
     with generate(level_id, world, overwrite_hand_edits=True) as (scratch, _live, _saved, _records, generator):
         project = io.load_project(scratch / world.name)
     made = next(lv for lv in project["levels"] if lv["identifier"] == level_id)
-    new_ops, left = diff_room(made, edited)
+    defaults = generated_record.defaults_of(project)
+    new_ops, left = diff_room(made, edited, defaults)
     recorded = load(world).get(level_id, [])
     ops = recorded
     for op in new_ops:
@@ -370,7 +376,9 @@ def capture(level_id: str, ldtk: Path | None = None, *, write: bool = True, repl
     changed = [op for op in recorded if op not in ops]
     check = copy.deepcopy(made)
     _lines, orphans = apply_level(project, check, new_ops)
-    same = generated_record.fingerprint(check) == generated_record.fingerprint(edited)
+    edited_defaults = generated_record.defaults_of(io.load_project(world))
+    same = (generated_record.fingerprint(check) == generated_record.fingerprint(edited)
+            or generated_record.editor_neutral(check, defaults) == generated_record.editor_neutral(edited, edited_defaults))
     report = {"room": level_id, "generator": generator, "overrides": new_ops, "not_capturable": left,
               "orphans": orphans, "reproduces": same, "written": False, "changes_recorded": changed}
     if write and same and not orphans and (replace_overrides or not changed):

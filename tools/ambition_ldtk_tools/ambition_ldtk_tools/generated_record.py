@@ -94,9 +94,32 @@ def _plain(value):
 EDITOR_ONLY_FIELDS = {"picture"}
 
 
-def _fields(instances) -> list:
+def _fields(instances, defaults: dict | None = None) -> list:
+    """The fields that say something: with `defaults` (definition uid ->
+    default), one holding its definition's default is left out, as absent."""
     return sorted([f.get("__identifier"), _plain(f.get("__value"))] for f in instances or []
-                  if f.get("__identifier") not in EDITOR_ONLY_FIELDS)
+                  if f.get("__identifier") not in EDITOR_ONLY_FIELDS
+                  and not (defaults is not None and f.get("defUid") in defaults
+                           and _plain(f.get("__value")) == defaults[f.get("defUid")]))
+
+
+def defaults_of(project: dict) -> dict:
+    """Each field definition's default, by uid: what the LDtk editor writes
+    into every instance that lacks the field when it saves."""
+    out = {}
+    defs = project.get("defs") or {}
+    for fdef in [*(f for e in defs.get("entities") or [] for f in e.get("fieldDefs") or []), *(defs.get("levelFields") or [])]:
+        override = fdef.get("defaultOverride")
+        if isinstance(override, dict) and override.get("params"):
+            value = override["params"][0]
+        elif fdef.get("isArray"):
+            value = []
+        elif "Bool" in str(fdef.get("__type")):
+            value = False
+        else:
+            value = None
+        out[fdef["uid"]] = _plain(value)
+    return out
 
 
 #: Layers added to the projects after levels were recorded. An empty one is
@@ -117,13 +140,21 @@ def _recipe_owned(field: dict) -> bool:
     return field.get("__identifier") == "backdrop" and str(field.get("__value") or "").startswith("scenery_")
 
 
-def matches(recorded: str | None, level: dict) -> bool:
+def matches(recorded: str | None, level: dict, defaults: dict | None = None) -> bool:
     """Whether `level` is the room its generator recorded. A record made
-    before the recipe-owned fields left the hash (2026-12-18) hashed them."""
-    return recorded is not None and recorded in (fingerprint(level), fingerprint(level, recipe_fields=True))
+    before the recipe-owned fields left the hash (2026-12-18) hashed them.
+    With `defaults` (`defaults_of`), a field the LDtk editor filled in with
+    its definition's default on save is not an edit."""
+    if recorded is None:
+        return False
+    variants = [fingerprint(level), fingerprint(level, recipe_fields=True)]
+    if defaults is not None:
+        variants += [fingerprint(level, defaults=defaults), fingerprint(level, recipe_fields=True, defaults=defaults)]
+    return recorded in variants
 
 
-def fingerprint(level: dict, recipe_fields: bool = False) -> str:
+def fingerprint(level: dict, recipe_fields: bool = False, defaults: dict | None = None,
+                skip_empty_layers: bool = False) -> str:
     """A hash of what an edit inside `level` can change, and a regeneration
     of it can lose. `recipe_fields`: hash the recipe-owned room fields too
     (the hash records were made with until 2026-12-18)."""
@@ -135,7 +166,7 @@ def fingerprint(level: dict, recipe_fields: bool = False) -> str:
     for layer in level.get("layerInstances") or []:
         if layer.get("__identifier") in HASHED_AS:
             continue
-        if (layer.get("__identifier") in LATER_LAYERS and not any(layer.get("intGridCsv") or [])
+        if ((skip_empty_layers or layer.get("__identifier") in LATER_LAYERS) and not any(layer.get("intGridCsv") or [])
                 and not layer.get("entityInstances") and not layer.get("gridTiles")):
             continue
         entities = sorted(
@@ -144,7 +175,7 @@ def fingerprint(level: dict, recipe_fields: bool = False) -> str:
                 _plain(e.get("px")),
                 _plain(e.get("width")),
                 _plain(e.get("height")),
-                _fields(e.get("fieldInstances")),
+                _fields(e.get("fieldInstances"), defaults),
             ]
             for e in [*(layer.get("entityInstances") or []), *moved.get(layer.get("__identifier"), [])]
             # A regeneration carries the room's scenery cards over
@@ -155,21 +186,27 @@ def fingerprint(level: dict, recipe_fields: bool = False) -> str:
         layers.append([layer.get("__identifier"), layer.get("intGridCsv") or [], tiles, entities])
     layers.sort(key=lambda row: str(row[0]))
     room_fields = [f for f in level.get("fieldInstances") or [] if recipe_fields or not _recipe_owned(f)]
-    body = [_plain(level.get("pxWid")), _plain(level.get("pxHei")), _fields(room_fields), layers]
+    body = [_plain(level.get("pxWid")), _plain(level.get("pxHei")), _fields(room_fields, defaults), layers]
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:16]
 
 
 _LEVELS: dict = {}
 
 
-def _levels(ldtk: Path) -> dict:
-    """The world's levels by identifier, parsed once per file version."""
+def _parsed(ldtk: Path) -> tuple[dict, dict]:
+    """The world's levels by identifier and its field defaults, parsed once per file version."""
     st = Path(ldtk).stat()
     key = (str(Path(ldtk).resolve()), st.st_mtime_ns, st.st_size)
     if key not in _LEVELS:
         _LEVELS.clear()
-        _LEVELS[key] = {level["identifier"]: level for level in json.loads(Path(ldtk).read_text()).get("levels", [])}
+        project = json.loads(Path(ldtk).read_text())
+        _LEVELS[key] = ({level["identifier"]: level for level in project.get("levels", [])}, defaults_of(project))
     return _LEVELS[key]
+
+
+def _levels(ldtk: Path) -> dict:
+    """The world's levels by identifier, parsed once per file version."""
+    return _parsed(ldtk)[0]
 
 
 def record(ldtk: Path, level_ids, generator: str | dict | None = None) -> None:
@@ -249,7 +286,7 @@ def owner(ldtk: Path, level_id: str) -> tuple[str, str | None]:
     if level_id not in data["generated"]:
         return "unrecorded", generator_for(ldtk, level_id)
     level = _levels(ldtk).get(level_id)
-    same = level is not None and matches(data["generated"][level_id], level)
+    same = level is not None and matches(data["generated"][level_id], level, _parsed(ldtk)[1])
     return ("generated" if same else "HAND-EDITED"), generator_for(ldtk, level_id)
 
 
@@ -293,7 +330,7 @@ def check(ldtk: Path, level: dict) -> str | None:
             f"Edit it in LDtk, or `level ownership release {level_id}` to give it back to its generator."
         )
     was = data["generated"].get(level_id)
-    if was is not None and not matches(was, level):
+    if was is not None and not matches(was, level, _parsed(ldtk)[1]):
         return (
             f"level {level_id!r} changed since its generator last wrote it: an edit in LDtk would be lost. "
             f"Keep the edit with `level ownership adopt {level_id}` (the generator then skips the level) "
@@ -312,7 +349,7 @@ def status(ldtk: Path) -> list[tuple[str, str]]:
             rows.append((level_id, "ldtk-owned"))
         elif level_id not in data["generated"]:
             rows.append((level_id, "unrecorded"))
-        elif matches(data["generated"][level_id], level):
+        elif matches(data["generated"][level_id], level, _parsed(ldtk)[1]):
             rows.append((level_id, "generated"))
         else:
             rows.append((level_id, "HAND-EDITED"))
@@ -378,9 +415,40 @@ def survey(ldtk: Path, specs: list[Path]) -> list[tuple[str, str]]:
     return rows
 
 
+def editor_neutral(level: dict, defaults: dict) -> str:
+    """`level`'s fingerprint with what an LDtk editor save adds and nothing
+    authors left out: fields at their definition's default, and empty layers."""
+    return fingerprint(level, defaults=defaults, skip_empty_layers=True)
+
+
+def absorb_editor_save(ldtk: Path, base: dict) -> tuple[list[str], list[str]]:
+    """Re-record each HAND-EDITED level of `ldtk` whose difference from `base`
+    (the world as it was before an LDtk editor save, when the level matched its
+    record) is only what the save added. Returns (absorbed, still edited)."""
+    data = load(ldtk)
+    levels, defaults = _parsed(ldtk)
+    base_levels = {lv["identifier"]: lv for lv in base.get("levels") or []}
+    base_defaults = defaults_of(base)
+    absorbed, edited = [], []
+    for level_id, level in levels.items():
+        recorded = data["generated"].get(level_id)
+        if level_id in data["ldtk_owned"] or recorded is None or matches(recorded, level, defaults):
+            continue
+        was = base_levels.get(level_id)
+        if (was is not None and matches(recorded, was, base_defaults)
+                and editor_neutral(was, base_defaults) == editor_neutral(level, defaults)):
+            data["generated"][level_id] = fingerprint(level)
+            absorbed.append(level_id)
+        else:
+            edited.append(level_id)
+    save(ldtk, data)
+    return absorbed, edited
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("action", choices=["status", "adopt", "release", "survey"])
+    parser.add_argument("action", choices=["status", "adopt", "release", "survey", "absorb-editor-save"])
+    parser.add_argument("--base", default="HEAD", help="absorb-editor-save: the git revision of the world before the save")
     parser.add_argument("levels", nargs="*")
     parser.add_argument("--ldtk", type=Path, required=True)
     parser.add_argument("--settle", action="store_true", help="survey: record what is reproduced, adopt what differs")
@@ -392,6 +460,19 @@ def main(argv=None) -> int:
         edited = [level_id for level_id, owner in rows if owner == "HAND-EDITED"]
         print(f"{len(rows)} level(s); {len(edited)} hand-edited since their generator wrote them")
         return 1 if edited else 0
+    if args.action == "absorb-editor-save":
+        import subprocess
+
+        real = args.ldtk.resolve()
+        done = subprocess.run(["git", "-C", str(real.parent), "show", f"{args.base}:./{real.name}"], capture_output=True, text=True)
+        if done.returncode:
+            raise SystemExit(f"cannot read {real.name} at {args.base}: {done.stderr.strip()}")
+        absorbed, edited = absorb_editor_save(args.ldtk, json.loads(done.stdout))
+        print(f"absorbed {len(absorbed)} level(s) whose only change is what the LDtk editor's save adds "
+              f"(defaults written out, empty layers); still edited: {', '.join(edited) or 'none'}")
+        if edited:
+            print("  keep their edits as overrides: `level overrides capture <level>`")
+        return 0
     if args.action == "survey":
         if not args.levels:
             parser.error("survey needs the generator's area specs, in the order it applies them")

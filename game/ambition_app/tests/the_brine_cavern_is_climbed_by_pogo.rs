@@ -52,3 +52,37 @@ fn the_brine_cavern_is_climbed_by_pogo_to_the_shelf() {
     assert!(apexes[0] < CRYSTALS[1].1 + 16.0, "a pogo off the first crystal does not reach the second: feet at {:.0}", apexes[0]);
     assert!(apexes[1] < SHELF_TOP, "a pogo off the second crystal does not clear the shelf: feet at {:.0}", apexes[1]);
 }
+
+/// The surveyors' chimney (`CHIMNEY_*`): from the dip's floor (448) a jump
+/// clears its first crystal, a pogo off that reaches the second in the
+/// chimney's funnel, and a pogo off the second lands on the niche, where
+/// the gate authorization device is.
+#[test]
+fn the_surveyors_chimney_is_climbed_by_pogo_to_the_niche() {
+    const DIP: f32 = 448.0;
+    const CHIMNEY: [(f32, f32); 2] = [(3208.0, 384.0), (3280.0, 250.0)];
+    const NICHE_TOP: f32 = 112.0;
+    let mut sim = fixed_60hz_room_sim(ROOM);
+    sim.step_n(base(), 30);
+    the_designed_kit(&mut Pad::new(&mut sim));
+    let half = sim.observation().player_size.1 / 2.0;
+
+    sim.teleport_player((3140.0, DIP - half));
+    sim.step_n(base(), 20);
+    let jump = highest_feet(&mut sim, 60, |frame| AgentAction { jump: frame == 0, jump_held: frame < 30, ..base() });
+    eprintln!("a jump from the dip: feet at {jump:.0} (the first crystal's top {})", CHIMNEY[0].1);
+    assert!(jump < CHIMNEY[0].1 - 12.0, "a jump barely clears the chimney's first crystal: feet at {jump:.0}");
+
+    let mut apexes = Vec::new();
+    for (x, top) in CHIMNEY {
+        sim.teleport_player((x, top - half - 24.0));
+        let apex = highest_feet(&mut sim, 60, |_| AgentAction { pogo: true, ..base() });
+        eprintln!("a pogo off the chimney crystal at {x:.0}, top {top:.0}: feet at {apex:.0}");
+        apexes.push(apex);
+        // The crystals break and come back after four seconds; a strike
+        // on the way down can break the next one.
+        sim.step_n(base(), 300);
+    }
+    assert!(apexes[0] < CHIMNEY[1].1 + 16.0, "a pogo off the first does not reach the second: feet at {:.0}", apexes[0]);
+    assert!(apexes[1] < NICHE_TOP, "a pogo off the second does not reach the niche: feet at {:.0}", apexes[1]);
+}

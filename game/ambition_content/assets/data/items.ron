@@ -369,6 +369,16 @@
         held_item_id: None,
     ),
     (
+        // The story's early gate authorization device (barrows-and-hobford.md,
+        // the salt mine): found at the top of the surveyors' chimney, a
+        // base-kit pogo climb. Who lost it, and what it opens, is not settled.
+        id: "gateauthorization",
+        display_name: "Gate Authorization Device",
+        description: "A Gate Authority device, still live, wedged in a niche at the top of a chimney in the salt workings. Somebody climbed up here to get a signal. Its light blinks when you hold it toward the gate.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    (
         id: "barrowcrownkey",
         display_name: "Crown Key",
         description: "The old guard kept it in the Reliquary. Its three teeth match the seal on the royal tomb.",

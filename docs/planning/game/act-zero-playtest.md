@@ -42,6 +42,10 @@ when the hour says otherwise, a scene that plays twice or not at all.
 
 ## Revised opening
 
+Use the [workshop and first trip plan](act-zero-workshop.md) for the
+next changes and the division of work. The following describes the
+current build.
+
 The revised opening uses the meadow meeting, the survey pass, and the
 passage offer at the Drover's Rest. The switch at the workshop's charger
 starts the night in the same way as the rest option in Garrett's dialogue.
@@ -56,19 +60,14 @@ open design decisions.
 
 ### Before the raid
 
-1. Give Scout time alone with Garrett. Keep the workshop lessons and the
-   recharge station available. Scout can stay after Alice arrives and hear
-   ordinary conversation. Alice asks Scout to take her survey map to Bob
-   while she catches up with Garrett. Keep the errand and overnight rest
-   independent. Stage the private exchange after Scout leaves. Defer the
-   unnoticed listening branch until the game has a way to support it.
-2. Put Bob and Widdershins on the meadow side of Hobford. They meet for the
-   valley survey. Let Scout deliver the map and hear about Bob's next survey
-   at the Barrows. Widdershins invites Scout into town. Scout can explore or
-   go home. Prefer Scout making a digital copy and handing over the original
-   if the first workshop scene establishes that capability. Bob can make the
-   copy if Scout has no way to do so. Keep the map available later if Scout
-   skips delivery.
+1. Give Scout time alone with Garrett. Keep practice optional. Let
+   Scout hear Alice and Garrett and join their conversation. Keep the
+   errand optional. Teach recharge after the visit or a clear repeated
+   refusal. Reserve the private exchange for when Scout has left.
+2. Alice gives Scout a digital map to keep. Bob adds the survey at
+   the meadow meeting with Widdershins. Scout can hear about the
+   Barrows, visit town or go home. Keep a later way to get the map
+   if Scout misses the meeting.
 3. Bob arranges access through the Gate Authority checkpoint. Make that
    access persist after a save and reload. Compare the public road with
    the incline and west mail tram using the opening movement kit. The

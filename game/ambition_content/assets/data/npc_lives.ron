@@ -471,6 +471,15 @@
                 (id: "milled_afternoon", hours: (12, 19), activity: Visit("$mill"), remain: Some("$mill")),
             ],
         ),
+        // Temper (story: blacksmith.md): his trade counter all day, where Kit
+        // and Tuppence find him; an evening at the Drover's Rest.
+        "smith_day": (
+            otherwise: Some("$counter"),
+            windows: [
+                (id: "kept_the_counter", hours: (6, 18), activity: Visit("$counter"), remain: Some("$counter")),
+                (id: "evening_at_the_inn", hours: (18, 21), activity: Visit("$inn"), remain: Some("$inn")),
+            ],
+        ),
         "mayor_day": (
             otherwise: Some("$home"),
             windows: [
@@ -538,6 +547,11 @@
             places: {"home": "kit_home", "shop": "kit_shop", "parts_supplier": "temper_shop"},
             lines: {"receiver_parts": "Temper, have you got a spring that will fit this receiver?"},
             activity_rows: {"work": "repair_receiver"},
+        ),
+        "dwarf_smith": (
+            domain: "smith_day",
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"counter": "temper_shop", "inn": "drovers_rest"},
         ),
         "npc_valley_trader": (
             domain: "import_day",

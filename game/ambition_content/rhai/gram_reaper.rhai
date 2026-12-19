@@ -33,6 +33,7 @@ fn declare() {
                 #{ tag: 6, name: "origin", kind: "vec2" },
                 #{ tag: 7, name: "axis", kind: "vec2" },
                 #{ tag: 8, name: "guides", kind: #{ seq: 4, of: "vec2" } },
+                #{ tag: 9, name: "open_for", kind: "f32" },
             ] },
         ],
         entries: [#{
@@ -540,76 +541,74 @@ fn span_axis(slots) {
     if l < 0.001 { [1.0, 0.0] } else { [d[0]/l, d[1]/l] }
 }
 
-// The guide through `a` and `c`: from where it meets his core's height (the
-// spot to bring him) out past its far crystal, kept inside the hall. Faint
-// while other crystals still hold the plane, gold when its crystals are all
-// that is left, brighter as his core nears it; drawn wholly in its colour
-// (`guide`), so faint is faint.
-fn guide_line(key, a, c, only, core, b) {
-    let d = [c[0]-a[0], c[1]-a[1]];
-    let l = sqrt(d[0]*d[0]+d[1]*d[1]);
-    if l < 0.001 { return (); }
-    let u = [d[0]/l, d[1]/l];
-    // Where along the line (from `a`) it reaches his core's height; a line
-    // too level to reach it is drawn about its crystals.
-    let t_core = if abs(u[1]) > 0.05 { (core[1] - a[1]) / u[1] } else { -150.0 };
-    let t_from = min(min(0.0, l), t_core) - 40.0;
-    let t_to = max(max(0.0, l), t_core) + 40.0;
-    let from = clip_hall([a[0]+u[0]*t_from, a[1]+u[1]*t_from], a, b);
-    let to = clip_hall([a[0]+u[0]*t_to, a[1]+u[1]*t_to], a, b);
-    let gap = line_distance(a, c, core);
-    let near = max(0.0, 1.0 - gap / 120.0);
-    let glow = if only { [1.0, 0.82, 0.36, 0.40 + 0.50*near] }
-               else { [0.62, 0.82, 1.0, 0.14 + 0.18*near] };
-    let requests = [request("lightning", #{ key: key, from: #{ world: from }, to: #{ world: to },
-                           glow: glow, look: "guide", hold_s: 0.05 })];
-    // The last line marks the spot on it at his core's height: bring him
-    // there.
-    if only && abs(u[1]) > 0.05 {
-        let spot = [a[0]+u[0]*t_core, a[1]+u[1]*t_core];
-        let r = 9.0;
-        let corners = [[spot[0], spot[1]-r], [spot[0]+r, spot[1]], [spot[0], spot[1]+r], [spot[0]-r, spot[1]]];
-        for k in 0..4 {
-            requests.push(request("lightning", #{ key: key + ".spot." + k, from: #{ world: corners[k] },
-                to: #{ world: corners[(k+1)%4] }, glow: glow, look: "guide", hold_s: 0.05 }));
-        }
-    }
-    requests
-}
-
-// `p`, pulled back along the line from `a` to the hall's walls and floor.
+// `p`, pulled back along the line from `a` to the hall's walls, its floor
+// and the room's top.
 fn clip_hall(p, a, b) {
     let t = 1.0;
     let d = [p[0]-a[0], p[1]-a[1]];
     if p[0] < b.left && abs(d[0]) > 0.001 { t = min(t, (b.left - a[0]) / d[0]); }
     if p[0] > b.right && abs(d[0]) > 0.001 { t = min(t, (b.right - a[0]) / d[0]); }
     if p[1] > b.floor && abs(d[1]) > 0.001 { t = min(t, (b.floor - a[1]) / d[1]); }
+    if p[1] < 0.0 && abs(d[1]) > 0.001 { t = min(t, (0.0 - a[1]) / d[1]); }
     [a[0] + d[0]*t, a[1] + d[1]*t]
 }
 
-// The formation's authored lines while two or more of their crystals stand,
-// and the last two crystals' line wherever they stand.
-fn kernel_lines(boss, core, points, guides) {
-    let requests = [];
-    let b = basis_bounds(boss);
-    let shown = false;
-    let i = 0;
-    while i + 1 < guides.len() {
-        let a = guides[i];
-        let c = guides[i+1];
-        let members = 0;
-        for p in points { if on_line(a, c, p, crystal_on_line_px()) { members += 1; } }
-        if members >= 2 {
-            let only = members == points.len();
-            if only { shown = true; }
-            let line = guide_line("basis.kernel." + i, a, c, only, core, b);
-            if line != () { requests += line; }
-        }
-        i += 2;
+// A basis line: ghostly, not lightning. Lightning is the fight's attacks.
+fn ghost_link(key, from, to, glow) {
+    request("lightning", #{ key: key, from: #{ world: from }, to: #{ world: to },
+                           glow: glow, look: "ghost", hold_s: 0.05 })
+}
+
+// The line that would collapse the plane: when the live crystals (two or
+// more) lie on one line, his core crossing it leaves them dependent. It
+// emerges when that line becomes available (`ghost_surge` grows out of its
+// middle and fades in) and fades when it goes: the same blue as the basis,
+// roused. Drawn across the hall, so it reads as a line, not a mark.
+fn collapse_line(boss, points) {
+    if points.len() < 2 { return []; }
+    let pair = widest_pair(points);
+    for p in points {
+        if !on_line(pair[0], pair[1], p, crystal_on_line_px()) { return []; }
     }
-    if points.len() == 2 && !shown {
-        let line = guide_line("basis.kernel.last", points[0], points[1], true, core, b);
-        if line != () { requests += line; }
+    let d = [pair[1][0]-pair[0][0], pair[1][1]-pair[0][1]];
+    let l = sqrt(d[0]*d[0]+d[1]*d[1]);
+    if l < 0.001 { return []; }
+    let u = [d[0]/l, d[1]/l];
+    let mid = [(pair[0][0]+pair[1][0])*0.5, (pair[0][1]+pair[1][1])*0.5];
+    let b = basis_bounds(boss);
+    let from = clip_hall([mid[0]-u[0]*1600.0, mid[1]-u[1]*1600.0], mid, b);
+    let to = clip_hall([mid[0]+u[0]*1600.0, mid[1]+u[1]*1600.0], mid, b);
+    [request("lightning", #{ key: "basis.collapse_line", from: #{ world: from }, to: #{ world: to },
+        glow: [0.55, 0.86, 1.0, 0.85], look: "ghost_surge", hold_s: 0.05 })]
+}
+
+// The determinant: the two live crystals whose vectors from his core span
+// the most area, and that area (half the cross product). `()` with fewer
+// than two.
+fn span_area(core, points) {
+    if points.len() < 2 { return (); }
+    let best = #{ area: -1.0, a: points[0], b: points[1] };
+    for i in 0..points.len() {
+        for j in (i+1)..points.len() {
+            let a = [points[i][0]-core[0], points[i][1]-core[1]];
+            let c = [points[j][0]-core[0], points[j][1]-core[1]];
+            let area = abs(a[0]*c[1]-a[1]*c[0]) * 0.5;
+            if area > best.area { best = #{ area: area, a: points[i], b: points[j] }; }
+        }
+    }
+    best
+}
+
+// The area those two vectors span, shown: a faint fan from his core across
+// the segment between them, the triangle filled in. As his core nears their
+// line it narrows to the line and is gone.
+fn span_fan(core, span) {
+    let requests = [];
+    if span == () { return requests; }
+    for j in 1..6 {
+        let t = j.to_float() / 6.0;
+        let at = [span.a[0] + (span.b[0]-span.a[0])*t, span.a[1] + (span.b[1]-span.a[1])*t];
+        requests.push(ghost_link("basis.span." + j, core, at, [0.56, 0.84, 1.0, 0.12]));
     }
     requests
 }
@@ -630,7 +629,7 @@ fn collapse_aura(boss, origin, axis, progress) {
         let from = [o[0]+off[0]-along[0]*length, o[1]+off[1]-along[1]*length];
         let to = [o[0]+off[0]+along[0]*length, o[1]+off[1]+along[1]*length];
         let glow = if k == 0.0 { [0.80, 0.92, 1.0, fade] } else { [0.51, 0.74, 1.0, fade*0.6] };
-        requests.push(link("basis.collapse." + (k*2.0).to_string(), from, to, glow));
+        requests.push(ghost_link("basis.collapse." + (k*2.0).to_string(), from, to, glow));
     }
     requests
 }
@@ -652,13 +651,15 @@ fn forming_links(positions, progress) {
         let at = positions[i];
         let r = 25.0 - 9.0 * progress;
         let glow = [0.48, 0.78, 1.0, 0.25 + 0.38 * progress];
-        requests.push(link("forming.v." + i, [at[0], at[1]-r], [at[0], at[1]+r], glow));
-        requests.push(link("forming.h." + i, [at[0]-r, at[1]], [at[0]+r, at[1]], glow));
+        requests.push(ghost_link("forming.v." + i, [at[0], at[1]-r], [at[0], at[1]+r], glow));
+        requests.push(ghost_link("forming.h." + i, [at[0]-r, at[1]], [at[0]+r, at[1]], glow));
     }
     requests
 }
 
-fn break_basis(boss, positions, generation) {
+// `standing` crystals were left when it failed: two or more is a line he
+// crossed, which shatters it hardest.
+fn break_basis(boss, positions, generation, standing) {
     let requests = dismiss_basis(generation, positions.len());
     for at in positions {
         requests.push(request("burst", #{ at: at, count: 10, speed: 155.0,
@@ -669,8 +670,21 @@ fn break_basis(boss, positions, generation) {
         color: [1.0,0.80,0.32,1.0], kind: "spark" }));
     requests.push(request("sound", #{ cue: "enemy.gram_reaper.notice", at: boss.position }));
     requests.push(request("sound", #{ cue: "world.crystal.break", at: boss.position }));
-    requests.push(request("camera_shake", #{ amplitude_px: 5.0 }));
+    requests.push(request("camera_shake", #{ amplitude_px: if standing >= 2 { 8.0 } else { 5.0 } }));
+    if standing >= 2 {
+        let core = drawn_core(boss);
+        requests.push(request("burst", #{ at: core, count: 30, speed: 260.0,
+            color: [0.62, 0.88, 1.0, 1.0], kind: "shard" }));
+        requests.push(request("effect", #{ at: core, fx: "magic_seal_break", scale: 1.3, angle: 0.0 }));
+    }
     requests
+}
+
+// How long he stays open after his basis fails with `standing` crystals:
+// breaking down to one is a stagger; crossing the line of two, or of three,
+// opens him wide.
+fn opening_s(standing) {
+    if standing >= 3 { 4.6 } else if standing == 2 { 3.4 } else { 1.4 }
 }
 
 fn severed_links(boss, positions, progress) {
@@ -679,14 +693,15 @@ fn severed_links(boss, positions, progress) {
     for i in 0..positions.len() {
         let at = positions[i];
         let inwards = [at[0] + (chest[0]-at[0])*progress, at[1] + (chest[1]-at[1])*progress];
-        requests.push(link("basis.drain." + i, inwards, chest, [0.74,0.83,1.0,0.65*(1.0-progress)]));
+        requests.push(ghost_link("basis.drain." + i, inwards, chest, [0.74,0.83,1.0,0.65*(1.0-progress)]));
     }
     requests
 }
 
-// The basis vectors themselves: a tether from each live crystal (where it
-// is, not where it formed) to his drawn core. The guides show which lie on a
-// line. Non-damaging presentation leases, renewed only while protected.
+// The basis vectors themselves: a ghostly thread from his drawn core to
+// each live crystal (where it is, not where it formed), the area the
+// strongest pair spans, and his guard, which thins as that area does.
+// Non-damaging presentation leases, renewed only while protected.
 fn basis_links(boss, slots) {
     let requests = [];
     let core = drawn_core(boss);
@@ -695,11 +710,17 @@ fn basis_links(boss, slots) {
         if slots[i] == () { continue; }
         requests.push(request("lightning", #{ key: "basis.feed."+i.to_string(),
             from: #{ world: slots[i] }, to: #{ body: at_core },
-            look: "tether", glow: [0.56,0.88,1.0,0.66], hold_s: 0.025 }));
+            look: "ghost", glow: [0.56,0.86,1.0,0.60], hold_s: 0.05 }));
     }
+    let points = live_points(slots);
+    let span = span_area(core, points);
+    requests += span_fan(core, span);
+    requests += collapse_line(boss, points);
+    // A spanning pair of 200 px vectors at right angles guards fully.
+    let strength = if span == () { 0.0 } else { min(1.0, span.area / 20000.0) };
     requests.push(request("lightning_aura", #{ key: "basis.guard", center: [0.0,-boss.size[1]*0.14],
         half: [boss.size[0]*0.48,boss.size[1]*0.44], look: "aura",
-        glow: [0.51,0.74,1.0,0.25], hold_s: 0.025 }));
+        glow: [0.51,0.74,1.0,0.06 + 0.22*strength], hold_s: 0.025 }));
     requests
 }
 
@@ -759,7 +780,9 @@ fn basis_step(basis, boss, roster, new_phase, stand_core, dt) {
         // collapses onto the subspace they span; no hidden timer sets immunity.
         basis.origin = origin;
         basis.axis = span_axis(slots);
-        requests += break_basis(boss, basis.positions, basis.generation);
+        let standing = live_points(slots).len();
+        requests += break_basis(boss, basis.positions, basis.generation, standing);
+        basis.open_for = opening_s(standing);
         basis.stage = "open";
         basis.age = 0.0;
     } else if basis.stage == "absent" && (stand_core != 0.0 || core_is_drawn(boss)) {
@@ -782,7 +805,7 @@ fn basis_step(basis, boss, roster, new_phase, stand_core, dt) {
     if basis.stage == "open" && basis.age < 0.6 && basis.positions.len() >= 3 {
         requests += collapse_aura(boss, basis.origin, basis.axis, basis.age / 0.6);
     }
-    if basis.stage == "open" && basis.age >= 3.40 {
+    if basis.stage == "open" && basis.age >= basis.open_for {
         basis.stage = "forming";
         basis.age = 0.0;
         basis.positions = basis_positions(boss, basis_count(roster, boss), stand_core);
@@ -806,6 +829,7 @@ fn basis_step(basis, boss, roster, new_phase, stand_core, dt) {
         } else {
             // Never hide a missing target or make a cramped room unwinnable.
             basis.stage = "open";
+            basis.open_for = 3.4;
             basis.age = 2.70;
         }
     }
@@ -821,6 +845,7 @@ fn basis_step(basis, boss, roster, new_phase, stand_core, dt) {
         } else if basis.age >= 0.50 {
             requests += dismiss_basis(basis.generation, n);
             basis.stage = "open";
+            basis.open_for = 3.4;
             basis.age = 2.70;
         }
     }
@@ -831,7 +856,6 @@ fn basis_step(basis, boss, roster, new_phase, stand_core, dt) {
             if slots[i] != () { basis.positions[i] = slots[i]; }
         }
         requests += basis_links(boss, slots);
-        requests += kernel_lines(boss, origin, live_points(slots), basis.guides);
     }
     #{ basis: basis, active: active, guarded: guarded, slots: slots, requests: requests }
 }

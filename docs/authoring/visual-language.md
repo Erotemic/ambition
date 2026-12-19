@@ -15,7 +15,8 @@ In the Touched form, draw the Void around her hands. From the powered
 form onward, publish the main field with her sprites. Use swept blades
 and a soft outline behind her. Use wider cuts and more fragments in
 Full Void and Descent. Keep clear space around her face and between the
-cuts. The transformation row has its own shroud.
+cuts. On a heavy release, make the blades rise higher and widen briefly.
+Settle them during recovery. The transformation row has its own shroud.
 
 Draw the null-space quads over the sprite field. As each black quad
 rises, it becomes a white line, then a single point. Leave a short trail
@@ -24,11 +25,12 @@ arm motion stays clear. The room keeps its colour.
 
 ## Fia's strikes
 
-Use the red of her headband for the base form. Draw an open ring that turns
-around the hand as she gathers force. Draw a short red pulse when she
-strikes. A small red field rises behind her during the move. On the Void
-forms, use the same contact point and timing with bright edges, dark
-centres, and sharp fragments.
+Use the red of her headband for the base form. For a compression strike,
+turn an open ring around the hand as she gathers force. Draw a short pulse
+when she releases it. For Sweep the Bench, draw one short arc along the
+path of her hand through the two contacts. Let the body pose show the
+wind-up. On the Void forms, keep the same contact point and timing. Draw
+the arc with a bright centre and dark edges.
 
 Set the live quad strength for each Void form in `fia_aura` in
 `game/ambition_content/assets/data/ambition_rules.ron`. In Ambition rooms,

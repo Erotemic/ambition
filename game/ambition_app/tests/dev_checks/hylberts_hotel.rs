@@ -271,6 +271,30 @@ fn the_gram_reaper_weakens_when_he_lines_up_with_a_dependent_pair() {
         .unwrap();
     weaken_on(&mut app, &first, &[pair.0, pair.1]);
     assert!(crystals(&mut app).is_empty(), "the rest of a failed basis shatters with it");
+    // The reward for the line: he stays open far longer than when his basis
+    // is simply broken down to one crystal.
+    let open_for = |app: &mut bevy::prelude::App| {
+        let mut frames = 0;
+        while crystals(app).is_empty() && frames < 1200 {
+            app.update();
+            frames += 1;
+        }
+        frames
+    };
+    let by_line = open_for(&mut app);
+    let again = formed(&mut app, 3, &mut Default::default());
+    hit(&mut app, again[0].0, 99);
+    hit(&mut app, again[1].0, 99);
+    // At once, but after the blows' hitlag.
+    let mut opened = false;
+    for _ in 0..60 {
+        app.update();
+        if !guarded(&mut app) { opened = true; break; }
+    }
+    assert!(opened, "one crystal left opens him");
+    let by_breaking = open_for(&mut app);
+    assert!(by_line >= by_breaking + 90,
+        "crossing the line must open him longer than breaking all but one ({by_line} vs {by_breaking} frames)");
 }
 
 /// Each phase raises a larger basis with crystals on shared lines: five in

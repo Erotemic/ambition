@@ -23,15 +23,22 @@ Bosses has a practice copy at `hall_gram_reaper_arena`.
   inside him when he lines up. The line that can weaken him forms on the far
   side from him. No three crystals are nearly on one line unless they are an
   authored line.
-- **Rank deficiency.** Break the crystals off a line, then bring his core
-  onto it (within 9 px): the rest no longer spans the plane, the basis
-  shatters and he opens. He crosses a line walking along it or rising out of
-  a strike's recovery. Any two crystals make such a line, so a basis worn
-  down to two always has a way in. A guide runs through each line of
-  crystals from the spot it meets his core's height, faint while others hold
-  the plane; when its crystals are all that is left it turns gold, a gold
-  diamond marks the spot, and it brightens as his core nears it. One crystal
-  left opens him at once. He never breaks his own basis.
+- **The basis, drawn.** Ghostly threads (the `ghost` line look, never
+  lightning: lightning is the fight's attacks) run from his core to each
+  live crystal: the basis vectors. A faint fan from his core fills the
+  triangle of the two vectors that span the most area, the determinant; his
+  guard aura thins with that area.
+- **Rank deficiency.** When the live crystals (two or more) lie on one line,
+  that line emerges across the hall (`ghost_surge`: the same blue, roused,
+  pulsing, growing out from its middle as it fades in, and fading when it
+  goes). His core crossing it (within 9 px) leaves the vectors dependent:
+  the basis shatters and he opens. He crosses a line walking along it or
+  rising out of a strike's recovery. Any two crystals make such a line.
+  Breaking all but one also opens him, at once.
+- **The reward.** He stays open for 1.4 s when his basis was broken down to
+  one crystal, 3.4 s when he crossed the line of two, 4.6 s when he crossed
+  a line of three, and a line collapse shatters harder. He never breaks his
+  own basis.
 - **The opening.** He collapses (`exposed`), and his gold core beats like a
   heart (`exposed_beat`, looped: a strong swell, a weaker one, rest, about
   75 a minute) with a few gold sparks on each first swell. Attack him then.

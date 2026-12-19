@@ -318,6 +318,58 @@ fn source_of(shape: &Shape) -> PartSource {
     }
 }
 
+/// A ghostly line from `origin` along `ax`: a thread that sways (its ends
+/// stay put), breathes and carries bands of light along it, soft at its ends,
+/// at `age` seconds into its lease and `fade` of its strength. With a
+/// `grow_s`, it emerges from its middle outward as it fades in.
+#[allow(clippy::too_many_arguments)]
+fn ghost_line(
+    tris: &mut Tris,
+    origin: ae::Vec2,
+    ax: ae::Vec2,
+    look: &ambition_vfx::LightningLook,
+    ghost: &ambition_vfx::GhostMotion,
+    age: f32,
+    fade: f32,
+    rich: bool,
+) {
+    use std::f32::consts::{PI, TAU};
+    let length = ax.length();
+    if length < 1.0 {
+        return;
+    }
+    let across = ax.perp() / length;
+    let emerged = if look.grow_s > 0.0 { (age / look.grow_s).clamp(0.0, 1.0) } else { 1.0 };
+    let emerged = emerged * emerged * (3.0 - 2.0 * emerged);
+    let (lo, hi) = (0.5 - 0.5 * emerged, 0.5 + 0.5 * emerged);
+    let breath = 1.0 - ghost.breath_depth * (0.5 + 0.5 * (age * ghost.breath_hz * TAU).sin());
+    let n = ((length * emerged / 10.0).ceil() as usize).clamp(6, 128);
+    let soft = |x: f32| {
+        let x = (x / 0.08).clamp(0.0, 1.0);
+        x * x * (3.0 - 2.0 * x)
+    };
+    let (mut points, mut alpha) = (Vec::with_capacity(n + 1), Vec::with_capacity(n + 1));
+    for i in 0..=n {
+        let u = lo + (hi - lo) * i as f32 / n as f32;
+        let along = u * length;
+        let sway = ghost.sway * (u * PI).sin() * ((along / ghost.wavelength - age * ghost.sway_hz) * TAU).sin();
+        points.push(origin + ax * u + across * sway);
+        let flow = 0.5 + 0.5 * ((along / ghost.flow_spacing - age * ghost.flow_hz) * TAU).sin();
+        let ends = soft((u - lo) / (hi - lo).max(1e-3)) * soft((hi - u) / (hi - lo).max(1e-3));
+        alpha.push(fade * emerged * breath * (1.0 - ghost.flow_depth + ghost.flow_depth * flow) * ends);
+    }
+    if rich {
+        let halo = vec![look.width * look.glow_scale; points.len()];
+        let centers: Vec<_> = alpha.iter().map(|a| linear(look.glow, *a)).collect();
+        let edges: Vec<_> = alpha.iter().map(|_| linear(look.glow, 0.0)).collect();
+        strands::ribbon_shaded(tris, &points, &halo, &centers, &edges);
+    }
+    let thread = vec![look.width; points.len()];
+    let centers: Vec<_> = alpha.iter().map(|a| linear(look.core, *a)).collect();
+    let edges: Vec<_> = alpha.iter().map(|a| linear(look.core, 0.25 * a)).collect();
+    strands::ribbon_shaded(tris, &points, &thread, &centers, &edges);
+}
+
 fn linear(c: [f32; 4], alpha: f32) -> [f32; 4] {
     let l = Color::srgba(c[0], c[1], c[2], c[3]).to_linear();
     [l.red, l.green, l.blue, (l.alpha * alpha).clamp(0.0, 1.0)]
@@ -384,6 +436,10 @@ fn lay_out_lines(
         let k = v.intensity * v.fade.clamp(0.0, 1.0);
         let mut tris = Tris::default();
         match v.look {
+            LineLook::Lightning(look) if look.ghost.is_some() => {
+                let ghost = look.ghost.expect("matched a ghost");
+                ghost_line(&mut tris, origin, ax, &look, &ghost, v.age, v.fade.clamp(0.0, 1.0), detail.rich);
+            }
             LineLook::Lightning(look) => {
                 let head = if look.grow_s > 0.0 { (v.age / look.grow_s).min(1.0) } else { 1.0 };
                 for strand in &v.strands {

@@ -211,6 +211,8 @@ impl Plugin for AmbitionContentPlugin {
         app.add_plugins(crate::intro::IntroPlugin);
         // People nearby talking to each other, heard while the player plays.
         app.add_plugins(crate::overheard::OverheardPlugin);
+        // Temper's health plates: each in the bag raises Scout's pool.
+        app.add_plugins(crate::health_plates::HealthPlatesPlugin);
         // The primeval trail: the scenery its rooms name.
         app.add_plugins(crate::primeval::PrimevalPlugin);
         // Ambition's day: the clock's cycle and the light of a sunlit room.

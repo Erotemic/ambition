@@ -233,6 +233,7 @@ mod hobford_kit_repairs;
 mod hobford_residents_keep_their_days;
 mod the_brine_cavern_is_climbed_by_pogo;
 mod a_renewing_chest_is_full_after_a_rest;
+mod a_health_plate_raises_the_pool;
 mod hobford_witnesses;
 mod two_scientists_share_one_bench;
 mod a_scientists_plan_is_interrupted;

@@ -107,6 +107,7 @@ pub mod gate_inscription;
 pub mod gate_terminal;
 pub mod intro;
 pub mod overheard;
+pub mod health_plates;
 /// Ambition's day: its length, its phases, its light.
 pub mod day_cycle;
 pub mod items;

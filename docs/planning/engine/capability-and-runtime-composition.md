@@ -777,6 +777,14 @@ them. So the order is by column, not by row:
    (`markers::OpensOnPress`), not by the chest type, so its role is
    `container` and its refusal is the one the press has. The read models no
    longer link `ambition_world_items`.
+   The projectile step went next. It chose which breakables a shot reaches
+   by the breakable's own state. A shot strikes a world object by a fact
+   its owner states now (`components::StruckByShots`, which a breakable
+   requires), restated every tick in `schedule::ShotTargetSlot`, which the
+   runtime orders before `ProjectileStepSet`, as a chest states
+   `OpensOnPress` before the Interact selection. `ambition_projectile_combat`
+   no longer links the breakables crate; the runtime and the facade are the
+   breakables' last core edges.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

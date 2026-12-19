@@ -17,7 +17,7 @@ const BREAK_ON_STAND_SECONDS: f32 = 0.85;
 /// ECS-native breakable payload. Its volumes are published by this domain
 /// (`refresh_breakable_damageable_volumes`), not by the bodies' pass.
 #[derive(Component, Clone, Debug, PartialEq)]
-#[require(ambition_combat::components::VolumesPublishedByOwner)]
+#[require(ambition_combat::components::VolumesPublishedByOwner, ambition_combat::components::StruckByShots)]
 pub struct BreakableFeature {
     breakable: ambition_interaction::Breakable,
     look: Option<String>,
@@ -184,6 +184,15 @@ impl bevy::prelude::Plugin for BreakablesPlugin {
         // This tick's hits on breakables, after the bodies have taken theirs
         // (`ObjectHitSlot` says why).
         hits::install(app);
+        // Whether a shot strikes each one, before the projectile step reads it
+        // (`ShotTargetSlot`).
+        app.add_systems(
+            sim,
+            hits::offer_breakables_to_shots
+                .run_if(any_with_component::<BreakableFeature>)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::ShotTargetSlot),
+        );
         // Their impact bounds, for the geometry observation (F1).
         observation::install(app);
         // Their rows in the core's feature read models.

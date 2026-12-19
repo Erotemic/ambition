@@ -283,6 +283,18 @@ pub fn apply_breakable_hits(
 /// Its only condition is a waiting hit, as the bodies' drain reads every
 /// tick: a condition on the breakables' presence would leave this tick's
 /// hits unread, and a breakable built next tick would take them.
+/// State whether a shot strikes each breakable now: it stands, a hit breaks
+/// it, and it is not a pogo refresher (a refresher answers a pogo, not a
+/// shot). The projectile step reads it in place of the breakable's state.
+pub fn offer_breakables_to_shots(
+    mut breakables: Query<(&BreakableFeature, &mut ambition_combat::components::StruckByShots)>,
+) {
+    for (feature, mut struck) in &mut breakables {
+        let stands = !feature.broken() && feature.state().trigger.allows_hit() && !feature.state().pogo_refresh;
+        struck.set_if_neq(ambition_combat::components::StruckByShots(stands));
+    }
+}
+
 pub(crate) fn install(app: &mut App) {
     use ambition_platformer2d_shared_tangle::schedule::{GameplayGated, SimScheduleExt as _};
     let sim = app.sim_schedule();

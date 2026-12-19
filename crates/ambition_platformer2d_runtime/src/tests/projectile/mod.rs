@@ -146,6 +146,8 @@ fn projectile_test_app(world: World, player_pos: ae::Vec2, facing: f32) -> App {
             // Mirror production order: the unified stepper advances existing
             // shots, THEN input fires + the delayed request materializer runs (so a
             // shot fired this frame first ticks next frame), then feature hits.
+            // The breakables state which of them a shot strikes, before the step.
+            ambition_breakables::hits::offer_breakables_to_shots,
             step_projectiles,
             charge_projectile_input,
             ambition_combat::projectile_spawn::materialize_projectiles_for_next_tick,

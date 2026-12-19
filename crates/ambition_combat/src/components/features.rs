@@ -127,6 +127,12 @@ pub enum HurtSilhouette {
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct VolumesPublishedByOwner;
 
+/// Whether a shot strikes this world object now. Its owner states it each
+/// tick in `schedule::ShotTargetSlot`, before the projectile step reads it,
+/// so the step names no kind of object.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StruckByShots(pub bool);
+
 /// Damageable source regions. Absence of publication permits a body fallback.
 /// An explicitly empty publication is intangible.
 #[derive(Component, Clone, Debug, Default, PartialEq)]

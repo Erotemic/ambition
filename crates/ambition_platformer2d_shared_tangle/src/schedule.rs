@@ -587,6 +587,13 @@ pub struct OverlaySlot;
 #[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone, Copy)]
 pub struct ObjectHitSlot;
 
+/// Where a world object states whether a shot strikes it this tick
+/// (`components::StruckByShots`), in [`CombatSet::Materialize`] before the
+/// projectile step reads it. The host orders the step after it and a domain
+/// joins it, so neither names the other's systems.
+#[derive(SystemSet, Debug, Hash, PartialEq, Eq, Clone, Copy)]
+pub struct ShotTargetSlot;
+
 /// Run condition for systems that may advance gameplay only in [`GameMode::Playing`].
 pub fn gameplay_allowed(mode: Res<State<GameMode>>) -> bool {
     mode.get().allows_gameplay()

@@ -861,6 +861,14 @@ impl Plugin for CombatSchedulePlugin {
         // The world objects' hits, between the bodies' drain and the spoils
         // (ordered there by the chain above).
         app.configure_sets(sim, ambition_platformer2d_shared_tangle::schedule::ObjectHitSlot.in_set(CombatSet::Resolve));
+        // The world objects state which of them a shot strikes, before the
+        // projectile step reads it.
+        app.configure_sets(
+            sim,
+            ambition_platformer2d_shared_tangle::schedule::ShotTargetSlot
+                .in_set(CombatSet::Materialize)
+                .before(crate::projectile_schedule::ProjectileStepSet),
+        );
         // ⭐ TWO SYSTEMS, CHAINED, AND THE CHAIN IS THE POINT. The link enforcer
         // announces a dissolution with `MountDied`; the rebuild answers it. They
         // are chained rather than merely both in `Settle` because the message is

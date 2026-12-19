@@ -293,6 +293,7 @@ derived.seat_terms_book	derived	SeatTermsBook	derived from the published roster 
 derived.settled_motion	derived	SettledMotion	the kernel checks the restored inputs before it reuses the result
 derived.sim_step_period	derived	SimStepPeriod	fixed period derived from the host tick rate at installation; immutable within a timeline
 derived.slot_controls	derived	SlotControls	republished from GGRS PlayerInputs at the head of every frame
+derived.struck_by_shots	derived	StruckByShots	derived from the breakable's state each tick, before the projectile step reads it
 derived.tick_obstructions	derived	TickObstructions	Cleared and rebuilt every tick from the bodies' step output (crushing C1).
 derived.tick_parries	derived	TickParries	written again in each tick's hit_reaction collect and read only by that tick's lowering
 derived.turns_blows	derived	TurnsBlows	re-derived every tick by the body's owner, before any hit reads it

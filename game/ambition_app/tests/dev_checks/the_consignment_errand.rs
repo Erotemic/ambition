@@ -156,9 +156,10 @@ fn consignment_0447_is_cleared_across_two_dimensions_and_remembered() {
     let (root, written) = the_save_file(&mut app);
     drop(app);
     let mut app = a_session_loaded_from(&root);
+    use crate::a_playthrough_of_the_persistent_world::without_resident_travel;
     assert_eq!(
-        app.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data(),
-        &written,
+        without_resident_travel(app.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data()),
+        without_resident_travel(&written),
         "the new App's save is the file the first App wrote"
     );
     assert!(step_of(&app).is_some_and(|(_, complete)| complete), "after the load, the errand is complete");

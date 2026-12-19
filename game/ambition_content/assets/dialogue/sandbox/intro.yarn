@@ -103,7 +103,7 @@ Garrett: Did you need something?
     <<jump creator_intro__questions>>
 -> What's that up in the loft?
     Garrett: My torque gauge. You can fetch it if you want to try a higher jump. The crate gets you up to the boards.
--> I'd like to rest.
+-> I'd like to rest. <<if verdict("world.flag_set", "alice_met_scout") == "satisfied">>
     <<jump creator_intro__rest>>
 -> ‹look around›
 ===
@@ -143,9 +143,7 @@ title: creator_intro__training
 <<command "world.set_flag" "intro_creator_greeted" true>>
 <<command "world.set_flag" "intro_returning_to_bench" false>>
 <<command "actor.walk_to" "@talker" "intro_practice_station" "keeps_to_its_tasks">>
-Garrett: Come on down. Let's start with the basics.
-Garrett: Walk left to the low block marked LOAD TEST. See if you can jump onto it.
-Garrett: Hold Jump a little longer if you need the height.
+Garrett: See the LOAD TEST block on the left? Jump onto it. Hold Jump for more height.
 <<command "world.set_flag" "intro_training_active" true>>
 ===
 
@@ -172,7 +170,7 @@ Garrett: Anything else?
     <<jump creator_intro__training>>
 -> Alice? <<if verdict("world.flag_set", "dennis_explained_commission") == "not_satisfied">>
     <<jump creator_intro__alice>>
--> I'd like to rest.
+-> I'd like to rest. <<if verdict("world.flag_set", "alice_met_scout") == "satisfied">>
     <<jump creator_intro__rest>>
 -> ‹not yet›
 ===

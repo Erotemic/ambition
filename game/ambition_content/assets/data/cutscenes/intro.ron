@@ -485,20 +485,14 @@
         id: "intro_training_combat",
         beats: [
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Good. There's a sandbag hanging over there."),
-            Dialogue(speaker_character_id: "npc_creator",
-                text: "Get within reach and give it a few good hits."),
-            Dialogue(speaker_character_id: "npc_creator",
-                text: "Face it and press Attack."),
+                text: "Good landing. Step up to the sandbag, face it and press Attack."),
         ],
     ),
     (
         id: "intro_training_finished",
         beats: [
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Good. I think that'll do for now."),
-            Dialogue(speaker_character_id: "npc_creator",
-                text: "Keep practising if you like. Come and find me if you want to go through it again."),
+                text: "Nice hit, Scout. Keep practising if you like."),
             SetFlag(id: "intro_training_complete", on: true),
             SetFlag(id: "intro_training_active", on: false),
         ],

@@ -441,7 +441,7 @@ fn on_present_options(event: On<PresentOptions>, mut dialogs: RunnerDialogs) {
     state.pending_advance = false;
     state.current_options.clear();
     state.yarn_option_ids.clear();
-    for option in &event.options {
+    for option in event.options.iter().filter(|option| option.is_available) {
         state.current_options.push(DialogChoice {
             label: option.line.text_without_character_name(),
             // RON-era `next_node` / `close_after` are no longer
@@ -452,6 +452,12 @@ fn on_present_options(event: On<PresentOptions>, mut dialogs: RunnerDialogs) {
             close_after: false,
         });
         state.yarn_option_ids.push(option.id);
+    }
+    if state.current_options.is_empty() {
+        // Yarn waits for a selection. Release the hold if no answer is possible.
+        warn!(target: "crate::bridge", "No available choice in dialogue {:?}. Add a fallback option.", state.dialogue_id());
+        state.close();
+        return;
     }
     state.options_reveal = crate::runtime::OptionsRevealState::default();
     if state.settings().choice_reveal == crate::ChoiceReveal::Immediate {

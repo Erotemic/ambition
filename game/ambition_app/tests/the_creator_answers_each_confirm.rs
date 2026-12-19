@@ -218,16 +218,14 @@ fn the_creator_offers_optional_practice_before_the_raid() {
         assert!(flag(&app, "intro_creator_greeted"));
         assert!(!flag(&app, "intro_raiders_coming"));
         if !accept && !asked_about_alice {
-            // A declined lesson remains optional, and the old rest path
-            // still works until the separate recharge station is in place.
-            converse(&mut app, "npc_creator", &["I'd like to rest."]);
-            for _ in 0..1500 {
-                app.update();
-                if app.world().resource::<ActiveCutscene>().plays("intro_raid_at_the_door") {
-                    break;
-                }
-            }
-            assert!(app.world().resource::<ActiveCutscene>().plays("intro_raid_at_the_door"));
+            use crate::alices_reading_reaches_bob::converse_without_options;
+            converse_without_options(
+                &mut app,
+                "npc_creator",
+                &["‹look around›"],
+                &["I'd like to rest."],
+            );
+            assert!(!flag(&app, "intro_rest_requested"));
         }
     }
 }

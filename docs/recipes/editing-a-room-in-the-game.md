@@ -36,7 +36,7 @@ The player is held while the editor is open.
 | Nearer / deeper (cards) | PgUp / PgDn, or the panel's buttons. |
 | Remove | Delete, or the panel's Remove. A card is hidden in this room only ("Hide here"; its row's `exclude_ids`): its recipe dresses other rooms. "Remove from recipe" takes it out of all of them. |
 | Edit fields | Select it: its fields are listed; change text, Apply fields. |
-| Add | "Add a prop, character or card": pick one, click where its feet go. A new prop or character gets the usual size of its kind in the world. |
+| Add | "Add a prop, character, card or mark": pick one, click where its feet go. A new prop or character gets the usual size of its kind in the world. A mark is a named place on the floor that a resident's routine sends them to (`"@name"` in `npc_lives.ron`). |
 | Paint collision | "Paint collision": pick a value (Erase for none), drag a rectangle. |
 | Duplicate | Ctrl+D or Duplicate: a copy a little to the right. |
 | Room fields | "Room fields": the room's music, backdrop, darkness, ...; edit, or name a new one, then Apply. |

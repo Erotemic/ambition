@@ -144,6 +144,8 @@ pub(crate) struct RoomEditor {
     inbox: Mutex<Receiver<Reply>>,
     mode: Mode,
     add_kind: AddKind,
+    /// The name a new mark takes.
+    mark_name: String,
     add_filter: String,
     /// A new card's depth: negative is behind the play plane.
     card_depth: f32,
@@ -194,6 +196,9 @@ enum AddKind {
     Prop,
     Character,
     Card,
+    /// A named place on the floor (`DebugLabel`): where a routine sends a
+    /// resident (`"@name"` in `npc_lives.ron`).
+    Mark,
 }
 
 /// The selected entity's own fields, as text a developer edits.
@@ -230,6 +235,7 @@ impl Default for RoomEditor {
             inbox: Mutex::new(inbox),
             mode: Mode::Select,
             add_kind: AddKind::Prop,
+            mark_name: String::new(),
             add_filter: String::new(),
             card_depth: -60.0,
             paint_value: 1,
@@ -579,6 +585,8 @@ fn point(
                         serde_json::json!({"op": "add_prop", "entity": {"type": "NpcSpawn", "foot": [foot.x, foot.y],
                             "fields": {"character_id": what, "prompt": format!("Talk to {name}")}}})
                     }
+                    AddKind::Mark => serde_json::json!({"op": "add_prop", "entity": {"type": "DebugLabel", "foot": [foot.x, foot.y],
+                        "size": [1, 1], "fields": {"name": what, "text": ""}}}),
                     AddKind::Card => {
                         let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() % 100_000);
                         serde_json::json!({"op": "add_card", "id": format!("{what}-{stamp}"), "target": what,
@@ -1082,7 +1090,7 @@ fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
 
 /// Add a prop, a character or a card: choose one, then click in the room.
 fn add_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
-    egui::CollapsingHeader::new("Add a prop, character or card").default_open(false).show(ui, |ui| {
+    egui::CollapsingHeader::new("Add a prop, character, card or mark").default_open(false).show(ui, |ui| {
         let Some(palette) = editor.palette.clone() else {
             ui.weak("Reading what can be added…");
             return;
@@ -1091,7 +1099,21 @@ fn add_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
             ui.selectable_value(&mut editor.add_kind, AddKind::Prop, "Prop");
             ui.selectable_value(&mut editor.add_kind, AddKind::Character, "Character");
             ui.selectable_value(&mut editor.add_kind, AddKind::Card, "Scenery card");
+            ui.selectable_value(&mut editor.add_kind, AddKind::Mark, "Mark");
         });
+        if editor.add_kind == AddKind::Mark {
+            ui.weak("A named place on the floor; a routine sends a resident to \"@name\" (npc_lives.ron).");
+            ui.horizontal(|ui| {
+                ui.label("Name");
+                ui.text_edit_singleline(&mut editor.mark_name);
+                let name = editor.mark_name.trim().to_owned();
+                if ui.add_enabled(!name.is_empty(), egui::Button::new("Place")).clicked() {
+                    editor.mode = Mode::Place { add: AddKind::Mark, what: name.clone() };
+                    editor.status = format!("Click on the floor where @{name} is (Esc cancels).");
+                }
+            });
+            return;
+        }
         ui.horizontal(|ui| {
             ui.label("Find");
             ui.text_edit_singleline(&mut editor.add_filter);

@@ -24,7 +24,8 @@ This part of Goose's schedule gives him a chance to sit at the inn between
 
 Use the top-level `places` table to give a home, workplace, or public
 space a stable ID. For example, `drovers_rest` has the arrival
-`@inn_common_arrival`. Place one `DebugLabel` with that name on a
+`@inn_common_arrival`. (In the game, Shift+F11 → Add → Mark: name it,
+click the floor.) Place one `DebugLabel` with that name on a
 reachable floor. Keep the place ID and anchor name when you move the
 building or the entrance.
 Connect the rooms with [the usual level connections](../concepts/level-connections.md).

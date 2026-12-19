@@ -351,6 +351,16 @@ changed:
   an hour by the inn door, home to his bothy at night. Checked in
   `hobford_residents_keep_their_days`.
 
+- **The story's Hobford scene seeds, overheard (canon).** Kit and Temper on
+  the radio's mounting plate at Temper's counter at noon
+  (`hobford_the_mounting_plate`); in the inn's evening, Sir Cumference asks
+  Temper across the common room for a laser sword (`hobford_a_sword_that_hums`)
+  and Tallow points out one of Mutton's cloud sheep to him at the door
+  (`hobford_one_of_yours`; the story sets that one with Goose at the pond, but
+  Goose keeps no evening at the inn). Mutton's hour at the door is three, so
+  his scene is not crowded out by the others. Checked in
+  `hobford_residents_keep_their_days`.
+
 - **The King's bomb bag (canon).** His first defeat opens the grave goods
   grille in the royal tomb, and the bomb bag (`bombbag`, a key item) lies
   there with his grave goods. It is the story's reward; whether a new game

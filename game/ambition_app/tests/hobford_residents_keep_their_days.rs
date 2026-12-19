@@ -73,7 +73,7 @@ fn mutton_keeps_his_flock_brings_purl_the_wool_and_goes_home_to_his_bothy() {
     keeps("intro_high_meadow", "npc_valley_shepherd", 6.0, "counted_the_flock", "@meadow_flock");
     keeps("intro_high_meadow", "npc_valley_shepherd", 9.0, "wool_to_purl", "@hobford_tailor_workshop");
     keeps("intro_high_meadow", "npc_valley_shepherd", 18.0, "by_the_inn_door", "@inn_common_arrival");
-    keeps("intro_high_meadow", "npc_valley_shepherd", 20.0, "home_to_the_bothy", "@bothy_hearth");
+    keeps("intro_high_meadow", "npc_valley_shepherd", 21.0, "home_to_the_bothy", "@bothy_hearth");
 }
 
 /// Their days bring two residents together, and Scout overhears them: at
@@ -123,4 +123,56 @@ fn scout_overhears_kit_and_temper_make_the_mounting_plate() {
         }
     }
     panic!("Scout did not overhear Kit and Temper: {heard:?}");
+}
+
+/// In the evening Temper stands by the inn's door and Sir Cumference sits at
+/// the party's table; Scout in the common room hears the knight ask for a
+/// laser sword (`hobford_a_sword_that_hums`).
+#[test]
+fn scout_overhears_sir_cumference_ask_temper_for_a_laser_sword() {
+    use ambition_app::AmbitionSim as _;
+    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("hobford_plough").with_start_hour(18.3))
+        .expect("the room boots");
+    sim.step_n(base(), 10);
+    let mut heard: Vec<String> = Vec::new();
+    for tick in 0..12000 {
+        if tick % 600 == 0 {
+            sim.teleport_player((571.0, 352.0 - 24.0));
+        }
+        sim.step(base());
+        let view = &sim.world().resource::<ambition_content::overheard::OverheardView>().0;
+        if view.active && !view.body.is_empty() && heard.last() != Some(&view.speaker_character_id) {
+            heard.push(view.speaker_character_id.clone());
+        }
+        if heard.windows(2).any(|pair| pair[0] == "npc_fantasy_knight" && pair[1] == "dwarf_smith") {
+            return;
+        }
+    }
+    panic!("Scout did not overhear Sir Cumference and Temper: {heard:?}");
+}
+
+/// Mutton comes to the inn's door at six (`shepherd_day`), where he can see
+/// the sky; Tallow at her counter points out one of his cloud sheep
+/// (`hobford_one_of_yours`).
+#[test]
+fn scout_overhears_tallow_and_mutton_watch_a_cloud_sheep() {
+    use ambition_app::AmbitionSim as _;
+    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("hobford_plough").with_start_hour(17.5))
+        .expect("the room boots");
+    sim.step_n(base(), 10);
+    let mut heard: Vec<String> = Vec::new();
+    for tick in 0..14000 {
+        if tick % 600 == 0 {
+            sim.teleport_player((506.0, 352.0 - 24.0));
+        }
+        sim.step(base());
+        let view = &sim.world().resource::<ambition_content::overheard::OverheardView>().0;
+        if view.active && !view.body.is_empty() && heard.last() != Some(&view.speaker_character_id) {
+            heard.push(view.speaker_character_id.clone());
+        }
+        if heard.windows(2).any(|pair| pair[0] == "npc_valley_innkeeper" && pair[1] == "npc_valley_shepherd") {
+            return;
+        }
+    }
+    panic!("Scout did not overhear Tallow and Mutton: {heard:?}");
 }

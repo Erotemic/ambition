@@ -486,8 +486,8 @@
                  activity: Visit("hobford_tailor_workshop"), requires: Some("npc_hobford_purl"),
                  greeting: Some("wool"), linger: Some("use"), then: Some("$flock"), remain: Some("$flock")),
                 (id: "watched_the_flock", hours: (10, 17), activity: Visit("$flock"), remain: Some("$flock")),
-                (id: "by_the_inn_door", hours: (17, 19), activity: Visit("$inn"), remain: Some("$inn")),
-                (id: "home_to_the_bothy", hours: (19, 23), activity: Visit("$bothy"), remain: Some("$bothy")),
+                (id: "by_the_inn_door", hours: (17, 20), activity: Visit("$inn"), remain: Some("$inn")),
+                (id: "home_to_the_bothy", hours: (20, 23), activity: Visit("$bothy"), remain: Some("$bothy")),
             ],
         ),
         "smith_day": (

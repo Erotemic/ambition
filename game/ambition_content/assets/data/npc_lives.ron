@@ -324,6 +324,7 @@
         ),
         "kit_home": (arrival: "@kit_home_arrival", beds: ["kit_bed"]),
         "kit_shop": (arrival: "@kit_repair_pickup", workstations: ["kit_repair_bench"]),
+        "purl_tailor_stall": (arrival: "@hobford_tailor_workshop"),
         "forge_home": (arrival: "@forge_home_arrival"),
         "temper_shop": (arrival: "@temper_trade_counter"),
         "mayor_home": (arrival: "@mayor_home_arrival"),
@@ -427,6 +428,20 @@
                  greeting: Some("cabbage"), linger: Some("use"), then: Some("$stall"), remain: Some("$stall")),
             ],
         ),
+        // Purl (story: hobford-residents.md): mending at her stall down by the
+        // river road, Kit's at noon about the sewing tool he repaired, supper
+        // at the Drover's Rest.
+        "tailor_day": (
+            otherwise: Some("$stall"),
+            windows: [
+                (id: "opened_stall", hours: (7, 12), activity: Visit("$stall"), remain: Some("$stall")),
+                (id: "thanked_kit", hours: (12, 13), at: Some("$repairer"),
+                 activity: Visit("kit_repair_pickup"), requires: Some("npc_hobford_kit"),
+                 greeting: Some("sewing_tool"), linger: Some("use"), then: Some("$stall"), remain: Some("$stall")),
+                (id: "afternoon_mending", hours: (13, 17), activity: Visit("$stall"), remain: Some("$stall")),
+                (id: "supper", hours: (17, 19), activity: Visit("$inn"), remain: Some("$inn")),
+            ],
+        ),
         "mayor_day": (
             otherwise: Some("$home"),
             windows: [
@@ -494,6 +509,13 @@
             places: {"home": "kit_home", "shop": "kit_shop", "parts_supplier": "temper_shop"},
             lines: {"receiver_parts": "Temper, have you got a spring that will fit this receiver?"},
             activity_rows: {"work": "repair_receiver"},
+        ),
+        "npc_hobford_purl": (
+            domain: "tailor_day",
+            dormant_brain: Some("keeps_to_its_tasks"),
+            places: {"stall": "purl_tailor_stall", "repairer": "kit_shop", "inn": "drovers_rest"},
+            lines: {"sewing_tool": "Kit. The winder you fixed winds. That is all I wanted from it."},
+            activity_rows: {"use": "interact"},
         ),
         "npc_hobford_agnes": (
             domain: "inn_shift_day",

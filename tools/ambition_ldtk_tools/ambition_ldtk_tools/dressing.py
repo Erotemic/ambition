@@ -23,7 +23,9 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
     {"op": "move_card", "id": "cloud-0", "dx": 40, "dy": 0, "dz": -100} (room units; dz toward the camera)
     {"op": "set_card", "id": "cloud-0", "changes": {"scale": 2.0}}      (any Scene Composer `set` field)
     {"op": "add_card", "id": "bush-9", "target": "fantasy_bush", "room_px": [x, y], "z": 0}   (a new card of the recipe)
-    {"op": "remove_card", "id": "bush-9"}
+    {"op": "remove_card", "id": "bush-9"}                                 (from the recipe: every room it dresses)
+    {"op": "hide_card", "id": "bush-9"}     (this room only: its row's `exclude_ids`; the recipe is untouched)
+    {"op": "show_card", "id": "bush-9"}     (undo a hide_card)
     {"op": "backdrop", "sky_depth": 2600, "sky_center_y": 200}           (the room's backdrop row)
     {"op": "annotate", "kind": "fantasy_upland_hill", "attach": {...}, "probe": {...}, "edges": [...]}
 
@@ -228,7 +230,7 @@ def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[d
     # The recipe: one Scene Composer edit for every card op.
     rooms_to_dress: list[dict] = []
     scenes = stage.root / "scenes"
-    if card_ops or any(op["op"] == "backdrop" for op in ops):
+    if card_ops or any(op["op"] in ROW_OPS for op in ops):
         if row is None:
             raise SystemExit(f"{room} has no Scene Composer recipe row: its cards are its generator's")
         scenes.mkdir(parents=True, exist_ok=True)
@@ -280,7 +282,33 @@ def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[d
                      + (f"; the recipe dresses {reach} rooms, all re-dressed: {', '.join(r['room'] for r in rooms_to_dress)}" if reach > 1 else ""))
 
     for op in ops:
-        if op["op"] == "backdrop":
+        if op["op"] in ("hide_card", "show_card"):
+            # A card this room alone goes without: its row's `exclude_ids`.
+            # The recipe dresses other rooms, which keep the card.
+            card_id = str(op["id"]).split("@")[0]
+            if card_id not in {c["id"] for c in json.loads(recipe_staged.read_text()).get("cards") or []}:
+                raise SystemExit(f"recipe {row['recipe']} has no card {card_id!r}")
+            staged_table = stage.take(scenery.TABLE)
+            doc = json.loads(staged_table.read_text())
+            target = next(r for r in doc["rooms"] if r["room"] == room)
+            hidden = list(target.get("exclude_ids") or [])
+            if op["op"] == "hide_card" and card_id not in hidden:
+                hidden.append(card_id)
+            elif op["op"] == "show_card" and card_id in hidden:
+                hidden.remove(card_id)
+            if hidden:
+                target["exclude_ids"] = hidden
+            else:
+                target.pop("exclude_ids", None)
+            staged_table.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+            rows_by_room = {r["room"]: r for r in doc["rooms"]}
+            # Only this room is re-dressed unless a recipe edit reaches more.
+            rooms_to_dress = [rows_by_room[r["room"]] for r in rooms_to_dress] if card_ops else [target]
+            row = target
+            touched_cards.add(card_id)
+            lines.append(f"card {card_id}: {'hidden in' if op['op'] == 'hide_card' else 'shown again in'} {room} only "
+                         f"(row exclude_ids; recipe {row['recipe']} unchanged)")
+        elif op["op"] == "backdrop":
             staged_table = stage.take(scenery.TABLE)
             doc = json.loads(staged_table.read_text())
             target = next(r for r in doc["rooms"] if r["room"] == room)
@@ -288,7 +316,7 @@ def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[d
             for key in ("sky_depth", "sky_center_y", "base"):
                 if key in op:
                     backdrop[key] = op[key]
-            staged_table.write_text(json.dumps(doc, indent=2) + "\n")
+            staged_table.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
             row = target
             rows_by_room = {r["room"]: r for r in doc["rooms"]}
             rooms_to_dress = [rows_by_room[r["room"]] for r in rooms_to_dress] or [target]
@@ -354,6 +382,8 @@ def prepare(room: str, ops: list[dict]) -> dict:
 
 LAYOUT_OPS = {"move_prop", "set_prop", "remove_prop", "add_prop", "paint", "set_room"}
 CARD_OPS = {"move_card", "set_card", "add_card", "remove_card"}
+#: Edits of the room's own `room_scenery.json` row.
+ROW_OPS = {"backdrop", "hide_card", "show_card"}
 
 
 def _usual_size(project: dict, entity: dict) -> list[int]:

@@ -160,6 +160,9 @@ class Crowns:
     SAMPLES = 48
 
     def __init__(self, repo: Path = REPO):
+        editor = repo / "tools" / "ambition_editor"
+        if str(editor) not in sys.path:
+            sys.path.insert(0, str(editor))
         from asset_index.scene_preview import Assets
 
         self._assets = Assets(repo, SCENES, "published")

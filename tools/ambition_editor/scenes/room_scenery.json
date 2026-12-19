@@ -874,7 +874,11 @@
    },
    "backdrop": {
     "base": "hobford"
-   }
+   },
+   "exclude_ids": [
+    "left-front-plants",
+    "left-front-seedheads"
+   ]
   },
   {
    "room": "intro_gate_clearing",

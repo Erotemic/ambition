@@ -110,7 +110,8 @@
 
   function remove() {
     if (!selected?.item) return;
-    queue(selected.kind === "ent" ? {op: "remove_prop", iid: selected.item.iid} : {op: "remove_card", id: String(selected.id).split("@")[0]});
+    // A card goes from this room only (its row's exclude_ids); its recipe dresses other rooms.
+    queue(selected.kind === "ent" ? {op: "remove_prop", iid: selected.item.iid} : {op: "hide_card", id: String(selected.id).split("@")[0]});
   }
 
   function queue(op) {

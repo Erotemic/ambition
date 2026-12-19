@@ -62,3 +62,13 @@ def test_the_editors_fast_path_moves_an_exit_with_its_pair(monkeypatch):
     assert moved == ["moved LoadingZone LoadingZone-116437: [2288, 416] 16x96 -> [2288, 400] 16x96",
                      "moved LoadingZone LoadingZone-116410: [0, 416] 16x96 -> [0, 400] 16x96"], result["edits"]
     assert len(applied) == 1
+
+
+def test_a_building_takes_its_door_with_it():
+    report = dressing.prepare("intro_high_meadow", [{"op": "move_prop", "kind": "hill_meadow_hut", "dx": 32}])
+    carried = [line for line in report["lines"] if "a door of" in line]
+    assert len(carried) == 1 and carried[0].startswith("LoadingZone-"), report["lines"]
+    door = next(e for li in report["after"]["layerInstances"] for e in li["entityInstances"]
+                if e["iid"] == carried[0].split(":")[0])
+    was = next(e for li in report["before"]["layerInstances"] for e in li["entityInstances"] if e["iid"] == door["iid"])
+    assert door["px"] == [was["px"][0] + 32, was["px"][1]]

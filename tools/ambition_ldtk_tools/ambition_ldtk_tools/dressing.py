@@ -451,6 +451,22 @@ def _usual_size(project: dict, entity: dict) -> list[int]:
     return [32, 48] if entity.get("type") == "NpcSpawn" else [32, 32]
 
 
+def _doors_inside(level: dict, at: list[int], w: int, h: int, slack: int = 8) -> list[dict]:
+    """The Door zones of `level` wholly inside the box at `at`, `w` by `h`
+    (within `slack` px): a building's doors, which move when it moves."""
+    x0, y0, x1, y1 = at[0] - slack, at[1] - slack, at[0] + w + slack, at[1] + h + slack
+    doors = []
+    for layer in level.get("layerInstances") or []:
+        for e in layer.get("entityInstances") or []:
+            if e["__identifier"] != "LoadingZone":
+                continue
+            fields = {f["__identifier"]: f.get("__value") for f in e.get("fieldInstances") or []}
+            if fields.get("activation") == "Door" and x0 <= e["px"][0] and e["px"][0] + e["width"] <= x1 \
+                    and y0 <= e["px"][1] and e["px"][1] + e["height"] <= y1:
+                doors.append(e)
+    return doors
+
+
 def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage, touched: set[str]) -> list[str]:
     """Props, entities and cells: edited in the world, and, in a room its
     generator owns, recorded as overrides the generator keeps
@@ -509,6 +525,21 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
                         lines.append(f"{op['iid']}: no floor under it within its height of y={int(px[1])}; left where it was put")
                 lines.append(move_entity(project, level, item))
                 edit = {"op": "move", **base, "from": at, "to": list(entity["px"])}
+                # A building's doors go with it: each Door zone inside the
+                # prop's box moves by what the prop moved (snap included).
+                shift = (entity["px"][0] - at[0], entity["px"][1] - at[1])
+                if entity["__identifier"] == "Prop" and shift != (0, 0):
+                    targeted = {o.get("iid") for o in ops}
+                    for door in _doors_inside(level, at, entity["width"], entity["height"]):
+                        if door["iid"] in targeted:
+                            continue
+                        was = list(door["px"])
+                        move_entity(project, level, {"target": {"iid": door["iid"]}, "px": [was[0] + shift[0], was[1] + shift[1]]})
+                        lines.append(f"{door['iid']}: a door of {op['iid']}, moved with it to {door['px']}")
+                        touched.add(door["iid"])
+                        if keeps:
+                            overrides = room_overrides.note(overrides, {"op": "move", "iid": door["iid"], "kind": "LoadingZone",
+                                                                        "from": was, "to": list(door["px"])})
             elif kind == "set_prop":
                 edit = {"op": "set", **base, "at": at, "fields": dict(op["fields"])}
             else:

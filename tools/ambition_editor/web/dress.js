@@ -221,7 +221,7 @@
     }
   });
   document.addEventListener("keydown", event => {
-    if ((event.key === "Delete" || event.key === "Backspace") && selected && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { event.preventDefault(); remove(); }
+    if (event.key === "Delete" && selected && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { event.preventDefault(); remove(); }
     if (event.key === "Escape") { adding = null; draw(); }
   });
   document.querySelectorAll("[data-layer]").forEach(box => box.onchange = draw);

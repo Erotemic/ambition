@@ -119,5 +119,18 @@
                 ("npc_hobford_kit", "Nobody needs the booklet."),
             ],
         ),
+        (
+            // Goose and Anvil fish the farm pond in the morning (their days
+            // in npc_lives.ron; story: hobford-community.md).
+            id: "hobford_the_pond",
+            speakers: ["npc_hobford_goose", "npc_hobford_anvil"],
+            earshot: 300.0,
+            lines: [
+                ("npc_hobford_anvil", "You've no bait on that hook."),
+                ("npc_hobford_goose", "I know."),
+                ("npc_hobford_anvil", "Then what are you fishing for?"),
+                ("npc_hobford_goose", "The morning. It's biting very well."),
+            ],
+        ),
     ],
 )

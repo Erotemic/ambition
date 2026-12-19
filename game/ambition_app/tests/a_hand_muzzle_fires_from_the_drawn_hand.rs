@@ -146,7 +146,7 @@ fn a_hostile_raiders_shot_is_born_at_the_hand_its_art_draws() {
     );
     let (row, frame, hand) = drawn_hand_this_tick(sim.world(), raider, &body, SHEET, world_per_pixel, "front_hand");
     let feet_y = body.pos.y + body.size().y * 0.5;
-    let fixed_hand = ambition_platformer2d::mount::rider_hand_world_pos(body.pos, body.facing, body.size().y);
+    let fixed_hand = ambition_platformer2d::combat::body_landmarks::fixed_hand_world_pos(body.pos, body.facing, body.size().y);
     // The gun-sword the presentation draws over the hand, on this tick.
     let props: Vec<Vec2> = sim
         .world()
@@ -286,7 +286,7 @@ fn the_players_held_gun_sword_fires_from_the_hand_its_art_draws() {
     let (row, frame, hand) =
         drawn_hand_this_tick(sim.world(), player, &body, &sheet.target, sheet.world_per_pixel, "near_hand");
     let feet_y = body.pos.y + body.size().y * 0.5;
-    let fixed_hand = ambition_platformer2d::mount::rider_hand_world_pos(body.pos, body.facing, body.size().y);
+    let fixed_hand = ambition_platformer2d::combat::body_landmarks::fixed_hand_world_pos(body.pos, body.facing, body.size().y);
     eprintln!(
         "player gun-sword shot: born {:?} from the body centre (body size {:?}, facing {}), {:.1} above the feet \
          line, half {half:?}, flying {direction:?}; row `{row}` frame {frame}; the drawn hand {:?} and the fixed \

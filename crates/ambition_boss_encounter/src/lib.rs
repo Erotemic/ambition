@@ -39,6 +39,7 @@ pub mod pattern;
 pub mod playtest;
 pub mod rows;
 pub mod yielding;
+pub mod view_rows;
 pub use yielding::{has_yielded, yield_boss};
 
 /// Coins a defeated boss drops, beyond its ability reward — a jackpot for the
@@ -174,6 +175,8 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
             ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters,
         );
         app.init_resource::<BossCatalog>();
+        // Its rows in the core's read models.
+        view_rows::install(app);
         ambition_platformer2d_shared_tangle::lifecycle::declare_session::<BossEncounterDomain>(app);
         app.add_message::<EncounterGate>();
         app.add_message::<PayloadReleased>();

@@ -248,3 +248,25 @@ fn a_module_row_uses_its_own_loop_clock_for_its_landmarks() {
     assert_eq!(sample(true), 21.0);
     assert_eq!(sample(false), 23.0);
 }
+
+/// A holder whose rig or art answers holds its item in that hand. A holder
+/// with no answer holds it at the fixed hand offset: the named fallback, and
+/// not the body centre.
+#[test]
+fn a_held_thing_is_in_the_answered_hand_else_at_the_fixed_hand() {
+    let mut kin = ae::BodyKinematics::default();
+    kin.pos = Vec2::new(100.0, 200.0);
+    kin.canonical_size = Vec2::new(20.0, 48.0);
+    kin.facing = -1.0;
+    let answered = Vec2::new(96.0, 216.0);
+    assert_eq!(hand_or_fixed(Ok(Some(answered)), &kin).unwrap(), answered);
+    let fixed = hand_or_fixed(Ok(None), &kin).unwrap();
+    assert_eq!(fixed, fixed_hand_world_pos(kin.pos, kin.facing, kin.size().y));
+    assert_ne!(fixed, kin.pos);
+    kin.material = ae::frame::BodyMaterial::new(0.5,
+        bevy::math::Mat2::from_cols(-Vec2::Y, -Vec2::X)).unwrap();
+    let scaled = hand_or_fixed(Ok(None), &kin).unwrap();
+    assert!(scaled.distance(Vec2::new(101.2, 204.32)) < 1e-4);
+    assert_eq!(hand_or_fixed(Err(ae::frame::NumericFault::Precision), &kin),
+        Err(ae::frame::NumericFault::Precision));
+}

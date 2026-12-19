@@ -501,6 +501,17 @@ def test_the_shipped_sandbox_drift_is_a_ratchet_rather_than_a_floor():
         ("contract.field_absent_from_defs", "CameraZone", "scroll_policy"),
         ("contract.field_absent_from_defs", "EnemySpawn", "facing"),
         ("contract.field_absent_from_defs", "PortalGunSpawn", "pair"),
+        # Recorded 2026-12-18: the contract rules on these for the worlds that
+        # author them (`fantasy.ldtk` and `math.ldtk` define some of them), and
+        # the sandbox's editor definitions never offered them, so no sandbox
+        # room sets them. Give its definitions a field when a room needs it.
+        ("contract.field_absent_from_defs", "BossSpawn", "arrives_in"),
+        ("contract.field_absent_from_defs", "BossSpawn", "present_when"),
+        ("contract.field_absent_from_defs", "BossSpawn", "wakes_when"),
+        ("contract.field_absent_from_defs", "MovingPlatform", "lift_called"),
+        ("contract.field_absent_from_defs", "NpcSpawn", "arrives_in"),
+        ("contract.field_absent_from_defs", "Prop", "support_base"),
+        ("contract.field_absent_from_defs", "Prop", "support_surface"),
     }
     found = _authorability(project)
     assert found <= measured, (

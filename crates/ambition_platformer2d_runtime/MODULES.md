@@ -13,7 +13,6 @@
 | [`behavior_events`](src/behavior_events.rs) | Typed native facts routed to named methods through the addressed inbox. |
 | [`behavior_inbox`](src/behavior_inbox.rs) | One addressed delivery pass for typed outcomes, requests and native facts. |
 | [`body_feedback`](src/body_feedback.rs) | Emit movement feedback for every integrated body. |
-| [`breakable_creation`](src/breakable_creation.rs) | Correlated native breakable creation in every body request phase. |
 | [`causal`](src/causal.rs) | Bevy host adapter for `ambition_causal` recording and frame stamps. |
 | [`checkpoint_horizon`](src/checkpoint_horizon.rs) | Host wiring for the reset/checkpoint horizon. |
 | [`combat_rules`](src/combat_rules.rs) | Project match rules into the live combat tuning. |
@@ -45,7 +44,6 @@
 | [`module_save_road`](src/module_save_road.rs) | The session durable save road of the extension host ([`SaveRoad::SessionDurable`]): a module's session record whose schema says `SaveEligibility::Durable` is kept in the durable world save, and comes back when that save loads. |
 | [`movement_fx`](src/movement_fx.rs) | Movement-event presentation facts: translate a frame's engine [`ae::FrameEvents`] (jump/dash/blink/ledge/etc. |
 | [`object_behaviors`](src/object_behaviors.rs) | Private reusable behavior instances and bounded directed object calls. |
-| [`object_creation`](src/object_creation.rs) | One checked batch of actors and props: every object is built, or none is. |
 | [`obstructions`](src/obstructions.rs) | Crushing C1 (crushing-and-obstruction-response.md): each tick's obstruction facts, one per conflict a body's step reported, in identity order, for the responses (C3 movers, C4 bodies) and diagnostics to read. |
 | [`player_schedule`](src/player_schedule.rs) | Engine-generic per-frame player lifecycle and its host extension slots. |
 | [`portal_body`](src/portal_body.rs) | Runtime witnesses for atomic portal body transfer. |
@@ -82,7 +80,7 @@
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_75 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_73 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

@@ -675,7 +675,7 @@ pub(crate) fn apply_actor_hit(
                     id: em.identity.id.clone(),
                     weapon: held_at_death
                         .clone()
-                        .filter(|_| caps.drops_held_item && !writers.carries_an_object(actor_entity)),
+                        .filter(|_| caps.drops_held_item),
                 });
                 // A volatile body's blast and a dividing body's two halves
                 // come at the end of its death row, which draws the lead-in
@@ -758,6 +758,7 @@ pub(crate) fn apply_actor_hit(
                 if let Some(parent) = super::drop_parent(writers, actor_entity, "body", &em.identity.id) {
                     if let Some(spoils) = writers.spoils.as_mut() {
                         spoils.write(DefeatSpoils {
+                            body: actor_entity,
                             parent,
                             scope: session_scope,
                             pos: em.kin.pos,

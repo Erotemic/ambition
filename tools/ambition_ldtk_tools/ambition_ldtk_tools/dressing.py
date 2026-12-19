@@ -51,6 +51,7 @@ from pathlib import Path
 from . import room_model, scenery
 from .ldtk import io, scenery_file
 from .ldtk.locate import find_world
+from .ldtk.paths import default_worlds_dir
 
 def load_ops(value) -> list[dict]:
     """`--ops`: a JSON file's path, or the JSON itself; one operation or a list."""
@@ -305,7 +306,7 @@ def prepare(room: str, ops: list[dict]) -> dict:
         staged_backdrops = stage.take(backdrops_real)
         recipes = json.loads(staged_backdrops.read_text())["backdrops"]
         for r in rooms_to_dress:
-            lines.append(redress(r, project_of(REPO / "game" / "ambition_content" / "assets" / "worlds" / r["world"]), scenes, recipes))
+            lines.append(redress(r, project_of(default_worlds_dir() / r["world"]), scenes, recipes))
         _write_backdrops(staged_backdrops, recipes, [scenery.backdrop_name(r) for r in rows])
     for real, (staged, project) in projects.items():
         io.write_project(staged, project)
@@ -607,7 +608,7 @@ def picture(level: dict, out: Path, highlight: set[str]) -> Path:
     from .editor_pictures import art_dir
 
     scale = image.width / level["pxWid"]
-    atlas_path = art_dir(REPO / "game" / "ambition_content" / "assets" / "worlds") / "entity_pictures.png"
+    atlas_path = art_dir(default_worlds_dir()) / "entity_pictures.png"
     atlas = Image.open(atlas_path).convert("RGBA") if atlas_path.is_file() else None
     image = image.convert("RGBA")
     draw = ImageDraw.Draw(image)

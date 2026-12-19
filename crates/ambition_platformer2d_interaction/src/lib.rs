@@ -1,6 +1,8 @@
 //! Live-room interaction reach and body gestures, and the switches a press
 //! activates.
 
+mod driven;
+pub use driven::DrivenBodies;
 pub mod switches;
 
 use ambition_platformer2d_core::{AabbExt, CenteredAabb, snapshot::{SnapshotState, Reader, put_bytes}};

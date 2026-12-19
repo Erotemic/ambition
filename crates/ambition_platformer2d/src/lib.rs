@@ -10,6 +10,10 @@
 
 pub mod app;
 mod engine_preset;
+#[cfg(feature = "ambition_breakables")]
+mod breakable_creation;
+#[cfg(feature = "ambition_breakables")]
+mod object_creation;
 pub mod autopilot;
 pub mod demo_shell;
 /// Asset install for a game that DRAWS, and the sheet rows a content reload
@@ -2448,7 +2452,9 @@ pub use ambition_projectile_combat as projectile_combat;
 /// Asset catalog assembly and character materialization.
 pub use ambition_platformer2d_assets as assets;
 
-/// Destructible transitions and collision state.
+/// Destructible transitions and collision state (the `ambition_breakables`
+/// feature).
+#[cfg(feature = "ambition_breakables")]
 pub use ambition_breakables as breakables;
 /// Live-room interaction reach and gestures.
 pub use ambition_platformer2d_interaction as interaction_runtime;

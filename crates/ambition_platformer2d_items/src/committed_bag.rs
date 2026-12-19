@@ -301,7 +301,7 @@ pub fn cell_takes_effect(world: &World, body: Entity, item: Item) -> bool {
         Some(ambition_items::ItemUse::RestoreHealth(_)) => world.get::<ambition_characters::actor::BodyHealth>(body).is_some(),
         Some(ambition_items::ItemUse::RestoreMana(_)) => world
             .get::<ambition_platformer2d_core::resources::ActorResources>(body)
-            .is_some_and(|bank| bank.level_of(&ambition_abilities::mana::MANA).is_some()),
+            .is_some_and(|bank| bank.level_of(&ambition_entity_catalog::mana::MANA).is_some()),
         None => false,
     }
 }
@@ -315,7 +315,7 @@ pub fn apply_cell_effect(world: &mut World, body: Entity, item: Item) {
         }
         Some(ambition_items::ItemUse::RestoreMana(amount)) => {
             if let Some(mut bank) = world.get_mut::<ambition_platformer2d_core::resources::ActorResources>(body) {
-                if let Some(mana) = bank.level_of_mut(&ambition_abilities::mana::MANA) {
+                if let Some(mana) = bank.level_of_mut(&ambition_entity_catalog::mana::MANA) {
                     mana.refill(amount);
                 }
             }

@@ -65,6 +65,10 @@ impl PlatformerEnginePlugins {
 impl PluginGroup for PlatformerEnginePlugins {
     fn build(self) -> PluginGroupBuilder {
         let builder = self.core.build();
+        // Breakable props, and the ports that create them alone or with actors.
+        #[cfg(feature = "ambition_breakables")]
+        let builder = add_domain(builder, ambition_breakables::BreakablesPlugin)
+            .add(crate::object_creation::ObjectCreationPlugin);
         // Rest points: a body heals and saves at a placed shrine.
         #[cfg(feature = "ambition_shrine")]
         let builder = builder.add(ambition_shrine::ShrinePlugin);

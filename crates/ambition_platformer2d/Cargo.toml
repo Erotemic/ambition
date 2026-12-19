@@ -93,6 +93,7 @@ all_capabilities = [
     "ambition_render",
     "ambition_settings_menu",
     "ambition_shrine",
+    "ambition_breakables",
     "ambition_encounter_features",
     "ambition_cutscene_playback",
     "boss_encounters",
@@ -221,7 +222,9 @@ load_presentation = ["dep:ambition_load_presentation", "ambition_platformer2d_pr
 [dependencies]
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_world_returns = { path = "../ambition_world_returns" }
-ambition_breakables = { path = "../ambition_breakables" }
+# Breakable props, and the script ports that create them with actors
+# (`object_creation`): selected by the feature of the same name.
+ambition_breakables = { path = "../ambition_breakables", optional = true }
 ambition_platformer2d_assets = { path = "../ambition_platformer2d_assets" }
 ambition_projectile_combat = { path = "../ambition_projectile_combat" }
 ambition_platformer2d_items = { path = "../ambition_platformer2d_items" }

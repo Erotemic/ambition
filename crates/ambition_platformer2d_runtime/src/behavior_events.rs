@@ -77,9 +77,12 @@ ambition_extension_sdk::port_record! { Subscription { key: String, source: Objec
 struct EventRow { delivery: BehaviorEventDelivery, bytes: Vec<u8>, max_attempts: u32 }
 ambition_extension_sdk::port_record! { EventRow { delivery: BehaviorEventDelivery, bytes: Vec<u8>, max_attempts: u32 } }
 
+/// An object's subscribed events. Public only because a prepared behavior
+/// (`object_behaviors::BehaviorInitialization`) carries it to an adapter
+/// above this crate.
 #[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
 #[component(on_insert = insert_routes, on_remove = remove_routes)]
-pub(crate) struct EventMailbox {
+pub struct EventMailbox {
     // Connections are fixed for this occurrence. In-place journal restoration
     // cannot change routing; insertion and retirement update the derived index.
     subscriptions: Vec<Subscription>, rows: Vec<EventRow>, next_sequence: u64, dropped: u64,

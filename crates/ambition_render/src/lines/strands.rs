@@ -319,3 +319,26 @@ mod tests {
         assert!(tris.indices.iter().all(|&i| (i as usize) < tris.positions.len()));
     }
 }
+
+/// A ribbon whose colour changes along it as well as across it: `centers[i]`
+/// on the line at `points[i]`, `edges[i]` at its sides. Its ends are left
+/// open; a caller fades them out through the colours.
+pub fn ribbon_shaded(tris: &mut Tris, points: &[Vec2], widths: &[f32], centers: &[[f32; 4]], edges: &[[f32; 4]]) {
+    if points.len() < 2 {
+        return;
+    }
+    let n = points.len();
+    let mut rows = Vec::with_capacity(n);
+    for i in 0..n {
+        let ahead = points[(i + 1).min(n - 1)] - points[i.saturating_sub(1)];
+        let across = ahead.perp().normalize_or(Vec2::Y) * (widths[i] * 0.5);
+        let l = tris.vertex(points[i] + across, edges[i]);
+        let c = tris.vertex(points[i], centers[i]);
+        let r = tris.vertex(points[i] - across, edges[i]);
+        rows.push([l, c, r]);
+    }
+    for w in rows.windows(2) {
+        let ([l0, c0, r0], [l1, c1, r1]) = (w[0], w[1]);
+        tris.indices.extend_from_slice(&[l0, c0, l1, c0, c1, l1, c0, r0, c1, r0, r1, c1]);
+    }
+}

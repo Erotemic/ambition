@@ -55,6 +55,30 @@ pub struct LightningLook {
     /// A tint colours the middle too, not only the halo ([`Self::tinted`]):
     /// a look drawn in one colour, which its tint's alpha fades out whole.
     pub tint_core: bool,
+    /// A ghostly line's slow motion in place of a bolt's jags and flicker:
+    /// `None` for a bolt.
+    pub ghost: Option<GhostMotion>,
+}
+
+/// How a ghostly line moves: a gentle sway that leaves its ends in place, a
+/// breath, and bands of light drifting along it. Distances are world units,
+/// rates are a second. Presentation reads it; nothing in the simulation does.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GhostMotion {
+    /// The sway across the line at its middle.
+    pub sway: f32,
+    /// The sway's wavelength along the line.
+    pub wavelength: f32,
+    /// How fast the sway travels along it, in waves.
+    pub sway_hz: f32,
+    /// Breaths, and how deep (0 to 1) a breath dims it.
+    pub breath_hz: f32,
+    pub breath_depth: f32,
+    /// The drifting bands of light: their spacing, their speed in bands, and
+    /// how deep (0 to 1) the dark between them is.
+    pub flow_spacing: f32,
+    pub flow_hz: f32,
+    pub flow_depth: f32,
 }
 
 impl LightningLook {
@@ -70,6 +94,7 @@ impl LightningLook {
         grow_s: 0.05,
         contact_glow: 46.0,
         tint_core: false,
+        ghost: None,
     };
 
     /// A channel held from a hand or a node to a target: thinner, wilder,
@@ -85,6 +110,7 @@ impl LightningLook {
         grow_s: 0.08,
         contact_glow: 26.0,
         tint_core: false,
+        ghost: None,
     };
 
     /// Short arcs between two close points (a pair of neck bolts).
@@ -99,6 +125,7 @@ impl LightningLook {
         grow_s: 0.0,
         contact_glow: 10.0,
         tint_core: false,
+        ghost: None,
     };
 
     /// A powered-up body's crackle (a Super Saiyan 2's): arcs that crawl the
@@ -114,6 +141,7 @@ impl LightningLook {
         grow_s: 0.0,
         contact_glow: 0.0,
         tint_core: false,
+        ghost: None,
     };
 
     /// A sight line: where a shot is about to go. Thin, dead straight and
@@ -129,6 +157,7 @@ impl LightningLook {
         grow_s: 0.14,
         contact_glow: 8.0,
         tint_core: false,
+        ghost: None,
     };
 
     /// A steady link between parts of a formation.
@@ -143,23 +172,60 @@ impl LightningLook {
         grow_s: 0.0,
         contact_glow: 0.0,
         tint_core: false,
+        ghost: None,
     };
 
-    /// A guide: a still, dead-straight line shown to the player (where to
-    /// bring a boss), not a bolt. Its tint colours it whole, so its alpha
-    /// fades all of it, at every detail level (the halo is drawn only at the
-    /// richer ones).
-    pub const GUIDE: LightningLook = LightningLook {
-        glow: [0.58, 0.80, 1.0, 0.16],
-        core: [0.58, 0.80, 1.0, 0.35],
-        width: 1.7,
-        glow_scale: 3.2,
+    /// A ghostly line, not a bolt: a soft, wide glow about a faint thread
+    /// that sways slowly, breathes, and carries light drifting along it. Its
+    /// tint colours it whole, so its alpha fades all of it, at every detail
+    /// level (the halo is drawn only at the richer ones).
+    pub const GHOST: LightningLook = LightningLook {
+        glow: [0.55, 0.80, 1.0, 0.20],
+        core: [0.72, 0.90, 1.0, 0.45],
+        width: 1.4,
+        glow_scale: 5.0,
         jag: 0.0,
         forks: 0,
         flicker_s: 3600.0,
         grow_s: 0.0,
         contact_glow: 0.0,
         tint_core: true,
+        ghost: Some(GhostMotion {
+            sway: 2.5,
+            wavelength: 160.0,
+            sway_hz: 0.25,
+            breath_hz: 0.35,
+            breath_depth: 0.25,
+            flow_spacing: 90.0,
+            flow_hz: 0.4,
+            flow_depth: 0.35,
+        }),
+    };
+
+    /// [`Self::GHOST`] roused: wider, quicker to sway, pulsing and streaming
+    /// with light. It emerges, growing out from its middle as it fades in
+    /// over `grow_s`, rather than popping in.
+    pub const GHOST_SURGE: LightningLook = LightningLook {
+        glow: [0.55, 0.85, 1.0, 0.30],
+        core: [0.80, 0.94, 1.0, 0.75],
+        width: 2.2,
+        glow_scale: 6.0,
+        jag: 0.0,
+        forks: 0,
+        flicker_s: 3600.0,
+        grow_s: 0.9,
+        contact_glow: 0.0,
+        tint_core: true,
+        ghost: Some(GhostMotion {
+            sway: 3.5,
+            wavelength: 120.0,
+            sway_hz: 0.6,
+            breath_hz: 1.6,
+            breath_depth: 0.45,
+            flow_spacing: 60.0,
+            flow_hz: 1.4,
+            flow_depth: 0.55,
+        }),
     };
 
     /// The look a module names on the lightning ports, or `None`.
@@ -171,7 +237,8 @@ impl LightningLook {
             "aura" => Self::AURA,
             "sight" => Self::SIGHT,
             "tether" => Self::TETHER,
-            "guide" => Self::GUIDE,
+            "ghost" => Self::GHOST,
+            "ghost_surge" => Self::GHOST_SURGE,
             _ => return None,
         })
     }
@@ -229,20 +296,20 @@ mod tests {
     }
 
     #[test]
-    fn a_guide_is_tinted_whole_and_a_bolt_keeps_its_white_middle() {
+    fn a_ghost_is_tinted_whole_and_a_bolt_keeps_its_white_middle() {
         let gold = [1.0, 0.8, 0.3, 0.6];
-        let guide = LightningLook::GUIDE.tinted(gold);
-        assert_eq!(guide.core, gold, "a guide's middle is its tint");
-        assert_eq!(guide.glow, [1.0, 0.8, 0.3, 0.6 * 0.45]);
-        let gone = LightningLook::GUIDE.tinted([1.0, 0.8, 0.3, 0.0]);
-        assert_eq!((gone.core[3], gone.glow[3]), (0.0, 0.0), "a guide fades out whole with its tint");
+        let ghost = LightningLook::GHOST.tinted(gold);
+        assert_eq!(ghost.core, gold, "a ghost's middle is its tint");
+        assert_eq!(ghost.glow, [1.0, 0.8, 0.3, 0.6 * 0.45]);
+        let gone = LightningLook::GHOST_SURGE.tinted([1.0, 0.8, 0.3, 0.0]);
+        assert_eq!((gone.core[3], gone.glow[3]), (0.0, 0.0), "a ghost fades out whole with its tint");
         let bolt = LightningLook::TETHER.tinted(gold);
         assert_eq!((bolt.glow, bolt.core), (gold, LightningLook::TETHER.core), "a bolt's middle stays white-hot");
     }
 
     #[test]
     fn every_named_look_is_found_and_an_unknown_one_is_not() {
-        for name in ["strike", "force", "spark_gap", "aura", "sight", "tether", "guide"] {
+        for name in ["strike", "force", "spark_gap", "aura", "sight", "tether", "ghost", "ghost_surge"] {
             assert!(LightningLook::named(name).is_some(), "{name}");
         }
         assert_eq!(LightningLook::named("plasma"), None);

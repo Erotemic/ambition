@@ -13,8 +13,10 @@ use crate::ray::Spot;
 /// Port card:
 ///
 /// * **Operation** — draw a bolt of the named `look` (`"strike"`, `"force"`,
-///   `"spark_gap"`, `"sight"`, `"tether"`, or `"guide"`: a still line drawn
-///   wholly in its `glow`) from `from` to `to`, held `hold_s` seconds. LEASED
+///   `"spark_gap"`, `"sight"`, `"tether"`, or `"ghost"` / `"ghost_surge"`:
+///   a ghostly line drawn wholly in its `glow`, swaying, breathing, light
+///   drifting along it; the surge emerges from its middle) from `from` to
+///   `to`, held `hold_s` seconds. LEASED
 ///   by `key`: the same key asked again renews the bolt and moves its ends, so
 ///   a channel asked every tick is one bolt. `glow` recolours the halo. An
 ///   unknown look is refused and logged. A [`crate::ray::Spot::Part`] end

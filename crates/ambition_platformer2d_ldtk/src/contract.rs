@@ -124,6 +124,11 @@ pub struct FieldContract {
     pub nonzero: bool,
     #[serde(default)]
     pub requires_value_of: Option<RequiresValueOf>,
+    /// A blank value is not reported when this sibling field is set (a mark:
+    /// a `DebugLabel` with a `name` and no `text`). Read by the authoring
+    /// validator; the converter reads the blank as it always does.
+    #[serde(default)]
+    pub blank_ok_with: Option<String>,
     /// Authoring this field without those is refused.
     #[serde(default)]
     pub requires_fields: Vec<String>,

@@ -109,6 +109,16 @@ def test_a_tolerated_field_warns_rather_than_erroring():
     assert [(i.severity, i.field) for i in issues] == [("warning", "character_id")]
 
 
+
+def test_a_named_mark_without_text_is_silent_and_an_unnamed_label_is_not():
+    # A mark (a named place a routine sends a resident to) draws nothing: its
+    # `text` is blank by design. A label with neither still warns.
+    mark = _project(_entity("DebugLabel", "m1", name="meadow_flock", text=""))
+    assert "contract.recommended_field_missing" not in _codes(mark)
+    bare = _project(_entity("DebugLabel", "m2", text=""))
+    assert "contract.recommended_field_missing" in _codes(bare)
+
+
 # ---------------------------------------------------------------------------
 # the three dispositions of an unrecognised value
 
@@ -285,7 +295,7 @@ def test_the_identifier_list_comes_from_the_contract_and_includes_surface_ramp()
 RUST_FIELD_KEYS = {
     "name", "presence", "on_invalid", "values", "patterns", "refused_patterns",
     "refused_samples", "normalize", "min_points", "positive", "nonzero",
-    "requires_value_of", "requires_fields", "conflicts_with", "entity_ref_target",
+    "requires_value_of", "blank_ok_with", "requires_fields", "conflicts_with", "entity_ref_target",
     "entity_ref_scope", "default", "sample", "poison", "note",
 }
 RUST_ENTITY_KEYS = {

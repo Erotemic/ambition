@@ -408,7 +408,7 @@ Seen and left for a decision or a later pass:
 
 | Item | What |
 |---|---|
-| ACT0-START-BAG | A new game starts with the development starter bag (`OwnedItems::starter`: five bombs, three health cells, held gadgets). The story gives Scout only the sword, and the bomb bag on the first King victory. A story-route bag is a provider choice that the hub and demos share today. |
+| ACT0-START-BAG | Settled by Jon's 2026-10-30 ruling (everything unlocked by default): a new game keeps the development starter bag (`OwnedItems::starter`: five bombs, three health cells, held gadgets). The story's reward is still placed: the King's bomb bag and two bombs behind the grave goods grille. A story-only bag (the sword alone) is a later choice, not a gap. |
 | ACT0-PARTY-MINE | The party's salt-mine check runs every three days (`npc_lives.ron` expeditions), Duckworth tells Scout when it leaves, and walking within reach of Cricket lights Scout's way as a lantern would (`presentation::lantern`). Nothing makes the party wait for Scout or fight beside Scout; a human walk with them is unchecked. |
 | ACT0-WOODS | The canopy is still the rangers' decks on posts; `fantasy_forest_bough` is published but drawn over the cast and not a walkable branch. |
 

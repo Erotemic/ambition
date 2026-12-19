@@ -335,6 +335,10 @@ changed:
   its room builds it closed and full. The salt-cutters' strongbox renews,
   and a board says so. Checked by `a_renewing_chest_is_full_after_a_rest`.
 
+- **Temper's health upgrade (canon).** Health plates (`healthplate`, three
+  fit, 40 coins at Temper's): each in the bag raises Scout's pool by 10,
+  derived every tick from the bag (`ambition_content::health_plates`).
+
 Seen and left for a decision or a later pass:
 
 | Item | What |

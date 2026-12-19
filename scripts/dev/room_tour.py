@@ -80,13 +80,15 @@ def ask(requests: Path, room: str, shot: Path, overview: float | None, timeout: 
     return "timed out"
 
 
-def launch(binary: Path, requests: Path, quality: str, display: str) -> subprocess.Popen:
+def launch(binary: Path, requests: Path, quality: str, display: str, room: str) -> subprocess.Popen:
     if subprocess.run(["pgrep", "-f", f"Xvfb {display}"], capture_output=True).returncode != 0:
         subprocess.Popen(["Xvfb", display, "-screen", "0", "1600x900x24"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(1)
     env = {**os.environ, "DISPLAY": display, "AMBITION_DEV_REQUESTS": str(requests), "AMBITION_QUALITY_PROFILE": quality}
     log = open(requests / "game.log", "w")
-    return subprocess.Popen([str(binary)], cwd=REPO, env=env, stdout=log, stderr=subprocess.STDOUT)
+    # A room to start in: without one the game opens on its menu, with no
+    # session to travel in.
+    return subprocess.Popen([str(binary), "--start-room", room], cwd=REPO, env=env, stdout=log, stderr=subprocess.STDOUT)
 
 
 def main(argv=None) -> int:
@@ -115,7 +117,7 @@ def main(argv=None) -> int:
     if args.launch:
         requests = out / "requests"
         requests.mkdir(exist_ok=True)
-        game = launch(Path(args.binary), requests, args.quality, args.display)
+        game = launch(Path(args.binary), requests, args.quality, args.display, rooms[0][0])
         print(f"launched the game (log {requests / 'game.log'}); waiting for it to start…", flush=True)
         time.sleep(20)
     else:

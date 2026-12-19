@@ -119,6 +119,17 @@ pub struct BossConduct {
     /// How far the body can move `[left, right, up, down]` before it meets
     /// a solid, each at most [`REACH_CAP`].
     pub reach: Option<[f32; 4]>,
+    /// The named points of the drawn body (its sheet's `points`), where the
+    /// frame last drawn puts them, in world units: the Gram Reaper's core.
+    /// Empty for a sheet that publishes none.
+    pub points: Vec<DrawnPoint>,
+}
+
+/// One named point of the drawn body ([`BossConduct::points`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct DrawnPoint {
+    pub name: String,
+    pub at: [f32; 2],
 }
 
 /// A decoded move and the part of it that is live.
@@ -192,8 +203,9 @@ impl Port for BossConductPort {
     /// Version 6 (2026-10-10): `size`. Version 7 (2026-10-12): the
     /// `swing` of `target_body`. Version 8 (2026-10-18): `awake`. Version 9
     /// (2026-10-20): `predecessor`. Version 10 (2026-11-09): `reach`. Version
-    /// 11 (2026-11-19): the predecessor's `hall`.
-    const KEY: PortKey = PortKey::new("ambition.boss.conduct", 11);
+    /// 11 (2026-11-19): the predecessor's `hall`. Version 12 (2026-12-18):
+    /// `points`.
+    const KEY: PortKey = PortKey::new("ambition.boss.conduct", 12);
     const ROLE: PortRole = PortRole::Trigger;
     type Value = BossConduct;
 
@@ -1310,13 +1322,14 @@ mod tests {
             awake: true,
             predecessor: Some(Predecessor { position: [600.0, 780.0], size: [84.0, 140.0], side: -1.0, alive: false, hall: Some(RoomHall { floor: 900.0, left: 40.0, right: 1200.0 }) }),
             reach: Some([12.0, REACH_CAP, 0.0, 33.5]),
+            points: vec![DrawnPoint { name: "core".into(), at: [3.5, -7.25] }],
         };
         assert_eq!(round::<BossConductPort>(&conduct), conduct);
         use ambition_extension_sdk::script::ScriptPort;
         assert_eq!(BossConductPort::from_script(&BossConductPort::to_script(&conduct)).unwrap(), conduct);
         let at_rest = BossConduct { target_body: Some(BodyBox { position: [1.0, 2.0], size: [3.0, 4.0], swing: None }), ..conduct.clone() };
         assert_eq!(round::<BossConductPort>(&at_rest), at_rest);
-        let bare = BossConduct { telegraph: None, active: Some(LiveMove { key: "x".into(), remaining: 1.0 }), target: None, hall: None, target_body: None, predecessor: None, reach: None, ..conduct };
+        let bare = BossConduct { telegraph: None, active: Some(LiveMove { key: "x".into(), remaining: 1.0 }), target: None, hall: None, target_body: None, predecessor: None, reach: None, points: Vec::new(), ..conduct };
         assert_eq!(round::<BossConductPort>(&bare), bare);
         for guarded in [false, true] {
             assert_eq!(round::<BossGuardPort>(&BossGuard { guarded }), BossGuard { guarded });

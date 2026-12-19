@@ -82,6 +82,7 @@ fn gnu_ton_sprite_metrics_fixture() -> ambition_sprite_sheet::ActorSpriteMetrics
         }),
         hitbox: None,
         frame_duration_secs: None,
+        points: Default::default(),
     };
     let descent_entry = AnimationMetrics {
         hurtbox: Some(AnimationBox {
@@ -97,6 +98,7 @@ fn gnu_ton_sprite_metrics_fixture() -> ambition_sprite_sheet::ActorSpriteMetrics
             frames: Vec::new(),
         }),
         frame_duration_secs: None,
+        points: Default::default(),
     };
     let mut animations: BTreeMap<String, AnimationMetrics> = BTreeMap::new();
     animations.insert("rest".to_string(), rest_entry);

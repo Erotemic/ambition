@@ -23,6 +23,14 @@ where
         "the side a conducted boss faces while its module holds its pose",
         |facing| facing.0.to_bits() as u64,
     );
+    // The points of the frame a conducted boss drew: recorded on a tick and
+    // read by the next tick's trigger, so a rewind restores them.
+    registrar.rollback_component_clone_checksum::<crate::conduct::DrawnPoints>(
+        OWNER,
+        "boss.drawn_points",
+        "the named points of the frame a conducted boss drew, read by its next trigger",
+        crate::conduct::DrawnPoints::checksum,
+    );
     registrar.rollback_component_clone::<crate::BossConfig>(OWNER, "boss.config");
     // A mount's walk that its rider's script asked for: the walk's
     // `CommandedMove` rewinds, and so must the mark that ends it with the ride.

@@ -269,7 +269,7 @@ def main(argv=None) -> int:
             sp.add_argument("--file", type=Path, required=True)
         if name == "apply":
             sp.add_argument("--ops", required=True, help="a JSON file's path, or the JSON itself: one operation or a list")
-        if name in ("compile", "import"):
+        if name in ("apply", "compile", "import"):
             sp.add_argument("--dry-run", action="store_true")
     # Options may come before the action (`--file F apply --ops O`).
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -293,7 +293,8 @@ def main(argv=None) -> int:
 
         for line in apply_ops(doc, load_ops(args.ops)):
             print(line)
-        args.file.write_text(json.dumps(doc, indent=1) + "\n")
+        if not args.dry_run:
+            args.file.write_text(json.dumps(doc, indent=1) + "\n")
         return 0
     world = find_world(doc["room"])
     project = io.load_project(world)

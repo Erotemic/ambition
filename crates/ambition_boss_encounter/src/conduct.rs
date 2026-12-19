@@ -87,6 +87,8 @@ pub fn queue_boss_conducts(
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     // The tracked body, read now: `ActorTarget` holds where the boss last saw it.
     bodies: Query<(&ae::BodyKinematics, Option<&ambition_combat::moveset::MovePlayback>)>,
+    // Where the frame it drew last tick put its sheet's named points.
+    drawn: Query<&DrawnPoints>,
 ) {
     if time.sim_dt() <= 0.0 {
         return;
@@ -175,6 +177,7 @@ pub fn queue_boss_conducts(
                 reach: geometry.map(|geometry| {
                     crate::hall::measure_reach(&geometry.0, kin.pos, kin.size() * 0.5, ambition_boss_special_port::REACH_CAP)
                 }),
+                points: drawn.get(boss).map(|points| points.0.clone()).unwrap_or_default(),
             },
         );
     }
@@ -1188,13 +1191,143 @@ pub fn draw_rows(
     }
 }
 
+/// Where a boss's drawn frame sits: its centre, the side it is drawn facing,
+/// and its size in world units. The pinned strike's hit shape and the drawn
+/// body's named points both place through this, so they agree with the art
+/// and with each other.
+fn drawn_frame(
+    boss: crate::BossRef,
+    metrics: &ambition_sprite_sheet::ActorSpriteMetrics,
+    facing: Option<&ConductedFacing>,
+) -> (ae::Vec2, f32, ae::Vec2) {
+    let side = if boss.unmirrored { 1.0 } else { facing.map_or(boss.drawn_side(), |side| side.0) };
+    let offset = metrics.combat_offset;
+    let center = boss.kin.pos - ae::Vec2::new(offset.x * side, offset.y);
+    (center, side, ambition_combat::body_geometry::sprite_world_size(metrics, boss.render_size()))
+}
+
+/// What a conducted boss draws, enough to place its sheet's named points
+/// ([`BossConduct::points`](ambition_boss_special_port::BossConduct::points)).
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct DrawnBodies<'w, 's> {
+    bosses: Query<'w, 's, (
+        crate::BossClusterRef,
+        &'static BossAttackState,
+        Option<&'static ambition_sprite_sheet::character::PinnedRow>,
+        Option<&'static ConductedFacing>,
+    )>,
+    catalog: Option<Res<'w, crate::ActiveSessionBosses>>,
+}
+
+impl DrawnBodies<'_, '_> {
+    /// The named points of the frame `boss` draws now, in world units: the
+    /// conductor's pinned row when it pins one, else the row its attack state
+    /// draws (as its hurtbox reads it), at the frame its elapsed time names.
+    /// Empty when its sheet publishes none. Simulation facts only: the
+    /// renderer's live frame sample is not read, so a conductor sees the same
+    /// points headless, windowed and on every peer.
+    pub fn points(&self, boss: Entity) -> Vec<ambition_boss_special_port::DrawnPoint> {
+        use ambition_combat::body_geometry::{world_space_animation_point, CombatGeometry as _};
+        let Ok((cluster, attack, pin, facing)) = self.bosses.get(boss) else { return Vec::new(); };
+        let boss = cluster.as_boss_ref();
+        let Some(metrics) = boss.status.sprite_metrics.as_ref() else { return Vec::new(); };
+        // The row drawn, and how to find its frame from a point's frame count.
+        let pinned = pin.and_then(|pin| {
+            pin.rows.iter().find_map(|name| metrics.animations.get(name))
+                .filter(|entry| !entry.points.is_empty())
+                .map(|entry| (entry, Frame::Pinned(pin)))
+        });
+        let chosen = pinned.or_else(|| {
+            let catalog = self.catalog.as_deref()?;
+            let ctx = crate::attack_geometry::BossVolumeContext::from_ref(&catalog.0, cluster.as_boss_ref(), attack);
+            let selection = ctx.hurtbox_selection();
+            selection.keys.iter().find_map(|key| metrics.animations.get(key))
+                .filter(|entry| !entry.points.is_empty())
+                .map(|entry| (entry, Frame::Selected { elapsed: selection.elapsed_s }))
+        });
+        let Some((entry, frame)) = chosen else { return Vec::new(); };
+        let (center, side, size) = drawn_frame(boss, metrics, facing);
+        entry.points.iter().filter_map(|(name, point)| {
+            let count = point.frames.len();
+            if count == 0 { return None; }
+            let index = match frame {
+                Frame::Pinned(pin) => entry.frame_duration_secs.map_or(0, |seconds| pin.frame_in(count, seconds)),
+                Frame::Selected { elapsed } => ambition_sprite_sheet::frame_at(entry, elapsed).unwrap_or(0),
+            };
+            let mut at = world_space_animation_point(point.frames[index.min(count - 1)],
+                metrics.frame_width, metrics.frame_height, center, size);
+            if side < 0.0 {
+                at.x = 2.0 * center.x - at.x;
+            }
+            Some(ambition_boss_special_port::DrawnPoint { name: name.clone(), at: [at.x, at.y] })
+        }).collect()
+    }
+}
+
+/// The named points of the frame a conducted boss drew this tick, recorded
+/// once its conductor's row is applied ([`record_drawn_points`]) and read by
+/// its next tick's trigger ([`BossConduct::points`](ambition_boss_special_port::BossConduct::points)).
+/// The pin itself is derived again every tick and is not snapshot state, so
+/// this is: a rewind restores the points its own past drew, and a
+/// resimulated tick reads them, not a pin from the abandoned future.
+#[derive(Component, Clone, Debug, Default, PartialEq)]
+pub struct DrawnPoints(pub Vec<ambition_boss_special_port::DrawnPoint>);
+
+impl DrawnPoints {
+    pub fn checksum(&self) -> u64 {
+        let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+        let mut mix = |value: u64| {
+            hash ^= value;
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        };
+        for point in &self.0 {
+            for byte in point.name.bytes() {
+                mix(u64::from(byte));
+            }
+            mix(u64::from(point.at[0].to_bits()));
+            mix(u64::from(point.at[1].to_bits()));
+        }
+        hash
+    }
+}
+
+/// Record each boss's drawn points after its conductor's requests are
+/// lowered, on each tick its conductor runs (one with a gameplay step: not in
+/// hitlag). On another tick its pin was not derived again, and after a
+/// rewind it would be a pin from the abandoned future, so the points kept
+/// are the last ones recorded. Every boss carries the component from birth
+/// (`BossConfig` requires it). A conductor that reads its points pins a row
+/// on every tick it runs, so the pin is a function of its state.
+pub fn record_drawn_points(
+    time: Res<ambition_time::WorldTime>,
+    drawn: DrawnBodies,
+    mut recorded: Query<(Entity, &mut DrawnPoints)>,
+) {
+    if time.sim_dt() <= 0.0 {
+        return;
+    }
+    for (boss, mut held) in &mut recorded {
+        let points = drawn.points(boss);
+        if held.0 != points {
+            held.0 = points;
+        }
+    }
+}
+
+/// How [`DrawnBodies::points`] finds the frame shown.
+#[derive(Clone, Copy)]
+enum Frame<'a> {
+    Pinned(&'a ambition_sprite_sheet::character::PinnedRow),
+    Selected { elapsed: f32 },
+}
+
 /// Project the pinned frame's strike into the world after the pose is set.
 pub fn project_art_strikes(
     mut outbox: ResMut<ExtensionOutbox>,
     mut strikes: ResMut<ambition_combat::extension::ProjectedArtStrikes>,
     bosses: Query<(crate::BossClusterRef, &ambition_sprite_sheet::character::PinnedRow, Option<&ConductedFacing>)>,
 ) {
-    use ambition_combat::body_geometry::{sprite_world_size, world_space_animation_box_volumes};
+    use ambition_combat::body_geometry::world_space_animation_box_volumes;
     for request in outbox.drain::<ambition_combat_port::HeldArtStrikePort>(&BOSS_CONDUCT) {
         let Ok((cluster, pin, facing)) = bosses.get(request.scope) else { continue; };
         let boss = cluster.as_boss_ref();
@@ -1202,11 +1335,9 @@ pub fn project_art_strikes(
         let Some(row) = pin.rows.iter().find_map(|name| metrics.animations.get(name)) else { continue; };
         let Some(hit) = row.hitbox.as_ref() else { continue; };
         let frame = row.frame_duration_secs.map(|seconds| pin.frame_in(hit.frames.len(), seconds));
-        let side = if boss.unmirrored { 1.0 } else { facing.map_or(boss.drawn_side(), |side| side.0) };
-        let offset = metrics.combat_offset;
-        let center = boss.kin.pos - ae::Vec2::new(offset.x * side, offset.y);
+        let (center, side, size) = drawn_frame(boss, metrics, facing);
         let shapes = world_space_animation_box_volumes(hit, frame, metrics.frame_width, metrics.frame_height,
-            center, sprite_world_size(metrics, boss.render_size()));
+            center, size);
         if let [shape] = shapes.as_slice() {
             let volume = if side < 0.0 { shape.mirrored_x(center.x) } else { shape.clone() };
             strikes.push(request, volume);
@@ -1771,5 +1902,55 @@ mod launch_and_bubble_tests {
             }
             other => panic!("not a speech bubble: {other:?}"),
         }
+    }
+}
+
+#[cfg(test)]
+mod drawn_point_tests {
+    use super::*;
+    use crate::clusters::test_support::{test_boss_config, test_boss_status};
+    use bevy::ecs::system::RunSystemOnce;
+
+    fn points_of(world: &mut World, boss: Entity) -> Vec<ambition_boss_special_port::DrawnPoint> {
+        world.run_system_once(move |drawn: DrawnBodies| drawn.points(boss)).expect("the system runs")
+    }
+
+    /// ⭐ A pinned frame's named point is where that frame draws it, placed by
+    /// the frame map the pinned strike uses, and mirrored with the art. The
+    /// control: a sheet that publishes no points gives none.
+    #[test]
+    fn a_pinned_frames_core_is_where_that_frame_draws_it() {
+        let core = ambition_sprite_sheet::AnimationPoint { frames: vec![(60.0, 80.0), (70.0, 90.0)] };
+        let exposed = ambition_sprite_sheet::AnimationMetrics {
+            frame_duration_secs: Some(0.1),
+            points: [("core".to_string(), core)].into_iter().collect(),
+            ..Default::default()
+        };
+        // A 100x200 frame drawn 50x100 world units: half a unit a pixel.
+        let metrics = ambition_sprite_sheet::ActorSpriteMetrics {
+            frame_width: 100,
+            frame_height: 200,
+            sprite_render_size: ae::Vec2::new(50.0, 100.0),
+            animations: [("exposed".to_string(), exposed)].into_iter().collect(),
+            ..Default::default()
+        };
+        let mut world = World::new();
+        let (mut status, health) = test_boss_status(10, BossEncounterPhase::Phase1);
+        status.sprite_metrics = Some(metrics);
+        let mut kin = ae::BodyKinematics::default();
+        kin.pos = ae::Vec2::new(500.0, 300.0);
+        let mut pin = ambition_sprite_sheet::character::PinnedRow::default();
+        pin.pin(&["exposed"], 0.15, false);
+        let config = test_boss_config("reaper", "Reaper", "clockwork_warden");
+        let boss = world.spawn((kin, config.clone(), status.clone(), health.clone(), BossAttackState::default(), pin.clone(), ConductedFacing(1.0))).id();
+        // Frame 1 draws it at (70, 90): 20 px right of the frame's middle and
+        // 10 px above it.
+        assert_eq!(points_of(&mut world, boss), vec![ambition_boss_special_port::DrawnPoint { name: "core".into(), at: [510.0, 295.0] }]);
+        world.entity_mut(boss).insert(ConductedFacing(-1.0));
+        assert_eq!(points_of(&mut world, boss)[0].at, [490.0, 295.0], "a boss drawn facing left draws its core mirrored");
+
+        status.sprite_metrics = Some(ambition_sprite_sheet::ActorSpriteMetrics { frame_width: 100, frame_height: 200, ..Default::default() });
+        let bare = world.spawn((kin, config, status, health, BossAttackState::default(), pin, ConductedFacing(1.0))).id();
+        assert!(points_of(&mut world, bare).is_empty(), "a sheet with no points publishes none");
     }
 }

@@ -11,23 +11,34 @@ Bosses has a practice copy at `hall_gram_reaper_arena`.
   Volley. Graph Cut's hit shape is the drawn blade's, published with the
   sheet (`attack_side`'s hitbox): a stale sheet without it leaves the scythe
   harmless.
-- **The basis.** His guard is the vectors from his chest to the live
-  crystals, measured where he stands now. It holds while they span the
-  plane. Phase I raises three (a column pair and one off it), Phase II five
-  (a falling line of three and two off it), the enrage six (a column of
-  three and a falling line of three). Every crystal is within a jump of the
-  floor, and the line that can weaken him is drawn on the far side from him.
-- **Rank deficiency.** Break the crystals off a line, then bring him onto
-  it: the rest no longer spans the plane, the basis shatters and the gold
-  core opens. Any two crystals make such a line, so a basis worn down to two
-  always has a way in. A guide line runs through each line of crystals,
-  faint while others hold the plane and gold when it is all that is left,
-  brighter as his chest nears it. One crystal left opens him at once. He
-  never breaks his own basis.
-
-Attack the Reaper while the gold core pulses. His body accepts damage during
-the opening. The growing marks show where new crystals will form. The guard
-returns when every new crystal is present and alive.
+- **The basis.** His guard is the vectors from his gold core to the live
+  crystals, measured where his core is drawn now: the sheet publishes the
+  core of every frame (`points.core`), and the conductor reads it
+  (`BossConduct::points`). It holds while the crystals and his core are not
+  all on one line. Phase I raises three (a pair on a shallow line and one
+  off it), Phase II five (a line of three and two off it), the enrage six
+  (two lines of three falling outward from the middle). Every crystal is
+  within a jump of the floor, and the lines are shallow (13°) and meet his
+  core's height 140 px or more from their nearest crystal, so no crystal is
+  inside him when he lines up. The line that can weaken him forms on the far
+  side from him. No three crystals are nearly on one line unless they are an
+  authored line.
+- **Rank deficiency.** Break the crystals off a line, then bring his core
+  onto it (within 9 px): the rest no longer spans the plane, the basis
+  shatters and he opens. He crosses a line walking along it or rising out of
+  a strike's recovery. Any two crystals make such a line, so a basis worn
+  down to two always has a way in. A guide runs through each line of
+  crystals from the spot it meets his core's height, faint while others hold
+  the plane; when its crystals are all that is left it turns gold, a gold
+  diamond marks the spot, and it brightens as his core nears it. One crystal
+  left opens him at once. He never breaks his own basis.
+- **The opening.** He collapses (`exposed`), and his gold core beats like a
+  heart (`exposed_beat`, looped: a strong swell, a weaker one, rest, about
+  75 a minute) with a few gold sparks on each first swell. Attack him then.
+  The growing marks show where new crystals will form. The guard returns
+  when every new crystal is present and alive.
+- **Phase locks.** The lock into Phase II plays `phase_shift` and the lock
+  into the enrage plays `ascend` while the larger basis forms.
 
 ## Run and record
 

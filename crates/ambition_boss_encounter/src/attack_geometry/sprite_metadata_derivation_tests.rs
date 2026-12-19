@@ -202,6 +202,7 @@ fn damageable_volumes_uses_per_animation_hurtbox_during_attack() {
             }),
             hitbox: None,
             frame_duration_secs: None,
+            points: Default::default(),
         },
     );
     let metrics = ActorSpriteMetrics {
@@ -306,6 +307,7 @@ fn damageable_volumes_samples_per_frame_hurtbox_from_animation_elapsed() {
                 ],
             }),
             hitbox: None,
+            points: Default::default(),
         },
     );
     let metrics = ActorSpriteMetrics {
@@ -389,6 +391,7 @@ fn animation_frame_sample_overrides_elapsed_frame_for_authored_boxes() {
                 ],
             }),
             hitbox: None,
+            points: Default::default(),
         },
     );
     let metrics = ActorSpriteMetrics {
@@ -477,6 +480,7 @@ fn idle_rest_hurtbox_follows_the_live_animation_frame() {
                 ],
             }),
             hitbox: None,
+            points: Default::default(),
         },
     );
     let metrics = ActorSpriteMetrics {
@@ -608,6 +612,7 @@ fn gnu_head_descent_accepts_visual_row_alias_for_runtime_boxes() {
                     },
                 ],
             }),
+            points: Default::default(),
         },
     );
 
@@ -999,6 +1004,7 @@ fn a_samples_profile_decides_the_frame_even_when_its_animation_key_does_not_matc
                 ],
             }),
             hitbox: None,
+            points: Default::default(),
         },
     );
     let metrics = ActorSpriteMetrics {
@@ -1102,6 +1108,7 @@ fn the_hitbox_path_also_takes_its_frame_from_the_profile_not_the_key() {
                     },
                 ],
             }),
+            points: Default::default(),
         },
     );
     let metrics = ActorSpriteMetrics {
@@ -1202,6 +1209,7 @@ fn an_idle_sample_carries_its_frame_and_an_absent_key_cannot_say_that() {
                     ],
                 }),
                 hitbox: None,
+                points: Default::default(),
             },
         );
     }
@@ -1331,6 +1339,7 @@ fn a_profile_claiming_no_rows_still_finds_the_row_its_sample_names() {
                 }],
             }),
             hitbox: None,
+            points: Default::default(),
         },
     );
     let metrics = ActorSpriteMetrics {

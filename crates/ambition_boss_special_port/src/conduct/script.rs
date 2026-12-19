@@ -68,6 +68,17 @@ ambition_extension_sdk::port_record! {
         predecessor: Option<Predecessor>,
         /// Free movement distances [left, right, up, down], each capped at REACH_CAP.
         reach: Option<[f32; 4]>,
+        /// Named points of the drawn body, where the last drawn frame puts them.
+        points: Vec<DrawnPoint>,
+    }
+}
+
+ambition_extension_sdk::port_record! {
+    DrawnPoint {
+        /// The point's name in the sheet (`core`).
+        name: String,
+        /// World position, in world units with +Y down.
+        at: [f32; 2],
     }
 }
 

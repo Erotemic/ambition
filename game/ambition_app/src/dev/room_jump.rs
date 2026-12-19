@@ -3,7 +3,9 @@
 //!
 //! A tool writes `.agent/game_requests/goto_room.json` (the directory is
 //! `AMBITION_DEV_REQUESTS` when set): `{"id": "...", "room": "...",
-//! "screenshot": "path.png"}` (`screenshot` optional). The game answers in
+//! "screenshot": "path.png", "overview": 4.0}` (`screenshot` and `overview`
+//! optional; `overview` photographs through the developer overview camera at
+//! that scale of the ordinary view, then puts the camera back). The game answers in
 //! `goto_room.status.json` beside it: `requested`, `refused`, `travelling`,
 //! `arrived`, `photographed`, or `failed`, with the request's id.
 //!
@@ -49,6 +51,10 @@ struct Request {
     id: String,
     room: String,
     screenshot: Option<PathBuf>,
+    /// Photograph through the developer overview camera at this scale of the
+    /// ordinary view (a whole room: its size over the view's), then put the
+    /// camera back.
+    overview: Option<f32>,
 }
 
 /// Where the request and status files are: `AMBITION_DEV_REQUESTS`, else
@@ -68,6 +74,11 @@ pub(crate) struct RoomJump {
     waiting: Option<Request>,
     travelling: Option<Request>,
     settle: u32,
+    /// When this game started: a request written before it is an old one,
+    /// left behind by an earlier run, and is not served.
+    started: Option<SystemTime>,
+    /// The developer camera to put back a few frames after an overview photograph.
+    restore_camera: Option<(u32, bool, f32)>,
 }
 
 pub(crate) fn install(app: &mut App) {
@@ -75,7 +86,7 @@ pub(crate) fn install(app: &mut App) {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(".agent/game_requests"));
     app.insert_resource(DevRequestDir(dir))
-        .init_resource::<RoomJump>()
+        .insert_resource(RoomJump { started: Some(SystemTime::now()), ..default() })
         .add_systems(
             PreUpdate,
             (
@@ -114,7 +125,11 @@ fn read_request(time: Res<Time<Real>>, dir: Res<DevRequestDir>, mut jump: ResMut
     if jump.last_seen == Some(modified) {
         return;
     }
+    let first_look = jump.last_seen.is_none();
     jump.last_seen = Some(modified);
+    if first_look && jump.started.is_some_and(|started| modified < started) {
+        return;
+    }
     let Ok(text) = std::fs::read_to_string(&path) else { return };
     let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else {
         warn!(target: "ambition::room_jump", "{} is not JSON", path.display());
@@ -131,6 +146,7 @@ fn read_request(time: Res<Time<Real>>, dir: Res<DevRequestDir>, mut jump: ResMut
         id: id.to_string(),
         room: room.to_string(),
         screenshot: value["screenshot"].as_str().map(PathBuf::from),
+        overview: value["overview"].as_f64().map(|scale| scale as f32),
     };
     jump.served = Some(request.id.clone());
     write_status(&jump, &request.id, &request.room, "requested", "");
@@ -199,7 +215,19 @@ fn follow_room_jump(
     mut jump: ResMut<RoomJump>,
     primary: ambition_platformer2d::world::rooms::PrimaryLiveRoomSpec,
     carriers: Query<&Departure, With<RoomJumpCarrier>>,
+    mut tools: Option<ResMut<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>>,
 ) {
+    if let Some((frames, overview, scale)) = jump.restore_camera {
+        if frames == 0 {
+            if let Some(tools) = tools.as_deref_mut() {
+                tools.overview_camera = overview;
+                tools.overview_camera_scale = scale;
+            }
+            jump.restore_camera = None;
+        } else {
+            jump.restore_camera = Some((frames - 1, overview, scale));
+        }
+    }
     let Some(request) = jump.travelling.clone() else { return };
     let here = primary.spec().map(|spec| spec.id.clone());
     if here.as_deref() != Some(request.room.as_str()) {
@@ -212,6 +240,11 @@ fn follow_room_jump(
     jump.settle += 1;
     if jump.settle == 1 {
         write_status(&jump, &request.id, &request.room, "arrived", "");
+        if let (Some(scale), Some(tools)) = (request.overview, tools.as_deref_mut()) {
+            jump.restore_camera = Some((u32::MAX, tools.overview_camera, tools.overview_camera_scale));
+            tools.overview_camera = true;
+            tools.overview_camera_scale = scale.max(1.0);
+        }
     }
     let Some(path) = request.screenshot.clone() else {
         jump.travelling = None;
@@ -222,6 +255,10 @@ fn follow_room_jump(
     }
     jump.travelling = None;
     photograph(&mut commands, &jump, &request, path);
+    if let Some((_, overview, scale)) = jump.restore_camera {
+        // A few frames on: the screenshot is read from a frame already drawn.
+        jump.restore_camera = Some((10, overview, scale));
+    }
 }
 
 #[cfg(all(feature = "visible", not(target_arch = "wasm32")))]

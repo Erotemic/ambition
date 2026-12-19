@@ -128,7 +128,7 @@ fn batches_with(lead: &SceneryCardSpec, card: &SceneryCardSpec) -> bool {
 /// The z band of the 2D view for a card at `depth`: behind the room's blocks
 /// for a card behind the play plane, in front of the cast for a card in front
 /// of it. A nearer card has a larger z.
-pub(super) fn plane_z(depth: f32) -> f32 {
+pub fn plane_z(depth: f32) -> f32 {
     use ambition_platformer2d_core::config::WORLD_Z_PLAYER;
     // -14..-10 keeps a card in front of the parallax panels (-18..-15) and
     // behind the room's backdrop props, water backdrop and blocks.

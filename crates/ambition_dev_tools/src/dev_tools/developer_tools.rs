@@ -100,6 +100,10 @@ pub struct DeveloperTools {
     pub inspector_visible: bool,
     /// Show the heavier full-world entity/resource inspector.
     pub world_inspector_visible: bool,
+    /// Edit the room on screen: select, move and remove its cards, props and
+    /// placements (the app's `dev::room_editor`). Not kept between sessions.
+    #[serde(skip)]
+    pub room_editor_visible: bool,
     /// Master switch for Bevy gizmo overlays. `F1` still controls the old HUD/debug mode.
     pub gizmos_enabled: bool,
     pub show_hud: bool,
@@ -207,6 +211,7 @@ impl Default for DeveloperTools {
             god_blink_experiences: Default::default(),
             inspector_visible: false,
             world_inspector_visible: false,
+            room_editor_visible: false,
             // Desktop keeps the detailed layers ready behind the shared
             // debug-overlay gate. Android also disables the heavier layers so
             // the touch HUD and gameplay viewport remain usable on a small screen.
@@ -512,6 +517,14 @@ impl DeveloperTools {
             (mode, false, false) => mode,
         };
         self.apply_debug_art_mode(mode);
+    }
+}
+
+impl DeveloperTools {
+    /// Whether any developer egui panel is up: the egui pass and the panel
+    /// camera run only then.
+    pub fn any_panel_visible(&self) -> bool {
+        self.inspector_visible || self.world_inspector_visible || self.room_editor_visible
     }
 }
 

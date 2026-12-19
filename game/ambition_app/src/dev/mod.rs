@@ -27,6 +27,8 @@ pub mod portal_inspector;
 pub mod rollback_observatory;
 #[cfg(feature = "dev_tools")]
 mod room_jump;
+#[cfg(all(feature = "dev_tools", feature = "render"))]
+mod room_editor;
 #[cfg(feature = "dev_tools")]
 pub use room_jump::DevRequestDir;
 
@@ -56,6 +58,9 @@ impl Plugin for DevToolsPlugin {
         // A tool sends the running game to a room (`.agent/game_requests/`).
         #[cfg(feature = "dev_tools")]
         room_jump::install(app);
+        // Shift+F11: edit the room on screen, in the game.
+        #[cfg(all(feature = "dev_tools", feature = "render"))]
+        room_editor::install(app);
         install_egui_inspectors(app);
         install_debug_input_context(app);
     }
@@ -82,10 +87,14 @@ fn install_debug_input_context(app: &mut App) {
     fn declare_debug_context(
         mut egui: Query<&mut EguiContext, With<PrimaryEguiContext>>,
         mut participants: Query<&mut ParticipantContexts, With<InputParticipant>>,
+        tools: Option<Res<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>>,
     ) {
-        let typing = egui
-            .iter_mut()
-            .any(|mut context| context.get_mut().egui_wants_keyboard_input());
+        // The room editor holds the player too: its clicks, drags and keys
+        // edit the room and must not also steer the character.
+        let typing = tools.is_some_and(|tools| tools.room_editor_visible)
+            || egui
+                .iter_mut()
+                .any(|mut context| context.get_mut().egui_wants_keyboard_input());
         for mut contexts in &mut participants {
             // Touch the component only when the claim actually moves, so a
             // quiet frame is not a change-detection event downstream.
@@ -166,6 +175,9 @@ fn install_egui_inspectors(app: &mut App) {
                     DeveloperAction::ToggleWorldInspector => {
                         tools.world_inspector_visible = !tools.world_inspector_visible;
                     }
+                    DeveloperAction::ToggleRoomEditor => {
+                        tools.room_editor_visible = !tools.room_editor_visible;
+                    }
                     _ => {}
                 }
             }
@@ -175,9 +187,7 @@ fn install_egui_inspectors(app: &mut App) {
             mut latch: ResMut<DeveloperEguiPassLatch>,
             tools: Option<Res<DeveloperTools>>,
         ) {
-            latch.0 = tools.is_some_and(|tools| {
-                tools.inspector_visible || tools.world_inspector_visible
-            });
+            latch.0 = tools.is_some_and(|tools| tools.any_panel_visible());
         }
 
         fn developer_egui_pass_wanted(
@@ -260,7 +270,7 @@ fn install_egui_inspectors(app: &mut App) {
             tools: Res<DeveloperTools>,
             mut cameras: Query<&mut Camera, With<DeveloperPanelCamera>>,
         ) {
-            let wanted = tools.inspector_visible || tools.world_inspector_visible;
+            let wanted = tools.any_panel_visible();
             for mut camera in &mut cameras {
                 if camera.is_active != wanted {
                     camera.is_active = wanted;

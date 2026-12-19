@@ -36,12 +36,16 @@ pub enum DeveloperAction {
     /// faction, guard, invulnerability and damage. Pressed again, it hides
     /// the overlay.
     ToggleCombatDebug,
+    /// Edit the room on screen in the game: hover names what is under the
+    /// pointer, a click selects it, a drag moves it, and each edit is written
+    /// to the room's sources by the Ambition Editor's dress operation.
+    ToggleRoomEditor,
 }
 
 impl DeveloperAction {
     /// Every action, in declaration order. A settings file names an action by
     /// its [`Self::name`], looked up here.
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::ToggleDebugOverlay,
         Self::ToggleSlowMotion,
         Self::ToggleInspector,
@@ -57,6 +61,7 @@ impl DeveloperAction {
         Self::ToggleLdtkAutoApply,
         Self::ToggleGamepadProbe,
         Self::ToggleCombatDebug,
+        Self::ToggleRoomEditor,
     ];
 
     /// The name a settings file uses (`ToggleDebugOverlay`).
@@ -100,12 +105,12 @@ mod tests {
                 | DeveloperAction::DumpPortalViewCones | DeveloperAction::RequestRollbackProof
                 | DeveloperAction::QuitToHome | DeveloperAction::ApplyLdtkReload
                 | DeveloperAction::ToggleLdtkAutoApply | DeveloperAction::ToggleGamepadProbe
-                | DeveloperAction::ToggleCombatDebug => (),
+                | DeveloperAction::ToggleCombatDebug | DeveloperAction::ToggleRoomEditor => (),
             };
             assert!(seen.insert(action), "{action:?} is listed twice");
             assert_eq!(DeveloperAction::named(&action.name()), Some(action));
         }
-        assert_eq!(seen.len(), 15);
+        assert_eq!(seen.len(), 16);
         assert_eq!(DeveloperAction::named("NoSuchAction"), None);
     }
 }

@@ -80,8 +80,14 @@ def resolve_targets(level: dict, ops: list[dict]) -> list[dict]:
     for op in ops:
         if op.get("op") in ("move_prop", "set_prop", "remove_prop") and op.get("iid") and not any(
                 e["iid"] == op["iid"] for e in entities):
-            # Not an iid of this room: perhaps a kind or a name.
-            op = {**{k: v for k, v in op.items() if k != "iid"}, "kind": op["iid"]}
+            # Not an iid of this room: perhaps the entity's `id` field (the id
+            # the game knows a placement by), a kind or a name.
+            by_id = [e for e in entities if any(fi.get("__identifier") == "id" and fi.get("__value") == op["iid"]
+                                                for fi in e.get("fieldInstances") or [])]
+            if len(by_id) == 1:
+                op = {**op, "iid": by_id[0]["iid"]}
+            else:
+                op = {**{k: v for k, v in op.items() if k != "iid"}, "kind": op["iid"]}
         if op.get("op") in ("move_prop", "set_prop", "remove_prop") and not op.get("iid"):
             want = {k: op[k] for k in ("kind", "name") if k in op}
             if not want:

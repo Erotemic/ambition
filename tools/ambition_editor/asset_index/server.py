@@ -471,7 +471,8 @@ def dress(repo: Path, data: dict) -> dict:
             result = dressing.fast_apply(room, ops)
         except SystemExit as error:
             raise ValueError(str(error)) from None
-        _ask_the_game_to_reload(repo, result["revision"])
+        if data.get("reload", True):
+            _ask_the_game_to_reload(repo, result["revision"])
         return result
     if action == "undo":
         tool = repo / "tools" / "ambition_ldtk_tools"
@@ -483,7 +484,8 @@ def dress(repo: Path, data: dict) -> dict:
             revision = dressing.undo(room)
         except SystemExit as error:
             raise ValueError(str(error)) from None
-        _ask_the_game_to_reload(repo, f"undo-{revision}")
+        if data.get("reload", True):
+            _ask_the_game_to_reload(repo, f"undo-{revision}")
         return {"message": f"{room}: undid revision {revision}"}
     command = ["bash", str(repo / "scripts" / "regen" / "dress.sh"), action, "--room", room]
     with tempfile.TemporaryDirectory(prefix="dress-") as scratch:

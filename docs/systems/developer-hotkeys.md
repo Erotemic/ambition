@@ -23,6 +23,7 @@ match the semantic action rather than reading function keys independently.
 | `F10` | Quit session to the home route |
 | `F11` | Validate/apply pending LDtk content |
 | `F12` | Toggle LDtk auto-apply |
+| `Shift+F11` | Room editor: select, move and remove the room's cards, props, doors and placements in the game (`dev/room_editor.rs`) |
 
 These bindings are defaults, not an additional gameplay input layer. Add or
 change chords in `DeveloperHotkeyBindings::default`; the plugin validates
@@ -56,3 +57,22 @@ constant. See `game/ambition_app/src/dev/gamepad_probe.rs` and
 
 The probe diagnoses input; calibration or control-policy changes belong to the
 shared input system, not in a fighter-specific workaround.
+
+## Room editor (`Shift+F11`)
+
+Edits the room on screen, in the game, where its art, parallax and draw
+order are right. Hover names what is under the pointer; a click selects it,
+a drag moves it, Tab steps through everything under the pointer (smallest
+first), arrows nudge it (Shift: 16), PgUp/PgDn move a card nearer or deeper,
+Delete removes it and Ctrl+Z undoes the room's last edit. The panel lists
+every object with a filter, hides depth bands (far cards, cards behind the
+play plane, props and placements, cards in front) and shows the pointer's
+room coordinates. The player is held while it is open; `F5` shows more of
+the room.
+
+Each edit is one `dress` operation, posted to the Ambition Editor server
+(`AMBITION_EDITOR_ADDR`, default `127.0.0.1:8767`; `python3
+scripts/asset_inspector.py serve`), which writes it to the object's owner: the
+world, the overrides its generator keeps, or a card's Scene Composer recipe.
+The game then reloads the world. Without the server it runs
+`scripts/regen/dress.sh`, slower. `AMBITION_ROOM_EDITOR=1` opens it at start.

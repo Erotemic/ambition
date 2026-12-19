@@ -93,6 +93,8 @@ impl Default for DeveloperHotkeyBindings {
             bind(A::QuitToHome, C::key(KeyCode::F10)),
             bind(A::ApplyLdtkReload, C::key(KeyCode::F11)),
             bind(A::ToggleLdtkAutoApply, C::key(KeyCode::F12)),
+            // Beside the world reload it feeds: Shift+F11 edits the room on screen.
+            bind(A::ToggleRoomEditor, C::shift(KeyCode::F11)),
         ])
     }
 }

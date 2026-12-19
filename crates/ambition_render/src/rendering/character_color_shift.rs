@@ -36,15 +36,12 @@ pub fn authored_shift(catalog: &CharacterCatalog, look: &str) -> Option<Characte
 /// Each body wears its look's authored shift.
 pub fn wear_authored_color_shifts(
     mut commands: Commands,
-    catalog: Option<Res<CharacterCatalog>>,
+    catalog: Res<CharacterCatalog>,
     bodies: Query<
         (Entity, Option<&WornSkin>, Option<&CharacterForm>, Option<&CharacterColorShift>, Has<AuthoredColorShift>),
         Or<(With<WornSkin>, With<CharacterForm>)>,
     >,
 ) {
-    let Some(catalog) = catalog else {
-        return;
-    };
     for (body, skin, form, worn, authored) in &bodies {
         let look = skin.map(WornSkin::id).or_else(|| form.map(CharacterForm::id));
         match (look.and_then(|look| authored_shift(&catalog, look)), worn) {

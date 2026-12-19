@@ -166,6 +166,8 @@ allow = [
     "ambition_demo_mary_o",
     "ambition_demo_smash",
     "ambition_demo_twintrack",
+    # The saloon poker table, a hub game route (2026-12-17).
+    "ambition_poker",
     "ambition_sim_harness",
     "ambition_causal",
     # The visible app as a hosted world's host or guest, behind the
@@ -379,6 +381,9 @@ file = "crates/ambition_platformer2d_runtime/src/sandbox_reset.rs"
 # was: architecture_boundaries_abilities_live_under_abilities_layer
 # ⚠ Possession left this list in AP14 (`d260b372c`): it is control authority,
 # not an ability, and lives at `control/possession.rs`.
+# ⚠ The blink's landing left it 2026-12-18 (`db7099481`): a line teleport's
+# landing is a cast against the collision world, the core's operation
+# (`ambition_platformer2d_core::movement::line_teleport`).
 [[policy]]
 id = "game.abilities-under-layer"
 scope = "game"
@@ -388,7 +393,7 @@ watch_paths = ["crates/ambition_abilities/src"]
 rationale = "player abilities live under src/abilities/; the shockwave, beam, volley, meteor, sentry, vortex, dive, mark/recall and grapple are procedural modules (game/ambition_content_modules), held to their native references by ambition_content's parity tests"
 source_doc = "docs/architecture/architecture-boundaries.md"
 severity = "error"
-paths = ["crates/ambition_abilities/src/traversal/blink.rs", "crates/ambition_abilities/src/traversal/mark_recall.rs", "crates/ambition_abilities/src/ranged/bomb.rs", "crates/ambition_abilities/src/module_entity.rs", "crates/ambition_abilities/src/thrown/gravity_grenade.rs", "game/ambition_content_modules/src/shockwave.rs", "game/ambition_content_modules/src/beam.rs", "game/ambition_content_modules/src/volley.rs", "game/ambition_content_modules/src/meteor.rs", "game/ambition_content_modules/src/sentry.rs", "game/ambition_content_modules/src/vortex.rs", "game/ambition_content_modules/src/dive.rs", "game/ambition_content_modules/src/mark_recall.rs", "game/ambition_content_modules/src/grapple.rs", "crates/ambition_abilities/src/thrown/puppy_slug_gun.rs"]
+paths = ["crates/ambition_abilities/src/traversal/mark_recall.rs", "crates/ambition_abilities/src/ranged/bomb.rs", "crates/ambition_abilities/src/module_entity.rs", "crates/ambition_abilities/src/thrown/gravity_grenade.rs", "game/ambition_content_modules/src/shockwave.rs", "game/ambition_content_modules/src/beam.rs", "game/ambition_content_modules/src/volley.rs", "game/ambition_content_modules/src/meteor.rs", "game/ambition_content_modules/src/sentry.rs", "game/ambition_content_modules/src/vortex.rs", "game/ambition_content_modules/src/dive.rs", "game/ambition_content_modules/src/mark_recall.rs", "game/ambition_content_modules/src/grapple.rs", "crates/ambition_abilities/src/thrown/puppy_slug_gun.rs"]
 
 [[policy]]
 id = "game.abilities-not-at-crate-root"

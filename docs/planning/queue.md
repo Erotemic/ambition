@@ -1596,6 +1596,51 @@ held-items cut).** The reds that were not mine:
   contacts). Publishing `band_drum_kit`, `ranger_station_cot`,
   `port_tavern_stool` and `gnome_tinker` turned them green.
 
+**Exhaustive plan 2026-12-19 (`--run-everything-you-probably-dont-need-this`
+at `aafa86383`, Jon's ask).** 98 jobs, about 8 hours. It used 107 of 108 GB
+free and stopped before 7 jobs (the outlander consumer and one host compile
+died of a full disk first). Fixed:
+- Smash, Mary-O and Sanic with `visible` (104 tests): a composition without
+  the boss domain has no `BossCatalog` since that domain was selected above
+  the core (6032977ff), and `PlatformerAssetsPlugin` and `bind_game_assets`
+  required one. They require it only where the boss domain is installed.
+- `ambition_boss_encounter` with `content_pack` alone did not compile: a boss
+  names its intro scene by the cutscene library's schema (56c5b6c7b), so the
+  feature turns on `ambition_cutscene/content_pack`.
+- The headless profile witnesses (`--no-default-features`) had not compiled
+  since 10-28 (the fixture reads `SpriteContent`; now a dev-dependency), and
+  without `dialogue` they had no full engine to compare with. The job keeps
+  `dialogue`, which is not presentation.
+- Workspace policies: the blink landing's move (db7099481) left two policies
+  on a missing file; three new manifest edges (`DrivenBodies`, the abilities'
+  view rows, the app's poker route) are listed with their reasons;
+  `wear_authored_color_shifts` read the character catalog as optional; and
+  two modules passed 5,000 lines (`moveset/mod.rs`: the move admission is
+  its own module; `capture_scene.rs`: its help text and tests are files of
+  their own).
+- Two dialogue gates read an unanswered question as no (Gordon's outing,
+  Temper's lantern); they ask `verdict(…)`.
+- Behind the boss panic, ten Sanic `visible` tests were stale. They
+  settled for 5 or 12 frames, but a standalone session waits for its first
+  images and music (5de79ab7f); they wait for the route as Mary-O's do. The
+  start-line sign test read the sign's own text, which is empty when its
+  keys have published pictures (the sign is drawn in pieces); it reads the
+  words the legend fills (`ControlLegend::template`).
+
+Open:
+- `check_props_over_walks.py`: 34 prop kinds over walks that
+  `props_over_walks.txt` does not class. It has been red since at least
+  12-04 (15 kinds then) and grows with the content. Each kind needs its art
+  read to class it as scenery or structure.
+- Seven `app_it` tests in the Hobford staging (peers' work in progress at
+  the time): `local_play_modes` (3) and
+  `a_conversation_waits_under_the_pause_menu` find no `npc_bob` in the room
+  their helper expects; `scout_rests_before_her_visit_ends_and_the_night_waits_for_her`
+  (Alice offers no "I'll tell him."); `a_pre_raid_visit_does_not_prevent_telling_the_miller`
+  (the crossing to `intro_millstream` does not end in 600 frames);
+  `the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade` (no route
+  graph).
+
 **Fixed 2026-12-13:**
 `door_entry::walking_out_of_gap_run_door_stays_clear_of_stagger_steps_platform`
 (routine-skipped, so no routine lane saw it). An arrival places a body a

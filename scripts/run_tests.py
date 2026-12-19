@@ -1165,12 +1165,14 @@ def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
     # run of `supported_profiles` builds the drawing host too, so it cannot show that a
     # headless profile does not depend on it; this run can. It also carries the dependency
     # closure half of the contract: no `ambition_render` in this feature set's tree
-    # (`scripts/checks/check_engine_profiles.py` reads that).
+    # (`scripts/checks/check_engine_profiles.py` reads that). It keeps `dialogue`,
+    # which is not presentation: the witnesses compare each profile with the full
+    # engine, and a build without the dialogue plugin has no full engine to compare.
     if everything and (not only or "ambition_platformer2d_host" in only):
         check_jobs.append(Job(
             "engine profiles: headless witnesses with no renderer (--no-default-features)",
             [CARGO, "test", "-p", "ambition_platformer2d_host", "--no-default-features",
-             "--test", "supported_profiles"]))
+             "--features", "dialogue", "--test", "supported_profiles"]))
 
     # Exhaustive mode also exercises the causal feature against the real app composition rather
     # than assuming that a leaf-crate feature compile proves the assembled consumer.

@@ -191,10 +191,10 @@ Temper: Hello. Do you need something mended?
     Temper: Crossguard, handle, that sort of thing. If there's something wrong inside, take it to Kit.
 -> What else do you make?
     Temper: Hinges, ploughshares, knives. Whatever somebody needs. I've got two orders for new hinges up at the inn.
--> A lantern for the salt mine, 15 coins. <<if can_buy("lantern", 15) and not condition("inventory.holds", "lantern")>>
+-> A lantern for the salt mine, 15 coins. <<if can_buy("lantern", 15) and verdict("inventory.holds", "lantern") == "not_satisfied">>
     <<buy_item "lantern" 15>>
     Temper: Iron frame, glass you can drop once. Tuppence sells a brighter one. Mine still works when it's wet.
--> Do you have a lantern? <<if not can_buy("lantern", 15) and not condition("inventory.holds", "lantern")>>
+-> Do you have a lantern? <<if not can_buy("lantern", 15) and verdict("inventory.holds", "lantern") == "not_satisfied">>
     Temper: Fifteen coins, when you have them. The salt mine eats the cheap ones.
 -> A health plate for my frame, 40 coins. <<if can_buy("healthplate", 40)>>
     <<buy_item "healthplate" 40>>

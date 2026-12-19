@@ -41,6 +41,11 @@ impl ControlLegend {
         })
     }
 
+    /// The authored text, with each control named by its action.
+    pub fn template(&self) -> &str {
+        &self.template
+    }
+
     /// The text before any prompt exists: every control is `?`.
     pub fn unresolved_text(&self) -> String {
         ControlPrompt::default().fill_legend(&self.template)

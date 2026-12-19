@@ -50,9 +50,14 @@ fn window_at(display: ae::Vec2) -> Window {
 }
 
 fn settle(app: &mut App) {
-    for _ in 0..12 {
+    for _ in 0..120 {
         app.update();
+        if player_exists(app) {
+            app.update();
+            return;
+        }
     }
+    panic!("the layout fixture must publish its gameplay session");
 }
 
 fn resize(app: &mut App, display: ae::Vec2) {

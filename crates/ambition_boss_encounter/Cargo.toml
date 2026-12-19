@@ -16,7 +16,8 @@ crate-type = ["rlib"]
 # construction, spawn) build the same shapes. Enabled only from a
 # A dev-dependency enables these fixtures for tests.
 test-support = []
-content_pack = ["dep:ambition_content_pack"]
+# A boss names its intro scene by the cutscene library's schema.
+content_pack = ["dep:ambition_content_pack", "ambition_cutscene/content_pack"]
 
 [dependencies]
 ambition_body_seed = { path = "../ambition_body_seed" }

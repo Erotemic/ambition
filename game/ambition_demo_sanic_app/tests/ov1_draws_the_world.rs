@@ -33,9 +33,30 @@ fn drawn_demo() -> App {
 }
 
 fn settle(app: &mut App) {
-    for _ in 0..5 {
+    use ambition_platformer2d::presentation::gameplay_presentation::PresentationCover;
+    use ambition_platformer2d::render::rendering::room_transition_cover::RoomTransitionCover;
+    app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
+        std::time::Duration::from_secs_f64(1.0 / 60.0),
+    ));
+    for frame in 0..1200 {
         app.update();
+        let router = app.world().resource::<ShellRouter>();
+        let active = router.active.is_some() && router.pending.is_none();
+        let covered = app.world_mut().query_filtered::<Entity,
+            Or<(With<PresentationCover>, With<RoomTransitionCover>)>>()
+            .iter(app.world()).next().is_some();
+        if frame >= 4 && active && !covered { return; }
+        std::thread::sleep(std::time::Duration::from_millis(2));
     }
+    let router = app.world().resource::<ShellRouter>();
+    let barrier = router.pending.as_ref().and_then(|pending| {
+        app.world().resource::<ambition_platformer2d::load::LoadCoordinator>()
+            .snapshot(&pending.barrier.load_id, &pending.barrier.barrier_id)
+    });
+    panic!(
+        "the visible route did not finish its loading work: active={:?}, pending={:?}, barrier={barrier:?}",
+        router.active, router.pending,
+    );
 }
 
 fn room_visual_count(app: &mut App) -> usize {
@@ -493,14 +514,19 @@ fn the_start_line_sign_names_the_keys_his_actions_are_on() {
     use ambition_platformer2d::render::rendering::{WorldLabel, WorldLabelFamily};
 
     let mut app = drawn_demo();
+    // The words the sign states. A sign whose controls have published
+    // pictures is drawn in pieces (`write_control_legends`), so its own text
+    // is empty; each view's copy and a sign without pictures read these words.
     let sign = |app: &mut App| -> Option<String> {
-        let mut query = app.world_mut().query::<(&WorldLabel, &Text2d)>();
+        use ambition_platformer2d::render::rendering::control_legend::ControlLegend;
+        let prompt = app.world().get_resource::<ambition_platformer2d::sim_view::ControlPrompt>()?.clone();
+        let mut query = app.world_mut().query::<(&WorldLabel, &ControlLegend)>();
         query
             .iter(app.world())
-            .find(|(label, text)| {
-                label.family == WorldLabelFamily::Signage && text.0.starts_with("START")
+            .find(|(label, legend)| {
+                label.family == WorldLabelFamily::Signage && legend.template().starts_with("START")
             })
-            .map(|(_, text)| text.0.clone())
+            .map(|(_, legend)| prompt.fill_legend(legend.template()))
     };
     let mut shown = None;
     for _ in 0..600 {

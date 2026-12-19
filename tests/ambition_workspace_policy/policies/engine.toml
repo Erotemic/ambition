@@ -2001,11 +2001,11 @@ id = "engine.non-portal-mechanics-runtime-raycast"
 scope = "engine"
 kind = "forbidden-source-reference"
 owners = ["ambition_platformer2d_actor"]
-watch_paths = ["crates/ambition_abilities/src/traversal/blink.rs", "crates/ambition_abilities/src/extension.rs", "crates/ambition_platformer2d_items/src/pickup/mod.rs"]
+watch_paths = ["crates/ambition_platformer2d_core/src/movement/line_teleport.rs", "crates/ambition_abilities/src/extension.rs", "crates/ambition_platformer2d_items/src/pickup/mod.rs"]
 rationale = "non-portal mechanics use the proto-runtime raycast seam, not the portal mechanic"
 source_doc = "docs/architecture/architecture-boundaries.md"
 severity = "error"
-roots = ["crates/ambition_abilities/src/traversal/blink.rs", "crates/ambition_abilities/src/extension.rs", "crates/ambition_platformer2d_items/src/pickup/mod.rs"]
+roots = ["crates/ambition_platformer2d_core/src/movement/line_teleport.rs", "crates/ambition_abilities/src/extension.rs", "crates/ambition_platformer2d_items/src/pickup/mod.rs"]
 forbid = ["ambition_portal2d::raycast_solids"]
 
 
@@ -2955,7 +2955,11 @@ severity = "error"
 # + ambition_persistence (P5 step 3, 2026-11-18): the whereabouts supplier
 # reads the save's death record for an authored body, the fact's owner, as
 # the encounter, boss and item owners already read it.
-allow = ["ambition_persistence", "ambition_sprite_sheet", "ambition_platformer2d_core", "ambition_platformer2d_shared_tangle", "ambition_platformer2d_world", "ambition_characters", "ambition_combat", "ambition_held_items", "ambition_mount", "ambition_items", "ambition_projectiles", "ambition_boss_encounter", "ambition_gameplay_trace", "ambition_sfx", "ambition_vfx", "ambition_time", "ambition_entity_catalog", "ambition_resource_spec", "ambition_combat_port", "ambition_extension_host", "ambition_extension_sdk"]
+# + ambition_platformer2d_interaction (2026-12-18, e3c999101): `DrivenBodies`,
+# the bodies whose presses are somebody's, is the press vocabulary.
+# + ambition_sim_view (2026-12-18, 3adb2fb97): this domain states its own rows
+# in the core's read models (`view_rows`), as the boss domain does.
+allow = ["ambition_persistence", "ambition_platformer2d_interaction", "ambition_sim_view", "ambition_sprite_sheet", "ambition_platformer2d_core", "ambition_platformer2d_shared_tangle", "ambition_platformer2d_world", "ambition_characters", "ambition_combat", "ambition_held_items", "ambition_mount", "ambition_items", "ambition_projectiles", "ambition_boss_encounter", "ambition_gameplay_trace", "ambition_sfx", "ambition_vfx", "ambition_time", "ambition_entity_catalog", "ambition_resource_spec", "ambition_combat_port", "ambition_extension_host", "ambition_extension_sdk"]
 manifest = "crates/ambition_abilities/Cargo.toml"
 
 [[policy]]
@@ -2979,7 +2983,9 @@ watch_paths = ["crates/ambition_held_items/Cargo.toml"]
 rationale = "ambition_held_items owns the PRESSED collectible -- a GroundItem in the world, the empty hand that takes it, the held spec it overlays on the action set, use, throw, ground physics and custody-driven residency (D33, 2026-09-03). The list is the carve, measured by compiling: bodies and geometry from platformer2d_core, the action set and held specs from ambition_characters, the HeldItem component from ambition_combat, the item vocabulary from ambition_items, the rider hand position from ambition_mount, lifecycle/schedule/custody vocabulary from shared_tangle, the room set the whereabouts ledger reads from platformer2d_world, the simulation clock from ambition_time, and the portal gun behind the `portal` feature. It must NEVER regain ambition_platformer2d_actor -- that edge is what the carve removed; the kernel depends on this crate for checkpoint policy over its components, never the reverse"
 source_doc = "docs/architecture/architecture-boundaries.md"
 severity = "error"
-allow = ["ambition_platformer2d_core", "ambition_characters", "ambition_combat", "ambition_items", "ambition_mount", "ambition_platformer2d_shared_tangle", "ambition_platformer2d_world", "ambition_time", "ambition_portal2d", "ambition_entity_catalog", "ambition_input", "ambition_sfx"]
+# + ambition_platformer2d_interaction (2026-12-18, e3c999101): `DrivenBodies`,
+# the bodies whose presses are somebody's, is the press vocabulary.
+allow = ["ambition_platformer2d_core", "ambition_platformer2d_interaction", "ambition_characters", "ambition_combat", "ambition_items", "ambition_mount", "ambition_platformer2d_shared_tangle", "ambition_platformer2d_world", "ambition_time", "ambition_portal2d", "ambition_entity_catalog", "ambition_input", "ambition_sfx"]
 manifest = "crates/ambition_held_items/Cargo.toml"
 
 [[policy]]

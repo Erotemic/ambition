@@ -767,9 +767,9 @@ title: hobford_gordon
     Gordon: We went to the salt mine. Cricket found a seam where the first steps go down. Duckworth watched the passage while she had a look.
     Gordon: Nothing came out of it. Suited me fine.
 -> How did the outing go? <<if condition("expedition.turned_back", "salt_mine_check")>>
-    <<if condition("expedition.injury", "salt_mine_check")>>
+    <<if verdict("expedition.injury", "salt_mine_check") == "satisfied">>
         Gordon: Somebody got hurt, so we called it. Salt can wait.
-    <<elseif condition("expedition.route_failed", "salt_mine_check")>>
+    <<elseif verdict("expedition.route_failed", "salt_mine_check") == "satisfied">>
         Gordon: We couldn't get everyone through. Duckworth called us back before we got too far apart.
     <<else>>
         Gordon: We had to stop before Cricket could finish. We'll give it another go when everyone's ready.

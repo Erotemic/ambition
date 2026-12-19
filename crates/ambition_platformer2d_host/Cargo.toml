@@ -107,6 +107,9 @@ portal_render = [
 ]
 
 [dev-dependencies]
+# The fixture world's bodies take their sizes from the sprite content, which a
+# build without the renderer (`--no-default-features`) still reads.
+ambition_sprite_sheet = { path = "../ambition_sprite_sheet" }
 # The profile witnesses add the selected playback domain beside the core group.
 ambition_cutscene_playback = { path = "../ambition_cutscene_playback" }
 # The direct-entry fixture assembles the session and construction owners.

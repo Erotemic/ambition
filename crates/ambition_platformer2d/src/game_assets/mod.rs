@@ -134,14 +134,25 @@ impl Plugin for PlatformerAssetsPlugin {
                      game that draws coloured rectangles."
                 )
             });
-        // REQUIRED, not optional (`engine.character-authority-is-app-local`):
-        // silently substituting an empty catalog is how a game ships with its
-        // bosses drawn as the fallback body and nobody notices.
-        let boss_catalog = app.world().get_resource::<BossCatalog>().cloned().unwrap_or_else(|| {
-            panic!(
-                "PlatformerAssetsPlugin found no BossCatalog. It is App-local authority                  the content plugins install, so this means the same composition-order                  mistake as a missing CharacterCatalog."
-            )
-        });
+        // REQUIRED where the boss domain is installed
+        // (`engine.character-authority-is-app-local`): silently substituting an
+        // empty catalog is how a game ships with its bosses drawn as the
+        // fallback body and nobody notices. The catalog is the boss domain's,
+        // which a composition selects (its plugin declares the capability), so
+        // a composition without it has no bosses to draw.
+        let bosses_installed = ambition_platformer2d_shared_tangle::capability::InstalledCapabilities::in_app(
+            app,
+            ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters,
+        );
+        let boss_catalog = match app.world().get_resource::<BossCatalog>() {
+            Some(catalog) => catalog.clone(),
+            None if !bosses_installed => BossCatalog::default(),
+            None => panic!(
+                "PlatformerAssetsPlugin found no BossCatalog although the boss domain is installed. \
+                 It is App-local authority the content plugins install, so this means the same \
+                 composition-order mistake as a missing CharacterCatalog."
+            ),
+        };
         // A game with no music catalog gets an empty registry rather than a
         // panic: silent is a legitimate choice (the versus stage declares it),
         // and every other catalog entry still lands.
@@ -230,7 +241,9 @@ fn bind_game_assets(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::Sp
     config: Res<GameAssetConfig>,
     character_catalog: Res<CharacterCatalog>,
     authored_sheets: Res<ambition_sprite_sheet::character::sheets::AuthoredSheets>,
-    boss_catalog: Res<BossCatalog>,
+    // The boss domain's; a composition without that domain has no bosses to
+    // draw.
+    boss_catalog: Option<Res<BossCatalog>>,
     catalog: Res<Platformer2dAssetCatalog>,
     room: Res<AssetBindRoom>,
     asset_server: Res<AssetServer>,
@@ -239,11 +252,12 @@ fn bind_game_assets(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::Sp
     prop_sheets: Res<ambition_sprite_sheet::prop_sheets::PropSheets>,
     mut game_assets: ResMut<GameAssets>,
 ) {
+    let no_bosses = BossCatalog::default();
     *game_assets = sheets::load_game_assets(&sprite_content,
         &config,
         &character_catalog,
         &authored_sheets,
-        &boss_catalog,
+        boss_catalog.as_deref().unwrap_or(&no_bosses),
         &catalog,
         &asset_server,
         &mut layouts,

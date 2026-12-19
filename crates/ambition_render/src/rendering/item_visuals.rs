@@ -269,6 +269,40 @@ pub(super) fn resolve_held_item_art_when_the_manifest_changes()
         .before(report_unloadable_item_art)
 }
 
+/// On an authored item pickup's visual: the item it gives. Until the item's
+/// held art ([`HeldItemArt`]) is loaded, the pickup draws the generic pickup
+/// sprite; then [`draw_item_pickups_as_their_art`] draws it as the item.
+#[derive(Component, Clone, Debug)]
+pub struct PickupItemArt(pub String);
+
+/// The pickup's item art is drawn: the system leaves it alone.
+#[derive(Component)]
+pub struct PickupItemArtDrawn;
+
+/// Draw an item pickup as its item (a bomb on the ground looks like the bomb
+/// in the hand), not as the generic pickup sprite. An item with no held art
+/// keeps the generic look. The generic binding is dropped once the art is
+/// drawn, so a `GameAssets` refresh does not put it back.
+pub fn draw_item_pickups_as_their_art(
+    mut commands: Commands,
+    art: Option<Res<HeldItemArt>>,
+    mut pickups: Query<(Entity, &PickupItemArt, WorldSpriteRaster), Without<PickupItemArtDrawn>>,
+) {
+    let Some(art) = art else { return };
+    for (entity, item, mut raster) in &mut pickups {
+        let Some((image, size)) = art.0.get(&item.0) else { continue };
+        raster.edit(|sprite| {
+            sprite.image = image.clone();
+            sprite.custom_size = Some(size);
+            sprite.color = Color::WHITE;
+        });
+        commands
+            .entity(entity)
+            .try_remove::<super::world::BoundEntitySprite>()
+            .try_insert(PickupItemArtDrawn);
+    }
+}
+
 /// Draw each ground item row as a kept sprite: one visual per item and live
 /// room, its transform written only when the row moves it, and spawned again
 /// only when its room or item changes or the art is replaced. Until
@@ -1049,6 +1083,30 @@ mod tests {
                 .contains("cinder_beacon"),
             "the AssetServer's terminal failure must reach the render fallback state"
         );
+    }
+
+    #[test]
+    fn an_item_pickup_draws_as_its_item_and_one_without_art_keeps_its_look() {
+        let mut app = App::new();
+        app.insert_resource(HeldItemArt(ArtBindings::new(
+            Resolver::<HeldItemSprite>::new(["bomb"]),
+            [(Handle::<Image>::default(), Vec2::splat(26.0))],
+        )));
+        app.add_systems(Update, draw_item_pickups_as_their_art);
+        let spawn = |app: &mut App, item: &str| {
+            app.world_mut()
+                .spawn((PreparedSpriteFrame::colored(Color::srgb(0.2, 0.8, 0.8), Vec2::splat(24.0)).with_plane(), PickupItemArt(item.into())))
+                .id()
+        };
+        let bomb = spawn(&mut app, "bomb");
+        let bag = spawn(&mut app, "bombbag");
+        app.update();
+        let sprite = app.world().get::<Sprite>(bomb).unwrap();
+        assert_eq!(sprite.custom_size, Some(Vec2::splat(26.0)), "the bomb draws at its art's size");
+        assert_eq!(sprite.color, Color::WHITE);
+        assert!(app.world().get::<PickupItemArtDrawn>(bomb).is_some());
+        assert!(app.world().get::<PickupItemArtDrawn>(bag).is_none(), "an item with no art keeps the pickup look");
+        assert_eq!(app.world().get::<Sprite>(bag).unwrap().custom_size, Some(Vec2::splat(24.0)));
     }
 
     #[test]

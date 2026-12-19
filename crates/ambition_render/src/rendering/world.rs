@@ -303,7 +303,7 @@ pub fn spawn_room_visuals(
                     asset,
                 );
             } else {
-                spawn_authored_basic(
+                let visual = spawn_authored_basic(
                     commands,
                     session_scope,
                     world,
@@ -314,6 +314,11 @@ pub fn spawn_room_visuals(
                     game_assets::entity_sprite_for_pickup(pickup),
                     assets,
                 );
+                // An item pickup draws as its item when the item has art
+                // (`draw_item_pickups_as_their_art`).
+                if let ambition_platformer2d_world::rooms::PickupKind::Item { item_id } = &pickup.kind {
+                    commands.entity(visual).try_insert(super::item_visuals::PickupItemArt(item_id.clone()));
+                }
             }
         }
     }
@@ -1716,7 +1721,7 @@ fn spawn_authored_basic(
     kind: FeatureVisualKind,
     entity_key: Option<game_assets::EntitySprite>,
     assets: Option<&GameAssets>,
-) {
+) -> Entity {
     let size = aabb.half_size() * 2.0;
     let render = BVec2::new(size.x, size.y);
     // Initial placeholder colour only; `sync_visuals` repaints from
@@ -1738,6 +1743,7 @@ fn spawn_authored_basic(
     if let Some(key) = entity_key {
         entity.insert(BoundEntitySprite::new(key));
     }
+    entity.id()
 }
 
 /// Spawn a breakable, chest or hazard that names a look: the prop sheet `look`

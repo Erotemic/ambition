@@ -11,6 +11,35 @@ not the current human experience. The [content decisions](../../authoring/conten
 registry states what to preserve and what is freely revisable. Do not use the
 older report as approval of geometry, sprite assignments or rewards.
 
+## An hour in Act Zero (playtest guide)
+
+Start a new game (`./run_game.sh`; a fresh save). The main route (the automated
+playthroughs take it in 8 to 10 minutes of game time; a first-time player
+will take longer): the workshop and Garrett, Alice's
+map to Bob on the meadow, the night and the raid, the Barrows (Bob's survey,
+the Barrow King, Bob's cell), and the report at the Drover's Rest. Around it,
+things to find, in no order:
+
+- Hobford by the clock. Residents keep days: Gherkin's stall and his
+  cabbage, Purl at her stall, Tuppence and Temper arguing the order at
+  eleven, Kit at Temper's counter at noon, Mutton's flock on the high meadow
+  and his wool at Purl's in the morning. The inn in the evening: the band,
+  the adventurers, Sir Cumference's laser sword, one of Mutton's cloud sheep.
+- Temper sells a lantern and health plates; Tuppence health cells and bombs.
+- The salt mine under the mountain: dark without a lantern (walk near
+  Cricket on the party's trip, every three days, and his light is yours), a
+  hidden pogo climb to the gate authorization device, the cutters' strongbox
+  that renews when Scout rests.
+- The gorge: the clam divers' store behind a cracked seam only a bomb
+  breaks, a river pearl, the otters.
+- The King's bomb bag behind the grave goods grille once he falls.
+- Small finds: the farm's hidden egg, the meadow oak's crow's nest, the
+  woods' magpie hoard, the downtown crate cache, the watch house's oil.
+
+What to watch for: where a player stops knowing what to do, a jump that
+reads wrong, art that floats or covers a cue, a resident who stands still
+when the hour says otherwise, a scene that plays twice or not at all.
+
 ## Revised opening
 
 The revised opening uses the meadow meeting, the survey pass, and the
@@ -379,7 +408,7 @@ Seen and left for a decision or a later pass:
 
 | Item | What |
 |---|---|
-| ACT0-START-BAG | A new game starts with the development starter bag (`OwnedItems::starter`: five bombs, three health cells, held gadgets). The story gives Scout only the sword, and the bomb bag on the first King victory. A story-route bag is a provider choice that the hub and demos share today. |
+| ACT0-START-BAG | Settled by Jon's 2026-10-30 ruling (everything unlocked by default): a new game keeps the development starter bag (`OwnedItems::starter`: five bombs, three health cells, held gadgets). The story's reward is still placed: the King's bomb bag and two bombs behind the grave goods grille. A story-only bag (the sword alone) is a later choice, not a gap. |
 | ACT0-PARTY-MINE | The party's salt-mine check runs every three days (`npc_lives.ron` expeditions), Duckworth tells Scout when it leaves, and walking within reach of Cricket lights Scout's way as a lantern would (`presentation::lantern`). Nothing makes the party wait for Scout or fight beside Scout; a human walk with them is unchecked. |
 | ACT0-WOODS | The canopy is still the rangers' decks on posts; `fantasy_forest_bough` is published but drawn over the cast and not a walkable branch. |
 

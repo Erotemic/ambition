@@ -72,3 +72,16 @@ def test_a_building_takes_its_door_with_it():
                 if e["iid"] == carried[0].split(":")[0])
     was = next(e for li in report["before"]["layerInstances"] for e in li["entityInstances"] if e["iid"] == door["iid"])
     assert door["px"] == [was["px"][0] + 32, was["px"][1]]
+
+
+def test_a_card_is_added_by_its_kind_and_named_for_it():
+    """`add_card` takes `kind` for `target` (as props name their art), and a
+    card with no `id` is named `<art>-<n>`; a missing field is named."""
+    report = dressing.prepare("intro_woods", [{"op": "add_card", "kind": "fantasy_forest_bough",
+                                               "room_px": [912, 320], "z": -12}])
+    assert any(line.startswith("card fantasy_forest_bough-1: added") for line in report["lines"]), report["lines"]
+    import pytest
+    with pytest.raises(SystemExit, match="room_px"):
+        dressing.prepare("intro_woods", [{"op": "add_card", "kind": "fantasy_forest_bough"}])
+    with pytest.raises(SystemExit, match="`id`"):
+        dressing.prepare("intro_woods", [{"op": "move_card", "dx": 4}])

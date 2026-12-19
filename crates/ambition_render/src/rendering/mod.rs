@@ -483,6 +483,10 @@ impl bevy::prelude::Plugin for PlayerVisualSchedulePlugin {
                     item_visuals::sync_world_item_visuals
                         .run_if(ambition_sim_view::rows_or_drawn::<ambition_sim_view::WorldItemsView, item_visuals::WorldItemVisual>)
                         .after(actors::sync_visuals),
+                    // An item pickup draws as its item once the item's art is loaded.
+                    item_visuals::draw_item_pickups_as_their_art
+                        .run_if(bevy::ecs::schedule::common_conditions::any_with_component::<item_visuals::PickupItemArt>)
+                        .after(actors::sync_visuals),
                     // Despawn any authored block the collision overlay removes this
                     // frame (a broken brick, a gate-dropped wall): the render half of
                     // `removed_block_names`.

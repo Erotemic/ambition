@@ -25,7 +25,8 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
     {"op": "set_room", "fields": {"music_track": "doves_of_the_commons", "darkness": 25}}  (the room's own fields)
     {"op": "move_card", "id": "cloud-0", "dx": 40, "dy": 0, "dz": -100} (room units; dz toward the camera)
     {"op": "set_card", "id": "cloud-0", "changes": {"scale": 2.0}}      (any Scene Composer `set` field)
-    {"op": "add_card", "id": "bush-9", "target": "fantasy_bush", "room_px": [x, y], "z": 0}   (a new card of the recipe)
+    {"op": "add_card", "id": "bush-9", "target": "fantasy_bush", "room_px": [x, y], "z": 0}   (a new card of the recipe;
+     `kind` is accepted for `target`, and without `id` it is named `<art>-<n>`)
     {"op": "remove_card", "id": "bush-9"}                                 (from the recipe: every room it dresses)
     {"op": "hide_card", "id": "bush-9"}     (this room only: its row's `exclude_ids`; the recipe is untouched)
     {"op": "show_card", "id": "bush-9"}     (undo a hide_card)
@@ -260,6 +261,23 @@ def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[d
         by_id = {c["id"]: c for c in doc.get("cards") or []}
         translated = []
         for op in card_ops:
+            if op["op"] == "add_card":
+                # `kind` is accepted for `target` (the art), as props name
+                # theirs; a card with no `id` gets the next free `<art>-<n>`.
+                op = dict(op)
+                if "target" not in op and "kind" in op:
+                    op["target"] = op.pop("kind")
+                for need in ("target", "room_px"):
+                    if need not in op:
+                        raise SystemExit(f"add_card needs `{need}`: {json.dumps(op)}")
+                if not op.get("id"):
+                    n = 1
+                    while f"{op['target']}-{n}" in by_id:
+                        n += 1
+                    op["id"] = f"{op['target']}-{n}"
+                    by_id[op["id"]] = {}
+            elif "id" not in op:
+                raise SystemExit(f"{op['op']} needs the card's `id`: {json.dumps(op)}")
             card_id = str(op["id"]).split("@")[0]
             if op["op"] == "add_card":
                 # `room_px`: where in the room, at the recipe's room plane.

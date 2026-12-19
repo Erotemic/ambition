@@ -86,6 +86,9 @@ const MEMBERSHIP: [(&str, FeatureInteractionSet); 9] = [
 fn composed_app() -> App {
     let mut app = App::new();
     app.add_plugins(crate::world_schedule::FeatureInteractionSchedulePlugin);
+    // The breakables install script ports, which need the host.
+    let sim = app.sim_schedule();
+    app.add_plugins(ambition_extension_host::ExtensionHostPlugin::new(sim));
     app.add_plugins(ambition_breakables::BreakablesPlugin);
     app.add_plugins(ambition_conversation::ConversationPlugin);
     app.add_plugins(ambition_encounter_features::EncounterSimulationSchedulePlugin);

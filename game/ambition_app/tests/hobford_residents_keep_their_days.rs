@@ -1,0 +1,62 @@
+#![cfg(feature = "rl_sim")]
+//! Hobford's grocer, tailor, merchant and miller keep the days
+//! `npc_lives.ron` gives them: each sets off for the place the hour names
+//! (`grocer_day`, `tailor_day`, `import_day`, `miller_day`).
+
+use crate::common::{base, fixed_60hz_room_options};
+use ambition_app::Platformer2dSimHarness;
+use ambition_app::rl_sim::AmbitionSim as _;
+use ambition_platformer2d::actors::body::journey::Journeys;
+use ambition_platformer2d::actors::body::life::Life;
+use ambition_platformer2d::characters::actor::CharacterForm;
+use ambition_platformer2d::platformer::sim_id::SimId;
+
+/// What the resident `character` in `room` sets out to do when the day
+/// begins at `hour`: its plan's steps, what it is doing, its facts, and the
+/// place of its journey when the place is in another room.
+fn plan_at(room: &str, character: &str, hour: f32) -> String {
+    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(room).with_start_hour(hour))
+        .expect("the room boots");
+    sim.step_n(base(), 10);
+    let world = sim.world_mut();
+    let mut cast = world.query::<(&SimId, &CharacterForm, &Life)>();
+    let found = cast.iter(world).find(|(_, form, _)| form.id() == character)
+        .map(|(id, _, life)| (id.clone(), format!("steps {:?} doing {:?} facts {:?}", life.steps, life.doing, life.facts)));
+    // Gone from the room: its journey says where.
+    let journeys = world.resource::<Journeys>();
+    match found {
+        Some((id, life)) => format!("{life} journey {:?}", journeys.records.get(&id).map(|journey| &journey.place)),
+        None => format!("not in {room}; journeys {:?}",
+                        journeys.records.values().map(|journey| (&journey.room, &journey.place)).collect::<Vec<_>>()),
+    }
+}
+
+/// `character` in `room`, its day begun at `hour`, is on the window `window`
+/// of its day: its plan names the window, or it set off for `place`.
+fn keeps(room: &str, character: &str, hour: f32, window: &str, place: &str) {
+    let plan = plan_at(room, character, hour);
+    assert!(plan.contains(window) || plan.contains(place),
+            "{character} at {hour}: neither `{window}` nor `{place}`: {plan}");
+}
+
+#[test]
+fn gherkin_takes_vegetables_to_the_inn_and_his_cabbage_to_the_commons() {
+    keeps("intro_hobford", "npc_hobford_gherkin", 8.0, "opened_stall", "@gherkin_stall");
+    keeps("intro_hobford", "npc_hobford_gherkin", 12.0, "delivered_vegetables", "@inn_common_arrival");
+    keeps("intro_hobford", "npc_hobford_gherkin", 14.0, "showed_the_cabbage", "@hobford_mayor_commons");
+}
+
+#[test]
+fn purl_mends_at_her_stall_thanks_kit_and_sups_at_the_inn() {
+    keeps("hobford_downtown", "npc_hobford_purl", 9.0, "opened_stall", "@hobford_tailor_workshop");
+    keeps("hobford_downtown", "npc_hobford_purl", 12.5, "thanked_kit", "@kit_repair_pickup");
+    keeps("hobford_downtown", "npc_hobford_purl", 18.0, "supper", "@inn_common_arrival");
+}
+
+#[test]
+fn tuppence_orders_with_temper_and_rusk_takes_flour_to_the_inn() {
+    keeps("intro_hobford", "npc_valley_trader", 8.0, "opened_counter", "@tuppence_counter");
+    keeps("intro_hobford", "npc_valley_trader", 11.5, "ordered_with_temper", "@temper_trade_counter");
+    keeps("intro_millstream", "npc_valley_miller", 8.0, "milled_morning", "@rusk_mill_door");
+    keeps("intro_millstream", "npc_valley_miller", 11.0, "delivered_flour", "@inn_common_arrival");
+}

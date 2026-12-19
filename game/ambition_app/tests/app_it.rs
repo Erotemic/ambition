@@ -230,6 +230,8 @@ mod hobford_band;
 mod hobford_goose_visit;
 mod hobford_expedition;
 mod hobford_kit_repairs;
+mod hobford_residents_keep_their_days;
+mod the_brine_cavern_is_climbed_by_pogo;
 mod hobford_witnesses;
 mod two_scientists_share_one_bench;
 mod a_scientists_plan_is_interrupted;

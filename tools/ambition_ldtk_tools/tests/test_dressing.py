@@ -36,3 +36,11 @@ def test_an_exit_is_named_by_its_id():
     for key in ("id", "name"):
         [op] = dressing.resolve_targets(level, [{"op": "move_prop", key: "farm_to_gorge", "dy": -64}])
         assert op == {"op": "move_prop", "iid": "LoadingZone-7", "dy": -64}
+
+
+def test_an_exit_moves_with_its_pair_along_the_seam():
+    report = dressing.prepare("hobford_east_farm", [{"op": "move_exit", "id": "east_farm_to_gorge", "dx": 40, "dy": -16}])
+    moved = [line for line in report["lines"] if line.startswith("moved LoadingZone")]
+    # The farm's east exit and the fell's west exit, up 16; dx is across the seam and is dropped.
+    assert moved == ["moved LoadingZone LoadingZone-116437: [2288, 416] 16x96 -> [2288, 400] 16x96",
+                     "moved LoadingZone LoadingZone-116410: [0, 416] 16x96 -> [0, 400] 16x96"], report["lines"]

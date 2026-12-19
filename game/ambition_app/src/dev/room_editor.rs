@@ -420,7 +420,12 @@ fn survey(
             cover: Vec::new(),
             flip: false,
             entity: None,
-            art: String::new(),
+            // A side exit moves with its pair in the room it leads to.
+            art: if door.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::EdgeExit {
+                EDGE_EXIT.to_owned()
+            } else {
+                String::new()
+            },
             depth: 0.0,
         });
     }
@@ -701,10 +706,16 @@ fn recipe_id(id: &str) -> &str {
     id.split('@').next().unwrap_or(id)
 }
 
+/// The `art` of a door object that is a side exit: dragging it moves its
+/// pair too (`move_exit`).
+const EDGE_EXIT: &str = "edge exit";
+
 fn send_move(editor: &mut RoomEditor, id: &str, kind: Kind, dx: f32, dy: f32) {
     let round = |v: f32| (v * 10.0).round() / 10.0;
+    let edge = kind == Kind::Door && editor.objects.iter().any(|object| object.id == id && object.art == EDGE_EXIT);
     let op = match kind {
         Kind::Card => serde_json::json!({"op": "move_card", "id": recipe_id(id), "dx": round(dx), "dy": round(dy)}),
+        Kind::Door if edge => serde_json::json!({"op": "move_exit", "id": id, "dx": dx.round(), "dy": dy.round()}),
         _ => {
             let mut op = serde_json::json!({"op": "move_prop", "iid": id, "dx": dx.round(), "dy": dy.round()});
             if kind == Kind::Prop && editor.snap_props {

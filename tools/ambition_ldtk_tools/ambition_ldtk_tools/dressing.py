@@ -19,6 +19,8 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
     {"op": "add_prop", "entity": {"type": "Prop", "px": [x, y], "size": [w, h], "fields": {"kind": "..."}}}
                                                                          (or "foot": [x, y] for px; no "size": the usual
                                                                           size of its kind or character in the world)
+    {"op": "move_exit", "id": "east_farm_to_gorge", "dy": -64}        (an exit and its pair in the room it leads
+                                                                         to, together: along the seam only)
     {"op": "paint", "layer": "Collision", "value": 1, "rect": [x, y, w, h]}   (0 erases)
     {"op": "set_room", "fields": {"music_track": "doves_of_the_commons", "darkness": 25}}  (the room's own fields)
     {"op": "move_card", "id": "cloud-0", "dx": 40, "dy": 0, "dz": -100} (room units; dz toward the camera)
@@ -85,7 +87,7 @@ def resolve_targets(level: dict, ops: list[dict]) -> list[dict]:
                 if e.get("__identifier") != "SceneryCard"]
     out = []
     for op in ops:
-        if op.get("op") in ("move_prop", "set_prop", "remove_prop") and op.get("iid") and not any(
+        if op.get("op") in ("move_prop", "set_prop", "remove_prop", "move_exit") and op.get("iid") and not any(
                 e["iid"] == op["iid"] for e in entities):
             # Not an iid of this room: perhaps the entity's `id` field (the id
             # the game knows a placement by), a kind or a name.
@@ -95,7 +97,7 @@ def resolve_targets(level: dict, ops: list[dict]) -> list[dict]:
                 op = {**op, "iid": by_id[0]["iid"]}
             else:
                 op = {**{k: v for k, v in op.items() if k != "iid"}, "kind": op["iid"]}
-        if op.get("op") in ("move_prop", "set_prop", "remove_prop") and not op.get("iid"):
+        if op.get("op") in ("move_prop", "set_prop", "remove_prop", "move_exit") and not op.get("iid"):
             want = {k: op[k] for k in ("kind", "name", "id") if k in op}
             if not want:
                 raise SystemExit(f"{op['op']} needs `iid`, or `kind`, `name` or `id` naming one entity")
@@ -365,9 +367,35 @@ def prepare(room: str, ops: list[dict]) -> dict:
         return projects[real][1]
 
     before_level = copy.deepcopy(room_model.level(world, room))
+    # An exit moves with its pair: this room's zone, then the pair's.
+    pairs: list[tuple[str, dict]] = []
+    expanded = []
+    for op in ops:
+        if op["op"] != "move_exit":
+            expanded.append(op)
+            continue
+        zone = next((e for li in before_level.get("layerInstances") or [] for e in li.get("entityInstances") or []
+                     if e["iid"] == op["iid"]), None)
+        if zone is None or zone.get("__identifier") != "LoadingZone":
+            raise SystemExit(f"move_exit: {op['iid']} is not a LoadingZone of {room}")
+        fields = {f["__identifier"]: f.get("__value") for f in zone.get("fieldInstances") or []}
+        # Along the seam only: a left or right exit moves up and down.
+        along = ("dy", 0) if zone["height"] > zone["width"] else ("dx", 0)
+        dx, dy = (0, int(op.get("dy", 0))) if along[0] == "dy" else (int(op.get("dx", 0)), 0)
+        expanded.append({"op": "move_prop", "iid": op["iid"], "dx": dx, "dy": dy})
+        if fields.get("target_room") and fields.get("target_zone"):
+            pairs.append((fields["target_room"], {"op": "move_prop", "id": fields["target_zone"], "dx": dx, "dy": dy}))
+        else:
+            lines.append(f"move_exit {op['iid']}: it names no pair; moved alone")
+    ops = expanded
     layout_ops = [op for op in ops if op["op"] in LAYOUT_OPS]
     if layout_ops:
         lines.extend(_layout(room, world, project_of(world), layout_ops, stage, touched_props))
+    for other, pair_op in pairs:
+        other_world = find_world(other)
+        [pair_op] = resolve_targets(_level(project_of(other_world), other), [pair_op])
+        lines.append(f"move_exit: its pair {pair_op['iid']} in {other} moves with it")
+        lines.extend(_layout(other, other_world, project_of(other_world), [pair_op], stage, touched_props))
     backdrops_real = scenery.BACKDROPS
     if rooms_to_dress:
         staged_backdrops = stage.take(backdrops_real)
@@ -627,6 +655,11 @@ def cue_check(level: dict, frames=None, also: set[str] = frozenset()) -> list[di
     return found
 
 
+#: Entities that do not stand on anything: zones, marks, lights, water.
+NOT_STANDING = {"LoadingZone", "CameraZone", "DebugLabel", "LightSource", "WaterVolume", "EncounterTrigger",
+                "SceneryCard", "SurfaceChain"}
+
+
 def footing(level: dict, iids) -> list[dict]:
     """What each of `iids` stands on: the Collision cells right under its
     bottom edge. A prop meant to stand that has nothing under it stands in
@@ -638,7 +671,7 @@ def footing(level: dict, iids) -> list[dict]:
     g, cw, ch = layer["__gridSize"], layer["__cWid"], layer["__cHei"]
     csv = layer.get("intGridCsv") or []
     for e in (e for li in level.get("layerInstances") or [] for e in li.get("entityInstances") or []):
-        if e.get("iid") not in iids:
+        if e.get("iid") not in iids or e.get("__identifier") in NOT_STANDING:
             continue
         x, y = e["px"]
         row = (y + e["height"]) // g

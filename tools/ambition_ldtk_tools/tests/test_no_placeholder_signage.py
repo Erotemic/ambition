@@ -48,11 +48,24 @@ def _labels():
                     yield path.name, level["identifier"], entity.get("px"), fields
 
 
+#: The `name` a label has until somebody names it.
+DEFAULT_NAMES = {"", "label", "debug label"}
+
+
+def _is_story_mark(fields) -> bool:
+    """A label with no text and an authored name is a story mark, not a sign:
+    an empty text draws nothing, and a scene finds the mark's position by its
+    name (`StoryMark` in the runtime's story script)."""
+    no_text = not str(fields.get("text") or "").strip()
+    return no_text and str(fields.get("name") or "").strip().lower() not in DEFAULT_NAMES
+
+
 def test_no_authored_label_still_holds_its_field_default():
     offenders = [
         f"{world} / {room} at {px}: text={fields.get('text')!r}"
         for world, room, px, fields in _labels()
         if str(fields.get("text") or "").strip().lower() in PLACEHOLDERS
+        and not _is_story_mark(fields)
     ]
     assert not offenders, (
         "authored room signage still holds a placeholder — these RENDER, in the "

@@ -917,7 +917,7 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
             staged_backdrops = stage.take(scenery.BACKDROPS)
             recipes = json.loads(staged_backdrops.read_text())["backdrops"]
             for r in rooms_to_dress:
-                other = REPO / "game" / "ambition_content" / "assets" / "worlds" / r["world"]
+                other = default_worlds_dir() / r["world"]
                 lines.append(redress(r, _working(other)[0], scenes, recipes))
                 worlds.setdefault(other.resolve(), []).append(r["room"])
             _write_backdrops(staged_backdrops, recipes, [scenery.backdrop_name(r) for r in rows])

@@ -96,13 +96,15 @@ def test_phase_threshold_fractions_in_valid_range():
 
 def test_timing_fields_are_positive():
     """Negative durations would skip the phase entirely; zero means
-    instant. The loader doesn't enforce — this guards content-side."""
+    instant. The loader doesn't enforce — this guards content-side. A
+    one-phase boss (`phase1_to_transition_hp: 0.0`, as GNU2) never reaches
+    its transition, so its transition has no duration to check."""
     for ron_path in _ron_files():
         data = load(ron_path.read_text())
-        for field in (
-            "intro_seconds",
-            "transition_seconds",
-        ):
+        fields = ["intro_seconds"]
+        if data["phase1_to_transition_hp"] > 0.0:
+            fields.append("transition_seconds")
+        for field in fields:
             assert data[field] > 0.0, (
                 f"{ron_path.name}: {field}={data[field]} should be positive"
             )

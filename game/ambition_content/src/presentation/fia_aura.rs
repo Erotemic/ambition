@@ -1,4 +1,4 @@
-//! Draw Fia's field from the current body image. Use posed hands for the
+//! Draw the Void quads over Fia's sprite field. Use posed hands for the
 //! first Void form. The transformation row has its own field.
 
 use ambition_content_schemas::rules::FiaAuraRules;

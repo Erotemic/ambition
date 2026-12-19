@@ -36,7 +36,7 @@ pub struct AmbitionRules {
     pub fia_aura: FiaAuraRules,
 }
 
-/// The strength of Fia's Void field for each form.
+/// The strength of Fia's live Void quads for each form.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FiaAuraRules {

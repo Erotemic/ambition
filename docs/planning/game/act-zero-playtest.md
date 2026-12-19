@@ -324,7 +324,7 @@ changed:
   with nothing. Now: a river pearl on the gorge's clam rock (and otters on
   the clam banks), an egg on the farm hut's turf roof, and a pasture oak on
   the lower meadow climbed to a magpie's coin (the lane oak's art and
-  boughs). Downtown still has none.
+  boughs), and a crate cache to break downtown.
 - **Tools.** `move_exit` moves a side exit with its pair; validation warns
   when a pair no longer meets (fantasy: none; the sandbox hub and
   square_arena share 0 of 176). The in-game editor drags a side exit with

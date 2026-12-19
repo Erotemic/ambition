@@ -1626,6 +1626,32 @@ died of a full disk first). Fixed:
   start-line sign test read the sign's own text, which is empty when its
   keys have published pictures (the sign is drawn in pieces); it reads the
   words the legend fills (`ControlLegend::template`).
+- Six script guards went red on peer commits of 12-18 and 12-19. The
+  edge-pair test built the worlds path itself (it uses `ldtk/paths.py`, and
+  the real file's directory, where the scenery sidecar is). `farm_hen`
+  carried the Game Chicken's Hall node, so it had another character's
+  conversation; it has no pedestal, and the line is gone. The rest-renewed
+  chests read `AuthoredOccurrences` optionally with no `none-arm:` row (two
+  rows, `reduced-composition`). The room editor's `RoomEditor` resource was
+  not triaged as per-attempt or not (it is not), and its Ctrl+Z, Ctrl+D and
+  Delete reads were unread collisions (an open editor captures the
+  participants' input, so they do not contend).
+- The jobs the full disk stopped, run alone after (`--only-job`). The
+  Outlander room test settled on the character sheet alone, but a
+  standalone session holds its first room for its media, so the room was
+  not live yet; it waits for the live ridge too. The release artifact's
+  smoke never reached the ridge gate: `stepped_windowed_app` advanced on the
+  wall clock, and a release build updates faster than real time, so the
+  walk's 1200 updates were a few seconds of play. It calls
+  `enable_manual_stepping` (one update is one tick), and the artifact's
+  smoke passes. The capability demo built into
+  `examples/capability_demo/target` in the checkout (42 GB) and filled that
+  disk; its own `.cargo/config.toml` puts it in `target/capability_demo`, as
+  Outlander's does, and its 16 tests pass. The host's feature job compiled
+  `frame_pacing` with no window backend, which winit refuses (a host binary
+  selects the backend, 0f1748442); the feature joins the plan's deny list.
+- NOT RUN on this VM: `web persona BOOTS [visible_web_base, native]` opens a
+  window, and the VM has no display.
 
 Open:
 - `check_props_over_walks.py`: 34 prop kinds over walks that

@@ -32,15 +32,24 @@ fn drawn() -> App {
 /// Long enough for shell routing, session activation, asset binding and the
 /// character decode — the same settle the acceptance walk uses, for the same
 /// reason: this fixture drives a real host lifecycle, not a fixture of one.
+///
+/// The ridge must be LIVE as well as the sheet ready. A standalone session
+/// holds its first room until that room's media load, and the character
+/// sheet can finish first: a settle that stopped at the sheet saw a room
+/// still waiting inside its candidate session, with nothing drawn yet.
 fn settle(app: &mut App) {
+    let live = |app: &App| {
+        ambition_platformer2d::world::rooms::sole_live_room_spec(app.world())
+            .is_some_and(|spec| spec.id == outlander::OUTLANDER_ROOM_ID)
+    };
+    let sheet_ready = |app: &App| {
+        app.world()
+            .get_resource::<ambition_platformer2d::view::GameAssets>()
+            .is_some_and(|assets| assets.characters.sheet_state("outlander_wanderer").is_ready())
+    };
     for _ in 0..600 {
         app.update();
-        if app
-            .world()
-            .get_resource::<ambition_platformer2d::view::GameAssets>()
-            .map(|assets| assets.characters.sheet_state("outlander_wanderer").is_ready())
-            .unwrap_or(false)
-        {
+        if live(app) && sheet_ready(app) {
             return;
         }
     }

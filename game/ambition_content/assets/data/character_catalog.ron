@@ -24063,7 +24063,6 @@
         // what she is (the farms placed the game chicken, whose name plate
         // read "Game Chicken (Female)").
         "farm_hen": (
-            hall_dialogue_id: Some("hall_chicken_hen"),
             display_name: "Hen",
             manifest: "sprites/full/chicken_hen_spritesheet.ron",
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),

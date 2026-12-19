@@ -592,6 +592,10 @@ pub fn smoke_windowed_app(frames: usize) -> Result<OutlanderSmokeReport, String>
 pub fn stepped_windowed_app() -> App {
     let mut app = build_windowed_app(false);
     ambition_platformer2d::app::finish_stepped_app(&mut app);
+    // One update is one simulation tick, as in the headless app. On the wall
+    // clock a release build updates faster than real time, and a caller's
+    // budget of updates (the walk's 1200) would measure the machine's speed.
+    ambition_platformer2d::app::enable_manual_stepping(&mut app);
     app
 }
 

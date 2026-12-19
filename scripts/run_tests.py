@@ -396,6 +396,12 @@ DENY_EXACT = {
     # `profile` forwards Tracy, whose initializer can abort before libtest on CPUs without an
     # invariant TSC. No test is gated on this feature, so exclude it from headless feature jobs.
     "profile",
+    # Frame pacing needs a winit window backend, and a host binary selects the
+    # backend (0f1748442), so the host crate alone has none and winit refuses
+    # to compile. Every composition that names it also names
+    # `desktop_platform` (the demo apps' `desktop`, compiled by their own
+    # feature jobs), and no test is gated on it.
+    "frame_pacing",
 }
 DENY_PREFIX = ("android", "web", "visible_web", "static_")
 

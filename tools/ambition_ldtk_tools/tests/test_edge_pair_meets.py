@@ -18,9 +18,12 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools" / "ambition_ldtk_tools"))
 
+from ambition_ldtk_tools.ldtk.paths import default_worlds_dir  # noqa: E402
 from ambition_ldtk_tools.validate import validate  # noqa: E402
 
-WORLDS = REPO_ROOT / "game" / "ambition_map_assets" / "ambition_content" / "worlds"
+# The worlds directory holds symlinks to the `.ldtk` files only; the
+# scenery sidecar is beside the real file.
+WORLDS = (default_worlds_dir() / "fantasy.ldtk").resolve().parent
 
 
 def _warnings_for(edit=None) -> list[str]:

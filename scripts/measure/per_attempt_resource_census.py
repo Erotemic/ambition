@@ -90,6 +90,11 @@ NOT_PER_ATTEMPT = {
         "tickets and the save's begun flags; a committed crossing is not "
         "undone by a death, and a session reset forgets every reservation"
     ),
+    "RoomEditor": (
+        "the developer room editor's panel state (selection, drag, filters, "
+        "server replies); it edits the authored room, not an attempt, and a "
+        "death leaves the editor as the developer left it"
+    ),
     "FrameWaitProbe": (
         "a capture tool's wall-clock frame-wait measurement over the whole run; "
         "it times the process, not an attempt"

@@ -345,6 +345,12 @@ changed:
   store behind one, with their tin (20 coins) and a chalk note: USE POWDER.
   Checked by `a_bomb_opens_the_divers_store`.
 
+- **The King's bomb bag (canon).** His first defeat opens the grave goods
+  grille in the royal tomb, and the bomb bag (`bombbag`, a key item) lies
+  there with his grave goods. It is the story's reward; whether a new game
+  still starts with bombs is ACT0-START-BAG. Checked by
+  `the_king_leaves_his_bomb_bag`.
+
 - **Placement fixes from a photographed tour of every Act 0 room.** The
   divers' wall is a cracked rock seam with the divers' slate on the bank (it
   drew as a thin post). The Eastern Pass rockfall in the freight yard is a crag

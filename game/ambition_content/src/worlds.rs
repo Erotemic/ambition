@@ -502,10 +502,10 @@ mod tests {
     }
 
     #[test]
-    fn manifest_names_the_twenty_worlds_and_the_hub_entry() {
+    fn manifest_names_the_shipped_worlds_and_the_hub_entry() {
         let manifest = world_manifest();
         assert_eq!(manifest.entry_room, "central_hub_complex");
-        assert_eq!(manifest.worlds.len(), 20);
+        assert_eq!(manifest.worlds.len(), 21);
         for (id, what) in [
             ("world.dinosaur_ldtk", "the dinosaur dimension"),
             ("world.noodle_ldtk", "the noodle dimension"),
@@ -523,6 +523,7 @@ mod tests {
             ("world.authority_ldtk", "the Central Hub (the Gate Authority's capital)"),
             ("world.unfinished_ldtk", "the Unfinished dimension"),
             ("world.automaton_ldtk", "the Automaton dimension"),
+            ("world.legacy_rooms_ldtk", "the legacy rooms file moved out of fantasy"),
         ] {
             assert!(manifest.worlds.iter().any(|world| world.id.as_str() == id), "{what}'s world is not in the manifest");
         }

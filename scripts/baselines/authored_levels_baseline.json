@@ -59,10 +59,6 @@
     "evil_searchlight_ridge"
   ],
   "fantasy.ldtk": [
-    "combat_calibration_lab",
-    "drain_alley",
-    "first_system_boss",
-    "gate_stack_lower",
     "intro_freight_yard",
     "intro_gate_clearing",
     "intro_high_meadow",
@@ -70,9 +66,7 @@
     "intro_hobford_lane",
     "intro_millstream",
     "intro_wake_room",
-    "intro_woods",
-    "pirate_sky_arena",
-    "under_town_pipes"
+    "intro_woods"
   ],
   "hall_of_bosses.ldtk": [
     "flying_spaghetti_monster_arena",
@@ -184,6 +178,14 @@
     "history_wayfinders",
     "history_yap",
     "history_yellow_river"
+  ],
+  "legacy_rooms.ldtk": [
+    "combat_calibration_lab",
+    "drain_alley",
+    "first_system_boss",
+    "gate_stack_lower",
+    "pirate_sky_arena",
+    "under_town_pipes"
   ],
   "magical.ldtk": [
     "magical_gate_garden",

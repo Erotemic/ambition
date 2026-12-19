@@ -146,3 +146,61 @@ def write_project_json(path: Path, project: dict[str, Any]) -> None:
         path.write_text(rendered)
     finally:
         restore()
+
+
+def _level_span(text: str, level_id: str) -> tuple[int, int]:
+    """The byte span of room `level_id`'s object in an editor-style world: a
+    level is an item of `"levels": [`, so its object opens and closes at two
+    tabs of indent, and its own keys sit at three."""
+    key = f'\n\t\t\t"identifier": "{level_id}",'
+    at = text.find(key)
+    if at < 0 or text.find(key, at + 1) >= 0:
+        raise ValueError(f"room {level_id!r} is not exactly once in the file at level depth")
+    start = text.rfind("\n\t\t{\n", 0, at + 1)  # the key starts with the brace line's own newline
+    end = text.find("\n\t\t}", at)
+    if start < 0 or end < 0:
+        raise ValueError(f"room {level_id!r}: no level object around it")
+    return start + 1, end + len("\n\t\t}")
+
+
+def write_levels(path: Path, project: dict[str, Any], level_ids, text: str | None = None) -> str:
+    """Write only rooms `level_ids` of `project` into the world file at `path`:
+    each room's object is rendered as `write_project` renders it and put in
+    place of the old one, and `nextUid` is updated; every other byte stays.
+    A one-room edit of a large world costs milliseconds, not the seconds a
+    whole-world render costs. The rooms' cards are not written (a card edit
+    goes through `write_project` or the card file). Returns the new text."""
+    from ambition_ldtk_tools.editor_format import _Printer
+    from ambition_ldtk_tools.validate import normalize_project_for_editor
+    from ambition_ldtk_tools.ldtk import scenery_file
+    import re
+
+    text = path.read_text() if text is None else text
+    levels = {lv["identifier"]: lv for lv in project.get("levels") or []}
+    for level_id in level_ids:
+        level = levels[level_id]
+        # The room without its cards, as the file holds it.
+        bare = dict(level)
+        bare["layerInstances"] = [
+            {**li, "entityInstances": [e for e in li["entityInstances"] if e.get("__identifier") != scenery_file.IDENTIFIER]}
+            if "entityInstances" in li else li
+            for li in level.get("layerInstances") or []
+        ]
+        normalize_project_for_editor({**{k: v for k, v in project.items() if k != "levels"}, "levels": [bare]})
+        printer = _Printer()
+        printer.indent = 2
+        printer.add_value(None, bare)
+        try:
+            start, end = _level_span(text, level_id)
+        except ValueError:
+            # A room the editor printed on one line (a tiny room), or a file not
+            # in the editor's shape: the whole-world write is always right.
+            write_project(path, project)
+            return path.read_text()
+        text = text[:start] + "\t\t" + "".join(printer.buf) + text[end:]
+    if "nextUid" in project:
+        text, n = re.subn(r'(\n\t"nextUid": )\d+', lambda m: m.group(1) + str(project["nextUid"]), text, count=1)
+        if n != 1:
+            raise ValueError(f"{path}: no top-level nextUid")
+    path.write_text(text)
+    return text

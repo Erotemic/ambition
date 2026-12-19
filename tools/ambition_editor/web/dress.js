@@ -17,7 +17,9 @@
 
   async function load() {
     if (!world || !room) return status("Open this page from a room: dress.html?room=<world>/<room>", true);
-    const res = await fetch(`/api/room-model?world=${encodeURIComponent(world)}&room=${encodeURIComponent(room)}`, {cache: "no-store"});
+    // The first load asks the server to parse the world and measure the art now,
+    // so the first drag does not wait for them.
+    const res = await fetch(`/api/room-model?world=${encodeURIComponent(world)}&room=${encodeURIComponent(room)}${model ? "" : "&warm=1"}`, {cache: "no-store"});
     const doc = await res.json();
     if (!res.ok) return status(`Room unavailable: ${doc.error || res.status}`, true);
     model = doc;
@@ -118,19 +120,35 @@
     if ($("apply-on-drop").checked) run("apply");
   }
 
+  // One request at a time: edits made while a save is in flight wait in
+  // `pending` and go in the next one, so none is sent twice or lost.
+  let busy = false;
   async function run(action) {
-    let ops = pending;
+    if (busy) { if (action === "apply") return; return status("Busy with the last edit.", true); }
+    let ops = [];
     if (action !== "undo") {
       try { ops = JSON.parse($("ops").value || "[]"); } catch (e) { return status(`Pending edits are not JSON: ${e.message}`, true); }
       if (!ops.length) return status("No pending edits.", true);
     }
-    status(action === "undo" ? "Undoing…" : action === "apply" ? "Applying: preparing every file together…" : "Previewing…");
-    const res = await fetch("/api/dress", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({action, room, ops, capture: action === "apply" && $("capture").checked})});
-    const doc = await res.json();
-    if (!res.ok) { status(`${action} failed: ${doc.error || res.status}`, true); return; }
-    if (action !== "preview") { pending = []; $("ops").value = ""; $("pending-count").textContent = ""; await load(); selected = find(selected?.key); showSelected(); draw(); }
-    report(action, doc);  // last, so the result stays in the status line
+    busy = true;
+    const sent = ops.length;
+    status(action === "undo" ? "Undoing…" : action === "apply" ? "Saving…" : "Previewing (pictures and checks)…");
+    try {
+      const res = await fetch("/api/dress", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({action, room, ops, capture: action === "apply" && $("capture").checked})});
+      const doc = await res.json();
+      if (!res.ok) { status(`${action} failed: ${doc.error || res.status}`, true); return; }
+      if (action !== "preview") {
+        pending = pending.slice(sent);  // what was queued during the save stays
+        $("ops").value = pending.length ? JSON.stringify(pending, null, 1) : "";
+        $("pending-count").textContent = pending.length ? `(${pending.length})` : "";
+        await load(); selected = find(selected?.key); showSelected(); draw();
+      }
+      report(action, doc);  // last, so the result stays in the status line
+    } finally {
+      busy = false;
+    }
+    if (action === "apply" && pending.length && $("apply-on-drop").checked) run("apply");
   }
 
   function report(action, doc) {
@@ -146,7 +164,7 @@
       ${(doc.footing || []).map(f => `<p${f.in_the_air ? ' class="err"' : ""}>Footing: ${esc(f.kind)} ${esc(f.entity)} stands on ${esc(f.stands_on)}${f.in_the_air ? " — in the air" : ""}</p>`).join("")}
       <p><a href="${esc(doc.pictures?.before)}" target="_blank">before</a> · <a href="${esc(doc.pictures?.after)}" target="_blank">after</a>
       ${doc.game_picture?.ok ? ` · <a href="/${esc(doc.game_picture.picture.replace(/^.*?\/(\.agent\/)/, "$1"))}" target="_blank">in the game</a>` : ""}</p>`;
-    status(doc.applied ? `Applied ${esc(doc.revision)}.` : "Preview ready.");
+    status(doc.applied ? `Saved${doc.seconds != null ? ` in ${doc.seconds.toFixed(2)} s` : ""} (revision ${doc.revision}).` : "Preview ready.");
   }
 
   // -- pointer: select, drag to move, click to add ---------------------------------------------

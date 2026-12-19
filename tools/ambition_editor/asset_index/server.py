@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
 import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -124,6 +125,8 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
             if path == "/api/room-model":
                 try:
                     query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
+                    if query.get("warm") == "1":
+                        _warm_dressing(repo, query.get("room", ""))
                     return self.reply(200, room_model(repo, query.get("world", ""), query.get("room", "")))
                 except (ValueError, OSError, SystemExit) as error:
                     return self.reply(400, {"error": str(error)})
@@ -346,6 +349,30 @@ def _world_file(repo: Path, world: str) -> Path:
     return ldtk
 
 
+def _warm_dressing(repo: Path, room: str) -> None:
+    """Parse the room's world and measure the art in the background, so the
+    first drag on the dress page does not pay for them."""
+    import threading
+
+    tool = repo / "tools" / "ambition_ldtk_tools"
+    if str(tool) not in sys.path:
+        sys.path.insert(0, str(tool))
+
+    def warm():
+        try:
+            from ambition_ldtk_tools import dressing
+
+            with dressing.LOCK:
+                world = dressing.find_world(room)
+                dressing._WORLD_OF[room] = world
+                dressing._working(world)
+                dressing._art()
+        except Exception as error:  # a warm-up that fails only leaves the first edit slower
+            print(f"dress warm-up for {room}: {error}")
+
+    threading.Thread(target=warm, daemon=True).start()
+
+
 def room_model(repo: Path, world: str, room: str) -> dict:
     """The room as the one room model holds it (`ambition_ldtk_tools.room_model`)."""
     import re
@@ -411,6 +438,13 @@ def redress_rooms(repo: Path, recipe: str) -> list[str]:
     return rooms
 
 
+def _ask_the_game_to_reload(repo: Path, ident: str) -> None:
+    """A running development build reloads its world now (`room_jump.rs`)."""
+    requests = repo / ".agent" / "game_requests"
+    requests.mkdir(parents=True, exist_ok=True)
+    (requests / "reload.json").write_text(json.dumps({"id": ident}))
+
+
 def dress(repo: Path, data: dict) -> dict:
     """`dress preview|apply|undo|show` for the web editor: the operation agents use
     (`scripts/regen/dress.sh`), run as its own process."""
@@ -423,6 +457,34 @@ def dress(repo: Path, data: dict) -> dict:
         raise ValueError("action is preview, apply, undo or show")
     if not isinstance(room, str) or not re.fullmatch(r"[A-Za-z0-9_]+", room):
         raise ValueError("a room is an identifier")
+    ops = data.get("ops")
+    if action == "apply" and isinstance(ops, list) and ops and not data.get("capture"):
+        # Every edit, in this process, on the worlds it keeps parsed, writing
+        # only what changed (`dressing.fast_apply`): a drag lands in a tenth of a
+        # second, not a new process and a whole world.
+        tool = repo / "tools" / "ambition_ldtk_tools"
+        if str(tool) not in sys.path:
+            sys.path.insert(0, str(tool))
+        from ambition_ldtk_tools import dressing
+
+        try:
+            result = dressing.fast_apply(room, ops)
+        except SystemExit as error:
+            raise ValueError(str(error)) from None
+        _ask_the_game_to_reload(repo, result["revision"])
+        return result
+    if action == "undo":
+        tool = repo / "tools" / "ambition_ldtk_tools"
+        if str(tool) not in sys.path:
+            sys.path.insert(0, str(tool))
+        from ambition_ldtk_tools import dressing
+
+        try:
+            revision = dressing.undo(room)
+        except SystemExit as error:
+            raise ValueError(str(error)) from None
+        _ask_the_game_to_reload(repo, f"undo-{revision}")
+        return {"message": f"{room}: undid revision {revision}"}
     command = ["bash", str(repo / "scripts" / "regen" / "dress.sh"), action, "--room", room]
     with tempfile.TemporaryDirectory(prefix="dress-") as scratch:
         if action in {"preview", "apply"}:
@@ -443,10 +505,7 @@ def dress(repo: Path, data: dict) -> dict:
     else:
         result = {"message": text.strip()}
     if action in {"apply", "undo"}:
-        # A running development build reloads its world now (`room_jump.rs`).
-        requests = repo / ".agent" / "game_requests"
-        requests.mkdir(parents=True, exist_ok=True)
-        (requests / "reload.json").write_text(json.dumps({"id": result.get("revision") or action}))
+        _ask_the_game_to_reload(repo, result.get("revision") or action)
     for key in ("before", "after"):
         shot = (result.get("pictures") or {}).get(key)
         if shot and Path(shot).is_relative_to(repo):

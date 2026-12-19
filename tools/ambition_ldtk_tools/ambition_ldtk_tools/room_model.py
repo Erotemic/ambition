@@ -59,6 +59,14 @@ def project(world: Path) -> dict:
     return loaded
 
 
+def adopt(world: Path, project: dict) -> None:
+    """`project` is the world as its files now hold it (a writer that kept its
+    parse, `dressing.fast_apply`): readers get it without parsing the file again."""
+    key = str(Path(world).resolve())
+    _PROJECTS.pop(key, None)
+    _PROJECTS[key] = (_stamp(Path(world)), project)
+
+
 def editable(world: Path) -> dict:
     """A private copy of the world for a writer."""
     return io.load_project(Path(world))

@@ -48,8 +48,9 @@ def read(world: Path) -> dict[str, list[dict]]:
     return doc.get("rooms") or {}
 
 
-def write(world: Path, rooms: dict[str, list[dict]]) -> None:
-    path = path_for(world)
+def write(world: Path, rooms: dict[str, list[dict]], path: Path | None = None) -> None:
+    """Write the world's card file (or `path`, a staged copy of it)."""
+    path = path or path_for(world)
     rooms = {room: sorted(cards, key=lambda card: card["iid"]) for room, cards in sorted(rooms.items()) if cards}
     if not rooms:
         path.unlink(missing_ok=True)

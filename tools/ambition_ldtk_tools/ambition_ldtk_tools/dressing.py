@@ -167,20 +167,33 @@ def _props(level: dict) -> dict[str, dict]:
             for e in li.get("entityInstances") or [] if e.get("__identifier") != "SceneryCard"}
 
 
+_ART: dict = {}
+
+
+def _art() -> dict:
+    """The published art's measures `scenery.resolve` reads (sizes, crowns,
+    cores, covers, feet), built once per process: a long-lived editor process
+    re-dresses room after room without measuring the art again."""
+    if not _ART:
+        crowns = scenery.Crowns()
+        _ART.update(sizes=scenery.Sizes(), crowns=crowns, cores=scenery.Cores(crowns),
+                    covers=scenery.Covers(crowns), feet=scenery.Feet(crowns))
+    return _ART
+
+
 def redress(row: dict, project: dict, scenes: Path, recipes: dict) -> str:
     """`scenery apply` for one room, on an already loaded project, with the
     recipe read from `scenes`; updates `recipes` (the backdrop file's rows)."""
     level = _level(project, row["room"])
     floors = scenery.open_columns(level)
-    sizes = scenery.Sizes()
-    crowns = scenery.Crowns()
+    art = _art()
     row = scenery.fit_row(row, json.loads((scenes / f"{row['recipe']}.json").read_text()), level, floors)
     lit = any(f.get("__identifier") == "darkness" and f.get("__value") for f in level.get("fieldInstances") or [])
     room_size = (level["pxWid"], level["pxHei"])
-    entities, _left_out = scenery.resolve(row, sizes, scenes, floors=floors, crowns=crowns, cores=scenery.Cores(crowns),
-                                          covers=scenery.Covers(crowns), feet=scenery.Feet(crowns), lit=lit, room_size=room_size)
+    entities, _left_out = scenery.resolve(row, art["sizes"], scenes, floors=floors, crowns=art["crowns"], cores=art["cores"],
+                                          covers=art["covers"], feet=art["feet"], lit=lit, room_size=room_size)
     if row.get("ground_floating", True):
-        scenery.ground_the_floating(entities, floors, room_size, crowns, scenery.Feet(crowns))
+        scenery.ground_the_floating(entities, floors, room_size, art["crowns"], art["feet"])
     note = scenery.apply(row, entities, project)
     recipe = scenery.backdrop_recipe(row, entities, room_size)
     recipes.pop(scenery.backdrop_name(row), None)
@@ -198,18 +211,10 @@ def _write_backdrops(path: Path, recipes: dict, order: list[str]) -> None:
     path.write_text("\n".join(lines) + "\n")
 
 
-def prepare(room: str, ops: list[dict]) -> dict:
-    """Stage every output of `ops` on `room`; return the report and the stage."""
-    stage = Stage()
-    table_doc, rows = _table()
-    row = next((r for r in rows if r["room"] == room), None)
-    world = find_world(room)
-    ops = resolve_targets(room_model.level(world, room), ops)
-    card_ops = [op for op in ops if op["op"] in CARD_OPS]
-    lines: list[str] = []
-    touched_cards: set[str] = set()
-    touched_props: set[str] = set()
-
+def _stage_recipe_ops(room: str, row: dict | None, rows: list[dict], ops: list[dict], card_ops: list[dict],
+                      stage: "Stage", lines: list[str], touched_cards: set[str]) -> tuple[list[dict], Path]:
+    """Stage the recipe, backdrop-row and annotation edits of `ops`; return the
+    rooms to re-dress (every room the recipe dresses) and the staged scenes."""
     # The recipe: one Scene Composer edit for every card op.
     rooms_to_dress: list[dict] = []
     scenes = stage.root / "scenes"
@@ -285,6 +290,23 @@ def prepare(room: str, ops: list[dict]) -> dict:
             staged.write_text(json.dumps(doc, indent=2) + "\n")
             lines.append(f"annotation {op['kind']}: {', '.join(k for k in ('attach', 'probe', 'edges') if k in op)}")
 
+    return rooms_to_dress, scenes
+
+
+def prepare(room: str, ops: list[dict]) -> dict:
+    """Stage every output of `ops` on `room`; return the report and the stage."""
+    stage = Stage()
+    table_doc, rows = _table()
+    row = next((r for r in rows if r["room"] == room), None)
+    world = find_world(room)
+    ops = resolve_targets(room_model.level(world, room), ops)
+    card_ops = [op for op in ops if op["op"] in CARD_OPS]
+    lines: list[str] = []
+    touched_cards: set[str] = set()
+    touched_props: set[str] = set()
+
+    rooms_to_dress, scenes = _stage_recipe_ops(room, row, rows, ops, card_ops, stage, lines, touched_cards)
+
     # The worlds: props in the room's world, cards re-made in every dressed room.
     projects: dict[Path, tuple[Path, dict]] = {}
 
@@ -333,7 +355,7 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
     from .edit.entity_edit import move_entity
 
     level = _level(project, room)
-    status, generator = generated_record.owner(world, room)
+    status, generator = generated_record.owner_in(world, level, project)
     keeps = status == "generated" and bool(generator)
     overrides = room_overrides.load(world).get(room, [])
     lines: list[str] = []
@@ -666,17 +688,21 @@ def apply(report: dict) -> str:
     stage: Stage = report["stage"]
     changed = stage.changed()
     digest = hashlib.sha256(b"".join(staged.read_bytes() for _, staged in sorted(changed))).hexdigest()[:12]
-    revision = f"{time.strftime('%Y%m%dT%H%M%S')}-{digest}"
-    keep = _history(report["room"]) / revision
+    revision = f"{time.strftime('%Y%m%dT%H%M%S')}.{time.time_ns() // 1_000_000 % 1000:03d}-{digest}"
+    history = _history(report["room"])
+    previous = (history / "current").read_text().strip() if (history / "current").is_file() else ""
+    keep = history / revision
     manifest = []
     for real, staged in changed:
         saved = keep / "before" / _rel(real)
         saved.parent.mkdir(parents=True, exist_ok=True)
         if real.is_file():
             shutil.copy2(real, saved)
-        manifest.append({"file": _rel(real), "existed": real.is_file()})
+        manifest.append({"file": _rel(real), "existed": real.is_file(),
+                         "after": hashlib.sha256(staged.read_bytes()).hexdigest() if staged.is_file() else None})
     (keep / "manifest.json").write_text(json.dumps({"revision": revision, "room": report["room"], "lines": report["lines"],
-                                                    "files": manifest}, indent=1) + "\n")
+                                                    "previous": previous, "files": manifest}, indent=1) + "\n")
+    report["written"] = [str(real) for real, _ in changed]
     done: list[Path] = []
     try:
         for real, staged in changed:
@@ -691,12 +717,25 @@ def apply(report: dict) -> str:
     return revision
 
 
-def undo(room: str) -> str:
+def undo(room: str, force: bool = False) -> str:
+    """Restore the files of `room`'s last revision. Refused when any of them
+    changed since that revision wrote it (a later edit, a commit, an LDtk
+    save): restoring would undo that change too. `force` restores anyway."""
     history = _history(room)
     current = (history / "current").read_text().strip() if (history / "current").is_file() else None
     if not current:
         raise SystemExit(f"{room} has no dressing revision to undo")
     manifest = json.loads((history / current / "manifest.json").read_text())
+    if not force:
+        changed = []
+        for item in manifest["files"]:
+            real = REPO / item["file"]
+            now = hashlib.sha256(real.read_bytes()).hexdigest() if real.is_file() else None
+            if "after" not in item or now != item["after"]:
+                changed.append(item["file"])
+        if changed:
+            raise SystemExit(f"{room}: revision {current} cannot be undone: {', '.join(changed)} changed since it "
+                             f"was written, and restoring it would undo that change too")
     for item in manifest["files"]:
         real = REPO / item["file"]
         saved = history / current / "before" / item["file"]
@@ -706,8 +745,9 @@ def undo(room: str) -> str:
             shutil.copyfile(saved, real)
         else:
             real.unlink(missing_ok=True)
-    revisions = sorted(p.name for p in history.iterdir() if p.is_dir() and p.name < current)
-    (history / "current").write_text((revisions[-1] if revisions else "") + "\n")
+    # The revision this one was made on top of (recorded at apply), not the
+    # newest older name: two edits in one second sort by their hash.
+    (history / "current").write_text(manifest.get("previous", "") + "\n")
     (history / current).rename(history / f"undone-{current}")
     return current
 
@@ -801,3 +841,117 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# -- the fast path: one room's layout edit, in a long-lived process ------------
+
+import threading
+
+#: One edit or warm-up at a time over the kept worlds (a server thread warms
+#: them while another applies a drag).
+LOCK = threading.RLock()
+_WORKING: dict[str, tuple[tuple, dict, str]] = {}  # real world path -> (stamp, project, text)
+_WORLD_OF: dict[str, Path] = {}  # room -> its world file
+
+
+def _prop_changes(pb: dict, pa: dict) -> dict:
+    return {"entities_moved": sorted(k for k in set(pa) & set(pb) if pa[k] != pb[k]),
+            "entities_added": sorted(set(pa) - set(pb)), "entities_removed": sorted(set(pb) - set(pa))}
+
+
+def _stamp(path: Path) -> tuple:
+    st = path.stat()
+    return st.st_mtime_ns, st.st_size
+
+
+def _working(world: Path) -> tuple[dict, str]:
+    """The world parsed once and kept while its file is unchanged: a process
+    that applies edit after edit (the editor server) pays the parse once."""
+    real = world.resolve()
+    held = _WORKING.get(str(real))
+    if held is None or held[0] != _stamp(real):
+        text = real.read_text()
+        held = (_stamp(real), io.load_project(world), text)
+        _WORKING[str(real)] = held
+    return held[1], held[2]
+
+
+def fast_apply(room: str, ops: list[dict]) -> dict:
+    with LOCK:
+        return _fast_apply(room, ops)
+
+
+def _fast_apply(room: str, ops: list[dict]) -> dict:
+    """Apply `ops` to `room` on the worlds this process keeps parsed, and
+    write only what changed: each touched room spliced into its world
+    (`io.write_levels`), the card file, the overrides and record, the recipe
+    and the backdrop file. The revision is kept as `apply` keeps one (`dress
+    undo`). What a drag in the editor needs, in about a tenth of a second for
+    a prop and well under a second for a card. No pictures and no checks:
+    `preview` runs those."""
+    t0 = time.time()
+    world = _WORLD_OF.get(room)
+    if world is None or not world.exists():
+        world = _WORLD_OF[room] = find_world(room)
+    ops = load_ops(ops) if not isinstance(ops, list) else ops
+    project, _text = _working(world)
+    level = _level(project, room)
+    before_props, before_cards = _props(level), _cards(level)
+    ops = resolve_targets(level, ops)
+    stage = Stage()
+    lines: list[str] = []
+    touched_props: set[str] = set()
+    touched_cards: set[str] = set()
+    worlds: dict[Path, list[str]] = {}  # real world -> rooms to write
+    try:
+        _table_doc, rows = _table()
+        row = next((r for r in rows if r["room"] == room), None)
+        card_ops = [op for op in ops if op["op"] in CARD_OPS]
+        rooms_to_dress, scenes = _stage_recipe_ops(room, row, rows, ops, card_ops, stage, lines, touched_cards)
+        layout_ops = [op for op in ops if op["op"] in LAYOUT_OPS]
+        if layout_ops:
+            lines.extend(_layout(room, world, project, layout_ops, stage, touched_props))
+            worlds.setdefault(world.resolve(), []).append(room)
+        if rooms_to_dress:
+            staged_backdrops = stage.take(scenery.BACKDROPS)
+            recipes = json.loads(staged_backdrops.read_text())["backdrops"]
+            for r in rooms_to_dress:
+                other = REPO / "game" / "ambition_content" / "assets" / "worlds" / r["world"]
+                lines.append(redress(r, _working(other)[0], scenes, recipes))
+                worlds.setdefault(other.resolve(), []).append(r["room"])
+            _write_backdrops(staged_backdrops, recipes, [scenery.backdrop_name(r) for r in rows])
+        for real, room_ids in worlds.items():
+            kept, text = _working(real)
+            io.write_levels(stage.take(real), kept, sorted(set(room_ids)), text)
+            if rooms_to_dress:
+                staged_cards = stage.take(scenery_file.path_for(real))
+                cards = scenery_file.read(real)
+                for room_id in set(room_ids):
+                    cards[room_id] = list(_cards(_level(kept, room_id)).values())
+                scenery_file.write(real, cards, staged_cards)
+    except BaseException:
+        for real in [world.resolve(), *worlds]:
+            _WORKING.pop(str(real), None)  # a kept parse may be half-edited: read the file again next time
+        shutil.rmtree(stage.root, ignore_errors=True)
+        raise
+    report = {"room": room, "stage": stage, "lines": lines}
+    revision = apply(report)
+    for real in worlds:
+        kept, _ = _working_unchecked(real)
+        _WORKING[str(real)] = (_stamp(real), kept, real.read_text())
+        room_model.adopt(real, kept)
+    level = _level(project, room)
+    changes = _prop_changes(before_props, _props(level))
+    after_cards = _cards(level)
+    changes.update(cards_added=sorted(set(after_cards) - set(before_cards)),
+                   cards_removed=sorted(set(before_cards) - set(after_cards)),
+                   cards_changed=sorted(k for k in set(after_cards) & set(before_cards) if after_cards[k] != before_cards[k]))
+    return {"room": room, "applied": True, "revision": revision, "edits": lines, "changes": changes,
+            "touched": sorted(touched_props | touched_cards),
+            "files": [{"file": _rel(Path(f)), "why": _why(Path(f))} for f in report.get("written", [])],
+            "seconds": round(time.time() - t0, 3)}
+
+
+def _working_unchecked(real: Path) -> tuple[dict, str]:
+    held = _WORKING[str(real)]
+    return held[1], held[2]

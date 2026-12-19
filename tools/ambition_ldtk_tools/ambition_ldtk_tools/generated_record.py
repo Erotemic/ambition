@@ -290,6 +290,19 @@ def owner(ldtk: Path, level_id: str) -> tuple[str, str | None]:
     return ("generated" if same else "HAND-EDITED"), generator_for(ldtk, level_id)
 
 
+def owner_in(ldtk: Path, level: dict, project: dict) -> tuple[str, str | None]:
+    """`owner` for a level already in memory (a writer's kept parse): the
+    world file is not read again."""
+    data = load(ldtk)
+    level_id = level["identifier"]
+    if level_id in data["ldtk_owned"]:
+        return "ldtk-owned", None
+    if level_id not in data["generated"]:
+        return "unrecorded", generator_for(ldtk, level_id)
+    same = matches(data["generated"][level_id], level, defaults_of(project))
+    return ("generated" if same else "HAND-EDITED"), generator_for(ldtk, level_id)
+
+
 def describe_owner(ldtk: Path, level_id: str) -> str:
     """One line: who owns the level and where a change to it belongs."""
     status, generator = owner(ldtk, level_id)

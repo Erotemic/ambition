@@ -330,6 +330,11 @@ changed:
   square_arena share 0 of 176). The in-game editor drags a side exit with
   its pair and places named marks for routines.
 
+- **Renewable treasure (canon).** A chest can renew on a rest
+  (`ChestSpawn.renews`): it is remembered opened until Scout rests, then
+  its room builds it closed and full. The salt-cutters' strongbox renews,
+  and a board says so. Checked by `a_renewing_chest_is_full_after_a_rest`.
+
 Seen and left for a decision or a later pass:
 
 | Item | What |

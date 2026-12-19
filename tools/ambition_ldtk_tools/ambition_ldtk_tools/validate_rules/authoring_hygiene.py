@@ -244,6 +244,15 @@ def spawn_overlap_issues(project: dict[str, Any]) -> list[Issue]:
     return issues
 
 
+def _stands_still(entity: dict[str, Any]) -> bool:
+    """A MovingPlatform with no speed: a floor that stays put (the wake
+    room's cart bed), which a door can stand on as on a one-way platform."""
+    if entity.get("__identifier") != "MovingPlatform":
+        return False
+    speed = next((f.get("__value") for f in entity.get("fieldInstances") or [] if f.get("__identifier") == "speed"), None)
+    return speed is not None and float(speed) == 0.0
+
+
 class LevelCollision:
     """A level's collision as an authoring check reads it: Solid and
     OneWayPlatform entities, and the Collision IntGrid's solid (1) and
@@ -259,7 +268,7 @@ class LevelCollision:
             for entity in layer.get("entityInstances") or []:
                 if entity.get("__identifier") == "Solid":
                     self.solids.append(rect(entity))
-                elif entity.get("__identifier") == "OneWayPlatform":
+                elif entity.get("__identifier") == "OneWayPlatform" or _stands_still(entity):
                     self.one_ways.append(rect(entity))
 
     def cells(self, area: tuple[float, float, float, float], values: tuple[int, ...]) -> list[tuple[float, float, float, float]]:
@@ -343,7 +352,7 @@ def loading_zone_support_issues(project: dict[str, Any]) -> list[Issue]:
                 ident = entity.get("__identifier")
                 if ident == "Solid":
                     solids.append(rect(entity))
-                elif ident == "OneWayPlatform":
+                elif ident == "OneWayPlatform" or _stands_still(entity):
                     one_ways.append(rect(entity))
                 elif ident == "LoadingZone":
                     fields = entity.get("fieldInstances") or []

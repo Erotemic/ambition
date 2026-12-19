@@ -58,6 +58,10 @@ resident's role. Goose's `$anvil_home` uses `$npc_hobford_anvil.home`.
   start cross-room journeys while its body is unloaded. The journey
   takes time and follows the room connections. The body performs the
   seat, bed, or work action when it is live.
+- The placement must take tasks: its `NpcSpawn`'s `brain_override` is
+  `keeps_to_its_tasks` (a `stand_still` placement plans and never walks).
+- Name an `activity_rows` key only for a timed verb a window uses as its
+  `linger`; any other key refuses the whole content pack at load.
 
 For conditions or choices that a schedule window cannot express, give the
 resident an HTN `domain`. It uses the same execution and travel systems.
@@ -135,6 +139,11 @@ Speak to the resident during the activity and watch what they do next.
 For a trip, open the destination from a different route and check where
 the resident is. Move the destination's marker to another room and
 check that the same schedule resolves the new place.
+
+To pin a routine in a test, start the room at a window's hour
+(`fixed_60hz_room_options(room).with_start_hour(hour)`) and check the
+resident plans that window or set off for its place
+(`game/ambition_app/tests/hobford_residents_keep_their_days.rs`).
 
 Use `capture_scene --art-snapshot` to inspect a resident's current
 action, selected methods, claimed slot, observations, and last stop

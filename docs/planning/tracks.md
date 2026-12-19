@@ -510,6 +510,14 @@ These are opportunities, not migration work.
   metadata plus an analytic camera-sampling checker over the lowered room IR,
   calibrated with `capture_scene`. Diagnostic, not a gate.
   Owner: [`game/scenery-edge-visibility-audit.md`](game/scenery-edge-visibility-audit.md).
+- ▢ **Sequester legacy rooms into the sandbox world.** Move six early rooms
+  (under_town_pipes, drain_alley, combat_calibration_lab, first_system_boss,
+  gate_stack_lower, pirate_sky_arena) from `fantasy.ldtk` into `sandbox.ldtk`.
+  They form a closed cluster with one link to the hub, so the move severs them
+  cleanly and cross-file room links already resolve. Authored-content change;
+  no engine change. Open: the `home_gate_stack` dimension label and whether
+  sandbox (always loaded) or a new optional file is the right home.
+  Owner: [`game/sequester-legacy-rooms.md`](game/sequester-legacy-rooms.md).
 - ▢ **Player-facing authored-art repairs.** Treat morph-ball, shrine/glider and
   similar fixes as product work unless a reproduced defect demonstrates a
   reusable renderer or authoring-system problem.

@@ -286,8 +286,10 @@ slices. Only `queue.md` promotes them.
 
 ## Authoring and content reservoir
 
-- ▢ **Inspect and move rooms by ID.** List dependencies before a move,
-  expose them through the room tools, then prepare the full pack change.
+- ▢ **Inspect and move rooms by ID.** Expose room dependencies on demand.
+  Extend move preparation when a real relocation needs it. Close this
+  entry when inspection and move preparation are complete. The broader
+  LDtk track stays open.
   See [room inspection and relocation](engine/room-inspection-and-relocation.md).
 - ▢ **LDtk/world tools.** Keep authoring semantics provider/domain-owned and
   validate against the same model runtime construction consumes. Owner:

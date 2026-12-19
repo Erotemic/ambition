@@ -33,7 +33,8 @@ through a constant, a helper or a second pass that paints water or adds a gate.
 Mark each dependency **move**, **keep** or **resolve**, with a reason for
 exceptions. A gate facility can retain its network label when the map
 changes. A room ID in a quest can remain valid without any edit.
-Keep this table with the proposed change. Do not maintain a second catalog.
+Keep this table with the proposed change. Reviewers check it against the
+affected rooms. Do not add a lint for the table or maintain a second catalog.
 
 ## 2. Give the same answer in one compact inspection
 
@@ -56,6 +57,10 @@ that the discrepancy disappears. Reuse this lookup in move preparation.
 Keep it available on demand. Do not add a separate repository lint.
 
 ## 3. Prepare the complete move
+
+Start this work when a real room move needs capabilities that the current
+command lacks. Implement only the parts that move needs. Inspection can
+ship independently.
 
 Extend `world move-levels` through the existing
 [prepared edit contract](ldtk-authoring-and-world-tools.md#l41--prepare-the-complete-edit-before-writing-source).

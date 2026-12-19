@@ -3044,8 +3044,11 @@ fn a_bag_that_a_session_changed_reaches_a_later_session_through_its_save_only() 
     for succession in SessionSuccession::BOTH {
         let (mut veteran, first, before) = veteran_with_a_changed_bag();
         let route = ambition_route(&veteran);
-        let save = veteran.world().resource::<AmbitionGameSave>().0.clone();
         succession.follow(&mut veteran, &route, first);
+        // The save the second session starts from. The first session's end
+        // writes durable state that moves on its own (Hobford's residents
+        // travel), so a copy taken before that end is an older save.
+        let save = veteran.world().resource::<AmbitionGameSave>().0.clone();
 
         let mut fresh = host();
         fresh.world_mut().resource_mut::<AmbitionGameSave>().0 = save;

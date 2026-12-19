@@ -342,24 +342,30 @@ impl RoomTransitionApplication<'_, '_> {
         plan: &'a publication::RoomConstructionPlan,
         live: Option<world_rooms::LiveRoomInstance>,
         subject: Entity,
-    ) -> std::borrow::Cow<'a, ae::World> {
-        let stamp = live.map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
-        let base = stamp.as_ref().and_then(|stamp| self.collision.room(Some(stamp)))
-            .and_then(|room| room.solids_for(subject))
-            .unwrap_or(std::borrow::Cow::Borrowed(&plan.spec().world));
+    ) -> Result<std::borrow::Cow<'a, ae::World>, RoomTransitionApplyError> {
+        let base = match live {
+            None => std::borrow::Cow::Borrowed(&plan.spec().world),
+            Some(room) => {
+                let stamp = ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(room);
+                self.collision.room(Some(&stamp)).and_then(|room| room.solids_for(subject))
+                    .ok_or(RoomTransitionApplyError::SubjectCannotTransit {
+                        subject, missing: "live destination collision geometry",
+                    })?
+            }
+        };
         let rooms = self.room_set().expect("staging checked the session room set");
         let (Ok((party, admitted)), Ok((_, driver, _))) = (
             self.parties.single(), self.drivers.get(subject),
-        ) else { return base; };
+        ) else { return Ok(base); };
         let definition = plan.definition();
         // Incoming bodies may have no wall contribution in an already-live room.
         let mut walls = ambition_platformer2d_session::rooms::party_exit_walls(party, admitted, driver.0, rooms, definition, &self.network,
             self.zone_routes.as_deref().unwrap_or(&world_rooms::NO_ZONE_ROUTES));
         walls.retain(|block| !base.blocks.iter().any(|existing| existing.id == block.id));
-        if walls.is_empty() { return base; }
+        if walls.is_empty() { return Ok(base); }
         let mut result = base.into_owned();
         result.blocks.add_all(walls);
-        std::borrow::Cow::Owned(result)
+        Ok(std::borrow::Cow::Owned(result))
     }
 
     fn member_box(&self, member: &StagedRoomMember) -> ae::Aabb {
@@ -459,8 +465,12 @@ impl RoomTransitionApplication<'_, '_> {
                         subject: members[index].subject, missing: "finite arrival point",
                     });
                 }
-                let walls = self.arrival_world(plan, room_plan.joins, members[index].subject);
-                members[index].arrival_pos = world_rooms::validated_spawn(&walls, at, members[index].size);
+                let member = &mut members[index];
+                let walls = self.arrival_world(plan, room_plan.joins, member.subject)?;
+                member.arrival_pos = world_rooms::validated_spawn(&walls, at, member.size)
+                    .ok_or(RoomTransitionApplyError::SubjectCannotTransit {
+                        subject: member.subject, missing: "clear arrival space",
+                    })?;
                 resolved[index] = true;
             }
         }
@@ -494,7 +504,7 @@ impl RoomTransitionApplication<'_, '_> {
                 let frame = ae::AccelerationFrame::new(member.gravity_dir);
                 let shape = self.bodies.motion_models.get(member.subject).expect("the movement model was checked")
                     .spec().spawn_shape(member.size, member.gravity_dir);
-                let walls = self.arrival_world(plan, room_plan.joins, member.subject);
+                let walls = self.arrival_world(plan, room_plan.joins, member.subject)?;
                 member.arrival_pos = world_rooms::spawn_near_body(&walls, reference, frame, shape, &occupied)
                     .ok_or(RoomTransitionApplyError::SubjectCannotTransit {
                         subject: member.subject, missing: "clear arrival space",
@@ -519,8 +529,11 @@ impl RoomTransitionApplication<'_, '_> {
             for (_, subject, participant) in survivors {
                 seen.insert(subject);
                 let mut member = self.prepare_member(subject, Some(participant))?;
-                let walls = self.arrival_world(plan, room_plan.joins, member.subject);
-                member.arrival_pos = world_rooms::validated_spawn(&walls, member.arrival_pos, member.size);
+                let walls = self.arrival_world(plan, room_plan.joins, member.subject)?;
+                member.arrival_pos = world_rooms::validated_spawn(&walls, member.arrival_pos, member.size)
+                    .ok_or(RoomTransitionApplyError::SubjectCannotTransit {
+                        subject, missing: "clear arrival space",
+                    })?;
                 members.push(member);
             }
         }

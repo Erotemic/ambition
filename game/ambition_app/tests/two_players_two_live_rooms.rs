@@ -3507,7 +3507,7 @@ fn a_relative_arrival_uses_the_reference_position_and_body_size_at_commit() {
     let old_bob = world.get::<ae::BodyKinematics>(bob).unwrap().pos;
     let size = world.get::<ae::BodyKinematics>(bob).unwrap().size();
     let moved = ambition_platformer2d::world::rooms::validated_spawn(
-        &plan.spec().world, old_bob + ae::Vec2::new(300.0, -100.0), size);
+        &plan.spec().world, old_bob + ae::Vec2::new(300.0, -100.0), size).expect("space for Bob");
     world.get_mut::<ae::BodyKinematics>(bob).unwrap().pos = moved;
     let grown = world.get::<ae::BodyKinematics>(alice).unwrap().size() * 2.0;
     world.get_mut::<ae::BodyKinematics>(alice).unwrap().canonical_size = grown;

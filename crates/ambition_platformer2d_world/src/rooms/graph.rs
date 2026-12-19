@@ -851,11 +851,17 @@ impl RoomSet {
             };
             let target_world = &self.rooms[target_room].world;
             let arrival = arrival_from_target_zone(target_world, target_zone);
-            let repaired = validated_spawn(
+            let Some(repaired) = validated_spawn(
                 target_world,
                 arrival,
                 ae::Vec2::new(PLAYER_HALF_W * 2.0, PLAYER_HALF_H * 2.0),
-            );
+            ) else {
+                warnings.push(format!(
+                    "room graph edge room {source_room}:{} -> room {target_room}:{} has no clear arrival",
+                    weight.zone, weight.to_zone,
+                ));
+                continue;
+            };
             let delta = repaired - arrival;
             if delta.length() > 0.5 {
                 warnings.push(format!(

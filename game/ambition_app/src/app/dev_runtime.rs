@@ -436,7 +436,8 @@ pub(super) fn prepare_world_reload_transaction(
     }
 
     let safe_player_pos =
-        world_rooms::validated_spawn(&next_spec.world, preserved_pos, player_size);
+        world_rooms::validated_spawn(&next_spec.world, preserved_pos, player_size)
+            .ok_or_else(|| vec![format!("Room '{current_room_id}' has no clear space for the player.")])?;
     Ok(WorldReloadTransaction {
         source,
         next_room_set,
@@ -948,7 +949,7 @@ pub(super) fn reload_ldtk_world_from_disk(
             .collect();
         for (body, at, size) in others {
             let Some(clear) = world_rooms::live_room_spec_of(world, body)
-                .map(|spec| world_rooms::validated_spawn(&spec.world, at, size))
+                .and_then(|spec| world_rooms::validated_spawn(&spec.world, at, size))
             else {
                 continue;
             };

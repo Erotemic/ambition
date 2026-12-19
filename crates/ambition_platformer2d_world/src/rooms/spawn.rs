@@ -230,11 +230,15 @@ pub fn spawn_near_body(
 
 /// Clamp an arrival to the room and find the nearest clear point on the search grid.
 /// Search above and beside a blocked point.
-pub fn validated_spawn(world: &ae::World, desired: ae::Vec2, body_size: ae::Vec2) -> ae::Vec2 {
+pub fn validated_spawn(world: &ae::World, desired: ae::Vec2, body_size: ae::Vec2) -> Option<ae::Vec2> {
     let half = body_size * 0.5;
+    let margin = half + ae::Vec2::splat(SPAWN_MARGIN);
+    if !desired.is_finite() || !margin.cmple(world.size - margin).all() {
+        return None;
+    }
     let base = clamp_spawn_to_room(world, desired, half);
     if body_clear(world, base, half, None) {
-        return base;
+        return Some(base);
     }
 
     const STEP: f32 = 8.0;
@@ -264,7 +268,7 @@ pub fn validated_spawn(world: &ae::World, desired: ae::Vec2, body_size: ae::Vec2
             }
         }
     }
-    nearest.map_or(base, |(point, _)| point)
+    nearest.map(|(point, _)| point)
 }
 
 fn clamp_spawn_to_room(world: &ae::World, pos: ae::Vec2, half: ae::Vec2) -> ae::Vec2 {
@@ -381,12 +385,19 @@ mod spawn_tests {
     }
 
     #[test]
+    fn a_room_without_clear_space_refuses_the_arrival() {
+        let world = world_with(vec![ae::Block::solid("wall", ae::Vec2::ZERO, ae::Vec2::splat(400.0))]);
+        assert_eq!(validated_spawn(&world, world.spawn, ae::Vec2::splat(32.0)), None);
+        assert_eq!(validated_spawn(&world, world.spawn, world.size), None);
+    }
+
+    #[test]
     fn validated_spawn_in_open_room_keeps_a_valid_point() {
         let world = world_with(Vec::new());
         let desired = ae::Vec2::new(200.0, 200.0);
         let got = validated_spawn(&world, desired, ae::Vec2::new(28.0, 46.0));
         assert_eq!(
-            got, desired,
+            got, Some(desired),
             "an already-clear in-bounds spawn is unchanged"
         );
     }
@@ -404,7 +415,7 @@ mod spawn_tests {
         assert!(body_clear(&world, diagonal, size * 0.5, None));
         assert!(body_clear(&world, boundary, size * 0.5, None));
         assert!(boundary.distance_squared(desired) < diagonal.distance_squared(desired));
-        assert_eq!(validated_spawn(&world, desired, size), boundary);
+        assert_eq!(validated_spawn(&world, desired, size), Some(boundary));
     }
 
     #[test]
@@ -414,7 +425,7 @@ mod spawn_tests {
         let size = ae::Vec2::new(28.0, 46.0);
         let desired = ae::Vec2::new(160.0, 282.0);
         assert!(!body_clear(&world, desired, size * 0.5, None));
-        let repaired = validated_spawn(&world, desired, size);
+        let repaired = validated_spawn(&world, desired, size).unwrap();
         assert!(body_clear(&world, repaired, size * 0.5, None));
         assert_eq!(repaired.x, desired.x,
             "a nearby point above the floor is closer than its distant edge");
@@ -432,7 +443,7 @@ mod spawn_tests {
         let world = world_with(vec![block]);
         let player_size = ae::Vec2::new(28.0, 46.0);
         let half = player_size * 0.5;
-        let got = validated_spawn(&world, ae::Vec2::new(150.0, 150.0), player_size);
+        let got = validated_spawn(&world, ae::Vec2::new(150.0, 150.0), player_size).unwrap();
         let body = ae::Aabb::new(got, half);
         assert!(
             !world.body_overlaps_any(body, solid_filter),

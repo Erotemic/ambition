@@ -97,7 +97,7 @@ pub(crate) fn build_a_home_body(sprite_content: &ambition_platformer2d::sprite_s
                             &world.0,
                             kin.pos + ambition_platformer2d::engine_core::Vec2::new(APART, 0.0),
                             kin.size(),
-                        ),
+                        ).expect("space for the other seat"),
                         world,
                         tuning: &tuning,
                         character: &character,

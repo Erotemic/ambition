@@ -1385,7 +1385,7 @@ fn place_of(
         &spec.world,
         kinematics.pos,
         kinematics.size(),
-    );
+    )?;
     Some((kinematics.pos, clear.distance(kinematics.pos) < 0.01))
 }
 

@@ -1,0 +1,64 @@
+---
+status: current
+last_verified: 2026-12-19
+---
+
+# Editing a room in the game
+
+Dress and lay out a room where it looks right: in the running game, with its
+art, parallax, backdrop and draw order. Every edit is a `dress` operation, the
+same one agents send, written to the object's owner (the world, the overrides
+its generator keeps, or a card's Scene Composer recipe).
+
+## Start
+
+```bash
+python3 scripts/asset_inspector.py serve          # the editor server (port 8767)
+AMBITION_WORLD_AUTO_APPLY=1 ./run_game.sh hot -- --start-room intro_hobford
+```
+
+In the game press **Shift+F11** (or start it with `AMBITION_ROOM_EDITOR=1`).
+The player is held while the editor is open.
+
+## Look
+
+- Hover names what is under the pointer; Tab steps through everything there.
+- Right-drag pans the camera, the wheel zooms, Home follows the player again.
+- The panel lists every object (filter with Find) and hides depth bands: far
+  cards, cards behind the play plane, props and placements, cards in front.
+- The panel shows the pointer's room coordinates.
+
+## Change
+
+| Do | How |
+|---|---|
+| Move | Drag it, or arrows (Shift: 16 px). A prop rests on the floor when "Props rest on the floor" is on. |
+| Nearer / deeper (cards) | PgUp / PgDn, or the panel's buttons. |
+| Remove | Delete, or the panel's Remove. |
+| Edit fields | Select it: its fields are listed; change text, Apply fields. |
+| Add | "Add a prop, character or card": pick one, click where its feet go. A new prop or character gets the usual size of its kind in the world. |
+| Paint collision | "Paint collision": pick a value (Erase for none), drag a rectangle. |
+| Duplicate | Ctrl+D or Duplicate: a copy a little to the right. |
+| Room fields | "Room fields": the room's music, backdrop, darkness, ...; edit, or name a new one, then Apply. |
+| Undo | Ctrl+Z or Undo last edit: the room's last revision. |
+
+Each save takes a fraction of a second; the game then reloads the world.
+Without the editor server the game runs `scripts/regen/dress.sh` (slower).
+
+## From an agent
+
+The same operations, without the game:
+
+```bash
+env PYTHONPATH=tools/ambition_ldtk_tools python3 -m ambition_ldtk_tools room edit \
+  --level intro_hobford --dry-run --ops '{"op":"move_prop","kind":"well","dx":32}'
+env PYTHONPATH=tools/ambition_ldtk_tools python3 -m ambition_ldtk_tools room view \
+  --level intro_salt_run --rect 3980 0 640 480     # a text picture of a region
+python3 scripts/dev/room_tour.py --launch intro_hobford   # photographs as played
+```
+
+## Check
+
+- `git -C game/ambition_map_assets diff --stat` names the files an edit wrote.
+- A generator room keeps the edit through `level regenerate` (it is an
+  override); `level ownership status` still reads it as generated.

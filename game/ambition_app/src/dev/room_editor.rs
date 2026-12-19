@@ -1091,10 +1091,6 @@ fn fields_editor(ui: &mut egui::Ui, editor: &mut RoomEditor) {
 /// Add a prop, a character or a card: choose one, then click in the room.
 fn add_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
     egui::CollapsingHeader::new("Add a prop, character, card or mark").default_open(false).show(ui, |ui| {
-        let Some(palette) = editor.palette.clone() else {
-            ui.weak("Reading what can be added…");
-            return;
-        };
         ui.horizontal(|ui| {
             ui.selectable_value(&mut editor.add_kind, AddKind::Prop, "Prop");
             ui.selectable_value(&mut editor.add_kind, AddKind::Character, "Character");
@@ -1114,6 +1110,11 @@ fn add_section(ui: &mut egui::Ui, editor: &mut RoomEditor) {
             });
             return;
         }
+        // What can be added comes from the editor server; a mark needs none.
+        let Some(palette) = editor.palette.clone() else {
+            ui.weak("Reading what can be added…");
+            return;
+        };
         ui.horizontal(|ui| {
             ui.label("Find");
             ui.text_edit_singleline(&mut editor.add_filter);

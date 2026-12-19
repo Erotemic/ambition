@@ -1039,7 +1039,7 @@ more sites. Each is a seam the cut must remove too:
   it. **Cut 2026-12-18:** the record is the kernel's `ResidentWitnesses`
   (`body::witnesses`), a resource of its own and not a `LifeLedger`
   field. `observe_harm` writes it, the lives and the social conditions
-  read it, and `rally` reads it. Its rollback row is
+  (`resident.witnessed_harm`) read it, and `rally` reads it. Its rollback row is
   `actor.resident_witnesses`, with the same text checksum the ledger used.
   It is reset with each session and by a New Game (`start_lives_fresh`, as
   the ledger was), the room rewind retracts its recent sightings, and the

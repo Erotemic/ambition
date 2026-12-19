@@ -1358,8 +1358,8 @@ projects' rules moved with it. Witnesses:
 in the rules alone, and the app's `symmetry_attunement` plays the chamber.
 
 **Launcher words restated (2026-11-14):** Ambition's launcher row and its
-preparation's name (`data/ambition_text.ron`: `launcher.label`,
-`launcher.description`, `launcher.preparing`) were read once, when the
+preparation's name (`data/ambition_text.ron`: the `launcher` keys `label`,
+`description` and `preparing`) were read once, when the
 provider registered, and kept their start words until the next start; the
 reload table said so (`publish_nothing_the_selection_carries`). The text
 family now restates them from the candidate at the activation

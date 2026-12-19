@@ -25,7 +25,7 @@ pub(crate) fn emit_body_movement_feedback(
     bodies: Query<(Entity, &BodyKinematics, &BodyFrameOutput), Changed<BodyFrameOutput>>,
     mut recipients: Query<(
         Option<&mut BodyAnimFacts>,
-        Option<&mut BodyCombat>,
+        Option<&BodyCombat>,
         Option<&mut PlayerBlinkCameraState>,
         Option<&BodyPresentationSource>,
         Option<&InRoomInstance>,
@@ -42,7 +42,6 @@ pub(crate) fn emit_body_movement_feedback(
         let movement_fx = !events.operations.is_empty() || !events.blinks.is_empty()
             || landing_speed.is_some()
             || events.contacts.iter().any(|contact| contact.kind == ambition_platformer2d_core::collision_semantics::ContactKind::Side);
-        let hazard = events.reset.is_some_and(ambition_platformer2d_core::ResetCause::is_hazardous);
         let Ok((anim, combat, blink_camera, source, room, followed)) = recipients.get_mut(entity) else {
             continue;
         };
@@ -64,7 +63,7 @@ pub(crate) fn emit_body_movement_feedback(
                 || events.operations.contains(&ambition_platformer2d_core::MovementOp::DoubleJump)
             {
                 let interrupted = anim.held
-                    || combat.as_deref().is_some_and(BodyCombat::is_knocked)
+                    || combat.is_some_and(BodyCombat::is_knocked)
                     || playback.get(entity).is_ok_and(|playing| !playing.settled());
                 update_air_jump_fall(&mut anim, events, interrupted);
             }
@@ -72,11 +71,6 @@ pub(crate) fn emit_body_movement_feedback(
         if let Some(mut blink_camera) = blink_camera {
             for blink in &events.blinks {
                 blink_camera.start_blink(blink.from);
-            }
-        }
-        if let Some(mut combat) = combat {
-            if hazard {
-                combat.hit_flash = 0.12;
             }
         }
         if followed && landing_speed.is_some() {

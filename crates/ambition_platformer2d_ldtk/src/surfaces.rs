@@ -105,6 +105,8 @@ pub struct LdtkSurfaceSpec {
     pub fracture_progress: ambition_entity_catalog::placements::FractureProgress,
     pub reward: ambition_entity_catalog::placements::BreakableReward,
     pub break_banner: bool,
+    /// Only a blast breaks it (`BreakableSpec::blast_only`).
+    pub blast_only: bool,
 }
 
 impl LdtkSurfaceSpec {
@@ -132,6 +134,7 @@ impl LdtkSurfaceSpec {
             fracture_progress: Default::default(),
             reward: Default::default(),
             break_banner: false,
+            blast_only: false,
         }
     }
 }
@@ -201,6 +204,7 @@ pub(super) fn parse_surface_spec(
         fracture_progress: Default::default(),
         reward: Default::default(),
         break_banner: false,
+        blast_only: false,
     };
 
     match entity.identifier.as_str() {
@@ -293,6 +297,7 @@ pub(super) fn parse_surface_spec(
         spec.fracture_progress = parse_fracture_progress(entity)?.unwrap_or_default();
         spec.reward = parse_breakable_reward(entity)?;
         spec.break_banner = crate::fields::field_bool(entity, "break_banner").unwrap_or(false);
+        spec.blast_only = crate::fields::field_bool(entity, "blast_only").unwrap_or(false);
     }
     Ok(spec)
 }
@@ -541,6 +546,7 @@ pub fn compile_surface(spec: &LdtkSurfaceSpec) -> Result<SurfaceCompiled, String
             breakable.fracture_progress = spec.fracture_progress;
             breakable.reward = spec.reward.clone();
             breakable.break_banner = spec.break_banner;
+            breakable.blast_only = spec.blast_only;
             breakables.push(ambition_platformer2d_world::rooms::Authored::new(
                 spec.iid.clone(),
                 spec.name.clone(),

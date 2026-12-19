@@ -212,6 +212,11 @@ pub fn apply_breakable_hits(
             if feature.broken() || !StrikeCause::Hit.applies_to(&feature) {
                 continue;
             }
+            // A wall only a bomb breaks: a blade's blow or a shot does nothing
+            // to it. A thrown bomb's blast is the one hazard-sourced hit a body sets.
+            if feature.blast_only() && !matches!(event.source, HitSource::Hazard) {
+                continue;
+            }
             // A cut source is met only where it still stands.
             if feature_target.is_none() && !event.meets_aabb(feature.struck_bounds(aabb.aabb())) {
                 continue;

@@ -148,6 +148,7 @@ pub fn spawn_breakable_into(
     feature.fracture_progress = authored.payload.fracture_progress;
     feature.reward = authored.payload.reward.clone();
     feature.break_banner = authored.payload.break_banner;
+    feature.blast_only = authored.payload.blast_only;
     scope.insert_room_in_session((
         Name::new(format!("Feature breakable: {}", authored.name)),
         FeatureSimEntity,

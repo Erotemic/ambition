@@ -339,6 +339,12 @@ changed:
   fit, 40 coins at Temper's): each in the bag raises Scout's pool by 10,
   derived every tick from the bag (`ambition_content::health_plates`).
 
+- **Walls only a bomb breaks (canon).** A breakable can be `blast_only`
+  (`BreakablePlatform` / `Prop` field): only a blast's hit breaks it, so a
+  sword or a shot does nothing. The gorge's west bank hides the clam divers'
+  store behind one, with their tin (20 coins) and a chalk note: USE POWDER.
+  Checked by `a_bomb_opens_the_divers_store`.
+
 Seen and left for a decision or a later pass:
 
 | Item | What |

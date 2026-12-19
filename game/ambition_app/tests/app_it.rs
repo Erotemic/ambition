@@ -392,3 +392,4 @@ mod scripted_actor_creation;
 mod scripted_breakable_creation;
 mod scripted_mechanism;
 mod authored_paths;
+mod a_bomb_opens_the_divers_store;

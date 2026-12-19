@@ -32,9 +32,21 @@ pub struct BreakableFeature {
     /// The cuts a severable source has taken and still stands after
     /// (`ambition_vfx::sever`). Empty for every other breakable.
     sever: ambition_vfx::sever::SeverCuts,
+    /// Only a blast breaks it (`BreakableSpec::blast_only`).
+    blast_only: bool,
 }
 
 impl BreakableFeature {
+    /// Whether only a blast (a bomb's: `HitSource::Hazard`) breaks it.
+    pub fn blast_only(&self) -> bool {
+        self.blast_only
+    }
+
+    pub fn with_blast_only(mut self, blast_only: bool) -> Self {
+        self.blast_only = blast_only;
+        self
+    }
+
     pub fn new(breakable: ambition_interaction::Breakable) -> Self {
         Self {
             breakable,
@@ -48,6 +60,7 @@ impl BreakableFeature {
             accepted_impacts: 0,
             crack_origin: None,
             sever: Default::default(),
+            blast_only: false,
         }
     }
 

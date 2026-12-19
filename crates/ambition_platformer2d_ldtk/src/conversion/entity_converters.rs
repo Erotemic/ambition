@@ -607,6 +607,7 @@ pub(super) fn convert_prop(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
     spec.respawn = parse_timed_respawn(entity)?.into();
     spec.reward = parse_breakable_reward(entity)?;
     spec.break_banner = field_bool(entity, "break_banner").unwrap_or(false);
+    spec.blast_only = field_bool(entity, "blast_only").unwrap_or(false);
     let appearance = prop.appearance(0);
     if !appearance.is_valid() {
         return Err("A breakable prop requires a positive appearance size.".into());

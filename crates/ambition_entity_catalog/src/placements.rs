@@ -385,6 +385,10 @@ pub struct BreakableSpec {
     pub reward: BreakableReward,
     #[serde(default)]
     pub break_banner: bool,
+    /// Only a blast (a bomb) breaks it: a blade's blow does nothing (story:
+    /// bombs open cracked walls that swords cannot break).
+    #[serde(default)]
+    pub blast_only: bool,
 }
 
 impl BreakableSpec {
@@ -405,6 +409,7 @@ impl BreakableSpec {
             fracture_progress: FractureProgress::None,
             reward: BreakableReward::None,
             break_banner: false,
+            blast_only: false,
         }
     }
 

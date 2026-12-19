@@ -152,11 +152,9 @@ pub struct WorldLabelOutline;
 
 /// Each view draws its own copy of a static label ([`super::per_view`]).
 ///
-/// One entity cannot hold two views' transforms. A sign is ranked against its
-/// view's focus, displaced by that view's other labels, and dimmed when that
-/// view's controlled body walks under it. No single value is right for two
-/// views. A nameplate is not a source: `sync_actor_nameplates` builds plates
-/// for each view itself.
+/// Each view can dim a sign when its controlled body walks under it.
+/// Fixture plates also use the focus of each view. `sync_actor_nameplates`
+/// builds the actor plates for each view separately.
 ///
 /// The copy takes the text and the marker, not the sign's control legend
 /// (`control_legend` writes each copy's text from its source) and not its
@@ -274,8 +272,7 @@ impl LabelBox {
 pub(crate) struct LabelPlacement {
     pub owner_id: String,
     pub family: WorldLabelFamily,
-    /// Rank key within a family: squared distance to the camera focus. Nearer
-    /// labels are placed first, like the nameplate ranking.
+    /// Squared distance to the camera focus. Signs use their anchors instead.
     pub distance_sq: f32,
     pub anchor: Vec2,
     /// Full drawn size of the text.
@@ -312,7 +309,12 @@ pub(crate) fn resolve_label_layout(
     labels.sort_by(|a, b| {
         a.family
             .cmp(&b.family)
-            .then_with(|| a.distance_sq.total_cmp(&b.distance_sq))
+            .then_with(|| match a.family {
+                // Place the bottom line first. Overlapping lines move up
+                // without swapping places when the camera follows a jump.
+                WorldLabelFamily::Signage => a.anchor.y.total_cmp(&b.anchor.y),
+                _ => a.distance_sq.total_cmp(&b.distance_sq),
+            })
             .then_with(|| a.owner_id.cmp(&b.owner_id))
     });
 
@@ -978,6 +980,26 @@ mod tests {
             placed: Some(anchor),
             opacity: 1.0,
         }
+    }
+
+    #[test]
+    fn sign_lines_keep_their_order_and_position_as_the_camera_rises() {
+        let place = |focus_y: f32| {
+            let size = Vec2::new(120.0, 26.0);
+            let mut lines = [
+                label("title", WorldLabelFamily::Signage, Vec2::Y * 24.0, size),
+                label("hours", WorldLabelFamily::Signage, Vec2::ZERO, size),
+            ];
+            for line in &mut lines {
+                line.distance_sq = line.anchor.distance_squared(Vec2::Y * focus_y);
+            }
+            resolve_label_layout(&mut lines, &[], &settings());
+            lines.sort_by_key(|line| line.owner_id == "hours");
+            lines.map(|line| line.placed.unwrap().y)
+        };
+        let [title, hours] = place(-50.0);
+        assert!(title > hours);
+        assert_eq!(place(80.0), [title, hours]);
     }
 
     #[test]

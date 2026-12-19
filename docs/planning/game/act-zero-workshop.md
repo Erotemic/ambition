@@ -48,7 +48,9 @@ Keep the real landing and hit as evidence. A timer cannot pass a lesson.
 ## 2. Let bodies pass and keep a steady pace
 
 **Qwen4 investigation.** Record the first stalled step for Garrett and
-Alice, two strandbeasts and two controlled bodies on level ground.
+Alice, two Strandbeests and two controlled bodies on level ground.
+Find the `strandbeest` forms in `generators/frontier/rail_belt.py` in
+the map asset pack.
 Repeat with one body alone. Record the desired axis, actual velocity,
 ground and wall state, current route leg, conversation hold, and contact
 pair. Check both the component and room rules in
@@ -59,7 +61,7 @@ route targets before attributing the stop to Smash.
 **Larger model.** Fix the first system that cancels valid movement.
 Keep firm contact where a match requests it. Keep damage, walls and
 deliberate conversation spacing independent. Show that the pairs can
-exchange sides in the valley and that Smash fighters still resist.
+exchange sides in their rooms and that Smash fighters still resist.
 Run `cargo test -p ambition_demo_smash_app` after movement changes.
 
 Then follow Bob across a flat stretch, a jump and a door. Compare the
@@ -144,17 +146,20 @@ of Git. Follow the [spatial authoring guide](../../concepts/llm-spatial-authorin
 Edit the producer, regenerate the affected rooms and inspect the
 semantic diff. Keep depth cards outside LDtk.
 
-1. In `intro_gate_clearing`, start with `clearing_sign_hours` and
-   `clearing_sign_post`. Check `precinct_notice` and `precinct_notice_rule`.
-   Measure each text centre relative to its board as the camera moves.
-   Compare the authored centre with the final placement in
-   `crates/ambition_render/src/rendering/label_layout.rs`.
+1. Check the gate signs during a real jump. The gate office and fence
+   labels now use the panel centres (map assets `9a00e55`). Compare
+   `intro_gate_clearing` at camera targets `1240,650` and `1240,510`
+   at 960 × 540. Check the order and offsets of both lines. The test
+   `sign_lines_keep_their_order_and_position_as_the_camera_rises`
+   covers overlapping signs in `ambition_render`.
    If the offset varies, trace the board and label transforms and pass
    the pair to the renderer owner. Fix a constant offset in the shared
    sign helper only after both parts follow the same camera. Check a
    workshop sign and a second viewport size.
-2. Find one pole, connector and deck that separate. Record their
-   producer, parent, anchor, depth, parallax and draw order. Compare
+2. Find one pole, connector and deck that separate. For generated
+   supports, start at `tools/ambition_ldtk_tools/specs/district_kit.py`
+   and follow `supports` to `area/structure.py` and the Structure layer.
+   Record the parent, anchor, depth, parallax and draw order. Compare
    a good assembly. Make attached pieces inherit the assembly transform
    in the common producer. Preserve intentional foreground overlap.
    Check another room and verify that collision has not moved.

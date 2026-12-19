@@ -28,6 +28,25 @@ Related owners: [enemy patterns](enemy-patterns.md), [goblin combat](goblin-comb
 [moveset observatory](../moveset-inspector.md), and
 [actors, brains and content](../../systems/actors-brains-and-character-content.md).
 
+## Fia's rotational techniques
+
+Give Fia the same stance and weight transfer before and after the Void.
+Start with a planted foot. Turn the hips and shoulders, then let the hand,
+foot, or held opponent follow the turn. Use effect arcs to show the path
+and release. Base Fia uses the red of her headband. Void forms add
+stronger effects to the same technique.
+
+Sweep the Bench starts close and low. As Fia turns over the lead foot,
+the second contact reaches farther and sends the target outward. Use this
+move to check that the contact changes with the turn. Develop a backward
+throw that releases behind her and a timed redirect that changes the
+direction of incoming motion. Give each a distinct use in play. Keep the
+same timing, reach, and damage for each Smash look.
+
+Sofia's work on rotations gives the techniques their structure. Oiler
+(Euler) teaches Fia the wider mathematics. Show her skill before she
+learns to use the Void. See `ambition_story/docs/storylines/characters/fia-family.md`.
+
 ## Resume the fantasy roster review
 
 1. Start in `npc_review_drake`. Repeat the ground bite and the lower

@@ -443,6 +443,7 @@ links to.
 - [`engine/authoring-tool-survey.md`](engine/authoring-tool-survey.md)
   — what each authoring tool inspects, edits and publishes (surveyed 2026-12-15).
 - [`engine/ldtk-authoring-and-world-tools.md`](engine/ldtk-authoring-and-world-tools.md)
+- [Room inspection and relocation](engine/room-inspection-and-relocation.md) — room dependencies, move preparation and route checks.
 - [`engine/level-authoring-loop.md`](engine/level-authoring-loop.md)
   — inspecting and editing rooms, props and dressing for people and agents: room model, dress page, `room edit`, generator overrides, design study, running-game room jump (done 2026-12-18).
 - [`engine/inspection-diagnostics-and-workbench.md`](engine/inspection-diagnostics-and-workbench.md)

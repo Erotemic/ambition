@@ -286,6 +286,9 @@ slices. Only `queue.md` promotes them.
 
 ## Authoring and content reservoir
 
+- ▢ **Inspect and move rooms by ID.** List dependencies before a move,
+  expose them through the room tools, then prepare the full pack change.
+  See [room inspection and relocation](engine/room-inspection-and-relocation.md).
 - ▢ **LDtk/world tools.** Keep authoring semantics provider/domain-owned and
   validate against the same model runtime construction consumes. Owner:
   [`engine/ldtk-authoring-and-world-tools.md`](engine/ldtk-authoring-and-world-tools.md).

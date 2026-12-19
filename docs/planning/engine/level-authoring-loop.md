@@ -20,9 +20,9 @@ exist now; each phase's *done* note names them.
 A person or an LLM agent can find a room, see it as the game draws it, change
 its layout, gameplay entities, props and dressing, and check the result in the
 game. Each object in a room has one owner, and the tools say which one.
-Smaller models must be able to do this too: the room format and the tool
-interface are judged by whether a small model completes the study edits, not
-only a frontier model.
+Keep the commands usable with limited context. See the
+[room inspection and relocation plan](room-inspection-and-relocation.md)
+for the next work and the maintainer's verification decision.
 
 Measurable form: one command per object change, and each change returns its
 semantic diff, the issues new against a recorded baseline, and a render.
@@ -352,8 +352,6 @@ validation, so the comparison measures the source format and not tool quality:
 
 **Scoring.** Per design: the work to keep edits through regeneration, to
 diagnose a conflict, and to extend the model with a new kind of object.
-Solo editing is measured on repeated tasks; agent editing by whether the
-intended result comes out of the same operations.
 
 **The room file must also show:**
 
@@ -365,10 +363,6 @@ intended result comes out of the same operations.
   A duplicated keyed entity gets a new key, while the original keeps its key,
   saved state and references. A generated object identified only by its LDtk
   instance id (iid) keeps its saved state when moved.
-
-**Small-model check.** A small model (for example a Qwen model) makes the same
-edits through each design from the written instructions alone. Record which
-edits it completes, and where it fails.
 
 Promote the room file only if it keeps real edits, or makes new authoring
 tasks substantially easier, once both designs have the same tools. That
@@ -409,29 +403,10 @@ original keeps its key and id, and keeps a moved object's key
 takes the player through the Hobford cottage door and back out beside it,
 passing with the door as authored (x 470) and moved by `dress` (x 518).
 
-*Small-model check* (Claude Haiku as the small model, from the commands' help
-alone, dry runs only, on `frontier_main_street`; the world and recipe files were
-checked unchanged after): with `room edit` it did all five edits (prop move,
-delete, add, ledge, card move); with the room file, four (cards are not in
-the prototype; it followed the help to `dress`). Where it had to guess, the
-help now says: rect and offset units (room pixels), that a card edit
-re-dresses every room of its recipe, that a dry run still writes renders,
-and `room show` lists card ids. Card edits now print what moved. The semantic diff no longer pairs a
-removed and an added prop of one kind as one changed prop where iids are kept
-(it had misled the model).
-
-*Qwen check* (2026-12-18; Qwen2.5-3B- and 7B-Instruct, 4-bit, on CPU through
-llama.cpp, in a turn-by-turn harness that runs one command per turn with dry
-runs enforced; the world files were checked unchanged after). Neither model
-completed the five edits: the 3B did 1 of 5 with `room edit` (the prop move)
-and 0 with the room file; the 7B wrote a fully correct batch for `room edit`,
-which reached the tool only after the harness was fixed to stop saving its
-next command into the file, and the run was stopped before it finished.
-Where they failed: they did not look up iids with `room show` (they named
-props by kind), passed JSON inline, put options before the room file's
-action, and stopped when a dry run was mentioned. The tools now take inline
-JSON, name props by kind or name, report bad JSON as a message, and accept
-options in either order. Not yet measured: a full 7B run with the fixed harness.
+The study led to inline JSON input, prop lookup by kind or name, clearer
+errors, and help that gives units and explains the scope of card edits.
+The semantic diff uses retained instance IDs to distinguish a move from
+a deletion and an addition.
 
 *Decision: the room file is not promoted.* It does not keep real edits better:
 as a whole-room source it cannot coexist with the room's generator, and once

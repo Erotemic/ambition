@@ -303,13 +303,19 @@ changed:
   its pinned preparation, so every later attempt was prepared from the
   first's world. Fixed in the rollback host; the crossing succeeds.
 
+- **The gate authorization device (canon).** The surveyors' chimney over
+  the salt run's dip: a dark opening in the roof, a chalk arrow, two salt
+  crystals and a niche with the device (`gateauthorization`, a key item;
+  what it opens is not settled). Measured by
+  `the_surveyors_chimney_is_climbed_by_pogo_to_the_niche`. Cricket notices
+  if Scout has it.
+
 Seen and left for a decision or a later pass:
 
 | Item | What |
 |---|---|
 | ACT0-START-BAG | A new game starts with the development starter bag (`OwnedItems::starter`: five bombs, three health cells, held gadgets). The story gives Scout only the sword, and the bomb bag on the first King victory. A story-route bag is a provider choice that the hub and demos share today. |
-| ACT0-GATE-DEVICE | The story's early gate authorization device (base-kit pogo in the salt mine) does not exist; the cavern's shelf holds a health cell in its place. |
-| ACT0-PARTY-MINE | The adventurers' optional mine trip is not built. |
+| ACT0-PARTY-MINE | The party's salt-mine check runs every three days (`npc_lives.ron` expeditions) and they talk about it; Scout can meet them down there, but nothing invites Scout along or lights the way for them. |
 | ACT0-WOODS | The canopy is still the rangers' decks on posts; `fantasy_forest_bough` is published but drawn over the cast and not a walkable branch. |
 
 ## Independent engine defects (not new Act Zero prerequisites)

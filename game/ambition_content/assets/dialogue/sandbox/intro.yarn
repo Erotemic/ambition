@@ -807,6 +807,9 @@ Cricket: Hello. Mind if I finish this thought? ... There.
     Cricket: A pinch! I showed him twice.
 -> Where do you go adventuring?
     Cricket: Anywhere dry, if I get to choose. The others seem to like mines.
+-> I climbed a chimney in the salt mine. <<if condition("inventory.holds", "gateauthorization")>>
+    Cricket: The one over the dip? We've walked under it every trip. I had it down as a crack.
+    Cricket: And that's what was up there? It's blinking. I'd ask somebody at the gate what it is before you press anything.
 -> ‹go›
 ===
 

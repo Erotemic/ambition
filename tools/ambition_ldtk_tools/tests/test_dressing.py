@@ -44,3 +44,21 @@ def test_an_exit_moves_with_its_pair_along_the_seam():
     # The farm's east exit and the fell's west exit, up 16; dx is across the seam and is dropped.
     assert moved == ["moved LoadingZone LoadingZone-116437: [2288, 416] 16x96 -> [2288, 400] 16x96",
                      "moved LoadingZone LoadingZone-116410: [0, 416] 16x96 -> [0, 400] 16x96"], report["lines"]
+
+
+def test_the_editors_fast_path_moves_an_exit_with_its_pair(monkeypatch):
+    """The in-game editor and the dress page post through `fast_apply`: an
+    exit dragged there moves with its pair, as `prepare` moves it."""
+    from ambition_ldtk_tools import room_model
+
+    applied = []
+    monkeypatch.setattr(dressing, "apply", lambda report: applied.append(report) or "revision")
+    monkeypatch.setattr(room_model, "adopt", lambda *_: None)
+    try:
+        result = dressing.fast_apply("hobford_east_farm", [{"op": "move_exit", "id": "east_farm_to_gorge", "dy": -16}])
+    finally:
+        dressing._WORKING.clear()  # the kept parses hold the unwritten move
+    moved = [line for line in result["edits"] if line.startswith("moved LoadingZone")]
+    assert moved == ["moved LoadingZone LoadingZone-116437: [2288, 416] 16x96 -> [2288, 400] 16x96",
+                     "moved LoadingZone LoadingZone-116410: [0, 416] 16x96 -> [0, 400] 16x96"], result["edits"]
+    assert len(applied) == 1

@@ -367,27 +367,7 @@ def prepare(room: str, ops: list[dict]) -> dict:
         return projects[real][1]
 
     before_level = copy.deepcopy(room_model.level(world, room))
-    # An exit moves with its pair: this room's zone, then the pair's.
-    pairs: list[tuple[str, dict]] = []
-    expanded = []
-    for op in ops:
-        if op["op"] != "move_exit":
-            expanded.append(op)
-            continue
-        zone = next((e for li in before_level.get("layerInstances") or [] for e in li.get("entityInstances") or []
-                     if e["iid"] == op["iid"]), None)
-        if zone is None or zone.get("__identifier") != "LoadingZone":
-            raise SystemExit(f"move_exit: {op['iid']} is not a LoadingZone of {room}")
-        fields = {f["__identifier"]: f.get("__value") for f in zone.get("fieldInstances") or []}
-        # Along the seam only: a left or right exit moves up and down.
-        along = ("dy", 0) if zone["height"] > zone["width"] else ("dx", 0)
-        dx, dy = (0, int(op.get("dy", 0))) if along[0] == "dy" else (int(op.get("dx", 0)), 0)
-        expanded.append({"op": "move_prop", "iid": op["iid"], "dx": dx, "dy": dy})
-        if fields.get("target_room") and fields.get("target_zone"):
-            pairs.append((fields["target_room"], {"op": "move_prop", "id": fields["target_zone"], "dx": dx, "dy": dy}))
-        else:
-            lines.append(f"move_exit {op['iid']}: it names no pair; moved alone")
-    ops = expanded
+    ops, pairs = _expand_exits(before_level, room, ops, lines)
     layout_ops = [op for op in ops if op["op"] in LAYOUT_OPS]
     if layout_ops:
         lines.extend(_layout(room, world, project_of(world), layout_ops, stage, touched_props))
@@ -414,6 +394,33 @@ def prepare(room: str, ops: list[dict]) -> dict:
     return {"room": room, "world": world.name, "stage": stage, "lines": lines, "files": files, "changes": changes,
             "before": before_level, "after": after_level, "touched_cards": sorted(touched_cards),
             "touched_props": sorted(touched_props)}
+
+
+
+def _expand_exits(level: dict, room: str, ops: list[dict], lines: list[str]) -> tuple[list[dict], list[tuple[str, dict]]]:
+    """An exit moves with its pair: each `move_exit` becomes a `move_prop` of
+    this room's zone, along its seam only (a left or right exit moves up and
+    down), and a `move_prop` of the pair's zone in the room it names. Both
+    `prepare` and `fast_apply` (the editors' path) expand them here."""
+    pairs: list[tuple[str, dict]] = []
+    expanded = []
+    for op in ops:
+        if op["op"] != "move_exit":
+            expanded.append(op)
+            continue
+        zone = next((e for li in level.get("layerInstances") or [] for e in li.get("entityInstances") or []
+                     if e["iid"] == op["iid"]), None)
+        if zone is None or zone.get("__identifier") != "LoadingZone":
+            raise SystemExit(f"move_exit: {op['iid']} is not a LoadingZone of {room}")
+        fields = {f["__identifier"]: f.get("__value") for f in zone.get("fieldInstances") or []}
+        vertical_seam = zone["height"] > zone["width"]
+        dx, dy = (0, int(op.get("dy", 0))) if vertical_seam else (int(op.get("dx", 0)), 0)
+        expanded.append({"op": "move_prop", "iid": op["iid"], "dx": dx, "dy": dy})
+        if fields.get("target_room") and fields.get("target_zone"):
+            pairs.append((fields["target_room"], {"op": "move_prop", "id": fields["target_zone"], "dx": dx, "dy": dy}))
+        else:
+            lines.append(f"move_exit {op['iid']}: it names no pair; moved alone")
+    return expanded, pairs
 
 
 LAYOUT_OPS = {"move_prop", "set_prop", "remove_prop", "add_prop", "paint", "set_room"}
@@ -1025,10 +1032,20 @@ def _fast_apply(room: str, ops: list[dict]) -> dict:
         row = next((r for r in rows if r["room"] == room), None)
         card_ops = [op for op in ops if op["op"] in CARD_OPS]
         rooms_to_dress, scenes = _stage_recipe_ops(room, row, rows, ops, card_ops, stage, lines, touched_cards)
+        ops, pairs = _expand_exits(level, room, ops, lines)
         layout_ops = [op for op in ops if op["op"] in LAYOUT_OPS]
         if layout_ops:
             lines.extend(_layout(room, world, project, layout_ops, stage, touched_props))
             worlds.setdefault(world.resolve(), []).append(room)
+        for other, pair_op in pairs:
+            other_world = _WORLD_OF.get(other)
+            if other_world is None or not other_world.exists():
+                other_world = _WORLD_OF[other] = find_world(other)
+            other_project, _ = _working(other_world)
+            [pair_op] = resolve_targets(_level(other_project, other), [pair_op])
+            lines.append(f"move_exit: its pair {pair_op['iid']} in {other} moves with it")
+            lines.extend(_layout(other, other_world, other_project, [pair_op], stage, touched_props))
+            worlds.setdefault(other_world.resolve(), []).append(other)
         if rooms_to_dress:
             staged_backdrops = stage.take(scenery.BACKDROPS)
             recipes = json.loads(staged_backdrops.read_text())["backdrops"]

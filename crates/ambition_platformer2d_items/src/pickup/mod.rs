@@ -65,6 +65,8 @@ impl Plugin for ItemPickupSimulationPlugin {
                 crate::construction::lower_chest_placement,
             );
         }
+        // Their rows in the core's feature read models.
+        crate::view_rows::install(app);
         let sim = app.sim_schedule();
         // The inter-variant chain, and nothing else. All three variants are
         // nested in `PlayerSimulation` by their owners.

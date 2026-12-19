@@ -8,7 +8,6 @@ use bevy::prelude::{Entity, Query, Res, ResMut, Resource, Time, With};
 
 use crate::live_room_rows::{LiveRoomRow, LiveRoomRows};
 
-use ambition_boss_encounter::anim::boss_anim_state_for;
 use ambition_character_sprites::{FighterClipFacts, GuardBreakBeat};
 use ambition_characters::actor::ai::ActorStatus;
 use ambition_combat::actor_tuning::ActorConfig;
@@ -17,7 +16,6 @@ use ambition_combat::hurtbox_resolution::{BodyReactionClock, ReactionBeat};
 use ambition_combat::moveset::MovePlayback;
 use ambition_entity_catalog::MoveSpec;
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_core::AabbExt;
 use ambition_platformer2d_core::BodyKinematics;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
 use ambition_sprite_sheet::character::{ActorAnimOverride, CharacterAnim};
@@ -1497,6 +1495,21 @@ impl BossFrameIndex {
         self.frames.iter()
     }
 
+    /// Begin a rebuild: a row not written before [`Self::end_rebuild`] goes.
+    pub fn begin_rebuild(&mut self) {
+        self.frames.begin_rebuild();
+    }
+
+    /// Write this occurrence's row for the frame.
+    pub fn insert(&mut self, id: &str, view: BossFrameView) {
+        self.frames.insert(id, view);
+    }
+
+    /// End a rebuild: the rows of the bosses that are gone go.
+    pub fn end_rebuild(&mut self) {
+        self.frames.end_rebuild();
+    }
+
     pub fn len(&self) -> usize {
         self.frames.len()
     }
@@ -1504,91 +1517,6 @@ impl BossFrameIndex {
     pub fn is_empty(&self) -> bool {
         self.frames.is_empty()
     }
-}
-
-pub fn rebuild_boss_frame_index(
-    mut index: ResMut<BossFrameIndex>,
-    // The row each attack plays is authored data in the boss catalog.
-    // REQUIRED, not optional: `engine.character-authority-is-app-local`
-    // forbids an optional boss authority and a substituted empty catalog.
-    catalog: bevy::prelude::Res<ambition_boss_encounter::BossCatalog>,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    bosses: Query<(
-        bevy::prelude::Entity,
-        &FeatureId,
-        ambition_boss_encounter::BossClusterRef,
-        &ambition_characters::actor::BodyHealth,
-        &ambition_characters::actor::BodyCombat,
-        &ambition_characters::brain::BossAttackState,
-        &ambition_characters::brain::Brain,
-        // The SIM-owned draw cursor. `Option` so a boss fixture spawned without the anim cursor
-        // still lands in the index (it just draws Rest frame 0).
-        Option<&ambition_sprite_sheet::boss::BossAnimFrame>,
-        Option<&ambition_sprite_sheet::character::PinnedRow>,
-        Option<&ambition_combat::components::DeathBeat>,
-        Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
-        bevy::prelude::Has<ambition_combat::body_rig::BodyRig>,
-    )>,
-) {
-    use ambition_sprite_sheet::boss::BossAnim;
-    use ambition_characters::brain::BossAttackProfile;
-    index.frames.begin_rebuild();
-    for (entity, id, feature, health, combat, attack_state, brain, anim_frame, pinned, death_beat, frame, posed_by_rig) in &bosses {
-        let boss = feature.as_boss_ref();
-        let anim = boss_anim_state_for(&catalog, boss, health.alive(), attack_state, brain);
-        let (cursor_anim, cursor_frame) = anim_frame
-            .map(|f| (f.current, f.frame))
-            .unwrap_or((BossAnim::Rest, 0));
-        // Hazard-column lane: live only while an ALIVE boss telegraphs or
-        // strikes `hazard_column`; the rect reuses the damage volume math.
-        let in_telegraph = matches!(
-            &attack_state.telegraph_profile,
-            Some(p) if p.move_id() == "hazard_column"
-        );
-        let in_strike = matches!(
-            &attack_state.active_profile,
-            Some(p) if p.move_id() == "hazard_column"
-        );
-        let hazard_lane = if health.alive() && (in_telegraph || in_strike) {
-            let boss = feature.as_boss_ref();
-            ambition_boss_encounter::attack_geometry::volumes_for_profile(
-                &BossAttackProfile::Strike("hazard_column".to_string()),
-                boss.kin.pos,
-                boss.combat_size(),
-                &boss.config.behavior,
-            )
-            .pop()
-            .map(|volume| HazardLaneFact {
-                striking: in_strike,
-                center: volume.center(),
-                size: volume.half_size() * 2.0,
-            })
-        } else {
-            None
-        };
-        let boss = feature.as_boss_ref();
-        index.frames.insert(
-            id.as_str(),
-            BossFrameView {
-                room: rooms.of(entity),
-                anim,
-                opacity: death_beat.map_or(1.0, |beat| beat.opacity()),
-                pinned: pinned.filter(|pin| pin.is_pinned() || pin.layer.is_some()).cloned(),
-                cursor_anim,
-                cursor_frame,
-                hit_flash_secs: if health.alive() {
-                    combat.hit_flash
-                } else {
-                    0.0
-                },
-                posed_by_rig,
-                aabb: boss.aabb(),
-                hazard_lane,
-                gravity_dir: frame.map_or(ae::DEFAULT_GRAVITY_DIR, |f| f.down()),
-            },
-        );
-    }
-    index.frames.end_rebuild();
 }
 
 #[cfg(test)]

@@ -79,7 +79,6 @@ pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
     <ambition_platformer2d_actor_spawn::ActorSpawnDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_encounter::EncounterDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_combat::CombatDomain as DomainDeclaration>::rollback_rows(registrar);
-    <ambition_breakables::BreakablesDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_world_returns::WorldReturnsDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_world_items::WorldItemsDomain as DomainDeclaration>::rollback_rows(registrar);
     <ambition_match::MatchDomain as DomainDeclaration>::rollback_rows(registrar);

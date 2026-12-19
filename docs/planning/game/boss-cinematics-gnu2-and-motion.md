@@ -25,7 +25,7 @@ the card shows the name alone when there is none.
 - `Conducted`: the conductor stages the card and the encounter shows none, so
   a bespoke intro is never doubled. Wolfenstein and the Inugami declare it.
 
-The read model (`ambition_sim_view::rebuild_boss_render_index`) shows the
+The boss render row (`ambition_boss_encounter::view_rows::rebuild_boss_render_index`) shows the
 larger of the conductor's card and the encounter's. The card is a function of
 the boss's phase state, so a rewind, a replay and a retry each show it on the
 same frames, and a boss put back to sleep (a reset, a new attempt) shows it

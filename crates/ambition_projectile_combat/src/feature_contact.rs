@@ -1,35 +1,22 @@
-//! Admitted hurt-material contacts for breakables.
+//! Admitted hurt-material contacts for the world objects a shot strikes.
 
-use ambition_breakables::BreakableFeature;
 use ambition_platformer2d_core::AabbExt;
 use bevy::prelude::{Entity, Query, With};
 
-use ambition_combat::components::{CenteredAabb, DamageableVolumes, FeatureId};
+use ambition_combat::components::{CenteredAabb, DamageableVolumes, FeatureId, StruckByShots};
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 
-/// Whether this breakable can receive a projectile contact at all.
-fn breakable_is_eligible(feature: &BreakableFeature) -> bool {
-    !feature.broken()
-        && feature.state().trigger.allows_hit()
-        && !feature.state().pogo_refresh
-}
-
-/// Select the first eligible breakable contact from the physical body sweep.
-pub fn projectile_reaches_breakable(
+/// Select the first contact with a world object a shot strikes now (its
+/// owner states `StruckByShots`) from the physical body sweep.
+pub fn projectile_reaches_object(
     cells: &ambition_platformer2d_core::frame::material_cast::MaterialCastCells<'_>,
     geometry: Option<&ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>,
     room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
     may_touch: impl Fn(Entity) -> bool,
-    breakables: &Query<
-        (Entity, &FeatureId, &CenteredAabb, &BreakableFeature),
-        With<FeatureSimEntity>,
-    >,
+    objects: &Query<(Entity, &FeatureId, &CenteredAabb, &StruckByShots), With<FeatureSimEntity>>,
 ) -> Result<Option<FeatureContact>, ambition_platformer2d_core::frame::thread::Refusal> {
     let mut first: Option<FeatureContact> = None;
-    for (entity, id, aabb, _) in breakables
-        .iter()
-        .filter(|(entity, _, _, feature)| may_touch(*entity) && breakable_is_eligible(feature))
-    {
+    for (entity, id, aabb, _) in objects.iter().filter(|(entity, _, _, struck)| may_touch(*entity) && struck.0) {
         if let Some(hit) = DamageableVolumes::world_box(aabb.aabb())
             .swept_body_contact(entity, None, None, None, geometry, room, cells)? {
             let contact = FeatureContact {

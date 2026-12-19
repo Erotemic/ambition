@@ -28,7 +28,7 @@ pub fn advance_body_anim_overlay_clocks(
 }
 
 // `ecs_boss_name` is GONE: the boss's static identity (name + behavior id) is
-// materialized into `BossRenderIndex` (see `rebuild_boss_render_index`), which
+// materialized into `BossRenderIndex` (see `ambition_boss_encounter::view_rows`), which
 // `upgrade_boss_sprites` reads by id — so binding a boss sheet no longer
 // live-queries the boss clusters.
 

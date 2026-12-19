@@ -820,14 +820,18 @@ impl Plugin for CombatSchedulePlugin {
                 // hits (strikes, FX) on it — the dialog half of the "continuous hit"
                 // report. No combat lands in any non-`Playing` mode now.
                 // The match's random context is published first, in the
-                // vocabulary the hit's bark draw reads; the item domain drops
-                // the spoils of each defeat the resolution stated, in its tick.
+                // vocabulary the hit's bark draw reads; the world objects take
+                // their hits after the bodies (`ObjectHitSlot`); the item domain
+                // drops the spoils of each defeat the resolution stated, in its
+                // tick.
                 // Inner tuple: the outer chain is at Bevy's tuple-size ceiling.
                 (
                     ambition_match::publish_match_random_context,
-                    ambition_platformer2d_actor::body::apply_feature_hit_events,
+                    ambition_platformer2d_actor::body::apply_feature_hit_events
+                        .before(ambition_platformer2d_shared_tangle::schedule::ObjectHitSlot),
                     ambition_platformer2d_items::loot::drop_defeat_spoils
-                        .run_if(ambition_platformer2d_core::a_message_waits::<ambition_combat::loot::DefeatSpoils>),
+                        .run_if(ambition_platformer2d_core::a_message_waits::<ambition_combat::loot::DefeatSpoils>)
+                        .after(ambition_platformer2d_shared_tangle::schedule::ObjectHitSlot),
                 )
                     .chain()
                     .in_set(GameplayGated),
@@ -853,6 +857,17 @@ impl Plugin for CombatSchedulePlugin {
             )
                 .chain()
                 .in_set(CombatSet::Resolve),
+        );
+        // The world objects' hits, between the bodies' drain and the spoils
+        // (ordered there by the chain above).
+        app.configure_sets(sim, ambition_platformer2d_shared_tangle::schedule::ObjectHitSlot.in_set(CombatSet::Resolve));
+        // The world objects state which of them a shot strikes, before the
+        // projectile step reads it.
+        app.configure_sets(
+            sim,
+            ambition_platformer2d_shared_tangle::schedule::ShotTargetSlot
+                .in_set(CombatSet::Materialize)
+                .before(crate::projectile_schedule::ProjectileStepSet),
         );
         // ⭐ TWO SYSTEMS, CHAINED, AND THE CHAIN IS THE POINT. The link enforcer
         // announces a dissolution with `MountDied`; the rebuild answers it. They

@@ -310,6 +310,15 @@ changed:
   `the_surveyors_chimney_is_climbed_by_pogo_to_the_niche`. Cricket notices
   if Scout has it.
 
+- **Hobford, more alive.** Tuppence, Rusk and Temper keep days too
+  (`import_day`, `miller_day`, `smith_day`), and Scout overhears the
+  meetings their days make (`overheard.ron`): Tuppence and Temper over the
+  order, Rusk's flour, Gherkin's beans, the cabbage and the mayor, Purl and
+  Kit, Goose and Anvil at the pond. Checked: the residents' test (10 hours)
+  and Scout overhearing Tuppence and Temper in the sim.
+- **The lantern (canon).** Temper sells it (15 coins); the spare in the salt
+  mine is gone. Duckworth tells Scout when the party goes down the mine.
+
 Seen and left for a decision or a later pass:
 
 | Item | What |

@@ -280,10 +280,21 @@ def make_rooms(world: Path, specs: list[Path], keep_position: bool = False, over
         if level_ids[path] in owned:
             print(f"skip {level_ids[path]}: LDtk-owned ({generated_record.record_path(world).name})")
             continue
-        code, out = run("area", "create", str(path), "--ldtk", str(world), "--replace-existing", *keep)
+        # Each room is written without the world's repair and validation;
+        # the world is repaired and validated once, after the last room (each
+        # took about 15 s of a room's 17, so a 48-room run spent 12 minutes
+        # checking worlds that were about to change again).
+        code, out = run("area", "create", str(path), "--ldtk", str(world), "--replace-existing", "--no-repair", *keep)
         if code != 0 and "wrote new level" not in out and "replaced level" not in out:
             return code
         made.append(level_ids[path])
+    if made:
+        code, _ = run("repair", str(world), "--in-place")
+        if code != 0:
+            return code
+        code, _ = run("validate", str(world))
+        if code != 0:
+            return code
     _MADE.setdefault(world.resolve(), set()).update(made)
     generated_record.record(world, made, {level_ids[p]: generated_record.spec_generator(texts[p]) for p in specs})
     return 0

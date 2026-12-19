@@ -264,6 +264,42 @@ the renderer's origin; it now pins `f87dc079` (the renderer's origin/main,
 with Cricket). Another checkout must publish the same targets before a
 playtest, or its rooms will look bare.
 
+## Overnight pass (2026-12-19)
+
+A photograph tour of every `intro_*` room at high quality
+(`python3 scripts/dev/room_tour.py --launch --prefix intro_ --world fantasy`;
+pictures under `.agent/room_tour/act0-intro/`) found these, and these were
+changed:
+
+- **Workshop.** Seven chalk slates in a row read as a menu over the first
+  room; the LOAD TEST and KEEP CLEAR slates went (KEEP CLEAR covered the
+  bench's). The two jokes (DO NOT SWITCH ON UNTIL FINISHED, SHUT THE DOOR)
+  and the stations Garrett walks to stay.
+- **Hens.** The farms placed the hall's game chicken, whose plate read
+  "Game Chicken (Female)". They are `farm_hen` (Hen), peaceful.
+- **Lane.** The SURVEY STATION board stood on the mail stop's; it went.
+- **Hobford.** One stray Solid cell from an LDtk save floated over the
+  village as a block of earth; erased.
+- **The pogo (canon).** The handoff's starting kit has every aerial, the
+  down-air pogo included; level 1 withheld the pogo. It no longer does.
+- **The salt mine.** It was a flat corridor with a few vermin. Past the
+  plague rat it now widens into the brine cavern: the Great Puppy Slug
+  (`great_puppy_slug`, the story's minor boss of the mine) crawls its
+  floor, walls and roof; two salt crystals (`BreakablePogoOrb`, which now
+  takes a `look`) are a pogo climb to the salt-cutters' shelf (a health
+  cell); the salt-cutters' strongbox holds 25 coins. Not yet played by a
+  person: the crystal heights assume a pogo rises about 115 and a jump 88.
+
+Seen and left for a decision or a later pass:
+
+| Item | What |
+|---|---|
+| ACT0-START-BAG | A new game starts with the development starter bag (`OwnedItems::starter`: five bombs, three health cells, held gadgets). The story gives Scout only the sword, and the bomb bag on the first King victory. A story-route bag is a provider choice that the hub and demos share today. |
+| ACT0-GATE-DEVICE | The story's early gate authorization device (base-kit pogo in the salt mine) does not exist; the cavern's shelf holds a health cell in its place. |
+| ACT0-PARTY-MINE | The adventurers' optional mine trip is not built. |
+| ACT0-LANE-FOREGROUND | Two foreground plants of the lane's recipe (`left-front-plants`, `left-front-seedheads`, depth 155) read as growing under the hill from the hilltop. The recipe is shared with `fantasy_slatewater`. |
+| ACT0-WOODS | The canopy is still the rangers' decks on posts; `fantasy_forest_bough` is published but drawn over the cast and not a walkable branch. |
+
 ## Independent engine defects (not new Act Zero prerequisites)
 
 - [LEDGE-REACH](../engine/unified-movement-kernel.md#ledge-reach--reported-excessive-acquisition): too much ledge acquisition leeway. Review physical reach, not just animation.

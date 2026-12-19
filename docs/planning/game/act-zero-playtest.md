@@ -319,6 +319,17 @@ changed:
 - **The lantern (canon).** Temper sells it (15 coins); the spare in the salt
   mine is gone. Duckworth tells Scout when the party goes down the mine.
 
+- **Things to find.** A count of chests, pickups and rewarding breakables
+  per room found the fell, the east farm, the lower meadow and downtown
+  with nothing. Now: a river pearl on the gorge's clam rock (and otters on
+  the clam banks), an egg on the farm hut's turf roof, and a pasture oak on
+  the lower meadow climbed to a magpie's coin (the lane oak's art and
+  boughs). Downtown still has none.
+- **Tools.** `move_exit` moves a side exit with its pair; validation warns
+  when a pair no longer meets (fantasy: none; the sandbox hub and
+  square_arena share 0 of 176). The in-game editor drags a side exit with
+  its pair and places named marks for routines.
+
 Seen and left for a decision or a later pass:
 
 | Item | What |

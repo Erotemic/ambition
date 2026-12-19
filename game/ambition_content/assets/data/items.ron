@@ -339,12 +339,12 @@
     (
         id: "lantern",
         display_name: "Lantern",
-        description: "A smuggler's lantern from the salt run. Turn it on to see farther in dark rooms.",
+        description: "An iron lantern from Temper's forge. Turn it on to see farther in dark rooms.",
         category: PresentationToggle,
         held_item_id: None,
         icon: Some("sprites/full/props/inventory_lantern.png"),
         // Dev mode: the starting bag holds the lantern. Remove this line to
-        // require the salt-run find again.
+        // require buying it at Temper's (fantasy.yarn, fantasy_goods_smith).
         starting: 1,
     ),
     (

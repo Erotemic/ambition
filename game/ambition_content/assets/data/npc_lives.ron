@@ -331,6 +331,7 @@
         "village_common": (arrival: "@hobford_mayor_commons"),
         "farm_pond": (arrival: "@hobford_pond_west"),
         "goose_bank": (arrival: "@goose_fishing_bank"),
+        "gherkin_stall": (arrival: "@gherkin_stall"),
         "drovers_rest": (arrival: "@inn_common_arrival", seats: ["inn_common_stool_left", "inn_common_stool_right"]),
     },
     schedules: {
@@ -408,6 +409,22 @@
                 (id: "checked_forge", hours: (10, 16), activity: Visit("$forge"), remain: Some("$forge")),
                 (id: "home_for_supper", hours: (16, 21), at: Some("$home"),
                  activity: Visit("forge_family_table_place"), remain: Some("forge_family_table_place")),
+            ],
+        ),
+        // The grocer's day (the story's `hobford-residents.md`): his stall in
+        // the morning, vegetables to the inn at midday (Tallow buys from him),
+        // and in the afternoon the commons, where the mayor walks, with the
+        // biggest of his cabbages (their rivalry over the vegetable show).
+        "grocer_day": (
+            otherwise: Some("$stall"),
+            windows: [
+                (id: "opened_stall", hours: (6, 11), activity: Visit("$stall"), remain: Some("$stall")),
+                (id: "delivered_vegetables", hours: (11, 13), at: Some("$inn"),
+                 activity: Visit("inn_common_arrival"), requires: Some("npc_valley_innkeeper"),
+                 greeting: Some("vegetables"), linger: Some("use"), then: Some("$stall"), remain: Some("$stall")),
+                (id: "showed_the_cabbage", hours: (13, 16), at: Some("$common"),
+                 activity: Visit("$common"), requires: Some("npc_hobford_widdershins"),
+                 greeting: Some("cabbage"), linger: Some("use"), then: Some("$stall"), remain: Some("$stall")),
             ],
         ),
         "mayor_day": (
@@ -497,6 +514,16 @@
             places: {"home": "forge_home", "pond": "farm_pond", "forge": "temper_shop"},
             dormant_brain: Some("goes_on_its_way"),
             activity_rows: {"work": "tend_fishing_line"},
+        ),
+        "npc_hobford_gherkin": (
+            domain: "grocer_day",
+            places: {"stall": "gherkin_stall", "inn": "drovers_rest", "common": "village_common"},
+            dormant_brain: Some("keeps_to_its_tasks"),
+            lines: {
+                "vegetables": "Tallow! The beans came in. Well. Some of them did.",
+                "cabbage": "Widdershins. Look at the size of this one. Size, mind. Not taste.",
+            },
+            activity_rows: {"use": "interact"},
         ),
         "npc_hobford_widdershins": (
             domain: "mayor_day",

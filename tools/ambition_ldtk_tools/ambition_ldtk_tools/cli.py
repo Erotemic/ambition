@@ -55,6 +55,7 @@ Subcommands (those marked [TODO] are not yet wired and will print a hint):
     def register-entity <spec>     Register a new entity definition.
     def upsert-entity <spec>       Reconcile entity defs with a declared manifest (uid-preserving).
     def update-entity <id> <ldtk>  Add new fields to an existing entity def.
+    def sync-contract <ldtk>...    Add every field the entity contract rules on that a world lacks.
 
     tileset add <ldtk> <png> <grid> Register a tileset def from a PNG.
     tileset rebind <ldtk> <id> <png> Change a tileset's PNG path.
@@ -291,6 +292,8 @@ def cmd_def(args, rest):
         return _delegate("ambition_ldtk_tools.edit.defs", rest)
     if args.def_action == "upsert-entity":
         return _delegate("ambition_ldtk_tools.edit.upsert_entity", rest)
+    if args.def_action == "sync-contract":
+        return _delegate("ambition_ldtk_tools.edit.sync_contract", rest)
     if args.def_action == "update-entity":
         # update_entity's argparse owns its surface; prepend the
         # action verb so the existing per-tool parser sees it
@@ -819,6 +822,14 @@ def build_parser() -> argparse.ArgumentParser:
             "Usage: def update-entity <identifier> <ldtk> "
             "--add-field name:type[:default] [--add-field ...] "
             "(--in-place | --output PATH)"
+        ),
+    )
+    def_sub.add_parser(
+        "sync-contract",
+        help=(
+            "Add to a world's entity defs every field the entity contract rules "
+            "on that they lack, typed as a sibling world types it or from the "
+            "contract. Usage: def sync-contract <ldtk>... (--dry-run | --in-place)"
         ),
     )
     sp_def.set_defaults(func=cmd_def)

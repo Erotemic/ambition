@@ -369,6 +369,16 @@
         held_item_id: None,
     ),
     (
+        // The story's reward for the first victory over the Barrow King
+        // (barrows-and-hobford.md): it lies with his grave goods, behind the
+        // grille that opens when he falls.
+        id: "bombbag",
+        display_name: "The King's Bomb Bag",
+        description: "A leather satchel of quarry powder the Barrow King kept for his appliances. Bombs open cracked walls a blade cannot. Tuppence sells more.",
+        category: KeyItem,
+        held_item_id: None,
+    ),
+    (
         // The story's early gate authorization device (barrows-and-hobford.md,
         // the salt mine): found at the top of the surveyors' chimney, a
         // base-kit pogo climb. Who lost it, and what it opens, is not settled.

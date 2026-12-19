@@ -345,12 +345,42 @@ changed:
   store behind one, with their tin (20 coins) and a chalk note: USE POWDER.
   Checked by `a_bomb_opens_the_divers_store`.
 
+- **Mutton keeps a day (canon).** He was placed twice (the meadow and his
+  bothy). Now one Mutton keeps `shepherd_day`: his flock on the high meadow,
+  his wool to Purl's stall in the morning (overheard: `hobford_the_grey_ones_fleece`),
+  an hour by the inn door, home to his bothy at night. Checked in
+  `hobford_residents_keep_their_days`.
+
+- **The story's Hobford scene seeds, overheard (canon).** Kit and Temper on
+  the radio's mounting plate at Temper's counter at noon
+  (`hobford_the_mounting_plate`); in the inn's evening, Sir Cumference asks
+  Temper across the common room for a laser sword (`hobford_a_sword_that_hums`)
+  and Tallow points out one of Mutton's cloud sheep to him at the door
+  (`hobford_one_of_yours`; the story sets that one with Goose at the pond, but
+  Goose keeps no evening at the inn). Mutton's hour at the door is three, so
+  his scene is not crowded out by the others. Checked in
+  `hobford_residents_keep_their_days`.
+
+- **The King's bomb bag (canon).** His first defeat opens the grave goods
+  grille in the royal tomb, and the bomb bag (`bombbag`, a key item) lies
+  there with his grave goods. It is the story's reward; whether a new game
+  still starts with bombs is ACT0-START-BAG. Checked by
+  `the_king_leaves_his_bomb_bag`.
+
+- **Placement fixes from a photographed tour of every Act 0 room.** The
+  divers' wall is a cracked rock seam with the divers' slate on the bank (it
+  drew as a thin post). The Eastern Pass rockfall in the freight yard is a crag
+  of rock (it drew as a stretched blue castle-brick pillar). The trophy room's
+  walls match its picture (Scout could walk 16 px into the brickwork and the
+  gravity plate's edge drew on the wall). Four Hobford homes that shared one
+  bare shell carry something of who lives there.
+
 Seen and left for a decision or a later pass:
 
 | Item | What |
 |---|---|
 | ACT0-START-BAG | A new game starts with the development starter bag (`OwnedItems::starter`: five bombs, three health cells, held gadgets). The story gives Scout only the sword, and the bomb bag on the first King victory. A story-route bag is a provider choice that the hub and demos share today. |
-| ACT0-PARTY-MINE | The party's salt-mine check runs every three days (`npc_lives.ron` expeditions) and they talk about it; Scout can meet them down there, but nothing invites Scout along or lights the way for them. |
+| ACT0-PARTY-MINE | The party's salt-mine check runs every three days (`npc_lives.ron` expeditions), Duckworth tells Scout when it leaves, and walking within reach of Cricket lights Scout's way as a lantern would (`presentation::lantern`). Nothing makes the party wait for Scout or fight beside Scout; a human walk with them is unchecked. |
 | ACT0-WOODS | The canopy is still the rangers' decks on posts; `fantasy_forest_bough` is published but drawn over the cast and not a walkable branch. |
 
 ## Independent engine defects (not new Act Zero prerequisites)

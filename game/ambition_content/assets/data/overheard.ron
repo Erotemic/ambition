@@ -83,6 +83,67 @@
             ],
         ),
         (
+            // The story's scene seed 6 (hobford-residents.md), at the inn: Mutton
+            // by the door where he can see the sky (shepherd_day), a cloud sheep
+            // drifting over, and nobody explains it. Tallow is at her counter.
+            id: "hobford_one_of_yours",
+            speakers: ["npc_valley_shepherd", "npc_valley_innkeeper"],
+            earshot: 420.0,
+            lines: [
+                ("npc_valley_innkeeper", "Mutton. There's one of yours over the chimney again."),
+                ("npc_valley_shepherd", "That one'll be down when she's hungry."),
+                ("npc_valley_innkeeper", "She was up there yesterday."),
+                ("npc_valley_shepherd", "She was hungry yesterday, too."),
+            ],
+        ),
+        (
+            // The story's scene seed 1 (hobford-residents.md): a customer asks
+            // Temper for a laser sword. In the evening Temper is at the inn's
+            // door (smith_day) and Sir Cumference at the party's table, so he
+            // calls across the common room; the earshot spans it.
+            id: "hobford_a_sword_that_hums",
+            speakers: ["npc_fantasy_knight", "dwarf_smith"],
+            earshot: 420.0,
+            lines: [
+                ("npc_fantasy_knight", "Temper! A word, while I have you. Do you make laser swords?"),
+                ("dwarf_smith", "Do I what."),
+                ("npc_fantasy_knight", "There was one in the catalogue at the gate. A blade of light. It hums."),
+                ("dwarf_smith", "I make swords. Of steel. That you sharpen."),
+                ("npc_fantasy_knight", "Could it hum?"),
+                ("dwarf_smith", "...Come by the counter tomorrow. Bring the catalogue."),
+            ],
+        ),
+        (
+            // Kit at Temper's counter for parts (repair_shop_day): the story's
+            // radio mounting plate, each doing his own job.
+            id: "hobford_the_mounting_plate",
+            speakers: ["npc_hobford_kit", "dwarf_smith"],
+            earshot: 300.0,
+            lines: [
+                ("npc_hobford_kit", "Temper. The radio's mounting plate cracked. Can you cut me another?"),
+                ("dwarf_smith", "Same holes?"),
+                ("npc_hobford_kit", "Same holes. The new receiver sits a finger lower, though."),
+                ("dwarf_smith", "Then I'll file the slot long. You set the board in it."),
+                ("npc_hobford_kit", "I wasn't going to let you near the board."),
+                ("dwarf_smith", "And I wasn't going to let you near the file."),
+            ],
+        ),
+        (
+            // Mutton's wool at Purl's stall in the morning (shepherd_day).
+            id: "hobford_the_grey_ones_fleece",
+            speakers: ["npc_valley_shepherd", "npc_hobford_purl"],
+            earshot: 300.0,
+            lines: [
+                ("npc_valley_shepherd", "Two fleeces. Same as last month."),
+                ("npc_hobford_purl", "This one's the grey ewe. The one that walks into the wind."),
+                ("npc_valley_shepherd", "She does. How did you know?"),
+                ("npc_hobford_purl", "It's coarser on one side."),
+                ("npc_valley_shepherd", "Tuppence wants twice as much next year."),
+                ("npc_hobford_purl", "And what did you tell her?"),
+                ("npc_valley_shepherd", "I'd need twice as many sheep. And somewhere to put them."),
+            ],
+        ),
+        (
             // Gherkin's vegetables at the inn at noon (grocer_day).
             id: "hobford_some_of_the_beans",
             speakers: ["npc_hobford_gherkin", "npc_valley_innkeeper"],

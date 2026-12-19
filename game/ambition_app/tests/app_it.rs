@@ -393,3 +393,4 @@ mod scripted_breakable_creation;
 mod scripted_mechanism;
 mod authored_paths;
 mod a_bomb_opens_the_divers_store;
+mod the_king_leaves_his_bomb_bag;

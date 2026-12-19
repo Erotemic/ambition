@@ -334,7 +334,12 @@ def _instance_issues(
                         hint=f"set `{name}` on this placement",
                     )
                 )
-            elif presence == "recommended":
+            elif presence == "recommended" and not (
+                # A blank this field may have beside a set sibling (a mark:
+                # a DebugLabel with a `name` and no `text`).
+                field.get("blank_ok_with")
+                and not _is_blank(_field_value(instance, field["blank_ok_with"]))
+            ):
                 issues.append(
                     _issue(
                         severity="warning",

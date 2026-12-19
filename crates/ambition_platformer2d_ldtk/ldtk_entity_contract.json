@@ -1300,7 +1300,8 @@
           "presence": "recommended",
           "on_invalid": "open",
           "sample": "creator's basement lab",
-          "note": "absent, the label renders the literal string `DebugLabel`"
+          "note": "absent, the label renders the literal string `DebugLabel`. A mark (a named place a routine sends a resident to: `name` set, `text` blank) is meant to draw nothing, so a blank `text` beside a `name` is not reported (`blank_ok_with`).",
+          "blank_ok_with": "name"
         },
         {
           "name": "category",

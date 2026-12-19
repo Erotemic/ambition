@@ -22337,7 +22337,7 @@
         // to hostile placements or when provoked. Allegiance is a placement fact.
         "faerie_neutral": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
-            display_name: "Neutral Faerie",
+            display_name: "Stream Faerie",
             hall_dialogue_id: Some("fantasy_stream_faerie"),
             manifest: "sprites/full/faerie_neutral_spritesheet.ron",
             tier: MainHall,

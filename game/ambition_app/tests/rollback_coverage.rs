@@ -1067,6 +1067,10 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "ambition_platformer2d_actor::body::social::SocialBook",
         "the authored NPC relationships (who knows, helps or protects whom, from `npc_lives.ron`): prepared content, published beside `LifeBook` at build and by a content reload's publication, which stops and rebases the local timeline, so no rewind crosses a change; the simulation only reads it.",
     ),
+    (
+        "ambition_content::npc_lives::PerformanceScores",
+        "the authored performance scores (which cue plays when which instruments sound, from `npc_lives.ron`): prepared content, published beside `SocialBook` at build and by a content reload's publication; only the `Update` music publication reads it, never the simulation.",
+    ),
     // The poker minigame is not part of the platformer simulation. Its
     // systems run in Update; while a table is open over the game, the game
     // mode holds the simulation, and the table's outcome reaches the game as
@@ -1099,10 +1103,6 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
     (
         "ambition_poker::showcase::Showcase",
         "the poker showcase's clock and the character it shows: a developer view drawn in Update, which the simulation never reads.",
-    ),
-    (
-        "ambition_content::npc_lives::PerformanceScores",
-        "the authored scores the residents' instruments play (`npc_lives.ron`): written when the content pack is published or reloaded, read only by the Update system that picks a room's music. The simulation never writes or reads it.",
     ),
     (
         "ambition_content::overheard::OverheardScenes",

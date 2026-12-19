@@ -565,15 +565,20 @@ fn the_full_multi_game_lifecycle(host: ambition_platformer2d::runtime::Simulatio
         .iter()
         .map(|entry| entry.route_id.as_str().to_string())
         .collect();
+    #[allow(unused_mut)]
+    let mut expected = vec![
+        ambition_content::provider::AMBITION_GAMEPLAY_ROUTE,
+        ambition_demo_sanic::provider::SANIC_GAMEPLAY_ROUTE,
+        ambition_demo_mary_o::provider::MARY_O_GAMEPLAY_ROUTE,
+        // Smash's row opens its select screen, not a match.
+        ambition_demo_smash::SMASH_SELECT_ROUTE,
+    ];
+    // The poker table draws, so the hub installs it only in a build that renders.
+    #[cfg(feature = "render")]
+    expected.extend([ambition_poker::POKER_ROUTE, ambition_poker::showcase::SHOWCASE_ROUTE]);
     assert_eq!(
         entries,
-        vec![
-            ambition_content::provider::AMBITION_GAMEPLAY_ROUTE,
-            ambition_demo_sanic::provider::SANIC_GAMEPLAY_ROUTE,
-            ambition_demo_mary_o::provider::MARY_O_GAMEPLAY_ROUTE,
-            // Smash's row opens its select screen, not a match.
-            ambition_demo_smash::SMASH_SELECT_ROUTE,
-        ],
+        expected,
         "launcher entries derive from the registered experiences, MINUS the \
          unlisted ones. An exact list on purpose — a launcher that silently gains \
          or loses a row is the first thing a player sees."

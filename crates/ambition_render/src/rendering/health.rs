@@ -524,6 +524,7 @@ mod room_tests {
                 stage: Default::default(),
                 awake: true,
                 fighting: true,
+                introduced: true,
                 finish: 0.0,
             },
         )]));
@@ -589,6 +590,7 @@ mod room_tests {
                         stage: Default::default(),
                         awake: true,
                         fighting,
+                        introduced: true,
                         finish: 0.0,
                     },
                 )

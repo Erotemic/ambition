@@ -337,7 +337,7 @@ pub fn install_for_actor_think(app: &mut App) {
 fn wielders_bound_to(
     port: &ambition_extension_sdk::PortKey,
     admitted: &AdmittedExtensions,
-    driven: &ambition_held_items::DrivenBodies,
+    driven: &ambition_platformer2d_interaction::DrivenBodies,
     wielders: &Query<(
         Entity,
         &ActorControl,
@@ -445,7 +445,7 @@ pub fn technique_module_routes(admitted: &ambition_extension_host::Admitted) -> 
 pub fn queue_technique_uses(
     admitted: Res<AdmittedExtensions>,
     mut invocations: ResMut<ExtensionInvocations>,
-    driven: ambition_held_items::DrivenBodies,
+    driven: ambition_platformer2d_interaction::DrivenBodies,
     users: Query<(
         Entity,
         &ActorControl,
@@ -501,7 +501,7 @@ pub fn queue_technique_uses(
 pub fn queue_wielded_uses(
     admitted: Res<AdmittedExtensions>,
     mut invocations: ResMut<ExtensionInvocations>,
-    driven: ambition_held_items::DrivenBodies,
+    driven: ambition_platformer2d_interaction::DrivenBodies,
     wielders: Query<(
         Entity,
         &ActorControl,
@@ -527,7 +527,7 @@ pub fn queue_wielded_uses(
 pub fn queue_wielded_alternates(
     admitted: Res<AdmittedExtensions>,
     mut invocations: ResMut<ExtensionInvocations>,
-    driven: ambition_held_items::DrivenBodies,
+    driven: ambition_platformer2d_interaction::DrivenBodies,
     wielders: Query<(
         Entity,
         &ActorControl,

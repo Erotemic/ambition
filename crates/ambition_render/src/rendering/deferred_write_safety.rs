@@ -347,7 +347,7 @@ mod boss_pass {
         app.insert_resource(ambition_sim_view::BossRenderIndex::from_rows([(BOSS_ID.to_string(), ambition_sim_view::BossRenderView {
             room: None,
             name: "Part boss".into(), behavior_id: "part_boss".into(), title: None,
-            stage: Default::default(), awake: true, fighting: true, finish: 0.0,
+            stage: Default::default(), awake: true, fighting: true, introduced: true, finish: 0.0,
         })]));
         let body = app.world_mut().spawn(FeatureVisual { id: BOSS_ID.into() }).id();
         app.add_systems(Update, (
@@ -406,6 +406,7 @@ mod boss_pass {
             stage: Default::default(),
             awake: true,
             fighting: true,
+            introduced: true,
             finish: 0.0,
         };
         app.insert_resource(ambition_sim_view::FeatureViewIndex::from_rows([

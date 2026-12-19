@@ -27,3 +27,12 @@ def test_a_foreground_card_with_no_opaque_core_is_unchecked_not_covering():
 
 def test_an_opaque_band_below_the_cue_does_not_cover_it():
     assert dressing.cue_check(_level("0,0.9,1,1")) == []
+
+
+def test_an_exit_is_named_by_its_id():
+    zone = {"__identifier": "LoadingZone", "iid": "LoadingZone-7", "px": [0, 0], "width": 16, "height": 96,
+            "fieldInstances": [{"__identifier": "id", "__value": "farm_to_gorge"}]}
+    level = {"identifier": "r", "layerInstances": [{"__identifier": "Ambition", "__type": "Entities", "entityInstances": [zone]}]}
+    for key in ("id", "name"):
+        [op] = dressing.resolve_targets(level, [{"op": "move_prop", key: "farm_to_gorge", "dy": -64}])
+        assert op == {"op": "move_prop", "iid": "LoadingZone-7", "dy": -64}

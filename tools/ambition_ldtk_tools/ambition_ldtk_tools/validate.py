@@ -1329,6 +1329,26 @@ def validate_project(
             continue
 
         target = area_zones[target_room][target_zone]
+        # A side exit and its pair are one seam of the flat map: the two
+        # zones meet in world space. The crossing arrives at the pair
+        # wherever it is, so one side moved alone still crosses, but a body
+        # that walks off a floor arrives in the air (or under a floor).
+        source = area_zones.get(area, {}).get(zone_id)
+        if source and source["activation"] == "EdgeExit" and target["activation"] == "EdgeExit":
+            sx, sy, sw, sh = source["rect_world"]
+            tx, ty, tw, th = target["rect_world"]
+            if sh > sw:
+                overlap = min(sy + sh, ty + th) - max(sy, ty)
+                span = min(sh, th)
+            else:
+                overlap = min(sx + sw, tx + tw) - max(sx, tx)
+                span = min(sw, tw)
+            if overlap < span / 2:
+                warnings.append(
+                    f"EdgeExit {zone_id!r} in {source_level!r} and its pair {target_zone!r} in {target_room!r} "
+                    f"do not meet: they share {max(overlap, 0):.0f} of {span:.0f} along their seam "
+                    f"(world {source['rect_world']} vs {target['rect_world']}); move both sides together"
+                )
         bx0, by0, bx1, by1 = area_bounds[target_room]
         width = bx1 - bx0
         height = by1 - by0

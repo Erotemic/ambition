@@ -11,8 +11,9 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
 
     {"op": "move_prop", "iid": "Prop-107574", "dx": 32, "dy": 0}       (or "px": [x, y]; "snap_to_floor": true
                                                                          rests it on the first floor under it)
-    (a prop or entity is named by its "iid" from `room show`, or by "kind" or
-    "name" when exactly one entity in the room has it: {"op": "remove_prop", "kind": "well"})
+    (a prop or entity is named by its "iid" from `room show`, or by "kind", "name" or
+    "id" when exactly one entity in the room has it: {"op": "remove_prop", "kind": "well"},
+    {"op": "move_prop", "id": "east_farm_to_gorge", "dy": -64})
     {"op": "set_prop", "iid": "Prop-107574", "fields": {"name": "well_2"}}  (the entity's own fields)
     {"op": "remove_prop", "iid": "Prop-107574"}
     {"op": "add_prop", "entity": {"type": "Prop", "px": [x, y], "size": [w, h], "fields": {"kind": "..."}}}
@@ -95,12 +96,19 @@ def resolve_targets(level: dict, ops: list[dict]) -> list[dict]:
             else:
                 op = {**{k: v for k, v in op.items() if k != "iid"}, "kind": op["iid"]}
         if op.get("op") in ("move_prop", "set_prop", "remove_prop") and not op.get("iid"):
-            want = {k: op[k] for k in ("kind", "name") if k in op}
+            want = {k: op[k] for k in ("kind", "name", "id") if k in op}
             if not want:
-                raise SystemExit(f"{op['op']} needs `iid`, or `kind` or `name` naming one entity")
+                raise SystemExit(f"{op['op']} needs `iid`, or `kind`, `name` or `id` naming one entity")
             def fields(e):
                 return {fi["__identifier"]: fi.get("__value") for fi in e.get("fieldInstances") or []}
-            hits = [e for e in entities if all(fields(e).get(k) == v or (k == "kind" and e["__identifier"] == v) for k, v in want.items())]
+
+            def answers(e, k, v):
+                f = fields(e)
+                # A name is the entity's `name` field or its `id` (a door's,
+                # an exit's: the id the game knows it by).
+                return (f.get(k) == v or (k == "kind" and e["__identifier"] == v)
+                        or (k in ("name", "id") and v in (f.get("name"), f.get("id"))))
+            hits = [e for e in entities if all(answers(e, k, v) for k, v in want.items())]
             if len(hits) != 1:
                 names = sorted({str(fields(e).get("kind") or e["__identifier"]) for e in entities})[:40]
                 raise SystemExit(f"{op['op']} {want}: {len(hits)} entities match; give its iid (`room show`). Kinds here: {', '.join(names)}")

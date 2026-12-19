@@ -1098,7 +1098,6 @@ dependencies = [
  "ambition_extension_host",
  "ambition_extension_sdk",
  "ambition_geometry_observation",
- "ambition_held_items",
  "ambition_input",
  "ambition_interaction",
  "ambition_mount",

@@ -273,11 +273,17 @@ impl StatedFeatureViews {
 /// [`DynamicFeatureViews`](crate::DynamicFeatureViews),
 /// [`GroundItemsView`](crate::GroundItemsView),
 /// [`MarkBeaconsView`](crate::MarkBeaconsView) and
-/// [`WorldItemsView`](crate::WorldItemsView). It runs after the core's
-/// dynamic facts and ground items, and before the feature view index takes
-/// the stated rows.
+/// [`WorldItemsView`](crate::WorldItemsView), and the carry and in-hand
+/// material on the held item rows. It runs after the core's dynamic facts
+/// and held item rows, and before the feature view index takes the stated
+/// rows.
 #[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct DomainFeatureRows;
+
+/// Where the ground items' rows are rebuilt, in [`DomainFeatureRows`]. A
+/// domain that states a field on those rows (a lit fuse) runs after it.
+#[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct GroundItemRows;
 
 /// The cuts each severable source (a sign) stands after, by live room and
 /// feature id: each cut a point on its line and the unit normal toward the

@@ -801,6 +801,16 @@ them. So the order is by column, not by row:
    its message (`BrokenCommitted`) are the core's vocabulary, as `defeated`
    and `collected` are. The movement-only sentinel no longer links the
    crate (74 crates to 73).
+   The held items left the read models the same day. The held items cannot
+   state their rows: the read models depend on the kernel, which depends on
+   them. The domain left out with them (`Capability::HeldUse`) states the
+   rows (`ambition_abilities::view_rows`): it rebuilds the ground items in
+   `GroundItemRows` and states a lit fuse after that set, and it states on
+   each held item row the load two bodies carry and the material of the
+   object in the hand. The core rebuilds the held item rows with neither,
+   in the read model's own carry type (`CarryGeometry`), and `DomainFeatureRows`
+   now follows those rebuilds. The read models no longer link
+   `ambition_held_items`.
 
 The encounter vocabulary (`ambition_encounter`) held two things. Its switch
 half is the core's and moved 2026-12-06 to

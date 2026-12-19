@@ -249,10 +249,9 @@ pub struct HeldItemFact {
     pub size: ae::Vec2,
     pub facing: f32,
     pub item_id: String,
-    /// The item's material in the hand now
-    /// (`ambition_held_items::HeldMaterialBasis::present`): an item a body
-    /// took keeps its own size to that body. An item with no object behind
-    /// the hand has the holder's.
+    /// The item's material in the hand now: an item a body took keeps its
+    /// own size to that body. The core states the holder's; the held-use
+    /// domain states the object's in [`DomainFeatureRows`](crate::DomainFeatureRows).
     pub material: ae::frame::BodyMaterial,
     pub ranged: bool,
     /// The aim of a living holder. A dead holder's item turns with its hand.
@@ -268,27 +267,23 @@ pub struct HeldItemFact {
     pub holder: ItemHolder,
 }
 
-/// The load geometry and both bodies whose drawn feet support it.
+/// The load geometry and both bodies whose drawn feet support it. The
+/// domain that keeps a load two bodies carry states it on the holder's row in
+/// [`DomainFeatureRows`](crate::DomainFeatureRows); the core rebuilds the row
+/// with none.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SupportedCarryFact {
-    pub geometry: ambition_held_items::SupportedCarryGeometry,
+    pub geometry: CarryGeometry,
     pub holders: [ItemHolder; 2],
 }
 
-fn supported_carry_fact(
-    positions: &ambition_held_items::ItemWorldPos,
-    landmarks: &ambition_combat::body_landmarks::BodyLandmarks,
-    features: &Query<&ambition_combat::components::FeatureId>,
-    body: Entity,
-    down: ae::Vec2,
-) -> Result<Option<SupportedCarryFact>, ae::frame::NumericFault> {
-    let Some(geometry) = positions.supported_geometry(body, down)? else { return Ok(None); };
-    let holders = geometry.bodies.map(|body| ItemHolder {
-        body,
-        feature: features.get(body).ok().map(|feature| feature.as_str().to_owned()),
-        hand: landmarks.stated_gesture_hand(body),
-    });
-    Ok(Some(SupportedCarryFact { geometry, holders }))
+/// Where a load two bodies carry sits: its anchor between them and where
+/// each body's hands meet it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CarryGeometry {
+    pub bodies: [Entity; 2],
+    pub anchor: ae::Vec2,
+    pub attachments: [ae::Vec2; 2],
 }
 
 /// Who holds an item, as the presentation finds the body's drawn pose.
@@ -388,17 +383,7 @@ pub fn rebuild_held_item_view(
         Option<&ambition_combat::components::FeatureId>,
     ), DrawSeparateHeldArt>,
     landmarks: ambition_combat::body_landmarks::BodyLandmarks,
-    positions: ambition_held_items::ItemWorldPos,
-    features: Query<&ambition_combat::components::FeatureId>,
-    // The objects behind the hands: each held item's own body and the
-    // holder's material when it was taken.
-    items: Query<(&ambition_held_items::ItemCustody, &BodyKinematics, &ambition_held_items::HeldMaterialBasis)>,
 ) {
-    let in_hand = |holder: bevy::prelude::Entity, holder_kin: &BodyKinematics| {
-        items.iter()
-            .find(|(custody, ..)| matches!(custody, ambition_held_items::ItemCustody::Held { holder: held } if *held == holder))
-            .map_or(Ok(holder_kin.material), |(_, item, basis)| basis.present(item.material, holder_kin.material))
-    };
     // Include every eligible holder, not only a controlled participant.
     // Over-hand presentation owns its separate partition. Sort rows by
     // stable SimId to keep drawing order independent of ECS iteration.
@@ -413,23 +398,20 @@ pub fn rebuild_held_item_view(
                 || ae::AccelerationFrame::new(ae::DEFAULT_GRAVITY_DIR),
                 |frame| frame.basis(),
             );
-            let resolved = supported_carry_fact(&positions, &landmarks, &features, body, basis.down)
-                .and_then(|support| ambition_combat::body_landmarks::holding_hand_world(&landmarks, body, kin)
-                    .map(|hand| (support, hand)));
-            let (support, hand_world, material) = match resolved.and_then(|(support, hand)| Ok((support, hand, in_hand(body, kin)?))) {
-                Ok(resolved) => resolved,
+            let hand_world = match ambition_combat::body_landmarks::holding_hand_world(&landmarks, body, kin) {
+                Ok(hand) => hand,
                 Err(fault) => { warn!(?fault, "held item view map refused"); return None; }
             };
             Some((
                 id.clone(),
                 HeldItemFact {
-                    support,
+                    support: None,
                     hand_world,
                     pos: kin.pos,
                     size: kin.size(),
                     facing: kin.facing,
                     item_id: held.spec.id.clone(),
-                    material,
+                    material: kin.material,
                     ranged: held.spec.ranged.is_some(),
                     aim: alive.then(|| {
                         held_item_world_aim(Some(&control.0), held_move_aim(playback), kin.facing, basis)
@@ -558,7 +540,9 @@ pub fn rebuild_controlled_bodies_view(
     }));
 }
 
-/// Every ground item's visual facts (position, box, item id).
+/// Every ground item's visual facts (position, box, item id). The held-use
+/// domain rebuilds it in [`DomainFeatureRows`](crate::DomainFeatureRows), and
+/// a domain that states a field on its rows runs after [`GroundItemRows`](crate::GroundItemRows).
 #[derive(Resource, Default, Clone, Debug)]
 pub struct GroundItemsView(pub Vec<GroundItemFact>);
 
@@ -594,47 +578,6 @@ pub struct HangingFact {
     pub ripeness: f32,
     /// Seconds until it drops.
     pub seconds_left: f32,
-}
-
-/// only items that are IN THE WORLD. A picked-up item is no longer
-/// destroyed — it keeps its entity and its identity and records that a body is
-/// carrying it (`ItemCustody`) — so "there is a `GroundItem` component" stopped
-/// meaning "there is an axe lying over there". The in-hand overlay is a separate
-/// view (`HeldItemView`) drawn from the holder, and publishing a carried item
-/// here would draw it twice: once in the hand and once on the floor where it was
-/// grabbed.
-pub fn rebuild_ground_items_view(
-    mut view: ResMut<GroundItemsView>,
-    live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    grounds: Query<(
-        bevy::prelude::Entity,
-        &ambition_held_items::GroundItem,
-        &ae::BodyKinematics,
-        &ambition_held_items::ItemCustody,
-        Option<&ambition_held_items::HangingItem>,
-    )>,
-) {
-    view.0.clear();
-    view.0.extend(
-        grounds
-            .iter()
-            .filter(|(_, _, _, custody, ..)| custody.in_world())
-            .map(|(item, ground, body, _, hanging)| GroundItemFact {
-                item,
-                pos: body.pos,
-                half_extent: body.canonical_size * 0.5,
-                item_id: ground.spec.id.clone(),
-                room: live.of(item),
-                material: body.material,
-                // A fuse is the domain's that lit it; it states the fuse in
-                // `DomainFeatureRows`, after this rebuild.
-                fuse_left_s: None,
-                hanging: hanging.map(|hanging| HangingFact {
-                    ripeness: hanging.ripeness(),
-                    seconds_left: hanging.seconds_left,
-                }),
-            }),
-    );
 }
 
 /// Every walk-into world item's visual facts (position, box, the row it grants —
@@ -834,8 +777,6 @@ pub fn rebuild_hostile_wielded_items_view(
     // muzzle of a hand weapon also reads, so the prop is drawn where the shot
     // leaves.
     landmarks: ambition_combat::body_landmarks::BodyLandmarks,
-    positions: ambition_held_items::ItemWorldPos,
-    features: Query<&ambition_combat::components::FeatureId>,
 ) {
     view.0.clear();
     for (entity, disposition, held_item, control, kin, motion_frame, health, playback, feature) in &wielders {
@@ -849,11 +790,8 @@ pub fn rebuild_hostile_wielded_items_view(
         }
         let wielder_height = kin.size().y;
         let down = motion_frame.map_or(ae::DEFAULT_GRAVITY_DIR, |frame| frame.down());
-        let resolved = supported_carry_fact(&positions, &landmarks, &features, entity, down)
-            .and_then(|support| ambition_combat::body_landmarks::holding_hand_world(&landmarks, entity, kin)
-                .map(|hand| (support, hand)));
-        let (support, hand_world) = match resolved {
-            Ok(resolved) => resolved,
+        let hand_world = match ambition_combat::body_landmarks::holding_hand_world(&landmarks, entity, kin) {
+            Ok(hand) => hand,
             Err(fault) => { warn!(?fault, "wielded item view map refused"); continue; }
         };
         let basis = ae::AccelerationFrame::new(down);
@@ -867,7 +805,7 @@ pub fn rebuild_hostile_wielded_items_view(
         };
         view.0.push(HostileWieldedItemFact {
             pos: kin.pos,
-            support,
+            support: None,
             item_id: held_item.id().to_owned(),
             hand_world,
             aim_world,
@@ -1277,8 +1215,6 @@ impl Plugin for SimViewPlugin {
             (
                 rebuild_held_item_view.run_if(sources_or_rows::<HeldItem, HeldItemView>),
                 rebuild_controlled_bodies_view,
-                rebuild_ground_items_view
-                    .run_if(sources_or_rows::<ambition_held_items::GroundItem, GroundItemsView>),
                 rebuild_shrines_view.run_if(sources_or_rows::<ambition_platformer2d_world::rest_points::HealShrine, ShrinesView>),
                 rebuild_hostile_wielded_items_view.run_if(sources_or_rows::<HeldItem, HostileWieldedItemsView>),
                 rebuild_worn_gear_view

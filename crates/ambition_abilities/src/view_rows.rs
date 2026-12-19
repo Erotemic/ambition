@@ -1,10 +1,21 @@
-//! The abilities' rows in the core's read models: the recall marks' beacons
-//! and the lit fuse on a thrown bomb. The read models are the core's
-//! (`ambition_sim_view`); this domain states its own rows in the core's set
-//! for them, `DomainFeatureRows`.
+//! The held-use rows in the core's read models: the ground items with the
+//! lit fuse on a thrown bomb, the load two bodies carry and the material of
+//! the object in a hand, and the recall marks' beacons. The read models are
+//! the core's (`ambition_sim_view`); this domain states these rows in the
+//! core's set for them, `DomainFeatureRows`. The held items cannot: the read
+//! models depend on the kernel, which depends on them. This domain and the
+//! held items are left out together (`Capability::HeldUse`).
 
+use ambition_combat::body_landmarks::BodyLandmarks;
+use ambition_combat::components::FeatureId;
+use ambition_held_items::{GroundItem, HangingItem, HeldMaterialBasis, ItemCustody, ItemWorldPos};
+use ambition_platformer2d_core as ae;
+use ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
-use ambition_sim_view::{DomainFeatureRows, GroundItemsView, MarkBeaconsView};
+use ambition_sim_view::{
+    CarryGeometry, DomainFeatureRows, GroundItemFact, GroundItemRows, GroundItemsView, HangingFact, HeldItemView,
+    HostileWieldedItemsView, ItemHolder, MarkBeaconsView, SupportedCarryFact,
+};
 use bevy::prelude::*;
 
 use crate::ranged::bomb::BombFuse;
@@ -17,12 +28,111 @@ pub(crate) fn install(app: &mut App) {
         Update,
         (
             rebuild_mark_beacons_view.run_if(marks_or_beacons),
+            rebuild_ground_items_view.run_if(ground_items_or_rows).in_set(GroundItemRows),
             state_bomb_fuses
                 .run_if(resource_exists::<GroundItemsView>)
-                .run_if(any_with_component::<BombFuse>),
+                .run_if(any_with_component::<BombFuse>)
+                .after(GroundItemRows),
+            state_carried_loads.run_if(held_rows),
         )
             .in_set(DomainFeatureRows),
     );
+}
+
+/// The ground items' view is rebuilt while a ground item exists or the view
+/// still holds rows, so a room with none runs nothing for it.
+fn ground_items_or_rows(items: Query<(), With<GroundItem>>, view: Option<Res<GroundItemsView>>) -> bool {
+    view.is_some_and(|view| !items.is_empty() || !view.0.is_empty())
+}
+
+/// Rebuild [`GroundItemsView`] with only the items that are in the world. A
+/// picked-up item keeps its entity and its identity and records that a body
+/// carries it (`ItemCustody`), so a `GroundItem` component does not mean an
+/// item lies there. The in-hand view (`HeldItemView`) draws a carried item
+/// from its holder; a row here would draw it twice, once in the hand and once
+/// on the floor where it was taken.
+fn rebuild_ground_items_view(
+    mut view: ResMut<GroundItemsView>,
+    live: LiveRooms,
+    grounds: Query<(Entity, &GroundItem, &ae::BodyKinematics, &ItemCustody, Option<&HangingItem>)>,
+) {
+    view.0.clear();
+    view.0.extend(grounds.iter().filter(|(_, _, _, custody, ..)| custody.in_world()).map(
+        |(item, ground, body, _, hanging)| GroundItemFact {
+            item,
+            pos: body.pos,
+            half_extent: body.canonical_size * 0.5,
+            item_id: ground.spec.id.clone(),
+            room: live.of(item),
+            material: body.material,
+            // A lit fuse is stated after this rebuild (`state_bomb_fuses`).
+            fuse_left_s: None,
+            hanging: hanging.map(|hanging| HangingFact { ripeness: hanging.ripeness(), seconds_left: hanging.seconds_left }),
+        },
+    ));
+}
+
+/// The held item rows are restated while either view holds a row.
+fn held_rows(held: Option<Res<HeldItemView>>, wielded: Option<Res<HostileWieldedItemsView>>) -> bool {
+    held.is_some_and(|view| !view.0.is_empty()) || wielded.is_some_and(|view| !view.0.is_empty())
+}
+
+/// State the load two bodies carry on each holder's row, and on an in-hand
+/// row the material of the object in the hand. The core rebuilt the rows
+/// earlier in this frame with neither. A row whose geometry the frame map
+/// refuses is dropped, as the core drops a row whose hand it cannot place.
+fn state_carried_loads(
+    held: Option<ResMut<HeldItemView>>,
+    wielded: Option<ResMut<HostileWieldedItemsView>>,
+    positions: ItemWorldPos,
+    landmarks: BodyLandmarks,
+    features: Query<&FeatureId>,
+    frames: Query<&ResolvedMotionFrame>,
+    items: Query<(&ItemCustody, &ae::BodyKinematics, &HeldMaterialBasis)>,
+) {
+    let carried = |body: Entity| {
+        let down = frames.get(body).map_or(ae::DEFAULT_GRAVITY_DIR, |frame| frame.down());
+        let Some(geometry) = positions.supported_geometry(body, down)? else { return Ok(None) };
+        let holders = geometry.bodies.map(|body| ItemHolder {
+            body,
+            feature: features.get(body).ok().map(|feature| feature.as_str().to_owned()),
+            hand: landmarks.stated_gesture_hand(body),
+        });
+        let geometry = CarryGeometry { bodies: geometry.bodies, anchor: geometry.anchor, attachments: geometry.attachments };
+        Ok::<_, ae::frame::NumericFault>(Some(SupportedCarryFact { geometry, holders }))
+    };
+    if let Some(mut view) = held {
+        view.0.retain_mut(|row| {
+            let holder = row.holder.body;
+            let in_hand = items
+                .iter()
+                .find(|(custody, ..)| matches!(custody, ItemCustody::Held { holder: held } if *held == holder))
+                .map_or(Ok(row.material), |(_, item, basis)| basis.present(item.material, row.material));
+            match carried(holder).and_then(|support| Ok((support, in_hand?))) {
+                Ok((support, material)) => {
+                    row.support = support;
+                    row.material = material;
+                    true
+                }
+                Err(fault) => {
+                    warn!(?fault, "held item view map refused");
+                    false
+                }
+            }
+        });
+    }
+    if let Some(mut view) = wielded {
+        view.0.retain_mut(|row| match carried(row.holder.body) {
+            Ok(support) => {
+                row.support = support;
+                true
+            }
+            Err(fault) => {
+                warn!(?fault, "wielded item view map refused");
+                false
+            }
+        });
+    }
 }
 
 /// The beacons are rebuilt while a mark exists or the view still holds rows,

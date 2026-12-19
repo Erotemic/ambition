@@ -22,7 +22,7 @@
 | [`test_support`](src/test_support.rs) | Test-only fixtures for ability modules. |
 | [`thrown`](src/thrown/mod.rs) | Thrown abilities: the gravity grenade and the puppy-slug gun. |
 | [`traversal`](src/traversal/mod.rs) | Traversal rules a held item uses through its ports: the mark, which the blink, dive and mark/recall modules use. |
-| [`view_rows`](src/view_rows.rs) | The abilities' rows in the core's read models: the recall marks' beacons and the lit fuse on a thrown bomb. |
+| [`view_rows`](src/view_rows.rs) | The held-use rows in the core's read models: the ground items with the lit fuse on a thrown bomb, the load two bodies carry and the material of the object in a hand, and the recall marks' beacons. |
 | [`whereabouts`](src/whereabouts.rs) | The whereabouts of what a scope's records name (P5 step 3): the supplier of `ambition.world.whereabouts`. |
 
 _18 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._

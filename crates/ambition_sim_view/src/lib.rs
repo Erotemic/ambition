@@ -93,7 +93,7 @@ pub use presented_pose::{
 pub use view_index::{
     rebuild_actor_render_index,
     rebuild_nameplate_index, ActorRenderIndex, ActorRenderView, BossRenderIndex, BossRenderView, BossStageView,
-    DomainFeatureRows, FeatureView, FeatureViewIndex, OrderBlock, SeverCutsView, NameplateFact, NameplateIndex,
+    DomainFeatureRows, GroundItemRows, FeatureView, FeatureViewIndex, OrderBlock, SeverCutsView, NameplateFact, NameplateIndex,
     StatedFeatureViews,
 };
 
@@ -196,9 +196,11 @@ impl bevy::prelude::Plugin for FeatureViewSyncSchedulePlugin {
             DomainFeatureRows
                 .in_set(FrameViewSync)
                 .after(facts::rebuild_dynamic_feature_views)
-                .after(facts::rebuild_ground_items_view)
+                .after(facts::rebuild_held_item_view)
+                .after(facts::rebuild_hostile_wielded_items_view)
                 .before(rebuild_feature_view_index),
         );
+        app.configure_sets(bevy::prelude::Update, GroundItemRows.in_set(DomainFeatureRows));
         app.add_systems(
             bevy::prelude::Update,
             (rebuild_shield_views, rebuild_launched_bodies_view)

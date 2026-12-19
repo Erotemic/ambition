@@ -16,6 +16,8 @@ a card edit changes the room's recipe and so re-dresses every room it dresses):
     {"op": "set_prop", "iid": "Prop-107574", "fields": {"name": "well_2"}}  (the entity's own fields)
     {"op": "remove_prop", "iid": "Prop-107574"}
     {"op": "add_prop", "entity": {"type": "Prop", "px": [x, y], "size": [w, h], "fields": {"kind": "..."}}}
+                                                                         (or "foot": [x, y] for px; no "size": the usual
+                                                                          size of its kind or character in the world)
     {"op": "paint", "layer": "Collision", "value": 1, "rect": [x, y, w, h]}   (0 erases)
     {"op": "move_card", "id": "cloud-0", "dx": 40, "dy": 0, "dz": -100} (room units; dz toward the camera)
     {"op": "set_card", "id": "cloud-0", "changes": {"scale": 2.0}}      (any Scene Composer `set` field)
@@ -353,6 +355,28 @@ LAYOUT_OPS = {"move_prop", "set_prop", "remove_prop", "add_prop", "paint"}
 CARD_OPS = {"move_card", "set_card", "add_card", "remove_card"}
 
 
+def _usual_size(project: dict, entity: dict) -> list[int]:
+    """The size to give a new entity that names none: the size most
+    placements of its kind (a prop's `kind`, a character's `character_id`)
+    have in the world, else a body's size for a character, else 32 x 32."""
+    fields = entity.get("fields") or {}
+    key = ("kind", fields.get("kind")) if fields.get("kind") else (("character_id", fields.get("character_id"))
+                                                                   if fields.get("character_id") else None)
+    sizes: dict[tuple, int] = {}
+    if key:
+        for level in project.get("levels") or []:
+            for layer in level.get("layerInstances") or []:
+                for e in layer.get("entityInstances") or []:
+                    if e.get("__identifier") != entity.get("type"):
+                        continue
+                    if any(f.get("__identifier") == key[0] and f.get("__value") == key[1] for f in e.get("fieldInstances") or []):
+                        size = (e.get("width"), e.get("height"))
+                        sizes[size] = sizes.get(size, 0) + 1
+    if sizes:
+        return list(max(sizes, key=sizes.get))
+    return [32, 48] if entity.get("type") == "NpcSpawn" else [32, 32]
+
+
 def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage, touched: set[str]) -> list[str]:
     """Props, entities and cells: edited in the world, and, in a room its
     generator owns, recorded as overrides the generator keeps
@@ -372,7 +396,12 @@ def _layout(room: str, world: Path, project: dict, ops: list[dict], stage: Stage
             edit = {"op": "cells", "layer": op.get("layer", "Collision"), "value": int(op["value"]), "rect": [int(v) for v in op["rect"]]}
         elif kind == "add_prop":
             entity = dict(op["entity"])
-            entity.setdefault("size", [32, 32])
+            entity.setdefault("size", _usual_size(project, entity))
+            # `foot`: where its feet go (the middle of its bottom edge), for an
+            # editor that places a thing whose size it does not know.
+            foot = entity.pop("foot", None)
+            if foot is not None:
+                entity["px"] = [int(foot[0]) - int(entity["size"][0]) // 2, int(foot[1]) - int(entity["size"][1])]
             edit = {"op": "add", "iid": op.get("iid"), "entity": entity}  # the iid the world gives it
         else:
             hit = room_overrides.find(level, {"iid": op["iid"]})

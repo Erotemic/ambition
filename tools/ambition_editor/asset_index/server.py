@@ -130,6 +130,18 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                     return self.reply(200, room_model(repo, query.get("world", ""), query.get("room", "")))
                 except (ValueError, OSError, SystemExit) as error:
                     return self.reply(400, {"error": str(error)})
+            if path == "/api/dress-palette":
+                try:
+                    query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
+                    return self.reply(200, dress_palette(repo, query.get("room", "")))
+                except (ValueError, OSError, KeyError, SystemExit) as error:
+                    return self.reply(400, {"error": str(error)})
+            if path == "/api/room-entity":
+                try:
+                    query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
+                    return self.reply(200, room_entity(repo, query.get("room", ""), query.get("iid", "")))
+                except (ValueError, OSError, KeyError, SystemExit) as error:
+                    return self.reply(400, {"error": str(error)})
             if path == "/api/room-owners":
                 try:
                     query = {key: values[0] for key, values in parse_qs(url.query, max_num_fields=4).items()}
@@ -371,6 +383,69 @@ def _warm_dressing(repo: Path, room: str) -> None:
             print(f"dress warm-up for {room}: {error}")
 
     threading.Thread(target=warm, daemon=True).start()
+
+
+_PALETTE: dict = {}
+
+
+def dress_palette(repo: Path, room: str = "") -> dict:
+    """What a room editor can add: the prop and card kinds (the prop sheets'
+    keys) and the characters (the catalog's ids and names), read again when
+    either file changes; with `room`, also the cell values its collision
+    layer can paint."""
+    import re
+
+    data = repo / "game" / "ambition_content" / "assets" / "data"
+    sheets, catalog = data / "prop_sheets.ron", data / "character_catalog.ron"
+    stamp = tuple(path.stat().st_mtime_ns for path in (sheets, catalog))
+    if _PALETTE.get("stamp") != stamp:
+        kinds = sorted(set(re.findall(r'^\s{4}"([a-z0-9_]+)": \(', sheets.read_text(), re.M)))
+        text = catalog.read_text()
+        characters = []
+        rows = list(re.finditer(r'^\s{8}"([a-z0-9_]+)": \(', text, re.M))
+        for match, after in zip(rows, rows[1:] + [None]):
+            body = text[match.end():after.start() if after else len(text)]
+            name = re.search(r'display_name: "([^"]*)"', body)
+            characters.append({"id": match.group(1), "name": name.group(1) if name else match.group(1)})
+        _PALETTE.update(stamp=stamp, value={"kinds": kinds, "characters": characters})
+    out = dict(_PALETTE["value"])
+    if room:
+        if not re.fullmatch(r"[A-Za-z0-9_]+", room):
+            raise ValueError("a room is an identifier")
+        tool = repo / "tools" / "ambition_ldtk_tools"
+        if str(tool) not in sys.path:
+            sys.path.insert(0, str(tool))
+        from ambition_ldtk_tools import room_model as model
+        from ambition_ldtk_tools.ldtk.locate import find_world
+
+        rooms = model.room(find_world(room), room)
+        collision = next((g for g in rooms["layers"]["collision"] if g["layer"] == "Collision"), None)
+        out["cell_values"] = (collision or {}).get("values", {})
+        out["grid"] = (collision or {}).get("grid", 16)
+    return out
+
+
+def room_entity(repo: Path, room: str, iid: str) -> dict:
+    """One entity of a room as its world holds it: kind, place, size and
+    fields, found by iid or by its `id` field (what the game knows a
+    placement by). The world is found from the room."""
+    import re
+
+    if not re.fullmatch(r"[A-Za-z0-9_]+", room):
+        raise ValueError("a room is an identifier")
+    tool = repo / "tools" / "ambition_ldtk_tools"
+    if str(tool) not in sys.path:
+        sys.path.insert(0, str(tool))
+    from ambition_ldtk_tools import room_model as model
+    from ambition_ldtk_tools.ldtk.locate import find_world
+
+    rooms = model.room(find_world(room), room)
+    for item in rooms["layers"]["entities"]:
+        if item["iid"] == iid or str(item["fields"].get("id") or "") == iid:
+            collision = next((g for g in rooms["layers"]["collision"] if g["layer"] == "Collision"), None)
+            return {**item, "room": room, "world": rooms["world"],
+                    "cell_values": (collision or {}).get("values", {})}
+    raise ValueError(f"{room} has no entity {iid!r}")
 
 
 def room_model(repo: Path, world: str, room: str) -> dict:

@@ -955,3 +955,45 @@ fn a_crossing_into_a_room_of_a_thousand_digits_replays_under_rollback() {
     sim.rollback_health().unwrap();
     assert_eq!(sim.observation().active_room, address);
 }
+
+#[test]
+fn a_pending_edge_keeps_the_body_in_the_source_room() {
+    use ambition_platformer2d::load::{LoadCommand, LoadCoordinator, LoadWorkSpec, LoadWorkState};
+    use ambition_platformer2d::runtime::room_transition::RoomTransitionLoadState;
+    const WORK: &str = "fixture.pending_edge_art";
+    let mut sim = repro_sim();
+    sim.step(AgentAction::default());
+    let floor_y = player_y(&mut sim);
+    sim.teleport_player((1200.0, floor_y));
+    let mut at_exit = None;
+    let mut waited = 0;
+    for _ in 0..240 {
+        let obs = sim.step(AgentAction::move_x(1.0));
+        sim.rollback_health().expect("the crossing must survive replay");
+        if obs.active_room == TARGET_ROOM {
+            assert!(waited >= 60);
+            assert!(obs.player_vel.0 > 0.0, "the crossing must retain momentum");
+            return;
+        }
+        if intent_pending(&sim) {
+            assert_eq!(obs.player_pos, *at_exit.get_or_insert(obs.player_pos),
+                "the body moved past the exit while the crossing was pending");
+        }
+        let state = sim.world().resource::<RoomTransitionLoadState>();
+        let Some(active) = state.presentations().next() else { continue };
+        let barrier = active.barrier.clone();
+        waited += 1;
+        let command = match waited {
+            1 => LoadCommand::UpsertWork {
+                load_id: barrier.load_id,
+                spec: LoadWorkSpec::required(WORK, "Pending room art", barrier.barrier_id),
+            },
+            60 => LoadCommand::SetWorkState {
+                load_id: barrier.load_id, work_id: WORK.into(), state: LoadWorkState::Complete,
+            },
+            _ => continue,
+        };
+        let _ = sim.world_mut().resource_mut::<LoadCoordinator>().apply(command);
+    }
+    panic!("crossing failed after {waited} ticks");
+}

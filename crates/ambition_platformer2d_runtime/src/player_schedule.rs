@@ -123,7 +123,10 @@ impl Plugin for PlayerSchedulePlugin {
                 (
                     ambition_platformer2d_actor::control::tick_room_transition_cooldown
                         .run_if(ambition_platformer2d_actor::control::input_systems::a_room_cooldown_runs),
-                    ambition_platformer2d_actor::body::advance_body_reactions,
+                    (
+                        ambition_platformer2d_actor::body::advance_body_reactions,
+                        crate::room_schedule::hold_crossing_bodies,
+                    ).chain(),
                     ambition_platformer2d_actor::control::derive_slot_direction_gestures,
                 )
                     .in_set(ambition_platformer2d_actor::control::InputTimersAdvanced)

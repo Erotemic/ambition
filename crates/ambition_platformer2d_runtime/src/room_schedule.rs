@@ -16,6 +16,28 @@ use ambition_platformer2d_shared_tangle::schedule::{
     Platformer2dSimulationPhase, RoomTransitionSet,
 };
 
+/// The simulation can continue during confirmation and room preparation.
+/// Keep each traveller at the exit with its momentum until commit or withdrawal.
+/// The reaction system supplies a new action interval on each step.
+pub(crate) fn hold_crossing_bodies(
+    pending: Res<ambition_platformer2d_session::lifecycle_commit::PendingLifecycleCommit>,
+    bodies: ambition_platformer2d_shared_tangle::lifecycle::LiveBodies,
+    carried: Query<(Entity, &ambition_platformer2d_shared_tangle::lifecycle::InCustodyOf)>,
+    mut steps: Query<&mut ambition_characters::actor::BodyActionStep>,
+) {
+    let Some(operation) = pending.peek().filter(|op| op.kind.source_zone().is_some()) else {
+        return;
+    };
+    let travellers = operation.kind.transfers().filter_map(|transfer| bodies.entity_of(&transfer.subject));
+    // A mount can carry its rider out of the room.
+    let edges: Vec<_> = carried.iter().map(|(entity, custody)| (entity, custody.custodian)).collect();
+    for entity in ambition_platformer2d_shared_tangle::lifecycle::custody_closure(travellers, &edges) {
+        if let Ok(mut step) = steps.get_mut(entity) {
+            step.released = 0.0;
+        }
+    }
+}
+
 /// Registers room-transition detection + the per-room feature reset, and
 /// anchors the content room-reset slot. Part of
 /// [`crate::PlatformerEnginePlugins`].

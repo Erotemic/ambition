@@ -7,6 +7,8 @@ dimension (`worlds.ron`), and the rooms of every file join one room set, so a
 room keeps its identifier, its entity iids (save keys and encounter ids name
 them) and every `LoadingZone` that leads to it by room id, wherever it lives.
 
+Generator records, overrides and scenery move with each room.
+
 The move refuses, and writes nothing, when:
 
 - a level is not in the source, or is in the target already;
@@ -33,19 +35,20 @@ Usage:
         --level primeval_trailhead --level primeval_run ...  [--prefix primeval_]
         [--init --identifier ambition-dinosaur-world --uid-base 600000]
 
-`--init` makes the target first (`world init` from the source's defs) with
-its counter at `--uid-base`. Validate the pair afterwards with
-`validate <primary> --secondary-world <target>`.
+Use `--init --uid-base N` to copy the source definitions to a new world.
+Validate both files in the pack after you register the new world.
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
-import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
+from ambition_ldtk_tools import generated_record, room_overrides
+from ambition_ldtk_tools.ldtk import scenery_file
 from ambition_ldtk_tools.ldtk.io import load_project, write_project
 
 
@@ -68,6 +71,11 @@ def _entity_iids(level: dict) -> set[str]:
     return {e["iid"] for layer in level.get("layerInstances") or [] for e in layer.get("entityInstances", [])}
 
 
+def _placements(layer: dict):
+    """Only LDtk placements have definition UIDs. The writer separates scenery cards."""
+    return (e for e in layer.get("entityInstances", []) if e["__identifier"] != scenery_file.IDENTIFIER)
+
+
 def _def_uids(level: dict) -> set[tuple[str, int, str]]:
     """The defs a level uses: (kind, uid, identifier)."""
     used = set()
@@ -75,7 +83,7 @@ def _def_uids(level: dict) -> set[tuple[str, int, str]]:
         used.add(("layer", layer["layerDefUid"], layer["__identifier"]))
         if layer.get("__tilesetDefUid") is not None:
             used.add(("tileset", layer["__tilesetDefUid"], ""))
-        for entity in layer.get("entityInstances", []):
+        for entity in _placements(layer):
             used.add(("entity", entity["defUid"], entity["__identifier"]))
     return used
 
@@ -122,7 +130,7 @@ def plan(source: dict, target: dict, names: list[str]) -> list[str]:
                 problems.append(f"{level['identifier']}: the target has no {kind} def {uid} ({identifier or '?'})")
             elif kind != "entity" and have != source_defs.get((kind, uid)):
                 problems.append(f"{level['identifier']}: the target's {kind} def {uid} ({have.get('identifier')}) is not the source's")
-        for entity in (e for layer in level.get("layerInstances") or [] for e in layer.get("entityInstances", [])):
+        for entity in (e for layer in level.get("layerInstances") or [] for e in _placements(layer)):
             fields = _entity_fields(target_defs.get(("entity", entity["defUid"])))
             for field in entity.get("fieldInstances", []):
                 there = fields.get(field["__identifier"])
@@ -157,7 +165,7 @@ def move(source: dict, target: dict, names: list[str], offset: tuple[int, int] =
         # matched them by name).
         target_defs = _defs_index(target)
         for layer in level.get("layerInstances") or []:
-            for entity in layer.get("entityInstances", []):
+            for entity in _placements(layer):
                 fields = _entity_fields(target_defs.get(("entity", entity["defUid"])))
                 for field in entity.get("fieldInstances", []):
                     field["defUid"] = fields[field["__identifier"]]["uid"]
@@ -175,6 +183,35 @@ def move(source: dict, target: dict, names: list[str], offset: tuple[int, int] =
         _levels(target).append(level)
         out.append(f"  - moved '{level['identifier']}' (uid {old} -> {uid}, at {level['worldX']},{level['worldY']})")
     return out
+
+
+def prepare_records(source: Path, target: Path, names: list[str]) -> Callable[[], None]:
+    """Keep the generator, its last fingerprint and the edits that must survive a rebuild."""
+    before, after = generated_record.load(source), generated_record.load(target)
+    edits, destination = room_overrides.load(source), room_overrides.load(target)
+    owned = set(names).intersection(before["ldtk_owned"])
+    for name in names:
+        if name in after["ldtk_owned"] or name in after["generated"] or name in after["generators"] or name in destination:
+            raise SystemExit(f"{target} already has authoring records for {name}")
+    moved_edits = {name: edits.pop(name) for name in names if name in edits}
+    before["ldtk_owned"] = [name for name in before["ldtk_owned"] if name not in owned]
+    after["ldtk_owned"].extend(owned)
+    changed = bool(owned)
+    for key in ("generated", "generators"):
+        for name in names:
+            if name in before[key]:
+                after[key][name] = before[key].pop(name)
+                changed = True
+
+    def publish() -> None:
+        if moved_edits:
+            room_overrides.save(target, destination | moved_edits)
+            room_overrides.save(source, edits)
+        if changed:
+            generated_record.save(target, after)
+            generated_record.save(source, before)
+
+    return publish
 
 
 def main(argv=None) -> int:
@@ -200,17 +237,10 @@ def main(argv=None) -> int:
         if args.uid_base is None:
             print("error: --init needs --uid-base (a range no other world file spends)", file=sys.stderr)
             return 2
-        init_args = [str(args.target), "--source", str(args.source), "--uid-base", str(args.uid_base)]
-        if args.identifier:
-            init_args += ["--identifier", args.identifier]
-        if args.dry_run:
-            target = json.loads(json.dumps(source))
-            target.update(iid=args.identifier or "dry-run", nextUid=args.uid_base, levels=[])
-        else:
-            code = world_init.main(init_args)
-            if code:
-                return code
-            target = load_project(args.target)
+        if args.uid_base <= source.get("nextUid", 1):
+            parser.error("--uid-base must exceed the source nextUid")
+        iid = args.identifier or world_init.default_world_iid(args.target)
+        target = world_init.empty_project(source, iid, args.uid_base)
     else:
         target = load_project(args.target)
 
@@ -234,6 +264,7 @@ def main(argv=None) -> int:
             if any(box[0] < t[2] and t[0] < box[2] and box[1] < t[3] and t[1] < box[3] for t in taken):
                 print(f"refused; nothing written: '{level['identifier']}' would overlap a room of the target (--offset)", file=sys.stderr)
                 return 1
+    publish_records = prepare_records(args.source, args.target, names)
     for line in move(source, target, names, (dx, dy)):
         print(line)
     if args.dry_run:
@@ -241,6 +272,7 @@ def main(argv=None) -> int:
         return 0
     write_project(args.target, target)
     write_project(args.source, source)
+    publish_records()
     print(f"moved {len(names)} level(s) from {args.source} to {args.target}")
     return 0
 

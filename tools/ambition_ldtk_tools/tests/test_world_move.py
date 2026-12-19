@@ -83,3 +83,36 @@ def test_an_unknown_or_present_level_refuses_the_move():
     assert plan(source, target, ["nowhere"]) == ["level 'nowhere' is not in the source"]
     target["levels"].append({"identifier": "trail"})
     assert "level 'trail' is in the target already" in plan(source, target, ["trail"])
+
+
+def test_a_move_keeps_scenery_and_edits_with_their_room(tmp_path):
+    import json
+
+    from ambition_ldtk_tools import generated_record, room_overrides
+    from ambition_ldtk_tools.edit.world_move import main
+    from ambition_ldtk_tools.ldtk import scenery_file
+
+    src, dst = tmp_path / "a.ldtk", tmp_path / "b.ldtk"
+    project, _ = _worlds()
+    for level in project["levels"]:
+        level.update(pxWid=128, pxHei=128)
+        level["layerInstances"][0]["__type"] = "Entities"
+    src.write_text(json.dumps(project))
+    card = {"iid": "hill", "px": [0, 0], "size": [32, 32], "fields": {"kind": "hill"}}
+    scenery_file.write(src, {"trail": [card]})
+    edits = [{"op": "field", "name": "darkness", "value": 20}]
+    room_overrides.save(src, {"trail": edits})
+    record = generated_record.load(src)
+    record["generated"]["trail"] = "before-hand-edit"
+    record["generators"]["trail"] = "make_trail.py"
+    record["ldtk_owned"] = ["hub"]
+    generated_record.save(src, record)
+
+    assert main([str(src), str(dst), "--init", "--uid-base", "500", "--level", "trail"]) == 0
+    assert scenery_file.read(dst) == {"trail": [card]}
+    assert "SceneryCard" not in dst.read_text()
+    assert room_overrides.load(dst) == {"trail": edits}
+    assert not scenery_file.read(src) and not room_overrides.load(src)
+    assert generated_record.load(src)["ldtk_owned"] == ["hub"]
+    assert not generated_record.load(src)["generated"]
+    assert generated_record.owner(dst, "trail") == ("HAND-EDITED", "make_trail.py")

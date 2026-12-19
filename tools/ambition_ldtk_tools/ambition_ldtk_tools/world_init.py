@@ -1,24 +1,9 @@
 #!/usr/bin/env python3
-"""Scaffold a new Ambition LDtk world file by cloning sandbox.ldtk's defs.
+"""Make an empty LDtk world with the definitions of a source world.
 
-Ambition's runtime currently loads `sandbox.ldtk` as the single source of
-truth for entity/layer/field definitions (uid-keyed). Authoring a second
-LDtk source file for narrative content (e.g. the intro sequence, future
-real-game-map zones) requires that the new file's defs match sandbox.ldtk
-by uid — otherwise the runtime merge would have to remap every entity
-instance's `defUid` and every layer instance's `layerDefUid`.
-
-This subcommand:
-
-- reads sandbox.ldtk's `defs` and project metadata,
-- writes a new `.ldtk` file with the same defs but no levels,
-- offsets the new file's `nextUid` by a large buffer so that subsequent
-  `area create --ldtk <new>` calls mint level / entity iids that cannot
-  collide with sandbox.ldtk's iids when both files are merged in memory
-  at load time.
-
-The resulting file is a valid standalone LDtk project (the LDtk GUI will
-open it). Run `area create --ldtk <new>.ldtk <spec.yaml>` to add levels.
+For a room move, select the source that holds the rooms. This keeps the
+definition UIDs and field types that the placements use. Select a separate
+UID range for new levels and entities.
 
 Usage:
 
@@ -111,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
 
     source_project = json.loads(source.read_text())
 
-    iid = args.identifier or _default_world_iid(target)
+    iid = args.identifier or default_world_iid(target)
     source_next_uid = int(source_project.get("nextUid", 1))
     if args.uid_base is not None:
         if args.uid_base <= source_next_uid:
@@ -120,6 +105,34 @@ def main(argv: list[str] | None = None) -> int:
     else:
         new_next_uid = source_next_uid + int(args.uid_offset)
 
+    new_project = empty_project(source_project, iid, new_next_uid)
+
+    # Write via the editor-style serializer so the LDtk GUI can open
+    # the result without re-saving. Falls back to `json.dumps` if the
+    # serializer isn't importable (the in-place tool is colocated, so
+    # this branch is just a guardrail).
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        from ambition_ldtk_tools.editor_format import dump_editor_style
+
+        target.write_text(dump_editor_style(new_project))
+    except ImportError:
+        target.write_text(json.dumps(new_project, indent="\t"))
+
+    print(
+        f"wrote {target} (iid={iid}, defs from {source}, "
+        f"nextUid={new_next_uid}"
+        + (f" = {source_next_uid} + {args.uid_offset})" if args.uid_base is None else ", the fixed base)")
+    )
+    print(
+        f"next: author levels via "
+        f"`python -m ambition_ldtk_tools area create <spec.yaml> --ldtk {target}`"
+    )
+    return 0
+
+
+def empty_project(source_project: dict, iid: str, new_next_uid: int) -> dict:
+    """Build a world with the source definitions before any files change."""
     # Clone the project shell. Top-level fields are mostly editor metadata —
     # we copy verbatim and then override the few that must differ from the
     # source (iid, levels, toc, nextUid).
@@ -157,10 +170,6 @@ def main(argv: list[str] | None = None) -> int:
         "tutorialDesc": None,
         "customCommands": [],
         "flags": list(source_project.get("flags", ["IgnoreBackupSuggest"])),
-        # `defs` is copied verbatim so entity/layer/field uids match the
-        # source. The runtime merge relies on shared defs to avoid uid
-        # remapping; never edit defs on the new file in isolation —
-        # always re-run `world init` after the source's defs change.
         "defs": json.loads(json.dumps(source_project.get("defs", {}))),
         # `worlds` is the modern LDtk multi-world container (unused
         # by Ambition today). Mirror the source's shape if present
@@ -182,31 +191,10 @@ def main(argv: list[str] | None = None) -> int:
             continue
         new_project[key] = json.loads(json.dumps(value))
 
-    # Write via the editor-style serializer so the LDtk GUI can open
-    # the result without re-saving. Falls back to `json.dumps` if the
-    # serializer isn't importable (the in-place tool is colocated, so
-    # this branch is just a guardrail).
-    target.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        from ambition_ldtk_tools.editor_format import dump_editor_style
-
-        target.write_text(dump_editor_style(new_project))
-    except ImportError:
-        target.write_text(json.dumps(new_project, indent="\t"))
-
-    print(
-        f"wrote {target} (iid={iid}, defs from {source}, "
-        f"nextUid={new_next_uid}"
-        + (f" = {source_next_uid} + {args.uid_offset})" if args.uid_base is None else ", the fixed base)")
-    )
-    print(
-        f"next: author levels via "
-        f"`python -m ambition_ldtk_tools area create <spec.yaml> --ldtk {target}`"
-    )
-    return 0
+    return new_project
 
 
-def _default_world_iid(target: Path) -> str:
+def default_world_iid(target: Path) -> str:
     # fantasy.ldtk → ambition-fantasy-world; town.ldtk → ambition-town-world.
     stem = target.stem.lower().replace("_", "-").strip("-") or "extra"
     return f"ambition-{stem}-world"

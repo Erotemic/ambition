@@ -56,10 +56,10 @@ if str(TOOLS) not in sys.path:
 sys.path.insert(0, str(HERE))
 
 import gates  # noqa: E402
+from ambition_ldtk_tools.ldtk.locate import find_world  # noqa: E402
 from ambition_ldtk_tools.ldtk.paths import default_worlds_dir  # noqa: E402
 
 SANDBOX = default_worlds_dir() / "sandbox.ldtk"
-INTRO = default_worlds_dir() / "fantasy.ldtk"
 SCIENCE = default_worlds_dir() / "science.ldtk"
 DINOSAUR = default_worlds_dir() / "dinosaur.ldtk"
 #: The Gate Authority's world: the Military Tower and its annex stand in it.
@@ -492,6 +492,7 @@ def main(argv) -> int:
     print(annex.relative_to(TOOLS))
     if "--apply" not in argv:
         return 0
+    stack_world = find_world("gate_stack_lower", directory=default_worlds_dir())
     hub = level_of(SANDBOX, HUB)
     delete = hub_delete_yaml(hub)
     if "target:" in delete:
@@ -533,15 +534,15 @@ def main(argv) -> int:
             return 1
     if apply_yaml(hub_edit_yaml(), "hub_edit.yaml", ["entity", "set-field"], SANDBOX):
         return 1
-    if apply_yaml(intro_edit_yaml(), "intro_edit.yaml", ["entity", "set-field"], INTRO):
+    if apply_yaml(intro_edit_yaml(), "intro_edit.yaml", ["entity", "set-field"], stack_world):
         return 1
-    if "ring7_terminal" not in json.dumps(level_of(INTRO, "gate_stack_lower")):
+    if "ring7_terminal" not in json.dumps(level_of(stack_world, "gate_stack_lower")):
         if apply_yaml(gates.as_yaml("gate_stack_lower", ring7_entities(), "Ring 7's terminal."),
-                      "ring7_terminal.yaml", ["entity", "add"], INTRO):
+                      "ring7_terminal.yaml", ["entity", "add"], stack_world):
             return 1
-    if "ring1_terminal" not in json.dumps(level_of(INTRO, "gate_stack_lower")):
+    if "ring1_terminal" not in json.dumps(level_of(stack_world, "gate_stack_lower")):
         if apply_yaml(gates.as_yaml("gate_stack_lower", ring1_entities(), "Ring 1's terminal, and the door to the hub."),
-                      "ring1_terminal.yaml", ["entity", "add"], INTRO):
+                      "ring1_terminal.yaml", ["entity", "add"], stack_world):
             return 1
     if apply_yaml(hub_stack_door_yaml(), "hub_stack_door.yaml", ["entity", "set-field"], SANDBOX):
         return 1
@@ -564,7 +565,7 @@ def main(argv) -> int:
         if apply_yaml(gates.as_yaml(TOWER, tower_door_entities(), "The tower's door to its gate annex."),
                       "tower_annex_door.yaml", ["entity", "add"], AUTHORITY):
             return 1
-    for checked in (SANDBOX, INTRO, SCIENCE, DINOSAUR, AUTHORITY):
+    for checked in (SANDBOX, stack_world, SCIENCE, DINOSAUR, AUTHORITY):
         code, _ = run("validate", str(checked))
         if code:
             return code

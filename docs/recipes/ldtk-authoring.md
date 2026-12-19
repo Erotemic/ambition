@@ -25,9 +25,21 @@ The main provider worlds currently live under
 on. `sandbox.ldtk` is the test bed (the hub, the test rooms, the halls): a new
 room of a dimension goes in that dimension's file. Rooms join one room set, so a
 `LoadingZone` leads to a room in any file by its id. A standalone demo has its
-own files in its own crate. To move rooms to another file whole (ids, iids and
-doors kept), use `world move-levels <src> <dst> --level ... [--init]`; it
-refuses a reference that would cross files and a def that differs.
+own files in its own crate.
+
+To move a room, use `world move-levels <src> <dst> --level ROOM --dry-run`.
+Repeat `--level` for rooms that must move together. For a new file, add
+`--init --uid-base N` with an unused UID range above the source counter.
+Remove `--dry-run` to apply. The tool moves the room IDs, scenery, generator
+records and overrides together. It refuses cross-file entity references and
+incompatible definitions.
+
+Register a new world in the pack with a symlink and a `worlds.ron` entry.
+Validate both files from the pack directory. Check the level roster and
+update the baseline for the moved rooms. Run `level regenerate ROOM --dry-run`
+for each generated room. Check that the generator uses the room's current
+world for all writes, including paint and gate edits. Use `find_world` with
+`directory=default_worlds_dir()` so these writes also work in a scratch copy.
 
 Localize a room/entity contract before editing:
 

@@ -7,7 +7,9 @@ map submodule). A level identifier names one level in one of them.
 
 from __future__ import annotations
 
+import json
 import os
+from collections.abc import Iterable
 from pathlib import Path
 
 from ambition_ldtk_tools.ldtk.paths import _repo_root
@@ -27,27 +29,30 @@ def world_files(anchor: Path | None = None) -> list[Path]:
     return out
 
 
-def worlds_with_level(level_id: str, anchor: Path | None = None) -> list[Path]:
-    needle = f'"identifier": "{level_id}"'
-    return [path for path in world_files(anchor) if needle in path.read_text()]
+def worlds_for_levels(names: Iterable[str], worlds: Iterable[Path]) -> dict[str, Path]:
+    """Find existing rooms in one pass. A generator selects a destination for each new room."""
+    wanted = set(names)
+    found = {}
+    for path in worlds:
+        text = path.read_text()
+        if not any(f'"{name}"' in text for name in wanted):
+            continue
+        for level in json.loads(text).get("levels", []):
+            name = level.get("identifier")
+            if name in wanted:
+                if name in found:
+                    raise SystemExit(f"level {name!r} is in several worlds: {display(found[name])}, {display(path)}")
+                found[name] = path
+    return found
 
 
-def find_world(level_id: str, anchor: Path | None = None) -> Path:
-    """The one world file that holds `level_id`; a clear error otherwise."""
-    import json
-
-    hits = []
-    for path in worlds_with_level(level_id, anchor):
-        # The text test also matches an entity or layer of that name; the
-        # parse confirms it is a level.
-        levels = json.loads(path.read_text()).get("levels", [])
-        if any(level.get("identifier") == level_id for level in levels):
-            hits.append(path)
-    if len(hits) == 1:
-        return hits[0]
-    if not hits:
-        raise SystemExit(f"no world under game/*/(assets|authoring)/worlds holds a level {level_id!r}; check the name, or pass --ldtk WORLD")
-    raise SystemExit(f"level {level_id!r} is in several worlds; pass --ldtk: " + ", ".join(map(display, hits)))
+def find_world(level_id: str, anchor: Path | None = None, *, directory: Path | None = None) -> Path:
+    """Find the room in a generator's working directory or in the game packs."""
+    worlds = sorted(directory.glob("*.ldtk")) if directory else world_files(anchor)
+    hits = worlds_for_levels([level_id], worlds)
+    if level_id not in hits:
+        raise SystemExit(f"no world under {directory or 'game/*/(assets|authoring)/worlds'} holds a level {level_id!r}; check the name, or pass --ldtk WORLD")
+    return hits[level_id]
 
 
 def resolve_ldtk(ldtk: Path | None, level_id: str | None) -> Path:

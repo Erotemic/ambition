@@ -66,3 +66,28 @@ fn temper_keeps_his_counter_and_spends_the_evening_at_the_inn() {
     keeps("hobford_gate_goods", "dwarf_smith", 12.0, "kept_the_counter", "@temper_trade_counter");
     keeps("hobford_gate_goods", "dwarf_smith", 19.0, "evening_at_the_inn", "@inn_common_arrival");
 }
+
+/// Their days bring two residents together, and Scout overhears them: at
+/// Temper's counter at eleven, Tuppence comes to argue the order
+/// (`hobford_the_new_model` in `overheard.ron`).
+#[test]
+fn scout_overhears_tuppence_and_temper_argue_the_order() {
+    use ambition_app::AmbitionSim as _;
+    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options("hobford_gate_goods").with_start_hour(10.9))
+        .expect("the room boots");
+    sim.step_n(base(), 10);
+    sim.teleport_player((620.0, 352.0 - 24.0));
+    let mut heard = Vec::new();
+    for _ in 0..9000 {
+        sim.step(base());
+        let view = &sim.world().resource::<ambition_content::overheard::OverheardView>().0;
+        if view.active && !view.body.is_empty() && heard.last() != Some(&view.speaker_character_id) {
+            heard.push(view.speaker_character_id.clone());
+        }
+        if heard.len() >= 3 {
+            break;
+        }
+    }
+    assert!(heard.len() >= 3 && heard.iter().all(|who| who == "dwarf_smith" || who == "npc_valley_trader"),
+            "Scout did not overhear Tuppence and Temper: {heard:?}");
+}

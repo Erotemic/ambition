@@ -153,6 +153,11 @@
             room: "intro_gate_clearing",
             address: Some("TILLAGE"),
             terminal: Some("hobford_gate_terminal"),
+            busy: Some((
+                from_flag: "intro_departure_begun",
+                until_flag: "intro_bear_runs_seen",
+                reason: "Departure suspended. Stand clear of the ring.",
+            )),
             // The bear that falls on the dialer as the cartographers leave
             // (`intro_bear_on_the_dial`) breaks it: it keeps only the freight
             // route's address.

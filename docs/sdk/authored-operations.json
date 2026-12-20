@@ -883,6 +883,22 @@
       "summary": "start a live encounter that is inactive; any other phase ignores it"
     },
     {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "expedition.start",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "start an outing when the party is together and available"
+    },
+    {
       "answers": "later",
       "cancel": "stopped while it waits for its consumer, which checks the ticket; the queued request holds nothing",
       "id": "look.cycle",
@@ -1374,6 +1390,19 @@
       "summary": "the named body has custody of this exact physical item"
     },
     {
+      "id": "actor.listener_in",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "room",
+          "summary": "a room's id (`intro_wake_room`): only bodies in that live room count"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "a participant controls a body in the specified room"
+    },
+    {
       "id": "actor.walk_ended",
       "kind": "condition",
       "params": [
@@ -1561,6 +1590,58 @@
       "summary": "true once the named encounter has been cleared, as the save records it"
     },
     {
+      "id": "expedition.active",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "the party has an outing in progress"
+    },
+    {
+      "id": "expedition.approaching",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "the party is going to the meeting point"
+    },
+    {
+      "id": "expedition.at_site",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "the party is working at the objective"
+    },
+    {
+      "id": "expedition.gathering",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "the party is gathering before entry"
+    },
+    {
       "id": "expedition.injury",
       "kind": "condition",
       "params": [
@@ -1572,6 +1653,19 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
       "summary": "the party ended the outing after a member was hurt"
+    },
+    {
+      "id": "expedition.outbound",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "the party is on the way to the objective"
     },
     {
       "id": "expedition.preparing",
@@ -1598,6 +1692,19 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
       "summary": "the party returned after it completed the objective"
+    },
+    {
+      "id": "expedition.returning",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "the party is on the way home"
     },
     {
       "id": "expedition.route_failed",
@@ -1801,16 +1908,16 @@
   ],
   "regenerate": "cargo run -p ambition_app_tools --features game --bin operation_reference -- docs/sdk",
   "sources": {
-    "crates/ambition_abilities/src/body_conditions.rs": "99f845263e1f0c1c",
+    "crates/ambition_abilities/src/body_conditions.rs": "9496772043f7caeb",
     "crates/ambition_boss_encounter/src/conditions.rs": "4abb709a208eca77",
-    "crates/ambition_breakables/src/lib.rs": "4f7afe827c968d29",
+    "crates/ambition_breakables/src/lib.rs": "17be698fb103aa15",
     "crates/ambition_conversation/src/plugin.rs": "358d52371b2cd88b",
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
-    "crates/ambition_held_items/src/lib.rs": "321127c314e8ec83",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "7e593260090a56e5",
+    "crates/ambition_held_items/src/lib.rs": "e9d9b896dd4a157c",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "7c14f7b624d4b17f",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "c0f6a9d97548185d",
-    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "561dde278644ff03",
+    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "a473d0115893635e",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "ff326f47f02031c3",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",

@@ -100,6 +100,8 @@ pub struct Expedition {
     pub every_days: u32,
     pub hours: (u8, u8),
     pub rendezvous: String,
+    #[serde(default)]
+    pub rally: BTreeMap<String, String>,
     pub brain: String,
     pub members: BTreeMap<String, (String, String)>,
     pub leg_minutes: Option<u16>,
@@ -298,6 +300,10 @@ fn problems(authored: &NpcLives) -> Vec<String> {
     for (name, trip) in &authored.expeditions {
         if trip.every_days == 0 || trip.hours.0 >= trip.hours.1 || trip.hours.1 > 24 || trip.brain.trim().is_empty() {
             problems.push(format!("expeditions.{name} needs a cadence, a departure window, and a brain preset"));
+        }
+        if !trip.rally.is_empty() && (trip.rally.keys().ne(trip.members.keys())
+            || trip.rally.values().any(|place| !is_anchor(place))) {
+            problems.push(format!("expeditions.{name} needs one rally anchor per member"));
         }
         if !is_anchor(&trip.rendezvous) || trip.members.len() < 2
             || trip.members.values().any(|(site, home)| !is_anchor(site) || !is_anchor(home) || site == home)

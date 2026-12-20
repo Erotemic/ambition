@@ -63,7 +63,7 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
         }).collect(),
         expeditions: lives.expeditions.iter().map(|(name, trip)| (name.clone(), Expedition {
             every_days: trip.every_days, hours: trip.hours, rendezvous: trip.rendezvous.clone(),
-            brain: trip.brain.clone(), members: trip.members.clone(),
+            rally: trip.rally.clone(), brain: trip.brain.clone(), members: trip.members.clone(),
             leg_minutes: trip.leg_minutes.unwrap_or(120), site_minutes: trip.site_minutes.unwrap_or(8),
             prep_minutes: trip.prep_minutes.unwrap_or(0), prep_rows: trip.prep_rows.clone(),
             site_rows: trip.site_rows.clone(),

@@ -1,4 +1,4 @@
-//! Recurring group commitments. Each member travels on its own journey.
+//! Scheduled and requested group trips. Each member travels on its own journey.
 
 use std::collections::BTreeMap;
 
@@ -7,7 +7,8 @@ use ambition_persistence::save_data::{DurableSection, SectionRead};
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::{
     authored_logic::{
-        AuthoredArg, ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec,
+        AuthoredArg, CommandContext, CommandDescriptor, CommandId, CommandOutcome,
+        ConditionDescriptor, ConditionId, ConditionOutcome, ParamKind, ParamSpec, PublishCommand,
         PublishCondition, WhyNot,
     },
     lifecycle::{
@@ -35,6 +36,7 @@ pub struct Expedition {
     pub every_days: u32,
     pub hours: (u8, u8),
     pub rendezvous: String,
+    pub rally: BTreeMap<String, String>,
     pub brain: String,
     pub members: BTreeMap<String, (String, String)>,
     pub leg_minutes: u16,
@@ -52,6 +54,8 @@ enum Phase {
     Returned,
     TurnedBack,
     Preparing,
+    Approach,
+    Gathering,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -66,11 +70,23 @@ enum Setback {
 struct Member {
     resident: String,
     occurrence: String,
+    #[serde(default)]
+    rally: Option<String>,
     site: String,
     home: String,
     #[serde(default)]
     damage: i32,
 }
+
+impl Member {
+    fn first_stop(&self) -> &str {
+        self.rally.as_deref().unwrap_or(&self.site)
+    }
+}
+
+// The first arrival starts the wait. The last arrival starts the pause.
+const RALLY_WAIT_MINUTES: u64 = 30;
+const RALLY_PAUSE_MINUTES: u64 = 3;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Commitment {
@@ -91,6 +107,7 @@ impl ambition_persistence::durable_section::CanonicalEncoding for Setback {}
 ambition_persistence::canonical_encoding!(Member {
     resident,
     occurrence,
+    rally,
     site,
     home,
     damage
@@ -113,7 +130,7 @@ impl Commitment {
     fn active(&self) -> bool {
         matches!(
             self.phase,
-            Phase::Preparing | Phase::Outbound | Phase::AtSite | Phase::Returning
+            Phase::Preparing | Phase::Approach | Phase::Gathering | Phase::Outbound | Phase::AtSite | Phase::Returning
         )
     }
 }
@@ -191,14 +208,38 @@ pub(crate) fn restore(
     };
 }
 
-pub(crate) fn publish_conditions(app: &mut App) {
+pub(crate) fn publish_operations(app: &mut App) {
     const EXPEDITION: ParamSpec = ParamSpec {
         name: "expedition",
         kind: ParamKind::Name,
         summary: "the authored expedition",
     };
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("expedition", "start"),
+            summary: "start an outing when the party is together and available",
+            params: &[EXPEDITION],
+        },
+        start,
+    );
     type Read = fn(&World, &[AuthoredArg]) -> ConditionOutcome;
-    let conditions: [(&str, &str, Read); 5] = [
+    let conditions: [(&str, &str, Read); 11] = [
+        ("active", "the party has an outing in progress", |world, args| answer(world, args, Commitment::active)),
+        ("approaching", "the party is going to the meeting point", |world, args| {
+            answer(world, args, |trip| trip.phase == Phase::Approach)
+        }),
+        ("gathering", "the party is gathering before entry", |world, args| {
+            answer(world, args, |trip| trip.phase == Phase::Gathering)
+        }),
+        ("outbound", "the party is on the way to the objective", |world, args| {
+            answer(world, args, |trip| trip.phase == Phase::Outbound)
+        }),
+        ("at_site", "the party is working at the objective", |world, args| {
+            answer(world, args, |trip| trip.phase == Phase::AtSite)
+        }),
+        ("returning", "the party is on the way home", |world, args| {
+            answer(world, args, |trip| trip.phase == Phase::Returning)
+        }),
         ("returned", "the party returned after it completed the objective", |world, args| {
             answer(world, args, |trip| trip.phase == Phase::Returned)
         }),
@@ -303,11 +344,6 @@ fn route_exists(rooms: &RoomSet, from: &str, to: &str) -> bool {
         .is_some_and(|(from, to)| rooms.route(from, to).is_some())
 }
 
-fn assigned_trip(record: Option<&super::journey::JourneyRecord>, name: &str, anchor: &str) -> bool {
-    record
-        .is_some_and(|record| record.commitment.as_deref() == Some(name) && record.place == anchor)
-}
-
 fn reached(rooms: &RoomSet, traveler: &Traveler, anchor: &str) -> bool {
     room_of(rooms, anchor)
         .filter(|room| *room == traveler.room)
@@ -331,6 +367,36 @@ fn assigned_journey(name: &str, room: &str, place: &str, brain: &str) -> Journey
     journey
 }
 
+fn live_bodies(world: &mut World) -> BTreeMap<SimId, Entity> {
+    let mut bodies = world.query_filtered::<(&SimId, Entity), With<ae::BodyKinematics>>();
+    bodies.iter(world).map(|(id, entity)| (id.clone(), entity)).collect()
+}
+
+// A request replaces the calendar check. Both paths use the same admission.
+fn start(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> CommandOutcome {
+    let Some(name) = args.first().and_then(AuthoredArg::as_name) else {
+        return CommandOutcome::refused("expected an expedition name");
+    };
+    let Some(spec) = world.get_resource::<LifeBook>().and_then(|book| book.expeditions.get(name)).cloned() else {
+        return CommandOutcome::refused(format!("unknown expedition `{name}`"));
+    };
+    let (Some(rooms), Some(clock), Some(cycle), Some(ledger)) = (
+        session_world_component::<RoomSet>(world).cloned(), world.get_resource::<ambition_time::DayClock>(),
+        world.get_resource::<ambition_time::DayCycle>(), world.get_resource::<LifeLedger>(),
+    ) else { return CommandOutcome::refused("no active settlement"); };
+    if ledger.expeditions.0.get(name).is_some_and(Commitment::active) || clock.day == 0 || cycle.day_length_s <= 0.0 {
+        return CommandOutcome::refused("the expedition cannot start now");
+    }
+    let day = clock.day;
+    let minute = u64::from(day) * 1440 + (clock.hour(cycle) * 60.0) as u64;
+    let live = live_bodies(world);
+    let Some(trip) = admit(world, &rooms, &live, name, &spec, day, minute) else {
+        return CommandOutcome::refused("the party or its route is unavailable");
+    };
+    world.resource_mut::<LifeLedger>().expeditions.0.insert(name.to_owned(), trip);
+    CommandOutcome::Done
+}
+
 fn admit(
     world: &mut World,
     rooms: &RoomSet,
@@ -345,20 +411,24 @@ fn admit(
     for (resident, (site, home)) in &spec.members {
         let id = canonical_occurrence(world, resident).ok()?;
         let here = traveler(world, rooms, live, &id)?;
-        let destination = room_of(rooms, site)?;
+        let rally = spec.rally.get(resident).cloned();
+        let objective = room_of(rooms, site)?;
+        let destination = room_of(rooms, rally.as_deref().unwrap_or(site))?;
         let home_room = room_of(rooms, home)?;
         if !here.available
             || here.room != rendezvous
             || world.resource::<Journeys>().records.contains_key(&id)
             || world.resource::<LifeLedger>().expeditions.commits(resident)
             || !route_exists(rooms, &here.room, destination)
-            || !route_exists(rooms, destination, home_room)
+            || !route_exists(rooms, destination, objective)
+            || !route_exists(rooms, objective, home_room)
         {
             return None;
         }
         let member = Member {
             resident: resident.clone(),
             occurrence: id.as_str().into(),
+            rally,
             site: site.clone(),
             home: home.clone(),
             damage: here.damage,
@@ -372,7 +442,7 @@ fn admit(
                 world,
                 id.clone(),
                 here,
-                assigned_journey(name, destination, &member.site, &spec.brain),
+                assigned_journey(name, destination, member.first_stop(), &spec.brain),
             );
         }
     } else {
@@ -388,7 +458,7 @@ fn admit(
     }
     Some(Commitment {
         day,
-        phase: if prepared { Phase::Outbound } else { Phase::Preparing },
+        phase: if !prepared { Phase::Preparing } else if spec.rally.is_empty() { Phase::Outbound } else { Phase::Approach },
         deadline: minute + u64::from(if prepared { spec.leg_minutes } else { spec.prep_minutes }),
         surveyed: false,
         brain: spec.brain.clone(),
@@ -430,7 +500,7 @@ fn step(
         }
         let ready: Option<Vec<_>> = party.iter().map(|(member, id, here)| {
             let here = here.as_ref().filter(|here| here.available)?;
-            let destination = room_of(rooms, &member.site).filter(|dest| route_exists(rooms, &here.room, dest))?;
+            let destination = room_of(rooms, member.first_stop()).filter(|dest| route_exists(rooms, &here.room, dest))?;
             Some((id, here, destination, member))
         }).collect();
         let Some(ready) = ready else {
@@ -439,76 +509,68 @@ fn step(
             return;
         };
         for (id, here, room, member) in ready {
-            send(world, id.clone(), here, assigned_journey(name, room, &member.site, &trip.brain));
+            send(world, id.clone(), here, assigned_journey(name, room, member.first_stop(), &trip.brain));
         }
-        trip.phase = Phase::Outbound;
+        trip.phase = if trip.party.iter().any(|m| m.rally.is_some()) { Phase::Approach } else { Phase::Outbound };
         trip.deadline = minute + leg_minutes;
         return;
     }
-    if matches!(trip.phase, Phase::Outbound | Phase::AtSite) && (injury || missing) {
+    if matches!(trip.phase, Phase::Approach | Phase::Gathering | Phase::Outbound | Phase::AtSite) && (injury || missing) {
         trip.setback = Some(if injury { Setback::Injury } else { Setback::MemberUnavailable });
         trip.phase = Phase::Returning;
         trip.deadline = minute + leg_minutes;
     }
-    if trip.phase == Phase::Outbound {
-        let mut all_at_site = true;
-        let mut can_continue = true;
+    if trip.phase != Phase::Returning {
+        let meeting = matches!(trip.phase, Phase::Approach | Phase::Gathering);
+        let mut arrived = 0;
         for (member, id, here) in &party {
-            let pending = assigned_trip(
-                world.resource::<Journeys>().records.get(id),
-                name,
-                &member.site,
-            );
-            let at_site = !pending
-                && here
-                    .as_ref()
-                    .is_some_and(|here| here.available && reached(rooms, here, &member.site));
-            all_at_site &= at_site;
-            can_continue &= pending || at_site;
+            let target = if meeting { member.first_stop() } else { &member.site };
+            let Some(here) = here.as_ref().filter(|here| here.available) else { continue };
+            if world.resource::<Journeys>().records.contains_key(id) {
+                continue;
+            }
+            if reached(rooms, here, target) {
+                arrived += 1;
+            } else if let Some(room) = room_of(rooms, target).filter(|room| route_exists(rooms, &here.room, room)) {
+                // A room load or an interruption can move a waiting body.
+                send(world, id.clone(), here, assigned_journey(name, room, target, &trip.brain));
+            }
         }
-        if all_at_site {
-            trip.phase = Phase::AtSite;
-            trip.site_ready_since = Some(minute);
-            trip.deadline = minute + 2 * site_minutes;
-        } else if !can_continue || minute >= trip.deadline {
-            trip.setback = Some(Setback::Route);
-            trip.phase = Phase::Returning;
-            trip.deadline = minute + leg_minutes;
+        if trip.phase == Phase::Approach && arrived > 0 {
+            trip.phase = Phase::Gathering;
+            trip.deadline = trip.deadline.min(minute + RALLY_WAIT_MINUTES);
         }
-    }
-    if trip.phase == Phase::AtSite {
-        let ready = party.iter().all(|(member, _, here)| {
-            here.as_ref().is_some_and(|here| here.available && reached(rooms, here, &member.site))
-        });
-        if ready {
-            trip.site_ready_since.get_or_insert(minute);
+        if arrived == party.len() {
+            // Both stops need the full party for one continuous interval.
+            let since = *trip.site_ready_since.get_or_insert(minute);
+            if meeting {
+                if minute >= since + RALLY_PAUSE_MINUTES {
+                    trip.phase = Phase::Outbound;
+                    trip.deadline = minute + leg_minutes;
+                    trip.site_ready_since = None;
+                }
+                return;
+            }
+            if trip.phase == Phase::Outbound {
+                trip.phase = Phase::AtSite;
+                trip.deadline = minute + 2 * site_minutes;
+            }
+            trip.surveyed = minute >= since + site_minutes;
         } else {
             trip.site_ready_since = None;
         }
-        let completed = trip.site_ready_since.is_some_and(|start| minute >= start + site_minutes);
-        if completed || minute >= trip.deadline {
-            trip.surveyed = completed;
-            if !trip.surveyed {
-                trip.setback = Some(Setback::InterruptedSurvey);
-            }
-            trip.phase = Phase::Returning;
-            trip.deadline = minute + leg_minutes;
-        } else {
-            // A body can move during a room load or an interruption.
-            // Keep the survey and send that body back to its place.
-            for (member, id, here) in &party {
-                let Some(here) = here.as_ref().filter(|here| here.available) else { continue };
-                if reached(rooms, here, &member.site) || world.resource::<Journeys>().records.contains_key(id) {
-                    continue;
-                }
-                if let Some(site) = room_of(rooms, &member.site).filter(|site| route_exists(rooms, &here.room, site)) {
-                    send(world, id.clone(), here, assigned_journey(name, site, &member.site, &trip.brain));
-                }
-            }
+        if !trip.surveyed && minute < trip.deadline {
+            return;
         }
-    }
-    if trip.phase != Phase::Returning {
-        return;
+        if !trip.surveyed {
+            trip.setback = Some(if trip.phase == Phase::AtSite {
+                Setback::InterruptedSurvey
+            } else {
+                Setback::Route
+            });
+        }
+        trip.phase = Phase::Returning;
+        trip.deadline = minute + leg_minutes;
     }
     let mut all_home = true;
     for (member, id, here) in party {
@@ -521,7 +583,10 @@ fn step(
             continue;
         }
         all_home = false;
-        if here.available && (pending.is_none() || assigned_trip(pending, name, &member.site)) {
+        let redirect = pending.is_none_or(|record| {
+            record.commitment.as_deref() == Some(name) && record.place != member.home
+        });
+        if here.available && redirect {
             if let Some(home) =
                 room_of(rooms, &member.home).filter(|home| route_exists(rooms, &here.room, home))
             {
@@ -597,11 +662,7 @@ pub fn advance_expeditions(world: &mut World) {
     let Some(rooms) = session_world_component::<RoomSet>(world).cloned() else {
         return;
     };
-    let mut bodies = world.query_filtered::<(&SimId, Entity), With<ae::BodyKinematics>>();
-    let live = bodies
-        .iter(world)
-        .map(|(id, entity)| (id.clone(), entity))
-        .collect();
+    let live = live_bodies(world);
     for (name, mut trip, leg_minutes, site_minutes) in active {
         step(world, &rooms, &live, &name, &mut trip, minute, leg_minutes, site_minutes);
         let mut ledger = world.resource_mut::<LifeLedger>();

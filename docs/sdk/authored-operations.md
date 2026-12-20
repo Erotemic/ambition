@@ -279,6 +279,13 @@ start a live encounter that is inactive; any other phase ignores it
 - `encounter_gone` (Failed): the encounter left before the command was applied
 - `<encounter>` (Reference): the encounter occurrence to start, as `encounter:<id>`
 
+### `expedition.start <expedition>`
+
+start an outing when the party is together and available
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<expedition>` (Name): the authored expedition
+
 ### `look.cycle <room>`
 
 move a two-state room to its next state: balanced, corrupt, pure
@@ -468,6 +475,12 @@ the named body has custody of this exact physical item
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<item>` (Individual): `@role` bound to one physical item, or the stable placement id of a physical item
 
+### `actor.listener_in <room>`
+
+a participant controls a body in the specified room
+
+- `<room>` (Name): a room's id (`intro_wake_room`): only bodies in that live room count
+
 ### `actor.walk_ended <character>`
 
 every live body of the character has an answer for the walk a scene sent it on: it arrived, no route gets there, or its tries ran out; and one lives
@@ -553,9 +566,39 @@ true once the named encounter has been cleared, as the save records it
 
 - `<encounter>` (Name): the encounter id, as the authored level and the save spell it
 
+### `expedition.active <expedition>`
+
+the party has an outing in progress
+
+- `<expedition>` (Name): the authored expedition
+
+### `expedition.approaching <expedition>`
+
+the party is going to the meeting point
+
+- `<expedition>` (Name): the authored expedition
+
+### `expedition.at_site <expedition>`
+
+the party is working at the objective
+
+- `<expedition>` (Name): the authored expedition
+
+### `expedition.gathering <expedition>`
+
+the party is gathering before entry
+
+- `<expedition>` (Name): the authored expedition
+
 ### `expedition.injury <expedition>`
 
 the party ended the outing after a member was hurt
+
+- `<expedition>` (Name): the authored expedition
+
+### `expedition.outbound <expedition>`
+
+the party is on the way to the objective
 
 - `<expedition>` (Name): the authored expedition
 
@@ -568,6 +611,12 @@ the party is preparing to leave
 ### `expedition.returned <expedition>`
 
 the party returned after it completed the objective
+
+- `<expedition>` (Name): the authored expedition
+
+### `expedition.returning <expedition>`
+
+the party is on the way home
 
 - `<expedition>` (Name): the authored expedition
 

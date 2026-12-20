@@ -460,7 +460,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::GameplayEffects),
         );
         crate::body::social::publish_conditions(app);
-        crate::body::expedition::publish_conditions(app);
+        crate::body::expedition::publish_operations(app);
         ambition_platformer2d_shared_tangle::lifecycle::DurableSectionApp::durable_section::<
             crate::body::social::SocialMemorySection, _, _,
         >(app, crate::body::social::mirror, crate::body::social::restore);

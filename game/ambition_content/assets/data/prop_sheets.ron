@@ -2672,7 +2672,7 @@
     "frontier_mercantile_front": (),
     "frontier_siding_windmill": (),
     "frontier_telegraph_front": (),
-    "frontier_lie_down_inn_room": (),
+    "frontier_lie_down_inn_room": (backdrop: true),
     "frontier_siding_trestle": (),
     "frontier_belt_passenger": (),
     "frontier_belt_luggage": (),

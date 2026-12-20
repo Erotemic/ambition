@@ -6,11 +6,46 @@ The game, web editor and agents use the same operations. LDtk owns layout.
 Keep generated scenery cards out of the LDtk editor. Do not add a second
 room format, a Rust world writer or a model benchmark.
 
-**First useful result.** In the running game, select a layer, paint a
-ledge, inspect the rock and plants that depend on it, move a lamp, and
-see the proposed result. Save one revision. Walk it, undo it, then reopen
-the room. The same edit through the CLI must give the same authored result.
-A normal LDtk save must also have a way to show what needs attention.
+## First delivery — tweak one place in play
+
+Keep the same camera, selection and undo stack as the author switches
+between terrain, platforms and decorations. LDtk owns the geometry.
+Scene Composer owns the composition. Full authoring can stay in the
+source tools. A future game editor can reuse these operations.
+
+1. **Qwen4** — Do task 1 for Collision and platform instances first.
+   In `survey`, include the source rectangles for `OneWayPlatform` and
+   `MovingPlatform`. Use the source IID and start position. A running
+   platform can be far from its start. Show its path and distinguish
+   fixed carts from ordinary ledges. Inspect its actual path fields
+   before enabling a translation. Keep scripted or linked parts that
+   lack a safe translation visible and read-only.
+2. **Qwen4** — Reuse Collision paint for solid terrain. Add a drag
+   tool for a one-way ledge with a visible top and width. Use the
+   same entity as `ledge` in `tools/ambition_ldtk_tools/specs/district_kit.py`.
+   Use task 5 for moves and the add path in task 6 for this type only.
+   Check that a body can jump up through it and land on it. Check that
+   a solid stroke stops the same body from below.
+3. **Lead** — Extend `Drag`, `preview_move` and `send_move` to build one
+   proposal. Let the author select the platform, then include or drop
+   individual props and cards from the same view. Show explicit support
+   links first. Proximity can suggest a selection but cannot establish
+   a link. Distinguish an attached prop, a fitted card and a distant
+   object visible through the gap. Apply one room displacement from
+   the primary selection. Project each result at its own depth. Do not
+   divide the same screen delta by each child's scale. Keep each
+   child's depth and paint order. Resolve fitted children once in
+   task 3. Do not also give them the parent's manual offset.
+4. **Lead** — Use task 4 to save the group. Keep the preview through
+   correction, cancellation or confirmation. Test one ledge, its trim,
+   a fitted plant and an unrelated hill. Move the ledge one grid step.
+   Inspect from both sides and at two zoom levels. Walk it, undo once,
+   reopen, and regenerate. The hill stays fixed and the other parts
+   retain their contact points. A CLI batch must give the same result.
+
+Stop here for the first delivery. Other grids, the generic field panel,
+arbitrary groups of cells and tile art do not block it. The numbered
+tasks below specify the shared work and later extensions.
 
 ## How large is the job?
 
@@ -20,9 +55,9 @@ A normal LDtk save must also have a way to show what needs attention.
 | Pick more authored entities and edit their fields | Medium | The writer already edits entities. The game lists a subset of the compiled room. Source identity, references and typed fields need care. |
 | Preview a layout edit and refit local scenery safely | Medium to large | Refitting exists. The fast save, preview, overrides, undo and game reload must agree about the affected files. |
 | Edit arbitrary LDtk artwork tiles | Separate, possibly large | A tile index is different from a collision value. Verify rendering and persistence before building a palette. |
-| Move a selection of cells, entities and cards as a unit | Later | First prove the three operations separately. Shared recipes and fitted placements need explicit scope. |
+| Move arbitrary regions of cells, entities and cards | Later | First prove the three operations separately. Shared recipes and fitted placements need explicit scope. |
 
-Deliver the first three rows in small changes. The fourth row starts
+Use the first delivery order above. The fourth row starts
 with a feasibility check. The first usable editor does not depend on
 tile set painting, free rotation, a new renderer or replacing LDtk.
 
@@ -67,7 +102,7 @@ shipped room.
 
 ## Work order and assignment
 
-Give Qwen4 one numbered task at a time. Read the linked implementation
+Give Qwen4 one bounded assignment at a time. Read the linked implementation
 first. Reuse a capability if it has landed since this plan. For each
 change report the room, owner, operation, actual files changed, checks
 run and remaining limits. Use isolated fixture copies for writes. Place
@@ -88,7 +123,8 @@ generator replay and undo together before exposing it in the panel.
    the loaded world. Show the selected layer, owner, room and revision.
    Show which cards have a recipe, how many rooms share it and which
    cards belong to a generator. Keep labels distinct from cards.
-3. Verify `intro_wake_room` (fixed wall and yard props, no recipe),
+3. Verify `intro_wake_room` (fixed wall, valley cards and water loops),
+   a room without a recipe,
    `intro_hobford` (origin), `intro_hobford_lane` (follow floor)
    and one shared recipe found in the binding table. Compare the list
    with native LDtk and the game. A filtered or hidden layer must
@@ -284,7 +320,7 @@ same view before preview, after load and after undo. Walk the edited
 surface and check support, seams and occlusion while the camera moves.
 Record any unavailable check. Do not infer visual success from a file diff.
 
-Close the core work when tasks 1–6 pass for the supported layers and
+Close the full extension when tasks 1–6 pass for the supported layers and
 entity types, the editor recipe names the limits, and ordinary external
 LDtk changes can be reviewed without overwriting scenery. Record the
 tile decision separately. No model evaluation or human playtest is

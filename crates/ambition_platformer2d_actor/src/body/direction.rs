@@ -622,6 +622,14 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_command(
         CommandDescriptor {
+            id: CommandId::new("actor", "travel_via"),
+            summary: "walk to a ring and wait for a link to the destination room before crossing",
+            params: &[CHARACTER, DESTINATION_ROOM, DESTINATION_PLACE, BRAIN, ARRIVAL_FACT, ZONE],
+        },
+        travel_to,
+    );
+    app.publish_command(
+        CommandDescriptor {
             id: CommandId::new("actor", "stage_offscreen"),
             summary: "move one dormant resident to a named place in an unloaded room after an offscreen event",
             params: &[
@@ -1277,7 +1285,14 @@ fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platfor
             return CommandOutcome::refused(format!("room `{room_id}` has no place named `{place}`"));
         }
     }
-    let arrival_fact = (fact != "-").then(|| fact.to_owned());
+    let mut journey = super::journey::Journey::to(room_id, place, brain);
+    journey.arrival_fact = (fact != "-").then(|| fact.to_owned());
+    if let Some(zone) = args.get(5).and_then(AuthoredArg::as_name) {
+        if world.get_resource::<ambition_platformer2d_world::rooms::GateNetworkCatalog>().and_then(|c| c.ring(zone)).is_none() {
+            return CommandOutcome::refused(format!("no ring at {zone}"));
+        }
+        journey.via = Some(zone.to_owned());
+    }
     let cast = match (cast_of(world, character, context.room), character) {
         (Ok(cast), _) if !cast.is_empty() => cast,
         // A character with no body in the asking room: its canonical
@@ -1294,7 +1309,7 @@ fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platfor
             match carrying(world, &id).as_slice() {
                 [(body, at, true)] => vec![(*body, id, *at)],
                 [] => {
-                    return match super::journey::send_unseen(world, id, room_id, place, brain, arrival_fact) {
+                    return match super::journey::send_unseen_on(world, id, journey) {
                         Ok(()) => CommandOutcome::Done,
                         Err(why) => CommandOutcome::refused(why),
                     };
@@ -1307,9 +1322,7 @@ fn travel_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platfor
         (Err(why), _) => return CommandOutcome::refused(why),
     };
     for (body, sim_id, at) in cast {
-        let mut journey = super::journey::Journey::to(room_id, place, brain);
-        journey.arrival_fact = arrival_fact.clone();
-        direct_journey(world, body, LiveBodyId::new(sim_id, at), journey);
+        direct_journey(world, body, LiveBodyId::new(sim_id, at), journey.clone());
     }
     CommandOutcome::Done
 }
@@ -2325,8 +2338,8 @@ pub fn leave_through_zones(
     )>,
     // What a player's crossing of the same zone reads (XR2): a shut gate
     // portal lets nobody through, and a dialed ring leads where it is dialed.
-    admission: ambition_platformer2d_world::rooms::CrossingAdmission,
-    network: Option<bevy::prelude::Res<ambition_platformer2d_world::rooms::GateNetworkState>>,
+    routing: ambition_platformer2d_world::rooms::JourneyRouting,
+    journeys: Query<&super::journey::Journey>,
 ) {
     use super::crossing::{Crossed, Crosser, CrossingDestination, CrossingInto, CrossingRefusal};
     use ae::AabbExt;
@@ -2369,16 +2382,15 @@ pub fn leave_through_zones(
         }
         // A shut portal or a locked door: the body waits in its zone until
         // it opens.
-        if !admission.lets_through(&leaving.zone) {
+        if !routing.admission.lets_through(&leaving.zone) || journeys.get(body).is_ok_and(|journey|
+            journey.via.as_ref() == Some(&leaving.zone) && !routing.link_matches(&leaving.zone, &journey.room))
+        {
             super::crossing::forget_departure(&mut commands, body, decided);
             continue;
         }
         // The selected ring route first, as the player's crossing reads it;
         // only a zone with no route and no edge leaves the scene.
-        let routed = match network.as_deref().and_then(|network| network.route_from(&leaving.zone)) {
-            Some(link) => rooms.transition_into(from, &leaving.zone, &link.far_room, &link.far),
-            None => rooms.transition_through(from, &leaving.zone),
-        };
+        let routed = routing.crossing(rooms, from, &leaving.zone);
         let live_into: Vec<LiveRoomInstance> = routed.as_ref().map_or_else(Vec::new, |transition| {
             specs
                 .live_rooms()

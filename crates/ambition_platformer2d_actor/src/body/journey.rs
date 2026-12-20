@@ -39,6 +39,7 @@ pub struct Journey {
     /// The world fact the arrival writes, if any: the story's word that the
     /// body is there.
     pub arrival_fact: Option<String>,
+    pub via: Option<String>,
     /// The group commitment that can change this journey.
     pub(crate) commitment: Option<String>,
     pub outcome: JourneyOutcome,
@@ -60,7 +61,7 @@ const BLOCKED_WAIT_TICKS: u32 = 600;
 
 impl Journey {
     pub fn to(room: impl Into<String>, place: impl Into<String>, brain: impl Into<String>) -> Self {
-        Self { room: room.into(), place: place.into(), brain: brain.into(), arrival_fact: None, commitment: None, outcome: JourneyOutcome::Pending, setbacks: 0, wait: 0 }
+        Self { room: room.into(), place: place.into(), brain: brain.into(), arrival_fact: None, via: None, commitment: None, outcome: JourneyOutcome::Pending, setbacks: 0, wait: 0 }
     }
 
     /// Pending, and its last legs failed: something stands in the way now (a
@@ -83,7 +84,7 @@ impl Journey {
             JourneyOutcome::Refused(why) => 2 + why as u64,
         };
         let named = ae::snapshot::checksum_bytes(
-            format!("{}/{}/{}/{:?}/{:?}", self.room, self.place, self.brain, self.arrival_fact, self.commitment).as_bytes(),
+            format!("{}/{}/{}/{:?}/{:?}/{:?}", self.room, self.place, self.brain, self.arrival_fact, self.commitment, self.via).as_bytes(),
         );
         ae::navigation::mix(named ^ outcome.rotate_left(48) ^ (u64::from(self.setbacks) << 40) ^ u64::from(self.wait))
     }
@@ -131,6 +132,7 @@ pub struct JourneyRecord {
     pub place: String,
     pub brain: String,
     pub arrival_fact: Option<String>,
+    pub via: Option<String>,
     pub(crate) commitment: Option<String>,
     /// The traveler's top walking speed (px/s), for the dormant estimate.
     pub speed: f32,
@@ -226,6 +228,7 @@ impl Journeys {
             ae::snapshot::put_str(&mut bytes, &record.place);
             ae::snapshot::put_str(&mut bytes, &record.brain);
             ae::snapshot::put_str(&mut bytes, record.arrival_fact.as_deref().unwrap_or(""));
+            ae::snapshot::put_str(&mut bytes, record.via.as_deref().unwrap_or(""));
             ae::snapshot::put_str(&mut bytes, record.commitment.as_deref().unwrap_or(""));
             bytes.extend(record.speed.to_bits().to_le_bytes());
             ae::snapshot::put_bool(&mut bytes, record.size.is_some());
@@ -309,7 +312,7 @@ pub fn drive_journeys(
     mut commands: Commands,
     lives: Option<bevy::prelude::Res<super::life::LifeLedger>>,
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
-    admission: ambition_platformer2d_world::rooms::CrossingAdmission,
+    admission: ambition_platformer2d_world::rooms::JourneyRouting,
     mut save: Option<ResMut<ambition_persistence::save::AmbitionGameSave>>,
     mut bodies: Query<(
         Entity,
@@ -421,6 +424,12 @@ pub fn drive_journeys(
             }
             continue;
         }
+        if admission.waiting_for_ring(here.id(), journey.via.as_deref(), &journey.room) {
+            if leaving.is_some() {
+                commands.entity(body).remove::<(Visit, Leaving)>();
+            }
+            continue;
+        }
         // On a leg in this room already: no new route search until it
         // settles (one search a leg, not one a tick). A request that changes
         // the destination takes the leg away (`direction::take_over`).
@@ -430,24 +439,20 @@ pub fn drive_journeys(
             continue;
         }
         // A leg to the zone where the route to the room starts.
-        let route = rooms
-            .definition_by_id(&journey.room)
-            .and_then(|to| here.catalog_index().zip(to.catalog_index()))
-            .and_then(|(from, to)| rooms.walking_route(from, to, &admission));
-        let Some(hop) = route.as_ref().and_then(|route| route.first()) else {
+        let Some(zone) = admission.next_exit(rooms, here, &journey.room, journey.via.as_deref()) else {
             journey.outcome = JourneyOutcome::Refused(JourneyRefusal::NoRoute);
             commands.entity(body).remove::<(Visit, Leaving)>();
             continue;
         };
-        if leaving.is_some_and(|leaving| leaving.zone == hop.zone) {
+        if leaving.is_some_and(|leaving| leaving.zone == zone) {
             continue;
         }
-        let Some(point) = zone_approach(here_spec, &hop.zone, kinematics.pos, kinematics.canonical_size.y * 0.5) else {
+        let Some(point) = zone_approach(here_spec, &zone, kinematics.pos, kinematics.canonical_size.y * 0.5) else {
             journey.outcome = JourneyOutcome::Refused(JourneyRefusal::NoRoute);
             commands.entity(body).remove::<(Visit, Leaving)>();
             continue;
         };
-        commands.entity(body).insert((Visit::owned(point, VisitOwner::Journey), Leaving::through(hop.zone.clone())));
+        commands.entity(body).insert((Visit::owned(point, VisitOwner::Journey), Leaving::through(zone.clone())));
     }
 }
 
@@ -465,6 +470,7 @@ fn record_of(
         place: journey.place.clone(),
         brain: journey.brain.clone(),
         arrival_fact: journey.arrival_fact.clone(),
+        via: journey.via.clone(),
         commitment: journey.commitment.clone(),
         size,
         speed: brain.and_then(ambition_characters::brain::Brain::travel_pace).map_or(top, |pace| pace.min(top)),
@@ -546,6 +552,7 @@ pub fn resume_journeys(
         }
         let mut journey = Journey::to(record.room.clone(), record.place.clone(), record.brain.clone());
         journey.arrival_fact = record.arrival_fact.clone();
+        journey.via = record.via.clone();
         journey.commitment = record.commitment.clone();
         commands.entity(body).insert((journey, ambition_platformer2d_shared_tangle::lifecycle::KeepsItsWhereabouts));
         commands.queue(super::direction::bind_direction_of(body));
@@ -605,6 +612,8 @@ pub struct SavedJourney {
     pub brain: String,
     pub arrival_fact: Option<String>,
     #[serde(default)]
+    pub via: Option<String>,
+    #[serde(default)]
     pub commitment: Option<String>,
     /// The top walking speed, in whole px/s.
     pub speed: u32,
@@ -619,6 +628,7 @@ ambition_persistence::canonical_encoding!(SavedJourney {
     place,
     brain,
     arrival_fact,
+    via,
     commitment,
     speed,
     size_bits,
@@ -686,6 +696,7 @@ fn saved_journeys(journeys: &Journeys) -> Vec<SavedJourney> {
             place: record.place.clone(),
             brain: record.brain.clone(),
             arrival_fact: record.arrival_fact.clone(),
+            via: record.via.clone(),
             commitment: record.commitment.clone(),
             speed: record.speed.max(0.0).round() as u32,
             size_bits: record.size.map(|size| (size.x.to_bits(), size.y.to_bits())),
@@ -723,6 +734,7 @@ pub fn restore_journeys(
                 place: row.place,
                 brain: row.brain,
                 arrival_fact: row.arrival_fact,
+                via: row.via,
                 commitment: row.commitment,
                 speed: row.speed as f32,
                 size: row.size_bits.map(|(x, y)| ae::Vec2::new(f32::from_bits(x), f32::from_bits(y)))
@@ -853,6 +865,7 @@ pub(crate) fn send_unseen_on(world: &mut bevy::prelude::World, id: SimId, journe
         place: journey.place,
         brain: journey.brain,
         arrival_fact: journey.arrival_fact,
+        via: journey.via,
         commitment: journey.commitment,
         speed,
         size: journeys.records.get(&id).and_then(|kept| kept.size),

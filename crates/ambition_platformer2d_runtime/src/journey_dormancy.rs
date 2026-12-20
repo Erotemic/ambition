@@ -94,11 +94,11 @@ pub fn advance_dormant_journeys(world: &mut World) {
             Res<Journeys>,
             Option<Res<AuthoredOccurrences>>,
             ambition_platformer2d_world::rooms::LiveRoomSpecs,
-            ambition_platformer2d_world::rooms::CrossingAdmission,
+            ambition_platformer2d_world::rooms::JourneyRouting,
             Option<Res<ambition_time::SimStepPeriod>>,
             Query<&SimId, With<ae::BodyKinematics>>,
         )> = bevy::ecs::system::SystemState::new(world);
-        let Ok((journeys, occurrences, specs, admission, period, live_bodies)) = state.get(world) else {
+        let Ok((journeys, occurrences, specs, routing, period, live_bodies)) = state.get(world) else {
             return;
         };
         let Some(occurrences) = occurrences else { return };
@@ -123,7 +123,7 @@ pub fn advance_dormant_journeys(world: &mut World) {
                 Some(change)
             } else { match whereabouts_of(&occurrences, specs.rooms(), id) {
                 Whereabouts::At { room, .. } if pinned == Some(room.as_str()) => None,
-                Whereabouts::At { room, at } => dormant_step(&specs, &admission, record, &room, at, seconds_per_tick),
+                Whereabouts::At { room, at } => dormant_step(&specs, &routing, record, &room, at, seconds_per_tick),
                 // Carried: it goes where it is carried, and walks on after.
                 Whereabouts::Held => None,
                 Whereabouts::Gone => Some(Step::End("the occurrence is gone")),
@@ -156,7 +156,7 @@ fn rebind(rooms: &ambition_platformer2d_world::rooms::RoomSet, record: &JourneyR
 /// The leg a traveler at `at` in `room` starts now, or why none starts.
 fn begin_leg(
     rooms: &ambition_platformer2d_world::rooms::RoomSet,
-    admission: &ambition_platformer2d_world::rooms::CrossingAdmission,
+    routing: &ambition_platformer2d_world::rooms::JourneyRouting,
     record: &JourneyRecord,
     room: &str,
     at: ae::Vec2,
@@ -167,13 +167,8 @@ fn begin_leg(
     let (to, hop) = if room == record.room {
         (place_feet(spec, &record.place, at).ok_or("the room has no such place")?, None)
     } else {
-        let to = rooms.definition_by_id(&record.room).ok_or("no room is the destination")?;
-        let route = here
-            .catalog_index()
-            .zip(to.catalog_index())
-            .and_then(|(from, to)| rooms.walking_route(from, to, admission))
+        let hop = routing.next_exit(rooms, &here, &record.room, record.via.as_deref())
             .ok_or("no route of rooms leads there")?;
-        let hop = route.first().ok_or("no route of rooms leads there")?.zone.clone();
         (zone_point(spec, &hop, at).ok_or("the route's zone is not in the room")?, Some(hop))
     };
     let seconds = travel_seconds(spec, at, to, record.speed.max(SLOWEST_WALK));
@@ -238,7 +233,7 @@ fn walking_sample(world: &ae::World, at: ae::Vec2, size: Option<ae::Vec2>) -> Op
 /// The step of one dormant traveler that is in `room`, at `at`.
 fn dormant_step(
     specs: &ambition_platformer2d_world::rooms::LiveRoomSpecs,
-    admission: &ambition_platformer2d_world::rooms::CrossingAdmission,
+    routing: &ambition_platformer2d_world::rooms::JourneyRouting,
     record: &JourneyRecord,
     room: &str,
     at: ae::Vec2,
@@ -251,11 +246,14 @@ fn dormant_step(
     if specs.live_rooms().any(|(_, definition)| *definition == here) {
         return None;
     }
+    if routing.waiting_for_ring(room, record.via.as_deref(), &record.room) {
+        return None;
+    }
     // A leg starts when there is none, or the traveler is in another room.
     let leg = match &record.dormant {
         Some(leg) if leg.room == room => leg,
         _ => {
-            return Some(match begin_leg(rooms, admission, record, room, at, seconds_per_tick) {
+            return Some(match begin_leg(rooms, routing, record, room, at, seconds_per_tick) {
                 Ok(leg) => Step::Begin(leg),
                 Err(why) => Step::End(why),
             });
@@ -286,7 +284,7 @@ fn dormant_step(
         None => place_feet(here.spec(), &record.place, leg.from),
     };
     if current_endpoint.is_none_or(|point| !point.abs_diff_eq(leg.to, 0.1)) {
-        return Some(match begin_leg(rooms, admission, record, room, at, seconds_per_tick) {
+        return Some(match begin_leg(rooms, routing, record, room, at, seconds_per_tick) {
             Ok(leg) => Step::Begin(leg),
             Err(why) => Step::End(why),
         });
@@ -294,10 +292,10 @@ fn dormant_step(
     let Some(hop) = &leg.hop else {
         return Some(Step::Arrive { room: room.to_owned(), at: leg.to, fact: record.arrival_fact.clone() });
     };
-    if !admission.lets_through(hop) {
+    if !routing.admission.lets_through(hop) {
         return Some(Step::Wait(DormantWait::Shut));
     }
-    let Some(next) = rooms.transition_through(&here, hop) else {
+    let Some(next) = routing.crossing(rooms, &here, hop) else {
         return Some(Step::End("the route's zone leads nowhere"));
     };
     let into_id = next.target.id().to_owned();

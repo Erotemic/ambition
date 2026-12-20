@@ -166,6 +166,47 @@ fn light_dialed_addresses(
     }
 }
 
+/// The same restriction drives the console and the directory. On a return
+/// visit the broken console is already at rest.
+fn show_dial_damage(
+    mut commands: Commands,
+    save: Option<Res<ambition_platformer2d::persistence::save::AmbitionGameSave>>,
+    catalog: Option<Res<GateNetworkCatalog>>,
+    network: Option<Res<GateNetworkState>>,
+    scenes: Option<Res<ambition_cutscene::ActiveCutscene>>,
+    props: Query<(Entity, &ambition_render::rendering::PropVisual, Option<&ambition_render::rendering::PropClip>)>,
+) {
+    use ambition_platformer2d::world::rooms::GateStatusRule;
+    use ambition_render::rendering::PropClip;
+    use ambition_sim_view::{ClipRequest, ClipTime};
+
+    let Some(ring) = catalog.as_deref().and_then(|c| c.ring_of_terminal("hobford_gate_terminal")) else { return };
+    let GateStatusRule::DialsOnlyWhile { flag, .. } = &ring.status else { return };
+    let damaged = save.is_some_and(|save| save.data().flag(flag));
+    let impact = scenes.as_ref().and_then(|scenes| scenes.iter().find_map(|scene| {
+        if scene.script_id() != "intro_bear_on_the_dial" { return None; }
+        match scene.runtime.current_beat()? {
+            ambition_cutscene::CutsceneBeat::Wait { seconds } if *seconds > 0.0 =>
+                Some((scene.runtime.elapsed / seconds).clamp(0.0, 1.0)),
+            _ => None,
+        }
+    }));
+    let lit = network.is_some_and(|state| state.route_from(&ring.zone).is_some()
+        || state.terminals.values().any(|zone| zone == &ring.zone));
+    let wanted = damaged.then(|| PropClip(match impact {
+        Some(t) => ClipRequest::only("impact").timed(ClipTime::Phase(t)),
+        None => ClipRequest::only(if lit { "freight" } else { "damaged" }),
+    }));
+    for (entity, prop, clip) in &props {
+        if prop.name != "Clearing Gate Dialer" || clip == wanted.as_ref() { continue; }
+        if let Some(next) = &wanted {
+            commands.entity(entity).try_insert(next.clone());
+        } else {
+            commands.entity(entity).remove::<PropClip>();
+        }
+    }
+}
+
 /// Install the terminal panel. Visible builds only.
 pub(super) fn install(app: &mut App) {
     // Both sleep while no terminal is open. Each runs once more after a
@@ -173,6 +214,7 @@ pub(super) fn install(app: &mut App) {
     // panel down.
     app.init_resource::<GateDialPreview>()
         .init_resource::<GateRingOverlays>()
+        .add_systems(Update, show_dial_damage.after(ambition_platformer2d_shared_tangle::schedule::GameplaySimulationRoot))
         .add_systems(Update, light_dialed_addresses
             .after(drive_gate_terminal)
             .before(ambition_platformer2d::render::rendering::gate_portal_visuals::sync_ring_lit_glyphs))

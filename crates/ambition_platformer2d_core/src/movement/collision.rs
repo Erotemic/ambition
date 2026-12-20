@@ -138,8 +138,14 @@ pub(super) fn sweep_player_axis_clusters(
         );
     }
 
-    // A grounded body's feet, for the seam rule below.
-    let grounded_feet = ground.on_ground.then(|| kinematics.aabb().feet_coord(gravity_dir));
+    let grounded = ground.on_ground.then(|| {
+        let body = kinematics.aabb();
+        // A landing rounds the center away from the support. In an exact
+        // fit, the head can graze the roof by one float step of the center.
+        let center = kinematics.pos.dot(gravity_dir);
+        let head = center.next_up() - body.gravity_half(gravity_dir);
+        (head, body.feet_coord(gravity_dir))
+    });
     let query = (|| {
         use crate::frame::{material_cast::MaterialCast, thread::{MaterialPrimitive, Refusal, RefusalReason}};
         let numeric = |fault| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(fault) };
@@ -185,8 +191,12 @@ pub(super) fn sweep_player_axis_clusters(
                         // gravity repair stands the body on the top.
                         // A seam joins two surfaces: geometry, not a body
                         // band, so it does not convert with the body.
-                        kind => is_full_collision_surface(kind) && !(!gravity_pass && grounded_feet.is_some_and(|feet|
-                            block.aabb.head_coord(gravity_dir) >= feet - crate::collision_semantics::EDGE_OVERLAP_SLOP)),
+                        kind => is_full_collision_surface(kind) && (gravity_pass || grounded.is_none_or(|(head, feet)| {
+                            let seam = block.aabb.head_coord(gravity_dir) >= feet - crate::collision_semantics::EDGE_OVERLAP_SLOP;
+                            let graze = hit.path.is_empty() && block.velocity == Vec2::ZERO
+                                && block.aabb.feet_coord(gravity_dir) <= head;
+                            !seam && !graze
+                        })),
                     } }
                 }
                 crate::world::MaterialCollider::Chain { chain, segment, .. } => {

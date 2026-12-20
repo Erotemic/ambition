@@ -1933,3 +1933,37 @@ fn a_support_met_through_a_turned_pair_keeps_the_exit_charts_facts() {
     let own = supports(false);
     assert!(!own.is_empty() && own.iter().all(|c| c.met.is_none()), "control: the floor is met in the body's own chart: {own:?}");
 }
+
+#[test]
+fn a_landing_roundoff_does_not_block_the_walk_under_a_ceiling() {
+    // The High Pass drop starts under a roof. At the second height,
+    // the body center and head have different float spacing.
+    for roof in [432.0, 496.0] {
+        for height in [32.0, 48.0, 48.0_f32.next_up(), 48.02, 64.0] {
+            let spawn = Vec2::new(1560.0, roof - 32.0);
+            let world = World::new("gallery", Vec2::new(2048.0, 640.0), spawn, vec![
+                Block::solid("roof", Vec2::new(1408.0, roof - 48.0), Vec2::new(80.0, 48.0)),
+                Block::one_way("shelf", Vec2::new(1360.0, roof + 48.0), Vec2::new(240.0, 16.0)),
+            ]);
+            let mut body = scratch_with(AbilitySet::sandbox_all(), spawn);
+            let size = Vec2::new(30.0, height);
+            body.kinematics.canonical_size = size;
+            body.base_size.base_size = size;
+            for _ in 0..30 {
+                step_scratch(&world, &mut body, InputState::default());
+            }
+            for _ in 0..30 {
+                step_scratch(&world, &mut body, InputState {
+                    axes: crate::LocalAxes::new(-1.0, 0.0),
+                    ..Default::default()
+                });
+            }
+            assert!(body.ground.on_ground);
+            if height <= 48.0_f32.next_up() {
+                assert!(body.kinematics.pos.x < 1488.0, "height {height} at roof {roof}");
+            } else {
+                assert!(body.kinematics.aabb().min.x >= 1488.0, "height {height} at roof {roof}");
+            }
+        }
+    }
+}

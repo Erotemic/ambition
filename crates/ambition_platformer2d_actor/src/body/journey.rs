@@ -280,10 +280,20 @@ pub fn whereabouts_of(
 /// Approach a side exit along the path even if the trigger extends to the sky.
 /// For other exits the nearest point in the zone is sufficient.
 pub fn zone_point(room: &ambition_platformer2d_world::rooms::RoomSpec, zone: &str, here: ae::Vec2) -> Option<ae::Vec2> {
+    zone_approach(room, zone, here, 0.0)
+}
+
+// Dormant routes use feet. Live visits use the body center.
+fn zone_approach(
+    room: &ambition_platformer2d_world::rooms::RoomSpec,
+    zone: &str,
+    here: ae::Vec2,
+    half_height: f32,
+) -> Option<ae::Vec2> {
     let zone = room.loading_zones.iter().find(|candidate| candidate.id == zone)?;
     let mut point = here.clamp(zone.aabb.min, zone.aabb.max);
     if zone.is_side_exit() {
-        point.y = zone.aabb.max.y;
+        point.y = (zone.aabb.max.y - half_height).max(zone.aabb.min.y);
     }
     Some(point)
 }
@@ -432,7 +442,7 @@ pub fn drive_journeys(
         if leaving.is_some_and(|leaving| leaving.zone == hop.zone) {
             continue;
         }
-        let Some(point) = zone_point(here_spec, &hop.zone, kinematics.pos) else {
+        let Some(point) = zone_approach(here_spec, &hop.zone, kinematics.pos, kinematics.canonical_size.y * 0.5) else {
             journey.outcome = JourneyOutcome::Refused(JourneyRefusal::NoRoute);
             commands.entity(body).remove::<(Visit, Leaving)>();
             continue;

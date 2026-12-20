@@ -320,7 +320,7 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
         converse_walked(app, "npc_alice", &["Not today.", "I'll stay here today.", "‹go›"]);
     }
     assert!(flag(app, "intro_recharge_ready"));
-    assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), 1);
+    assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), u32::from(do_errand));
     assert_eq!(flag(app, "alice_errand_accepted"), do_errand);
     assert_eq!(flag(app, "bob_map_delivered"), do_errand);
     pull(app, "workshop_overnight_rest", "intro_rest_requested");
@@ -399,7 +399,7 @@ fn the_cage_and_back_to_the_gate(app: &mut App, phases: &Phases, report_at_inn: 
         assert!(!flag(app, "alice_knows_dennis") && !flag(app, "bob_knows_dennis"));
         let lines = converse_walked(app, "npc_alice", &["Garrett is dead."]);
         assert!(lines.iter().any(|line| line.contains("I was only just there.")), "both get the news: {lines:?}");
-        assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), 1);
+        assert_eq!(crate::alices_reading_reaches_bob::bag(app, "fieldsurvey"), 0);
     } else {
         converse_walked(app, "npc_alice", &[]);
     }
@@ -454,7 +454,7 @@ fn the_departure(app: &mut App, phases: &Phases) {
     phases.done(app, "done");
 }
 
-/// Deliver the map and tell Alice at the Barrows before freeing Bob.
+/// Deliver the map and tell Alice at the inn before freeing Bob.
 /// The opening ends with Scout, Alice and Bob at the Lie-Down Inn.
 #[test]
 #[ignore = "dev check: change any room, talk, scene or fight of the opening (Level Zero)"]
@@ -464,12 +464,15 @@ fn the_opening_is_played_from_the_cart_to_the_inn() {
     crate::common::walk::the_designed_kit(&mut Keys::new(&mut app));
     the_first_day_and_the_raid(&mut app, &phases, true);
 
-    // Follow Alice's independent search into the Barrow entrance.
     go_route(&mut app, LANE_TO_HOBFORD);
+    go_route(&mut app, &[PLOUGH]);
+    assert!(!flag(&app, "intro_alice_search_begun"));
+    let lines = converse_walked(&mut app, "npc_alice", &["Garrett is dead."]);
+    assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it at the inn: {lines:?}");
+    go_route(&mut app, &["intro_hobford"]);
     go_route_again_after_a_death(&mut app, HOBFORD_TO_BARROWS);
     assert!(take_beats(&mut app, |app| flag(app, "alice_reached_barrow"), 60 * 60 * 8), "Alice reaches the Barrow");
-    let lines = converse_walked(&mut app, "npc_alice", &["Garrett is dead.", "I'll look below."]);
-    assert!(lines.iter().any(|line| line.contains("I was only just there.")), "Alice hears it at the Barrows: {lines:?}");
+    converse_walked(&mut app, "npc_alice", &["I'll look below."]);
     phases.done(&mut app, "Alice at the Barrows");
 
     the_barrows(&mut app);

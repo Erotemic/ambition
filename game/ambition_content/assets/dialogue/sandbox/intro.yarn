@@ -149,6 +149,7 @@ title: creator_intro__training
 <<command "actor.release" "@talker">>
 <<command "actor.walk_to" "@talker" "intro_practice_station" "goes_on_its_way">>
 Garrett: Jump onto the low block under the arrow on the left. Hold Jump for more height.
+<<command "world.set_flag" "intro_greeting_started" false>>
 <<command "world.set_flag" "intro_training_active" true>>
 ===
 
@@ -260,21 +261,25 @@ title: alice_workshop
     -> ‹go›
 <<else>>
     <<command "actor.face" "npc_alice" "@initiator">>
+    <<if verdict("world.flag_set", "intro_training_active") == "satisfied">>
+        <<command "world.set_flag" "intro_training_active" false>>
+        Alice: Garrett, come over when you've got a moment.
+    <<endif>>
     <<if verdict("world.flag_set", "alice_met_scout") == "not_satisfied">>
-        <<present_speaker "npc_creator">>
-        <<command "actor.face" "npc_creator" "@initiator">>
-        Garrett: Scout, this is Alice.
-        <<present_speaker "npc_alice">>
-        Alice: Hello, Scout. Hold still a second. Can you see the valley on your display?
-        <<if verdict("inventory.holds", "fieldsurvey") == "not_satisfied">>
-            <<give_item "fieldsurvey" 1>>
+        <<if verdict("world.flag_set", "intro_greeting_started") == "satisfied">>
+            <<present_speaker "npc_creator">>
+            <<command "actor.face" "npc_creator" "@initiator">>
+            Garrett: Scout, this is Alice.
+            <<present_speaker "npc_alice">>
+            Alice: Hello, Scout. Garrett's told me all about you.
+        <<else>>
+            Alice: You must be Scout. I'm Alice. I make maps with my friend Bob.
         <<endif>>
         <<command "world.set_flag" "alice_met_scout" true>>
-        Alice: That's your map. Keep it. Bob can add his survey when you see him.
         <<checkpoint>>
     <<endif>>
     <<if verdict("world.flag_set", "bob_map_delivered") == "satisfied">>
-        Alice: Oh, you found him. Thank you, Scout. Did the tram save you some walking?
+        Alice: Oh, you found him. Thank you, Scout. Did he show you the ford?
         <<jump alice_workshop__charge>>
     <<elseif verdict("world.flag_set", "intro_recharge_ready") == "satisfied">>
         <<jump alice_workshop__charge>>
@@ -335,10 +340,15 @@ Alice: That's all right. It can wait until supper.
 title: alice_workshop__charge
 ---
 <<if verdict("world.flag_set", "intro_recharge_ready") == "not_satisfied">>
-    <<present_speaker "npc_creator">>
-    <<command "actor.face" "npc_creator" "@initiator">>
-    Garrett: Before I forget, Scout. The charger is at the far left, past the sandbag.
-    Garrett: A quick charge tops you up. Only use the night control when you're done for the day.
+    <<if verdict("world.flag_set", "intro_greeting_started") == "satisfied">>
+        <<present_speaker "npc_creator">>
+        <<command "actor.face" "npc_creator" "@initiator">>
+        Garrett: Before I forget, Scout. The charger is at the far left, past the sandbag.
+        Garrett: A quick charge tops you up. Only use the night control when you're done for the day.
+    <<else>>
+        <<present_speaker "npc_alice">>
+        Alice: Garrett showed me the charger past the sandbag. The night control is for when you're done for the day.
+    <<endif>>
     <<command "world.set_flag" "intro_recharge_ready" true>>
     <<checkpoint>>
 <<endif>>
@@ -351,6 +361,10 @@ title: alice_workshop__map
 ---
 <<present_speaker "npc_alice">>
 <<command "world.set_flag" "alice_errand_accepted" true>>
+<<if verdict("inventory.holds", "fieldsurvey") == "not_satisfied">>
+    Alice: Hold still a moment. There, the valley map should be on your display now.
+    <<give_item "fieldsurvey" 1>>
+<<endif>>
 <<if verdict("world.flag_set", "hobford_survey_meeting_done") == "satisfied">>
     Alice: Thank you. The Barrows are east of Hobford, across the gorge. Look for the big mound.
 <<else>>
@@ -363,6 +377,10 @@ Alice: Let Bob connect to your map. He's been measuring the old roads.
 title: alice_workshop__company
 ---
 <<present_speaker "npc_alice">>
+<<if verdict("world.flag_set", "intro_greeting_started") == "not_satisfied">>
+    Alice: I'm here to persuade Garrett to take an afternoon off. Wish me luck.
+    <<stop>>
+<<endif>>
 <<command "actor.face" "npc_creator" "npc_alice">>
 <<command "actor.face" "npc_alice" "npc_creator">>
 Alice: I was asking Garrett when he last took an afternoon off.
@@ -430,7 +448,7 @@ Bob: Alice found the ford! Let me connect to your map. There, I've added our sur
     Bob: I'll try the old survey hatch next. I want to know where those lower passages come out.
 <<endif>>
 Bob: If you'd rather go back, I've put you on our survey pass. The service incline above the meadow goes up to the gate precinct.
-Bob: The west mail tram can drop you near Garrett's. Tell him I owe him a cup of tea.
+Bob: Take the upper road west from there. Tell Garrett I owe him a cup of tea.
 <<command "world.set_flag" "hobford_ga_survey_pass" true>>
 <<command "world.set_flag" "hobford_survey_meeting_done" true>>
 <<checkpoint>>
@@ -560,11 +578,6 @@ title: alice_plough
     <<jump alice_workshop>>
 <<endif>>
 <<present_speaker "npc_alice">>
-<<if verdict("inventory.holds", "fieldsurvey") == "not_satisfied">>
-    Alice: Here, Scout. I've sent the valley map to your display. The main road runs right past here.
-    <<give_item "fieldsurvey" 1>>
-    <<checkpoint>>
-<<endif>>
 <<if verdict("world.flag_set", "intro_reunited") == "satisfied">>
     <<jump alice_clearing>>
 <<elseif verdict("world.flag_set", "intro_creator_dead") == "satisfied" and verdict("world.flag_set", "alice_knows_dennis") == "not_satisfied">>
@@ -763,8 +776,8 @@ title: hobford_widdershins
 <<else>>
     Widdershins: Good day. Mayor Widdershins. What can I do for you?
 <<endif>>
--> Alice sent this map for you. <<if verdict("world.flag_set", "alice_errand_accepted") == "satisfied" and verdict("world.flag_set", "hobford_survey_meeting_done") == "not_satisfied">>
-    <<jump bob_survey_meeting__map>>
+-> I need to speak to Bob. <<if verdict("world.flag_set", "hobford_survey_meeting_done") == "not_satisfied">>
+    <<jump bob_survey_meeting>>
 -> What are you working on?
     Widdershins: We're opening the new drain on Saturday. I thought the people who dug it deserved a little ceremony.
     Widdershins: Mrs. Tallow has suggested that I keep the speech short.
@@ -1234,7 +1247,7 @@ title: valley_gatekeeper
     <<endif>>
     <<if verdict("world.flag_set", "hobford_ga_survey_pass") == "satisfied">>
         -> What can I use my survey pass for?
-            Gatekeeper: The service incline and the mail tram. Keep it as long as you're working in this valley.
+            Gatekeeper: The survey route through the precinct. Keep it as long as you're working in this valley.
             Gatekeeper: The ring needs an address and a clear barrier. Come see me if you're traveling through it.
     <<endif>>
     -> ‹go›
@@ -1245,8 +1258,8 @@ title: valley_gatekeeper
         Gatekeeper: Scout. Local arrival. That will do.
     <<if verdict("world.flag_set", "hobford_ga_survey_pass") == "satisfied">>
         -> I'm on Bob's survey pass.
-            Gatekeeper: Scout. Bob put you on the list. The mail tram is west of this office.
-            Gatekeeper: It stops on the lane outside Garrett's workshop.
+            Gatekeeper: Scout. Bob put you on the list. The west road is open to you.
+            Gatekeeper: Follow it to the lane outside Garrett's workshop.
     <<endif>>
     <<if verdict("world.flag_set", "intro_case_in_transit") == "satisfied">>
         -> Did goblins come this way with a handcart?

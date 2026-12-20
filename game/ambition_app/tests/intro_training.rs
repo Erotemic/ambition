@@ -12,6 +12,19 @@ use ambition_platformer2d::{
     platformer::sim_id::SimId,
 };
 
+#[test]
+fn the_first_view_on_the_cart_faces_the_speakers_toward_each_other() {
+    let mut sim = crate::common::fixed_60hz_room_sim("intro_wake_room");
+    for _ in 0..100 {
+        sim.step(base());
+    }
+    assert_eq!(scene(&sim), Some("intro_wake"));
+    let scout = body(&mut sim, "player_robot_v3").0;
+    let host = body(&mut sim, "npc_creator").0;
+    assert!(scout.facing * (host.pos.x - scout.pos.x) > 0.0 && host.facing * (scout.pos.x - host.pos.x) > 0.0,
+        "Scout {:?} {} Garrett {:?} {}", scout.pos, scout.facing, host.pos, host.facing);
+}
+
 fn workshop(training: bool, rewind: usize) -> Platformer2dSimHarness {
     let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
     save.set_flag("intro_wake_seen", true);

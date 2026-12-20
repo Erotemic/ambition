@@ -537,6 +537,11 @@
     // the archetype (the story's fight and the Hall of Bosses' copy).
     boss_bindings: [
         (
+            boss_id: "npc_bear_mauler",
+            cue_id: "hobford_goblins",
+            phase_states: [(phase: "Phase1", state: "brute")],
+        ),
+        (
             // Marshal Gallus: the standoff as he walks out, the duel for his
             // first two phases, high noon when he is enraged, the sundown
             // when he falls.

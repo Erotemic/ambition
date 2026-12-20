@@ -164,6 +164,10 @@ struct PerformanceScores(Vec<ambition_content_schemas::npc_lives::PerformanceSco
 #[cfg(feature = "audio")]
 fn publish_performance_music(
     scores: bevy::prelude::Res<PerformanceScores>,
+    catalogs: Option<bevy::prelude::Res<ambition_audio::music::AdaptiveMusicCatalogRegistry>>,
+    fighters: bevy::prelude::Query<(bevy::prelude::Entity,
+        &ambition_platformer2d::characters::actor::CharacterForm,
+        &ambition_platformer2d::actors::body::direction::Fighting)>,
     mut music: bevy::prelude::ResMut<ambition_audio::music::LiveRoomMusic>,
     rooms: ambition_platformer2d::platformer::lifecycle::LiveRooms,
     playing: bevy::prelude::Query<(bevy::prelude::Entity, Option<&ambition_platformer2d::actors::body::seating::FurnitureUse>,
@@ -181,10 +185,26 @@ fn publish_performance_music(
             slots.entry(room.ordinal()).or_default().insert(slot);
         }
     }
-    let audible = slots.into_iter().filter_map(|(room, slots)| {
+    let mut audible: BTreeMap<_, _> = slots.into_iter().filter_map(|(room, slots)| {
         let score = scores.0.iter().find(|score| score.requires.iter().all(|slot| slots.contains(slot.as_str())))?;
         Some((room, (score.cue.clone(), score.state.clone())))
     }).collect();
+    // A directed boss has one combat phase. Its order ends on retreat.
+    if let Some(catalog) = catalogs.as_deref().and_then(|c| c.catalog_for(crate::AMBITION_CONTENT_PROVIDER)) {
+        let mut bosses = Vec::new();
+        for (body, form, fight) in &fighters {
+            if fight.role != ambition_platformer2d::actors::body::direction::FightRole::RetreatingBoss {
+                continue;
+            }
+            let Some(room) = rooms.of(body) else { continue };
+            let Some(binding) = catalog.binding_for_boss(form.id()) else { continue };
+            if let Some(phase) = binding.phase_states.iter().find(|phase| phase.phase == "Phase1") {
+                bosses.push((room.ordinal(), (binding.cue_id.clone(), phase.state.clone())));
+            }
+        }
+        bosses.sort();
+        audible.extend(bosses);
+    }
     if music.0 != audible {
         music.0 = audible;
     }

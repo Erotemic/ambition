@@ -5765,9 +5765,7 @@
             default_action_set: "bare_hands",
             // Its strikes draw its own sheet (`bob_strike_fx`), not the stand-in wedge.
             attack_vfx: Some("bob_strike_fx"),
-            // THE BODY: the hall walk, and the humanoid four. A person with a
-            // repertoire is not a bigger body.
-            locomotion_preset: Some("hall_walk"),
+            locomotion: Some((run_speed: 200.0, move_style: Walk)),
             provoked_profile: Some("survey_guard"),
             max_health: Some(10),
             tags: ["intro", "cartographer"],
@@ -5793,7 +5791,7 @@
             provoked_profile: Some("dennis_workshop_defender"),
             // His body stays a civilian; only the rally changes his mind.
             locomotion: Some((run_speed: 170.0, move_style: Walk)),
-            abilities: Some([RunJump, Attack, DirectionalPrimary, DirectionalSpecial, Shield, Dodge]),
+            abilities: Some([RunJump, Attack, DirectionalPrimary, DirectionalSpecial, Dodge]),
             // Keep the raid health budget. Competence comes from his timing,
             // moves and choices, not a larger health pool.
             max_health: Some(12),

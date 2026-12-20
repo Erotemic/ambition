@@ -339,6 +339,10 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
             _ => {}
         }
         let offered: Vec<String> = dialog.options().iter().map(|choice| choice.label.clone()).collect();
+        if offered.iter().any(|label| label == "What are you doing?" || label == MAP_CHOICE) && npc_id == "npc_bob" {
+            assert_eq!(dialog.speaker_character_id(), "npc_bob");
+            assert_eq!(dialog.speaker_label(), "Bob");
+        }
         for label in forbidden {
             assert!(!offered.iter().any(|choice| choice.as_str() == *label),
                 "`{npc_id}` offered forbidden choice {label:?}: {offered:?}");
@@ -429,7 +433,7 @@ fn scout_can_decline_alices_errand() {
     cross(&mut app, body, PlayerSlot(0), BOB);
     converse_without_options(&mut app, "npc_bob", &["What are you doing?"], &[MAP_CHOICE]);
     assert!(!flag(&app, DELIVERED_FLAG));
-    assert_eq!(bag(&app, FIELD_SURVEY), 1);
+    assert_eq!(bag(&app, FIELD_SURVEY), 0);
 }
 
 #[test]
@@ -488,7 +492,9 @@ fn the_workshop_welcome_can_be_joined_through_garrett() {
             break;
         }
     }
-    assert_eq!(app.world().get::<Posed>(alice).unwrap().row, "sit");
+    assert_eq!(app.world().get::<Posed>(alice).map(|pose| pose.row.as_str()), Some("sit"),
+        "Garrett at {:?}, Alice at {:?}", app.world().get::<BodyKinematics>(garrett).unwrap().pos,
+        app.world().get::<BodyKinematics>(alice).unwrap().pos);
     assert!(!app.world().resource::<ambition_content::overheard::OverheardView>().0.active);
     let log = app.world().resource::<ambition_platformer2d::dialog::RecentDialogue>();
     let lines = log.lines(ambition_platformer2d::input::ParticipantId::PRIMARY).collect::<Vec<_>>();
@@ -509,7 +515,10 @@ fn approach_exchange(app: &mut App, body: Entity, speaker: Entity, scene: &str, 
             return;
         }
     }
-    panic!("no join prompt for {scene}: {:?}", app.world().resource::<ambition_content::overheard::OverheardView>());
+    let world = app.world_mut();
+    let cast = world.query::<(&CharacterForm, &BodyKinematics)>().iter(world)
+        .map(|(form, kin)| (form.id().to_owned(), kin.pos)).collect::<Vec<_>>();
+    panic!("no join prompt for {scene} with {cast:?}: {:?}", world.resource::<ambition_content::overheard::OverheardView>());
 }
 
 #[test]

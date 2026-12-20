@@ -41,6 +41,7 @@
         roles: [("dennis", Character("npc_creator")), ("scout", Character("player_robot_v3"))],
         beats: [
             SetFlag(id: "intro_brute_scene_seen", on: true),
+            Command(line: "actor.pose @dennis injured loop"),
             CameraTrack(roles: ["dennis", "scout"], seconds: 0.45),
             Dialogue(speaker_character_id: "npc_creator",
                 text: "Scout? Are you hurt?"),
@@ -48,6 +49,7 @@
                 text: "Oh. I think I need to sit down."),
             Dialogue(speaker_character_id: "npc_creator",
                 text: "Stay with me a minute, would you?"),
+            Command(line: "actor.release @dennis"),
             Fall(character: "npc_creator"),
             SetFlag(id: "intro_creator_dead", on: true),
             SetFlag(id: "intro_creator_fragment_normal", on: true),
@@ -151,7 +153,7 @@
     ),
     (
         id: "intro_alice_searches_for_bob",
-        starts_when: Some("world.flag_set intro_creator_dead and world.flag_set alice_back_at_the_plough and not world.flag_set bob_cage_unlocked and not world.flag_set bob_freed and not world.flag_set bob_avoided_capture"),
+        starts_when: Some("world.flag_set intro_creator_dead and world.flag_set alice_knows_dennis and world.flag_set alice_back_at_the_plough and not world.flag_set bob_cage_unlocked and not world.flag_set bob_freed and not world.flag_set bob_avoided_capture"),
         holds: Cast,
         beats: [
             Command(line: "actor.travel_to npc_alice intro_barrow alice_barrow_search goes_on_its_way alice_reached_barrow"),
@@ -186,7 +188,7 @@
             // Read the first victory before the raid. Later fights cannot change this night.
             Branch(condition: "world.flag_set intro_barrow_king_fell or boss.cleared intro_barrow_king_vigil", then: [
                 SetFlag(id: "bob_avoided_capture", on: true),
-                Command(line: "actor.travel_to npc_bob hobford_plough bob_lodging goes_on_its_way bob_back_at_the_plough"),
+                Command(line: "actor.travel_to npc_bob hobford_plough bob_lodging runs_where_sent bob_back_at_the_plough"),
             ], otherwise: [
                 Attempt(line: "actor.stage_offscreen npc_bob intro_barrow_gaol bob_cell_cot", seconds_at_most: 1.0,
                     then: [], otherwise: [SetFlag(id: "intro_bob_capture_pending", on: true)]),
@@ -210,11 +212,14 @@
         id: "intro_barrow_king_wakes",
         // The king wakes for Scout in his tomb.
         starts_in: ["intro_barrow_royal_tomb"],
-        // A bark: the fight does not stop for it.
         starts_when: Some("boss.engaged intro_barrow_king_vigil"),
         roles: [("king", Character("barrow_king"))],
-        holds: Cast,
-        beats: [Say(role: "king", text: "Oh! Are you still working? I'd rather you weren't.")],
+        beats: [
+            CameraTrack(roles: ["king"], seconds: 0.35),
+            Banner(text: "THE BARROW KING", seconds: 1.2),
+            Say(role: "king", text: "Oh! Are you still working? I'd rather you weren't."),
+            CameraRelease(seconds: 0.35),
+        ],
         seen_flag: Some("intro_barrow_king_woke"),
     ),
     (
@@ -269,7 +274,7 @@
                 Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
                     text: "Alice will be wondering where I've got to. I'll be at the inn."),
             ]),
-            Command(line: "actor.travel_to @bob hobford_plough bob_lodging goes_on_its_way bob_back_at_the_plough"),
+            Command(line: "actor.travel_to @bob hobford_plough bob_lodging runs_where_sent bob_back_at_the_plough"),
             SetFlag(id: "bob_freed", on: true),
         ],
         seen_flag: Some("intro_bob_freed_seen"),
@@ -330,7 +335,21 @@
         starts_when: Some("world.flag_set intro_departure_begun and world.flag_set alice_at_the_gate and world.flag_set bob_at_the_gate"),
         roles: [("bear", FirstOf("npc_bear_mauler")), ("alice", Character("npc_alice")), ("bob", Character("npc_bob"))],
         beats: [
-            CameraTrack(roles: ["bear", "alice"], seconds: 0.24),
+            CameraTrack(roles: ["alice", "bob"], seconds: 0.3),
+            Branch(condition: "not world.flag_set hobford_barrier_lifted", then: [
+                Dialogue(speaker_character_id: "npc_alice", text: "I'll lift the barrier. Bob, have you got the address?"),
+                SetFlag(id: "hobford_barrier_lifted", on: true),
+            ]),
+            Command(line: "actor.walk_to @alice alice_gate_defense goes_on_its_way"),
+            Command(line: "actor.walk_to @bob bob_gate_defense goes_on_its_way"),
+            WaitFor(condition: "actor.arrived @alice and actor.arrived @bob", seconds_at_most: 4.0),
+            Command(line: "actor.release @alice"),
+            Command(line: "actor.release @bob"),
+            Command(line: "actor.face @alice right"),
+            Command(line: "actor.face @bob right"),
+            CameraPan(target: (1610.0, 466.0), seconds: 0.55),
+            SetFlag(id: "intro_bear_drop", on: true),
+            WaitFor(condition: "actor.count_is npc_bear_mauler 1", seconds_at_most: 2.0),
             WaitFor(condition: "actor.landed_at @bear gate_dial_impact", seconds_at_most: 3.0),
             Branch(condition: "actor.landed_at @bear gate_dial_impact", then: [], otherwise: [
                 Fail(reason: "The bear missed the gate dial. Leave the machine intact."),
@@ -339,15 +358,8 @@
             Sound(cue: "hit.impact.heavy"),
             Wait(seconds: 0.38),
             Dialogue(speaker_character_id: "npc_bob", text: "Good God!"),
-            Branch(condition: "not world.flag_set hobford_barrier_lifted", then: [
-                Dialogue(speaker_character_id: "npc_alice", text: "I'll lift the barrier. Bob, cover me!"),
-                SetFlag(id: "hobford_barrier_lifted", on: true),
-            ]),
-            Command(line: "actor.walk_to @alice alice_gate_defense runs_where_sent"),
-            Command(line: "actor.walk_to @bob bob_gate_defense runs_where_sent"),
-            WaitFor(condition: "actor.arrived @alice and actor.arrived @bob", seconds_at_most: 2.5),
-            Command(line: "actor.release @alice"),
-            Command(line: "actor.release @bob"),
+            CameraTrack(roles: ["bear", "alice"], seconds: 0.22),
+            Banner(text: "THE MAULER", seconds: 1.1),
             CameraRelease(seconds: 0.3),
             Dialogue(speaker_character_id: "npc_alice", text: "Scout, look out!"),
         ],
@@ -400,6 +412,11 @@
                     Fail(reason: "The bear cannot reach the freight track."),
                 ]),
             ]),
+            Command(line: "actor.walk_to npc_alice alice_gate_defense goes_on_its_way"),
+            Command(line: "actor.walk_to npc_bob bob_gate_defense goes_on_its_way"),
+            WaitFor(condition: "actor.arrived npc_alice and actor.arrived npc_bob", seconds_at_most: 4.0),
+            Command(line: "actor.face npc_alice right"),
+            Command(line: "actor.face npc_bob right"),
             SetFlag(id: "gate.known.SIDING", on: true),
             Dialogue(speaker_character_id: "npc_alice", text: "Are you all right?"),
             Dialogue(speaker_character_id: "npc_bob", text: "Oh, the dial..."),
@@ -558,7 +575,7 @@
         reserves: ["breach_bomb"],
         beats: [
             SetFlag(id: "intro_training_active", on: false),
-            CameraTrack(roles: ["dennis", "scout"], seconds: 0.35),
+            CameraTrack(roles: ["dennis"], seconds: 0.35),
             Dialogue(speaker_character_id: "npc_creator",
                 text: "Who's there? Scout, away from the door."),
             Command(line: "actor.walk_to @dennis intro_bench_station runs_where_sent"),
@@ -601,6 +618,7 @@
             CameraRelease(seconds: 0.25),
             Command(line: "actor.release npc_lab_raider"),
             Command(line: "actor.release @dennis"),
+            Command(line: "actor.fight @dennis npc_lab_raider"),
         ],
         seen_flag: Some("intro_raid_arrival_seen"),
     ),
@@ -691,6 +709,10 @@
     (
         id: "intro_wake",
         beats: [
+            Branch(condition: "not actor.count_is player_robot_v3 0", then: [
+                Command(line: "actor.face npc_creator player_robot_v3"),
+                Command(line: "actor.face player_robot_v3 npc_creator"),
+            ]),
             Sound(cue: "scout.power_on"),
             DisplayPower(on: true, seconds: 1.2),
             Dialogue(

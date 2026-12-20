@@ -43,16 +43,18 @@ fn visit(room, phase) {
     let distance = guest.position[0] - host.position[0];
     if !host.on_ground || !guest.on_ground || distance < 36.0 || distance > 74.0 { return phase; }
     let sit = "alice_errand_accepted" in room.flags || "alice_errand_declined" in room.flags;
-    if phase == 1 || (phase == 2 && sit) {
+    if phase == 1 {
+        this.command("world.set_flag intro_greeting_started true");
         this.command("actor.face npc_creator npc_alice");
         this.command("actor.face npc_alice npc_creator");
-        if sit {
-            this.command("actor.pose npc_creator sit loop");
-            this.command("actor.pose npc_alice sit loop");
-            return 3;
-        }
-        this.command("world.set_flag intro_greeting_started true");
         return 2;
+    }
+    if phase == 2 && sit {
+        this.command("actor.face npc_creator npc_alice");
+        this.command("actor.face npc_alice npc_creator");
+        this.command("actor.pose npc_creator sit loop");
+        this.command("actor.pose npc_alice sit loop");
+        return 3;
     }
     return phase;
 }

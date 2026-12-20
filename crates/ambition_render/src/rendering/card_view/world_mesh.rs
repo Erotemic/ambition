@@ -828,8 +828,8 @@ mod tests {
         app.update();
         let (rail_card, rail_place, rail_paint) = card(app.world_mut());
         assert_eq!(rail_card, entry_card);
-        assert_eq!(rail_place, Vec3::new(42.0, 13.0, -super::super::NEAR_PANEL_GAP));
-        assert_eq!(rail_paint, rail_place.z);
+        assert_eq!(rail_place, Vec3::new(42.0, 13.0, super::super::PLAY_PLANE_Z));
+        assert_eq!(rail_paint, -super::super::NEAR_PANEL_GAP);
 
         app.world_mut().entity_mut(piece).insert((
             PortalCarryOrder::Exit(root),

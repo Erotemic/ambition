@@ -13,10 +13,9 @@
 //! Logical order, physical XY scale and visual thickness are different units,
 //! so the 2D z bands are not reused as depths. One declared policy places
 //! everything:
-//! - the play plane is z 0, and a body not in a vessel stands on it;
-//! - a vessel's bed is recessed [`VESSEL_DEPTH`] behind the play plane, its
-//!   near panel just behind the plane and its back panel at the far end, and
-//!   a seated body stands in the middle of the bed;
+//! - platforms, rails and riders share the play plane at z 0. This keeps
+//!   the contact points together when the camera moves. Paint the rider
+//!   between the bed and the near rail, behind a body that walks past.
 //! - a body's parts and attachments have the body's plane;
 //! - bodies and parts keep their order in the transparent render pass.
 //!
@@ -133,7 +132,7 @@ use super::primitives::{AnimatedWorldSpriteTint, PropVisual, SpatialSceneryDepth
 use super::worn_gear_visuals::{GearLayer, WornGearOrder, WornGearVisual};
 pub(super) use paint_order::CardPaintDepth;
 
-/// The distance from the play plane to a vessel's far sprite layer.
+/// The range of paint keys reserved for the vessel and its riders.
 pub const VESSEL_DEPTH: f32 = 40.0;
 /// The paint key gap between two bodies.
 pub const CARD_BODY_STEP: f32 = 2.5;
@@ -160,8 +159,6 @@ pub const TERRAIN_DEPTH: f32 = -0.5;
 const EARTH_BEHIND_SKIN: f32 = 0.1;
 /// The depth of the room chart that the camera frames.
 const PLAY_PLANE_Z: f32 = 0.0;
-/// The depth of a platform without a near panel.
-const OPEN_PLATFORM_Z: f32 = -0.125;
 /// A line's turf: in front of the block skin's layers, behind the scenery.
 pub const TURF_DEPTH: f32 = TERRAIN_DEPTH + 0.1;
 /// The back of the scenery props' band: in front of the turf, behind the
@@ -173,7 +170,7 @@ pub const BACKDROP_DEPTH: f32 = -(VESSEL_DEPTH + 5.0);
 const BAND_ORDER_SCALE: f32 = 0.1;
 /// Leave space between room scenery and the play-plane body order.
 const SCENERY_FRONT_PAINT: f32 = -4.0 * FLASH_STEP;
-/// The near sprite layer's distance behind the play plane.
+/// Paint the near rail behind the terrain and free bodies.
 const NEAR_PANEL_GAP: f32 = 1.0;
 /// The depth available to a platform layer's parts.
 const PLATFORM_PART_DEPTH: f32 = 0.05;
@@ -1300,7 +1297,7 @@ struct SeatedFragment {
 }
 
 fn seated_body_depth(seat: usize) -> CardDepth {
-    CardDepth::new(-VESSEL_DEPTH * 0.5, body_paint_z(true, seat))
+    CardDepth::new(PLAY_PLANE_Z, body_paint_z(true, seat))
 }
 
 fn rig_paint_span(sample: &RiggedLocalSample) -> f32 {
@@ -1860,11 +1857,11 @@ fn source_room(source: Entity, rooms: &LiveRooms, parents: &Query<&ChildOf>) -> 
 
 fn platform_card_depth(platform: &MovingPlatformVisual, looks: Option<&PlatformLooks>, source_z: f32) -> CardDepth {
     if platform.front {
-        CardDepth::on_plane(-NEAR_PANEL_GAP)
+        CardDepth::new(PLAY_PLANE_Z, -NEAR_PANEL_GAP)
     } else if platform.sheet.as_ref().and_then(|key| looks?.0.get(key)).is_some_and(|look| look.front_row.is_some()) {
-        CardDepth::on_plane(-VESSEL_DEPTH)
+        CardDepth::new(PLAY_PLANE_Z, -VESSEL_DEPTH)
     } else {
-        CardDepth::new(OPEN_PLATFORM_Z, scenery_paint_depth(source_z, CARD_BODY_STEP))
+        CardDepth::new(PLAY_PLANE_Z, scenery_paint_depth(source_z, CARD_BODY_STEP))
     }
 }
 
@@ -2779,26 +2776,28 @@ mod tests {
 
         let draw_of = |app: &mut App, source| {
             let world = app.world_mut();
-            let mut cards = world.query_filtered::<(Entity, &CardScope, &Transform, &MeshMaterial3d<StandardMaterial>), With<CardScenery>>();
-            let (card, _, place, material) = cards.iter(world)
+            let mut cards = world.query_filtered::<(Entity, &CardScope, &Transform, &CardPaintDepth, &MeshMaterial3d<StandardMaterial>), With<CardScenery>>();
+            let (card, _, place, paint, material) = cards.iter(world)
                 .find(|(_, scope, ..)| **scope == CardScope::Source(source)).unwrap();
             let material = world.resource::<Assets<StandardMaterial>>().get(&material.0).unwrap();
             assert_eq!(material.alpha_mode, AlphaMode::Blend);
-            (card, place.translation, material.base_color_texture.clone().unwrap())
+            (card, place.translation, paint.0, material.base_color_texture.clone().unwrap())
         };
-        let (_, back, back_texture) = draw_of(&mut app, back_source);
-        let (near_card, near, near_texture) = draw_of(&mut app, near_source);
+        let (_, back, back_order, back_texture) = draw_of(&mut app, back_source);
+        let (near_card, near, near_order, near_texture) = draw_of(&mut app, near_source);
         assert_eq!((back_texture, near_texture), (back_image, near_image));
         assert_eq!(back.truncate(), origin.truncate());
         assert_eq!(near.truncate(), origin.truncate());
-        let seated = -VESSEL_DEPTH * 0.5;
-        let free = 0.0;
-        assert!(back.z < seated && seated < near.z && near.z < free);
-        assert!(body_paint_z(true, 100) > back.z);
+        let seated = seated_body_depth(0);
+        assert_eq!(back.z, seated.plane);
+        assert_eq!(near.z, PLAY_PLANE_Z);
+        assert_eq!(back.z, near.z);
+        assert!(back_order < body_paint_z(true, 100));
+        assert!(seated.paint.0 < near_order && near_order < body_paint_z(false, 0));
 
         app.world_mut().get_mut::<Transform>(near_source).unwrap().translation.x += 10.0;
         app.update();
-        let (retained_card, moved, _) = draw_of(&mut app, near_source);
+        let (retained_card, moved, _, _) = draw_of(&mut app, near_source);
         assert_eq!(retained_card, near_card);
         assert_eq!(moved, near + Vec3::X * 10.0);
     }

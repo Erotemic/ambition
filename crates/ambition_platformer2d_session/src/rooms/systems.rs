@@ -563,13 +563,13 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             }
             if !available { continue; }
         }
-        // A crossing beside the doorway keeps its place along the edge: a body
-        // that leaves high on an open side comes in high on the other.
+        // Preserve the height of a jump even when the feet still touch the doorway.
         let mut zone = zone;
-        if let (true, Some(far), crate::lifecycle_commit::RoomArrival::At(_)) = (via_seam, zone.far.as_ref(), &zone.arrival) {
+        let keep_offset = via_seam || zone.zone.is_side_exit();
+        if let (true, Some(far), crate::lifecycle_commit::RoomArrival::At(_)) = (keep_offset, zone.far.as_ref(), &zone.arrival) {
             let target = rooms.rooms().room_index_by_id(&zone.target_room).and_then(|index| rooms.rooms().definition(index));
             if let Some(at) = target.and_then(|target| {
-                ambition_platformer2d_world::rooms::edge_crossing_arrival(&target.spec().world, &zone.zone, far, kin.aabb())
+                ambition_platformer2d_world::rooms::edge_crossing_arrival(&target.spec().world, &target.spec().loading_zones, &zone.zone, far, kin.aabb())
             }) {
                 zone.arrival = crate::lifecycle_commit::RoomArrival::At(at);
             }

@@ -270,12 +270,15 @@ pub fn whereabouts_of(
     }
 }
 
-/// The point of `zone` in `room` nearest `here`: a body going through a zone
-/// needs only to touch it, and an edge zone's middle is a strip no body
-/// stands in.
+/// Approach a side exit along the path even if the trigger extends to the sky.
+/// For other exits the nearest point in the zone is sufficient.
 pub fn zone_point(room: &ambition_platformer2d_world::rooms::RoomSpec, zone: &str, here: ae::Vec2) -> Option<ae::Vec2> {
     let zone = room.loading_zones.iter().find(|candidate| candidate.id == zone)?;
-    Some(here.clamp(zone.aabb.min, zone.aabb.max))
+    let mut point = here.clamp(zone.aabb.min, zone.aabb.max);
+    if zone.is_side_exit() {
+        point.y = zone.aabb.max.y;
+    }
+    Some(point)
 }
 
 /// Give each live traveler its next leg, and end the journeys that ended:

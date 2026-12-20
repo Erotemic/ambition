@@ -8,11 +8,14 @@ passage leads to one exhibit room. The hub entrance is in sandbox.ldtk.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
+import shutil
 import sys
 import tempfile
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -63,10 +66,10 @@ def hosted_roster() -> "cast.Roster":
 # rows is derived from the character counts (`main_floors_for` /
 # `basement_rows_for`), so ANY number of characters is accommodated — there is no
 # fixed capacity cap, and adding characters simply makes the hall taller.
-HALL_WIDTH_PX = 2048
+HALL_WIDTH_PX = 1280
 EXHIBIT_LEFT = 32
-STAIR_X = 1840
-MAIN_SLOT_WIDTH_PX = 256
+STAIR_X = 1072
+MAIN_SLOT_WIDTH_PX = 160
 MAIN_SLOT_HEIGHT_PX = 256
 BASEMENT_SLOT_WIDTH_PX = 896
 BASEMENT_SLOT_HEIGHT_PX = 704
@@ -74,7 +77,7 @@ GIANT_SLOT_WIDTH_PX = 1792
 GIANT_SLOT_HEIGHT_PX = 992
 CEILING_PX = 16
 FLOOR_THICKNESS_PX = 16
-HALL_WORLD_X = 40000  # to the right of every existing level (rightmost is x=39024)
+HALL_WORLD_X = 100000
 HALL_WORLD_Y = 0
 FOYER_ID = "character_gallery_foyer"
 PASSAGE_WIDTH = 480
@@ -99,10 +102,11 @@ class Wing:
     basement_bay: tuple[int, int] = (BASEMENT_SLOT_WIDTH_PX, BASEMENT_SLOT_HEIGHT_PX)
     giant_bay: tuple[int, int] = (GIANT_SLOT_WIDTH_PX, GIANT_SLOT_HEIGHT_PX)
     flight_lane: bool = False
+    width: int = HALL_WIDTH_PX
 
     @property
     def stair_x(self) -> int:
-        return 1760 if self.flight_lane else STAIR_X
+        return self.width - (288 if self.flight_lane else 208)
 
     def bays_per_row(self, width: int) -> int:
         return (self.stair_x - EXHIBIT_LEFT) // width
@@ -120,25 +124,19 @@ class Wing:
         return f"{self.room}_passage"
 
 
-MAIN_CAST = Wing("main", "hall_of_main_characters", "Main Characters", HALL_WORLD_X + 16384, 288, 256)
-ANIMALS = Wing(
-    "animals", "hall_of_animals", "Animals", HALL_WORLD_X + 20480,
-    slot_width=192, slot_height=208, basement_bay=(288, 304), giant_bay=(640, 400),
-    flight_lane=True,
-)
-CHARGEN = Wing("chargen", "hall_of_chargen_characters", "Background Chargen", HALL_WORLD_X + 4096)
-FANTASY = Wing(
-    "fantasy", "hall_of_fantasy_creatures", "Fantasy Creatures", HALL_WORLD_X + 24576,
-    slot_width=192, slot_height=208, basement_bay=(288, 304), giant_bay=(640, 400),
-    flight_lane=True,
-)
-MISC = Wing("misc", "hall_of_characters", "Miscellaneous", HALL_WORLD_X)
-BOSSES = Wing(
-    "bosses", "hall_of_boss_characters", "Bosses", HALL_WORLD_X + 8192,
-    slot_width=352, slot_height=256, basement_bay=(416, 384), giant_bay=(1216, 704),
-    flight_lane=True,
-)
-WINGS = (MAIN_CAST, ANIMALS, CHARGEN, FANTASY, MISC, BOSSES)
+MAIN_CAST = Wing("main", "hall_of_main_characters", "Developed Characters", HALL_WORLD_X, 160, 256)
+ANIMALS = Wing("animals", "hall_of_animals", "Ordinary Animals", HALL_WORLD_X,
+               slot_width=160, slot_height=208, basement_bay=(288, 304), giant_bay=(640, 400), flight_lane=True)
+PREHISTORIC = Wing("prehistoric", "hall_of_prehistoric_animals", "Prehistoric Animals", HALL_WORLD_X,
+                   slot_width=160, slot_height=208, basement_bay=(288, 304), giant_bay=(640, 400), flight_lane=True)
+CHARGEN = Wing("chargen", "hall_of_chargen_characters", "People and Communities", HALL_WORLD_X)
+FANTASY = Wing("fantasy", "hall_of_fantasy_creatures", "Fantasy and Supernatural", HALL_WORLD_X,
+               slot_width=160, slot_height=208, basement_bay=(288, 304), giant_bay=(640, 400), flight_lane=True)
+MACHINES = Wing("machines", "hall_of_machines", "Machines and Constructed Beings", HALL_WORLD_X)
+MISC = Wing("adversaries", "hall_of_characters", "Adversaries", HALL_WORLD_X)
+BOSSES = Wing("bosses", "hall_of_boss_characters", "Bosses", HALL_WORLD_X,
+              slot_width=352, slot_height=256, basement_bay=(416, 384), giant_bay=(1216, 704), flight_lane=True)
+WINGS = (MAIN_CAST, ANIMALS, PREHISTORIC, FANTASY, CHARGEN, MACHINES, MISC, BOSSES)
 
 
 def main_floors_for(main_count: int, wing: Wing = MISC) -> int:
@@ -149,19 +147,28 @@ def main_floors_for(main_count: int, wing: Wing = MISC) -> int:
 
 def basement_rows_for(basement_count: int, wing: Wing = MISC) -> int:
     """Return the number of rows for the lower exhibits."""
-    return -(-basement_count // wing.bays_per_row(wing.basement_bay[0]))
+    return -(-basement_count // wing.bays_per_row(wing.basement_bay[0])) if basement_count else 0
 
 
 def giant_rows_for(giant_count: int, wing: Wing = MISC) -> int:
     """Return the number of rows for the largest exhibits."""
-    return -(-giant_count // wing.bays_per_row(wing.giant_bay[0]))
+    return -(-giant_count // wing.bays_per_row(wing.giant_bay[0])) if giant_count else 0
+
+
+def fit_bays(wing: Wing, basement_count: int, giant_count: int) -> Wing:
+    """Keep each requested bay inside the exhibit area."""
+    required = max(wing.slot_width, wing.basement_bay[0] if basement_count else 0,
+                   wing.giant_bay[0] if giant_count else 0)
+    width = max(wing.width, required + (320 if wing.flight_lane else 240))
+    return replace(wing, width=(width + 15) // 16 * 16)
 
 
 def derived_dims(main_count: int, basement_count: int, giant_count: int = 0, *, wing: Wing = MISC) -> tuple[int, int]:
     """Return (pxWid, pxHei) sized to seat exactly `main_count` main-hall,
     `basement_count` basement and `giant_count` giant pedestals. The hall grows
     to fit any roster; there is no fixed floor/row cap."""
-    width = HALL_WIDTH_PX
+    wing = fit_bays(wing, basement_count, giant_count)
+    width = wing.width
     main_section = main_floors_for(main_count, wing) * wing.slot_height
     basement_section = basement_rows_for(basement_count, wing) * wing.basement_bay[1]
     giant_section = giant_rows_for(giant_count, wing) * wing.giant_bay[1]
@@ -204,9 +211,13 @@ def build_spec(
     giant_ids: list[str] | None = None,
     *,
     wing: Wing = MISC,
+    previous: str | None = None,
+    following: str | None = None,
+    world_y: int = HALL_WORLD_Y,
 ) -> dict:
     hall_dialogue_ids = hall_dialogue_ids or {}
     giant_ids = giant_ids or []
+    wing = fit_bays(wing, len(basement_ids), len(giant_ids))
     # Floors/rows are SIZED to the roster (grows to fit any character count).
     main_floors = main_floors_for(len(main_ids), wing)
     basement_rows = basement_rows_for(len(basement_ids), wing)
@@ -227,7 +238,7 @@ def build_spec(
 
     def row_left(width: int, count: int) -> int:
         # Keep short rows near the stairs and the flight lane.
-        return wing.stair_x - width * count if wing.flight_lane else EXHIBIT_LEFT
+        return wing.stair_x - width * count
 
     # Floor index 0 is top (Floor N), floor index main_floors - 1 is bottom (Floor 1).
     # We pack main_ids starting at Floor 1 (bottom-most), left to right,
@@ -276,14 +287,15 @@ def build_spec(
         make_entity("Solid", (0, 0), (16, opening_top), {"name": "hall_west_wall_above"}),
         make_entity("Solid", (0, entry_floor), (16, px_hei - entry_floor), {"name": "hall_west_wall_below"}),
     ])
-    entities.append(
-        make_entity(
-            "Solid",
-            (px_wid - 16, 0),
-            (16, px_hei),
-            {"name": "hall_right_wall"},
-        )
-    )
+    if following:
+        entities.extend([
+            make_entity("Solid", (px_wid - 16, 0), (16, opening_top), {"name": "hall_right_wall_above"}),
+            make_entity("Solid", (px_wid - 16, entry_floor), (16, px_hei - entry_floor), {"name": "hall_right_wall_below"}),
+            loading_zone("east_exit", "next gallery", (px_wid - EDGE_WIDTH, opening_top),
+                         (EDGE_WIDTH, ENTRY_HEIGHT), following, "west_exit", "EdgeExit"),
+        ])
+    else:
+        entities.append(make_entity("Solid", (px_wid - 16, 0), (16, px_hei), {"name": "hall_right_wall"}))
 
     rows = [
         (f"floor_platform_{i}", main_section_top + i * wing.slot_height, "OneWayPlatform")
@@ -303,11 +315,15 @@ def build_spec(
             kind = "OneWayPlatform"
         entities.append(make_entity(kind, (16, floor_y), (end - 16, 16), {"name": name + suffix}))
 
+    if following and (basement_rows or giant_rows):
+        entities.append(make_entity("OneWayPlatform", (wing.stair_x, entry_floor),
+                                    (px_wid - 16 - wing.stair_x, 16), {"name": "entry_bridge"}))
+
     # Keep the steps outside the exhibit area and within one jump of each other.
     for (_, upper, _), (_, lower, _) in zip(rows, rows[1:]):
         intervals = -(-(lower - upper) // 64)
         for step in range(1, intervals):
-            y = lower - round(step * (lower - upper) / intervals)
+            y = 16 * round((lower - step * (lower - upper) / intervals) / 16)
             if wing.flight_lane:
                 x, width = wing.stair_x + ((step - 1) % 2) * 80, 96
             else:
@@ -327,7 +343,7 @@ def build_spec(
     entities.append(
         loading_zone(
             "west_exit", "to the gallery passage", (0, opening_top),
-            (EDGE_WIDTH, ENTRY_HEIGHT), wing.passage, "east_exit", "EdgeExit",
+            (EDGE_WIDTH, ENTRY_HEIGHT), previous or wing.passage, "east_exit", "EdgeExit",
         ),
     )
 
@@ -402,7 +418,7 @@ def build_spec(
         "id": wing.room,
         "level_id": wing.room,
         "world_x": wing.world_x,
-        "world_y": HALL_WORLD_Y,
+        "world_y": world_y,
         "px_wid": px_wid,
         "px_hei": px_hei,
         "fill_collision": "empty",
@@ -450,7 +466,7 @@ def build_gallery_specs(
     """Seat each exhibit once and link the foyer to each exhibit room."""
     first_door, door_spacing = 256, 224
     foyer_width = first_door + len(WINGS) * door_spacing
-    foyer = gallery_room(FOYER_ID, HALL_WORLD_X + 12288, HALL_WORLD_Y, foyer_width)
+    foyer = gallery_room(FOYER_ID, HALL_WORLD_X + 12288, HALL_WORLD_Y - 10000, foyer_width)
     foyer["entities"].extend([
         loading_zone("hub_entry", "Central Hub", (48, 48), (48, 96),
                      "central_hub_complex", "hall_of_characters_door"),
@@ -458,16 +474,35 @@ def build_gallery_specs(
     ])
     specs = [foyer]
     for index, wing in enumerate(WINGS):
-        main_ids, basement_ids, giant_ids = (
-            [cid for cid in ids if categories[cid] == wing.category] for ids in (main, basement, giants)
-        )
-        exhibit = build_spec(main_ids, basement_ids, dialogue, giant_ids, wing=wing)
-        entry_floor = CEILING_PX + main_floors_for(len(main_ids), wing) * wing.slot_height
-        # The foyer can prepare the passages. Each passage can prepare its wing.
-        passage = gallery_room(
-            wing.passage, wing.world_x - PASSAGE_WIDTH,
-            HALL_WORLD_Y + entry_floor - ENTRY_HEIGHT - 16, PASSAGE_WIDTH, east_open=True,
-        )
+        groups = [[cid for cid in ids if categories[cid] == wing.category]
+                  for ids in (main, basement, giants)]
+        chunks = []
+        for tier, (ids, cap) in enumerate(zip(groups, (wing.entry_slots + 2 * wing.slots_per_floor,
+                                                        2 * wing.bays_per_row(wing.basement_bay[0]), 1))):
+            for offset in range(0, len(ids), cap):
+                chunk = [[], [], []]
+                chunk[tier] = ids[offset:offset + cap]
+                chunks.append(chunk)
+        if not chunks:
+            chunks = [[[], [], []]]
+        names = [wing.room if i == 0 else f"{wing.room}_{i + 1}" for i in range(len(chunks))]
+        entry_world_y = HALL_WORLD_Y + index * 20000
+        x = wing.world_x
+        exhibits = []
+        for i, (normal, lower, giant) in enumerate(chunks):
+            required = wing.giant_bay[0] if giant else wing.basement_bay[0] if lower else wing.slot_width
+            width = max(HALL_WIDTH_PX, required + (320 if wing.flight_lane else 240))
+            width = (width + 15) // 16 * 16
+            current = replace(wing, room=names[i], world_x=x, width=width)
+            entry_floor = CEILING_PX + main_floors_for(len(normal), current) * current.slot_height
+            exhibit = build_spec(normal, lower, dialogue, giant, wing=current,
+                                 previous=names[i - 1] if i else wing.passage,
+                                 following=names[i + 1] if i + 1 < len(names) else None,
+                                 world_y=entry_world_y - entry_floor)
+            exhibits.append(exhibit)
+            x += width
+        passage = gallery_room(wing.passage, wing.world_x - PASSAGE_WIDTH,
+                               entry_world_y - ENTRY_HEIGHT - 16, PASSAGE_WIDTH, east_open=True)
         foyer["entities"].append(
             loading_zone(wing.room, wing.name, (first_door + index * door_spacing, 48), (48, 96),
                          wing.passage, "foyer_entry")
@@ -478,7 +513,7 @@ def build_gallery_specs(
             loading_zone("east_exit", wing.name, (PASSAGE_WIDTH - EDGE_WIDTH, 16),
                          (EDGE_WIDTH, ENTRY_HEIGHT), wing.room, "west_exit", "EdgeExit"),
         ])
-        specs.extend([passage, exhibit])
+        specs.extend([passage, *exhibits])
     return specs
 
 
@@ -526,9 +561,8 @@ def main(argv: list[str] | None = None) -> int:
     main_ids, basement_ids, giant_ids, hall_dialogue_ids = plan.main, plan.basement, plan.giants, plan.dialogue
     specs = build_gallery_specs(main_ids, basement_ids, giant_ids, hall_dialogue_ids, categories)
     if not args.spec_only:
-        for spec in specs:
-            if not _apply_to_dedicated_ldtk(args.ldtk, spec, args.overwrite_hand_edits):
-                return 1
+        if not regenerate_world(args.ldtk, specs, args.overwrite_hand_edits):
+            return 1
     args.out.write_text(HEADER + ron_dumps(specs))
 
     if args.print_summary:
@@ -539,6 +573,64 @@ def main(argv: list[str] | None = None) -> int:
         if not args.spec_only:
             print(f"  ldtk written to:   {args.ldtk}")
     return 0
+
+
+def regenerate_world(ldtk_path: Path, specs: list[dict], overwrite_hand_edits: bool = False) -> bool:
+    """Build the dedicated world on a copy and publish it when all rooms succeed."""
+    from ambition_ldtk_tools import generated_record, room_overrides
+    from ambition_ldtk_tools.ldtk import scenery_file
+    from ambition_ldtk_tools.ldtk.io import write_project
+
+    destination = ldtk_path.resolve()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    original = hashlib.sha256(destination.read_bytes()).digest() if destination.exists() else None
+    with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".hall-build-") as folder:
+        candidate = Path(folder) / destination.name
+        candidate_record = generated_record.record_path(candidate)
+        source_record = generated_record.record_path(destination)
+        if destination.exists():
+            shutil.copyfile(destination, candidate)
+            if source_record.exists():
+                shutil.copyfile(source_record, candidate_record)
+            for sidecar in (room_overrides.path_for, scenery_file.path_for):
+                source = sidecar(destination)
+                if source.exists():
+                    shutil.copyfile(source, sidecar(candidate))
+            project = json.loads(candidate.read_text())
+            record = generated_record.load(candidate)
+            wanted = {spec["level_id"] for spec in specs}
+            for level in project.get("levels", []):
+                name = level["identifier"]
+                if name not in wanted and name not in record["generated"]:
+                    print(f"error: {name} is not a generated Hall room", file=sys.stderr)
+                    return False
+                reason = generated_record.check(candidate, level)
+                if reason and not overwrite_hand_edits:
+                    print(f"error: {reason}", file=sys.stderr)
+                    return False
+                level["worldX"] -= 10000000
+            write_project(candidate, project)
+        for spec in specs:
+            if not _apply_to_dedicated_ldtk(candidate, spec, overwrite_hand_edits):
+                return False
+        project = json.loads(candidate.read_text())
+        wanted = {spec["level_id"] for spec in specs}
+        project["levels"] = [level for level in project["levels"] if level["identifier"] in wanted]
+        write_project(candidate, project)
+        record = generated_record.load(candidate)
+        record["generated"] = {name: value for name, value in record["generated"].items() if name in wanted}
+        generated_record.save(candidate, record)
+        _reclaim_replaced_uids(candidate)
+        current = hashlib.sha256(destination.read_bytes()).digest() if destination.exists() else None
+        if current != original:
+            print("error: the Hall world changed during regeneration", file=sys.stderr)
+            return False
+        os.replace(candidate, destination)
+        os.replace(candidate_record, source_record)
+        staged_scenery = scenery_file.path_for(candidate)
+        if staged_scenery.exists():
+            os.replace(staged_scenery, scenery_file.path_for(destination))
+    return True
 
 
 def _apply_to_dedicated_ldtk(ldtk_path: Path, spec: dict[str, Any], overwrite_hand_edits: bool = False) -> bool:

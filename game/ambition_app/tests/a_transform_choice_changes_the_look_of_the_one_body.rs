@@ -50,7 +50,7 @@ pub(crate) fn the_parrots_first_generation_keeps_the_same_gameplay_body() {
     const PARROT: &str = "stochastic_parrot";
     const FIRST: &str = "stochastic_parrot_first_look";
 
-    let mut sim = fixed_60hz_room_sim("hall_of_characters");
+    let mut sim = fixed_60hz_room_sim(&crate::common::hall_room_for(PARROT));
     sim.step_n(base(), 10);
     let [body] = wearers(&mut sim, PARROT).try_into().expect("one parrot in the Hall");
     let state = |sim: &ambition_app::Platformer2dSimHarness| {
@@ -104,18 +104,15 @@ pub(crate) fn the_parrots_first_generation_keeps_the_same_gameplay_body() {
 
 #[test]
 pub(crate) fn the_hall_seats_a_character_once_and_a_transform_puts_each_look_on_that_body() {
-    let mut miscellaneous = fixed_60hz_room_sim("hall_of_characters");
-    let mut main_cast = fixed_60hz_room_sim("hall_of_main_characters");
-    miscellaneous.step_n(base(), 10);
-    main_cast.step_n(base(), 10);
-
     for (character, looks) in [
         ("npc_jeff_hinter", &["npc_jeff_hinter_armored"][..]),
         ("sanic", &["super_sanic"][..]),
         ("mary_o", &["mary_o_tall", "mary_o_tall_classic", "mary_o_fire", "mary_o_cosmic"][..]),
         ("npc_oiler", &["npc_oiler_buff"][..]),
     ] {
-        let sim = if character == "npc_jeff_hinter" { &mut miscellaneous } else { &mut main_cast };
+        let mut room = fixed_60hz_room_sim(&crate::common::hall_room_for(character));
+        room.step_n(base(), 10);
+        let sim = &mut room;
         let bodies = wearers(sim, character);
         assert_eq!(bodies.len(), 1, "the Hall seats `{character}` {} times", bodies.len());
         let body = bodies[0];
@@ -168,7 +165,7 @@ pub(crate) fn a_look_with_a_transform_row_plays_it_when_the_body_changes_into_it
     use ambition_platformer2d::combat::transform_beat::TransformBeat;
     use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
 
-    let mut sim = fixed_60hz_room_sim("hall_of_characters");
+    let mut sim = fixed_60hz_room_sim(&crate::common::hall_room_for("npc_jeff_hinter"));
     sim.step_n(base(), 10);
     let body = wearers(&mut sim, "npc_jeff_hinter")[0];
 
@@ -203,7 +200,8 @@ pub(crate) fn the_bull_train_robber_and_oiler_play_both_directions_of_their_tran
         ("hall_of_characters", "train_robber", "train_robber_robot"),
         ("hall_of_main_characters", "npc_oiler", "npc_oiler_buff"),
     ] {
-        let mut sim = fixed_60hz_room_sim(room);
+        let _ = room;
+        let mut sim = fixed_60hz_room_sim(&crate::common::hall_room_for(character));
         sim.step_n(base(), 10);
         let bodies = wearers(&mut sim, character);
         assert_eq!(bodies.len(), 1, "the Hall seats {character} once");

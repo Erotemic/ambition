@@ -64,11 +64,11 @@ fn walks_at(room: &str, character: &str) -> (f32, bool) {
 #[test]
 fn a_body_that_authors_its_feel_walks_at_the_speed_its_brain_asks_for() {
     // The control: a body with no authored feel. It was right before.
-    let (plain, authors) = walks_at("hall_of_characters", "npc_architect");
+    let (plain, authors) = walks_at(&crate::common::hall_room_for("npc_architect"), "npc_architect");
     assert!(!authors, "control: the architect authors its feel now; choose another body");
     assert!((plain - ASKED).abs() < 4.0, "control: a plain body asked for {ASKED} px/s walked at {plain:.1}");
     // The subject.
-    let (mary, authors) = walks_at("hall_of_main_characters", "mary_o");
+    let (mary, authors) = walks_at(&crate::common::hall_room_for("mary_o"), "mary_o");
     assert!(authors, "premise: Mary-O authors her movement feel");
     assert!(
         (mary - ASKED).abs() < 4.0,

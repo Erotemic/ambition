@@ -94,13 +94,13 @@ fn assert_built_as_prepared(world: &mut World, when: &str) -> usize {
 /// locomotion, sits in the wing of main characters.
 #[test]
 fn a_replayed_room_is_rebuilt_with_the_persona_the_room_load_built() {
-    let traits = replay_rebuilds_personas("hall_of_characters", 100);
+    let traits = replay_rebuilds_personas(&crate::common::hall_room_for("npc_exploding_mite"), 5);
     assert!(
         traits > 0,
         "the Hall must place a character that authors death traits (the mites), \
          or the capability arm is vacuous"
     );
-    replay_rebuilds_personas("hall_of_main_characters", 10);
+    replay_rebuilds_personas(&crate::common::hall_room_for("sanic"), 5);
 }
 
 /// Replay `room` and compare every rebuilt body with the room load; returns
@@ -110,7 +110,7 @@ fn replay_rebuilds_personas(room: &str, at_least: usize) -> usize {
     sim.step_n(base(), 10);
     let loaded = persona_facts(sim.world_mut());
     let traits = assert_built_as_prepared(sim.world_mut(), "room load");
-    if room == "hall_of_main_characters" {
+    if room == crate::common::hall_room_for("sanic") {
         assert!(
             loaded.values().any(|(_, worn, _)| worn == "sanic"),
             "the main characters' wing must still place `sanic`, a character with \
@@ -229,7 +229,7 @@ fn a_rebuilt_body_is_complete_before_anything_decides_for_it() {
     let record = sim.world().resource::<UnattachedAtDecision>();
     let rebuilt = record.seen.difference(&loaded).count();
     assert!(
-        rebuilt > 100,
+        rebuilt > 5,
         "the replay must rebuild the Hall's brained bodies and the decision pass \
          must see them, or this is not about rebuilt bodies ({rebuilt} seen)"
     );

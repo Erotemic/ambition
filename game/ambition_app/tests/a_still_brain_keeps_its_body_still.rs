@@ -29,7 +29,7 @@ fn actors(sim: &mut ambition_app::Platformer2dSimHarness) -> Vec<(Entity, String
 /// seconds later. Not only the slug: the rule is one population policy.
 #[test]
 fn every_hall_actor_stays_where_it_settled() {
-    let mut sim = fixed_60hz_room_sim("hall_of_characters");
+    let mut sim = fixed_60hz_room_sim(&crate::common::hall_room_for("npc_puppy_slug"));
     // Settle: a body placed above its floor lands first.
     sim.step_n(base(), 120);
     let settled = actors(&mut sim);

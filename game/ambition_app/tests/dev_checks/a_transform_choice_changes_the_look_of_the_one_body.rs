@@ -43,7 +43,7 @@ fn the_armor_choice_of_his_hall_conversation_puts_the_armor_on_him() {
     use crate::alices_reading_reaches_bob::npc;
     use ambition_platformer2d::combat::transform_beat::TransformBeat;
 
-    let mut app = app_in_room("hall_of_characters");
+    let mut app = app_in_room(&crate::common::hall_room_for("npc_jeff_hinter"));
     let hinter = npc(&mut app, "npc_jeff_hinter");
     choose_form_in_conversation(&mut app, hinter, "Put the armor on.");
 
@@ -62,7 +62,7 @@ fn oilers_hall_conversation_takes_him_to_max_power_and_back() {
     use crate::alices_reading_reaches_bob::{dialog_active, npc, tap};
     use ambition_platformer2d::combat::transform_beat::TransformBeat;
 
-    let mut app = app_in_room("hall_of_characters");
+    let mut app = app_in_room(&crate::common::hall_room_for("npc_oiler"));
     let oiler = npc(&mut app, "npc_oiler");
     for (choice, form) in [("Show me Max Power.", "npc_oiler_buff"), ("Ease back down.", "npc_oiler")] {
         choose_form_in_conversation(&mut app, oiler, choice);

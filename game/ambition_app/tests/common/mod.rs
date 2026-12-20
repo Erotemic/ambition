@@ -142,6 +142,36 @@ pub fn fixed_60hz_room_sim(room: &str) -> Platformer2dSimHarness {
         .expect("Platformer2dSimHarness::new")
 }
 
+/// Find the generated room that seats a character.
+pub fn hall_rooms() -> &'static std::collections::HashMap<String, String> {
+    static ROOMS: std::sync::OnceLock<std::collections::HashMap<String, String>> = std::sync::OnceLock::new();
+    ROOMS.get_or_init(|| {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../ambition_map_assets/ambition_content/worlds/hall_of_characters.ldtk");
+        let world: serde_json::Value = serde_json::from_slice(&std::fs::read(path).expect("Hall world"))
+            .expect("Hall JSON");
+        let mut seats = std::collections::HashMap::new();
+        for level in world["levels"].as_array().expect("Hall levels") {
+            for layer in level["layerInstances"].as_array().expect("room layers") {
+                for entity in layer["entityInstances"].as_array().expect("layer entities") {
+                    if entity["__identifier"] != "NpcSpawn" { continue; }
+                    for field in entity["fieldInstances"].as_array().expect("spawn fields") {
+                        if field["__identifier"] == "character_id" {
+                            seats.insert(field["__value"].as_str().expect("character id").to_owned(),
+                                         level["identifier"].as_str().expect("room id").to_owned());
+                        }
+                    }
+                }
+            }
+        }
+        seats
+    })
+}
+
+pub fn hall_room_for(character: &str) -> String {
+    hall_rooms().get(character).unwrap_or_else(|| panic!("the Hall has no seat for {character}")).clone()
+}
+
 /// Make the session one that BEGAN without `items`. The demo's starting bag
 /// unlocks every real item (2026-10-30), so a fixture about how the player
 /// GETS an item (a pickup, a boss drop, a grant) must first take the item

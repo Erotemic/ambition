@@ -1060,3 +1060,8 @@ npc_robot_trek
 npc_capital_dispatcher
 npc_capital_vendor
 npc_capital_salvager
+
+[Additional exhibits]
+gram_reaper_basis_anchor
+farm_hen
+great_puppy_slug

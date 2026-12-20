@@ -8,6 +8,7 @@ deterministic."""
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -279,18 +280,24 @@ def test_the_committed_hall_is_the_one_the_catalogs_generate():
         doors = [e["fields"] for e in foyer["entities"] if e["type"] == "LoadingZone"]
         assert any(door["name"] == wing.name and door["target_room"] == wing.passage for door in doors)
         passage = by_id[wing.passage]
-        exhibit = by_id[wing.room]
-        assert not any(e["type"] == "NpcSpawn" for e in passage["entities"])
         exits = [e for e in passage["entities"] if e["type"] == "LoadingZone"]
         assert {e["fields"]["target_room"] for e in exits} == {FOYER_ID, wing.room}
-        assert passage["world_x"] + passage["px_wid"] == exhibit["world_x"]
-        east = next(e for e in exits if e["fields"]["id"] == "east_exit")
-        west = next(e for e in exhibit["entities"] if e["type"] == "LoadingZone")
-        assert passage["world_y"] + east["px"][1] == exhibit["world_y"] + west["px"][1]
-        seated = [e["fields"]["character_id"] for e in exhibit["entities"] if e["type"] == "NpcSpawn"]
-        assert seated
-        assert all(categories[cid] == wing.category for cid in seated)
-        seats.extend(seated)
+        rooms = [by_id[wing.room]]
+        while True:
+            east = next((e for e in rooms[-1]["entities"] if e["type"] == "LoadingZone" and e["fields"]["id"] == "east_exit"), None)
+            if east is None:
+                break
+            nxt = by_id[east["fields"]["target_room"]]
+            west = next(e for e in nxt["entities"] if e["type"] == "LoadingZone" and e["fields"]["id"] == "west_exit")
+            assert west["fields"]["target_room"] == rooms[-1]["id"]
+            assert rooms[-1]["world_x"] + rooms[-1]["px_wid"] == nxt["world_x"]
+            assert rooms[-1]["world_y"] + east["px"][1] == nxt["world_y"] + west["px"][1]
+            rooms.append(nxt)
+        for exhibit in rooms:
+            seated = [e["fields"]["character_id"] for e in exhibit["entities"] if e["type"] == "NpcSpawn"]
+            assert seated
+            assert all(categories[cid] == wing.category for cid in seated)
+            seats.extend(seated)
     assert sorted(seats) == sorted(main + basement + giants)
 
 
@@ -331,7 +338,22 @@ def test_authored_hall_conversations_resolve():
     assert not missing, f"write or bind Hall conversations for: {missing}"
     pedestals = {
         entity["fields"]["character_id"]: entity["fields"]["dialogue_id"]
-        for entity in build_spec(main, basement, dialogue_ids, giants)["entities"]
+        for entity in build_spec(main, basement, dialogue_ids, giants, wing=replace(MISC, width=2048))["entities"]
         if entity["type"] == "NpcSpawn"
     }
     assert pedestals == {cid: dialogue_ids.get(cid, "") for cid in seats}
+
+
+def test_story_and_boss_roles_take_priority_over_species():
+    pack = cast.Pack(Path('.'))
+
+    def category(cid, tags, bosses=()):
+        character = cast.Character(cid, pack, Path('catalog.ron'), 1, {'tags': tags})
+        return cast.hall_category(character, set(), set(bosses))
+
+    assert category('person', ['developed', 'animal']) == 'main'
+    assert category('boss', ['developed', 'animal'], ['boss']) == 'bosses'
+    assert category('wolf', ['animal', 'spectral']) == 'fantasy'
+    assert category('dinosaur', ['animal', 'prehistoric']) == 'prehistoric'
+    assert category('dog', ['animal', 'dog']) == 'animals'
+    assert category('robot', ['machine']) == 'machines'

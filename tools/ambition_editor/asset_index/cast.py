@@ -518,20 +518,24 @@ def hall_category(character: Character, chargen: set[str], bosses: set[str]) -> 
     ecology = set(cast_info.get("roles", {}).get("ecology", []))
     if character.id in bosses:
         return "bosses"
-    if cast_info.get("importance") == "Primary" or "player" in tags:
+    if "developed" in tags or cast_info.get("importance") == "Primary" or "player" in tags:
         return "main"
-    if tags.intersection({"fantasy", "goblin", "fey", "undead", "draconic", "elemental", "spectral", "yokai", "cryptid", "power_creep"}):
+    if tags.intersection({"ghost", "spirit", "cloud_sheep", "spectral", "undead", "fantasy", "goblin", "fey", "draconic", "elemental", "yokai", "cryptid", "power_creep"}):
         return "fantasy"
     species = tags.intersection({"bird", "dinosaur", "fish", "insect", "lizard"})
-    if (
-        "animal" in tags
-        or ecology.intersection({"wildlife", "prehistoric"})
-        or (species and not tags.intersection({"npc", "humanoid", "story"}))
-    ):
+    animal = "animal" in tags or ecology.intersection({"wildlife", "prehistoric"}) or (
+        species and not tags.intersection({"npc", "humanoid", "story"})
+    )
+    if animal and (tags.intersection({"prehistoric", "dinosaur", "ice_age"}) or "prehistoric" in ecology):
+        return "prehistoric"
+    if animal:
         return "animals"
-    if character.id in chargen and cast_info.get("importance") in (None, "Unclassified", "Background"):
-        return "chargen"
-    return "misc"
+    if tags.intersection({"machine", "robot", "automaton", "mechanical", "civilian_robot"}):
+        return "machines"
+    if "enemy" in tags and "peaceful" not in tags:
+        return "adversaries"
+    return "chargen"
+
 
 
 def hall_seats(path: Path) -> dict[str, list[str]]:

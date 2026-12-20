@@ -38,7 +38,7 @@ def zones(world: dict) -> dict:
                 if f.get("activation") != "EdgeExit" or not f.get("id"):
                     continue
                 x, y = e["px"]
-                out[f["id"]] = dict(level=level, x=level["worldX"] + x, y=level["worldY"] + y, w=e["width"], h=e["height"],
+                out[(level["identifier"], f["id"])] = dict(level=level, x=level["worldX"] + x, y=level["worldY"] + y, w=e["width"], h=e["height"],
                                     rx=x, ry=y, target_room=f.get("target_room"), target_zone=f.get("target_zone"))
     return out
 
@@ -61,11 +61,12 @@ def check(path: Path) -> list[str]:
                 found.append(f"overlap: {a['identifier']} and {b['identifier']}")
     all_zones = zones(world)
     seen = set()
-    for zid, z in all_zones.items():
-        other = all_zones.get(z["target_zone"] or "")
-        if other is None or (z["target_zone"], zid) in seen:
+    for (room, zid), z in all_zones.items():
+        target = (z["target_room"], z["target_zone"])
+        other = all_zones.get(target)
+        if other is None or (target, (room, zid)) in seen:
             continue
-        seen.add((zid, z["target_zone"]))
+        seen.add(((room, zid), target))
         a, b = z["level"]["identifier"], other["level"]["identifier"]
         sa, sb = side(z), side(other)
         # A room whose side leads into its own other side is a deliberate

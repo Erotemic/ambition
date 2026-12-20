@@ -36,6 +36,13 @@ fn visit(room, phase) {
     let host = hosts[0];
     let guest = guests[0];
     if phase == 0 {
+        // Meet at the desk. Garrett can finish the invitation at the cart
+        // while Alice crosses the yard.
+        let desks = room.marks.filter(|mark| mark.name == "intro_writing_station");
+        if desks.is_empty() { throw "the workshop has no intro_writing_station mark"; }
+        let desk = desks[0].position[0];
+        let approach = abs(host.position[0] - desk) + global::SPEAKING_DISTANCE * 0.5;
+        if abs(guest.position[0] - desk) > approach { return 0; }
         this.command("actor.walk_to npc_creator intro_writing_station goes_on_its_way");
         return 1;
     }

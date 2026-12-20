@@ -229,3 +229,33 @@ fn the_creator_offers_optional_practice_before_the_raid() {
         }
     }
 }
+
+#[test]
+fn scout_can_meet_alice_during_practice_and_resume_the_lesson() {
+    use crate::alices_reading_reaches_bob::{converse, flag, npc};
+    use ambition_platformer2d::engine_core::BodyKinematics;
+
+    let mut app = opening(60.0);
+    crate::common::scene_trace::install(&mut app);
+    finish_the_opening(&mut app);
+    converse(&mut app, "npc_creator", &["Okay."]);
+    for _ in 0..1200 {
+        if flag(&app, "alice_at_the_workshop") { break; }
+        app.update();
+    }
+    assert!(flag(&app, "alice_at_the_workshop") && flag(&app, "intro_training_active"));
+    assert!(!flag(&app, "intro_greeting_started"));
+    let host = npc(&mut app, "npc_creator");
+    let station = app.world().get::<BodyKinematics>(host).unwrap().pos;
+    let lines = converse(&mut app, "npc_alice", &["Not today.", "‹go›"]);
+    assert!(lines.iter().any(|line| line.contains("I'm Alice.")), "{lines:?}");
+    assert!(!flag(&app, "intro_training_active"));
+    for _ in 0..600 {
+        if flag(&app, "intro_greeting_started") { break; }
+        app.update();
+    }
+    assert!(flag(&app, "intro_greeting_started"));
+    assert!(app.world().get::<BodyKinematics>(host).unwrap().pos.x > station.x);
+    converse(&mut app, "npc_creator", &["Show me the basics."]);
+    assert!(flag(&app, "intro_training_active"));
+}

@@ -24,7 +24,7 @@ use bevy::time::TimeUpdateStrategy;
 
 use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
 use crate::alices_reading_reaches_bob::{
-    the_shipped_session, dialog_active, npc, put_body_at, tap,
+    the_shipped_session, dialog_active, npc, put_body_at, tap, BOB,
 };
 
 fn body_text(app: &App) -> String {
@@ -63,8 +63,7 @@ fn a_conversation_waits_under_the_pause_menu() {
     // A pinned frame so the typewriter moves a known amount per update.
     app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f64(1.0 / 60.0)));
     let body = primary_body(&mut app);
-    cross(&mut app, body, PlayerSlot(0), "intro_hobford_lane");
-    // Bob measures the bank in the lane.
+    cross(&mut app, body, PlayerSlot(0), BOB);
     let bob = npc(&mut app, "npc_bob");
     let at = app.world().get::<BodyKinematics>(bob).expect("a live NPC").pos;
     put_body_at(&mut app, body, at);
@@ -118,6 +117,31 @@ fn a_conversation_waits_under_the_pause_menu() {
     assert_ne!(menu_page(&app), page, "Left then Confirm did not turn the pause menu");
     assert_eq!(body_text(&app), held, "a press for the pause menu reached the conversation");
     assert_eq!(shown_dialog_boxes(&mut app), 0, "the box came back while the menu is open");
+
+    // The log has the full line while the conversation still shows its first letters.
+    for _ in 0..4 {
+        if menu_page(&app) == Some(MenuPage::Quest) {
+            break;
+        }
+        tap(&mut app, KeyCode::KeyE);
+    }
+    assert_eq!(menu_page(&app), Some(MenuPage::Quest));
+    tap(&mut app, KeyCode::ArrowDown);
+    for _ in 0..4 {
+        app.update();
+    }
+    let pages = app.world().try_query::<&ActiveMenuPages<MenuPage, MenuPageAction>>()
+        .unwrap().single(app.world()).unwrap();
+    let quest = pages.pages.iter().find(|page| page.id == MenuPage::Quest).unwrap();
+    let speech = app.world().resource::<ambition_platformer2d::dialog::RecentDialogue>()
+        .lines(ambition_platformer2d::input::ParticipantId::PRIMARY).next().unwrap();
+    assert!(speech.contains(&held));
+    let shown = quest.nodes.iter().filter_map(|node| match node {
+        ambition_platformer2d::menu::MenuNode::Text { text, .. } => Some(text.as_str()),
+        _ => None,
+    }).collect::<Vec<_>>().join(" ");
+    assert!(shown.contains(speech), "{speech:?} in {shown:?}");
+    assert_eq!(body_text(&app), held);
 
     // Escape returns from each nested page and closes the menu at its root.
     for _ in 0..4 {

@@ -182,11 +182,7 @@ pub(crate) fn the_errand_and_the_lifted_barrier_survive_a_reload() {
     let (root, written) = the_save_file(&mut app);
     drop(app);
 
-    let mut app = a_session_loaded_from(&root);
-    assert_eq!(
-        without_resident_travel(app.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data()),
-        without_resident_travel(&written),
-    );
+    let mut app = a_session_loaded_from(&root, &written);
     assert_eq!(live_room(&mut app), BOB, "the map handoff is the last checkpoint");
     assert!(flag(&app, "hobford_ga_survey_pass"));
     for _ in 0..60 {
@@ -274,9 +270,6 @@ pub(crate) fn a_rendered_shipped_session() -> App {
     the_player_enters(app, false)
 }
 
-/// A new App, in this process, whose persistence root is `root`: its Startup
-/// reads the save file there (`load_save_at_startup`), before the gameplay
-/// route starts.
 /// `save` without what moves on its own while a loaded session settles: the
 /// residents' journeys (`actor.journeys`) and where their bodies stand (the
 /// whereabouts of `NpcSpawn` placements). Residents travel by the day clock,
@@ -295,13 +288,19 @@ pub(crate) fn without_resident_travel(
     value
 }
 
-pub(crate) fn a_session_loaded_from(root: &ambition_platformer2d::persistence::PersistenceRoot) -> App {
+fn a_session_loaded_from(
+    root: &ambition_platformer2d::persistence::PersistenceRoot,
+    written: &ambition_platformer2d::persistence::save_data::AmbitionGameSaveData,
+) -> App {
     use ambition_app::app::{build_visible_app_with, VisibleRenderMode};
     use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId};
     let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, true, crate::common::in_the_sandbox_hub);
     app.insert_resource(root.clone());
     app.finish();
     app.update();
+    // Compare all records before the first live room adds residents or moves them.
+    let loaded = app.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>();
+    assert_eq!(loaded.data(), written);
     app.world_mut().write_message(ShellCommand::ReplaceWith {
         route: ShellRouteId::new("ambition_gameplay"),
         request: None,
@@ -463,9 +462,9 @@ pub(crate) fn a_death_sends_the_blink_back_to_where_it_lay() {
     assert!(gate_stands(&app, RETURN_LOCK), "the gate must close when the flag is removed");
 
     arrive_in(&mut app, MEADOW);
-    let (root, _) = the_save_file(&mut app);
+    let (root, written) = the_save_file(&mut app);
     drop(app);
-    let mut app = a_session_loaded_from(&root);
+    let mut app = a_session_loaded_from(&root, &written);
     assert_eq!(live_room(&mut app), "central_hub_complex");
     assert_eq!(take_at_fixture_start(&mut app, &blink), found_at, "the saved Blink must return to its home position");
 }

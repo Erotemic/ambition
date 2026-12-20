@@ -130,12 +130,19 @@ impl Departed {
     }
 }
 
-/// A body a scene set on a foe and asked to answer when the fight ends (an
-/// `actor.fight` with a result): when the foe is beaten or falls, when the
-/// fighter is, or when either is gone. Rollback state; the next direction
-/// replaces it.
+/// The encounter can end before a participant dies.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FightRole {
+    Ordinary,
+    Survivor,
+    RetreatingBoss,
+}
+
+/// Track a directed fight until a participant falls or leaves, or a new
+/// direction replaces it. A protected fighter can yield at one health.
 #[derive(Component, Clone, Debug, PartialEq, Eq)]
 pub struct Fighting {
+    pub role: FightRole,
     pub foe: SimId,
     pub reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
 }
@@ -143,7 +150,7 @@ pub struct Fighting {
 impl Fighting {
     /// One number for the rollback probe.
     pub fn probe(&self) -> u64 {
-        ae::navigation::mix(ae::snapshot::checksum_bytes(self.foe.as_str().as_bytes()))
+        ae::navigation::mix(ae::snapshot::checksum_bytes(self.foe.as_str().as_bytes()) ^ self.role as u64)
     }
 }
 
@@ -602,6 +609,14 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_command(
         CommandDescriptor {
+            id: CommandId::new("actor", "stand_down"),
+            summary: "clear the fight and restore the peaceful character's own policy",
+            params: &[CHARACTER],
+        },
+        stand_down,
+    );
+    app.publish_command(
+        CommandDescriptor {
             id: CommandId::new("actor", "release"),
             summary: "give each body of a character in the asking room its own brain again, and no errand of place",
             params: &[CHARACTER],
@@ -650,6 +665,24 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
         fight,
         Deferred { outcomes: outcomes::FIGHT, cancel: DeferredCancel::Owner(cancel_directed_work) },
     );
+    app.publish_deferred_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "fight_to_yield"),
+            summary: "fight a foe and keep at least one health until the fight ends",
+            params: &[CHARACTER, TARGET],
+        },
+        |world, args, context| direct_fight(world, args, context, FightRole::Survivor),
+        Deferred { outcomes: outcomes::FIGHT, cancel: DeferredCancel::Owner(cancel_directed_work) },
+    );
+    app.publish_deferred_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "fight_as_boss"),
+            summary: "show the fighter's health and keep it alive for a directed retreat",
+            params: &[CHARACTER, TARGET],
+        },
+        |world, args, context| direct_fight(world, args, context, FightRole::RetreatingBoss),
+        Deferred { outcomes: outcomes::FIGHT, cancel: DeferredCancel::Owner(cancel_directed_work) },
+    );
     app.publish_command(
         CommandDescriptor {
             id: CommandId::new("actor", "launch"),
@@ -676,6 +709,14 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             params: &[ROOM_ANCHOR, PLACE],
         },
         landed_at,
+    );
+    app.publish_condition(
+        ConditionDescriptor {
+            id: ConditionId::new("actor", "in_directed_fight"),
+            summary: "a body of the character still has a directed fight",
+            params: &[CHARACTER],
+        },
+        in_directed_fight,
     );
     app.publish_condition(
         ConditionDescriptor {
@@ -1301,6 +1342,27 @@ fn form_up(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
     send(world, &[args[0].clone(), args[1].clone(), args[3].clone()], room, "form_up", None, spacing, None)
 }
 
+/// A scene can end a fight without changing a bystander's disposition.
+fn stand_down(
+    world: &mut World,
+    args: &[AuthoredArg],
+    context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext,
+) -> CommandOutcome {
+    let Some(who) = Who::of(&args[0]) else {
+        return CommandOutcome::refused("actor.stand_down needs a fighter");
+    };
+    let cast = match cast_of(world, who, context.room) {
+        Ok(cast) => cast,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    for (body, id, room) in cast {
+        cancel_replaced(world, body);
+        world.entity_mut(body).remove::<Fighting>();
+        world.write_message(super::ReleaseProvocation::new(LiveBodyId::new(id, room)));
+    }
+    CommandOutcome::Done
+}
+
 fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
     let room = context.room;
     let Some(character) = Who::of(&args[0]) else {
@@ -1631,6 +1693,15 @@ fn shove(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
 }
 
 fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    direct_fight(world, args, context, FightRole::Ordinary)
+}
+
+fn direct_fight(
+    world: &mut World,
+    args: &[AuthoredArg],
+    context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext,
+    role: FightRole,
+) -> CommandOutcome {
     let room = context.room;
     use ambition_combat::components::{ActorAggression, ActorDisposition, AggressionMode, Grudge};
     let (Some(character), Some(target)) = (Who::of(&args[0]), Who::of(&args[1])) else {
@@ -1711,19 +1782,18 @@ fn fight(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     if set == 0 {
         return CommandOutcome::refused(format!("no body of {character} has a provoked mind to fight with"));
     }
-    let Some(reply) = context.reply.clone() else { return CommandOutcome::Done };
-    let Some((body, foe)) = set_on.first().copied() else { return CommandOutcome::Done };
-    let Some(foe) = world.get::<SimId>(foe).cloned() else {
-        return CommandOutcome::refused("the foe has no identity to follow the fight by");
-    };
-    cancel_replaced(world, body);
-    world.entity_mut(body).insert(Fighting { foe, reply: Some(reply) });
-    CommandOutcome::Queued
+    for (body, foe) in set_on {
+        cancel_replaced(world, body);
+        world.entity_mut(body).remove::<Fighting>();
+        if role != FightRole::Ordinary || context.reply.is_some() {
+            let Some(foe) = world.get::<SimId>(foe).cloned() else {
+                return CommandOutcome::refused("the foe has no identity to follow the fight by");
+            };
+            world.entity_mut(body).insert(Fighting { foe, role, reply: context.reply.clone() });
+        }
+    }
+    if context.reply.is_some() { CommandOutcome::Queued } else { CommandOutcome::Done }
 }
-
-
-
-
 
 /// A falling body can cross the horizontal mark before its feet reach the floor.
 fn landed_at(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
@@ -1747,6 +1817,22 @@ fn landed_at(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         && (bounds.min.x..=bounds.max.x).contains(&at.x)
         && (bounds.max.y - at.y).abs() <= 2.0;
     ConditionOutcome::from_bool(landed, || WhyNot::new("actor.landed_at", id.to_string(), format!("not standing at {mark}")))
+}
+
+fn in_directed_fight(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let fighting = match Who::of(&args[0]) {
+        Some(Who::Body(id, room)) => match bound_body(world, id, room) {
+            Ok((body, alive)) => alive && world.get::<Fighting>(body).is_some(),
+            Err(refusal) => return refusal,
+        },
+        Some(Who::Character(character)) => world
+            .try_query::<(&CharacterForm, &Fighting)>()
+            .is_some_and(|mut bodies| bodies.iter(world).any(|(form, _)| form.id() == character)),
+        None => return ConditionOutcome::Unanswerable("actor.in_directed_fight needs a character".into()),
+    };
+    ConditionOutcome::from_bool(fighting, || {
+        WhyNot::new("actor.in_directed_fight", format!("{:?}", args[0]), "no directed fight")
+    })
 }
 
 fn health_at_most(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {

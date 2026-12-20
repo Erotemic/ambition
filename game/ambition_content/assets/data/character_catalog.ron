@@ -5745,7 +5745,6 @@
             // repertoire is not a bigger body.
             locomotion_preset: Some("hall_walk"),
             provoked_profile: Some("survey_skirmisher"),
-            death_traits: Some((beaten_at: Some(1))),
             max_health: Some(10),
             tags: ["intro", "cartographer"],
         barks: (
@@ -5773,7 +5772,6 @@
             // repertoire is not a bigger body.
             locomotion_preset: Some("hall_walk"),
             provoked_profile: Some("survey_guard"),
-            death_traits: Some((beaten_at: Some(1))),
             max_health: Some(10),
             tags: ["intro", "cartographer"],
         barks: (
@@ -6263,7 +6261,6 @@
             locomotion: Some((run_speed: 120.0, move_style: WalkHeavy)),
             abilities: Some([Walk, Attack]),
             provoked_profile: Some("bear_mauler_brute"),
-            death_traits: Some((beaten_at: Some(1))),
             max_health: Some(32),
             mass: Some(8.0),
             tags: ["boss", "bear"],

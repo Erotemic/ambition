@@ -666,10 +666,16 @@ impl LiveRoomRow for ActorRenderView {
 
 #[derive(Resource, Default, Clone, Debug)]
 pub struct ActorRenderIndex {
+    encounters: Vec<(String, Option<LiveRoomInstance>)>,
     rows: LiveRoomRows<ActorRenderView>,
 }
 
 impl ActorRenderIndex {
+    /// Directed bosses use their ordinary character art and combat policy.
+    pub fn encounters(&self) -> impl Iterator<Item = (&str, &ActorRenderView)> {
+        self.encounters.iter().filter_map(|(id, room)| Some((id.as_str(), self.get_in(id, *room)?)))
+    }
+
     /// Build an index from explicit rows — see
     /// [`FeatureViewIndex::from_rows`] for why a read-model owes its consumers
     /// a fixture constructor.
@@ -747,6 +753,8 @@ impl ActorRenderIndex {
 /// Join actor data and [`ActorRenderSize`] on the same entity before drawing.
 pub fn rebuild_actor_render_index(
     mut index: ResMut<ActorRenderIndex>,
+    #[cfg(feature = "simulation")]
+    fights: Query<(&FeatureId, Entity, &ambition_platformer2d_actor::body::direction::Fighting)>,
     actors: Query<
         (
             Entity,
@@ -768,6 +776,26 @@ pub fn rebuild_actor_render_index(
 ) {
     index.begin_rebuild();
     let registry = registry.get();
+    #[cfg(feature = "simulation")]
+    {
+        use ambition_platformer2d_actor::body::direction::FightRole;
+        let mut count = 0;
+        for (id, entity, fight) in &fights {
+            if fight.role != FightRole::RetreatingBoss {
+                continue;
+            }
+            if let Some((key, room)) = index.encounters.get_mut(count) {
+                if key != id.as_str() {
+                    id.as_str().clone_into(key);
+                }
+                *room = live.of(entity);
+            } else {
+                index.encounters.push((id.as_str().to_owned(), live.of(entity)));
+            }
+            count += 1;
+        }
+        index.encounters.truncate(count);
+    }
     for (entity, id, identity, combat, config, worn, skin, render_size, granted) in &actors {
         let fitted_skin = skin.and_then(|skin| registry?.get(skin.id()))
             .is_some_and(|look| look.skin_of.is_some());

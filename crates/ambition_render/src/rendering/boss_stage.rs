@@ -106,8 +106,13 @@ fn card_rise(card: f32) -> UiRect {
 /// Run condition of the passes that draw a boss's stage, card, finish and
 /// bar: the boss read model holds a row, or held one last frame, the run
 /// that puts each away. With no row each draws a lit, empty stage.
-pub fn bosses_are_shown_or_were(index: Option<Res<BossRenderIndex>>, mut was: Local<bool>) -> bool {
-    let now = index.is_some_and(|index| ambition_sim_view::RowView::has_rows(&*index));
+pub fn bosses_are_shown_or_were(
+    index: Option<Res<BossRenderIndex>>,
+    actors: Option<Res<ambition_sim_view::ActorRenderIndex>>,
+    mut was: Local<bool>,
+) -> bool {
+    let now = index.is_some_and(|index| ambition_sim_view::RowView::has_rows(&*index))
+        || actors.is_some_and(|actors| actors.encounters().next().is_some());
     let run = now || *was;
     *was = now;
     run

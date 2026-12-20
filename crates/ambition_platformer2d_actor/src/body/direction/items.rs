@@ -937,7 +937,7 @@ mod tests {
         };
         let (walk, fight, nobody) = (reply(&mut world, 0), reply(&mut world, 1), reply(&mut world, 2));
         let walker = world.spawn((ae::BodyKinematics::default(), Visit::owned(ae::Vec2::new(300.0, 0.0), VisitOwner::Direction).answering(Some(walk.clone())))).id();
-        let fighter = world.spawn(Fighting { foe: SimId::placement("foe"), reply: Some(fight.clone()) }).id();
+        let fighter = world.spawn(Fighting { role: crate::body::direction::FightRole::Ordinary, foe: SimId::placement("foe"), reply: Some(fight.clone()) }).id();
         assert_eq!(cancel_directed_work(&mut world, &walk), Ok(()));
         let held = world.get::<Visit>(walker).expect("the body is held");
         assert!(held.reply.is_none() && held.place == ae::Vec2::ZERO, "it is held where it stands: {held:?}");

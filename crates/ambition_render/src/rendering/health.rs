@@ -92,6 +92,7 @@ pub fn sync_boss_health_bar_overlay(
     mut commands: Commands,
     overlays: Query<(Entity, &BossHealthBarOverlayVisual)>,
     boss_render: Res<BossRenderIndex>,
+    actors: Option<Res<ActorRenderIndex>>,
     feature_views: Res<FeatureViewIndex>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     primary: ambition_platformer2d_shared_tangle::body::PrimaryLiveRoom,
@@ -111,19 +112,24 @@ pub fn sync_boss_health_bar_overlay(
     let fought_in = |room: Option<Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>>,
                      view: Option<Entity>,
                      rect: Option<(BVec2, BVec2)>| {
-        let mut fought: Vec<(&str, DrawnBossBar)> = boss_render.iter().filter_map(|(id, ident)| {
-            let row = feature_views.get_in(id, ident.room)?;
+        let mut fought: Vec<(&str, DrawnBossBar)> = boss_render.iter()
+            .filter(|(_, boss)| boss.fighting)
+            .map(|(id, boss)| (id, boss.room, &boss.name))
+            .chain(actors.iter().flat_map(|index| index.encounters())
+                .map(|(id, actor)| (id, actor.room, &actor.name)))
+            .filter_map(|(id, occurrence, name)| {
+            let row = feature_views.get_in(id, occurrence)?;
             if room.is_some_and(|room| room.is_none() || row.room != room) {
                 return None;
             }
-            (row.alive && ident.fighting).then(|| {
+            row.alive.then(|| {
                 let health = Health {
                     current: row.hp_current,
                     max: row.hp_max,
                     invulnerable: Default::default(),
                 };
                 DrawnBossBar {
-                    name: ident.name.clone(),
+                    name: name.clone(),
                     hp_text: format!("{} / {}", health.current.max(0), health.max.max(1)),
                     fill_percent: health.ratio().clamp(0.0, 1.0) * 100.0,
                     view,

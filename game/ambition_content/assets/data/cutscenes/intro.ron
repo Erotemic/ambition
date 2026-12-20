@@ -142,7 +142,7 @@
         holds: Cast,
         beats: [
             Say(role: "bob", text: "Mind that crown! I'll take the other side."),
-            Command(line: "actor.fight @bob barrow_king"),
+            Command(line: "actor.fight_to_yield @bob barrow_king"),
         ],
         seen_flag: Some("bob_fought_the_king"),
     ),
@@ -222,7 +222,7 @@
         holds: Cast,
         beats: [
             Branch(condition: "world.flag_set bob_fought_the_king and actor.count_is npc_bob 1 and not world.flag_set intro_raid_ready", then: [
-                Command(line: "actor.release npc_bob"),
+                Command(line: "actor.stand_down npc_bob"),
             ]),
             Say(role: "king", text: "Next time..."),
         ],
@@ -330,6 +330,7 @@
                 Fail(reason: "The bear missed the gate dial. Leave the machine intact."),
             ]),
             SetFlag(id: "hobford_dial_smashed", on: true),
+            Sound(cue: "hit.impact.heavy"),
             Wait(seconds: 0.38),
             Dialogue(speaker_character_id: "npc_bob", text: "Good God!"),
             Branch(condition: "not world.flag_set hobford_barrier_lifted", then: [
@@ -338,12 +339,25 @@
             ]),
             CameraRelease(seconds: 0.3),
             Dialogue(speaker_character_id: "npc_alice", text: "Scout, look out!"),
-            Command(line: "actor.fight @bear player_robot_v3"),
-            Command(line: "actor.fight @alice @bear"),
-            Command(line: "actor.fight @bob @bear"),
-            SetFlag(id: "intro_bear_fight_begun", on: true),
         ],
         seen_flag: Some("intro_bear_on_the_dial_seen"),
+    ),
+    (
+        // Restore the orders if the room closes during combat. The impact
+        // and its dialogue play only once.
+        id: "intro_bear_engage",
+        starts_in: ["intro_gate_clearing"],
+        starts_when: Some("world.flag_set intro_bear_on_the_dial_seen and not world.flag_set intro_bear_runs_seen and actor.count_is npc_bear_mauler 1 and not actor.in_directed_fight npc_bear_mauler and not actor.health_at_most npc_bear_mauler 0.5"),
+        roles: [("bear", Character("npc_bear_mauler")), ("alice", Character("npc_alice")), ("bob", Character("npc_bob"))],
+        holds: Cast,
+        beats: [
+            SetFlag(id: "intro_bear_retreating", on: false),
+            Command(line: "actor.fight_as_boss @bear player_robot_v3"),
+            Command(line: "actor.fight_to_yield @alice @bear"),
+            Command(line: "actor.fight_to_yield @bob @bear"),
+            SetFlag(id: "intro_bear_fight_begun", on: true),
+            Say(role: "bob", text: "I'll keep him busy!"),
+        ],
     ),
     (
         id: "intro_bear_runs",
@@ -351,11 +365,14 @@
         starts_when: Some("world.flag_set intro_bear_fight_begun and actor.health_at_most npc_bear_mauler 0.5"),
         roles: [("bear", FirstOf("npc_bear_mauler"))],
         beats: [
-            Command(line: "actor.release npc_alice"),
-            Command(line: "actor.release npc_bob"),
-            Command(line: "actor.exit_through @bear clearing_to_siding runs_where_sent"),
-            WaitFor(condition: "actor.gone @bear or actor.walk_failed @bear or actor.departure_refused @bear",
-                seconds_at_most: 7.0),
+            SetFlag(id: "intro_bear_retreating", on: true),
+            Command(line: "actor.stand_down npc_alice"),
+            Command(line: "actor.stand_down npc_bob"),
+            Attempt(line: "actor.exit_through @bear clearing_to_siding runs_where_sent", seconds_at_most: 18.0, if_late: Cancel, otherwise: [
+                Attempt(line: "actor.exit_through @bear clearing_to_siding runs_where_sent", seconds_at_most: 18.0, if_late: Cancel, otherwise: [
+                    Fail(reason: "The bear cannot reach the freight track."),
+                ]),
+            ]),
             SetFlag(id: "gate.known.SIDING", on: true),
             Dialogue(speaker_character_id: "npc_alice", text: "Are you all right?"),
             Dialogue(speaker_character_id: "npc_bob", text: "Oh, the dial..."),
@@ -373,7 +390,7 @@
         // behind, gate-sick. They go to the Lie-Down Inn, where they stay
         // (`intro_arrived_siding`).
         starts_in: ["frontier_siding_station"],
-        starts_when: Some("world.flag_set hobford_dial_smashed"),
+        starts_when: Some("world.flag_set hobford_dial_smashed and world.flag_set intro_bear_runs_seen"),
         roles: [("alice", FirstOf("npc_alice")), ("bob", FirstOf("npc_bob"))],
         beats: [
             SetFlag(id: "intro_departed", on: true),

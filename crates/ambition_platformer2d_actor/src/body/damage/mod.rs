@@ -96,6 +96,7 @@ pub struct FeatureHitWriters<'w, 's> {
         (
             Option<&'static ambition_combat::components::HealthFloor>,
             Option<&'static ambition_combat::components::TurnsBlows>,
+            Option<&'static super::direction::Fighting>,
             Option<&'static ambition_combat::components::PlaytestShotFloor>,
         ),
     >,
@@ -116,7 +117,13 @@ impl FeatureHitWriters<'_, '_> {
     ) -> (ambition_combat::components::HealthFloor, ambition_combat::components::TurnsBlows) {
         self.reception.get(body).map_or_else(
             |_| Default::default(),
-            |(floor, turns, _)| (floor.copied().unwrap_or_default(), turns.copied().unwrap_or_default()),
+            |(floor, turns, fight, _)| {
+                let mut floor = floor.copied().unwrap_or_default();
+                if fight.is_some_and(|fight| fight.role != super::direction::FightRole::Ordinary) {
+                    floor.0 = floor.0.max(1);
+                }
+                (floor, turns.copied().unwrap_or_default())
+            },
         )
     }
 

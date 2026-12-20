@@ -428,14 +428,7 @@ fn the_departure(app: &mut App, phases: &Phases) {
         take_beats(app, |app| flag(app, "intro_bear_fight_begun") && !a_scene_holds(app), 60 * 60),
         "the bear falls and goes for Scout"
     );
-    // The bear fights until it is hurt to half its health, then runs.
-    fight_here(
-        app,
-        &["npc_bear_mauler"],
-        |world| world.resource::<AmbitionGameSave>().data().flag("intro_bear_runs_seen"),
-        Vec2::new(1900.0, 672.0),
-    );
-    assert!(take_beats(app, |app| flag(app, "intro_bear_runs_seen") && !a_scene_holds(app), 60 * 60), "the bear smashes the dial");
+    repel_bear(app);
     phases.done(app, "the bear");
 
     // The smashed dial keeps only SIDING; at Halfway Siding they walk to the
@@ -502,4 +495,58 @@ fn the_opening_is_played_the_barrows_first() {
     phases.done(&mut app, "the king");
     the_cage_and_back_to_the_gate(&mut app, &phases, true);
     the_departure(&mut app, &phases);
+}
+
+/// Start with the two travelers at the office. Play the fight with normal inputs.
+#[test]
+#[ignore = "plays the encounter on the shipped simulation"]
+fn the_party_drives_off_the_bear() {
+    use crate::alices_reading_reaches_bob::{run_line, the_shipped_session};
+    use crate::neighbor_prefetch_prepares_rooms::{alice as primary_body, cross};
+    use crate::the_barrow_king_keeps_a_cartographer::set_flags;
+    use ambition_platformer2d::characters::control::PlayerSlot;
+
+    let mut app = the_shipped_session();
+    let body = primary_body(&mut app);
+    run_line(&mut app, "actor.stage_offscreen npc_alice intro_gate_clearing alice_gate_wait");
+    run_line(&mut app, "actor.stage_offscreen npc_bob intro_gate_clearing bob_gate_wait");
+    set_flags(&mut app, &[
+        "intro_creator_dead", "bob_freed", "alice_knows_dennis", "bob_knows_dennis",
+        "intro_cartographers_informed", "intro_cartographers_departure_sent",
+        "alice_at_the_gate", "bob_at_the_gate", "intro_departure_begun",
+    ]);
+    cross(&mut app, body, PlayerSlot(0), CLEARING);
+    assert!(take_beats(&mut app, |app| flag(app, "intro_bear_fight_begun") && !a_scene_holds(app), 600));
+    assert!(flag(&app, "hobford_dial_smashed"));
+    repel_bear(&mut app);
+    assert!(flag(&app, "gate.known.SIDING"));
+    use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
+    let world = app.world_mut();
+    let mut cast = world.query::<(&CharacterForm, &BodyHealth)>();
+    for ally in ["npc_alice", "npc_bob"] {
+        assert!(cast.iter(world).any(|(form, hp)| form.id() == ally && hp.alive()), "{ally} survived");
+    }
+    assert!(!cast.iter(world).any(|(form, _)| form.id() == "npc_bear_mauler"));
+}
+
+fn repel_bear(app: &mut App) {
+    // The bear fights until it is hurt to half its health, then runs.
+    fight_here(
+        app,
+        &["npc_bear_mauler"],
+        |world| world.resource::<AmbitionGameSave>().data().flag("intro_bear_retreating"),
+        Vec2::new(1900.0, 672.0),
+    );
+    {
+        use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
+        use ambition_platformer2d::damage::wounds::WoundedBy;
+        let world = app.world_mut();
+        let mut cast = world.query::<(&CharacterForm, &BodyHealth, Option<&WoundedBy>)>();
+        for (form, health, wounds) in cast.iter(world) {
+            if matches!(form.id(), "npc_bear_mauler" | "npc_alice" | "npc_bob" | "player_robot_v3") {
+                eprintln!("[opening] {} at retreat, {} HP, hit by {wounds:?}", form.id(), health.current());
+            }
+        }
+    }
+    assert!(take_beats(app, |app| flag(app, "intro_bear_runs_seen") && !a_scene_holds(app), 60 * 60), "the bear leaves the clearing");
 }

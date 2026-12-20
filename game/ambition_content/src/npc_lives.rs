@@ -5,7 +5,8 @@
 use std::sync::Arc;
 
 use ambition_content_schemas::npc_lives::{lowered_npc_lives, NpcLives, Observation as Authored};
-use ambition_platformer2d::actors::body::expedition::Expedition;
+use ambition_platformer2d::actors::body::expedition::{Departure, Expedition};
+use ambition_content_schemas::npc_lives::Departure as AuthoredDeparture;
 use ambition_platformer2d::actors::body::gathering::{Attendance, Cue, Gathering};
 use ambition_platformer2d::actors::body::life::{LifeBook, LifePlanner, LifeSpec, Observation};
 use ambition_platformer2d::actors::body::social::{Relationship, SocialBook};
@@ -62,7 +63,11 @@ pub fn life_book(lives: Option<&NpcLives>) -> LifeBook {
             row.dormant_brain.as_ref().map(|brain| (character.clone(), brain.clone()))
         }).collect(),
         expeditions: lives.expeditions.iter().map(|(name, trip)| (name.clone(), Expedition {
-            every_days: trip.every_days, hours: trip.hours, rendezvous: trip.rendezvous.clone(),
+            departure: match trip.departure {
+                AuthoredDeparture::EveryDays(n) => Departure::EveryDays(n),
+                AuthoredDeparture::GuardRequest => Departure::GuardRequest,
+            },
+            hours: trip.hours, rendezvous: trip.rendezvous.clone(),
             rally: trip.rally.clone(), brain: trip.brain.clone(), members: trip.members.clone(),
             leg_minutes: trip.leg_minutes.unwrap_or(120), site_minutes: trip.site_minutes.unwrap_or(8),
             prep_minutes: trip.prep_minutes.unwrap_or(0), prep_rows: trip.prep_rows.clone(),

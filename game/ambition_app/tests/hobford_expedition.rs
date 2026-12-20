@@ -267,3 +267,60 @@ fn both_mine_doors_work_in_both_directions() {
         pass_through(&mut pad, room).unwrap();
     }
 }
+
+#[test]
+fn a_guard_weighs_the_request_and_returns_to_the_inn() {
+    use crate::alices_reading_reaches_bob::npc;
+    use crate::common::scenario::Scenario;
+    use ambition_platformer2d::actors::body::life::Life;
+
+    let mut scene = Scenario::in_room(INN);
+    let ask = "expedition.ask_guard mine_escort npc_hobford_cricket";
+    set_hour(scene.sim.world_mut(), 9.8);
+    assert!(scene.run(ask).is_err(), "the party needs both guards for its scheduled trip");
+    assert!(!scene.holds("expedition.active mine_escort"));
+
+    let duck = npc(scene.sim.app_mut(), "npc_hobford_duckworth");
+    let knight = npc(scene.sim.app_mut(), "npc_fantasy_knight");
+    scene.sim.world_mut().get_mut::<BodyHealth>(duck).unwrap().damage(2);
+    // The only fit guard is on his way to his usual place in the inn.
+    let at = scene.sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(duck).unwrap().pos;
+    crate::alices_reading_reaches_bob::put_body_at(scene.sim.app_mut(), knight, at);
+    set_hour(scene.sim.world_mut(), 6.0);
+    scene.sim.world_mut().resource_mut::<DayClock>().day = 1;
+    scene.sim.step_n(base(), 5);
+    let revision = scene.sim.world().get::<Life>(knight).unwrap().revision;
+    scene.run(ask).unwrap();
+    assert!(scene.holds("expedition.finishing mine_escort"), "{:?}", scene.sim.world().get::<Life>(knight).unwrap().doing);
+    assert!(scene.holds("expedition.assigned mine_escort npc_fantasy_knight"));
+    assert!(!scene.holds("expedition.assigned mine_escort npc_hobford_duckworth"));
+    assert!(scene.holds("expedition.accompanying mine_escort npc_hobford_cricket"));
+    assert!(scene.run("expedition.start salt_mine_check").is_err());
+    scene.until("expedition.outbound mine_escort", 15.0).unwrap();
+    scene.sim.world_mut().insert_resource(DormantJourneyPace(240));
+    scene.until("expedition.at_site mine_escort", 80.0).unwrap();
+    scene.until("expedition.returned mine_escort", 90.0).unwrap();
+    scene.sim.step_n(base(), 30);
+    let back = npc(scene.sim.app_mut(), "npc_fantasy_knight");
+    let life = scene.sim.world().get::<Life>(back).unwrap();
+    assert!(life.revision > revision || knight != back && life.revision > 0, "the inn routine resumes");
+}
+
+#[test]
+fn a_guest_can_ask_for_one_guard_in_conversation() {
+    use crate::alices_reading_reaches_bob::{converse, the_shipped_session};
+    use crate::neighbor_prefetch_prepares_rooms::{alice, cross};
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    let mut app = the_shipped_session();
+    let body = alice(&mut app);
+    cross(&mut app, body, PlayerSlot(0), INN);
+    let lines = converse(&mut app, "npc_hobford_duckworth", &["Could one of you walk me to the cave mouth?"]);
+    let world = app.world();
+    assert!(matches!(world.resource::<ConditionCatalog>().evaluate(
+        world,
+        &ConditionId::new("expedition", "active"),
+        &[AuthoredArg::Name("mine_escort".into())],
+        &AuthoredAsk::new("test", "one guard agreed"),
+    ), ConditionOutcome::Satisfied), "{lines:?}");
+    assert!(!trip_condition(world, "active"));
+}

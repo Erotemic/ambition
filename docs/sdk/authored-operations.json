@@ -885,6 +885,27 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "expedition.ask_guard",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        },
+        {
+          "kind": "Individual",
+          "name": "companion",
+          "summary": "the body that travels with the party under its own control"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "ask one available guard to accompany an individual to a stop and return"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "expedition.join",
       "kind": "command",
       "outcomes": [],
@@ -1676,6 +1697,24 @@
       "summary": "the party is going to the meeting point"
     },
     {
+      "id": "expedition.assigned",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        },
+        {
+          "kind": "Name",
+          "name": "resident",
+          "summary": "resident name"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "this resident has a task on the active expedition"
+    },
+    {
       "id": "expedition.at_site",
       "kind": "condition",
       "params": [
@@ -1687,6 +1726,19 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
       "summary": "the party is working at the objective"
+    },
+    {
+      "id": "expedition.finishing",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "a volunteer must finish a task before leaving"
     },
     {
       "id": "expedition.gathering",
@@ -1977,7 +2029,7 @@
     "crates/ambition_held_items/src/lib.rs": "e9d9b896dd4a157c",
     "crates/ambition_platformer2d_actor/src/body/direction.rs": "a123de915ea2f4cc",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "c0f6a9d97548185d",
-    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "6236e4cd99dcb71e",
+    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "27584cdd6a27b99e",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "ff326f47f02031c3",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",

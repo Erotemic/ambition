@@ -302,8 +302,17 @@
         ),
     },
     expeditions: {
+        "mine_escort": (
+            departure: GuardRequest, hours: (0, 24), rendezvous: "@inn_common_arrival",
+            brain: "goes_on_its_way",
+            leg_minutes: Some(150), site_minutes: Some(10), prep_minutes: Some(12),
+            members: {
+                "npc_hobford_duckworth": ("@salt_mine_rally_0", "@inn_party_standing_three"),
+                "npc_fantasy_knight": ("@salt_mine_rally_2", "@inn_party_standing_one"),
+            },
+        ),
         "salt_mine_check": (
-            every_days: 3, hours: (10, 12), rendezvous: "@inn_common_arrival",
+            departure: EveryDays(3), hours: (10, 12), rendezvous: "@inn_common_arrival",
             brain: "goes_on_its_way",
             leg_minutes: Some(300), site_minutes: Some(6), prep_minutes: Some(5),
             rally: {

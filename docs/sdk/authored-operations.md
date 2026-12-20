@@ -279,6 +279,14 @@ start a live encounter that is inactive; any other phase ignores it
 - `encounter_gone` (Failed): the encounter left before the command was applied
 - `<encounter>` (Reference): the encounter occurrence to start, as `encounter:<id>`
 
+### `expedition.ask_guard <expedition> <companion>`
+
+ask one available guard to accompany an individual to a stop and return
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<expedition>` (Name): the authored expedition
+- `<companion>` (Individual): the body that travels with the party under its own control
+
 ### `expedition.join <expedition> <companion>`
 
 ask the party to keep pace with a companion
@@ -601,9 +609,22 @@ the party is going to the meeting point
 
 - `<expedition>` (Name): the authored expedition
 
+### `expedition.assigned <expedition> <resident>`
+
+this resident has a task on the active expedition
+
+- `<expedition>` (Name): the authored expedition
+- `<resident>` (Name): resident name
+
 ### `expedition.at_site <expedition>`
 
 the party is working at the objective
+
+- `<expedition>` (Name): the authored expedition
+
+### `expedition.finishing <expedition>`
+
+a volunteer must finish a task before leaving
 
 - `<expedition>` (Name): the authored expedition
 

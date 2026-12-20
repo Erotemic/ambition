@@ -109,6 +109,11 @@ trip. If a member loses that reserve, the group turns back.
 The [trip test](../../../game/ambition_app/tests/hobford_expedition.rs)
 covers the invitation, the wait, travel, and a save during the trip.
 
+A traveler can ask for one guard at the Plough. Duckworth or Sir
+Cumference can walk with the traveler to the arch, keep watch there,
+then return to the inn. The traveler can continue into the mine alone.
+A guard can refuse if the group needs to leave soon.
+
 Use the [shared activity and journey
 contract](../engine/radiant-npc-planning.md#shared-activities-and-expeditions)
 for the next steps.

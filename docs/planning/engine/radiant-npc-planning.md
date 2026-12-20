@@ -777,14 +777,19 @@ not need a companion to finish a leg. A traveler can interrupt a journey
 to [help an ally](../../../game/ambition_app/tests/npcs_fight_beside_you.rs)
 and resume it when the threat ends.
 
-Next, let a character offer or accept a task during an existing activity.
-Use the same choice when a resident asks Scout for help or Scout asks
-a resident. Check the character's current goal, available moves, route,
-and cost of delay. Let the character refuse, finish a short action first,
-or join for one leg. Keep the original goal available for use after the
-task ends. Check that a character can leave a group to help someone,
-return to the group, and finish the original task without a second
-controller or a teleport.
+Use `EveryDays` for a scheduled group and `GuardRequest` for a pool of
+volunteers. The command `expedition.ask_guard` takes the trip name and
+the individual who needs help. A volunteer must have a fighting move,
+a response to danger, enough health, and a route out and back. Check
+trust and allow time for the next scheduled trip. Prefer a free guard,
+then the nearer guard. A guard can finish a short task before departure.
+The promise must leave the current action under the control of the
+resident's plan. On return, the resident plans again from current facts.
+
+Next, let a resident identify a need for help during a journey. Use the
+same request when the resident meets a suitable volunteer. Let Scout
+accept an invitation through dialogue. Keep a safe alternative if the
+volunteer declines or the requester leaves.
 
 - A shared goal supplies facts and commitments to the residents' HTN
   plans. Before departure, check the availability and condition of the

@@ -817,8 +817,12 @@ title: hobford_gordon
 <<else>>
     Gordon: Oh, hello. Can I help you?
 <<endif>>
--> Could I come along to the salt mine?
+-> Could I come along to the salt mine? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
     <<jump salt_party_invitation>>
+-> Could one of you walk me to the cave mouth? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
+    <<jump mine_guard_request>>
+-> Who's on the road? <<if condition("expedition.active", "mine_escort")>>
+    <<jump mine_guard_name>>
 -> Are you a healer?
     Gordon: That's right. Cuts, sprains, the odd curse. Not sure I'd know where to start with you, though.
 -> How was the salt mine? <<if verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
@@ -845,6 +849,9 @@ title: hobford_gordon
 title: hobford_duckworth
 ---
 <<present_speaker "npc_hobford_duckworth">>
+<<if condition_pair("expedition.assigned", "mine_escort", "npc_hobford_duckworth")>>
+    <<jump mine_guard_walk>>
+<<endif>>
 <<if condition("expedition.active", "salt_mine_check")>>
     <<jump salt_walk_duckworth>>
 <<endif>>
@@ -855,8 +862,12 @@ title: hobford_duckworth
 <<else>>
     Duckworth: Sorry, just adding something up. There we are.
 <<endif>>
--> Could I come along to the salt mine?
+-> Could I come along to the salt mine? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
     <<jump salt_party_invitation>>
+-> Could one of you walk me to the cave mouth? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
+    <<jump mine_guard_request>>
+-> Who's on the road? <<if condition("expedition.active", "mine_escort")>>
+    <<jump mine_guard_name>>
 -> How did you do today? <<if verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
     Duckworth: Eleven coins. Two each, one in the common purse. Not bad for an afternoon.
 -> What's the common purse for?
@@ -881,8 +892,12 @@ title: hobford_cricket
 <<else>>
     Cricket: Hello. Mind if I finish this thought? ... There.
 <<endif>>
--> Could I come along to the salt mine?
+-> Could I come along to the salt mine? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
     <<jump salt_party_invitation>>
+-> Could one of you walk me to the cave mouth? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
+    <<jump mine_guard_request>>
+-> Who's on the road? <<if condition("expedition.active", "mine_escort")>>
+    <<jump mine_guard_name>>
 -> What kind of magic do you do?
     Cricket: A little fire, a little light. I'm working on a spell to dry my boots. I'd rather not take them off every time we cross a stream.
 -> Do you and Sir Cumference use the same spells?
@@ -909,8 +924,12 @@ title: hobford_jean_claude
 <<else>>
     Jean-Claude: Mrs. Tallow says I have to practise outside. Probably fair.
 <<endif>>
--> Could I come along to the salt mine?
+-> Could I come along to the salt mine? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
     <<jump salt_party_invitation>>
+-> Could one of you walk me to the cave mouth? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
+    <<jump mine_guard_request>>
+-> Who's on the road? <<if condition("expedition.active", "mine_escort")>>
+    <<jump mine_guard_name>>
 -> How was the salt mine? <<if verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
     Jean-Claude: Duckworth had the spider up against the wall. I came off the wall myself and caught it right in the side.
     Jean-Claude: Best kick I've done in weeks. Turned my ankle on the way down, though.
@@ -1466,6 +1485,52 @@ title: hobford_bard_sable
 ---
 <<present_speaker "npc_hobford_bard_sable">>
 I brought a spare triangle. It fits through doors a lot better than the piano.
+===
+
+title: mine_guard_request
+---
+<<command "expedition.ask_guard" "mine_escort" "@initiator">>
+<<if condition("expedition.active", "mine_escort")>>
+    <<jump mine_guard_name>>
+<<else>>
+    I can't spare anyone just now. If you go alone, take the west road through the woods. Look for the arch below the workshop.
+<<endif>>
+===
+
+title: mine_guard_name
+---
+<<if condition_pair("expedition.assigned", "mine_escort", "npc_hobford_duckworth")>>
+    Duckworth's got the watch. Look for the shield.
+<<else>>
+    Sir Cumference has the watch. You'll hear his armour before you see him.
+<<endif>>
+<<if condition("expedition.finishing", "mine_escort")>>
+    Give him a moment to finish up here.
+<<elseif condition("expedition.returning", "mine_escort")>>
+    He should be on his way back to the Plough.
+<<else>>
+    West through the woods, as far as the arch. You'll have to go on alone from there.
+<<endif>>
+===
+
+title: mine_guard_walk
+---
+<<if condition("expedition.finishing", "mine_escort")>>
+    One moment. I've got something to finish before we go.
+<<elseif condition("expedition.returning", "mine_escort")>>
+    I'm heading back to the Plough. Want to walk back together?
+<<elseif condition("expedition.at_site", "mine_escort")>>
+    There's the arch. I'll keep watch here a little while. Mind your footing in there.
+<<else>>
+    West through the woods. I'll wait up if you fall behind.
+<<endif>>
+-> I'll walk with you. <<if verdict_pair("expedition.accompanying", "mine_escort", "@initiator") == "not_satisfied">>
+    <<command "expedition.join" "mine_escort" "@initiator">>
+    Good. Stay where I can see you.
+-> Go on without me. <<if condition_pair("expedition.accompanying", "mine_escort", "@initiator")>>
+    <<command "expedition.leave" "mine_escort" "@initiator">>
+    Right. Take care of yourself.
+-> ‹go›
 ===
 
 title: salt_party_invitation

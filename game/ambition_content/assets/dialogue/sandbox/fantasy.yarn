@@ -39,6 +39,9 @@ Tom: If he gets at that stack of hoops again, call me. I've only just got them i
 title: fantasy_knight
 ---
 <<present_speaker "npc_fantasy_knight">>
+<<if condition_pair("expedition.assigned", "mine_escort", "npc_fantasy_knight")>>
+    <<jump mine_guard_walk>>
+<<endif>>
 <<if condition("expedition.active", "salt_mine_check")>>
     <<jump salt_walk_cumference>>
 <<endif>>
@@ -49,8 +52,12 @@ title: fantasy_knight
 <<else>>
     Sir Cumference: Good evening. Have you been out in the valley today?
 <<endif>>
--> Could I come along to the salt mine?
+-> Could I come along to the salt mine? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
     <<jump salt_party_invitation>>
+-> Could one of you walk me to the cave mouth? <<if verdict("expedition.active", "mine_escort") == "not_satisfied">>
+    <<jump mine_guard_request>>
+-> Who's on the road? <<if condition("expedition.active", "mine_escort")>>
+    <<jump mine_guard_name>>
 -> What are you celebrating? <<if verdict("expedition.turned_back", "salt_mine_check") == "not_satisfied">>
     Sir Cumference: We had a good afternoon at the salt mine. Eleven coins between the five of us.
     Sir Cumference: It's been a while since we all got back in time for supper.

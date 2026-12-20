@@ -62,6 +62,14 @@ struct FightParticipant {
     blows: Option<Entity>,
 }
 
+pub(super) fn has_fighting_move(
+    repertoire: Option<&ambition_characters::brain::ActionSet>,
+    moveset: Option<&ambition_combat::moveset::ActorMoveset>,
+) -> bool {
+    repertoire.is_some_and(|set| set.melee.is_some() || set.ranged.is_some())
+        || moveset.is_some_and(|moveset| !moveset.0.moves.is_empty())
+}
+
 /// Rally each idle ally in a dangerous room to the nearest foe of its side
 /// that has fought its side or injured a visible ally. Restore its authored
 /// policy when the fight ends.
@@ -348,9 +356,7 @@ pub(crate) fn rally_allies_to_the_fight(
         let Some(self_room) = rooms.of(entity).filter(|room| recruit_rooms.contains(room)) else {
             continue;
         };
-        let has_kit = repertoire.is_some_and(|set| set.melee.is_some() || set.ranged.is_some())
-            || moveset.is_some_and(|moveset| !moveset.0.moves.is_empty());
-        if !has_kit {
+        if !has_fighting_move(repertoire, moveset) {
             continue;
         }
         let Some(policy) = prepared.get().and_then(|registry| {

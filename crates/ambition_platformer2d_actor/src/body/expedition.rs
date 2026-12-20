@@ -31,9 +31,15 @@ use super::{
     visit::{Visit, VisitOwner},
 };
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Departure {
+    EveryDays(u32),
+    GuardRequest,
+}
+
 #[derive(Clone, Debug)]
 pub struct Expedition {
-    pub every_days: u32,
+    pub departure: Departure,
     pub hours: (u8, u8),
     pub rendezvous: String,
     pub rally: BTreeMap<String, String>,
@@ -56,6 +62,7 @@ enum Phase {
     Preparing,
     Approach,
     Gathering,
+    Finishing,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -137,7 +144,7 @@ impl Commitment {
     fn active(&self) -> bool {
         matches!(
             self.phase,
-            Phase::Preparing | Phase::Approach | Phase::Gathering | Phase::Outbound | Phase::AtSite | Phase::Returning
+            Phase::Finishing | Phase::Preparing | Phase::Approach | Phase::Gathering | Phase::Outbound | Phase::AtSite | Phase::Returning
         )
     }
 }
@@ -204,7 +211,8 @@ impl ExpeditionLog {
 
     pub(crate) fn commits(&self, resident: &str) -> bool {
         self.0.values().any(|trip| {
-            trip.active() && trip.party.iter().any(|member| member.resident == resident)
+            trip.active() && trip.phase != Phase::Finishing
+                && trip.party.iter().any(|member| member.resident == resident)
         })
     }
 
@@ -291,6 +299,34 @@ pub(crate) fn publish_operations(app: &mut App) {
     };
     app.publish_command(
         CommandDescriptor {
+            id: CommandId::new("expedition", "ask_guard"),
+            summary: "ask one available guard to accompany an individual to a stop and return",
+            params: &[EXPEDITION, COMPANION],
+        },
+        |world, args, context| {
+            let [AuthoredArg::Name(name), who] = args else {
+                return CommandOutcome::refused("expected an expedition and a requester");
+            };
+            match super::direction::individual(world, who, context.room) {
+                Ok(id) => request(world, name, Some(&id)),
+                Err(why) => CommandOutcome::refused(why),
+            }
+        },
+    );
+    app.publish_condition(
+        ConditionDescriptor {
+            id: ConditionId::new("expedition", "assigned"),
+            summary: "this resident has a task on the active expedition",
+            params: &[EXPEDITION, ParamSpec {
+                name: "resident", kind: ParamKind::Name, summary: "resident name",
+            }],
+        },
+        |world, args| answer(world, args, |trip| {
+            trip.active() && trip.party.iter().any(|m| Some(m.resident.as_str()) == args.get(1).and_then(AuthoredArg::as_name))
+        }),
+    );
+    app.publish_command(
+        CommandDescriptor {
             id: CommandId::new("expedition", "join"),
             summary: "ask the party to keep pace with a companion",
             params: &[EXPEDITION, COMPANION],
@@ -325,7 +361,10 @@ pub(crate) fn publish_operations(app: &mut App) {
         },
     );
     type Read = fn(&World, &[AuthoredArg]) -> ConditionOutcome;
-    let conditions: [(&str, &str, Read); 11] = [
+    let conditions: [(&str, &str, Read); 12] = [
+        ("finishing", "a volunteer must finish a task before leaving", |world, args| {
+            answer(world, args, |trip| trip.phase == Phase::Finishing)
+        }),
         ("active", "the party has an outing in progress", |world, args| answer(world, args, Commitment::active)),
         ("approaching", "the party is going to the meeting point", |world, args| {
             answer(world, args, |trip| trip.phase == Phase::Approach)
@@ -482,9 +521,16 @@ fn start(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> Command
     let Some(name) = args.first().and_then(AuthoredArg::as_name) else {
         return CommandOutcome::refused("expected an expedition name");
     };
+    request(world, name, None)
+}
+
+fn request(world: &mut World, name: &str, requester: Option<&SimId>) -> CommandOutcome {
     let Some(spec) = world.get_resource::<LifeBook>().and_then(|book| book.expeditions.get(name)).cloned() else {
         return CommandOutcome::refused(format!("unknown expedition `{name}`"));
     };
+    if requester.is_some() != (spec.departure == Departure::GuardRequest) {
+        return CommandOutcome::refused("the expedition has a different departure policy");
+    }
     let (Some(rooms), Some(clock), Some(cycle), Some(ledger)) = (
         session_world_component::<RoomSet>(world).cloned(), world.get_resource::<ambition_time::DayClock>(),
         world.get_resource::<ambition_time::DayCycle>(), world.get_resource::<LifeLedger>(),
@@ -492,10 +538,13 @@ fn start(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> Command
     if ledger.expeditions.0.get(name).is_some_and(Commitment::active) || clock.day == 0 || cycle.day_length_s <= 0.0 {
         return CommandOutcome::refused("the expedition cannot start now");
     }
+    if requester.is_some() && !(f32::from(spec.hours.0)..f32::from(spec.hours.1)).contains(&clock.hour(cycle)) {
+        return CommandOutcome::refused("outside the volunteer window");
+    }
     let day = clock.day;
     let minute = u64::from(day) * 1440 + (clock.hour(cycle) * 60.0) as u64;
     let live = live_bodies(world);
-    let Some(trip) = admit(world, &rooms, &live, name, &spec, day, minute) else {
+    let Some(trip) = admit(world, &rooms, &live, name, &spec, day, minute, requester) else {
         return CommandOutcome::refused("the party or its route is unavailable");
     };
     world.resource_mut::<LifeLedger>().expeditions.0.insert(name.to_owned(), trip);
@@ -527,6 +576,58 @@ fn accompany(world: &mut World, args: &[AuthoredArg], context: &CommandContext, 
     CommandOutcome::Done
 }
 
+// A volunteer can finish a short action first. Its life keeps that action
+// until it ends. The promise reserves the resident for one request.
+fn finishing(world: &World, body: Entity) -> bool {
+    use super::life::{Doing, Life};
+    world.get::<Life>(body).is_some_and(|life| {
+        matches!(life.doing, Doing::GoingTo(_) | Doing::Sitting | Doing::Holding { .. })
+    })
+}
+
+fn willing_guard(
+    world: &World, resident: &str, body: Entity, requester: &SimId,
+    spec: &Expedition, minute: u64,
+) -> bool {
+    let Some(health) = world.get::<BodyHealth>(body) else { return false };
+    if health.current() <= health.max() / 2
+        || !super::rally::has_fighting_move(world.get(body), world.get(body))
+        || ambition_characters::prepared::session_cast(world).and_then(|cast| {
+            ambition_platformer2d_actor_spawn::brain_builders::authored_provoked_policy(cast, resident)
+        }).is_none()
+        || world.get_resource::<super::witnesses::ResidentWitnesses>()
+            .is_some_and(|memory| memory.distrusts(resident, requester.as_str()))
+    {
+        return false;
+    }
+    let delay = u64::from(spec.prep_minutes);
+    if let Some(super::life::Doing::Holding { until }) = world.get::<super::life::Life>(body).map(|life| &life.doing) {
+        let cycle = world.resource::<ambition_time::DayCycle>();
+        let now = super::life::day_seconds(world.resource(), cycle);
+        if *until > now + delay as f64 * f64::from(cycle.day_length_s) / 1440.0 {
+            return false;
+        }
+    }
+    // Allow for both legs before the next scheduled departure.
+    let back = minute + delay + 2 * u64::from(spec.leg_minutes) + u64::from(spec.site_minutes);
+    let day = minute / 1440;
+    let ledger = world.resource::<LifeLedger>();
+    !world.resource::<LifeBook>().expeditions.iter().any(|(name, other)| {
+        let Departure::EveryDays(days) = other.departure else { return false };
+        let period = u64::from(days);
+        if period == 0 || !other.members.contains_key(resident) {
+            return false;
+        }
+        let mut next = day.div_ceil(period) * period;
+        if next == day && (minute % 1440 >= u64::from(other.hours.1) * 60
+            || ledger.expeditions.0.get(name).is_some_and(|trip| u64::from(trip.day) == day))
+        {
+            next += period;
+        }
+        next * 1440 + u64::from(other.hours.0) * 60 <= back
+    })
+}
+
 fn admit(
     world: &mut World,
     rooms: &RoomSet,
@@ -535,10 +636,10 @@ fn admit(
     spec: &Expedition,
     day: u32,
     minute: u64,
+    requester: Option<&SimId>,
 ) -> Option<Commitment> {
     let rendezvous = room_of(rooms, &spec.rendezvous)?;
-    let mut ready = Vec::with_capacity(spec.members.len());
-    for (resident, (site, home)) in &spec.members {
+    let candidate = |(resident, (site, home)): (&String, &(String, String))| {
         let id = canonical_occurrence(world, resident).ok()?;
         let here = traveler(world, rooms, live, &id)?;
         let rally = spec.rally.get(resident).cloned();
@@ -548,7 +649,9 @@ fn admit(
         if !here.available
             || here.room != rendezvous
             || world.resource::<Journeys>().records.contains_key(&id)
-            || world.resource::<LifeLedger>().expeditions.commits(resident)
+            || world.resource::<LifeLedger>().expeditions.0.values().any(|trip| {
+                trip.active() && trip.party.iter().any(|m| &m.resident == resident)
+            })
             || !route_exists(rooms, &here.room, destination)
             || !route_exists(rooms, destination, objective)
             || !route_exists(rooms, objective, home_room)
@@ -563,9 +666,33 @@ fn admit(
             home: home.clone(),
             damage: here.damage,
         };
-        ready.push((id, here, destination, member));
-    }
-    let prepared = spec.prep_minutes == 0;
+        Some((id, here, destination, member))
+    };
+    let candidates: Vec<_> = spec.members.iter().filter_map(candidate).collect();
+    let mut deferred = false;
+    let ready = if let Some(guest) = requester {
+        let guest_body = *live.get(guest)?;
+        let room = live_room_of(world.get(guest_body), world.get(guest_body))?;
+        let at = world.get::<ae::BodyKinematics>(guest_body)?.pos;
+        let ((busy, _), chosen) = candidates.into_iter().filter_map(|entry| {
+            let (id, here, _, member) = &entry;
+            let body = here.body?;
+            if id == guest || live_room_of(world.get(body), world.get(body))? != room
+                || !willing_guard(world, &member.resident, body, guest, spec, minute)
+            {
+                return None;
+            }
+            let busy = finishing(world, body);
+            if busy && spec.prep_minutes == 0 { return None; }
+            Some(((busy, here.feet.distance(at) as u32), entry))
+        }).min_by_key(|(cost, _)| *cost)?;
+        deferred = busy;
+        vec![chosen]
+    } else {
+        if candidates.len() != spec.members.len() { return None; }
+        candidates
+    };
+    let prepared = !deferred && (requester.is_some() || spec.prep_minutes == 0);
     if prepared {
         for (id, here, destination, member) in &ready {
             send(
@@ -575,7 +702,7 @@ fn admit(
                 assigned_journey(name, destination, member.first_stop(), &spec.brain),
             );
         }
-    } else {
+    } else if !deferred {
         for (_, here, _, _) in &ready {
             let Some(body) = here.body else { continue };
             if let Some(mut life) = world.get_mut::<super::life::Life>(body) {
@@ -588,11 +715,11 @@ fn admit(
     }
     Some(Commitment {
         day,
-        phase: if !prepared { Phase::Preparing } else if spec.rally.is_empty() { Phase::Outbound } else { Phase::Approach },
+        phase: if deferred { Phase::Finishing } else if !prepared { Phase::Preparing } else if spec.rally.is_empty() { Phase::Outbound } else { Phase::Approach },
         deadline: minute + u64::from(if prepared { spec.leg_minutes } else { spec.prep_minutes }),
         surveyed: false,
         brain: spec.brain.clone(),
-        companions: BTreeSet::new(),
+        companions: requester.into_iter().map(|id| id.as_str().to_owned()).collect(),
         waits: BTreeMap::new(),
         party: ready.into_iter().map(|(_, _, _, member)| member).collect(),
         setback: None,
@@ -627,6 +754,22 @@ fn step(
         })
     });
     let missing = party.iter().any(|(_, _, here)| here.is_none());
+    if trip.phase == Phase::Finishing {
+        let (_, id, here) = &party[0];
+        let body = here.as_ref().filter(|here| here.available).and_then(|here| here.body);
+        if injury || trip.companions.is_empty() || minute >= trip.deadline
+            || world.resource::<Journeys>().records.contains_key(id) || body.is_none()
+        {
+            trip.setback = Some(if injury { Setback::Injury } else { Setback::MemberUnavailable });
+            trip.phase = Phase::TurnedBack;
+            return;
+        }
+        if body.is_some_and(|body| finishing(world, body)) {
+            return;
+        }
+        trip.phase = Phase::Preparing;
+        trip.deadline = minute;
+    }
     if trip.phase == Phase::Preparing {
         if injury || missing {
             trip.setback = Some(if injury { Setback::Injury } else { Setback::MemberUnavailable });
@@ -782,8 +925,7 @@ pub fn advance_expeditions(world: &mut World) {
         .expeditions
         .iter()
         .filter(|(name, spec)| {
-            spec.every_days > 0
-                && day % spec.every_days == 0
+            matches!(spec.departure, Departure::EveryDays(n) if n > 0 && day % n == 0)
                 && hour >= f32::from(spec.hours.0)
                 && hour < f32::from(spec.hours.1)
                 && ledger
@@ -810,7 +952,7 @@ pub fn advance_expeditions(world: &mut World) {
         }
     }
     for (name, spec) in open {
-        if let Some(trip) = admit(world, &rooms, &live, &name, &spec, day, minute) {
+        if let Some(trip) = admit(world, &rooms, &live, &name, &spec, day, minute, None) {
             world
                 .resource_mut::<LifeLedger>()
                 .expeditions

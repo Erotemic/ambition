@@ -94,10 +94,16 @@ pub struct ResidentProfile {
     pub relationships: BTreeMap<String, Relationship>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+pub enum Departure {
+    EveryDays(u32),
+    GuardRequest,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Expedition {
-    pub every_days: u32,
+    pub departure: Departure,
     pub hours: (u8, u8),
     pub rendezvous: String,
     #[serde(default)]
@@ -298,14 +304,14 @@ fn problems(authored: &NpcLives) -> Vec<String> {
         }
     }
     for (name, trip) in &authored.expeditions {
-        if trip.every_days == 0 || trip.hours.0 >= trip.hours.1 || trip.hours.1 > 24 || trip.brain.trim().is_empty() {
+        if trip.departure == Departure::EveryDays(0) || trip.hours.0 >= trip.hours.1 || trip.hours.1 > 24 || trip.brain.trim().is_empty() {
             problems.push(format!("expeditions.{name} needs a cadence, a departure window, and a brain preset"));
         }
         if !trip.rally.is_empty() && (trip.rally.keys().ne(trip.members.keys())
             || trip.rally.values().any(|place| !is_anchor(place))) {
             problems.push(format!("expeditions.{name} needs one rally anchor per member"));
         }
-        if !is_anchor(&trip.rendezvous) || trip.members.len() < 2
+        if !is_anchor(&trip.rendezvous) || trip.members.is_empty()
             || trip.members.values().any(|(site, home)| !is_anchor(site) || !is_anchor(home) || site == home)
         {
             problems.push(format!("expeditions.{name} needs a rendezvous anchor and site and return anchors for each member"));

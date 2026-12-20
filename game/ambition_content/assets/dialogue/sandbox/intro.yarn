@@ -1472,12 +1472,14 @@ title: salt_party_invitation
 ---
 <<command "expedition.start" "salt_mine_check">>
 <<if condition("expedition.active", "salt_mine_check")>>
+    <<command "expedition.join" "salt_mine_check" "@initiator">>
     <<present_speaker "npc_hobford_jean_claude">>
     Jean-Claude: Yes! I call first kick at the slug!
     <<present_speaker "npc_hobford_cricket">>
     Cricket: I'll bring the light. Meet us at the stone arch under Garrett's workshop, west of the woods.
     <<present_speaker "npc_hobford_duckworth">>
     Duckworth: Down through the brine, out under the oak, then back here for supper. Six of us this time!
+    Duckworth: We'll wait if you fall behind. Just say if you want us to go on without you.
 <<else>>
     I'd love to. Let's get all five of us together at the Plough first.
 <<endif>>
@@ -1498,6 +1500,12 @@ title: salt_walk_gordon
 <<elseif condition("expedition.returning", "salt_mine_check")>>
     Gordon: I'll check everyone's feet back at the Plough. Even yours, if you like.
 <<endif>>
+-> Can I come with you? <<if verdict_pair("expedition.accompanying", "salt_mine_check", "@initiator") == "not_satisfied">>
+    <<command "expedition.join" "salt_mine_check" "@initiator">>
+    Of course. I'll keep an eye out for you.
+-> Go on without me. <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
+    <<command "expedition.leave" "salt_mine_check" "@initiator">>
+    Take care. I've got a spare bandage if you need one.
 -> ‹go›
 ===
 
@@ -1516,6 +1524,12 @@ title: salt_walk_duckworth
 <<elseif condition("expedition.returning", "salt_mine_check")>>
     Duckworth: Back to the Plough. Take the hatch under the oak if you're still down in the mine.
 <<endif>>
+-> Can I come with you? <<if verdict_pair("expedition.accompanying", "salt_mine_check", "@initiator") == "not_satisfied">>
+    <<command "expedition.join" "salt_mine_check" "@initiator">>
+    Glad to have you! Stay close enough to see Cricket's light.
+-> Go on without me. <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
+    <<command "expedition.leave" "salt_mine_check" "@initiator">>
+    Right. See you back at the Plough.
 -> ‹go›
 ===
 
@@ -1534,6 +1548,12 @@ title: salt_walk_cricket
 <<elseif condition("expedition.returning", "salt_mine_check")>>
     Cricket: Mind your head on the way out. I caught mine on a root last time.
 <<endif>>
+-> Can I come with you? <<if verdict_pair("expedition.accompanying", "salt_mine_check", "@initiator") == "not_satisfied">>
+    <<command "expedition.join" "salt_mine_check" "@initiator">>
+    Here, stay where you can see my lamp. We'll wait up.
+-> Go on without me. <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
+    <<command "expedition.leave" "salt_mine_check" "@initiator">>
+    All right. Mind the steps if you're going on alone.
 -> ‹go›
 ===
 
@@ -1552,5 +1572,11 @@ title: salt_walk_jean_claude
 <<elseif condition("expedition.returning", "salt_mine_check")>>
     Jean-Claude: Last one back to the Plough gets the wobbly stool!
 <<endif>>
+-> Can I come with you? <<if verdict_pair("expedition.accompanying", "salt_mine_check", "@initiator") == "not_satisfied">>
+    <<command "expedition.join" "salt_mine_check" "@initiator">>
+    Come on then! I'll slow down. A little.
+-> Go on without me. <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
+    <<command "expedition.leave" "salt_mine_check" "@initiator">>
+    Race you back to the Plough some other time!
 -> ‹go›
 ===

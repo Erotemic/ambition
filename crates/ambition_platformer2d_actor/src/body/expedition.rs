@@ -1,6 +1,6 @@
 //! Scheduled and requested group trips. Each member travels on its own journey.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ambition_characters::{actor::BodyHealth, control::brain_binding::BrainBinding};
 use ambition_persistence::save_data::{DurableSection, SectionRead};
@@ -96,6 +96,11 @@ pub(crate) struct Commitment {
     surveyed: bool,
     brain: String,
     party: Vec<Member>,
+    // A companion controls its own actions. Only members owe the group a stop.
+    #[serde(default)]
+    companions: BTreeSet<String>,
+    #[serde(default)]
+    waits: BTreeMap<String, CatchUp>,
     #[serde(default)]
     setback: Option<Setback>,
     #[serde(default)]
@@ -119,6 +124,8 @@ ambition_persistence::canonical_encoding!(Commitment {
     surveyed,
     brain,
     party,
+    companions,
+    waits,
     setback,
     site_ready_since
 });
@@ -135,7 +142,62 @@ impl Commitment {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+enum CatchUp {
+    Until(u64),
+    Continue,
+}
+
+impl ambition_persistence::durable_section::CanonicalEncoding for CatchUp {}
+
+impl Commitment {
+    // Compare progress to the same stop. A companion ahead of the group
+    // never pulls it away from the route. A lost companion cannot block it.
+    fn pace(&mut self, world: &World, live: &BTreeMap<SimId, Entity>, minute: u64) {
+        if !matches!(self.phase, Phase::Approach | Phase::Gathering | Phase::Outbound | Phase::Returning) {
+            self.waits.clear();
+            return;
+        }
+        let positions: Vec<_> = self.party.iter().map(|m| &m.occurrence)
+            .chain(&self.companions)
+            .filter_map(|key| {
+                let body = *live.get(&SimId::from_snapshot(key.clone()))?;
+                if !world.get::<BodyHealth>(body)?.alive() { return None; }
+                let room = live_room_of(world.get(body), world.get(body))?;
+                Some((body, room, world.get::<ae::BodyKinematics>(body)?.pos))
+            }).collect();
+        let mut waits = BTreeMap::new();
+        for member in &self.party {
+            let Some(body) = live.get(&SimId::from_snapshot(member.occurrence.clone())) else { continue };
+            let Some(visit) = world.get::<Visit>(*body).filter(|v| {
+                v.owner == VisitOwner::Journey && v.outcome == super::visit::VisitOutcome::Pending
+            }) else { continue };
+            let Some((_, room, at)) = positions.iter().find(|(e, ..)| e == body) else { continue };
+            let remaining = at.distance(visit.place);
+            let lead = positions.iter().filter(|(_, other, _)| other == room)
+                .map(|(_, _, pos)| pos.distance(visit.place) - remaining)
+                .fold(0.0_f32, f32::max);
+            let state = match self.waits.get(&member.occurrence) {
+                // Leave room between the stop and restart distances.
+                _ if lead < 160.0 => continue,
+                Some(CatchUp::Until(end)) if minute < *end => CatchUp::Until(*end),
+                Some(_) => CatchUp::Continue,
+                None if lead > 320.0 => CatchUp::Until(minute + 6),
+                None => continue,
+            };
+            waits.insert(member.occurrence.clone(), state);
+        }
+        self.waits = waits;
+    }
+}
+
 impl ExpeditionLog {
+    pub(crate) fn waiting(&self, name: &str, id: &SimId) -> bool {
+        self.0.get(name).is_some_and(|trip| {
+            matches!(trip.waits.get(id.as_str()), Some(CatchUp::Until(_)))
+        })
+    }
+
     pub(crate) fn has_active(&self) -> bool {
         self.0.values().any(Commitment::active)
     }
@@ -221,6 +283,46 @@ pub(crate) fn publish_operations(app: &mut App) {
             params: &[EXPEDITION],
         },
         start,
+    );
+    const COMPANION: ParamSpec = ParamSpec {
+        name: "companion",
+        kind: ParamKind::Individual,
+        summary: "the body that travels with the party under its own control",
+    };
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("expedition", "join"),
+            summary: "ask the party to keep pace with a companion",
+            params: &[EXPEDITION, COMPANION],
+        },
+        |world, args, context| accompany(world, args, context, true),
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("expedition", "leave"),
+            summary: "stop waiting for a companion without ending the expedition",
+            params: &[EXPEDITION, COMPANION],
+        },
+        |world, args, context| accompany(world, args, context, false),
+    );
+    app.publish_condition(
+        ConditionDescriptor {
+            id: ConditionId::new("expedition", "accompanying"),
+            summary: "the party is travelling with this companion",
+            params: &[EXPEDITION, COMPANION],
+        },
+        |world, args| {
+            let Some(who) = args.get(1) else {
+                return ConditionOutcome::unanswerable("expected a companion");
+            };
+            answer(world, args, |trip| trip.active() && trip.companions.iter().any(|key| {
+                if let Some(id) = who.as_reference() { return key == id.as_str(); }
+                let id = SimId::from_snapshot(key.clone());
+                super::direction::bound_body(world, &id, None).ok()
+                    .and_then(|(body, _)| world.get::<ambition_characters::actor::CharacterForm>(body))
+                    .is_some_and(|form| Some(form.id()) == who.as_name())
+            }))
+        },
     );
     type Read = fn(&World, &[AuthoredArg]) -> ConditionOutcome;
     let conditions: [(&str, &str, Read); 11] = [
@@ -397,6 +499,31 @@ fn start(world: &mut World, args: &[AuthoredArg], _: &CommandContext) -> Command
     CommandOutcome::Done
 }
 
+fn accompany(world: &mut World, args: &[AuthoredArg], context: &CommandContext, join: bool) -> CommandOutcome {
+    let [AuthoredArg::Name(name), who] = args else {
+        return CommandOutcome::refused("expected an expedition and a companion");
+    };
+    let id = match super::direction::individual(world, who, context.room) {
+        Ok(id) => id,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    let Some(mut ledger) = world.get_resource_mut::<LifeLedger>() else {
+        return CommandOutcome::refused("no expedition ledger");
+    };
+    let Some(trip) = ledger.expeditions.0.get_mut(name).filter(|trip| trip.active()) else {
+        return CommandOutcome::refused("the expedition is not active");
+    };
+    if trip.party.iter().any(|member| member.occurrence == id.as_str()) {
+        return CommandOutcome::refused("this body already has a task on the expedition");
+    }
+    if join {
+        trip.companions.insert(id.as_str().to_owned());
+    } else {
+        trip.companions.remove(id.as_str());
+    }
+    CommandOutcome::Done
+}
+
 fn admit(
     world: &mut World,
     rooms: &RoomSet,
@@ -462,6 +589,8 @@ fn admit(
         deadline: minute + u64::from(if prepared { spec.leg_minutes } else { spec.prep_minutes }),
         surveyed: false,
         brain: spec.brain.clone(),
+        companions: BTreeSet::new(),
+        waits: BTreeMap::new(),
         party: ready.into_iter().map(|(_, _, _, member)| member).collect(),
         setback: None,
         site_ready_since: None,
@@ -665,6 +794,7 @@ pub fn advance_expeditions(world: &mut World) {
     let live = live_bodies(world);
     for (name, mut trip, leg_minutes, site_minutes) in active {
         step(world, &rooms, &live, &name, &mut trip, minute, leg_minutes, site_minutes);
+        trip.pace(world, &live, minute);
         let mut ledger = world.resource_mut::<LifeLedger>();
         if ledger.expeditions.0.get(&name) != Some(&trip) {
             ledger.expeditions.0.insert(name, trip);

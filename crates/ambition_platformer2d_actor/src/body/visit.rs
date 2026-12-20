@@ -28,6 +28,8 @@ pub struct Visit {
     /// result or takes the visit away: two requests to one place are still
     /// two requests.
     pub owner: VisitOwner,
+    /// The owner can pause a leg without losing its place or its action ticket.
+    pub paused: bool,
     /// The caller's action ticket, settled when the visit ends
     /// ([`settle_visits`]) or is replaced (`errand::cancel_replaced`).
     pub reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
@@ -66,7 +68,7 @@ impl Visit {
     }
 
     pub fn owned(place: ae::Vec2, owner: VisitOwner) -> Self {
-        Self { place, outcome: VisitOutcome::Pending, owner, reply: None }
+        Self { place, outcome: VisitOutcome::Pending, owner, paused: false, reply: None }
     }
 
     /// This visit, answering `reply` when it ends.
@@ -97,7 +99,7 @@ impl Visit {
             VisitOwner::Journey => 3,
         };
         let place = (u64::from(self.place.x.to_bits()) << 32) | u64::from(self.place.y.to_bits());
-        ae::navigation::mix(place ^ outcome ^ ae::navigation::mix(owner << 2))
+        ae::navigation::mix(place ^ (u64::from(self.paused) << 63) ^ outcome ^ ae::navigation::mix(owner << 2))
     }
 }
 

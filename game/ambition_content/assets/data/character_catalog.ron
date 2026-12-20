@@ -5192,6 +5192,7 @@
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
             provoked_profile: Some("hobford_civilian_defender"),
+            max_health: Some(4),
             tags: ["intro", "hobford"],
             barks: (
                 idle: ["Two each. One for supplies.", "Did we use all the lamp oil?", "I'll get the next round."],
@@ -15737,6 +15738,8 @@
             manifest: "sprites/full/valley_knight_spritesheet.ron",
             tier: MainHall, body_kind: Standard, standing_height: Some(68.0),
             default_brain: "townsfolk_roam", default_action_set: "bare_hands",
+            provoked_profile: Some("hobford_civilian_defender"),
+            max_health: Some(4),
             tags: ["fantasy", "math_town", "adventurer", "peaceful"],
             fallback_dialogue: ["I walked out of Math Town and took the long way here."],
             barks: (

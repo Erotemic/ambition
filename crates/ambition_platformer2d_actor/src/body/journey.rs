@@ -287,15 +287,17 @@ pub fn zone_point(room: &ambition_platformer2d_world::rooms::RoomSpec, zone: &st
 #[allow(clippy::type_complexity)]
 pub fn drive_journeys(
     mut commands: Commands,
+    lives: Option<bevy::prelude::Res<super::life::LifeLedger>>,
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     admission: ambition_platformer2d_world::rooms::CrossingAdmission,
     mut save: Option<ResMut<ambition_persistence::save::AmbitionGameSave>>,
     mut bodies: Query<(
         Entity,
+        &SimId,
         &mut Journey,
         &ae::BodyKinematics,
         &ambition_characters::actor::BodyHealth,
-        Option<&Visit>,
+        Option<&mut Visit>,
         Option<&Leaving>,
         bevy::prelude::Has<super::direction::Posed>,
         Option<&ambition_characters::control::brain_binding::BrainBinding>,
@@ -303,7 +305,7 @@ pub fn drive_journeys(
 ) {
     let Some(specs) = specs else { return };
     let rooms = specs.rooms();
-    for (body, mut journey, kinematics, health, visit, leaving, posed, binding) in &mut bodies {
+    for (body, id, mut journey, kinematics, health, mut visit, leaving, posed, binding) in &mut bodies {
         // A scene holds the body in a pose: the journey waits.
         if journey.outcome != JourneyOutcome::Pending || posed {
             continue;
@@ -314,10 +316,18 @@ pub fn drive_journeys(
             continue;
         }
         // Another owner's walk holds the body; the journey waits for it.
-        let visit = match visit {
-            Some(visit) if visit.owner != VisitOwner::Journey => continue,
-            visit => visit,
-        };
+        if let Some(leg) = visit.as_mut() {
+            if leg.owner != VisitOwner::Journey {
+                continue;
+            }
+            let paused = journey.commitment.as_deref().is_some_and(|name| {
+                lives.as_ref().is_some_and(|ledger| ledger.expeditions.waiting(name, id))
+            });
+            if leg.paused != paused {
+                leg.paused = paused;
+            }
+        }
+        let visit = visit.as_deref();
         if binding.is_some_and(|binding| binding.is_provoked()) {
             if visit.is_some() || leaving.is_some() {
                 commands.entity(body).remove::<(Visit, Leaving)>();

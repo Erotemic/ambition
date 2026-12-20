@@ -334,5 +334,11 @@ title: salt_walk_cumference
 <<elseif condition("expedition.returning", "salt_mine_check")>>
     Sir Cumference: The Plough by way of the woods. I do like a circular walk.
 <<endif>>
+-> Can I come with you? <<if verdict_pair("expedition.accompanying", "salt_mine_check", "@initiator") == "not_satisfied">>
+    <<command "expedition.join" "salt_mine_check" "@initiator">>
+    Delighted! I'll count you in.
+-> Go on without me. <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
+    <<command "expedition.leave" "salt_mine_check" "@initiator">>
+    I'll leave you to it. Safe travels.
 -> ‹go›
 ===

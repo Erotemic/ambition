@@ -99,9 +99,19 @@ fn place_a_raptor_at(sim: &mut Platformer2dSimHarness, at: (f32, f32), id: &str)
 #[test]
 fn a_witness_helps_an_ally_and_keeps_its_own_attacker_in_view() {
     for (controlled, defending) in [(false, false), (true, false), (false, true)] {
-        let mut sim = fixed_60hz_room_sim("primeval_trailhead");
-        sim.step_n(base(), 30);
+        use ambition_platformer2d::actors::body::{journey::Journey, visit::Visit};
+        let mut scene = crate::common::scenario::Scenario::in_room("primeval_trailhead");
+        scene.sim.step_n(base(), 20);
+        let traveling = !controlled && !defending;
+        if traveling {
+            scene.run("actor.travel_to npc_primeval_brandvold primeval_ranger_station primeval_ranger_station goes_on_its_way -").unwrap();
+            scene.sim.step_n(base(), 2);
+        }
+        let mut sim = scene.sim;
         let ranger = the_npc(sim.world_mut(), BRANDVOLD);
+        if traveling {
+            assert!(sim.world().get::<Visit>(ranger).is_some());
+        }
         let at = sim.world().get::<BodyKinematics>(ranger).unwrap().pos;
         let ally = place_a_raptor_at(&mut sim, (at.x + 56.0, at.y), "witness_ally");
         sim.world_mut().entity_mut(ally).insert((ActorFaction::Npc, ActorAggression::passive(), ActiveCombatant));
@@ -155,6 +165,25 @@ fn a_witness_helps_an_ally_and_keeps_its_own_attacker_in_view() {
             Some(Grudge::Body(own_attacker.unwrap_or(attacker))),
             "controlled attacker: {controlled}, already defending: {defending}",
         );
+        if traveling {
+            for _ in 0..10 {
+                if sim.world().get::<Visit>(ranger).is_none() {
+                    break;
+                }
+                sim.step(base());
+            }
+            assert!(sim.world().get::<Visit>(ranger).is_none(), "the fight interrupts travel");
+            sim.world_mut().despawn(attacker);
+            for _ in 0..120 {
+                sim.step(base());
+                if sim.world().get::<Visit>(ranger).is_some() {
+                    break;
+                }
+            }
+            let world = sim.world();
+            assert_eq!(world.get::<Journey>(ranger).unwrap().room, "primeval_ranger_station");
+            assert!(world.get::<Visit>(ranger).is_some(), "the journey resumes after the fight");
+        }
     }
 }
 

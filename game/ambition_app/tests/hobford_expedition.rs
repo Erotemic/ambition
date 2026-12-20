@@ -208,6 +208,8 @@ fn a_request_sends_the_party_to_the_arch() {
     cross(&mut app, body, PlayerSlot(0), INN);
     let lines = converse(&mut app, "npc_hobford_duckworth", &["Could I come along to the salt mine?"]);
     assert!(trip_condition(app.world(), "active"), "{lines:?}");
+    converse(&mut app, "npc_hobford_cricket", &["Go on without me."]);
+    converse(&mut app, "npc_hobford_gordon", &["Can I come with you?"]);
     app.world_mut().resource_mut::<DayClock>().seconds += 6.0;
     for _ in 0..120 {
         app.update();
@@ -219,6 +221,32 @@ fn a_request_sends_the_party_to_the_arch() {
         .filter(|leg| leg.room == LANE && leg.place.starts_with("@salt_mine_rally_"))
         .count();
     assert_eq!(travelers, 5, "{lines:?}");
+
+    // Gordon starts beside the exit. Give the others time to reach him.
+    use ambition_platformer2d::actors::body::visit::Visit;
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    let gordon = crate::alices_reading_reaches_bob::npc(&mut app, "npc_hobford_gordon");
+    for _ in 0..90 {
+        app.update();
+        if app.world().get::<Visit>(gordon).is_some_and(|leg| leg.paused) {
+            break;
+        }
+    }
+    let leg = app.world().get::<Visit>(gordon).expect("Gordon has a route to the exit");
+    assert!(leg.paused, "Gordon waits for the other travelers");
+    let at = app.world().get::<BodyKinematics>(gordon).unwrap().pos;
+    for _ in 0..15 {
+        app.update();
+    }
+    let after = app.world().get::<BodyKinematics>(gordon).unwrap().pos;
+    assert!(after.distance(at) < 32.0, "Gordon keeps his place while waiting");
+    for _ in 0..600 {
+        app.update();
+        if app.world().get::<Visit>(gordon).is_none_or(|leg| !leg.paused) {
+            return;
+        }
+    }
+    panic!("Gordon never resumed his journey");
 }
 
 #[test]

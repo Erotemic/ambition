@@ -279,6 +279,22 @@ start a live encounter that is inactive; any other phase ignores it
 - `encounter_gone` (Failed): the encounter left before the command was applied
 - `<encounter>` (Reference): the encounter occurrence to start, as `encounter:<id>`
 
+### `expedition.join <expedition> <companion>`
+
+ask the party to keep pace with a companion
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<expedition>` (Name): the authored expedition
+- `<companion>` (Individual): the body that travels with the party under its own control
+
+### `expedition.leave <expedition> <companion>`
+
+stop waiting for a companion without ending the expedition
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<expedition>` (Name): the authored expedition
+- `<companion>` (Individual): the body that travels with the party under its own control
+
 ### `expedition.start <expedition>`
 
 start an outing when the party is together and available
@@ -565,6 +581,13 @@ true while the named occurrence is carried by any body
 true once the named encounter has been cleared, as the save records it
 
 - `<encounter>` (Name): the encounter id, as the authored level and the save spell it
+
+### `expedition.accompanying <expedition> <companion>`
+
+the party is travelling with this companion
+
+- `<expedition>` (Name): the authored expedition
+- `<companion>` (Individual): the body that travels with the party under its own control
 
 ### `expedition.active <expedition>`
 

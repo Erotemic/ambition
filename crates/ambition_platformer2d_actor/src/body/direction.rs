@@ -937,9 +937,17 @@ fn cast_of(world: &mut World, who: Who, room: Option<LiveRoomInstance>) -> Resul
     }
 }
 
+pub(super) fn individual(world: &mut World, arg: &AuthoredArg, room: Option<LiveRoomInstance>) -> Result<SimId, String> {
+    let who = Who::of(arg).ok_or("expected a character or a bound body")?;
+    match cast_of(world, who, room)?.as_slice() {
+        [(_, id, _)] => Ok(id.clone()),
+        _ => Err(format!("expected one body for {who}")),
+    }
+}
+
 /// The one body a condition's bound argument names, by the same rules as
 /// [`cast_of`]: `room` (the invocation's) tells apart two bodies carrying it.
-fn bound_body(world: &World, id: &SimId, room: Option<LiveRoomInstance>) -> Result<(Entity, bool), ConditionOutcome> {
+pub(super) fn bound_body(world: &World, id: &SimId, room: Option<LiveRoomInstance>) -> Result<(Entity, bool), ConditionOutcome> {
     match carrying_in(world, id, room).as_slice() {
         [] => Err(ConditionOutcome::Unanswerable(format!("no body is `{id}`: it retired"))),
         [(body, _, alive)] => Ok((*body, *alive)),
@@ -2149,7 +2157,7 @@ pub fn leave_through_zones(
     };
     use ambition_extension_sdk::action::ActionStage;
     for (body, mut leaving, visit, sim_id, config, origin, mut cluster, mut model, decided) in &mut bodies {
-        if leaving.refused.is_some() {
+        if visit.paused || leaving.refused.is_some() {
             continue;
         }
         // The walk to the zone ended short of it: the departure will not come.

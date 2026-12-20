@@ -339,11 +339,12 @@ pub(crate) fn rally_allies_to_the_fight(
         if !disposition.is_peaceful() || recruit_rooms.is_empty() {
             continue;
         }
-        // A body on its way (a visit or an errand not yet ended: a journey's
-        // leg, a scene's walk) is not idle. It keeps to its way and does not
-        // join the fight.
-        let on_its_way = visit.is_some_and(|visit| visit.outcome == crate::body::visit::VisitOutcome::Pending)
-            || errand.is_some_and(|errand| errand.outcome == crate::body::errand::ErrandOutcome::Pending);
+        // A journey keeps its destination while the body fights. Other
+        // visits and errands have no such resume point.
+        let busy = visit.is_some_and(|visit| {
+            visit.owner != super::visit::VisitOwner::Journey
+                && visit.outcome == super::visit::VisitOutcome::Pending
+        }) || errand.is_some_and(|errand| errand.outcome == super::errand::ErrandOutcome::Pending);
         let Some(self_room) = rooms.of(entity).filter(|room| recruit_rooms.contains(room)) else {
             continue;
         };
@@ -388,7 +389,7 @@ pub(crate) fn rally_allies_to_the_fight(
                     && view.contains(at) && distance <= reach_sq).then_some((distance, id, foe))
             }).min_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(b.1))).map(|(_, _, foe)| foe)
         });
-        if personal_foe.is_none() && (on_its_way || !dangerous(self_room)) {
+        if personal_foe.is_none() && (busy || !dangerous(self_room)) {
             continue;
         }
         let seen_foe = personal_foe.or_else(|| can_help.and_then(|extent| {

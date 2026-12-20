@@ -885,6 +885,48 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "expedition.join",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        },
+        {
+          "kind": "Individual",
+          "name": "companion",
+          "summary": "the body that travels with the party under its own control"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "ask the party to keep pace with a companion"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "expedition.leave",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        },
+        {
+          "kind": "Individual",
+          "name": "companion",
+          "summary": "the body that travels with the party under its own control"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "stop waiting for a companion without ending the expedition"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "expedition.start",
       "kind": "command",
       "outcomes": [],
@@ -1590,6 +1632,24 @@
       "summary": "true once the named encounter has been cleared, as the save records it"
     },
     {
+      "id": "expedition.accompanying",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Name",
+          "name": "expedition",
+          "summary": "the authored expedition"
+        },
+        {
+          "kind": "Individual",
+          "name": "companion",
+          "summary": "the body that travels with the party under its own control"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/expedition.rs",
+      "summary": "the party is travelling with this companion"
+    },
+    {
       "id": "expedition.active",
       "kind": "condition",
       "params": [
@@ -1915,9 +1975,9 @@
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "e9d9b896dd4a157c",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "7c14f7b624d4b17f",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "a123de915ea2f4cc",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "c0f6a9d97548185d",
-    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "a473d0115893635e",
+    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "e0a295deb4b897a5",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "ff326f47f02031c3",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",

@@ -279,6 +279,10 @@ pub fn advise_navigation(
         }
         let pending_errand = errand.filter(|errand| errand.outcome == super::errand::ErrandOutcome::Pending);
         let pending_visit = visit.filter(|visit| visit.outcome == super::visit::VisitOutcome::Pending);
+        // Keep the visit and its exit. Let a jump finish before the body waits.
+        if ground.on_ground && pending_errand.is_none() && pending_visit.is_some_and(|v| v.paused) {
+            continue;
+        }
         let live_room = rooms.of(entity);
         let selected = target.filter(|target| target.entity.is_some()).map(|target| target.pos);
         let attended = match request.approach {

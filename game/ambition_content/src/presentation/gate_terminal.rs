@@ -185,7 +185,13 @@ fn show_dial_damage(
     let damaged = save.is_some_and(|save| save.data().flag(flag));
     let impact = scenes.as_ref().and_then(|scenes| scenes.iter().find_map(|scene| {
         if scene.script_id() != "intro_bear_on_the_dial" { return None; }
-        match scene.runtime.current_beat()? {
+        // Only the pause after the blow shows the impact.
+        let runtime = &scene.runtime;
+        let previous = runtime.script.beats.get(runtime.beat_index.checked_sub(1)?)?;
+        if !matches!(previous, ambition_cutscene::CutsceneBeat::Sound { cue, .. } if cue == "hit.impact.heavy") {
+            return None;
+        }
+        match runtime.current_beat()? {
             ambition_cutscene::CutsceneBeat::Wait { seconds } if *seconds > 0.0 =>
                 Some((scene.runtime.elapsed / seconds).clamp(0.0, 1.0)),
             _ => None,

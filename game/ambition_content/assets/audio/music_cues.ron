@@ -191,6 +191,7 @@
                 (id: "break_in", section_id: "break_in", next_state: Some("raid"), gains: [(layer_id: "full", gain: 1.0)]),
                 (id: "raid", section_id: "raid", gains: [(layer_id: "full", gain: 1.0)]),
                 (id: "brute", section_id: "brute", gains: [(layer_id: "full", gain: 1.0)]),
+                (id: "mauler", section_id: "mauler", gains: [(layer_id: "full", gain: 1.0)]),
                 (id: "aftermath", section_id: "aftermath", gains: [(layer_id: "full", gain: 1.0)]),
             ],
             outro_state: Some("aftermath"),
@@ -539,7 +540,7 @@
         (
             boss_id: "npc_bear_mauler",
             cue_id: "hobford_goblins",
-            phase_states: [(phase: "Phase1", state: "brute")],
+            phase_states: [(phase: "Phase1", state: "mauler")],
         ),
         (
             // Marshal Gallus: the standoff as he walks out, the duel for his

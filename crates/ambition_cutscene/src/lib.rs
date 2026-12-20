@@ -501,7 +501,7 @@ impl RoleCast {
 /// flag. Sandbox systems can skip a cutscene that's already been
 /// played by checking `AmbitionGameSaveData::flag(seen_flag)`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "SceneSource")]
 pub struct CutsceneScript {
     pub id: String,
     pub beats: Vec<CutsceneBeat>,
@@ -551,6 +551,62 @@ pub enum SceneHold {
     /// says nothing a player must answer (no `Dialogue`). A boss that flees
     /// mid-fight while the player keeps moving.
     Cast,
+}
+
+/// Expand the entrance before the game checks the roles and beats.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Entrance {
+    role: String,
+    title: String,
+    cry: String,
+    #[serde(default)]
+    lead_in: Vec<CutsceneBeat>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SceneSource {
+    #[serde(default)]
+    id: String,
+    #[serde(default)]
+    entrance: Option<Entrance>,
+    beats: Vec<CutsceneBeat>,
+    seen_flag: Option<String>,
+    starts_when: Option<String>,
+    #[serde(default)]
+    starts_in: Vec<String>,
+    #[serde(default)]
+    roles: Vec<(String, RoleCast)>,
+    #[serde(default)]
+    holds: SceneHold,
+    #[serde(default)]
+    reserves: Vec<String>,
+}
+
+impl TryFrom<SceneSource> for CutsceneScript {
+    type Error = String;
+
+    fn try_from(source: SceneSource) -> Result<Self, String> {
+        let SceneSource { id, entrance, mut beats, seen_flag, starts_when, starts_in, roles, holds, reserves } = source;
+        if id.trim().is_empty() {
+            return Err("a scene needs an id".into());
+        }
+        if let Some(Entrance { role, title, cry, mut lead_in }) = entrance {
+            if !roles.iter().any(|(name, _)| name == &role) || title.trim().is_empty() || cry.trim().is_empty() {
+                return Err(format!("scene {id} needs a declared role, title and cry for its entrance"));
+            }
+            lead_in.extend([
+                CutsceneBeat::CameraTrack { roles: vec![role], seconds: 0.32 },
+                CutsceneBeat::Sound { cue: cry, at: None },
+                CutsceneBeat::Banner { text: title, seconds: 1.15 },
+                CutsceneBeat::CameraRelease { seconds: 0.3 },
+            ]);
+            lead_in.append(&mut beats);
+            beats = lead_in;
+        }
+        Ok(Self { id, beats, seen_flag, starts_when, starts_in, roles, holds, reserves })
+    }
 }
 
 impl CutsceneScript {
@@ -630,27 +686,11 @@ impl CutsceneScript {
     /// if a beat is malformed ([`beat_problem`]), or if it gives
     /// `starts_when` (a composed scene starts when it is asked for).
     pub fn composed(id: &str, ron_text: &str) -> Result<Self, String> {
-        #[derive(Deserialize)]
-        #[serde(deny_unknown_fields)]
-        struct Composed {
-            #[serde(default)]
-            id: Option<String>,
-            beats: Vec<CutsceneBeat>,
-            #[serde(default)]
-            seen_flag: Option<String>,
-            #[serde(default)]
-            starts_when: Option<String>,
-            #[serde(default)]
-            roles: Vec<(String, RoleCast)>,
-            #[serde(default)]
-            holds: SceneHold,
-            #[serde(default)]
-            reserves: Vec<String>,
-        }
-        let read: Composed = ron::from_str(ron_text).map_err(|e| format!("the scene does not read: {e}"))?;
-        let _ = read.id;
-        if read.starts_when.is_some() {
-            return Err("a composed scene starts when it is asked for; it takes no starts_when".into());
+        let mut source: SceneSource = ron::from_str(ron_text).map_err(|e| format!("the scene does not read: {e}"))?;
+        source.id = id.to_owned();
+        let read = Self::try_from(source)?;
+        if read.starts_when.is_some() || !read.starts_in.is_empty() {
+            return Err("a composed scene starts when it is asked for; it takes no starts_when or starts_in".into());
         }
         if read.beats.is_empty() {
             return Err("the scene has no beats".into());
@@ -662,8 +702,7 @@ impl CutsceneScript {
         {
             return Err(format!("beat {index}: {problem}"));
         }
-        Ok(Self { id: id.to_owned(), beats: read.beats, seen_flag: read.seen_flag, starts_when: None, starts_in: Vec::new(),
-            roles: read.roles, holds: read.holds, reserves: read.reserves })
+        Ok(read)
     }
 }
 

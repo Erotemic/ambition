@@ -76,6 +76,8 @@ lists assignments for a smaller model.
 - **Map** (`bcffaaa8f9`, `b3604145e0`). The chart collapsed several exits into one
   line between room centers. Keep each named landing and mark the path
   height. Check `two_passages_on_one_side_keep_their_own_landings`.
+  The area title hid the map controls on arrival. Hide the title during
+  pause (`9466f5fc28`). Open the map as soon as Scout enters Hobford.
 
 - Walk every required threshold in both intended directions on cold entry,
   immediately after reset, after a save and with a companion nearby.
@@ -126,7 +128,13 @@ Keep the following checks for changes to the terrain.
 
 ### 1. Give every action a physical object
 
-Start with the `Switch` entities in the Fantasy project and the actual
+The wheelworks used to draw a second lever at the axle. A prop can now
+supply both the control and the sound of a press (`578a19f5aa`,
+`b506c4fbb5`, `96b91722e5`). The bell, handwheel and crank use this setting. The
+charger and gate office have their own controls (`f051bd3b24`,
+`e6f8aab773`). Check the moving parts and the sound separately.
+
+Review the `Switch` entities in the Fantasy project and the actual
 rendered rooms. Include adjacent locks, lifts, shop counters, charge
 points and scene controls. For each, identify what the person touches,
 what moves, which fact changes and how someone returning later can tell.
@@ -510,6 +518,13 @@ The gate refuses use during the encounter, even with an existing link
 (`f198fea2ae`, `c229d07e58`). The boss display and protection against
 a fatal blow apply during the fight (`e195dba25e`).
 
+Alice and Bob were too far away to see the bear. They run through
+the open barrier before the fight. Scout could also hit both of them.
+Each fighter now joins a side for the duration of the fight
+(`ca51e6ab4c`, `728a84a008`). Run `the_party_drives_off_the_bear`
+with `--ignored`. Check all three attackers, the survivors, the exit
+and the end of the temporary team.
+
 1. **Stage the departure.** Let the player see the intact dial and learn
    that the intended address leads home. Use the gate office and handle to
    get all three bodies into a reachable arena before combat. Check both
@@ -588,6 +603,11 @@ The station ramp blocked the cartographers. Both can now reach
 the inn while Scout stays at the station (`7831f11a5c`, `3b7b5ba127`,
 `31655cee55`). The arrival check is in `c605e90ca6`.
 
+The inn wall hid the charger. Draw the wall behind the charger
+and direct Scout past the last cot (`652681b66d`, `5863e32a37`,
+`ab764e3334`). The arrival check now restores both travelers, heals
+Scout and checks the new save point (`cccd5ca09d`).
+
 At `frontier_siding_station`, establish a remote Western rail halt through
 the view, materials, sound and signage. Keep all three identities and
 belongings. Alice and Bob suffer gate sickness again. Scout can act.
@@ -599,6 +619,11 @@ or Fantasy encounter. Stop before the train plot.
 ## How to accept the opening
 
 ### Route review
+
+Both opening checks reached the inn. One gave Alice the news first.
+The other freed Bob first. These runs used short travel and fast
+offscreen movement. The second run also checked the new combat teams
+(`728a84a008`). The mine route used ordinary movement in both directions.
 
 Use the [playtest guide](act-zero-playtest.md) and the shipped app. Start from fresh state for each incompatible branch.
 Keep ordinary travel speed for the final runs. Cover the following
@@ -624,7 +649,7 @@ Run focused checks as the work changes. Check that each filter matched
 the intended tests. Existing entry points cover only part of this table.
 
 ```sh
-cargo test -p ambition_app --test app_it -- a_changed_destination_continuity_refuses_before_retiring_any_live_room neighbor_prefetch_prepares_rooms
+cargo test -p ambition_app --test app_it -- a_changed_destination neighbor_prefetch_prepares_rooms
 cargo test -p ambition_app --test app_it -- intro_training alices_reading_reaches_bob a_journey_over_rooms hobford_expedition
 cargo test -p ambition_app --test app_it -- the_raid_brute_takes_the_case the_barrow_king_keeps_a_cartographer the_cartographers_go_home_by_halfway_siding
 AMBITION_WALK_EVERY_ROOM=1 cargo test -p ambition_app --test app_it -- --ignored the_opening_is_played

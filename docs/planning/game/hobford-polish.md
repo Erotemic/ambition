@@ -39,6 +39,13 @@ rooms and two millstream rooms. The route includes the school,
 the jeweler and the repair shop (`5623d502f8`). Check the same doors
 when the workers go home.
 
+The High Pass approach left too little space for the jump under
+the summit. The wider shaft (`63efb68c56`) permits a round trip to
+the winch with one jump per landing. Check
+`the_high_pass_winch_opens_the_lower_route_on_return_visits`
+after a change to the pass. The navigation case remains open
+(`353372aa3e`).
+
 Use the story repository's `docs/storylines/worlds/hobford-valley.md`
 (D17) and `docs/storylines/characters/hobford-community.md`. Walk from
 the workshop to the eastern pass. Draw the roads and the

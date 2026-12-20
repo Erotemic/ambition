@@ -27,6 +27,9 @@ pub const SPRITES_CAPABILITY: &str = "sprites";
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthoredPropSheet {
+    /// The art includes the control for a switch centered inside this prop.
+    #[serde(default)]
+    pub integrated_control: bool,
     /// The prop's box is multiplied by this to give the size it is drawn at.
     #[serde(default = "one")]
     pub scale: f32,
@@ -98,6 +101,8 @@ pub type PropSheetRows = BTreeMap<String, AuthoredPropSheet>;
 /// quality tier of the game.
 #[derive(Clone, Debug)]
 pub struct PropSheetSource {
+    /// This sheet supplies the switch art.
+    pub integrated_control: bool,
     /// World provider that owns this declaration. Shared declarations have no owner.
     pub world_provider: Option<String>,
     pub target: String,
@@ -267,6 +272,7 @@ fn sprite_folder_row(world_provider: &str, kind: &str, row: &AuthoredPropSheet) 
         tuning: row.tuning(),
         packed: row.packed,
         backdrop: row.backdrop,
+        integrated_control: row.integrated_control,
         over: row.over,
         repeat_width: row.repeat_width,
     }
@@ -477,7 +483,7 @@ mod tests {
 
     #[test]
     fn a_row_the_loader_cannot_draw_is_named_by_its_kind_and_field() {
-        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, over: PropOver::Nothing, repeat_width: None };
+        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, integrated_control: false, over: PropOver::Nothing, repeat_width: None };
         let good = PropSheetRows::from([("coconut_palm".to_string(), row(1.4))]);
         assert!(problems(&good).is_empty(), "{:?}", problems(&good));
         let bad = PropSheetRows::from([
@@ -529,7 +535,7 @@ fn a_prop_kind_has_one_sheet() {
         target: "a".to_string(),
         tuning: crate::character::SheetTuning::new(1.0, 0),
         packed: false,
-        backdrop: false,
+        backdrop: false, integrated_control: false,
         over: PropOver::Nothing,
         repeat_width: None,
     };

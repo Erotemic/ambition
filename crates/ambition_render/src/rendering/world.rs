@@ -382,6 +382,16 @@ pub fn spawn_room_visuals(
                 aabb: record.aabb,
                 payload: spec_i.clone(),
             };
+            // Keep the interaction. The prop supplies the visible control.
+            if matches!(&spec_i.kind, ambition_platformer2d_world::rooms::InteractionKindSpec::Custom(action) if action.starts_with("switch:"))
+                && prop_sheets.is_some_and(|sheets| spec.props.iter().any(|prop| {
+                    let delta = (record.aabb.center() - prop.pos).abs();
+                    delta.cmple(prop.size * 0.5).all()
+                        && sheets.iter().any(|(kind, sheet)| sheet.integrated_control && kind == prop.kind)
+                }))
+            {
+                continue;
+            }
             spawn_authored_interactable(commands, session_scope, world, &authored, assets);
         }
     }

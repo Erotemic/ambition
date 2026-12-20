@@ -93,7 +93,7 @@ mod tests {
         register(&mut app);
         app.register_prop_sheet(
             "super_mary_o_lift",
-            PropSheetSource { world_provider: None, target: "super_mary_o_lift".into(), tuning: Default::default(), packed: false, backdrop: false, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None },
+            PropSheetSource { world_provider: None, target: "super_mary_o_lift".into(), tuning: Default::default(), packed: false, backdrop: false, integrated_control: false, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None },
         );
         let mut next = lowered_prop_sheets(crate::pack::shipped()).cloned().unwrap();
         next.remove("coconut_palm");
@@ -101,7 +101,7 @@ mod tests {
         let dropped = sheets.state(crate::AMBITION_CONTENT_PROVIDER, &next).expect("Ambition's own kinds");
         assert_eq!(dropped, ["coconut_palm"]);
         assert!(tuning_of(&sheets, "coconut_palm").is_none() && sheets.iter().any(|(kind, _)| kind == "super_mary_o_lift"));
-        next.insert("super_mary_o_lift".into(), ambition_sprite_sheet::prop_sheets::AuthoredPropSheet { scale: 1.0, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
+        next.insert("super_mary_o_lift".into(), ambition_sprite_sheet::prop_sheets::AuthoredPropSheet { scale: 1.0, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, integrated_control: false, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
         assert!(sheets.state(crate::AMBITION_CONTENT_PROVIDER, &next).is_err(), "another provider's kind");
     }
 

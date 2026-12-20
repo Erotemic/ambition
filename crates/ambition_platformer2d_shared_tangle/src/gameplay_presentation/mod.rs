@@ -1081,18 +1081,33 @@ impl ResolvedGameplayPresentation {
     /// stops conceding, after which the panel overlaps knowingly.
     pub fn reading_rect(&self) -> ScreenRect {
         let floor = self.display_safe_rect.size() * Self::READING_MIN_FRACTION;
-        resolve::carve_occlusions(
+        let mut reading = resolve::carve_occlusions(
             self.display_safe_rect,
             &self.occlusions,
             floor,
             ScreenOcclusionPurpose::reserves_reading_space,
-        )
+        );
+        // A short landscape screen can have too little space between the
+        // two thumb regions. Share the overlap across their inner margins.
+        // Otherwise the first region wins and the opposite buttons cover text.
+        if let (Some(stick), Some(actions)) = (self.controls.movement, self.controls.primary_actions) {
+            let safe = self.display_safe_rect;
+            if safe.width() > safe.height()
+                && stick.rect.max.x <= actions.rect.min.x
+                && (reading.overlaps(stick.rect) || reading.overlaps(actions.rect))
+            {
+                let inset = (safe.width() - floor.x) * 0.5;
+                reading.min.x = stick.rect.max.x.min(safe.min.x + inset);
+                reading.max.x = actions.rect.min.x.max(safe.max.x - inset);
+            }
+        }
+        reading
     }
 
     /// The fraction of the safe display [`Self::reading_rect`] will never carve
     /// below. Wide rather than tall: a dialogue can scroll, and a line of text
     /// that has to wrap every three words cannot be read at all.
-    pub const READING_MIN_FRACTION: ae::Vec2 = ae::Vec2::new(0.6, 0.25);
+    pub const READING_MIN_FRACTION: ae::Vec2 = ae::Vec2::new(0.5, 0.25);
 
     pub fn surround_rect(&self, region: SurroundRegion) -> Option<ScreenRect> {
         self.surround_rects

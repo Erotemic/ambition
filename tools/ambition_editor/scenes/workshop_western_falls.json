@@ -287,7 +287,7 @@
       "target": "fantasy_cave_rimstone_mass",
       "pos": [
         690,
-        -186,
+        -157,
         -164
       ],
       "scale": 0.69,
@@ -301,8 +301,8 @@
       "category": "props",
       "target": "fantasy_cave_rimstone_mass",
       "pos": [
-        562,
-        -140,
+        592,
+        -119,
         -164
       ],
       "scale": 0.65,
@@ -316,8 +316,8 @@
       "category": "props",
       "target": "fantasy_cave_rimstone_mass",
       "pos": [
-        802,
-        -136,
+        771,
+        -98,
         -164
       ],
       "scale": 0.64,
@@ -394,67 +394,42 @@
       "opacity": 0.84
     },
     {
-      "id": "falls-0",
+      "id": "falls-spillway",
+      "target": "fantasy_cave_spillway",
       "module": "fantasy_cave_landforms",
       "category": "props",
-      "target": "fantasy_cave_water_cascade",
       "pos": [
         665,
-        76,
+        104,
         -164
       ],
-      "scale": 0.64,
+      "scale": 1,
       "band": "scenic-water",
       "anchor": [
         0.5,
         0
       ],
-      "loop_frames": 12,
-      "frame_ms": 90,
-      "frame": 0,
-      "paint": 6
+      "paint": 5
     },
     {
-      "id": "falls-1",
+      "id": "falls-stream",
+      "target": "fantasy_cave_mountain_falls",
       "module": "fantasy_cave_landforms",
       "category": "props",
-      "target": "fantasy_cave_water_ribbon",
       "pos": [
-        695,
-        70,
+        665,
+        104,
         -164
       ],
-      "scale": 0.93,
+      "scale": 1,
       "band": "scenic-water",
       "anchor": [
         0.5,
         0
       ],
-      "loop_frames": 12,
-      "frame_ms": 90,
-      "frame": 4,
-      "paint": 6
-    },
-    {
-      "id": "falls-2",
-      "module": "fantasy_cave_landforms",
-      "category": "props",
-      "target": "fantasy_cave_water_ribbon",
-      "pos": [
-        640,
-        64,
-        -164
-      ],
-      "scale": 0.89,
-      "band": "scenic-water",
-      "anchor": [
-        0.5,
-        0
-      ],
-      "loop_frames": 12,
-      "frame_ms": 90,
-      "frame": 8,
-      "paint": 6
+      "paint": 6,
+      "loop_frames": 24,
+      "frame_ms": 60
     },
     {
       "id": "firs-0",

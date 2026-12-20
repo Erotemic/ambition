@@ -156,7 +156,7 @@ fn sync_screen_effect_settings_from_video_settings(
     quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
     time: Res<Time>,
     active: Option<Res<ambition_cutscene::ActiveCutscene>>,
-    rooms: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::LiveRooms>>,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     drivers: Query<(&ambition_characters::control::DrivingParticipant, Entity)>,
     views: Query<Option<&ambition_sim_view::ViewParticipant>, With<ambition_sim_view::LocalView>>,
     mut cameras: Query<
@@ -182,7 +182,6 @@ fn sync_screen_effect_settings_from_video_settings(
                 let power = scene.presentation.display_power?;
                 if scene.room.is_some() && views.iter().len() > 1 {
                     let participant = views.get(output?.0).ok()??;
-                    let rooms = rooms.as_ref()?;
                     let seat = scene.answering_seat(
                         drivers.iter().map(|(driver, body)| (driver.0, rooms.of(body).map(|at| at.ordinal()))),
                         ambition_characters::control::PlayerSlot::PRIMARY,

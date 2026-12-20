@@ -51,6 +51,7 @@ pub(crate) fn the_player_enters(mut app: App, accept: bool) -> App {
         request: None,
     });
     crate::common::step_until_route_is_active_and_settled(&mut app, "ambition_gameplay");
+    crate::common::scene_trace::install(&mut app);
     app
 }
 
@@ -365,6 +366,7 @@ fn converse_from(app: &mut App, npc_id: &str, choices: &[&str], approach: Approa
             tap(app, KeyCode::ArrowDown);
         }
         assert_eq!(selected(app), index, "the keys did not select {choice:?}");
+        crate::common::scene_trace::chosen(app, choice);
         tap(app, KeyCode::Space);
     }
     assert!(!dialog_active(app) || scene_plays(app), "the conversation with `{npc_id}` did not end; lines {lines:?}");
@@ -403,6 +405,8 @@ fn alice_survey_map_reaches_bob() {
 
     cross(&mut app, body, PlayerSlot(0), ALICE);
     send_alice_to_workshop(&mut app);
+    converse(&mut app, "npc_alice", &["Not today.", "‹go›"]);
+    assert_eq!(bag(&app, FIELD_SURVEY), 0);
     converse(&mut app, "npc_alice", &["What are you working on?", ACCEPT_CHOICE]);
     assert!(flag(&app, ERRAND_FLAG));
     assert_eq!(bag(&app, FIELD_SURVEY), 1, "Alice gave Scout the map before delivery");

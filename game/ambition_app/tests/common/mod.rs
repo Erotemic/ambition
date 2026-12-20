@@ -7,6 +7,7 @@
 //! common enough that copying them into every test obscures the scenario logic.
 
 pub mod scenario;
+pub(crate) mod scene_trace;
 pub mod schedule_order;
 pub mod smash;
 pub mod walk;

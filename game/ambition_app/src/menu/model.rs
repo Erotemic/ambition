@@ -813,6 +813,7 @@ pub fn build_inventory_pages(
         open_entry,
         None,
         crate::menu::map_page::build_map_page(None),
+        build_quest_page(owned, items),
         layout,
     )
 }
@@ -833,12 +834,13 @@ pub fn build_inventory_pages_with_quality_prompt(
     pending_quality: Option<VisualQualityProfile>,
     // The Map page, as the game draws it (`map_page::MapPageSource::page`).
     map_page: MenuPageModel<MenuPage, MenuPageAction>,
+    quest_page: MenuPageModel<MenuPage, MenuPageAction>,
     layout: InventoryLayout,
 ) -> Vec<MenuPageModel<MenuPage, MenuPageAction>> {
     vec![
         build_items_page(owned, items, cells, equipped, layout),
         map_page,
-        build_quest_page(owned, items),
+        quest_page,
         build_system_page_with_quality_prompt(
             system_model,
             radio,
@@ -1616,6 +1618,103 @@ pub fn system_detail_slot_text(
         out.push((slot, text));
     }
     out
+}
+
+/// Page zero shows possessions. Subsequent pages show the most recent speech first.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct QuestScroll(pub usize);
+
+impl QuestScroll {
+    pub fn navigate(
+        &mut self,
+        menu: &ambition_platformer2d::input::MenuControlFrame,
+        history: Option<&ambition_platformer2d::dialog::RecentDialogue>,
+        owner: ambition_platformer2d::input::ParticipantId,
+    ) -> bool {
+        let forward = menu.down || menu.scroll_y < 0.0;
+        let back = menu.up || menu.scroll_y > 0.0;
+        if !forward && !back {
+            return false;
+        }
+        let previous = self.0;
+        if forward {
+            self.0 = (self.0 + 1).min(history.map_or(0, |log| log.lines(owner).count()));
+        } else {
+            self.0 = self.0.saturating_sub(1);
+        }
+        previous != self.0
+    }
+
+    pub fn page(
+        self,
+        owned: &Inventory<'_>,
+        items: &ItemCatalog,
+        history: Option<&ambition_platformer2d::dialog::RecentDialogue>,
+        owner: ambition_platformer2d::input::ParticipantId,
+    ) -> MenuPageModel<MenuPage, MenuPageAction> {
+        let count = history.map_or(0, |log| log.lines(owner).count());
+        let offset = self.0.min(count);
+        if offset == 0 {
+            let mut page = build_quest_page(owned, items);
+            if count > 0 {
+                page.text(
+                    50.0,
+                    88.0,
+                    1.8,
+                    line("menu.quest.read"),
+                    MenuTextAlign::Center,
+                    colour(menu_look().heading),
+                );
+            }
+            return page;
+        }
+        let mut page = MenuPageModel::new(
+            MenuPage::Quest,
+            line("menu.quest.recent"),
+            colour(menu_look().page),
+        );
+        page.text(
+            50.0,
+            19.0,
+            3.1,
+            line("menu.quest.recent"),
+            MenuTextAlign::Center,
+            colour(menu_look().heading),
+        );
+        let mut y = 29.0;
+        for speech in history
+            .into_iter()
+            .flat_map(|log| log.lines(owner))
+            .skip(offset - 1)
+        {
+            let lines = wrap_text(speech, QUEST_WRAP_COLS);
+            if y > 29.0 && y + lines.len() as f32 * 3.5 > 82.0 {
+                break;
+            }
+            for text in lines {
+                page.text(
+                    50.0,
+                    y,
+                    1.85,
+                    text,
+                    MenuTextAlign::Center,
+                    colour(menu_look().body),
+                );
+                y += 3.5;
+            }
+            y += 2.0;
+        }
+        page.text(
+            50.0,
+            88.0,
+            1.8,
+            format!("{}   {offset} / {count}", line("menu.quest.scroll")),
+            MenuTextAlign::Center,
+            colour(menu_look().heading),
+        );
+        add_edge_buttons(&mut page, MenuPage::Quest);
+        page
+    }
 }
 
 /// The QUEST face: the things the player carries that are not equipment

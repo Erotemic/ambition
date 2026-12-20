@@ -74,6 +74,7 @@ pub(crate) fn grid_backend_active(backend: Res<InventoryUiBackend>) -> bool {
 /// NOT CHECKED.
 #[derive(Component)]
 pub(crate) struct GridMenuTabState {
+    quest: crate::menu::model::QuestScroll,
     rendered_font: Option<bevy::text::FontSource>,
     /// True last frame (so we detect the rising edge of an open to seed the tab).
     was_open: bool,
@@ -125,6 +126,7 @@ impl GridMenuTabState {
 impl Default for GridMenuTabState {
     fn default() -> Self {
         Self {
+            quest: Default::default(),
             rendered_font: None,
             was_open: false,
             last_key: None,
@@ -433,6 +435,11 @@ pub(crate) fn grid_menu_nav(
             continue;
         }
 
+        if active_page == MenuPage::Quest && tab_state.quest.navigate(&menu, fx.body_source.history.as_deref(), menu_owner.owner) {
+            tab_state.invalidate();
+            continue;
+        }
+
         // Fix 4: UP from the TOP body row moves focus onto the tab bar.
         let cells = fx.body_source.cells();
         let grid_layout = crate::menu::model::InventoryLayout::for_region(regions.get(menu_entity).ok()).for_cells(&cells);
@@ -690,6 +697,7 @@ pub(crate) fn grid_menu_republish_view(
         let state_changed = tab_state.rendered_font.as_ref() != font
             || owned.is_changed()
             || body_source.items_changed()
+            || (active_page == MenuPage::Quest && body_source.history.as_ref().is_some_and(|log| log.is_changed()))
             || active_page == MenuPage::Map && (map_page.changed()
                 || map_browsers.get(menu_entity).is_ok_and(|browser| browser.is_changed()));
         if tab_state.last_key.as_ref() == Some(&key) && has_root && !state_changed {
@@ -714,6 +722,7 @@ pub(crate) fn grid_menu_republish_view(
             map_page.page(map_aspect.and_then(|aspect| {
                 map_page.view(body.as_ref().map(|body| body.entity), map_browsers.get(menu_entity).ok().as_deref(), aspect)
             }).as_ref()),
+            tab_state.quest.page(&inventory, body_source.items(), body_source.history.as_deref(), menu_owner.owner),
             key.layout,
         );
         let Some(page) = built

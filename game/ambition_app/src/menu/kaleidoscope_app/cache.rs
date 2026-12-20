@@ -67,6 +67,7 @@ pub(crate) fn republish_kaleidoscope_pages(
             continue;
         };
         let key = RebuildKey {
+            quest: scroll.quest.0,
             layout,
             system_revision: cache.model_builds,
             window_start,
@@ -106,6 +107,7 @@ pub(crate) fn republish_kaleidoscope_pages(
             || just_opened
             || key_changed
             || body_source.items_changed()
+            || (open && pages.active == Some(MenuPage::Quest) && body_source.history.as_ref().is_some_and(|log| log.is_changed()))
             || map_page.presentation_changed();
         if !dirty {
             continue;
@@ -141,6 +143,7 @@ pub(crate) fn republish_kaleidoscope_pages(
             system_nav.open_entry,
             key.quality,
             map_page.page(key.map.as_ref()),
+            scroll.quest.page(&inventory, body_source.items(), body_source.history.as_deref(), menu_owner.owner),
             key.layout,
         );
         pages.replace_pages(built, active);
@@ -155,6 +158,7 @@ pub(crate) fn republish_kaleidoscope_pages(
 /// forces a rebuild — see `republish_kaleidoscope_pages`.
 #[derive(PartialEq)]
 pub(crate) struct RebuildKey {
+    quest: usize,
     layout: crate::menu::model::InventoryLayout,
     system_revision: u64,
     window_start: usize,

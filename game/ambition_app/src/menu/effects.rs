@@ -77,6 +77,7 @@ pub fn status_for(items: &ItemCatalog, action: MenuAction) -> String {
 /// Read the body controlled by a menu's participant, without a controller-kind filter.
 #[derive(bevy::ecs::system::SystemParam)]
 pub(crate) struct MenuBodySource<'w, 's> {
+    pub(crate) history: Option<Res<'w, ambition_platformer2d::dialog::RecentDialogue>>,
     items: ambition_platformer2d::items::ItemCatalogRead<'w>,
     /// The game's equipment grid, a presentation of the catalog.
     grid: Option<Res<'w, ambition_content::inventory_layout::InventoryGridLayout>>,

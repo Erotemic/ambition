@@ -482,6 +482,7 @@ pub(crate) fn capture_armed_rebind(
 /// lib's backend-agnostic scroll signal — the lib never knows about rows/window_start.
 #[derive(Component, Default)]
 pub(crate) struct KaleidoscopeScroll {
+    quest: crate::menu::model::QuestScroll,
     /// Explicit System scroll-window start, or `None` to follow the cursor.
     pub(crate) system_window_start: Option<usize>,
 }
@@ -1069,6 +1070,10 @@ fn kaleidoscope_focus_nav(
 
         if active_page == MenuPage::Map && map.as_ref().is_some_and(|map| !map.rooms.is_empty()) {
             super::map_page::navigate(menu_entity, &menu, &mut activated);
+            continue;
+        }
+
+        if active_page == MenuPage::Quest && scroll.quest.navigate(&menu, body_source.history.as_deref(), menu_owner.owner) {
             continue;
         }
 

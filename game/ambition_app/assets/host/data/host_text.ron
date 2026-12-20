@@ -53,6 +53,9 @@
     // The QUEST page: the things the player carries that are not
     // equipment (the key items), under one heading.
     "menu.quest.carried": "CARRIED",
+    "menu.quest.read": "↓  Recent dialogue",
+    "menu.quest.recent": "Recent dialogue",
+    "menu.quest.scroll": "↑ Newer     ↓ Older",
     "menu.quest.carried_none": "You carry nothing for a quest yet.",
     // The items page: what a press does to the focused item, and its state.
     "menu.items.equip": "Equip",

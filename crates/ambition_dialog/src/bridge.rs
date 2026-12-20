@@ -217,6 +217,7 @@ fn register_presentation_commands(commands: &mut Commands, runner: &mut Dialogue
 /// advance" combo in the same frame works. `pending_close` always
 /// runs last so the runner can stop mid-conversation.
 fn dispatch_pending_dialog_requests(
+    mut history: ResMut<crate::RecentDialogue>,
     mut state: ResMut<DialogState>,
     runner_e: Option<Res<DialogueRunnerEntity>>,
     mut runner_q: Query<&mut DialogueRunner>,
@@ -244,20 +245,22 @@ fn dispatch_pending_dialog_requests(
         );
         return;
     };
-    dispatch(&mut state, &mut runner);
+    if state.has_pending_request() {
+        dispatch(&mut state, &mut runner, &mut history);
+    }
 }
 
 /// Each slot's requests, to its own runner.
-fn dispatch_slot_requests(mut slots: Query<(&mut DialogSlot, &mut DialogueRunner)>) {
+fn dispatch_slot_requests(mut history: ResMut<crate::RecentDialogue>, mut slots: Query<(&mut DialogSlot, &mut DialogueRunner)>) {
     for (mut slot, mut runner) in &mut slots {
         if slot.0.has_pending_request() {
-            dispatch(&mut slot.0, &mut runner);
+            dispatch(&mut slot.0, &mut runner, &mut history);
         }
     }
 }
 
 /// Hand one conversation's pending requests to its runner.
-fn dispatch(state: &mut DialogState, runner: &mut DialogueRunner) {
+fn dispatch(state: &mut DialogState, runner: &mut DialogueRunner, history: &mut crate::RecentDialogue) {
     // start_node
     if let Some(pending) = state.pending_start.take() {
         let dialogue_id = pending.dialogue_id;
@@ -320,6 +323,8 @@ fn dispatch(state: &mut DialogState, runner: &mut DialogueRunner) {
                     target: "crate::bridge",
                     "select_option({option_id:?}) failed: {e}",
                 );
+            } else if let Some(choice) = state.current_options.get(idx).filter(|choice| !choice.label.starts_with('‹')) {
+                history.spoken(state.input_owner(), "You", &choice.label);
             }
             // Reset the body + option accumulator for the next beat.
             state.current_line.clear();
@@ -382,6 +387,7 @@ fn publish_dialogue_context(runner: &mut DialogueRunner, context: &DialogueConte
 
 fn on_present_line(
     event: On<PresentLine>,
+    mut history: ResMut<crate::RecentDialogue>,
     mut dialogs: RunnerDialogs,
     mut cue: ResMut<YarnPresentationCue>,
     mut sfx: SfxWriter,
@@ -394,6 +400,7 @@ fn on_present_line(
     // visible substring from DialogState each frame.
     let new_speaker = event.line.character_name().unwrap_or("").to_string();
     let new_text = event.line.text_without_character_name();
+    history.spoken(state.input_owner(), &new_speaker, &new_text);
     state.current_speaker = new_speaker;
     state.start_revealing_line(new_text);
     state.set_line_last_before_options(event.line.is_last_line_before_options());

@@ -647,6 +647,11 @@ pub fn tick_active_cutscene(
     ),
     // A `Say` beat's bubble.
     mut vfx: Option<ambition_vfx::vfx::VfxWriter>,
+    #[cfg(feature = "dialogue")]
+    (mut history, names): (
+        Option<ResMut<ambition_dialog::RecentDialogue>>,
+        Option<Res<ambition_characters::prepared::PreparedCharacterRegistry>>,
+    ),
 ) {
     // Each room's cutscene in turn (SIMULATION-ISLANDS N4), each on its own
     // room's seat and pace.
@@ -715,6 +720,14 @@ pub fn tick_active_cutscene(
             let policy = dialogue_settings.in_live_room(room.map(
                 ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::from_ordinal,
             )).copied().unwrap_or_default();
+            if let Some(log) = history.as_mut().filter(|_| runtime.elapsed == 0.0 && dt > 0.0 && !skip)
+            {
+                let name = if speaker.is_empty() {
+                    names.as_ref().and_then(|names| names.get(speaker_character_id))
+                        .map_or("", |character| character.display_name.as_str())
+                } else { speaker.as_str() };
+                log.scene_line(slot.0, (tick.as_ref().map_or(0, |t| t.0), room, &script_id, runtime.beat_index), name, text);
+            }
             let duration = policy.text_reveal.duration(text);
             let clock_end = match policy.line_advance {
                 ambition_dialog::LineAdvance::Manual => duration,
@@ -774,6 +787,8 @@ pub fn tick_active_cutscene(
         let runtime = &mut cutscene.runtime;
 
         let waiting = CutsceneWaitKey { room, script: script_id.clone(), beat: runtime.beat_index };
+        #[cfg(feature = "dialogue")]
+        let first_beat = runtime.beat_index;
         let events = runtime.tick_asking(beat_dt, dismiss, |_| wait.holds(&waiting));
         #[cfg(feature = "dialogue")]
         if let Some(elapsed) = reveal_to { runtime.elapsed = elapsed; }
@@ -806,9 +821,21 @@ pub fn tick_active_cutscene(
                     let speaker = bound.and_then(|id| {
                         positions.iter().find(|(entity, sim, _)| {
                             sim.as_str() == id && (room.is_none() || rooms.of(*entity).map(|at| at.ordinal()) == room)
-                        }).map(|(_, _, body)| *body)
+                        }).map(|(actor, _, body)| (actor, *body))
                     });
-                    match (vfx.as_mut(), speaker) {
+                    #[cfg(feature = "dialogue")]
+                    if let (Some(log), Some((actor, body))) = (history.as_mut(), speaker) {
+                        let name = cast.get(actor).ok().and_then(|(_, form)| names.as_ref()?.get(form.id()))
+                            .map_or(role.as_str(), |character| character.display_name.as_str());
+                        for (driver, listener) in &drivers {
+                            if rooms.of(listener) == rooms.of(actor)
+                                && positions.get(listener).is_ok_and(|(_, _, other)| other.pos.distance(body.pos) <= 320.0)
+                            {
+                                log.scene_line(driver.0.0, (tick.as_ref().map_or(0, |t| t.0), room, &script_id, first_beat), name, &text);
+                            }
+                        }
+                    }
+                    match (vfx.as_mut(), speaker.map(|(_, body)| body)) {
                         (Some(vfx), Some(body)) => vfx.for_room(room.map(LiveRoomInstance::from_ordinal)).write(
                             ambition_vfx::vfx::VfxMessage::SpeechBubble {
                                 pos: body.pos - ambition_platformer2d_core::Vec2::new(0.0, body.size().y * 0.5 + 20.0),
@@ -1265,6 +1292,8 @@ impl ambition_platformer2d_core::snapshot::DomainDeclaration for CutsceneSchedul
 
 impl Plugin for CutsceneSchedulePlugin {
     fn build(&self, app: &mut App) {
+        #[cfg(feature = "dialogue")]
+        app.add_systems(First, clear_session_dialogue);
         let sim = app.sim_schedule();
         ambition_platformer2d_shared_tangle::capability::InstalledCapabilities::declare(
             app,
@@ -1815,4 +1844,17 @@ fn cutscene_room_is_running(
     replay.is_none_or(|replay| {
         !active.is_playing() || active.iter().any(|cutscene| replay.allows(cutscene.room.map(LiveRoomInstance::from_ordinal)))
     })
+}
+
+#[cfg(feature = "dialogue")]
+fn clear_session_dialogue(
+    session: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::ActiveSessionScope>>,
+    mut last: Local<Option<u64>>,
+    history: Option<ResMut<ambition_dialog::RecentDialogue>>,
+) {
+    let current = session.and_then(|scope| scope.current()).map(|id| id.0);
+    if *last != current {
+        if let Some(mut history) = history { history.clear(); }
+        *last = current;
+    }
 }

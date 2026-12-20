@@ -6,6 +6,8 @@
 //! session state.
 
 mod content;
+mod history;
+pub use history::RecentDialogue;
 mod context;
 mod continuity;
 mod runtime;
@@ -56,6 +58,7 @@ impl bevy::prelude::Plugin for DialogSimStatePlugin {
         app.configure_sets(bevy::prelude::Update,
             (DialogFrameSet::Input, DialogFrameSet::Narrative).chain());
         app.init_resource::<runtime::DialogState>();
+        app.init_resource::<RecentDialogue>();
         app.init_resource::<slots::SpeakingRunner>();
         // Which Yarn nodes content compiled (empty + unpopulated headless).
         // The interact dispatcher reads it to resolve a self-conversation's

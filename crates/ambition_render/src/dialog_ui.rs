@@ -158,16 +158,14 @@ pub fn claim_dialog_presentation(app: &mut App, owner: &'static str) {
     app.insert_resource(DialogPresentationOwner(owner));
     app.init_resource::<ambition_ui_nav::DialogPointerRegion>();
     app.add_systems(Update, fit_dialog_surface.after(DialogPresentationSet).run_if(a_dialogue_is_shown_or_changed));
-    // The presenter runs while a dialogue is shown and on the frame its view
-    // changes, so the frame it closes takes the box down.
+    // Each presenter selects its own sources. A game can also show speech
+    // while all interactive dialogue views are idle.
     app.configure_sets(Update, DialogPresentationSet
         .after(ambition_sim_view::camera_snapshot::CameraObservationSet)
-        .after(ambition_sim_view::DialogViewSync)
-        .run_if(a_dialogue_is_shown_or_changed));
+        .after(ambition_sim_view::DialogViewSync));
 }
 
-/// Run condition of [`DialogPresentationSet`]: a dialogue is shown, or its
-/// view changed since the last frame.
+/// Draw an interactive dialogue while it is active and when it closes.
 pub fn a_dialogue_is_shown_or_changed(view: Option<Res<DialogView>>, slots: Query<Ref<SlotDialogView>>) -> bool {
     view.is_some_and(|view| view.active || view.is_changed())
         || slots.iter().any(|slot| slot.0.active || slot.is_changed())
@@ -182,7 +180,7 @@ impl Plugin for DefaultDialogUiPlugin {
         claim_dialog_presentation(app, "ambition_render::DefaultDialogUiPlugin");
         app.add_systems(
             Update,
-            sync_default_dialog_ui.in_set(DialogPresentationSet),
+            sync_default_dialog_ui.in_set(DialogPresentationSet).run_if(a_dialogue_is_shown_or_changed),
         );
     }
 }

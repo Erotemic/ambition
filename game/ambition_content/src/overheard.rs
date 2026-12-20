@@ -6,7 +6,7 @@
 //! between characters standing near each other, played line by line when the
 //! player comes within earshot of every speaker. Each line is shown in the
 //! dialogue box itself (portrait, name, typed-out words: [`OverheardView`]),
-//! with no input hint and no hold, and the player keeps playing. Walk away and
+//! without a hold. A speaker can offer a way to join through Interact. Walk away and
 //! the scene stops; come back and it starts again. A scene heard to the end is
 //! not played again this session.
 //!
@@ -15,7 +15,9 @@
 
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::engine_core as ae;
-use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
+use ambition_platformer2d_shared_tangle::lifecycle::{ActiveSessionScope, InRoomInstance, SessionScopeId};
+use ambition_platformer2d_interaction::{InteractOperation, InteractSelection};
+use ambition_persistence::save::AmbitionGameSave;
 use bevy::prelude::*;
 use serde::Deserialize;
 
@@ -30,6 +32,14 @@ pub struct OverheardScene {
     /// How near the player must be to every speaker, in px.
     #[serde(default = "default_earshot")]
     pub earshot: f32,
+    /// Story facts that permit or end the exchange.
+    #[serde(default)]
+    pub requires: Vec<String>,
+    #[serde(default)]
+    pub unless: Vec<String>,
+    /// Each speaker has a Talk entry that continues this exchange.
+    #[serde(default)]
+    pub joinable: bool,
     /// The lines in order: `(speaker character id, words)`.
     pub lines: Vec<(String, String)>,
 }
@@ -51,6 +61,7 @@ pub struct OverheardScenes(pub Vec<OverheardScene>);
 /// The scenes heard to the end this session, and the one playing.
 #[derive(Resource, Debug, Default)]
 pub struct OverheardPlayback {
+    session: Option<SessionScopeId>,
     heard: std::collections::BTreeSet<String>,
     playing: Option<Playing>,
 }
@@ -66,11 +77,9 @@ struct Playing {
     seconds: f32,
 }
 
-/// The overheard line in the dialogue box, drawn by the game's dialogue
-/// presenter: `active` while a line is up. It has no input owner, no choices
-/// and no confirm, so the box asks nothing of the player.
+/// The line and whether Interact selects a speaker who can continue it.
 #[derive(Resource, Clone, Debug, Default, PartialEq)]
-pub struct OverheardView(pub ambition_sim_view::DialogView);
+pub struct OverheardView(pub ambition_sim_view::DialogView, pub bool);
 
 /// How long a line stays up after it is typed out: long enough to read it.
 fn reading_seconds(words: &str) -> f32 {
@@ -105,8 +114,12 @@ impl Plugin for OverheardPlugin {
 /// its lines on their typing and reading time, and stop when the player walks
 /// away or a conversation opens.
 #[allow(clippy::too_many_arguments)]
-fn play_overheard_scenes(
+pub(crate) fn play_overheard_scenes(
     time: Res<Time>,
+    session: Option<Res<ActiveSessionScope>>,
+    save: Option<Res<AmbitionGameSave>>,
+    selection: Option<Res<InteractSelection>>,
+    history: Option<ResMut<ambition_dialog::RecentDialogue>>,
     scenes: Res<OverheardScenes>,
     mut playback: ResMut<OverheardPlayback>,
     mut view: ResMut<OverheardView>,
@@ -119,10 +132,17 @@ fn play_overheard_scenes(
     cast: ambition_platformer2d::characters::prepared::SessionCast,
     settings: ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
 ) {
-    let shown = show_overheard_line(&time, &scenes, &mut playback, &player, &bodies, conversation.as_deref(), &cast, &settings);
+    let session = session.and_then(|scope| scope.current());
+    if playback.session != session {
+        *playback = OverheardPlayback { session, ..default() };
+    }
+    let shown = show_overheard_line(
+        &time, &scenes, &mut playback, &player, &bodies, conversation.as_deref(), &cast, &settings,
+        save.as_deref(), selection.as_deref(), history,
+    );
     let shown = shown.unwrap_or_default();
-    if view.0 != shown {
-        view.0 = shown;
+    if *view != shown {
+        *view = shown;
     }
 }
 
@@ -140,7 +160,10 @@ fn show_overheard_line(
     conversation: Option<&ambition_conversation::ActiveConversation>,
     cast: &ambition_platformer2d::characters::prepared::SessionCast,
     settings: &ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
-) -> Option<ambition_sim_view::DialogView> {
+    save: Option<&AmbitionGameSave>,
+    selection: Option<&InteractSelection>,
+    history: Option<ResMut<ambition_dialog::RecentDialogue>>,
+) -> Option<OverheardView> {
     let (player_entity, me, my_room) = player.iter().next()?;
     let room = my_room.map(|room| room.0);
     // A conversation the player is in has the floor, and its box the top of
@@ -158,7 +181,8 @@ fn show_overheard_line(
             .min_by(|a, b| a.pos.distance(me.pos).total_cmp(&b.pos.distance(me.pos)))
     };
     let within = |scene: &OverheardScene, reach: f32| {
-        scene
+        let set = |id: &String| save.is_some_and(|save| save.data().flag(id));
+        scene.requires.iter().all(set) && !scene.unless.iter().any(set) && scene
             .speakers
             .iter()
             .all(|id| speaker_at(id).is_some_and(|kin| kin.pos.distance(me.pos) <= reach))
@@ -183,7 +207,8 @@ fn show_overheard_line(
     let mut playing = playback.playing.take()?;
     let scene = &scenes.0[playing.scene];
     playing.elapsed += time.delta_secs();
-    if playing.line.is_none() || playing.elapsed >= playing.seconds {
+    let new_line = playing.line.is_none() || playing.elapsed >= playing.seconds;
+    if new_line {
         let next = playing.line.map_or(0, |line| line + 1);
         let Some((_, words)) = scene.lines.get(next) else {
             playback.heard.insert(scene.id.clone());
@@ -193,15 +218,29 @@ fn show_overheard_line(
         playing.elapsed = 0.0;
         playing.seconds = reveal.duration(words) + reading_seconds(words);
     }
-    let (speaker, words) = &scene.lines[playing.line.expect("a line is shown")];
+    let index = playing.line.expect("a line is shown");
+    let (speaker, words) = &scene.lines[index];
     let name = cast
         .get()
         .and_then(|cast| cast.get(speaker))
         .map(|character| character.display_name.clone())
         .unwrap_or_else(|| speaker.clone());
+    if let Some(mut history) = history.filter(|_| new_line) {
+        history.scene_line(
+            ambition_input::ParticipantId::PRIMARY.0,
+            (time.elapsed().as_micros() as u64, room.map(|r| r.ordinal()), &scene.id, index),
+            &name, words,
+        );
+    }
+    // The normal Talk operation owns the press, including the first held line.
+    let can_join = scene.joinable && selection
+        .and_then(|s| s.of(player_entity))
+        .filter(|s| s.operation == InteractOperation::Talk)
+        .and_then(|s| bodies.get(s.target?).ok())
+        .is_some_and(|(form, _, _)| scene.speakers.iter().any(|id| id == form.id()));
     let body = reveal.visible_text(words, playing.elapsed).to_owned();
     playback.playing = Some(playing);
-    Some(ambition_sim_view::DialogView {
+    Some(OverheardView(ambition_sim_view::DialogView {
         active: true,
         dialogue_id: scene.id.clone(),
         speaker_character_id: speaker.clone(),
@@ -209,7 +248,7 @@ fn show_overheard_line(
         conversation_label: name,
         body,
         ..Default::default()
-    })
+    }, can_join))
 }
 
 #[cfg(test)]

@@ -116,7 +116,12 @@ impl Plugin for AmbitionDialogUiPlugin {
                 Update,
                 (sync_ambition_dialog_ui, sync_ambition_overheard_ui, advance_ambition_dialog_portrait)
                     .chain()
-                    .in_set(DialogPresentationSet),
+                    .in_set(DialogPresentationSet)
+                    .after(crate::overheard::play_overheard_scenes)
+                    .run_if(ambition_render::dialog_ui::a_dialogue_is_shown_or_changed
+                        .or_eager(|view: Option<Res<crate::overheard::OverheardView>>| {
+                            view.is_some_and(|view| view.0.active || view.is_changed())
+                        })),
             );
     }
 }
@@ -192,8 +197,7 @@ struct AmbitionOverheardBox {
 enum BoxRole {
     /// A conversation's: it names its seat and the controls that advance it.
     Dialog(DialogBoxSource),
-    /// An overheard line's: the same panel, asking nothing of the player.
-    Overheard,
+    Overheard { can_join: bool },
 }
 
 #[derive(Default)]
@@ -552,7 +556,7 @@ fn sync_ambition_overheard_ui(
     }
     match rect {
         Some(rect) if shown => {
-            spawn_ambition_box(&mut commands, &inputs, &surface, BoxRole::Overheard, &overheard.0, rect, &mut state.drawn);
+            spawn_ambition_box(&mut commands, &inputs, &surface, BoxRole::Overheard { can_join: overheard.1 }, &overheard.0, rect, &mut state.drawn);
         }
         _ => state.drawn.playback.clear(),
     }
@@ -711,7 +715,7 @@ fn spawn_ambition_box(
         ));
     match role {
         BoxRole::Dialog(source) => overlay.insert((DialogOverlayRoot, AmbitionDialogOverlayRoot, source)),
-        BoxRole::Overheard => overlay.insert(AmbitionOverheardRoot),
+        BoxRole::Overheard { .. } => overlay.insert(AmbitionOverheardRoot),
     };
     overlay
         .with_children(|root| {
@@ -749,7 +753,7 @@ fn spawn_ambition_box(
                             speaker_label,
                             dialog_owner_label(dialogue.input_owner)
                         ),
-                        BoxRole::Overheard => speaker_label.to_owned(),
+                        BoxRole::Overheard { .. } => speaker_label.to_owned(),
                     },
                     &profile,
                     &dialog_font,
@@ -801,9 +805,12 @@ fn spawn_ambition_box(
                     );
                 }
 
-                // A conversation's controls; an overheard line asks for none.
-                if interactive {
-                    let pieces = input_hint_pieces(&dialogue, &text);
+                if interactive || matches!(role, BoxRole::Overheard { can_join: true }) {
+                    let pieces = if interactive {
+                        input_hint_pieces(&dialogue, &text)
+                    } else {
+                        vec![HintPiece::Words(text.line("dialog.join").to_owned())]
+                    };
                     // Each control the seat presses, as its picture when one is
                     // published here.
                     let glyphs: Vec<Option<(Handle<Image>, String)>> = pieces
@@ -1771,7 +1778,7 @@ mod tests {
         let mut app = App::new();
         app.insert_resource(DialogView::default());
         app.insert_resource(portrait_catalog_fixture());
-        app.insert_resource(crate::overheard::OverheardView(DialogView { can_close: false, ..active_view() }));
+        app.insert_resource(crate::overheard::OverheardView(DialogView { can_close: false, ..active_view() }, false));
         app.add_plugins(AmbitionDialogUiPlugin);
         app.update();
 
@@ -1786,6 +1793,11 @@ mod tests {
         assert_eq!(count(&mut app, footers), 0, "it asks nothing of the player");
         let mut monograms = app.world_mut().query_filtered::<&Text, With<AmbitionDialogPortraitMonogram>>();
         assert_eq!(monograms.single(app.world()).expect("one portrait").0, "AL");
+
+        app.insert_resource(crate::overheard::OverheardView(DialogView { can_close: false, ..active_view() }, true));
+        app.update();
+        let mut hints = app.world_mut().query_filtered::<&Text, With<AmbitionDialogContinueHint>>();
+        assert_eq!(hints.single(app.world()).unwrap().0, "Interact to join");
 
         // A conversation opens: its box takes the place.
         app.insert_resource(active_view());

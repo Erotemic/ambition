@@ -261,12 +261,10 @@ title: alice_workshop
 <<else>>
     <<command "actor.face" "npc_alice" "@initiator">>
     <<if verdict("world.flag_set", "alice_met_scout") == "not_satisfied">>
-        <<if verdict("world.flag_set", "intro_invited") == "not_satisfied">>
-            <<present_speaker "npc_creator">>
-            <<command "actor.face" "npc_creator" "@initiator">>
-            Garrett: Scout, this is Alice.
-            <<present_speaker "npc_alice">>
-        <<endif>>
+        <<present_speaker "npc_creator">>
+        <<command "actor.face" "npc_creator" "@initiator">>
+        Garrett: Scout, this is Alice.
+        <<present_speaker "npc_alice">>
         Alice: Hello, Scout. Hold still a second. Can you see the valley on your display?
         <<if verdict("inventory.holds", "fieldsurvey") == "not_satisfied">>
             <<give_item "fieldsurvey" 1>>
@@ -375,6 +373,8 @@ title: bob_survey_meeting
     Bob: I'm taking the public road east, past the farm and over the gorge. If you're going back, take the incline by the checkpoint sign.
     -> ‹go›
 <<else>>
+    <<command "world.set_flag" "survey_joined" true>>
+    <<command "actor.face" "npc_bob" "@initiator">>
     Bob: Hello. You're Scout, aren't you? Garrett said you might be out this way.
     <<if verdict("world.flag_set", "alice_errand_accepted") == "satisfied">>
         -> Alice sent this map for you.
@@ -684,10 +684,14 @@ title: hobford_widdershins
 ---
 <<present_speaker "npc_hobford_widdershins">>
 <<if verdict("world.flag_set", "hobford_survey_meeting_done") == "not_satisfied">>
+    <<command "world.set_flag" "survey_joined" true>>
+    <<command "actor.face" "npc_hobford_widdershins" "@initiator">>
     Widdershins: Good day. Bob and I are looking over the valley survey. You're welcome to have a look, or go on into Hobford.
 <<else>>
     Widdershins: Good day. Mayor Widdershins. What can I do for you?
 <<endif>>
+-> Alice sent this map for you. <<if verdict("world.flag_set", "alice_errand_accepted") == "satisfied" and verdict("world.flag_set", "hobford_survey_meeting_done") == "not_satisfied">>
+    <<jump bob_survey_meeting__map>>
 -> What are you working on?
     Widdershins: We're opening the new drain on Saturday. I thought the people who dug it deserved a little ceremony.
     Widdershins: Mrs. Tallow has suggested that I keep the speech short.

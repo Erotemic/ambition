@@ -28,6 +28,7 @@ impl TextKeys for AmbitionText {
         TextKey::with("dialog.close_hint", &["confirm", "close"]),
         TextKey::with("dialog.close_action", &["back"]),
         TextKey::with("dialog.cutscene_hint", &["confirm", "back"]),
+        TextKey::plain("dialog.join"),
         TextKey::plain("dialog.confirm"),
         TextKey::plain("dialog.back"),
         TextKey::plain("dialog.unknown_speaker"),

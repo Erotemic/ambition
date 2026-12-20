@@ -42,31 +42,17 @@ fn visit(room, phase) {
     if !("alice_at_the_workshop" in room.flags) { return phase; }
     let distance = guest.position[0] - host.position[0];
     if !host.on_ground || !guest.on_ground || distance < 36.0 || distance > 74.0 { return phase; }
-    if phase == 1 {
+    let sit = "alice_errand_accepted" in room.flags || "alice_errand_declined" in room.flags;
+    if phase == 1 || (phase == 2 && sit) {
         this.command("actor.face npc_creator npc_alice");
         this.command("actor.face npc_alice npc_creator");
-        this.command("actor.pose npc_creator sit loop");
-        this.command("actor.pose npc_alice sit loop");
-        return 2;
-    }
-    let listeners = room.bodies.filter(|body| body.driven && body.alive);
-    for listener in listeners {
-        // Both speakers must be within earshot. Camera state is local to a view.
-        if abs(listener.position[0] - guest.position[0]) > global::SPEAKING_DISTANCE
-            || abs(listener.position[0] - host.position[0]) > global::SPEAKING_DISTANCE
-            || abs(listener.position[1] - host.position[1]) > 160.0 { continue; }
-        if !("intro_workshop_welcomed" in room.flags) && !("alice_met_scout" in room.flags) {
-            if phase == 2 || !("intro_greeting_started" in room.flags) {
-                this.scene("intro_workshop_welcome");
-            }
+        if sit {
+            this.command("actor.pose npc_creator sit loop");
+            this.command("actor.pose npc_alice sit loop");
             return 3;
         }
-        if !("intro_invited" in room.flags) && !("alice_met_scout" in room.flags) {
-            let side = if listener.position[0] < host.position[0] { "left" } else { "right" };
-            this.command("actor.face npc_creator " + side);
-            this.scene("intro_workshop_invitation");
-        }
-        break;
+        this.command("world.set_flag intro_greeting_started true");
+        return 2;
     }
     return phase;
 }

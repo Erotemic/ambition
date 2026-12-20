@@ -442,31 +442,59 @@ fn the_workshop_welcome_can_be_joined_through_garrett() {
     wait_for_speaker(&mut app, "npc_alice");
     let garrett = npc(&mut app, "npc_creator");
     let alice = npc(&mut app, "npc_alice");
-    let at = app.world().get::<BodyKinematics>(garrett).unwrap().pos;
-    put_body_at(&mut app, body, at - ambition_platformer2d::engine_core::Vec2::new(90.0, 0.0));
-    for _ in 0..600 {
-        if flag(&app, "intro_greeting_started") {
-            break;
-        }
-        app.update();
-    }
-    assert!(flag(&app, "intro_greeting_started"));
+    use ambition_platformer2d::actors::body::direction::Posed;
+    approach_exchange(&mut app, body, garrett, "workshop_crossing", "npc_creator");
     let host = app.world().get::<BodyKinematics>(garrett).unwrap();
     let guest = app.world().get::<BodyKinematics>(alice).unwrap();
     assert!(host.pos.x < guest.pos.x && host.facing > 0.0 && guest.facing < 0.0);
-    for _ in 0..600 {
-        if flag(&app, "intro_invited") {
+    assert!(app.world().get::<Posed>(alice).is_none());
+    assert!(!flag(&app, "alice_met_scout"));
+    let heard = converse(&mut app, "npc_creator", &["Not today.", "I'll stay here today.", "‹go›"]);
+    assert!(heard.iter().any(|line| line.contains("Scout, this is Alice.")), "{heard:?}");
+    assert!(flag(&app, "alice_met_scout"));
+    for _ in 0..120 {
+        app.update();
+        if app.world().get::<Posed>(alice).is_some() {
             break;
         }
-        app.update();
     }
-    assert!(flag(&app, "intro_invited"));
-    assert!(!flag(&app, "alice_met_scout"));
-    assert!(app.world().get::<BodyKinematics>(garrett).unwrap().facing < 0.0, "Garrett turns to Scout");
-    converse(&mut app, "npc_creator", &["Not today.", "I'll stay here today.", "‹go›"]);
-    assert!(flag(&app, "alice_met_scout"));
+    assert_eq!(app.world().get::<Posed>(alice).unwrap().row, "sit");
+    assert!(!app.world().resource::<ambition_content::overheard::OverheardView>().0.active);
     let log = app.world().resource::<ambition_platformer2d::dialog::RecentDialogue>();
     let lines = log.lines(ambition_platformer2d::input::ParticipantId::PRIMARY).collect::<Vec<_>>();
     assert_eq!(lines.iter().filter(|line| line.contains("How was the crossing?")).count(), 1, "{lines:?}");
     assert!(lines.iter().any(|line| line.contains("I'll stay here today.")), "{lines:?}");
+}
+
+fn approach_exchange(app: &mut App, body: Entity, speaker: Entity, scene: &str, first: &str) {
+    let at = app.world().get::<BodyKinematics>(speaker).unwrap().pos;
+    put_body_at(app, body, at - ambition_platformer2d::engine_core::Vec2::new(32.0, 0.0));
+    for _ in 0..600 {
+        app.update();
+        let view = app.world().resource::<ambition_content::overheard::OverheardView>();
+        if view.0.active && view.1 {
+            assert_eq!(view.0.dialogue_id, scene);
+            assert_eq!(view.0.speaker_character_id, first);
+            assert!(!dialog_active(app));
+            return;
+        }
+    }
+    panic!("no join prompt for {scene}: {:?}", app.world().resource::<ambition_content::overheard::OverheardView>());
+}
+
+#[test]
+fn scout_joins_the_meadow_survey_through_the_mayor() {
+    let mut app = the_shipped_session();
+    let body = primary_body(&mut app);
+    cross(&mut app, body, PlayerSlot(0), BOB);
+    let mayor = npc(&mut app, "npc_hobford_widdershins");
+    approach_exchange(&mut app, body, mayor, "meadow_survey", "npc_hobford_widdershins");
+    let bob = npc(&mut app, "npc_bob");
+    assert!(app.world().get::<BodyKinematics>(bob).unwrap().facing > 0.0);
+    assert!(app.world().get::<BodyKinematics>(mayor).unwrap().facing < 0.0);
+    let lines = converse_without_options(&mut app, "npc_hobford_widdershins", &["What are you working on?"], &[MAP_CHOICE]);
+    assert!(lines.iter().any(|line| line.contains("valley survey")), "{lines:?}");
+    assert!(flag(&app, "survey_joined"));
+    assert!(!flag(&app, "hobford_survey_meeting_done"));
+    assert!(!app.world().resource::<ambition_content::overheard::OverheardView>().0.active);
 }

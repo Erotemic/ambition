@@ -59,33 +59,6 @@
         seen_flag: Some("intro_creator_fragment_seen"),
     ),
     (
-        id: "intro_workshop_welcome",
-        roles: [("alice", Character("npc_alice")), ("garrett", Character("npc_creator"))],
-        holds: Cast,
-        beats: [
-            Command(line: "actor.face @garrett @alice"),
-            Command(line: "actor.face @alice @garrett"),
-            SetFlag(id: "intro_greeting_started", on: true),
-            Say(role: "garrett", text: "Alice! Come in. How was the crossing?"),
-            Wait(seconds: 2.2),
-            Branch(condition: "not world.flag_set alice_met_scout", then: [
-                Say(role: "alice", text: "Wet. Your bridge is still missing."),
-                Wait(seconds: 2.0),
-            ]),
-        ],
-        seen_flag: Some("intro_workshop_welcomed"),
-    ),
-    (
-        id: "intro_workshop_invitation",
-        roles: [("garrett", Character("npc_creator"))],
-        holds: Cast,
-        beats: [
-            SetFlag(id: "intro_invited", on: true),
-            Say(role: "garrett", text: "Scout! Come meet Alice."),
-        ],
-        seen_flag: Some("intro_invited"),
-    ),
-    (
         id: "intro_charger",
         beats: [
             SetFlag(id: "intro_charger_used", on: false),
@@ -118,6 +91,17 @@
             SetFlag(id: "garrett_told_alice_about_objective", on: true),
         ],
         seen_flag: Some("intro_private_workshop_talk_seen"),
+    ),
+    (
+        id: "intro_survey_meeting_starts",
+        starts_in: ["hobford_lower_meadow"],
+        starts_when: Some("actor.count_is npc_bob 1 and actor.count_is npc_hobford_widdershins 1 and not world.flag_set hobford_survey_meeting_done"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.face npc_bob npc_hobford_widdershins"),
+            Command(line: "actor.face npc_hobford_widdershins npc_bob"),
+        ],
+        seen_flag: Some("intro_survey_meeting_started"),
     ),
     (
         id: "intro_survey_meeting_ends",

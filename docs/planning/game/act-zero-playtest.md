@@ -43,8 +43,12 @@ when the hour says otherwise, a scene that plays twice or not at all.
 ## Revised opening
 
 At the workshop, try practice before and after Alice arrives. Stand near
-the desk to hear Garrett and Alice. Use Interact on either speaker to
-join them. Open Quest and move down to read recent lines.
+the desk to hear Garrett and Alice. In the lower meadow, listen to Bob
+and Mayor Widdershins. In each place, check that Scout can move while
+the dialogue box shows each speaker's portrait and words. Approach
+either speaker. When the box shows “Interact to join”, press Interact
+once. The first line must wait for Scout. Open Quest and move down to
+read recent lines.
 
 Alice sends the digital map to Scout at their first meeting. Bob adds his
 survey. Return to Alice after delivery, or decline twice, to learn about
@@ -63,10 +67,11 @@ open design decisions.
 - In the first lesson, land on the block while Garrett walks. Miss the
   bag, then strike it. Only a hit can finish practice. Stop and ask again.
 - Approach the desk late. Check that the two speakers face each other
-  during their greeting. Check that Garrett turns to Scout when he
-  calls out (`35a6b8c252`). Walk past, then join through Garrett.
-  Check that Scout has one map after a reload.
-  Decline once and check that night is still locked.
+  during their greeting. Walk past, then join through Garrett.
+  Check that he turns to Scout for the introduction. Alice and Garrett
+  must stand until Scout accepts or declines the errand. Check that
+  they sit after the conversation ends. Check that Scout has one map
+  after a reload. Decline once and check that night is still locked.
   The visit and night use the same story facts on both routes
   (`f2b1b0739a`). The log keeps the last 64 entries for each listener
   in this session (`9afa0d68f9`). Check that leaving Quest resumes the

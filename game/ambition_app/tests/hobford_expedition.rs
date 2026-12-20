@@ -68,6 +68,19 @@ fn examining_the_seam(sim: &mut Platformer2dSimHarness) -> bool {
         .any(|(form, pin)| form.id() == "npc_hobford_cricket" && pin.rows == ["inspect_mineral"])
 }
 
+fn hurt_cricket(sim: &mut Platformer2dSimHarness, damage: i32) {
+    let world = sim.world_mut();
+    let (_, mut health) = world
+        .query::<(&CharacterForm, &mut BodyHealth)>()
+        .iter_mut(world)
+        .find(|(form, _)| form.id() == "npc_hobford_cricket")
+        .unwrap();
+    let before = health.current();
+    health.damage(damage);
+    assert_eq!(health.current(), before - damage);
+    assert!(health.alive());
+}
+
 #[test]
 fn the_mine_party_keeps_its_activity_across_a_reload() {
     let mut sim = fixed_60hz_room_sim(MOOR);
@@ -162,6 +175,7 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
     assert!(examining_the_seam(&mut sim), "Cricket resumes her work after loading: {:?}", sim.world().resource::<Journeys>().records);
     sim.world_mut().insert_resource(DormantJourneyPace(240));
 
+    hurt_cricket(&mut sim, 1);
     until(&mut sim, 1500, |world| {
         party.iter().any(|id| {
             matches!(world.resource::<AuthoredOccurrences>().whereabouts(id),
@@ -185,13 +199,7 @@ fn the_mine_party_keeps_its_activity_across_a_reload() {
 
     let mut sim = room_with(MINE, saved);
     sim.world_mut().insert_resource(DormantJourneyPace(240));
-    let world = sim.world_mut();
-    let (_, mut health) = world
-        .query::<(&CharacterForm, &mut BodyHealth)>()
-        .iter_mut(world)
-        .find(|(form, _)| form.id() == "npc_hobford_cricket")
-        .unwrap();
-    health.damage(1);
+    hurt_cricket(&mut sim, 2);
     until(&mut sim, 2400, |world| trip_condition(world, "injury"));
     assert!(trip_condition(sim.world(), "turned_back"));
     assert!(!reported_return(sim.world()));

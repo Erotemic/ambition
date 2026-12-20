@@ -382,6 +382,7 @@ struct Traveler {
     room: String,
     feet: ae::Vec2,
     available: bool,
+    health: i32,
     damage: i32,
 }
 
@@ -412,6 +413,7 @@ fn traveler(
             room,
             feet: ae::Vec2::new(kin.pos.x, kin.aabb().max.y),
             available,
+            health: health.current(),
             damage: health.damage_taken(),
         });
     }
@@ -428,6 +430,7 @@ fn traveler(
         room,
         feet: at,
         available: condition.is_none_or(|condition| condition.health > 0),
+        health: condition.map_or(0, |condition| condition.health),
         damage: condition.map_or(0, |condition| condition.damage_taken),
     })
 }
@@ -616,7 +619,13 @@ fn step(
             (member, id, here)
         })
         .collect();
-    let injury = party.iter().any(|(member, _, here)| here.as_ref().is_some_and(|here| here.damage > member.damage));
+    // Keep enough health to survive the same damage on the way home.
+    let injury = party.iter().any(|(member, _, here)| {
+        here.as_ref().is_some_and(|here| {
+            let taken = here.damage.saturating_sub(member.damage);
+            taken > 0 && taken >= here.health
+        })
+    });
     let missing = party.iter().any(|(_, _, here)| here.is_none());
     if trip.phase == Phase::Preparing {
         if injury || missing {

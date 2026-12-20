@@ -1977,7 +1977,7 @@
     "crates/ambition_held_items/src/lib.rs": "e9d9b896dd4a157c",
     "crates/ambition_platformer2d_actor/src/body/direction.rs": "a123de915ea2f4cc",
     "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "c0f6a9d97548185d",
-    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "e0a295deb4b897a5",
+    "crates/ambition_platformer2d_actor/src/body/expedition.rs": "6236e4cd99dcb71e",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "ff326f47f02031c3",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",
     "crates/ambition_platformer2d_items/src/wallet_conditions.rs": "a190bb74ef556a22",

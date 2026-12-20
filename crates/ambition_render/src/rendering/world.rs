@@ -390,6 +390,12 @@ pub fn spawn_room_visuals(
                         && sheets.iter().any(|(kind, sheet)| sheet.integrated_control && kind == prop.kind)
                 }))
             {
+                // Claim the switch for the room cover. Only the prop has a
+                // sprite so the switch state cannot replace the moving part.
+                commands.spawn_session_scoped(
+                    session_scope,
+                    (FeatureVisual { id: authored.id }, RoomVisual, Name::new(authored.name)),
+                );
                 continue;
             }
             spawn_authored_interactable(commands, session_scope, world, &authored, assets);

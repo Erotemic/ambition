@@ -33,10 +33,12 @@ mod tier {
     /// The same for a landmark, the selected tile and the room you are in,
     /// which draw over their neighbours.
     pub const RAISED_TILE: [f32; 3] = [0.46, 0.52, 0.58];
-    pub const DOOR: f32 = 0.66;
-    pub const MARK_INK: f32 = 0.72;
-    pub const RESIDENT: f32 = 0.78;
-    pub const SHRINE: f32 = 0.84;
+    pub const END_RIM: f32 = 0.64;
+    pub const END_TAB: f32 = 0.70;
+    pub const DOOR: f32 = 0.76;
+    pub const MARK_INK: f32 = 0.82;
+    pub const RESIDENT: f32 = 0.88;
+    pub const SHRINE: f32 = 0.94;
 }
 type MapModel = MenuPageModel<MenuPage, MenuPageAction>;
 
@@ -101,8 +103,8 @@ fn draw_passages(model: &mut MapModel, view: &MapBrowserView, palette: &MapLook)
         for end in [a, b] {
             let rim = Rect::from_center_size(end, Vec2::splat(0.94)).intersect(chart);
             let tab = Rect::from_center_size(end, Vec2::splat(0.60)).intersect(chart);
-            layer_rect(model, rim, colour(palette.stroke), None, tier::DOOR - 0.01);
-            layer_rect(model, tab, colour(palette.brass), None, tier::DOOR);
+            layer_rect(model, rim, colour(palette.stroke), None, tier::END_RIM);
+            layer_rect(model, tab, colour(palette.brass), None, tier::END_TAB);
         }
         let middle = (a.y + b.y) * 0.5;
         let route = [a, Vec2::new(a.x, middle), Vec2::new(b.x, middle), b];

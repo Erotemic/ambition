@@ -657,6 +657,8 @@ struct ActorAnimRow {
     frame: ActorAnimFrame,
     move_legs: Option<CharacterAnim>,
     seen: u64,
+    armed: bool,
+    weapon_change: Option<(&'static str, f32)>,
     passage_clip: Option<&'static [&'static str]>,
 }
 
@@ -701,6 +703,8 @@ impl ActorAnimIndex {
                     frame,
                     move_legs: None,
                     seen: index.generation,
+                    armed: false,
+                    weapon_change: None,
                     passage_clip: None,
                 });
             }
@@ -795,6 +799,8 @@ impl ActorAnimIndex {
             id: id.to_owned(),
             move_legs: None,
             seen: self.generation,
+            armed: false,
+            weapon_change: None,
             passage_clip: None,
             frame: ActorAnimFrame {
                 room,
@@ -1023,8 +1029,11 @@ fn free_pose(
     playback.is_none_or(|playback| playback.settled()) && pose_override.is_none()
 }
 
+const WEAPON_CHANGE_S: f32 = 0.28;
+
 /// Publish the clip and drawing data for the pose at the end of the frame.
 pub(crate) fn rebuild_actor_anim_index(
+    time: Option<Res<Time>>,
     mut index: ResMut<ActorAnimIndex>,
     actors: Query<ActorClipData, (ActorSpriteBody, With<ActorConfig>, With<FeatureId>)>,
     rooms: LiveRooms,
@@ -1036,6 +1045,16 @@ pub(crate) fn rebuild_actor_anim_index(
         let row = &mut index.rows[slot];
         let frame = &mut row.frame;
         frame.room = room;
+        let armed = a.target.is_some_and(|t| t.entity.is_some() && t.pos.distance(a.kin.pos) <= ENGAGED_RANGE);
+        if armed != row.armed {
+            row.armed = armed;
+            row.weapon_change = Some((if armed { "fight_draw" } else { "fight_stow" }, 0.0));
+        } else if let Some((_, elapsed)) = &mut row.weapon_change {
+            *elapsed += time.as_deref().map_or(0.0, Time::delta_secs);
+            if *elapsed >= WEAPON_CHANGE_S {
+                row.weapon_change = None;
+            }
+        }
         let charge = a.playback.and_then(ambition_combat::moveset::MovePlayback::smash_charge_fraction);
         frame.conversation_held = a.control_holds.is_some_and(|holds| {
             holds.holds(ambition_characters::control::ControlHold::Conversation)
@@ -1053,7 +1072,7 @@ pub(crate) fn rebuild_actor_anim_index(
         let distance_gait = ClipRequest::distance_gait(a.clocks.1, anim, free);
 
         // A charge takes priority over the move and keeps its clip as a fallback.
-        let clip = a.playback.filter(|playback| !playback.settled())
+        let action = a.playback.filter(|playback| !playback.settled())
             .map(|playback| ClipRequest::for_move(playback).over_legs(row.move_legs))
             .or_else(|| ClipRequest::movement_blink(anim, a.anim))
             .or_else(|| frame.turn.clip(anim, free))
@@ -1061,15 +1080,34 @@ pub(crate) fn rebuild_actor_anim_index(
             .or_else(|| body_state_request(
                 a.motion_facts, a.kin, a.ground, a.shield, a.combat, a.anim, a.clocks,
                 frame.gravity_dir, anim, free,
-            ))
-            .or_else(|| engaged_clip(anim, free, a.kin.pos, a.target))
-            .map(|chain| match charge {
+            ));
+        let walking = action.is_none() || action == distance_gait;
+        let clip = if walking {
+            match (engaged_clip(anim, free, a.kin.pos, a.target), action) {
+                (Some(mut stance), Some(gait)) => {
+                    stance.candidates.extend(gait.candidates);
+                    Some(stance)
+                }
+                (stance, gait) => stance.or(gait),
+            }
+        } else { action };
+        let clip = clip.map(|chain| match charge {
                 Some(_) => chain.ahead_of(SMASH_CHARGE_CLIP),
                 None => chain,
             })
             .or_else(|| charge.map(|_| ClipRequest::only(SMASH_CHARGE_CLIP)))
             .or_else(|| aim_over_legs(a.anim.is_some_and(|f| f.aim_anim_active) && free, anim))
             .or_else(|| ClipRequest::air_jump(a.anim, anim, free));
+        // A weapon transition can replace the gait, but never an action or a pose.
+        let clip = match row.weapon_change {
+            Some((name, elapsed)) if free && matches!(anim, CharacterAnim::Idle | CharacterAnim::Walk)
+                && walking && charge.is_none() && !frame.conversation_held => {
+                let mut request = clip.map_or_else(|| ClipRequest::only(name), |fallback| fallback.ahead_of(name));
+                request.head_mut().yields_at_end = true;
+                Some(request.timed(ClipTime::Seconds { elapsed, looping: false }))
+            }
+            _ => clip,
+        };
         frame.clip = ClipRequest::with_pin(clip, a.pinned, crate::pose_view::crouched(anim), Some(anim));
     }
     index.refresh_placements();

@@ -19,6 +19,26 @@ Reassess the old layout, chest rewards and provisional sprites in play.
 
 ## Valley geography review
 
+The upper road and the lower river meet at two climbs. Check the
+following routes in both directions (`aaf7e750ea`, `6c9c59bf6b`).
+
+```text
+Workshop → upper landing → woods → meadow → Hobford → farm → bridge → moor
+               ↓                          ↓                    ↓
+Salt mine ← adit ← foot of cliff       downtown              gorge
+                                          ↕                    ↕
+Western Falls → Narrows ─────────────→ mill race ─────────→ clam banks
+```
+
+The mail tram leaves from the upper landing. The mine returns to the
+woods through the oak. Keep a clear view of a traveler on each stair.
+Check the foreground scenery in the gorge when the camera follows a fall.
+
+The street check entered and left ten upper rooms, three downtown
+rooms and two millstream rooms. The route includes the school,
+the jeweler and the repair shop (`5623d502f8`). Check the same doors
+when the workers go home.
+
 Use the story repository's `docs/storylines/worlds/hobford-valley.md`
 (D17) and `docs/storylines/characters/hobford-community.md`. Walk from
 the workshop to the eastern pass. Draw the roads and the
@@ -42,30 +62,13 @@ Keep later destinations visible where the story calls for a view.
 
 ### ACT0-MUTTON — one shepherd and a usable home
 
-Start in `intro_high_meadow`. In the map generator, compare
-`intro/make_specs.py` with `intro/country_houses.py` for `meadow_bothy`.
-The entire `hill_meadow_hut` piece in `hill_village_props.py` is 64 pixels
-high. Mutton's catalog height is 65.1 pixels. The outside trigger is
-44 by 54 pixels. The return trigger is 44 by 80 in an 800 by 432 room.
-Measure the drawn doorway beside a standing resident in play. Trigger
-size alone does not tell us the size of the opening.
+The shepherd and the hens had the same small hut. The meadow now has
+a separate home with a taller entrance and space for wool work
+(`98aaf6ff34`, `2510895887`). The evening view of the meadow
+and the home at the same time showed one shepherd in the meadow.
+Use `hobford_residents_keep_their_days.rs` to check the daily routine.
+A sighting at two different hours cannot establish a duplicate.
 
-- Redraw the hut with space for a standing adult, a lintel, roof and
-  chimney. Align the sill, path, floor and arrival on both sides. Let
-  Mutton use the door without clipping his head or the dog. Check the
-  east farm before changing the shared hut art. Give the buildings
-  distinct art if their uses differ.
-- Make the interior explain how the household lives. Connect the hearth
-  to the flue. Give wool work, storage, meals and sleep usable space.
-  Check the story's cottage for Mutton, Fleece and Tuft. If the bothy
-  serves only the flock, make the separate home clear. Do not invent
-  residents to fill the room.
-- Investigate the report of Mutton inside and outside at the same time.
-  The meadow has one authored `npc_valley_shepherd`. The bothy has a
-  hearth destination. The `shepherd_day` routine takes him there from
-  the inn in the evening. The day checks in
-  `hobford_residents_keep_their_days.rs` sample separate hours. They
-  cannot rule out two copies during a crossing.
 - Follow him home through the door, then get there first on another run.
   Keep both rooms active with two observers. Repeat with the meadow
   unloaded, re-enter quickly, and save and reload during the visit.

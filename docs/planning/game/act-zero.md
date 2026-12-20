@@ -1,6 +1,6 @@
 # Act Zero from the workshop to Halfway Siding
 
-**Open production plan.** Start with the two travel failures below. The
+**Open production plan.** The
 milestone ends when Scout has left Fantasy, can move and save in Western,
 and can find Alice and Bob recovering at Halfway Siding. A player should
 understand why the three left, why they could not go home directly and
@@ -35,11 +35,12 @@ belong to later work. Keep independent early travel possible.
 
 ## Order of work
 
-Before changing room boundaries, draw the [valley section](#act0-river--restore-the-river-canyon)
-and check the [open edges](#act0-edges--open-the-full-side-of-continuous-rooms).
-In the lab, review the [cart](#act0-cart--keep-scout-on-the-cart-in-motion)
-before [power-on](#act0-power--scouts-picture-and-sound). Apply the
-[first-contact review](#act0-names--establish-who-knows-scout) to every district.
+Use the [valley section](hobford-polish.md#valley-geography-review)
+and the [open edges](#act0-edges--open-the-full-side-of-continuous-rooms)
+to check each change. Keep the [cart](#act0-cart--keep-scout-on-the-cart-in-motion)
+in view during [power-on](#act0-power--scouts-picture-and-sound).
+Apply the [first-contact review](#act0-names--establish-who-knows-scout)
+to each district.
 
 Finish one playable change at a time. Review it in its preceding and
 following rooms. Start the art pass with the workshop control and the
@@ -64,20 +65,25 @@ lists assignments for a smaller model.
 
 ### 0. Fix travel before adding more traffic
 
-- **Plough and cottage exits.** Follow [T0](../engine/room-transition-loading.md#t0--keep-a-valid-crossing-when-its-destination-changes).
-  A stale destination must never publish. Keep a valid request alive
-  through a recoverable change. Check actual play with residents moving
-  through Hobford. A successful second press still fails this task.
-- **Duckworth at the mail tram.** Follow [XR2A](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
-  Compare body, floor and rendered feet as Scout follows the group.
-  A journey that finishes offscreen can still have a broken visible leg.
+- **Plough and cottage exits** (`d8f8df7b62`). A change to the destination
+  used to cancel the crossing. Keep the request and cover while the game
+  prepares the new destination. The [T0 check](../engine/room-transition-loading.md#t0--keep-a-valid-crossing-when-its-destination-changes)
+  changes the destination twice during one request.
+- **Duckworth at the mail tram** (`6b9d82ade0`, `7518124e0c`). A straight
+  path between two levels could put a traveler under the hill. Use the
+  body dimensions and the supporting surface for an offscreen sample.
+  Run `duckworth_stays_above_the_hill` for the [tram crossing](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
+- **Map** (`bcffaaa8f9`, `b3604145e0`). The chart collapsed several exits into one
+  line between room centers. Keep each named landing and mark the path
+  height. Check `two_passages_on_one_side_keep_their_own_landings`.
+
 - Walk every required threshold in both intended directions on cold entry,
   immediately after reset, after a save and with a companion nearby.
   Include the workshop edge, both mine entrances, inn, tram, gaol and ring.
   Keep one-way exits deliberate. Check where Interact goes when a talker
   stands at a door. Verify cover, focus, camera, footing and return route.
   Keep the gate's explicit dial and subsequent crossing separate.
-- Compare the room graph with what the map shows at each endpoint.
+- Compare the graph with each endpoint in play.
   Trace exit to target, return exit or intentional exception, lock in each
   state, visible mouth and destination label. Inspect links across map
   regions and at different elevations. Show where a door goes without
@@ -87,11 +93,10 @@ lists assignments for a smaller model.
 #### ACT0-EDGES — open the full side of continuous rooms
 
 Follow the [level connection rules](../../concepts/level-connections.md).
-Start at the workshop and the lane. Then walk the outdoor seams through
-the woods, meadow, town, farm, bridge and hills. The intro generator's
-`walls()` fills the sides with solids except for a 96 pixel gap above
-each path. Its `edge()` uses the same default height. These dimensions
-can turn an open hillside into a tunnel.
+The open sides use the height above the path for crossings
+(`7e3457f331`, `2510895887`). A live traveler aims its center above the
+path. An offscreen traveler aims its feet at the path (`3b7b5ba127`).
+Keep the following checks for changes to the terrain.
 
 1. Draw the connected terrain in world coordinates. For an open side
    with one destination, remove the artificial dirt wall from collision
@@ -100,8 +105,8 @@ can turn an open hillside into a tunnel.
    Continue the skyline and ground across it. Keep real ground, cliffs,
    roofs, deliberate barriers and the sides of enclosed rooms.
 2. Separate trigger extent from arrival height **before** widening zones.
-   In `ambition_platformer2d_world/src/rooms/spawn.rs`, `edge_arrival`
-   uses the destination zone's vertical center. A walker must arrive
+   In `ambition_platformer2d_world/src/rooms/spawn.rs`, check
+   `edge_arrival` against the terrain. A walker must arrive
    with feet on the matching path. Transfer a jumper at the corresponding
    world height with the intended motion and clearance. Check the actual
    body size and destination solids. Give AI an attainable approach and
@@ -196,6 +201,10 @@ supports, competing prompts and a generic switch drawn over finished art.
 
 #### ACT0-POWER — Scout's picture and sound
 
+The first wake and `scout_signal_loss` use the scene clock for the
+screen and sound (`5a8cb4e23f`, `03554f7c82`, `8bd7f41983`).
+Keep signal loss available for a later scene that needs it.
+
 - **First wake only.** Once the lab is ready, start from black. Give
   the old television a relay click, a rising electrical tone and a thin
   line of light that opens vertically into the workshop. Let a little
@@ -227,9 +236,11 @@ supports, competing prompts and a generic switch drawn over finished art.
 
 #### ACT0-CART — keep Scout on the cart in motion
 
+The cart and its rails now follow the same camera plane as the rider
+(`585847e991`). The render check covers both layers around a rider.
+
 The generator builds `intro_cart` as a stationary one-way platform,
-with a separate step and ramp. Review the cart before adding the wake
-effect. Start a Medium capture with screen effects off. Stand on each
+with a separate step and ramp. Check the cart with and without the wake effect. Start a Medium capture with screen effects off. Stand on each
 end, walk down the ramp, jump back on, pan past and return from the lane.
 Compare Scout's feet, the platform surface, painted bed, ramp joint,
 wheels and floor shadow at the extremes of horizontal and vertical travel.
@@ -249,7 +260,7 @@ Audit first contact across the opening, including optional shops, the
 mine, the gaol, the camp and Western arrival. Search Yarn, overheard
 exchanges, barks, scene lines, quest text and recent dialogue for the
 name, prior acquaintance, knowledge of the errand and news about Garrett.
-Start with Anvil's unconditional “Morning, Scout” in `hobford_anvil`.
+Check Anvil in `hobford_anvil` before and after an introduction (`d2bdacf404`).
 Also try meeting Bob in the crypt before the meadow conversation and
 meeting Alice on the road. Treat a match as a lead. Garrett made Scout.
 Another person may know the name from a credible earlier introduction.
@@ -272,8 +283,8 @@ available when nobody has introduced Scout.
 
 #### Sound for nonblocking dialogue
 
-**ACT0-VOICE.** Overheard conversations must sound like the same people
-when Scout joins. Trace `game/ambition_content/src/overheard.rs` from
+**ACT0-VOICE.** Nearby speakers use the dialogue voice rule.
+A missing sound leaves the line on screen (`d2bdacf404`, `fd707e7894`). Trace `game/ambition_content/src/overheard.rs` from
 `show_overheard_line` through its visible text. Compare
 `ambition_dialog/src/systems.rs` and `ambition_cutscene_playback`.
 Use the common `ambition_dialog::typewriter_blip` rule for newly
@@ -339,13 +350,10 @@ as you find them. Compare the results in motion on the return trip.
 
 #### ACT0-RIVER — restore the river canyon
 
-The [current town plan](hobford-polish.md#valley-geography-review)
-lists the geography to check against the story. The Fantasy project
-has a stream and mill in `intro_millstream`, water under the bridge in
-`intro_fell`, a woodland brook and a farm pond. There is no continuous
-lower river route from the western mountains through the mill to the
-gorge. Keep the pond and brook distinct. The missing river is an opening
-world task even if Scout cannot traverse every part on day one.
+The [valley section](hobford-polish.md#valley-geography-review)
+shows the new route (`aaf7e750ea`, `6c9c59bf6b`). The falls feed the
+Narrows, the mill race and the clam banks. Keep the brook and the farm
+pond distinct. Check both vertical connections whenever the banks change.
 
 1. Draw a section from the waterfall behind Garrett's workshop east to
    the gorge. Place the upper road, mine, mill, downtown access, bridge,
@@ -387,14 +395,10 @@ mine interior ◄── mouth ◄── lower landing ──► woods
       ╰───────── deeper return loop ────────► hollow oak
 ```
 
-Today `lane_to_salt_mine` and `salt_run_from_millstream` are interior
-Door zones and the mine starts near its west end. Draw the world section
-before editing the generator. Give the lower approach a true west edge
-and the adit a matching east edge at the same world floor height. Split
-the cliff or mine into rooms where needed to avoid overlapping the
-workshop above. Shape a recess in the solid wall. Match the rock lip,
-ground, daylight and camera sightline across reciprocal `EdgeExit` zones.
-Remove both Interact signs for the mouth. Keep the oak hatch distinct.
+The lower west edge now enters `intro_salt_adit`. The mine mouth and
+the first gallery use side exits (`2510895887`, `6c9c59bf6b`). The oak
+hatch still needs Interact. Run `the_mine_adit_and_hatch_work_in_both_directions`
+with `AMBITION_WALK_EVERY_ROOM=1` to walk the six crossings.
 
 Route the first gallery left, then down and back toward the woods. Check
 world coordinates and map endpoints. Reposition the five rally stops
@@ -410,11 +414,14 @@ opening, climb to the workshop, and take the public road separately.
 Try jumping across the seam, stopping on it, returning from the hatch,
 and following a party through in both orders. No hidden door prompt,
 turnaround, drop through solids, bounce back or early group entry.
-Update the old two-door witness to exercise movement at the mouth.
+Walk from the lane into the adit and out through the oak. Reverse the trip.
 
 #### ACT0-RAT — ordinary danger and real mortality
 
-Sir Cumference reportedly died too easily to the first rat. Use the
+Sir Cumference could not use his low sweep in defense of the party.
+The knight can now use Compass Sweep. The party reacts sooner
+(`0ab3944a98`, `26dddcdd02`). In the mine check, the rat bit Duckworth.
+The knight killed it without help from Scout. Use the
 [home combat review](character-combat-quality.md#the-first-salt-mine-rat)
 before tuning the slug or the bear. Keep real deaths possible. A healthy
 party should normally handle a lone rat without Scout's help. Keep
@@ -422,11 +429,9 @@ injury, retreat, loss and grief distinct from successful completion.
 
 ### 4. Let the first day change Bob's fate
 
-**Current conflict.** In `game/ambition_content/assets/data/door_locks.ron`,
-`barrow_to_votive` and `barrow_to_tally` require `intro_raid_ready`.
-In `cutscenes/intro.ron`, `intro_nightfall` attempts to stage Bob in
-the gaol and can set `intro_bob_capture_pending`. Changing either alone
-leaves the other problem in place.
+The public route opens before the raid. The first win keeps Bob free
+even after a rematch (`36a0b281c2`, `13d100799e`). The survey uses actual
+arrival facts (`3b0abfaee9`). Check both outcomes when the route changes.
 
 - Give Bob a reason and a way to start his survey even when Scout ignores
   the meeting. Follow him from the outskirts through the hills into
@@ -492,24 +497,18 @@ and react as Garrett's friends. They leave early to seek help at HQ.
 Neither knows a fact just because Scout knows it. When neither has heard,
 allow a later report. Keep the offer open after exploration or a reload.
 
-**Staging choice.** The current offer starts travel at the inn. Move the
-final decision to the public side of the gate as the story requests.
-Announce the meeting place in town. Let the two pack, travel and wait
-there indefinitely. Leave a reliable lead at the inn for a late player.
-Allow Scout to say “later” at the gate and return. Separate travel to
-the office from consent to depart. Update `intro_cartographers_set_out`,
-the gate arrival conditions, Yarn and the walked routes together. A visit,
-a proximity trigger, a shared room or a survey pass cannot supply consent.
+The Plough meeting starts the walk. Scout accepts or defers at the
+gate after both arrivals (`36a0b281c2`). Keep the two decisions separate.
+Check the late arrival after both cartographers have left the inn.
 
 ### 7. Fight the bear together and break the dial on screen
 
-**Current conflict.** `intro_bear_on_the_dial` directs the bear at Scout.
-`intro_bear_runs` asks it to exit at half health. The wait can end on
-absence, failed movement, refused departure or timeout. The scene then
-writes `hobford_dial_smashed` and `gate.known.SIDING`. The generator
-places a `gate_dialer_triangle` beside the ring. The existing destination
-rule already restricts a damaged terminal to the freight route. Keep that
-rule. Replace the assumption that exit proves impact.
+The landing at `gate_dial_impact` breaks the dial (`196cb1803e`).
+The damaged console and the freight selector use the same saved
+restriction (`8aada99a6d`). A timeout or an exit cannot break the dial.
+The gate refuses use during the encounter, even with an existing link
+(`f198fea2ae`, `c229d07e58`). The boss display and protection against
+a fatal blow apply during the fight (`e195dba25e`).
 
 1. **Stage the departure.** Let the player see the intact dial and learn
    that the intended address leads home. Use the gate office and handle to
@@ -526,8 +525,7 @@ rule. Replace the assumption that exit proves impact.
    landing action with a verified end position. Drive the broken prop,
    available addresses, map status, audio and dialogue from the same
    lasting fact. Separate the bear's presence from the intact-dial
-   condition in `make_specs.py`. Today `BEAR_FALLING` reads the damage
-   flag. Early damage must not remove the boss. If the landing fails,
+   condition in `make_specs.py`. Keep the bear until its departure. Early damage must not remove the boss. If the landing fails,
    recover staging safely. No offscreen smash on a timeout.
 4. **Author the damaged machine.** Build on the intact bronze triangle.
    Bend a support, split the key bank, leave the freight selector and
@@ -585,6 +583,10 @@ at the console. Make SIDING discoverable without a code from outside
 the game. Test a wrong address, cancel, leave the precinct, return,
 dial correctly, then step through the ring. Dismissing the interface
 must not consume the trip. Keep the damaged restriction local to Hobford.
+
+The station ramp blocked the cartographers. Both can now reach
+the inn while Scout stays at the station (`7831f11a5c`, `3b7b5ba127`,
+`31655cee55`). The arrival check is in `c605e90ca6`.
 
 At `frontier_siding_station`, establish a remote Western rail halt through
 the view, materials, sound and signage. Keep all three identities and

@@ -73,8 +73,8 @@ enum Step {
     Rebind(String),
     /// A new leg starts from where the traveler is.
     Begin(DormantLeg),
-    /// One more tick on the leg, with a sampled position when due.
-    Walk { row: Option<(String, ae::Vec2)> },
+    /// Advance the leg and sample its position when due.
+    Walk { next: u64, row: Option<(String, ae::Vec2)> },
     /// It crosses into a room that is not live: its row moves there.
     Cross { room: String, at: ae::Vec2 },
     /// It walks into a live room: built there at `at`, then its row moves.
@@ -262,20 +262,24 @@ fn dormant_step(
         }
     };
     if !leg.done() {
-        let next = leg.walked + 1;
+        // Catch up only for an expected arrival in a live destination.
+        // Keep the saved leg and its progress when a listener comes or goes.
+        let expected = record.arrival_fact.is_some()
+            && specs.live_rooms().any(|(_, definition)| definition.id() == record.room);
+        let next = (leg.walked + if expected { 4 } else { 1 }).min(leg.ticks);
         let row = if next == leg.ticks {
             Some((room.to_owned(), leg.to))
-        } else if next % DORMANT_POSITION_TICKS == 0 {
+        } else if next / DORMANT_POSITION_TICKS != leg.walked / DORMANT_POSITION_TICKS {
             walking_sample(&here.spec().world, leg.at_tick(next), record.size)
                 .map(|feet| (room.to_owned(), feet))
         } else {
             None
         };
-        return Some(Step::Walk { row });
+        return Some(Step::Walk { next, row });
     }
     // At the end of the leg. A waiting end tries again now and then.
     if leg.waiting.is_some() && (leg.walked - leg.ticks) % RETRY_TICKS != 0 {
-        return Some(Step::Walk { row: None });
+        return Some(Step::Walk { next: leg.walked + 1, row: None });
     }
     let current_endpoint = match &leg.hop {
         Some(hop) => zone_point(here.spec(), hop, leg.from),
@@ -321,9 +325,9 @@ fn apply(world: &mut World, sim_id: &SimId, step: Step) {
                 record.dormant = Some(leg);
             }
         }
-        Step::Walk { row } => {
+        Step::Walk { next, row } => {
             if let Some(leg) = world.resource_mut::<Journeys>().records.get_mut(&id).and_then(|record| record.dormant.as_mut()) {
-                leg.walked += 1;
+                leg.walked = next;
             }
             if let Some((room, at)) = row {
                 place(world, sim_id, &room, at);

@@ -998,6 +998,12 @@ pub fn interrupt_talked_to_lives(
         if life.steps.is_empty() && life.claim.is_none() {
             continue;
         }
+        // A performer can talk and keep the instrument until the song ends.
+        if matches!(life.doing, Doing::Sitting | Doing::Holding { .. })
+            && life.steps.first().is_some_and(|step| step.action.verb == PLAY)
+        {
+            continue;
+        }
         // The claim is the life's own field: other bodies read it from there on
         // their next look.
         life.claim = None;

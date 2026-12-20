@@ -1343,10 +1343,13 @@ def validate_project(
             else:
                 overlap = min(sx + sw, tx + tw) - max(sx, tx)
                 span = min(sw, tw)
-            if overlap < span / 2:
+            # A tall opening can overlap almost completely even when
+            # a full body drops between the two paths.
+            path_gap = abs((sy + sh) - (ty + th)) if sh > sw and th > tw else 0
+            if overlap < span / 2 or path_gap >= 46:
                 warnings.append(
                     f"EdgeExit {zone_id!r} in {source_level!r} and its pair {target_zone!r} in {target_room!r} "
-                    f"do not meet: they share {max(overlap, 0):.0f} of {span:.0f} along their seam "
+                    f"do not meet: they share {max(overlap, 0):.0f} of {span:.0f} along their seam, path gap {path_gap:.0f} "
                     f"(world {source['rect_world']} vs {target['rect_world']}); move both sides together"
                 )
         bx0, by0, bx1, by1 = area_bounds[target_room]
@@ -1359,7 +1362,7 @@ def validate_project(
             # Classify by shape: wider-than-tall = top/bottom seam
             # (inset Y), taller-than-wide = left/right seam (inset X).
             # Must mirror `edge_arrival` in
-            # crates/ambition_platformer2d_session/src/rooms/spawn.rs so
+            # crates/ambition_platformer2d_world/src/rooms/spawn.rs so
             # the validator's arrival math matches what the runtime
             # actually computes.
             zw, zh = local_zone[2], local_zone[3]
@@ -1372,7 +1375,8 @@ def validate_project(
                 else:
                     arrival = (cx, cy)
             else:
-                # Left/right seam.
+                # Place the feet three units above the path at the sill.
+                cy = local_zone[1] + zh - 26.0
                 if local_zone[0] <= 37.0:
                     arrival = (92.0, cy)
                 elif local_zone[0] + local_zone[2] >= width - 37.0:

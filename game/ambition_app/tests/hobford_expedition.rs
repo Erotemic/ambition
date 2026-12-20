@@ -258,12 +258,12 @@ fn a_request_sends_the_party_to_the_arch() {
 }
 
 #[test]
-fn both_mine_doors_work_in_both_directions() {
+fn the_mine_adit_and_hatch_work_in_both_directions() {
     use crate::common::walk::{pass_through, Pad};
     let mut sim = fixed_60hz_room_sim(LANE);
     sim.step_n(base(), 5);
     let mut pad = Pad::new(&mut sim);
-    for room in [MINE, WOODS, MINE, LANE] {
+    for room in ["intro_salt_adit", MINE, WOODS, MINE, "intro_salt_adit", LANE] {
         pass_through(&mut pad, room).unwrap();
     }
 }

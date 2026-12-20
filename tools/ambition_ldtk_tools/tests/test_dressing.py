@@ -39,11 +39,13 @@ def test_an_exit_is_named_by_its_id():
 
 
 def test_an_exit_moves_with_its_pair_along_the_seam():
-    report = dressing.prepare("hobford_east_farm", [{"op": "move_exit", "id": "east_farm_to_gorge", "dx": 40, "dy": -16}])
+    report = dressing.prepare("intro_hobford_lane", [{"op": "move_exit", "id": "lane_to_salt_mine", "dx": 40, "dy": -16}])
     moved = [line for line in report["lines"] if line.startswith("moved LoadingZone")]
-    # The farm's east exit and the fell's west exit, up 16; dx is across the seam and is dropped.
-    assert moved == ["moved LoadingZone LoadingZone-116437: [2288, 416] 16x96 -> [2288, 400] 16x96",
-                     "moved LoadingZone LoadingZone-116410: [0, 416] 16x96 -> [0, 400] 16x96"], report["lines"]
+    # The tunnel moves up on both sides. Ignore movement across the seam.
+    assert [line.split(": ")[1] for line in moved] == [
+        "[0, 1120] 16x160 -> [0, 1104] 16x160",
+        "[944, 96] 16x160 -> [944, 80] 16x160",
+    ], report["lines"]
 
 
 def test_the_editors_fast_path_moves_an_exit_with_its_pair(monkeypatch):
@@ -55,12 +57,14 @@ def test_the_editors_fast_path_moves_an_exit_with_its_pair(monkeypatch):
     monkeypatch.setattr(dressing, "apply", lambda report: applied.append(report) or "revision")
     monkeypatch.setattr(room_model, "adopt", lambda *_: None)
     try:
-        result = dressing.fast_apply("hobford_east_farm", [{"op": "move_exit", "id": "east_farm_to_gorge", "dy": -16}])
+        result = dressing.fast_apply("intro_hobford_lane", [{"op": "move_exit", "id": "lane_to_salt_mine", "dy": -16}])
     finally:
         dressing._WORKING.clear()  # the kept parses hold the unwritten move
     moved = [line for line in result["edits"] if line.startswith("moved LoadingZone")]
-    assert moved == ["moved LoadingZone LoadingZone-116437: [2288, 416] 16x96 -> [2288, 400] 16x96",
-                     "moved LoadingZone LoadingZone-116410: [0, 416] 16x96 -> [0, 400] 16x96"], result["edits"]
+    assert [line.split(": ")[1] for line in moved] == [
+        "[0, 1120] 16x160 -> [0, 1104] 16x160",
+        "[944, 96] 16x160 -> [944, 80] 16x160",
+    ], result["edits"]
     assert len(applied) == 1
 
 

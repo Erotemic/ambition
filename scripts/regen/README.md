@@ -91,7 +91,7 @@ the destination, run:
 
 Restoration uses the same publication owner and requires retained dependencies;
 it does not resurrect manually deleted bundles or bypass publication dependency
-checks. The saved selections are rollback roots for future GC work.
+checks. The [offline collector](../../docs/tools/sprite-publication.md#offline-publication-cleanup) keeps all saved selections.
 
 Different Git revisions are allowed. Transfer does not make stale generated
 assets current and does not run Git updates or regeneration. Schema, immutable

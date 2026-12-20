@@ -257,3 +257,45 @@ Imported bundles have unknown source evidence. Only a real build establishes a
 current recipe. The import does not claim that current source produced old pixels.
 
 Generation and Cargo builds can run at the same time.
+
+## Offline publication cleanup
+
+Inspect the whole library first. The summary groups allocated bytes by reason.
+The JSON report also lists each bundle ID, unit, age in days, size and reason,
+and each shared PNG object. The estimate excludes files with multiple hard
+links. A report can change if a producer writes to the store during the scan.
+
+```bash
+./scripts/regen/sprites.sh --storage-report
+./scripts/regen/sprites.sh --gc --dry-run --json > /tmp/art-report.json
+```
+
+The collector keeps the current selection, all saved sync selections, explicit
+pins, and their bundle dependencies. It also keeps bundles whose manifests
+are less than seven days old and the newest other bundle for each selected
+unit. Manifest time gives the age of a local copy. It cannot tell which
+bundle the game used last. Use `--grace-days N` to change the time limit.
+The collector follows parent links from all retained bundles. It keeps PNG
+objects that retained bundles reference and objects within the grace period.
+
+To keep an exact build or character, put a JSON object in `pins.json` next
+to `published.json`. Each label maps to a list of full bundle IDs from the
+report. For example, this command shows the entry for one selected target.
+
+```bash
+jq '{"Fia review": [.bundles["target:fia"]]}' game/ambition_content_library/generated/art_publication/published.json
+```
+
+For a release, pin all bundle IDs from its selection and save its selection
+file. Keep the pin file with the store. Remove a label when you retire that
+pin. Pins do not transfer through sync. The collector does not change
+[maintained looks](generated-visual-tools.md#maintained-character-lineage-variants)
+or inspector lineage previews.
+
+**Stop all readers and writers in all checkouts that share the store before
+deletion.** Include games, inspectors, producers, sync and package jobs.
+The sync and publication locks cannot detect readers of old bundle paths or
+a producer that has yet to publish. Review the report and pins, then run
+`./scripts/regen/sprites.sh --gc --apply` with the same grace period.
+This command computes a fresh plan and removes only entries marked `unused`.
+A later build may need to regenerate removed products.

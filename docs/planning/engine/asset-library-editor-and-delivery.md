@@ -428,23 +428,13 @@ hashed. Do not infer a startup regression from publication time alone.
 
 ## Cleanup and history
 
-The store should eventually retain immutable selection snapshots and explicit
-pins for released builds. A garbage collector can mark all bundles reachable
-from the current selection, pinned releases and chosen rollback history. It can
-then list unreferenced old bundles.
+The [offline collector](../../tools/sprite-publication.md#offline-publication-cleanup)
+reports storage and protects the selection, sync history, pins and dependencies.
+Use explicit deletion only while the store is offline. A running game can
+still read version-specific paths after the selection changes.
 
-Start with a **dry-run report** that names each candidate, its size, age and
-reason for retention or deletion. Actual deletion is an explicit action. Use
-a grace period and account for active readers or package jobs before deletion.
-The loader can read version-specific bundle addresses after the current
-selection has moved. An initial cleanup tool should run only while no game or
-package job uses the store; persistent pins protect shipped releases. A later
-online cleanup system would need active-reader leases or another equivalent
-lifetime rule. Do not verify every stored file to decide if it is reachable.
-Keep the current selection and every pinned release usable after cleanup.
-
-Retention defaults, pin syntax and a concurrent-reader protocol are not fixed
-by this plan. Set them when GC has a real operator and storage measurements.
+Release tooling must save selection receipts and pin their bundles before
+release. Online deletion needs reader leases or an equivalent lifetime rule.
 
 ## Delivery and update seams
 

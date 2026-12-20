@@ -374,6 +374,16 @@ impl RoomTransitionApplication<'_, '_> {
         ae::Aabb::new(member.arrival_pos, shape.body_half)
     }
 
+    /// Renew only after staging found a changed construction dependency.
+    pub fn renew_preparation(
+        &self,
+        previous: &ambition_platformer2d_session::room_preparation::RoomPreparation,
+    ) -> Option<ambition_platformer2d_session::room_preparation::RoomPreparation> {
+        let admission = previous.admission();
+        let inputs = self.continuity.select(&admission.kind, admission.checkpoint_operation).ok()?;
+        previous.renew(inputs)
+    }
+
     /// Stage every selected body through one destination publication.
     pub fn stage(
         &mut self,
@@ -414,9 +424,16 @@ impl RoomTransitionApplication<'_, '_> {
         );
         if room_plan.joins.is_none() {
             let continuity = self.continuity.select(intent, restore)
-                .map_err(|_| RoomTransitionApplyError::StaleContinuity)?;
+                .map_err(|error| {
+                    bevy::log::error!("cannot select continuity for {intent:?}, restore={restore:?}: {error}");
+                    RoomTransitionApplyError::StaleContinuity
+                })?;
             let outlook = continuity.occurrences.as_ref().map(|ledger| ledger.outlook_for(plan.room_id())).unwrap_or_default();
             if !plan.matches_continuity(&outlook, continuity.minted.as_ref()) {
+                bevy::log::warn!(
+                    "destination changed before publication: {intent:?}, restore={restore:?}, {}",
+                    plan.continuity_change(&outlook, continuity.minted.as_ref())
+                );
                 return Err(RoomTransitionApplyError::StaleContinuity);
             }
         }
@@ -1033,6 +1050,11 @@ pub fn commit_ready_room_transition_system(
         return;
     }
 
+    // The old barrier cannot authorize a second commit while its replacement opens.
+    if active.preparation.as_ref().is_some_and(|p| transition_state.selected_attempt(p) != p) {
+        return;
+    }
+
     // The room authority this transaction was opened against. Absent means the
     // session world is gone under it, which is exactly as stale as any other
     // mismatch below.
@@ -1182,6 +1204,13 @@ pub fn commit_ready_room_transition_system(
     ) {
         Ok(staged) => staged,
         Err(error) => {
+            if error == RoomTransitionApplyError::StaleContinuity
+                && active.preparation.as_ref().is_some_and(|previous|
+                    application.renew_preparation(previous)
+                        .is_some_and(|next| transition_state.renew(previous, next)))
+            {
+                return;
+            }
             if !matches!(error, RoomTransitionApplyError::NoSessionWorld) {
                 let subjects = intent.transfers().filter_map(|transfer| application.subject_entity(&transfer.subject)).collect();
                 pending_finalize.refusal = Some(CrossingRefusal {subjects, to: active.target_room_id().to_owned(), code: error.code()});

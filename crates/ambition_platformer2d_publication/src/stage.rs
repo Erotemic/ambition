@@ -330,6 +330,13 @@ impl RoomConstructionPlan {
     }
 
     /// Check the mutable inputs used to construct this destination.
+    pub fn continuity_change(&self,
+        outlook: &ambition_platformer2d_shared_tangle::lifecycle::RoomOccurrenceOutlook,
+        minted: Option<&ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>,
+    ) -> String {
+        self.features.continuity_change(outlook, minted)
+    }
+
     pub fn matches_continuity(&self,
         outlook: &ambition_platformer2d_shared_tangle::lifecycle::RoomOccurrenceOutlook,
         minted: Option<&ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>,

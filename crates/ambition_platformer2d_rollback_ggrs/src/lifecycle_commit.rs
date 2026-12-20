@@ -221,7 +221,7 @@ pub(crate) fn commit_peer_crossing(world: &mut World) {
     assert!(authorization.matches_world(world), "the retained room promise no longer matches its admission");
     let frame = world.resource::<crate::RollbackFrameCount>().0;
     let started = bevy::platform::time::Instant::now();
-    match commit_transition(world, &authorization.plan, None, &operation.kind) {
+    match commit_transition(world, &authorization.plan, &authorization.preparation) {
         CommitOutcome::Committed(arrived_in) => {
             let applied = world.resource_mut::<PendingLifecycleCommit>()
                 .complete(frame, preparation.checksum(), arrived_in).expect("the applied admission is pending");
@@ -230,7 +230,7 @@ pub(crate) fn commit_peer_crossing(world: &mut World) {
         CommitOutcome::Cancelled => {
             world.resource_mut::<PendingLifecycleCommit>().retract_recorded_on(operation.frame, frame);
         }
-        CommitOutcome::Retry => panic!("a retained and agreed room plan cannot require host preparation during simulation"),
+        CommitOutcome::Retry => return,
     }
 }
 
@@ -389,9 +389,8 @@ pub fn commit_confirmed_lifecycle(world: &mut World) {
                     return;
                 }
             }
-            let checkpoint_operation = authorization.operation().checkpoint_operation;
             preparation_checksum = authorization.preparation.checksum();
-            Some((authorization.plan, checkpoint_operation))
+            Some((authorization.plan, authorization.preparation))
         },
         // Not yet, or no longer valid. Returning is not DROPPING: the intent
         // stays pending and this runs again next frame while the transaction
@@ -759,16 +758,11 @@ fn execute_lifecycle_commit(
     // the variants that open no transaction.
     authorized: Option<(
         std::sync::Arc<RoomConstructionPlan>,
-        Option<ambition_platformer2d_session::checkpoint::CheckpointOperationKey>,
+        ambition_platformer2d_session::room_preparation::RoomPreparation,
     )>,
 ) -> CommitOutcome {
     match (kind, authorized) {
-        (kind, Some((plan, checkpoint_operation))) => commit_transition(
-            world,
-            &plan,
-            checkpoint_operation,
-            &kind,
-        ),
+        (_, Some((plan, preparation))) => commit_transition(world, &plan, &preparation),
         // An intent with no authorized plan cannot reach here: the caller
         // returns before building a session. Treated as transient rather than
         // asserted, so a future caller cannot turn a mistake into a panic.
@@ -786,16 +780,10 @@ fn commit_transition(
     world: &mut World,
     // Use the exact plan whose readiness and assets were authorized.
     plan: &RoomConstructionPlan,
-    // WHICH checkpoint restore this transaction was opened for, resolved when
-    // the readiness transaction opened and carried from there. `None` is an
-    // ordinary crossing. ⛔ Not re-derived here by intent equality: two crossings
-    // to one room with one subject compare equal, and a commit that re-asked
-    // could apply a later operation's snapshot to this one's room.
-    checkpoint_operation: Option<
-        ambition_platformer2d_session::checkpoint::CheckpointOperationKey,
-    >,
-    intent: &LifecycleIntent,
+    preparation: &ambition_platformer2d_session::room_preparation::RoomPreparation,
 ) -> CommitOutcome {
+    let intent = &preparation.admission().kind;
+    let checkpoint_operation = preparation.admission().checkpoint_operation;
     // The plan carries the definition it builds; the authorization checked it
     // against this session (`AuthorizedRoomPlan::matches_world`).
     //  stale spawn requests first. A speculative frame may have enqueued
@@ -821,19 +809,41 @@ fn commit_transition(
     let mut state: bevy::ecs::system::SystemState<
         ambition_platformer2d_runtime::room_transition::RoomTransitionApplication,
     > = bevy::ecs::system::SystemState::new(world);
-    let outcome = {
+    let (outcome, renewal) = {
         // Bevy 0.19 moved SystemParam validation into the fetch, so `get_mut`
         // reports it instead of panicking inside. The paragraph above is the
         // argument that it cannot fail here, so the panic stays where 0.18 put it.
         let mut application = state
             .get_mut(world)
             .expect("RoomTransitionApplication params are the ones RoomTransitionPlugin installs");
-        application.stage(plan, intent, restart, checkpoint_operation)
+        let outcome = application.stage(plan, intent, restart, checkpoint_operation);
+        let renewal = match &outcome {
+            Err(ambition_platformer2d_runtime::room_transition::RoomTransitionApplyError::StaleContinuity) =>
+                application.renew_preparation(preparation),
+            _ => None,
+        };
+        (outcome, renewal)
     };
     //  unconditionally, before any early return. `SystemState` holds the
     // command queue the application wrote into; dropping it without applying
     // would silently discard a half-built room.
     state.apply(world);
+
+    if let Some(next) = renewal {
+        // Only a peer commits travel inside the simulation. Its new pin
+        // changes the operation checksum carried by subsequent inputs.
+        let renewed = if matches!(world.get_resource::<RollbackSessionOwnership>(), Some(RollbackSessionOwnership::Peer)) {
+            ambition_platformer2d_shared_tangle::lifecycle::session_world_component_mut::<
+                ambition_platformer2d_session::room_preparation::CapturedRoomPreparation,
+            >(world).is_some_and(|mut pin| pin.replace_attempt(preparation, next))
+        } else {
+            world.get_resource_mut::<ambition_platformer2d_runtime::room_transition::RoomTransitionLoadState>()
+                .is_some_and(|mut state| state.renew(preparation, next))
+        };
+        if renewed {
+            return CommitOutcome::Retry;
+        }
+    }
 
     let staged = match outcome {
         Ok(staged) => staged,

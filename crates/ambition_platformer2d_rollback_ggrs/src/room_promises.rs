@@ -37,7 +37,9 @@ impl AuthorizedRoomPlan {
             return false;
         }
         if session_world_component::<CapturedRoomPreparation>(world)
-            .and_then(|captured| captured.for_operation(self.operation())) != Some(&self.preparation) {
+            .and_then(|captured| captured.for_operation(self.operation()))
+            .map(|pin| world.get_resource::<ambition_platformer2d_runtime::room_transition::RoomTransitionLoadState>()
+                .map_or(pin, |state| state.selected_attempt(pin))) != Some(&self.preparation) {
             return false;
         }
         ambition_platformer2d_world::rooms::live_room_definition_left_by(world, self.operation().kind.subject())

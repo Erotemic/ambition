@@ -43,6 +43,25 @@ impl ContinuityDependencies {
         }
     }
 
+    pub fn change(&self, prepared: &RoomOccurrenceOutlook, current: &RoomOccurrenceOutlook,
+        minted: Option<&MintedItemBaseline>) -> String {
+        let before = prepared.reinstatements();
+        let after = current.reinstatements();
+        for id in self.authored.iter().chain(before.keys()).chain(after.keys()) {
+            let old = prepared.disposition(id);
+            let new = current.disposition(id);
+            if old != new {
+                return format!("{}: {old:?} -> {new:?}", id.as_str());
+            }
+        }
+        for (id, saved) in &self.minted {
+            if saved.as_ref() != minted.and_then(|items| items.description_of(id)) {
+                return format!("{}: changed mint recipe", id.as_str());
+            }
+        }
+        "continuity encoding changed".to_string()
+    }
+
     pub fn digest(
         &self,
         prepared: &RoomOccurrenceOutlook,

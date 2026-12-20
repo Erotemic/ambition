@@ -21,6 +21,8 @@ use ambition_platformer2d_world::rooms as world_rooms;
 
 use ambition_platformer2d_session::lifecycle_commit::{LifecycleIntent, PendingIntent};
 
+use ambition_platformer2d_session::room_preparation::RoomPreparation;
+
 const ROOM_READY_BARRIER: &str = "room-transition.ready";
 const TARGET_LOOKUP_WORK: &str = "room-transition.target-lookup";
 const ARRIVAL_VALIDATION_WORK: &str = "room-transition.arrival-validation";
@@ -322,6 +324,9 @@ impl ActiveRoomTransitionLoad {
 #[derive(Resource, Default, Debug)]
 pub struct RoomTransitionLoadState {
     next_sequence: u64,
+    // Host retries belong to this load only. Do not write a new simulation
+    // pin outside the rollback schedule. A rewind can restore the old pin.
+    renewal: Option<(u64, RoomPreparation, RoomPreparation)>,
     pub active: Option<ActiveRoomTransitionLoad>,
     settling: Vec<ActiveRoomTransitionLoad>,
     /// The intent of the last transaction that failed, kept after a host with
@@ -334,6 +339,35 @@ pub struct RoomTransitionLoadState {
 }
 
 impl RoomTransitionLoadState {
+    pub fn selected_attempt<'a>(&'a self, captured: &'a RoomPreparation) -> &'a RoomPreparation {
+        if let Some((sequence, original, next)) = &self.renewal {
+            if self.active.as_ref().is_some_and(|active| active.sequence == *sequence)
+                && original == captured
+            {
+                return next;
+            }
+        }
+        captured
+    }
+
+    /// Retain the admission and cover until the next load supersedes this barrier.
+    pub fn renew(&mut self, previous: &RoomPreparation, next: RoomPreparation) -> bool {
+        let Some(active) = self.active.as_mut().filter(|active|
+            active.phase == RoomTransitionLoadPhase::CommitAuthorized
+            && active.preparation.as_ref() == Some(previous)
+            && active.describes(next.admission())) else { return false };
+        let original = self.renewal.take().filter(|(seq, _, _)| *seq == active.sequence)
+            .map_or_else(|| previous.clone(), |(_, original, _)| original);
+        bevy::log::warn!(
+            "renew room transition {} attempt={} frame={} epoch={} prefetched={} {:?}",
+            active.sequence, next.attempt(), active.recorded_on, active.content_epoch,
+            active.prefetch_hit, active.intent
+        );
+        self.renewal = Some((active.sequence, original, next));
+        active.construction_plan = None;
+        true
+    }
+
     pub fn presentations(&self) -> impl Iterator<Item = &ActiveRoomTransitionLoad> {
         self.settling.iter().chain(self.active.iter())
     }
@@ -959,10 +993,10 @@ pub fn begin_room_transition_load_system(
         return;
     };
     {
-        if state.active.as_ref().is_some_and(|active| {
-            active.same_destination(operation, current_session, content_epoch.get())
-                && active.preparation.as_ref() == Some(preparation)
-        }) {
+        let same = state.active.as_ref().is_some_and(|active|
+            active.same_destination(operation, current_session, content_epoch.get()));
+        let selected = if same { state.selected_attempt(preparation) } else { preparation };
+        if same && state.active.as_ref().and_then(|active| active.preparation.as_ref()) == Some(selected) {
             // One transaction owns that destination; a still-pending crossing is not a new one.
             return;
         }
@@ -972,6 +1006,8 @@ pub fn begin_room_transition_load_system(
         let Some(source) = room_set.left_by(intent.subject()) else {
             return;
         };
+        let renewed = selected != preparation;
+        let preparation = selected.clone();
         let superseded = state.active.take().map(|active| active.barrier.load_id);
         // A new attempt: the last one's failure is no longer the fact. A peer
         // that kept it would say `Failed` of the new attempt at once.
@@ -979,6 +1015,13 @@ pub fn begin_room_transition_load_system(
             state.last_failure = None;
         }
         let sequence = state.mint_sequence();
+        if renewed {
+            if let Some((seq, _, _)) = &mut state.renewal {
+                *seq = sequence;
+            }
+        } else {
+            state.renewal = None;
+        }
         let source_room = source.clone();
         let source_room_id = source.id().to_string();
         // The intent names its destination by ADDRESS, because it is rollback

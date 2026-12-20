@@ -1037,6 +1037,13 @@ impl RoomFeatureConstructionPlan {
             .all(|(flag, set)| world_flags.is_some_and(|flags| flags(flag)) == *set)
     }
 
+    pub fn continuity_change(&self,
+        outlook: &ambition_platformer2d_shared_tangle::lifecycle::RoomOccurrenceOutlook,
+        minted: Option<&ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>,
+    ) -> String {
+        self.continuity_dependencies.change(&self.outlook, outlook, minted)
+    }
+
     pub fn matches_continuity(&self,
         outlook: &ambition_platformer2d_shared_tangle::lifecycle::RoomOccurrenceOutlook,
         minted: Option<&ambition_platformer2d_shared_tangle::lifecycle::MintedItemBaseline>,

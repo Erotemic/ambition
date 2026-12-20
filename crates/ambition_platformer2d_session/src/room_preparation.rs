@@ -58,6 +58,7 @@ impl std::fmt::Display for RoomPreparationError {
 struct CapturedInputs {
     admission: PendingIntent,
     continuity: Result<RoomContinuityInputs, RoomPreparationError>,
+    attempt: u8,
     checksum: u64,
 }
 
@@ -161,28 +162,67 @@ pub fn capture_room_preparation_inputs(
         return;
     }
     let continuity = current.select(&operation.kind, operation.checkpoint_operation);
-    use ambition_platformer2d_core::snapshot::{checksum_bytes, put_bool, put_u8, put_u64};
-    let mut bytes = Vec::new();
-    put_u64(&mut bytes, operation.checksum());
-    match &continuity {
-        Ok(inputs) => {
-            put_u8(&mut bytes, 0);
-            put_bool(&mut bytes, inputs.occurrences.is_some());
-            if let Some(ledger) = &inputs.occurrences {
-                put_u64(&mut bytes, ledger.peer_stable_checksum());
-            }
-            put_bool(&mut bytes, inputs.minted.is_some());
-            if let Some(minted) = &inputs.minted {
-                put_u64(&mut bytes, minted.checksum());
-            }
-        }
-        Err(RoomPreparationError::MissingRestoreInputs) => put_u8(&mut bytes, 1),
+    captured.0 = Some(RoomPreparation::new(operation, continuity, 0));
+}
+
+impl RoomPreparation {
+    pub fn attempt(&self) -> u8 {
+        self.0.attempt
     }
-    captured.0 = Some(RoomPreparation(Arc::new(CapturedInputs {
-        admission: operation.clone(),
-        continuity,
-        checksum: checksum_bytes(&bytes),
-    })));
+
+    /// Only travel can select new live inputs. A checkpoint keeps its admitted snapshot.
+    pub fn renew(&self, inputs: RoomContinuityInputs) -> Option<Self> {
+        use crate::lifecycle_commit::{LifecycleIntent, RoomTransitionDisposition};
+        let operation = self.admission();
+        if self.attempt() >= 3 || operation.checkpoint_operation.is_some()
+            || !matches!(&operation.kind, LifecycleIntent::Transition(t)
+                if t.disposition == RoomTransitionDisposition::Travel)
+        {
+            return None;
+        }
+        Some(Self::new(operation, Ok(inputs), self.attempt() + 1))
+    }
+
+    fn new(operation: &PendingIntent, continuity: Result<RoomContinuityInputs, RoomPreparationError>, attempt: u8) -> Self {
+        use ambition_platformer2d_core::snapshot::{checksum_bytes, put_bool, put_u8, put_u64};
+        let mut bytes = Vec::new();
+        put_u64(&mut bytes, operation.checksum());
+        put_u8(&mut bytes, attempt);
+        match &continuity {
+            Ok(inputs) => {
+                put_u8(&mut bytes, 0);
+                put_bool(&mut bytes, inputs.occurrences.is_some());
+                if let Some(ledger) = &inputs.occurrences {
+                    put_u64(&mut bytes, ledger.peer_stable_checksum());
+                }
+                put_bool(&mut bytes, inputs.minted.is_some());
+                if let Some(minted) = &inputs.minted {
+                    put_u64(&mut bytes, minted.checksum());
+                }
+            }
+            Err(RoomPreparationError::MissingRestoreInputs) => put_u8(&mut bytes, 1),
+        }
+        Self(Arc::new(CapturedInputs {
+            attempt,
+            admission: operation.clone(),
+            continuity,
+            checksum: checksum_bytes(&bytes),
+        }))
+    }
+
+}
+
+impl CapturedRoomPreparation {
+    /// A peer renews its pin on the agreed simulation frame so rollback restores it.
+    pub fn replace_attempt(&mut self, previous: &RoomPreparation, next: RoomPreparation) -> bool {
+        if self.0.as_ref() != Some(previous) || previous.admission() != next.admission()
+            || next.attempt() != previous.attempt() + 1
+        {
+            return false;
+        }
+        self.0 = Some(next);
+        true
+    }
 }
 
 fn select_continuity(

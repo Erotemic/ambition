@@ -3926,3 +3926,56 @@ fn ordinary_travel_refuses_dead_or_out_of_play_bodies_before_publication() {
         assert_eq!(*sim.world().get::<InRoomInstance>(body).unwrap(), stamp);
     }
 }
+
+/// One press must survive two changes of the town population during readiness.
+#[test]
+fn a_changed_destination_reopens_readiness_without_another_door_press() {
+    use ambition_platformer2d::characters::actor::CharacterForm;
+    use ambition_platformer2d::engine_core::{AabbExt as _, BodyKinematics};
+    use ambition_platformer2d::platformer::{lifecycle::AuthoredOccurrences, sim_id::SimId};
+    use ambition_platformer2d::runtime::room_transition::RoomTransitionLoadState;
+    use crate::common::{door_to, fixed_60hz_room_sim};
+
+    const TOWN: &str = "intro_hobford";
+    let (resident, at) = {
+        let mut town = fixed_60hz_room_sim(TOWN);
+        town.step_n(base(), 5);
+        let world = town.world_mut();
+        world.query::<(&SimId, &CharacterForm, &BodyKinematics)>().iter(world)
+            .find(|(_, form, _)| form.id() == "farm_hen")
+            .map(|(id, _, body)| (id.clone(), body.pos)).expect("a town resident")
+    };
+    for source in ["hobford_plough", "hobford_cottage"] {
+        let mut sim = fixed_60hz_room_sim(source);
+        sim.step_n(base(), 15);
+        let center = door_to(&mut sim, TOWN).aabb.center();
+        sim.teleport_player((center.x, center.y));
+        let mut sequences = Vec::new();
+        for tick in 0..240 {
+            let room = sim.step(ambition_app::AgentAction {
+                interact: tick == 0,
+                interact_held: tick == 0,
+                ..base()
+            }).active_room;
+            if room == TOWN {
+                break;
+            }
+            let world = sim.world_mut();
+            let Some(active) = &world.resource::<RoomTransitionLoadState>().active else { continue };
+            if active.construction_plan.is_none() || sequences.last() == Some(&active.sequence) {
+                continue;
+            }
+            sequences.push(active.sequence);
+            if sequences.len() <= 2 {
+                // The same ledger write as a resident crossing into another room.
+                let destination = if sequences.len() == 1 { "hobford_downtown" } else { TOWN };
+                assert!(world.resource_mut::<AuthoredOccurrences>()
+                    .admit_crossing(resident.clone(), destination, at));
+            }
+        }
+        assert_eq!(sim.observation().active_room, TOWN, "leaving {source}, loads {sequences:?}");
+        assert!(sequences.len() >= 3, "expected both changes to supersede readiness: {sequences:?}");
+        let world = sim.world_mut();
+        assert_eq!(world.query::<&SimId>().iter(world).filter(|id| **id == resident).count(), 1);
+    }
+}

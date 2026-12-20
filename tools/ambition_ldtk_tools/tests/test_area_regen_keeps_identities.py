@@ -102,6 +102,7 @@ def test_a_moved_entity_keeps_its_iid_when_the_spec_names_its_identity_field():
     assert after[(48, 16)] == before[(16, 16)]
     assert after[(80, 16)] == before[(48, 16)]
     assert after[(16, 16)] not in before.values()
+    assert project["nextUid"] == int(after[(16, 16)].rsplit("-", 1)[1]) + 1
 
 
 def test_a_built_camera_zone_is_on_its_policy_layer_and_keeps_its_iid():

@@ -1727,8 +1727,7 @@ def carry_identities(
     `original_px`: where the generator places an entity that a recorded
     override has moved (`room_overrides`), by iid; it is matched there.
 
-    When every identity was carried, `nextUid` goes back to its value before
-    the build, so a second run on unchanged input writes the same bytes.
+    Discard only the unused tail of the IDs allocated during this build.
     """
     iid_map: dict[str, str] = {new["iid"]: old["iid"]}
     new["iid"] = old["iid"]
@@ -1799,11 +1798,11 @@ def carry_identities(
             for inner in value:
                 yield from uids(inner)
 
-    # A definition the build added (an EntityRef field def) keeps its uid, so
-    # the counter cannot go back below it.
-    defined_since = [uid for uid in uids(project.get("defs") or {}) if uid >= next_uid_before]
-    if not fresh and not defined_since:
-        project["nextUid"] = next_uid_before
+    # A new entity before a reused one can leave unused IDs at the end.
+    # Keep the suffix from allocate_iid and any new field definition IDs.
+    retained = [int(iid.rsplit("-", 1)[1]) for iid in fresh]
+    retained.extend(uids(project.get("defs") or {}))
+    project["nextUid"] = 1 + max([next_uid_before - 1, *retained])
 
 
 def _carry_editor_fields(old: dict, new: dict) -> None:

@@ -17,6 +17,95 @@ The [playtest guide](act-zero-playtest.md) records the reunion fix.
 Start the next pass with travel out of town buildings and the mail tram.
 Reassess the old layout, chest rewards and provisional sprites in play.
 
+## Valley geography review
+
+Use the story repository's `docs/storylines/worlds/hobford-valley.md`
+(D17) and `docs/storylines/characters/hobford-community.md`. Walk from
+the workshop to the eastern pass. Draw the roads and the
+[river canyon](act-zero.md#act0-river--restore-the-river-canyon)
+in section before moving buildings. Mark what Scout can see, reach now
+and reach later. Check the view back on the return trip.
+
+| Area | What to establish in play |
+|---|---|
+| Workshop, ridge and woods | Show the source of the river and the mine mouth from the descent. Distinguish the high forest path from the road below. Check the sight line from the tram. |
+| High meadow | Show how the shepherd and dog reach the flock. Keep the public road clear below the checkpoint. Check the route home after dark. |
+| Hobford and downtown | Match each street door to its interior and return. Find the school, Prudence's trade, the repair shop and the practice yard. Show where the people who work there live. Check the homes of Agnes and Kit, and Rusk and Pip. |
+| Mill and gorge | Locate Goose's cottage, the mill race, the clam workers' path and the dry dump. Check where the King can scavenge. A junk pile among the graves does not establish that route. |
+| East farm, moor and Barrows | Trace farm traffic across the bridge. Distinguish the farm pond from the river. Show where cultivated ground ends, where burials start and how freight reaches the pass. |
+
+Check shared buildings and outdoor workplaces before declaring a place
+missing. A room name alone cannot answer that question. Compare each
+location with the work, dialogue and travel it supports. Fix missing
+landmarks, impossible routes and inconsistent use of space in this pass.
+Keep later destinations visible where the story calls for a view.
+
+### ACT0-MUTTON — one shepherd and a usable home
+
+Start in `intro_high_meadow`. In the map generator, compare
+`intro/make_specs.py` with `intro/country_houses.py` for `meadow_bothy`.
+The entire `hill_meadow_hut` piece in `hill_village_props.py` is 64 pixels
+high. Mutton's catalog height is 65.1 pixels. The outside trigger is
+44 by 54 pixels. The return trigger is 44 by 80 in an 800 by 432 room.
+Measure the drawn doorway beside a standing resident in play. Trigger
+size alone does not tell us the size of the opening.
+
+- Redraw the hut with space for a standing adult, a lintel, roof and
+  chimney. Align the sill, path, floor and arrival on both sides. Let
+  Mutton use the door without clipping his head or the dog. Check the
+  east farm before changing the shared hut art. Give the buildings
+  distinct art if their uses differ.
+- Make the interior explain how the household lives. Connect the hearth
+  to the flue. Give wool work, storage, meals and sleep usable space.
+  Check the story's cottage for Mutton, Fleece and Tuft. If the bothy
+  serves only the flock, make the separate home clear. Do not invent
+  residents to fill the room.
+- Investigate the report of Mutton inside and outside at the same time.
+  The meadow has one authored `npc_valley_shepherd`. The bothy has a
+  hearth destination. The `shepherd_day` routine takes him there from
+  the inn in the evening. The day checks in
+  `hobford_residents_keep_their_days.rs` sample separate hours. They
+  cannot rule out two copies during a crossing.
+- Follow him home through the door, then get there first on another run.
+  Keep both rooms active with two observers. Repeat with the meadow
+  unloaded, re-enter quickly, and save and reload during the visit.
+  Compare the same tick on both sides. Trace the actor ID, journey,
+  room, body, visible sprite, speech and interaction target. Check the
+  return to the flock. Distinguish an old view from a second body or
+  a valid later visit before changing the responsible system.
+- Expect one continuous life. Only the present Mutton can answer.
+  Neither room may retain a copy after he leaves. Repeat with another
+  traveling resident and check that a visit still ends when no one
+  watches. Keep any fix in the shared system that produced the fault.
+
+### Review every room in play
+
+The examples above set the starting point. Use judgment to improve
+other weak scenes as you find them. Include every accessible interior,
+side path and return view. Start with the rooms that share art or
+traffic. Fix the cause in a common asset or generator when appropriate.
+Check all its uses before accepting the change.
+
+1. Enter without overlays. Can you tell what happens here, which way
+   to go and what you can use? Move clutter out of sight lines. Give
+   important objects a distinct shape and leave quiet space around them.
+2. Use a resident as a scale reference. Check doors, ceiling clearance,
+   steps, seat height, hand contact, tools and storage. Follow two
+   people past each other. Keep the work area and exit clear when a
+   chair is occupied or a customer stops at the counter.
+3. Pan and jump past the scene. Check feet, post joints, wall mounts,
+   shadows, sign lettering, foreground cover and distant layers. Check
+   light sources at night. Remove floating and repeated filler props.
+   Use materials and wear that reflect the work people do here.
+4. Compare short Medium captures before and after from the same entry,
+   at the same hour and speed. Include the busiest use of the space.
+   Walk back out and check the neighboring view. Fix defects the
+   comparison reveals, even if no one reported them.
+
+Give Qwen4 one building pair, its generator and a specific walk at a
+time. Have the lead review the street as a whole and handle changes
+to shared scale, geography, resident identity and travel.
+
 ## Resident routines
 
 Hobford is the proposed first settlement for

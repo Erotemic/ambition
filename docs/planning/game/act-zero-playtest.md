@@ -20,6 +20,16 @@ to distinguish approved details from provisional content.
 5. Try the [early King victory](act-zero.md#4-let-the-first-day-change-bobs-fate)
    and the [joint bear fight](act-zero.md#7-fight-the-bear-together-and-break-the-dial-on-screen)
    as those changes land. Prior walkthroughs do not cover these targets.
+6. Watch [Scout wake up](act-zero.md#act0-power--scouts-picture-and-sound).
+   Jump on and off the cart. Return after leaving. Check that the cart
+   stays together and the power-on effect does not repeat. Listen for
+   the separate signal loss when Scout loses consciousness.
+7. Visit town early. Note who uses Scout's name and when they could have
+   learned it. Repeat after an introduction.
+8. [Follow Mutton home](hobford-polish.md#act0-mutton--one-shepherd-and-a-usable-home).
+   Compare him with the doorway. Check both sides during the same visit.
+9. Jump across open room edges in both directions. Trace the river from
+   the workshop to the gorge. Check where you can safely turn back.
 
 ## An hour in Act Zero (playtest guide)
 
@@ -120,7 +130,8 @@ cargo test -p ambition_app --test app_it -- --ignored the_opening_is_played
    access persist after a save and reload. Compare the public road with
    the incline and west mail tram using the opening movement kit. The
    lower public road stays open. The ring has its own operating rules.
-   Keep the deeper river canyon for a later route.
+   Show the river and canyon on the first trip. Leave the full lower
+   route for later abilities.
 4. Bob goes toward the Barrows after the meeting, including when Scout skips
    the errand. Let Scout follow, visit the outpost, explore town, or return
    to Garrett. Keep the Barrows entrance available for an early visit. A gap

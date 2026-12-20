@@ -35,6 +35,12 @@ belong to later work. Keep independent early travel possible.
 
 ## Order of work
 
+Before changing room boundaries, draw the [valley section](#act0-river--restore-the-river-canyon)
+and check the [open edges](#act0-edges--open-the-full-side-of-continuous-rooms).
+In the lab, review the [cart](#act0-cart--keep-scout-on-the-cart-in-motion)
+before [power-on](#act0-power--scouts-picture-and-sound). Apply the
+[first-contact review](#act0-names--establish-who-knows-scout) to every district.
+
 Finish one playable change at a time. Review it in its preceding and
 following rooms. Start the art pass with the workshop control and the
 dial. They show a repeatable action and lasting damage. Use the
@@ -77,6 +83,41 @@ lists assignments for a smaller model.
   regions and at different elevations. Show where a door goes without
   revealing an unexplored interior. A reciprocal edge alone proves
   neither a usable exit nor a readable map.
+
+#### ACT0-EDGES — open the full side of continuous rooms
+
+Follow the [level connection rules](../../concepts/level-connections.md).
+Start at the workshop and the lane. Then walk the outdoor seams through
+the woods, meadow, town, farm, bridge and hills. The intro generator's
+`walls()` fills the sides with solids except for a 96 pixel gap above
+each path. Its `edge()` uses the same default height. These dimensions
+can turn an open hillside into a tunnel.
+
+1. Draw the connected terrain in world coordinates. For an open side
+   with one destination, remove the artificial dirt wall from collision
+   and scenery. Extend the side `EdgeExit` from the path to the top of
+   the room. Cover the entire traversable edge in both directions.
+   Continue the skyline and ground across it. Keep real ground, cliffs,
+   roofs, deliberate barriers and the sides of enclosed rooms.
+2. Separate trigger extent from arrival height **before** widening zones.
+   In `ambition_platformer2d_world/src/rooms/spawn.rs`, `edge_arrival`
+   uses the destination zone's vertical center. A walker must arrive
+   with feet on the matching path. Transfer a jumper at the corresponding
+   world height with the intended motion and clearance. Check the actual
+   body size and destination solids. Give AI an attainable approach and
+   landing for a dormant hop when there is no live crossing pose. Check
+   `zone_point`, the map connector and camera against the same terrain.
+3. The lane's west side leads to both the workshop and the ridge.
+   Divide a shared side into unambiguous height ranges at real terrain
+   breaks, or split the room. Never stack full-height triggers to
+   different rooms. Keep the lower mine entrance aligned with its gallery.
+   Keep doors for real thresholds and leave vertical exits distinct.
+4. Walk, run, jump at the seam, cross near the apex, fall back through
+   and reverse direction. Try a high crossing with a more capable body.
+   Follow a CPU traveler. Check one crossing, no head impact against an
+   invisible wall, no drop from the zone center, no route change in the
+   air, no bounce and no map line to the sky. Check the view from both
+   sides with the collision overlay off.
 
 ### 1. Give every action a physical object
 
@@ -153,6 +194,82 @@ supports, competing prompts and a generic switch drawn over finished art.
    Later fast charges restore and save. Extended rest is a separate choice.
    The ordinary clock must never decide the raid.
 
+#### ACT0-POWER — Scout's picture and sound
+
+- **First wake only.** Once the lab is ready, start from black. Give
+  the old television a relay click, a rising electrical tone and a thin
+  line of light that opens vertically into the workshop. Let a little
+  rolling scan noise settle into a clear view of Garrett and the cart.
+  Bring up room sound as the picture locks. Give the first greeting its
+  own quiet beat. Never hide a choice or start reading time under black.
+  Trigger this from the first awakening, once per new story. Exclude
+  returning to the workshop, ordinary loads, charging and respawning.
+- **Loss of consciousness.** Author a separate reusable event for a
+  story knockout. Let the image lose sync, break into brief white noise,
+  collapse to a line and fade to black with a falling tone, a short
+  burst of static and a switch click. End the sound cleanly. Leave the
+  next scene in control of recovery. Demonstrate this in a development
+  scene now. Do not invent an Act Zero knockout or use this on every hit,
+  knockback, death, rest or gate trip.
+- Use the camera-local screen pass in `ambition_render`. Inspect
+  `screen_effects.rs` and `shaders/screen_effects.wgsl` for noise and
+  scanlines. Drive transient shader parameters and authored SFX cues
+  from one scene clock. Keep user filters intact. Scope the effect to
+  Scout's view. A second viewer must retain control and visibility.
+  Keep simulation progress independent of shader availability. Provide
+  a simple fade with reduced motion or unavailable effects. Avoid full
+  screen flashes, sustained high contrast noise and abrupt volume peaks.
+- Check a normal start, immediate skip, pause, reset and reload during
+  each effect. Check muted audio and filters on and off. Confirm one
+  sound per cue, no repeated intro, no stranded black frame and no
+  distortion after the scene. Record the first clear frame and first
+  audible word together. Keep the later knockout available independently.
+
+#### ACT0-CART — keep Scout on the cart in motion
+
+The generator builds `intro_cart` as a stationary one-way platform,
+with a separate step and ramp. Review the cart before adding the wake
+effect. Start a Medium capture with screen effects off. Stand on each
+end, walk down the ramp, jump back on, pan past and return from the lane.
+Compare Scout's feet, the platform surface, painted bed, ramp joint,
+wheels and floor shadow at the extremes of horizontal and vertical travel.
+Compare a matching capture with the collision overlay on.
+
+Trace the platform view, sprite pivot, support art, depth and camera
+transform. Give every contact point the same projected motion as its
+collision surface. Reserve relative motion for parts behind or in front
+of that surface that do not touch it. Fix the first transform that drifts.
+Do not shift the collision to fit one frame. Recheck with the wake effect
+and at a narrow aspect ratio. The cart must stay assembled and grounded
+throughout the shot.
+
+#### ACT0-NAMES — establish who knows Scout
+
+Audit first contact across the opening, including optional shops, the
+mine, the gaol, the camp and Western arrival. Search Yarn, overheard
+exchanges, barks, scene lines, quest text and recent dialogue for the
+name, prior acquaintance, knowledge of the errand and news about Garrett.
+Start with Anvil's unconditional “Morning, Scout” in `hobford_anvil`.
+Also try meeting Bob in the crypt before the meadow conversation and
+meeting Alice on the road. Treat a match as a lead. Garrett made Scout.
+Another person may know the name from a credible earlier introduction.
+
+For each questionable line record the speaker, listener, earliest route
+to the line, and how the speaker learned that detail. Distinguish seeing
+a robot, knowing a name, recognizing this individual and knowing a private
+fact. A stranger can greet Scout without a name. Let a person ask, hear
+an introduction, or recognize Scout from a specific prior report. Keep
+a familiar variant only when it adds something. Use existing resident
+memory and story facts. Store new knowledge only for the individual who
+learned it. Do not set a town-wide acquaintance flag on room entry.
+
+Try the shortest route, a skipped introduction, a conversation left
+before the name was spoken, a witnessed introduction and a return after
+saving. Check a second participant and someone who was out of earshot.
+Review both blocking and overheard lines. A portrait label or the
+player's history does not give the speaker knowledge. Keep useful clues
+available when nobody has introduced Scout.
+
 #### Sound for nonblocking dialogue
 
 **ACT0-VOICE.** Overheard conversations must sound like the same people
@@ -174,6 +291,11 @@ and resuming a paused line must not replay a burst of old sounds. Verify
 the cue stream in simulation and listen to a recorded mix with music on.
 
 ### 3. Give the valley a geography and a daily life
+
+Use the [valley review](hobford-polish.md#valley-geography-review)
+for every district and interior. Start with Mutton's home and the
+report of two Muttons. Fix other weak layouts, prop sizes and staging
+as you find them. Compare the results in motion on the return trip.
 
 - **Mountain and woods.** Frame the cave in the vertical wall below the
   workshop. Descend by readable ledges and steps. Show a safe landing,
@@ -214,6 +336,40 @@ the cue stream in simulation and listen to a recorded mix with music on.
   classified address from a fresh start, without the errand, first night,
   dash or bear. Do not publish the secret address in a hint or force
   the normal departure onto this route. Keep dash acquisition for later.
+
+#### ACT0-RIVER — restore the river canyon
+
+The [current town plan](hobford-polish.md#valley-geography-review)
+lists the geography to check against the story. The Fantasy project
+has a stream and mill in `intro_millstream`, water under the bridge in
+`intro_fell`, a woodland brook and a farm pond. There is no continuous
+lower river route from the western mountains through the mill to the
+gorge. Keep the pond and brook distinct. The missing river is an opening
+world task even if Scout cannot traverse every part on day one.
+
+1. Draw a section from the waterfall behind Garrett's workshop east to
+   the gorge. Place the upper road, mine, mill, downtown access, bridge,
+   banks and lower passages at compatible heights. Show the cascade from
+   the opening mountain route and let the player see where it goes.
+   Reserve the canyon's space before laying out the mine return loop.
+2. Build one legible eastward flow. Continue water level, current cues,
+   wet stone, bank shapes and sound across boundaries. Show the race
+   driving the wheel and older flood masonry near the mill. Match
+   collision, immersion, footing and splash cues to visible water.
+   Use authored terrain and water volumes. A fluid simulation is unnecessary.
+3. Let residents walk safely between downtown, the mill, Goose's home
+   and the working banks. Put the clam beds below the bridge. Show a
+   dry refuse shelf with a plausible cave route toward the Barrows.
+   Keep waste out of the river and burial plots. Do not open a back
+   entrance past the King's locks by accident.
+4. Walk down from the bridge and climb back toward both farm and hills.
+   Check a return into downtown. With later traversal abilities, follow
+   the lower route from waterfall to gorge without going through town.
+   Give the early traveler a visible limit and safe return. The ordinary
+   upper road remains usable. Test both directions, the map, current,
+   camera, rescue after a fall, and arrival after reload. Review a wide
+   view at the source, mill and gorge. The same river must be recognizable
+   in all three.
 
 #### ACT0-MOUTH — enter the mountain from the side
 
@@ -448,6 +604,10 @@ combinations across the runs. Reuse saves at real decision points.
 
 | Play | Required observation |
 |---|---|
+| Start fresh, skip the wake shot, reload and return via the lane | Power-on plays only at the first awakening. The cart stays under Scout as the view moves |
+| Visit town before introductions and after a witnessed introduction | Greetings and remembered facts reflect what each speaker learned |
+| Follow Mutton home with both rooms active, then repeat after unloading the meadow | One shepherd crosses a door that fits him. No copy remains outside or answers from the wrong room |
+| Follow the water from the mountain and inspect the gorge from both banks | One eastward river, safe local paths, a visible later route and no compulsory canyon crossing |
 | Accept practice and errand, return, recharge, tell Alice first | Survey merges, raid happens once, Alice searches, Bob gets free and hears the news from Alice if needed |
 | Skip practice, refuse delivery, leave Bob alone, rescue first | Keep the map, learn the dock, find the gaol without Alice, report to Bob, see him return and tell Alice |
 | Help Bob halfway, leave, withhold news after rescue | Captured at night, signs of earlier progress, no premature departure, later report to either works |

@@ -1,9 +1,9 @@
 #![cfg(feature = "rl_sim")]
-//! Scout fights the workshop raiders. The beaten brute wounds Garrett with a
+//! Scout fights the workshop raiders. The surviving brute wounds Garrett with a
 //! bomb and leaves with the case from the bench.
 
 use ambition_app::rl_sim::AmbitionSim as _;
-use ambition_platformer2d::characters::actor::CharacterForm;
+use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
 use ambition_platformer2d::combat::components::{ActorAggression, Grudge};
 use ambition_platformer2d::engine_core::{BodyClusterQueryData, BodyKinematics, Vec2};
 use ambition_platformer2d::engine_core::movement::{transit_body, MotionModel, TransitVelocity};
@@ -72,6 +72,7 @@ struct Watching<'a, 'b> {
     rewinding: bool,
     dennis_starts_behind_brute: bool,
     staging_health: Option<i32>,
+    struck_pair: bool,
 }
 
 /// The brute's scene, if it plays: whether its presentation is skipped.
@@ -83,13 +84,36 @@ fn brute_scene(world: &World) -> Option<bool> {
         .map(|playing| playing.runtime.skipping)
 }
 
+// Send both lethal hits before the damage system runs. Keep the escort alive
+// so that the same run also exercises the retreat.
+fn strike_pair(world: &mut World) -> bool {
+    use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
+    let pair: Vec<_> = world.query::<(Entity, &CharacterForm, &BodyKinematics, &BodyHealth)>()
+        .iter(world).filter(|(_, form, _, health)| form.id() == "npc_raid_brute" && health.alive())
+        .map(|(body, _, kin, _)| (body, kin.aabb())).collect();
+    if pair.len() != 2 {
+        return false;
+    }
+    assert_eq!(bodies_of(world, "npc_lab_raider").0, 2);
+    for (body, volume) in pair {
+        world.write_message(HitEvent {
+            origin: None, properties: Default::default(), contact: None, volume: volume.into(),
+            pieces: Vec::new(), damage: 100, source: HitSource::Melee, attacker: None, room: None,
+            target: HitTarget::Body(body), mode: HitMode::Knockback, knockback: None, status: None,
+            ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
+        });
+    }
+    true
+}
+
 fn put_dennis_behind_the_brute(world: &mut World) {
     // Garrett can fight the brute before the scene. Start his walk in contact
     // range, with the brute still able to target him.
     let mut dennis = None;
     let mut brute = None;
-    let mut bodies = world.query::<(Entity, &CharacterForm, BodyClusterQueryData, &mut MotionModel)>();
-    for (entity, form, mut body, mut model) in bodies.iter_mut(world) {
+    let mut bodies = world.query::<(Entity, &CharacterForm, BodyClusterQueryData, &mut MotionModel, &BodyHealth)>();
+    for (entity, form, mut body, mut model, health) in bodies.iter_mut(world) {
+        if !health.alive() { continue; }
         let x = match form.id() {
             "npc_raid_brute" => { brute = Some(entity); 1300.0 }
             "npc_creator" => { dennis = Some(entity); 1318.0 }
@@ -110,6 +134,9 @@ impl crate::common::walk::Walker for Watching<'_, '_> {
         self.pad.world_mut()
     }
     fn step(&mut self, mut press: Press) {
+        if self.dennis_starts_behind_brute && !self.struck_pair {
+            self.struck_pair = strike_pair(self.pad.world_mut());
+        }
         let scene = brute_scene(self.pad.world());
         use ambition_platformer2d::cutscene::{ActiveCutscene, CutsceneBeat};
         if self.dennis_starts_behind_brute && self.staging_health.is_none() && scene.is_some()
@@ -120,6 +147,10 @@ impl crate::common::walk::Walker for Watching<'_, '_> {
             })
         {
             let world = self.pad.world_mut();
+            assert_eq!(bodies_of(world, "npc_raid_brute"), (1, 1));
+            let survivor = world.query::<(&CharacterForm, &BodyHealth)>().iter(world)
+                .find(|(form, health)| form.id() == "npc_raid_brute" && health.alive()).unwrap();
+            assert_eq!(survivor.1.health.current, 1, "the second lethal hit reached the floor");
             self.staging_health = creator_health(world);
             put_dennis_behind_the_brute(world);
         }
@@ -178,7 +209,7 @@ fn a_skipped_brute_scene_ends_the_raid_as_a_played_one_does() {
 }
 
 #[test]
-fn the_raid_ends_when_dennis_starts_behind_the_brute() {
+fn simultaneous_lethal_hits_leave_one_brute_to_lead_the_retreat() {
     the_brute_scene_ends_the_raid(false, true);
 }
 
@@ -194,7 +225,7 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
     let mut pad = Pad::new(&mut sim);
     // The Creator's health as the bomb leaves the brute's hand, and the
     // least of it after.
-    let mut watching = Watching { pad: &mut pad, skip, skipped: false, thrown_at: None, after: i32::MAX, carried: false, warning_ticks: 0, rewinding: false, dennis_starts_behind_brute, staging_health: None };
+    let mut watching = Watching { pad: &mut pad, skip, skipped: false, thrown_at: None, after: i32::MAX, carried: false, warning_ticks: 0, rewinding: false, dennis_starts_behind_brute, staging_health: None, struck_pair: false };
     if let Err(why) = through_the_raid(&mut watching) {
         let world = watching.world_mut();
         let live = bodies_of(world, "npc_lab_raider");
@@ -205,7 +236,7 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
         use ambition_platformer2d::actors::body::{errand::Errand, visit::Visit};
         use ambition_platformer2d::characters::control::brain_binding::BrainBinding;
         let cast: Vec<_> = world.query::<(&CharacterForm, &BodyKinematics, Option<&Visit>, Option<&Errand>, Option<&BrainBinding>)>()
-            .iter(world).filter(|(form, ..)| matches!(form.id(), "npc_creator" | "npc_raid_brute"))
+            .iter(world).filter(|(form, ..)| matches!(form.id(), "npc_creator" | "npc_raid_brute" | "npc_lab_raider"))
             .map(|(form, kin, visit, errand, brain)| (form.id(), kin.pos, kin.vel, visit, errand, brain)).collect();
         panic!("the raid: {why}; raiders {live:?}; brute {brute:?}; Garrett {health:?}; beat {beat:?}; cast {cast:?}; wounded {}, case taken {}, case in transit {}",
             flag(world, "intro_dennis_wounded"), flag(world, "intro_case_taken"), flag(world, "intro_case_in_transit"));
@@ -220,6 +251,7 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
     }
     let (skipped, thrown_at, after, carried, warning) = (watching.skipped, watching.thrown_at, watching.after, watching.carried, watching.warning_ticks);
     if dennis_starts_behind_brute {
+        assert!(watching.struck_pair);
         assert_eq!(watching.staging_health, thrown_at, "Garrett keeps his health until the bomb leaves the hand");
         assert!(watching.staging_health.is_some(), "Garrett started his walk on the far side of the brute");
     }
@@ -229,8 +261,12 @@ fn the_brute_scene_ends_the_raid(skip: bool, dennis_starts_behind_brute: bool) {
     assert_eq!(warning, if skip { 0 } else { 180 }, "normal play waits on the warning");
     assert!(flag(sim.world(), "intro_dennis_wounded"), "the exact bomb damaged Garrett");
     assert!(cases(sim.world_mut()).is_empty(), "the case left the workshop");
-    assert_eq!(bodies_of(sim.world_mut(), "npc_lab_raider"), (0, 3), "the three raiders fell");
-    assert_eq!(bodies_of(sim.world_mut(), "npc_raid_brute"), (0, 0), "the brute went out with the case rather than fell");
+    let (live, fallen) = bodies_of(sim.world_mut(), "npc_lab_raider");
+    assert_eq!(live, 0, "no escort stays in the workshop");
+    if dennis_starts_behind_brute {
+        assert_eq!(fallen, 3, "both members of the escort escaped");
+    }
+    assert_eq!(bodies_of(sim.world_mut(), "npc_raid_brute"), (0, 1), "one brute fell and the other left with the case");
     let thrown_at = thrown_at.expect("the brute threw a bomb");
     assert!(after < thrown_at, "the bomb hurt the Creator: {thrown_at} when it was thrown, {after} after");
     assert!(after > 0, "the bomb wounded him and did not kill him: he falls after his last words");

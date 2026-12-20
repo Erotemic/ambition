@@ -3860,11 +3860,7 @@
         ),
         hall_dialogue_id: Some("hall_npc_goblin_brute"),
         ),
-        // The brute who ends the workshop raid (wave 2 of `intro_workshop_raid`):
-        // the brute's body and hammer, but he cannot be killed there. Beaten to
-        // his last point he stops taking damage, and the scene
-        // `intro_brute_takes_the_case` takes over: he throws everyone back, takes
-        // the case and throws a bomb at the Creator on his way out.
+        // Both brutes can fall. The survivor takes the case and leads the retreat.
         "npc_raid_brute": (
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             display_name: "Raid Brute",
@@ -3872,13 +3868,14 @@
             manifest: "sprites/full/goblin_brute_hammer_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
-            standing_height: Some(59.7),
+            standing_height: Some(69.0),
             composition: None,
             default_action_set: "goblin_brute_maul",
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             autonomous_profile: Some((
                 template: MeleeBrute,
                 aggro_radius: 1850.0,
+                shares_sightings: true,
                 attack_range: 44.0,
                 patrol_effort: 0.65,
                 chase_effort: 1.0,
@@ -3886,7 +3883,7 @@
                 tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0, backs_out_of_melee_gap: true),
             )),
             max_health: Some(10),
-            death_traits: Some((beaten_at: Some(1))),
+            death_traits: Some((last_survivor_at: Some(1))),
             // The charge in his pouch: the workshop scene draws it and he
             // throws it at the Creator (`intro_brute_takes_the_case`).
             goods: [("bomb", 1)],

@@ -962,13 +962,13 @@ pub fn through_the_raid(walker: &mut impl Walker) -> Result<usize, String> {
             .collect();
         return Err(format!("the raid was not called: the night fell and the raiders did not come; Alice: {alice:?}"));
     }
-    // The three raiders, and the brute of the second wave.
+    // Both waves use the same sword raiders. The second wave adds the hammer pair.
     let raider = |world: &World, entity: Entity| {
         world
             .get::<ambition_platformer2d::characters::actor::CharacterForm>(entity)
             .is_some_and(|form| matches!(form.id(), "npc_lab_raider" | "npc_raid_brute"))
     };
-    for _ in 0..FRAMES_FOR_A_ROOM {
+    while frames < 2 * FRAMES_FOR_A_ROOM {
         if raid_won(walker.world()) {
             return Ok(frames);
         }

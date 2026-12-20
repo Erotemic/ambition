@@ -447,10 +447,9 @@
     ),
     (
         id: "intro_brute_takes_the_case",
-        // Beaten down in the workshop, the brute stops fighting and takes
-        // the case.
+        // The role binds to the only live brute in this workshop.
         starts_in: ["intro_wake_room"],
-        starts_when: Some("actor.beaten @brute"),
+        starts_when: Some("actor.group_count npc_raid_brute 1 @dennis"),
         roles: [("brute", Character("npc_raid_brute")), ("dennis", Character("npc_creator")),
                 ("scout", Character("player_robot_v3")),
                 // The bomb he draws: the story asks about this one only.
@@ -458,10 +457,16 @@
         // A player cannot catch or take his charge while the scene plays.
         reserves: ["brute_bomb"],
         beats: [
+            Branch(condition: "not actor.group_count npc_lab_raider 0 @dennis", then: [
+                Command(line: "actor.form_up npc_lab_raider intro_brute_departure -52 runs_where_sent"),
+            ]),
             CameraTrack(roles: ["brute", "scout"], seconds: 0.3),
+            // Clear the throwing lane even if the other brute fell out in the yard.
+            Attempt(line: "actor.walk_to @brute intro_brute_throw runs_where_sent", seconds_at_most: 12.0, if_late: Cancel),
+            Command(line: "actor.face @brute @scout"),
             Command(line: "actor.pose @brute smash_down hold"),
             Dialogue(speaker_character_id: "npc_raid_brute",
-                text: "Right. That's enough."),
+                text: "Enough! Back to the lane. I’ll get the case."),
             Command(line: "actor.shove @brute 260"),
             Wait(seconds: 0.45),
             BeforeFact(flag: "intro_dennis_wounded", beats: [
@@ -493,6 +498,7 @@
                         WaitFor(condition: "actor.wounded_by @dennis @brute_bomb", seconds_at_most: 6.0),
                         Branch(condition: "actor.wounded_by @dennis @brute_bomb", then: [
                             SetFlag(id: "intro_dennis_wounded", on: true),
+                            Command(line: "actor.stand_down @dennis"),
                         ]),
                         Wait(seconds: 0.3),
                     ]),
@@ -519,6 +525,9 @@
             SetFlag(id: "intro_case_taken", on: true),
             Dialogue(speaker_character_id: "npc_creator",
                 text: "No! My notes!"),
+            Branch(condition: "not actor.group_count npc_lab_raider 0 @dennis", then: [
+                Command(line: "actor.group_exit npc_lab_raider workshop_to_lane runs_where_sent"),
+            ]),
             CameraTrack(roles: ["brute"], seconds: 0.55),
             // `actor.depart` takes only a body that reached its last mark.
             Attempt(line: "actor.walk_to @brute intro_brute_departure runs_where_sent", seconds_at_most: 20.0, if_late: Cancel, otherwise: [

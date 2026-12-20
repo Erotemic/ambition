@@ -490,8 +490,8 @@ they do not arrive as one stack. The escape warning keeps the Creator
 in view. His final scene returns the camera to the bench.
 Idle NPC speech respects control holds, so it does not cover these lines.
 
-The fight still uses the current three raiders. Further combat tuning is
-a separate playtest pass.
+Three raiders breach the door. Two sword raiders and two brutes follow.
+When one brute falls, the survivor takes the case and orders a retreat.
 
 | # | Work | State |
 |---|---|---|

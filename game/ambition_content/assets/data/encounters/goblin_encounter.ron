@@ -85,14 +85,14 @@
                 (kind: "medium_striker", character: Some("npc_lab_raider"), spawn: (1882.0, 332.0), size: (22.0, 38.0), delay: 0.6),
             ],
         ),
-        // The brute runs up the yard when the three are down. He
-        // cannot be killed here: beaten, he takes the case
-        // (`intro_brute_takes_the_case`) and goes out the way he came, which
-        // ends the raid.
+        // Admit the pair on the same tick. One live brute then means the other fell.
         (
-            label: "the brute",
+            label: "the hammer pair and their escort",
             mobs: [
-                (kind: "npc_goblin_brute", character: Some("npc_raid_brute"), spawn: (1860.0, 323.0), size: (32.0, 56.0), delay: 0.8),
+                (kind: "medium_striker", character: Some("npc_lab_raider"), spawn: (1770.0, 332.0), size: (22.0, 38.0), delay: 0.0),
+                (kind: "medium_striker", character: Some("npc_lab_raider"), spawn: (1810.0, 332.0), size: (22.0, 38.0), delay: 0.25),
+                (kind: "npc_goblin_brute", character: Some("npc_raid_brute"), spawn: (1848.0, 319.0), size: (37.0, 65.0), delay: 0.55),
+                (kind: "npc_goblin_brute", character: Some("npc_raid_brute"), spawn: (1890.0, 319.0), size: (37.0, 65.0), delay: 0.55),
             ],
         ),
     ],

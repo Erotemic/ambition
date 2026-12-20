@@ -181,17 +181,17 @@ of it (staging rules: [level design guide](../../authoring/level-design-guide.md
    practice lesson with the torque gauge, the plinth, and the sandbag.
 2. Scout can go out or stay while Alice visits. The rest option and the
    charger control advance the night after Alice leaves. At night Garrett
-   hears the raiders' cart. A raider takes a charge from the yard and throws
+   hears the raiders' cart. A raider takes a charge from his pouch and throws
    it at the barred door. The blast breaks the door.
 3. All three raiders enter. One reads the job sheet and questions the
    address (`wrong_list_clue_1`). The scene releases the raiders to combat.
-   Dennis joins when he sees the fight. The brute enters after the three
-   raiders fall.
-4. Scout beats the brute. The brute knocks the group back and takes a
-   second charge from the yard. Dennis moves to stop him. The bomb wounds
-   Dennis. The brute takes the bench case and carries it to the far end of
-   the yard. The case keeps its identity when the save places it at the
-   outbound shipment anchor.
+   Dennis joins when he sees the fight. Two sword raiders and two brutes
+   enter after the first three fall.
+4. When one brute falls, the survivor orders the retreat. He knocks the
+   group back and draws a charge. Dennis moves to stop him. The bomb wounds
+   Dennis. The brute takes the bench case. The remaining raiders run out
+   through the yard as he carries it to the far end. The case keeps its
+   identity when the save places it at the outbound shipment anchor.
 5. The camera returns to Garrett. He asks Scout to stay for a moment and
    dies. His death persists. The fade advances the clock to dawn.
 

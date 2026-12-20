@@ -490,7 +490,8 @@ These are opportunities, not migration work.
 ## Game/customer reservoir
 
 The [Act Zero production plan](game/act-zero.md) owns the opening through
-Halfway Siding. It is [selected work](queue.md). Use the reservoir below
+Halfway Siding. Use the [continuity review](game/act-zero-continuity.md)
+for the scene paths and gate handoff. It is [selected work](queue.md). Use the reservoir below
 for the work beyond that first crossing.
 
 - ▢ **Ambition open-world production.** Primary product driver. Owners:

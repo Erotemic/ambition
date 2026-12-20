@@ -11,6 +11,10 @@ the workshop Act 0 and Hobford Act 1. Keep those names in the bible.
 The train, salvage yard, Fia, Western family plot and later bear encounters
 belong to later work. Keep independent early travel possible.
 
+Use the [continuity review](act-zero-continuity.md) for the choice paths,
+companion travel and performance work. The tram is for playtests only.
+Remove it when the guarded upper road is ready.
+
 ## What to read and what to trust
 
 - In the sibling `ambition_story` repository, start at
@@ -196,8 +200,8 @@ from both sides and center the camera on each joint under the hill.
    greeting. Let Alice sit with Garrett only after Scout has engaged
    enough to finish the introduction. Keep a clear path between them.
 4. Explain the commission through the visit. Alice cannot send her survey
-   from here. She gives Scout a digital copy and marks Bob before the
-   choice to carry it. Retain it on refusal. Keep private discussion
+   from here. Give Scout one copy when Scout agrees to carry it.
+   Leave it with Alice on refusal. Keep private discussion
    about Scout's objectives out of sight, captions and history. Give
    Alice and Garrett ordinary things to do while Scout stays.
 5. At the meadow let Scout overhear and join Bob and Widdershins the
@@ -481,7 +485,7 @@ text. Check the quiet workshop first so the loss has a visible cost.
   Put the case in view before the raid and show the same case leave its
   resting place in enemy hands. Let Garrett call out about his notes
   while play continues. Account for any other lost equipment.
-- Defeating the brute provokes the final desperate bomb. Show its source,
+- When one brute falls, the other throws the last bomb. Show its source,
   trajectory, impact and Garrett's wound, including when Scout stood at
   the far end. Keep the encounter fair. Do not issue a protection goal
   the player cannot fulfill. Allow a short final interaction or silence.
@@ -581,7 +585,7 @@ and the end of the temporary team.
 8. **Resolve and leave.** Show the hurt bear disengage and escape alive
    toward the freight track. Confirm the actual exit. Recover a blocked
    path without making damage depend on departure. Release combat control
-   and let the cartographers inspect the wreck. Bob identifies the
+   and let the cartographers inspect the damaged dial. Bob identifies the
    surviving freight address. Alice explains why Halfway Siding can get
    them to HQ. Give control back to Scout to dial it.
 
@@ -642,7 +646,7 @@ combinations across the runs. Reuse saves at real decision points.
 | Follow Mutton home with both rooms active, then repeat after unloading the meadow | One shepherd crosses a door that fits him. No copy remains outside or answers from the wrong room |
 | Follow the water from the mountain and inspect the gorge from both banks | One eastward river, safe local paths, a visible later route and no compulsory canyon crossing |
 | Accept practice and errand, return, recharge, tell Alice first | Survey merges, raid happens once, Alice searches, Bob gets free and hears the news from Alice if needed |
-| Skip practice, refuse delivery, leave Bob alone, rescue first | Keep the map, learn the dock, find the gaol without Alice, report to Bob, see him return and tell Alice |
+| Skip practice, refuse delivery, leave Bob alone, rescue first | Leave the map with Alice, learn the dock, find the gaol without Alice, report to Bob, see him return and tell Alice |
 | Help Bob halfway, leave, withhold news after rescue | Captured at night, signs of earlier progress, no premature departure, later report to either works |
 | Beat King alone before night, then repeat beside Bob on a fresh run | No capture, key dependency, false search or crypt joke on either run. Repeat combat cannot change that outcome |
 | Ignore the camp, then visit or clear it on another run | No case or mandatory revenge. Return to a coherent town |

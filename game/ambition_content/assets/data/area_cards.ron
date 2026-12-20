@@ -29,6 +29,10 @@
         "intro_gate_clearing", "hobford_gate_freight_store", "intro_hobford", "hobford_downtown",
         "intro_millstream", "hobford_east_farm",
     ]),
+    (name: "The Salt Mine", rooms: ["intro_salt_adit", "intro_salt_run"]),
+    (name: "Hobford Canyon", subtitle: Some("From the falls to the clam beds"), rooms: [
+        "hobford_western_falls", "hobford_narrows", "hobford_mill_race", "hobford_clam_banks",
+    ]),
     (name: "The Barrows", subtitle: Some("The old burial road"), rooms: ["intro_fell", "intro_moor", "intro_barrow", "intro_barrow_*"]),
     (name: "The High Road", subtitle: Some("Over the workshop ridge"), rooms: ["fantasy_mountain_*"]),
     (name: "Brackenford", subtitle: Some("Beyond the divide"), rooms: ["fantasy_brackenford", "fantasy_old_watch", "fantasy_dragon_cave"]),

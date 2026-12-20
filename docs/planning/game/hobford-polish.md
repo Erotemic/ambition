@@ -69,24 +69,22 @@ Keep later destinations visible where the story calls for a view.
 
 ### ACT0-MUTTON — one shepherd and a usable home
 
-The shepherd and the hens had the same small hut. The meadow now has
-a separate home with a taller entrance and space for wool work
-(`98aaf6ff34`, `2510895887`). The evening view of the meadow
-and the home at the same time showed one shepherd in the meadow.
-Use `hobford_residents_keep_their_days.rs` to check the daily routine.
-A sighting at two different hours cannot establish a duplicate.
+The shepherd and the hens shared a small hut. The meadow now has a
+separate home with a taller entrance and space for wool work
+(`98aaf6ff34`, `2510895887`). Simultaneous evening views of both rooms
+showed one shepherd in the meadow.
 
-- Follow him home through the door, then get there first on another run.
-  Keep both rooms active with two observers. Repeat with the meadow
-  unloaded, re-enter quickly, and save and reload during the visit.
-  Compare the same tick on both sides. Trace the actor ID, journey,
-  room, body, visible sprite, speech and interaction target. Check the
-  return to the flock. Distinguish an old view from a second body or
-  a valid later visit before changing the responsible system.
-- Expect one continuous life. Only the present Mutton can answer.
-  Neither room may retain a copy after he leaves. Repeat with another
-  traveling resident and check that a visit still ends when no one
-  watches. Keep any fix in the shared system that produced the fault.
+The headless check found one shepherd. With an observer in each room,
+the same actor crossed into the bothy after dark. A save during the
+visit restored one body inside and none outside. When Scout arrived
+first and the meadow was dormant, Mutton still reached the hearth.
+After a reload and a change to the morning hour, he returned to the
+flock. Talk selected the same actor at the hearth and in the meadow.
+
+Use `mutton_keeps_his_flock_brings_purl_the_wool_and_goes_home_to_his_bothy`
+to check the schedule. For a report of two visible shepherds, compare
+both views on the same tick. Match each sprite and speech prompt to
+its live body before changing the schedule.
 
 ### Review every room in play
 

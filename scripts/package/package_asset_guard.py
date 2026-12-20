@@ -98,7 +98,7 @@ RUNTIME_ASSET_SUFFIXES = {
 # Do not scan every string literal: generated audit sidecars legitimately name
 # authoring inputs that are not runtime package assets.
 DECLARATION_FIELD_RE = re.compile(
-    r"(?P<key_quote>[\"']?)(?P<field>spritesheet|manifest|image|asset_path|path|relPath)"
+    r"(?P<key_quote>[\"']?)(?P<field>spritesheet|manifest|image|asset_path|path|relPath|bgRelPath)"
     r"(?P=key_quote)\s*:\s*(?:Some\s*\(\s*)?\"(?P<value>[^\"\n]+)\""
 )
 RUST_ASSET_CONST_RE = re.compile(
@@ -647,8 +647,11 @@ def scan_manifest_declarations(
                 continue
         sheet_manifest = logical.endswith("_spritesheet.ron") or logical.endswith("_portraits.ron")
         for match in DECLARATION_FIELD_RE.finditer(text):
-            line = text.count("\n", 0, match.start()) + 1
             raw = match.group("value")
+            # The LDtk loader clears these paths in editor_art_refs::without_editor_art.
+            if suffix == ".ldtk" and match.group("field") in ("relPath", "bgRelPath") and "editor_art/" in raw:
+                continue
+            line = text.count("\n", 0, match.start()) + 1
             add_declaration(
                 declarations,
                 raw,

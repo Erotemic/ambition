@@ -10,6 +10,30 @@ from scripts.package import package_asset_guard as guard
 from lib.art_publication import Store
 
 
+def test_ldtk_requires_runtime_images_but_skips_editor_pictures(tmp_path):
+    root = tmp_path / guard.CONTENT_ASSET_ROOT
+    worlds = root / "worlds"
+    worlds.mkdir(parents=True)
+    (worlds / "room.ldtk").write_text(json.dumps({
+        "defs": {"tilesets": [
+            {"relPath": "../editor_art/entity_pictures.png"},
+            {"relPath": "../tiles.png"},
+        ]},
+        "levels": [
+            {"bgRelPath": "../editor_art/rooms/room.png"},
+            {"bgRelPath": "../sky.png"},
+        ],
+    }))
+    with pytest.raises(guard.AssetContractError) as failure:
+        guard.build_contract(tmp_path, "android")
+    assert "tiles.png" in str(failure.value)
+    assert "sky.png" in str(failure.value)
+    for name in ("tiles.png", "sky.png"):
+        (root / name).write_bytes(b"image")
+    contract, _ = guard.build_contract(tmp_path, "android")
+    assert set(contract.entries) == {"worlds/room.ldtk", "tiles.png", "sky.png"}
+
+
 def test_a_pack_source_keeps_its_scope_when_a_library_has_the_same_name(tmp_path, monkeypatch):
     pack = tmp_path / "game" / "demo" / "assets"
     (pack / "audio").mkdir(parents=True)

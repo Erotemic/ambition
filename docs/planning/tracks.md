@@ -506,9 +506,6 @@ These are opportunities, not migration work.
   [`demos/sanic.md`](demos/sanic.md),
   [`demos/super-mary-o.md`](demos/super-mary-o.md) and
   [`demos/hollow-lite.md`](demos/hollow-lite.md).
-- ▢ **Act Zero workshop and first trip.** Resolve movement before the
-  greeting. Let Scout join the exchange and read recent lines. See the
-  [work order and Qwen4 tasks](game/act-zero-workshop.md).
 - ▢ **Card tables: poker stakes and War for Hobford.** Poker stakes need the
   minimal purse (P0); War needs its own rules core; Hobford gets a card
   culture while poker stays Western. Trigger: the P0 currency decision, or a

@@ -42,21 +42,53 @@ when the hour says otherwise, a scene that plays twice or not at all.
 
 ## Revised opening
 
-Use the [workshop and first trip plan](act-zero-workshop.md) for the
-next changes and the division of work. The following describes the
-current build.
+At the workshop, try practice before and after Alice arrives. Stand near
+the desk to hear Garrett and Alice. Use Interact on either speaker to
+join them. Open Quest and move down to read recent lines.
 
-The revised opening uses the meadow meeting, the survey pass, and the
-passage offer at the Drover's Rest. The switch at the workshop's charger
-starts the night in the same way as the rest option in Garrett's dialogue.
+Alice sends the digital map to Scout at their first meeting. Bob adds his
+survey. Return to Alice after delivery, or decline twice, to learn about
+the charger. To end the day, select the night control at the charger or
+confirm the rest choice with Garrett. Alice must walk out before night.
 
-Bob makes a paper copy at the meeting. His survey pass opens the Authority
-service incline and west mail tram. Both stops are on the public side of the
-ring barrier, so anyone who uses the incline can reach the gate office before
-the ring is open. The public road stays open throughout.
+Bob's survey pass opens the Authority service incline and west mail tram.
+Both stops are on the public side of the ring barrier. Anyone who uses
+the incline can reach the gate office before the ring is open. The public road stays open throughout.
 Bob opens the lower Barrow gates during the survey. A player can visit the
 entrance before the raid. The early dash and unnoticed listening remain
 open design decisions.
+
+### Workshop checks
+
+- In the first lesson, land on the block while Garrett walks. Miss the
+  bag, then strike it. Only a hit can finish practice. Stop and ask again.
+- Approach the desk late. Check that the two speakers face each other
+  during their greeting. Check that Garrett turns to Scout when he
+  calls out (`35a6b8c252`). Walk past, then join through Garrett.
+  Check that Scout has one map after a reload.
+  Decline once and check that night is still locked.
+  The visit and night use the same story facts on both routes
+  (`f2b1b0739a`). The log keeps the last 64 entries for each listener
+  in this session (`9afa0d68f9`). Check that leaving Quest resumes the
+  same line (`c4aa9c3029`).
+- Watch the brook frogs turn in water. Check that only damage produces
+  a hit flash (`e3924cf299`). Follow a traveler across a short approach
+  (`7dc7a2aaa2`). Walk two controlled bodies past each other in the
+  meadow. Keep firm contact in matches that request it.
+- In the medium profile, jump at the gate office and check both signs
+  (`657788937a`). Look along a platform at an angle. Each post must
+  stay attached to its deck as the view moves (`50176f9768`).
+- Use Interact at the ladder in the salt mine to return to the lane
+  (map assets `5bd330a`). The zone pair is `lane_to_salt_mine` and
+  `salt_run_from_millstream`. Check the map separately. Door links can
+  cross regions. The map groups rooms through edge exits.
+
+Run these checks from the repository root. Check which tests ran.
+
+```sh
+cargo test -p ambition_app --test app_it -- the_creator_answers_each_confirm intro_training a_journey_over_rooms alices_reading_reaches_bob a_conversation_waits_under_the_pause_menu the_errand_and_the_lifted_barrier_survive_a_reload
+cargo test -p ambition_app --test app_it -- --ignored the_opening_is_played
+```
 
 ### Before the raid
 
@@ -99,9 +131,8 @@ open design decisions.
 
 ### Build and playtest order
 
-First stage the map handoff and time both return routes. Next stage Alice's
-search and the invitation at the inn. Use named places and native journeys so
-the cast can continue when Scout changes rooms. Track the map handoff, road
+Use named places and native journeys. Let the cast continue when Scout
+changes rooms. Track the map handoff, road
 access, captive status, and accepted passage as separate facts. Play from a
 fresh save with the errand accepted and skipped. Check an early Barrows visit,
 both orders of rescue and news, and a reload during Alice's search or Bob's
@@ -118,9 +149,9 @@ return after rescue. Bob has the same saved identity at the meadow, in the
 gaol, and on the road home. The front Barrow chamber is open on the first
 day. The lower passages open overnight.
 
-The rescue-first playtest skipped the errand and got a map from Alice at the
-inn. Scout deferred passage, left the inn, came back to accept, fought the
-bear, and found both cartographers at the Lie-Down Inn after the gate trip.
+The rescue-first playtest skipped the errand. Scout deferred passage,
+left the inn, came back to accept, fought the bear, and found both
+cartographers at the Lie-Down Inn after the gate trip.
 Room crossings on that run used the short form of the playtest.
 
 The full keyboard playtest delivered the map, reported the news to Alice
@@ -157,7 +188,7 @@ arrival facts from both journeys (`7e2735e6f5`). Scout accepts passage
 at the inn before the cartographers walk to the precinct.
 
 The opening playthroughs cover both orders. They also check that Scout can
-skip the workshop errand and get the map from Alice later. The reload
+keep the map after declining the errand. The reload
 check follows Bob from an unloaded leg of the journey to the inn and
 checks his original placement identity (`4dc045a63f`). Keep the arrival
 facts tied to completion of the corresponding journeys.

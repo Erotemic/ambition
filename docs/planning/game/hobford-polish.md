@@ -99,54 +99,28 @@ without the trace.
 
 ### Periodic adventures
 
-The five adventurers can check the first passage of the salt mine every
-third day. They prepare at the inn, leave together, and use separate stops
-at the site. Cricket examines a salt seam while Duckworth watches the
-passage. They can turn back after an injury or an interruption. Gordon's
-return line follows the recorded outcome. The
-[trip test](../../../game/ambition_app/tests/hobford_expedition.rs) loads a
-save during travel and checks the activity when Scout enters the mine.
+Sir Cumference, Gordon, Duckworth, Cricket, and Jean-Claude can leave
+the Plough every third morning or on request. They meet at the cave
+mouth, inspect the salt seam, and return through the woods. Scout can
+join the party, leave, and join again through any member. Each traveler
+can wait for others in the same room. The group can also travel alone.
+A member needs enough health to survive the same damage on the return
+trip. If a member loses that reserve, the group turns back.
+The [trip test](../../../game/ambition_app/tests/hobford_expedition.rs)
+covers the invitation, the wait, travel, and a save during the trip.
 
-Use the approved party from the story repository's
-`docs/storylines/characters/hobford-adventurers.md`. Sir Cumference,
-Gordon, Duckworth, Cricket, and Jean-Claude earn a living by adventuring.
-The opening already gives them a recent salt-mine story. Keep that
-introduction. Treat a later short outing in the same vein as the proposed
-first recurring trip. Choose the site and cadence in playtest. Use their
-current reluctance to return to the Barrows when selecting destinations.
-
-1. **Prepare.** On an eligible day, the members can meet at the inn to
-   make a plan. Let players see preparations, for example Duckworth
-   checking supplies or Gordon packing bandages. Members can arrive
-   separately, and if someone is unavailable the party can delay the trip.
-2. **Go.** Let Scout see them leave town or meet them on a trail. Each
-   member uses its own movement and can wait at a crossing. Town dialogue
-   can say where the party went or when they expect to be back if the
-   speaker knows. Scout can also ignore the trip and keep exploring.
-3. **Do something at the site.** Start with one small objective such as
-   checking a passage or looking for a cache. Where Scout can reach the
-   party, show them attempt the objective through native actions. As their
-   kits support it, show complementary roles in danger. Duckworth can
-   cover an approach while another party member acts. Let conditions at
-   the site determine whether they can proceed or should turn back.
-4. **Come home.** Show the group return on the road and settle at the inn.
-   Use a short conversation that follows from what happened. They can
-   compare what they found, laugh about a small setback, or explain why
-   they turned back. After a period of rest and ordinary activity, they
-   can plan another trip. Keep ordinary outings independent of the opening
-   rescue, unique rewards, and major story changes.
-
-Prove the [shared activity and journey
+Use the [shared activity and journey
 contract](../engine/radiant-npc-planning.md#shared-activities-and-expeditions)
-first with a meeting and return. For the full playtest, follow one outing
-from town to the site and back. Spend another outing elsewhere, then
-return to signs of what actually happened. On a separate run, block the
-route or make a member unavailable. Check that the group reports a delay
-or returns, and that save/load during the trip preserves where each member
-was going. The group should be able to depart again on a later eligible day
-without Scout starting a quest, entering its room, or choosing a line of
-dialogue. Check that the return records one outcome even if Scout visits
-the site and the inn several times.
+for the next steps.
+
+- Show preparations at the inn. Duckworth can check supplies and Gordon
+  can pack bandages. Let residents report the destination if they know it.
+- Give each member a useful task at the site. For example, Duckworth can
+  guard the approach while Cricket checks the seam. Use the moves that
+  each character has. Check how often the group has to turn back.
+- Show the outcome at the inn even if Scout missed the trip. Keep these
+  trips independent of the opening rescue and unique rewards. The party
+  is still reluctant to return to the Barrows.
 
 ## Jon's notes (2026-11-14, after playing level 1)
 

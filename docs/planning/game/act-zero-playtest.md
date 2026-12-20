@@ -446,7 +446,7 @@ Seen and left for a decision or a later pass:
 | Item | What |
 |---|---|
 | ACT0-START-BAG | Settled by Jon's 2026-10-30 ruling (everything unlocked by default): a new game keeps the development starter bag (`OwnedItems::starter`: five bombs, three health cells, held gadgets). The story's reward is still placed: the King's bomb bag and two bombs behind the grave goods grille. A story-only bag (the sword alone) is a later choice, not a gap. |
-| ACT0-PARTY-MINE | Ask for a trip or join the scheduled trip every third morning. The party waits for its five members at the arch. Check whether Scout can keep up with Cricket's light and hear each stage of the trip. The party does not wait for Scout or fight as a team. |
+| ACT0-PARTY-MINE | Ask for a trip or join the scheduled trip every third morning. The party waits for its five members at the arch. Check whether Scout can keep up with Cricket's light and hear each stage of the trip. Fall behind, leave the group, then join again. Check when the others wait, resume travel, or stop to help in a fight. |
 | ACT0-WOODS | The canopy is still the rangers' decks on posts; `fantasy_forest_bough` is published but drawn over the cast and not a walkable branch. |
 
 ## Independent engine defects (not new Act Zero prerequisites)

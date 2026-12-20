@@ -63,6 +63,7 @@
         (path: "data/movesets/mallory.ron", schema: "moveset", version: 1),
         (path: "data/movesets/eve.ron", schema: "moveset", version: 1),
         (path: "data/movesets/bob.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/hobford_adventurers.ron", schema: "moveset", version: 1),
         (path: "data/movesets/dennis.ron", schema: "moveset", version: 1),
         (path: "data/movesets/carl_stargan.ron", schema: "moveset", version: 1),
         (path: "data/movesets/cellular_automaton.ron", schema: "moveset", version: 1),

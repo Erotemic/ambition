@@ -369,6 +369,30 @@
             shares_sightings: false,
             tactics: (notice_s: 0.4, waits_its_turn: true, backs_out_of_melee_gap: true),
         ),
+        // The knight needs time to finish his sweep. His companions
+        // can see the fight from the back of the walking group.
+        "hobford_knight_defender": (
+            template: MeleeBrute,
+            aggro_radius: 320.0,
+            attack_range: 52.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.80,
+            attack_cooldown_s: 0.72,
+            retreat_after_swing_s: 0.24,
+            shares_sightings: true,
+            tactics: (notice_s: 0.18, backs_out_of_melee_gap: true),
+        ),
+        "hobford_adventurer_defender": (
+            template: MeleeBrute,
+            aggro_radius: 320.0,
+            attack_range: 30.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.75,
+            attack_cooldown_s: 0.82,
+            retreat_after_swing_s: 0.30,
+            shares_sightings: true,
+            tactics: (notice_s: 0.24, waits_its_turn: true, backs_out_of_melee_gap: true),
+        ),
         "gnome_defender": (
             template: MeleeBrute,
             aggro_radius: 180.0,
@@ -5519,7 +5543,7 @@
             body_kind: Standard,
             standing_height: Some(47.0),
             default_action_set: "bare_hands",
-            provoked_profile: Some("hobford_civilian_defender"),
+            provoked_profile: Some("hobford_adventurer_defender"),
             // A body to provoke: the pool a provoked resident fights with.
             max_health: Some(4),
             locomotion: Some((run_speed: 132.0, move_style: Walk)),
@@ -5542,7 +5566,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
-            provoked_profile: Some("hobford_civilian_defender"),
+            provoked_profile: Some("hobford_adventurer_defender"),
             max_health: Some(4),
             tags: ["intro", "hobford"],
             barks: (
@@ -5563,7 +5587,7 @@
             standing_height: Some(67.0),
             default_brain: "patrol_peaceful",
             default_action_set: "bare_hands",
-            provoked_profile: Some("hobford_civilian_defender"),
+            provoked_profile: Some("hobford_adventurer_defender"),
             locomotion_preset: Some("hall_walk"),
             // A body to provoke: a bare-handed civilian states her pool.
             max_health: Some(4),
@@ -5685,7 +5709,7 @@
             composition: None,
             default_brain: "patrol_peaceful",
             default_action_set: "striker_swipe",
-            provoked_profile: Some("hobford_civilian_defender"),
+            provoked_profile: Some("hobford_adventurer_defender"),
             // A body to provoke: the pool a provoked resident fights with.
             max_health: Some(4),
             tags: ["intro", "hobford"],
@@ -16101,8 +16125,8 @@
             hall_dialogue_id: Some("hall_npc_fantasy_knight"),
             manifest: "sprites/full/valley_knight_spritesheet.ron",
             tier: MainHall, body_kind: Standard, standing_height: Some(68.0),
-            default_brain: "townsfolk_roam", default_action_set: "bare_hands",
-            provoked_profile: Some("hobford_civilian_defender"),
+            default_brain: "townsfolk_roam", default_action_set: "peaceful",
+            provoked_profile: Some("hobford_knight_defender"),
             max_health: Some(4),
             tags: ["fantasy", "math_town", "adventurer", "peaceful"],
             fallback_dialogue: ["I walked out of Math Town and took the long way here."],

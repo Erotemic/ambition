@@ -395,6 +395,9 @@ Garrett: Of course I did. While I was making the next one.
 
 title: bob_survey_meeting
 ---
+<<if verdict("world.flag_set", "intro_bob_at_station") == "satisfied">>
+    <<jump frontier_station_bob>>
+<<endif>>
 <<if verdict("world.flag_set", "intro_raid_ready") == "satisfied">>
     <<jump bob_crypt>>
 <<endif>>
@@ -574,6 +577,9 @@ title: bob_crypt__unlock
 
 title: alice_plough
 ---
+<<if verdict("world.flag_set", "intro_alice_at_station") == "satisfied">>
+    <<jump frontier_station_alice>>
+<<endif>>
 <<if verdict("world.flag_set", "alice_left_workshop") == "not_satisfied">>
     <<jump alice_workshop>>
 <<endif>>
@@ -1732,5 +1738,16 @@ title: salt_walk_jean_claude
 -> Go on without me. <<if condition_pair("expedition.accompanying", "salt_mine_check", "@initiator")>>
     <<command "expedition.leave" "salt_mine_check" "@initiator">>
     Race you back to the Plough some other time!
+-> ‹go›
+===
+
+title: viaduct_watch
+---
+<<present_speaker "npc_authority_gatekeeper">>
+<<if verdict("world.flag_set", "hobford_ga_survey_pass") == "satisfied">>
+Watch officer: Survey party? Bob sent word. Straight across for the gate, west for the workshop.
+<<else>>
+Watch officer: The high road is for survey crews. Take the woodland path below to Hobford.
+<<endif>>
 -> ‹go›
 ===

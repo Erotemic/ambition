@@ -18,8 +18,8 @@
 
     "meadow_to_ga_service_stairs": Bars(until: "world.flag_set hobford_ga_survey_pass"),
     "ga_precinct_to_service_stairs": Bars(until: "world.flag_set hobford_ga_survey_pass"),
-    "ga_mail_tram_to_lane": Bars(until: "world.flag_set hobford_ga_survey_pass"),
-    "lane_to_gate_mail_tram": Bars(until: "world.flag_set hobford_ga_survey_pass"),
+    "meadow_to_viaduct": Bars(until: "world.flag_set hobford_ga_survey_pass"),
+    "lane_to_viaduct": Bars(until: "world.flag_set hobford_ga_survey_pass"),
 
     // The Barrows (ACT0-BARROW-ACCESS): the King's Barrow on the moor is
     // the one way in. The two small mounds' doors on the cairnfield are

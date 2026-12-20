@@ -468,7 +468,11 @@ fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, mut goal: ae
         if walker.world().get::<ae::BodyKinematics>(player).is_none() {
             return Err(format!("the player lost its body while walking in `{from}`"));
         }
-        if exit.as_ref().is_some_and(|exit| the_players_room_id(walker.world(), player) == exit.target) {
+        let here = the_players_room_id(walker.world(), player);
+        if here != from && exit.as_ref().is_none_or(|exit| exit.target != here) {
+            return Err(format!("left `{from}` for `{here}` while walking to {goal:?}"));
+        }
+        if exit.as_ref().is_some_and(|exit| here == exit.target) {
             // The walk ends when the crossing has settled. Until then the
             // arriving room has not published its feature solids (breakables,
             // gates), and a graph built over it would walk through them.

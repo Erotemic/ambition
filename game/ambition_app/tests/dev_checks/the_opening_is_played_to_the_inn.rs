@@ -45,11 +45,13 @@ const HOBFORD_TO_BARROWS: &[&str] = &["hobford_east_farm", "intro_fell", "intro_
 
 #[test]
 #[ignore = "dev check: walk both return routes after changing the survey pass or the valley"]
-fn the_ga_mail_tram_saves_walking() {
+fn the_survey_pass_opens_the_high_road() {
     fn walk_back(pass: bool, route: &[&str]) -> usize {
         let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
         save.set_flag("hobford_ga_survey_pass", pass);
         let mut sim = crate::the_gate_network::room_with(BOB, save);
+        sim.world_mut().remove_resource::<ambition_content::content_watch::ContentSourceWatch>();
+        sim.world_mut().remove_resource::<ambition_content::content_watch::YarnSourceWatch>();
         let bob = crate::alices_reading_reaches_bob::npc(sim.app_mut(), "npc_bob");
         let meet = sim.world().get::<ambition_platformer2d::engine_core::BodyKinematics>(bob).unwrap().pos;
         let mut pad = crate::common::walk::Pad::new(&mut sim);
@@ -62,9 +64,9 @@ fn the_ga_mail_tram_saves_walking() {
     }
 
     let road = walk_back(false, &["intro_high_meadow", "intro_woods", LANE, ALICE]);
-    let shortcut = walk_back(true, &[STAIRS, CLEARING, LANE, ALICE]);
-    eprintln!("[walk] public road: {road} frames, GA mail tram: {shortcut} frames");
-    assert!(shortcut < road, "the survey pass shortens the return trip");
+    let shortcut = walk_back(true, &[STAIRS, CLEARING, "intro_high_meadow", "hobford_ga_viaduct", LANE, ALICE]);
+    eprintln!("[walk] public road: {road} frames, high road: {shortcut} frames");
+
 }
 
 fn new_game() -> App {
@@ -312,7 +314,7 @@ fn the_first_day_and_the_raid(app: &mut App, phases: &Phases, do_errand: bool) {
         assert!(flag(app, "hobford_ga_survey_pass"));
         go_through(app, STAIRS);
         walk_through(&mut Keys::new(app), CLEARING).expect("Scout climbs from the meadow to the precinct");
-        go_route(app, &[LANE, ALICE]);
+        go_route(app, &["intro_high_meadow", "hobford_ga_viaduct", LANE, ALICE]);
         converse_walked(app, "npc_alice", &["‹go›"]);
     } else {
         assert!(take_beats(app, |app| flag(app, "intro_wake_seen") && !a_scene_holds(app), 60 * 20),

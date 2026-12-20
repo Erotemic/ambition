@@ -325,11 +325,11 @@ fn a_guest_can_ask_for_one_guard_in_conversation() {
     assert!(!trip_condition(world, "active"));
 }
 
-/// Follow Duckworth through the mail tram during the descent to the mine.
-/// A straight line from the upper station to the rally crosses the hill.
+/// Follow Duckworth from the workshop during the descent to the mine.
+/// A straight line from the workshop exit to the rally crosses the hill.
 #[test]
-#[ignore = "dev check: change the tram, the mine rally or traveler placement"]
-fn duckworth_stays_above_the_hill_when_scout_follows_the_tram() {
+#[ignore = "dev check: change the workshop, the mine rally or traveler placement"]
+fn duckworth_stays_above_the_hill_when_scout_follows_from_the_workshop() {
     use ambition_platformer2d::actors::body::journey::{canonical_occurrence, send_unseen};
     use ambition_platformer2d::characters::control::PlayerSlot;
     use ambition_platformer2d::engine_core::{BodyKinematics, Vec2};
@@ -340,15 +340,15 @@ fn duckworth_stays_above_the_hill_when_scout_follows_the_tram() {
     sim.step_n(base(), 10);
     let world = sim.world_mut();
     let rooms = session_world_component::<RoomSet>(world).unwrap();
-    let clearing = rooms.definition_by_id("intro_gate_clearing").unwrap();
-    let tram = rooms.transition_through(&clearing, "ga_mail_tram_to_lane").unwrap();
-    let start = Vec2::new(tram.arrival.x, arrival_feet(tram.arrival));
-    let lane = &tram.target.spec().world;
+    let workshop = rooms.definition_by_id("intro_wake_room").unwrap();
+    let exit = rooms.transition_through(&workshop, "workshop_to_lane").unwrap();
+    let start = Vec2::new(exit.arrival.x, arrival_feet(exit.arrival));
+    let lane = &exit.target.spec().world;
     let id = canonical_occurrence(world, "npc_hobford_duckworth").unwrap();
     assert!(world.resource_mut::<AuthoredOccurrences>().admit_crossing(id.clone(), LANE, start));
     send_unseen(world, id.clone(), LANE, "@salt_mine_rally_0", "goes_on_its_way", None).unwrap();
     sim.world_mut().insert_resource(DormantJourneyPace(4));
-    let mut followed = false;
+    let mut followed = None;
     for _ in 0..180 {
         sim.step(base());
         let world = sim.world();
@@ -361,15 +361,21 @@ fn duckworth_stays_above_the_hill_when_scout_follows_the_tram() {
         let Some(OccurrenceWhereabouts::Placed { at, .. }) = world.resource::<AuthoredOccurrences>().whereabouts(&id) else {
             panic!("Duckworth must have a placement on the lane");
         };
-        assert!(at.x > start.x, "Duckworth has left the station");
+        assert!(at.x > start.x, "Duckworth has left the workshop");
         assert!(body_fits(lane, *at - Vec2::Y * 0.5, Vec2::ONE));
-        followed = true;
+        followed = Some(at.y);
         break;
     }
-    assert!(followed);
+    let sampled_floor = followed.expect("a position on the workshop bank");
     let scout = crate::common::walk::the_player(sim.world_mut());
     crate::neighbor_prefetch_prepares_rooms::cross(sim.app_mut(), scout, PlayerSlot(0), LANE);
     let duck = crate::alices_reading_reaches_bob::npc(sim.app_mut(), "npc_hobford_duckworth");
     let body = sim.world().get::<BodyKinematics>(duck).unwrap();
-    assert!(body_fits(lane, body.pos, body.size()));
+    // The first ridge step is one-way. A tall traveler can walk under it.
+    use ambition_platformer2d::engine_core::{Aabb, classify_safety_from_kinematics, collision_semantics::is_full_collision_surface};
+    let bounds = Aabb::new(body.pos, body.size() * 0.5 - Vec2::splat(0.01));
+    let verdict = classify_safety_from_kinematics(body.pos, body.vel, bounds, lane, 0.0,
+        |block| is_full_collision_surface(block.kind));
+    assert!(verdict.is_safe(), "Duckworth at {:?}: {verdict:?}", body.pos);
+    assert!((body.pos.y + body.size().y * 0.5 - sampled_floor).abs() < 1.0, "Duckworth stands on the workshop bank");
 }

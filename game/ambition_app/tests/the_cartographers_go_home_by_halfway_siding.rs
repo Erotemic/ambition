@@ -18,7 +18,12 @@ const STATION: &str = "frontier_siding_station";
 /// The save after the bear: Garrett is dead, Bob is free, both know, Scout
 /// agreed to go with them, and the bear has smashed the dial.
 fn after_the_bear() -> ambition_platformer2d::session::AmbitionGameSaveData {
-    let mut data = ambition_platformer2d::session::AmbitionGameSaveData::default();
+    let mut stage = crate::common::scenario::Scenario::in_room("intro_moor");
+    for name in ["alice", "bob"] {
+        stage.run(&format!("actor.stage_offscreen npc_{name} {CLEARING} {name}_gate_defense")).unwrap();
+    }
+    stage.sim.step_n(crate::common::base(), 3);
+    let mut data = save(&mut stage.sim);
     for flag in [
         "alice_left_workshop", "intro_raid_ready", "intro_creator_dead", "bob_freed", "alice_knows_dennis",
         "bob_knows_dennis", "intro_departure_begun", "intro_bear_on_the_dial_seen",
@@ -35,9 +40,35 @@ fn after_the_bear() -> ambition_platformer2d::session::AmbitionGameSaveData {
 #[test]
 fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
     let mut sim = room_with(CLEARING, after_the_bear());
+    use ambition_platformer2d::{characters::actor::CharacterForm, platformer::sim_id::SimId};
+    let identity = |sim: &mut ambition_app::Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        let mut bodies = world.query::<(&CharacterForm, &SimId)>();
+        ["npc_alice", "npc_bob"].map(|name| {
+            let ids = bodies.iter(world).filter(|(form, _)| form.id() == name)
+                .map(|(_, id)| id.clone()).collect::<Vec<_>>();
+            assert_eq!(ids.len(), 1, "one {name} in the room");
+            ids[0].clone()
+        })
+    };
+    let original = identity(&mut sim);
+    sim.step_n(crate::common::base(), 60);
+    let snapshot = save(&mut sim);
+    let active = sim.world().resource::<ambition_platformer2d::cutscene::ActiveCutscene>();
+    assert!(snapshot.flag("intro_boarding_started"), "smashed={} fled={} active={:?} failed={:?}",
+        snapshot.flag("hobford_dial_smashed"), snapshot.flag("intro_bear_runs_seen"),
+        active.iter().map(|s| s.script_id()).collect::<Vec<_>>(), active.failures());
     open_terminal(&mut sim, TERMINAL, RING);
     assert_eq!(dial(&mut sim, RING, "LEGAL"), "offline", "the smashed dial does not take the home address");
+    assert_eq!(dial(&mut sim, RING, "SIDING"), "link");
+    ask(&mut sim, RING, GateTerminalAction::Hangup);
     ask(&mut sim, RING, GateTerminalAction::Close);
+    sim.step_n(crate::common::base(), 90);
+    assert_eq!(identity(&mut sim), original);
+    let before = save(&mut sim);
+    drop(sim);
+    let mut sim = room_with(CLEARING, before);
+    assert_eq!(identity(&mut sim), original);
     assert_eq!(travel(&mut sim, TERMINAL, RING, "SIDING"), STATION);
 
     let flag = |sim: &mut ambition_app::Platformer2dSimHarness, id: &str| save(sim).flag(id);
@@ -73,12 +104,8 @@ fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
     let saved = save(&mut sim);
     drop(sim);
     let mut restored = room_with("frontier_lie_down_inn", saved);
+    assert_eq!(identity(&mut restored), original);
     let world = restored.world_mut();
-    let mut occupants = world.query::<&ambition_platformer2d::characters::actor::CharacterForm>();
-    for name in ["npc_alice", "npc_bob"] {
-        assert_eq!(occupants.iter(world).filter(|form| form.id() == name).count(), 1, "{name} after load");
-    }
-
     use ambition_platformer2d::characters::actor::BodyHealth;
     use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
     use ambition_platformer2d::world::rest_points::HealShrine;
@@ -201,3 +228,51 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     assert_eq!(dial_and_go(&mut app, TERMINAL, RING, "SIDING"), STATION);
 }
 
+/// A second observer keeps the clearing live while the last traveler crosses.
+#[test]
+#[ignore = "dev check: save with one traveler at each end of the ring"]
+fn the_freight_party_can_resume_between_crossings() {
+    use ambition_app::AmbitionSim;
+    use ambition_platformer2d::{
+        actors::body::journey::canonical_occurrence,
+        characters::control::PlayerSlot,
+        platformer::lifecycle::{AuthoredOccurrences, OccurrenceWhereabouts},
+    };
+    use crate::common::{base, fixed_60hz_room_options};
+    use crate::two_players_two_live_rooms::{bob_beside_alice, live_rooms};
+    let mut sim = room_with(CLEARING, after_the_bear());
+    let ids = ["npc_alice", "npc_bob"].map(|name| canonical_occurrence(sim.world_mut(), name).unwrap());
+    let locations = |sim: &ambition_app::Platformer2dSimHarness| {
+        let ledger = sim.world().resource::<AuthoredOccurrences>();
+        ids.each_ref().map(|id| match ledger.whereabouts(id) {
+            Some(OccurrenceWhereabouts::Placed { room, .. }) => room.clone(),
+            other => panic!("no placement for {id:?}: {other:?}"),
+        })
+    };
+    open_terminal(&mut sim, TERMINAL, RING);
+    assert_eq!(dial(&mut sim, RING, "SIDING"), "link");
+    ask(&mut sim, RING, GateTerminalAction::Close);
+    for _ in 0..600 {
+        sim.step(base());
+        if locations(&sim).iter().any(|room| room == STATION) {
+            break;
+        }
+    }
+    let split = locations(&sim);
+    assert!(split.iter().any(|r| r == STATION) && split.iter().any(|r| r == CLEARING), "{split:?}");
+    let saved = save(&mut sim);
+    drop(sim);
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(
+        fixed_60hz_room_options(CLEARING).with_save(saved).with_rollback_players(2),
+    ).unwrap();
+    bob_beside_alice(&mut sim, CLEARING, Some(PlayerSlot(1)));
+    assert_eq!(locations(&sim), split);
+    assert_eq!(travel(&mut sim, TERMINAL, RING, "SIDING"), STATION);
+    for _ in 0..600 {
+        if save(&mut sim).flag("intro_departed") {break;}
+        sim.step(base());
+    }
+    assert_eq!(live_rooms(&mut sim).len(), 2);
+    assert_eq!(locations(&sim), [STATION, STATION]);
+    assert!(save(&mut sim).flag("intro_departed"));
+}

@@ -34,7 +34,7 @@ They differ only in when commitment is authorized.
 Direct autonomous direction/errand travel is a separate current path: it
 can move between already-live rooms or book a durable body into a dormant
 room without construction. The [cross-room review](cross-room-travel-and-custody.md)
-owns its missing native custody, route/arrival admission and history cut.
+owns custody, route selection, arrival checks and confirmation.
 Share those facts with the existing owners; do not add room loading or
 presentation readiness to an NPC's already-live transfer merely to reuse
 this coordinator. A dormant booking requires supported dispositions for
@@ -103,67 +103,16 @@ measurement guidance.
 
 ### T0 — keep a valid crossing when its destination changes
 
-**Open. First release blocker for the [Act Zero opening](../game/act-zero.md).**
-The player pressed Interact once, saw the cover, then found themselves back
-inside. Both reports name the same destination and the same Track B error.
+**Fixed in `d8f8df7b62`.** The Plough and cottage exits could cancel a
+valid crossing when a resident changed the destination during preparation.
+The host now rejects the stale plan before publication. It keeps the same
+request and cover, captures the current inputs and checks readiness again.
+Each attempt has its own authorization. Keep retries bounded and checkpoint
+inputs fixed. A peer renews the preparation on the shared simulation frame.
 
-| UTC on 2026-12-20 | Sequence | Source to destination | Error at |
-|---|---|---|---|
-| 02:09:09.652821 | 36 | `hobford_cottage` → `intro_hobford` | 02:09:09.859829 |
-| 05:42:22.223087 | 9 | `hobford_plough` → `intro_hobford` | 05:42:22.424904 |
-
-Both report `cover_required=true` and `the prepared destination no longer
-matches its occurrence continuity`. The second starts at frame 24823.
-The trigger worked. Staging refused publication. Neither report identifies
-the changed record. The image census does not establish the cause.
-
-1. **Observe before changing behavior.** In
-   `ambition_platformer2d_runtime/src/room_transition/commit.rs`, follow
-   `RoomTransitionApplication::stage` for a destination that must be built.
-   Distinguish failure of `RoomContinuity::select` from rejection by
-   `plan.matches_continuity`. On refusal, correlate the load sequence,
-   intent and attempt, source instance, destination, subjects, capture and
-   commit frames, content epoch, prefetch promotion and selected restore
-   input. Report the first changed dependency the plan actually consumed
-   (occurrence identity and disposition, or minted item baseline). Preserve
-   the selection error. Keep comparison detail off the normal frame path.
-2. **Reproduce the race.** Extend the scenario behind
-   `two_players_two_live_rooms::a_changed_destination_continuity_refuses_before_retiring_any_live_room`.
-   Delay readiness between preparation and commit. Move a resident into
-   or out of the destination through a journey. Repeat with a changed
-   item and with a change outside the plan's dependencies. Check an
-   uncached plan and a promoted neighbour. Also walk out of each reported
-   building during active town traffic. Use one press and release it.
-   Observe the actual selected operation and room after the cover clears.
-3. **Renew preparation at the transaction boundary.** Keep the existing
-   pre-mutation refusal of stale plans. On a recoverable mismatch for an
-   ordinary crossing, keep the admitted intent, source and body identities.
-   Invalidate the obsolete capture, candidate, authorization and readiness
-   for that attempt. Select current inputs, rebuild affected work, check
-   presence, construction, placement and assets, then authorize again.
-   Match results to their attempt so a late completion cannot publish.
-   Check again at commit. Reuse work only when its inputs still match.
-   Clearing `CapturedRoomPreparation` on cancellation fixes stale pins on
-   the *next* attempt. Returning `Retry` with the same inputs cannot fix
-   this press. Inspect `loading.rs`, `prefetch.rs`, the publication plan
-   and `ambition_platformer2d_rollback_ggrs/src/lifecycle_commit.rs` together.
-4. **Keep authority intact.** Use the same failure classification for eager
-   and rollback hosts. Keep ordinary crossings on the shared input timeline.
-   Preserve pinned checkpoint inputs and confirmed rebuild rules. Do not
-   replace a missing subject, take a later request's slot, pause the town,
-   or rebase a failed crossing. A live-room join uses its own current
-   world. A reset, superseding operation or invalid subject ends the old
-   attempt. Bound retries for continuous churn. If a valid destination
-   cannot be obtained, release cover and holds, keep the source playable,
-   explain the failure and allow another press. Never loop behind black.
-5. **Close on behavior.** After a finite change, one request publishes
-   once, lands clear, and retains each traveler, resident and item once.
-   An unrelated change does not restart the load. Force a second change,
-   a late completion, cancellation and reload. Confirm no duplicate event,
-   ghost, lost item, stale capture or stranded cover. Repeat with a second
-   seat that stays behind, and replay the authorized crossing. Keep the
-   existing stale-plan refusal witness and a regression for successful
-   recovery through the host.
+The two `two_players_two_live_rooms::a_changed_destination` tests check
+refusal before retirement and recovery after two changes. One press at
+each exit reached `intro_hobford` with one copy of the resident.
 
 Separately exercise reset → immediate workshop entry → hold right, a delayed
 entry, and both mine doors. Capture landing gap, actual solids, first steps,

@@ -326,130 +326,46 @@ the full app suite.
 
 ### Current route distinctions
 
-[leave_through_zones](../../../crates/ambition_platformer2d_actor/src/body/direction.rs)
-uses static `RoomSet::transition_through`. It does not read gate phases or
-the selected gate-network route. By contrast, the
-[participant detector](../../../crates/ambition_platformer2d_session/src/rooms/systems.rs)
-uses `route_zone`, which consults `GateNetworkState::route_from` before
-falling back to the static transition. Errand crossing already asks
-`GatePortalRegistry::lets_through`.
-
-Consequences for a supported authored direction:
-
-- A closed portal does not receive the errand/participant passability check.
-  Reaching the direction's zone can commit a crossing anyway.
-- An already dialed ring without a static edge can return no static
-  transition. Direction treats this as leaving the scene and despawns the
-  cohort. Consuming a currently selected route is separate from future
-  AI planning that chooses and dials a route.
-- A definition with zero live instances and one with several live instances
-  both enter the same dormant/despawn branch. Ambiguity is not dormancy.
-  It supplies no particular live destination and no evidence that the
-  occurrence should retire.
-
-Errand's final-hop distinction also has an admission limit. `Errand.fetch`
-holds a SimId, and `errand_crossing` selects the first in-world item with
-that ID across the visible rooms. Two live instances may contain the same
-authored placement. The existing exact-room fixture creates only one
-matching item. Preserve its result; require an exact accepted occurrence
-or a unique scoped resolution before calling that selection exact. Do not
-make ECS iteration order choose the target.
+[Direction](../../../crates/ambition_platformer2d_actor/src/body/direction.rs)
+checks portal access and uses the dialed destination before a static edge.
+It waits when several live rooms match. An exit without a route or an edge
+can end a scene. Keep that case separate from a closed ring.
+[Errands](../../../crates/ambition_platformer2d_actor/src/body/errand.rs)
+check portal access but use static routes. If the item is in two other
+live rooms, the errand returns `NoRoute`. Do not select by query order.
 
 ### XR2A — Duckworth below the mail tram
 
-**Open.** During the [Act Zero opening](../game/act-zero.md), the party
-used the mail tram and Scout followed. Two of the three visible travelers
-moved along the ground. Duckworth's sprite **appeared** stuck about
-100–200 pixels below the surface. The direction, body position and exact
-offset are unknown. This report does not establish a failed transfer.
+**Fixed in `6b9d82ade0` and `7518124e0c`.** A straight path from the tram
+to the meeting point put Duckworth inside the hill between stops. The
+journey now keeps the body dimensions across room changes and saves.
+When a sample enters solid ground, use the connected support surface if
+the body fits. Keep clear samples, including airborne positions.
 
-1. Open the survey pass. Follow the mine party from the inn through the
-   precinct. Record the actual hops. Cover `ga_mail_tram_to_lane` in
-   `intro_gate_clearing` and `lane_to_gate_mail_tram` in
-   `intro_hobford_lane` in both directions. Cross immediately behind
-   Duckworth, a few ticks before him, then after his next leg starts.
-   Keep the destination live with a second seat on one run. On another
-   run let the party enter it unseen and follow partway through the walk.
-   Repeat from a save in transit. Keep real travel speed for the witness.
-2. Capture the last source tick, the transfer, first visible frame and
-   first movement after arrival. Compare Duckworth with a traveler who
-   landed correctly. Follow each SimId through live room instance,
-   occurrence position, route and hop, saved feet, body size, collision
-   bounds and support surface. Draw the body and floor over the image.
-   Compare the actor root, sprite parent, foot pivot, pose, interpolation
-   history and camera transform in the same coordinate system.
-3. If the body is wrong, trace `crossing::admit_crossing_arrival`,
-   `journey_dormancy.rs` (`Step::Cross`, `Step::Enter` and intermediate
-   `DormantLeg` positions), construction and `resume_journeys`. Check
-   whether a point between two valid stops lies inside the hill.
-   Resolve feet and clearance for the actual body on the correct
-   traversable surface before it becomes live. Keep the next route
-   reachable. If the body is correct, trace the view binding through
-   retirement and recreation, rig origins and motion history. Check
-   Duckworth's ordinary walk away from the tram as a control.
-4. Fix the first owner that diverges. Do not move the tram, apply a
-   Duckworth offset or snap every traveler to the nearest floor. Preserve
-   intended airborne arrivals. Verify one body and view per traveler,
-   feet on the same visible surface as the collider after landing, no
-   penetration or freeze, continued progress to the arch and the return
-   trip. Keep a focused regression for the fault and a Medium clip of the
-   group crossing. Recheck during a renewed destination preparation
-   [after a continuity change](room-transition-loading.md#t0--keep-a-valid-crossing-when-its-destination-changes).
+Run `an_unseen_walk_from_a_high_stop_to_a_lower_stop_stays_out_of_the_hill`
+and the ignored `duckworth_stays_above_the_hill_when_scout_follows_the_tram`.
+Scout followed partway through the walk and found Duckworth clear of the
+hill. Check the same placement after a
+[renewed preparation](room-transition-loading.md#t0--keep-a-valid-crossing-when-its-destination-changes)
+and after a save in transit.
 
 ### Arrival is another admission input
 
-Both direct crossing paths call `transit_body` at the transition's nominal
-arrival. A Door arrival in
-[rooms::spawn](../../../crates/ambition_platformer2d_world/src/rooms/spawn.rs)
-uses the fixed `PLAYER_HALF_H` of 23 plus a 3-pixel margin. The direct paths
-do not check the arriving body's actual shape against destination geometry.
-This proves a missing check; it is not a claim that a particular shipped
-door has reproduced an overlap in this review.
-
-Participant staging already consults destination geometry and actual size.
-Do not copy `validated_spawn` as if it were a refusal API: when its search
-finds no clear point it returns the clamped base. The common contract needs
-an admitted placement or a refusal for the actual body/material and native
-attachments. An explicit bounded placement policy may select a nearby
-clear point. It must not claim arrival at an invalid point or introduce a
-general collision repair step. The successful transit still uses the
-existing movement owner.
-
-The existing REL3 rider fixture supplies a concrete placement customer.
-In [the authored map](../../../game/ambition_map_assets/ambition_content/worlds/sandbox.ldtk),
-`gnu_ton_arena_exit` leads to room `gnu_ton_approach`, whose height is 512.
-The target zone `gnu_ton_approach_to_arena` has bottom 448, with solid floor
-below it, so the nominal rider root arrives at y=422. The fixture spawns
-a rider 39 high. With ordinary material and the
-[authored resting saddle](../../../game/ambition_content/assets/data/character_catalog.ron)
-at y=-232.05, native saddle alignment gives the mount root y=673.55,
-already below the room. This is source arithmetic, not a measured pose:
-[drawn ledges](../../../crates/ambition_platformer2d_runtime/src/drawn_ledges.rs)
-can change the saddle height. The native witness must read the actual
-accepted seat, material and complete footprint. Preserve the existing
-alignment receipt and add the missing physical admission.
+[CrossingRoad](../../../crates/ambition_platformer2d_actor/src/body/crossing.rs)
+checks the actual bodies before transfer. A live group must fit at the
+selected arrival. A lone traveler entering a dormant room must fit at the
+saved feet in the authored world. A refusal leaves the group at the
+source. Participant staging can search nearby with
+[`validated_spawn`](../../../crates/ambition_platformer2d_world/src/rooms/spawn.rs).
+That search returns `None` when it cannot place the body.
 
 ### Correction and first proof
 
-Resolve one crossing request through current source-zone routing and
-passability. Keep these outcomes distinct: a selected live instance, a
-supported dormant destination, a declared terminal scene exit, an ambiguous
-target, a closed/unavailable route, and a refused arrival. A missing static
-edge must not turn all other cases into successful terminal departure.
-
-The arrival policy consumes the accepted body's geometry and the resolved
-destination view. Recheck changed gate, destination and body facts at the
-accepted cut. An operation held for confirmation may not use an earlier
-permission after its inputs change. Return the result to the accepted
-travel owner through [TR4](scripted-travel-and-navigation-execution.md#tr4--finish-story-work-from-native-results);
-normal condition queries and fire-and-forget directions keep their role.
-
-Reuse existing fixtures for native direction through a closed/open gate,
-an already dialed ring, and duplicated destination instances. Add the
-two-matching-item control to the scoped errand resolver. For placement,
-use a body larger than the nominal doorway body, a clear destination and
-a blocked destination; prove refusal leaves the source whole. These checks
-do not require general dynamic-world route search or new navigation graphs.
+Keep current gate, destination and body checks at the point of transfer.
+Use the fixtures above to check changes to a route while confirmation is
+pending. Exercise a dialed ring, duplicate live destinations and a blocked
+arrival. Return the outcome to the travel owner through
+[TR4](scripted-travel-and-navigation-execution.md#tr4--finish-story-work-from-native-results).
 
 ## XR3 — Settle dormant departure before retirement
 

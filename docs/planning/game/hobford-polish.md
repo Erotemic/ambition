@@ -43,8 +43,9 @@ The High Pass approach left too little space for the jump under
 the summit. The wider shaft (`63efb68c56`) permits a round trip to
 the winch with one jump per landing. Check
 `the_high_pass_winch_opens_the_lower_route_on_return_visits`
-after a change to the pass. The navigation case remains open
-(`353372aa3e`).
+after a change to the pass. Landing could put a grounded head
+one rounding step inside a low ceiling. The side sweep now accepts
+that contact. Taller bodies still stop (`5f8d2bd6ba`, `9478a08ec9`).
 
 Use the story repository's `docs/storylines/worlds/hobford-valley.md`
 (D17) and `docs/storylines/characters/hobford-community.md`. Walk from

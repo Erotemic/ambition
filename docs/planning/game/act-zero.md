@@ -171,6 +171,12 @@ supports, competing prompts and a generic switch drawn over finished art.
 
 ### 2. Make the first ten minutes worth replaying
 
+The wall slid behind the cart and the waterfall started at the door.
+The [fixed wall](../../systems/parallax-backgrounds.md#draw-order-and-camera-movement)
+now frames a yard below the cascade. The mine approach uses the full
+frames of the roof and stone sections (`c96248d9d4`). Check the door
+from both sides and center the camera on each joint under the hill.
+
 1. Enter `intro_wake_room` with a fresh story state. Keep the development
    hub and starter bag available. Provide a repeatable opening start and
    test with the intended abilities and without bonus consumables.
@@ -662,6 +668,13 @@ story changes. Keep the assertions about outcomes. The full walk still
 needs separate checks for alternate orders and visual quality.
 
 ### Craft review
+
+The short landscape display let Select cover the dialogue. The reading
+area now shares the space between the thumb controls (`d728d31c80`).
+The area name clears during a blocking conversation (`1d65558cc8`).
+Check Garrett at 640 × 360 and 854 × 393 with touch controls active.
+The recorded opening had one power-on cue and four speech sounds
+over the music. The mix did not clip.
 
 - **Picture.** Review Medium captures in motion from both directions at
   normal play size. Include the quiet and damaged workshop, forest jumps,

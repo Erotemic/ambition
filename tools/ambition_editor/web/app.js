@@ -29,7 +29,7 @@
     }
     byTarget = Object.fromEntries(Object.entries(targetAssets).filter(([, ids]) => ids.length === 1).map(([key, ids]) => [key, ids[0]]));
   }
-  let timers = [], disposeAnimation = null;
+  let animationId = null, disposeAnimation = null;
 
   // ---- helpers ------------------------------------------------------------------------
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -60,7 +60,7 @@
     const b = ev.target.closest("[data-copy]");
     if (b) { copy(b.dataset.copy); b.textContent = "copied"; setTimeout(() => (b.textContent = "copy"), 900); }
   });
-  function stopTimers() { timers.forEach(clearInterval); timers = []; }
+  function stopTimers() { cancelAnimationFrame(animationId); animationId = null; }
   function stopAnimation() {
     stopTimers();
     if (disposeAnimation) disposeAnimation();
@@ -449,14 +449,22 @@
       if (!src) return Promise.reject(new Error("no strip"));
       const [cw, ch] = subject ? a.layout.framing?.cell || [128, 128] : a.layout.cell || [96, 96];
       const columns = subject ? rows[i].subject_columns : rows[i].strip_columns;
-      return loadStrip(src).then((im) => (ctx, f, w, h) => ctx.drawImage(im, (f % columns) * cw, Math.floor(f / columns) * ch, cw, ch, 0, 0, w, h));
+      return loadStrip(src).then((im) => (ctx, frame, w, h) => {
+        const f = Math.floor(frame);
+        ctx.drawImage(im, (f % columns) * cw, Math.floor(f / columns) * ch, cw, ch, 0, 0, w, h);
+      });
     } };
     // The atlas and draw table are shared by rows of this ONE animation view.
     let parts;
     return { load(i, subject) {
       if (!parts) parts = loadParts(play).catch(error => { parts = null; throw error; });
-      return parts.then(({ table, atlas }) => (ctx, f, w, h) =>
-        drawPartFrame(ctx, table, atlas, rows[i].name, f, subject ? a.layout.framing : null, w, h));
+      return parts.then(({ table, atlas }) => {
+        const name = rows[i].name, clip = table.clips[name];
+        const draw = (ctx, f, w, h) => drawPartFrame(ctx, table, atlas, name, f, subject ? a.layout.framing : null, w, h);
+        draw.duration = clip?.s * 1000;
+        draw.tween = !!clip?.targets;
+        return draw;
+      });
     } };
   }
   function loadParts(play) {
@@ -500,6 +508,15 @@
       return c;
     }
   }
+  function tweenDraw(a, b, phase, smooth) {
+    const pose = smooth ? phase * phase * (3 - 2 * phase) : phase;
+    const mix = (x, y, t = pose) => x + (y - x) * t;
+    const turn = (b[3] ?? 0) - (a[3] ?? 0);
+    const angle = (a[3] ?? 0) + pose * (turn - 2 * Math.PI * Math.floor((turn + Math.PI) / (2 * Math.PI)));
+    const tint = a[7] || b[7] ? [0, 1, 2].map(i => mix(a[7]?.[i] ?? 1, b[7]?.[i] ?? 1, phase)) : null;
+    return [a[0], mix(a[1], b[1]), mix(a[2], b[2]), angle,
+      mix(a[4] ?? 1, b[4] ?? 1), mix(a[5] ?? 1, b[5] ?? 1), mix(a[6] ?? 1, b[6] ?? 1, phase), tint];
+  }
   const fadeLayers = new WeakMap();
   // Frame `f` of `clip` from parts into a w×h cell: the whole frame scaled to
   // the cell, or through the sheet's subject camera (`framing`) when given.
@@ -507,7 +524,9 @@
   function drawPartFrame(ctx, t, atlas, clip, f, framing, w, h) {
     const entry = t.clips[clip];
     if (!entry || !entry.frames.length) return;
-    f = Math.min(f, entry.frames.length - 1);
+    const phase = f % 1;
+    f = Math.min(Math.floor(f), entry.frames.length - 1);
+    const next = entry.frames[(f + 1) % entry.frames.length];
     const fade = entry.opacity ? entry.opacity[Math.min(f, entry.opacity.length - 1)] : 1;
     let target = ctx;
     if (fade < 1) {
@@ -528,7 +547,9 @@
     const texel = t.texel_scale || 1;
     target.save();
     target.imageSmoothingEnabled = true; target.imageSmoothingQuality = "high";
-    for (const d of entry.frames[f]) {
+    for (const [i, key] of entry.frames[f].entries()) {
+      const match = entry.targets?.[f][i];
+      const d = phase && match >= 0 ? tweenDraw(key, next[match], phase, entry.tween === "smooth") : key;
       const [part, ax, ay, rot = 0, sx = 1, sy = 1, opacity = 1, tint = null] = d;
       const p = t.parts[part], [page, x, y, pw, ph, px, py] = p;
       target.setTransform(...view);
@@ -551,12 +572,13 @@
     let [cw, ch] = a.layout.framing?.cell || [128, 128], loadVersion = 0, active = true;
     let row = Math.max(0, rows.findIndex((r) => (a.preview_row ? r.name === a.preview_row : ["idle", "rest", "stand"].includes(r.name)))), frame = 0, playing = true, strip = null, speed = 1, scale = 2;
     const info = document.getElementById("frameinfo"), ctx = canvas.getContext("2d"), source = frameSource(a);
+    let phase = 0;
     function draw() {
       if (!active || document.getElementById("player") !== canvas) return;
       if (canvas.width !== cw * scale) canvas.width = cw * scale;
       if (canvas.height !== ch * scale) canvas.height = ch * scale;
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (strip) strip(ctx, frame, cw * scale, ch * scale);
+      if (strip) strip(ctx, frame + phase, cw * scale, ch * scale);
       document.getElementById("scrub").max = Math.max(0, rows[row].frames - 1);
       document.getElementById("scrub").value = frame;
       document.getElementById("play").textContent = playing ? "pause" : "play";
@@ -565,23 +587,39 @@
     function select(i) {
       const version = ++loadVersion, subject = document.getElementById("framing").value === "subject";
       [cw, ch] = subject ? a.layout.framing?.cell || [128, 128] : a.layout.cell || [96, 96];
-      row = i; frame = 0; strip = null; playing = true;
+      row = i; frame = 0; phase = 0; strip = null; playing = true;
       document.querySelectorAll("#anims .anim, #poses .pose").forEach((el) => el.classList.toggle("on", +el.dataset.row === i));
       source.load(i, subject).then((drawer) => { if (active && version === loadVersion) { strip = drawer; draw(); } }, () => { if (active && version === loadVersion) info.textContent = "preview not drawn: run the build without --no-previews"; });
       restart();
     }
     function restart() {
       stopTimers();
-      const ms = Math.max(30, (rows[row].ms || 100) / speed);
-      timers.push(setInterval(() => { if (playing && strip) { const mode = document.getElementById("playmode").value;
-        if (frame + 1 < rows[row].frames) frame += 1;
-        else if (mode === "loop") frame = 0;
-        else if (mode === "death" && rows[row].name === "death") {
-          const corpse = rows.findIndex(r => r.name === "death_idle");
-          if (corpse >= 0) { select(corpse); return; }
-          playing = false;
-        } else playing = false;
-        draw(); } }, ms));
+      if (!playing) return;
+      let previous;
+      function tick(now) {
+        if (!active || !playing) return;
+        if (strip) {
+          const mode = document.getElementById("playmode").value;
+          const count = Math.max(1, rows[row].frames);
+          const ms = (strip.duration || rows[row].ms || 100) / speed;
+          const oldFrame = frame;
+          const position = frame + phase + (now - (previous ?? now)) / ms;
+          if (position >= count && mode !== "loop") {
+            if (mode === "death" && rows[row].name === "death") {
+              const corpse = rows.findIndex(r => r.name === "death_idle");
+              if (corpse >= 0) { select(corpse); return; }
+            }
+            frame = count - 1; phase = 0; playing = false;
+          } else {
+            frame = Math.floor(position) % count;
+            phase = position % 1;
+          }
+          if (strip.tween || frame !== oldFrame || !playing) draw();
+        }
+        previous = now;
+        if (playing) animationId = requestAnimationFrame(tick);
+      }
+      animationId = requestAnimationFrame(tick);
     }
     document.getElementById("anims").addEventListener("click", (e) => { const el = e.target.closest("[data-row]"); if (el) select(+el.dataset.row); });
     // Choosing a pose plays it in the player above without moving the page.
@@ -592,11 +630,12 @@
         if (death >= 0) { select(death); return; }
       }
       playing = !playing;
-      if (playing && frame === rows[row].frames - 1) frame = 0;
+      if (playing && frame === rows[row].frames - 1 && !phase) frame = 0;
+      restart();
       draw();
     });
-    document.getElementById("step").addEventListener("click", () => { playing = false; document.getElementById("play").textContent = "play"; frame = (frame + 1) % Math.max(1, rows[row].frames); draw(); });
-    document.getElementById("scrub").addEventListener("input", e => { playing = false; frame = +e.target.value; draw(); });
+    document.getElementById("step").addEventListener("click", () => { playing = false; phase = 0; document.getElementById("play").textContent = "play"; frame = (frame + 1) % Math.max(1, rows[row].frames); draw(); });
+    document.getElementById("scrub").addEventListener("input", e => { playing = false; phase = 0; frame = +e.target.value; draw(); });
     document.getElementById("playmode").addEventListener("change", e => { const death = rows.findIndex(r => r.name === "death"); select(e.target.value === "death" && death >= 0 ? death : row); });
     document.getElementById("speed").addEventListener("change", (e) => { speed = +e.target.value; restart(); });
     document.getElementById("scale").addEventListener("change", (e) => {

@@ -272,7 +272,7 @@ def _plan_part_play(asset, layout, table, products, full_files, out_dir, rel, ne
     if not atlas or any(page is None for page in atlas):
         asset.data.setdefault("errors", []).append("a part atlas page the part table names is not published")
         return []
-    key = _key("part-play-v1", table.sha256, [p.sha256 for p in atlas], layout["frame"], layout.get("body_bbox"),
+    key = _key("part-play-v2", table.sha256, [p.sha256 for p in atlas], layout["frame"], layout.get("body_bbox"),
                layout.get("body_parts"), layout.get("feet"), layout.get("cover_rows", []))
     base = out_dir / "parts" / key
     row_names = [r["name"] for r in layout["rows"]]

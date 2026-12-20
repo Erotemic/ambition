@@ -9,6 +9,7 @@ names `image`; an older generator sidecar names `images` (and the generator's
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 from copy import deepcopy
@@ -215,10 +216,40 @@ _CLIP_OR_FRAME_OR_DRAW = re.compile(
     rf'"(?P<clip>[^"]+)": \((?P<head>.*?)frames: \['
     rf"|(?P<open>\[)"
     rf"|\(part: (?P<part>\d+), at: \((?P<ax>{_NUM}), (?P<ay>{_NUM})\), rotation: (?P<rot>{_NUM}), "
-    rf"scale: \((?P<sx>{_NUM}), (?P<sy>{_NUM})\)(?:, track: \d+)?(?:, opacity: (?P<op>{_NUM}))?"
-    rf"(?:, tint: \((?P<tr>{_NUM}), (?P<tg>{_NUM}), (?P<tb>{_NUM})\))?\)",
+    rf"scale: \((?P<sx>{_NUM}), (?P<sy>{_NUM})\)(?:, track: (?P<track>\d+))?(?:, opacity: (?P<op>{_NUM}))?"
+    rf"(?:, tint: \((?P<tr>{_NUM}), (?P<tg>{_NUM}), (?P<tb>{_NUM})\))?(?:, parent: \d+)?\)",
     re.S,
 )
+
+
+def _tween_targets(frames, tracks, parts, texel, poses):
+    """Match the next draw on each track. See tween_target_index in rigged.rs."""
+    def compatible(a, b, track):
+        if a[4] * b[4] <= 0 or a[5] * b[5] <= 0:
+            return False
+        if a[0] == b[0] or track in poses:
+            return True
+        # A new raster can show the same moving part. Hold cuts and flips.
+        w, h = parts[a[0]][3:5]
+        u, v = parts[b[0]][3:5]
+        return (max(abs(w - u), abs(h - v)) <= texel
+                and abs(math.remainder(a[3] - b[3], math.tau)) <= 1e-4
+                and max(abs(a[4] - b[4]), abs(a[5] - b[5])) <= 1e-4
+                and math.dist(a[1:3], b[1:3]) * texel <= max(w * abs(a[4]), h * abs(a[5])))
+
+    targets = []
+    for i, frame in enumerate(frames):
+        j = (i + 1) % len(frames)
+        following = {}
+        for k, track in enumerate(tracks[j]):
+            if track is not None:
+                following.setdefault(track, k)
+        row = []
+        for draw, track in zip(frame, tracks[i]):
+            k = following.get(track)
+            row.append(k if k is not None and compatible(draw, frames[j][k], track) else -1)
+        targets.append(row)
+    return targets
 
 
 def read_part_draws(path: Path) -> dict[str, Any]:
@@ -240,6 +271,14 @@ def read_part_draws(path: Path) -> dict[str, Any]:
     pages = re.search(r"\bpages: \[(.*?)\]", text, re.S)
     parts = [[int(pg), int(x), int(y), int(w), int(h), float(px), float(py)]
              for _name, pg, x, y, w, h, px, py in _PART.findall(text)]
+    texel = float(m.group(1)) if m else 1.0
+
+    def names(field):
+        match = re.search(rf"\b{field}: \[(.*?)\]", text, re.S)
+        return re.findall(_STR, match.group(1)) if match else []
+
+    pose_names = set(names("pose_tracks"))
+    poses = {i for i, name in enumerate(names("tracks")) if name in pose_names}
     start = text.find("clips: {")
     end = text.find("baked_clips:", start)
     clips: dict[str, Any] = {}
@@ -252,6 +291,10 @@ def read_part_draws(path: Path) -> dict[str, Any]:
             clip: dict[str, Any] = {"s": float(duration.group(1)) if duration else 0.1, "frames": []}
             if "tween: Linear" in head:
                 clip["tween"] = "linear"
+            elif "tween: SmoothPose" in head:
+                clip["tween"] = "smooth"
+            if "tween" in clip:
+                clip["tracks"] = []
             if fade:
                 clip["opacity"] = [float(v) for v in re.findall(_NUM, fade.group(1))]
             clips[hit.group("clip")] = clip
@@ -259,20 +302,29 @@ def read_part_draws(path: Path) -> dict[str, Any]:
         elif hit.group("open") is not None:
             if frames is not None:
                 frames.append([])
+                if "tracks" in clip:
+                    clip["tracks"].append([])
         elif frames:
             draw = [int(hit.group("part")), *(float(hit.group(k)) for k in ("ax", "ay", "rot", "sx", "sy"))]
             opacity = float(hit.group("op")) if hit.group("op") else 1.0
             tint = [float(hit.group(k)) for k in ("tr", "tg", "tb")] if hit.group("tr") else None
             draw += [opacity, tint]
-            # Trailing defaults are left out: rotation 0, scale 1, opacity 1, no tint.
-            defaults = [0.0, 1.0, 1.0, 1.0, None]
-            while len(draw) > 3 and draw[-1] == defaults[len(draw) - 4]:
-                draw.pop()
             frames[-1].append(draw)
+            if "tracks" in clip:
+                track = hit.group("track")
+                clip["tracks"][-1].append(int(track) if track else None)
+    defaults = [0.0, 1.0, 1.0, 1.0, None]
+    for clip in clips.values():
+        if "tracks" in clip:
+            clip["targets"] = _tween_targets(clip["frames"], clip.pop("tracks"), parts, texel, poses)
+        for frame in clip["frames"]:
+            for draw in frame:
+                while len(draw) > 3 and draw[-1] == defaults[len(draw) - 4]:
+                    draw.pop()
     return {
         "frame": [int(v) for v in pair("frame_size")],
         "feet": pair("feet_pixel"),
-        "texel_scale": float(m.group(1)) if m else 1.0,
+        "texel_scale": texel,
         "pages": re.findall(_STR, pages.group(1)) if pages else [],
         "parts": parts,
         "clips": clips,

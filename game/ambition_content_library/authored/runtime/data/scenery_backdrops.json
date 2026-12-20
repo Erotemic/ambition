@@ -1,5 +1,6 @@
 {
   "backdrops": {
+    "scenery_intro_wake_room": {"base": "hobford", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}, "spatial": {"sky": {"center": [0.0, 0.0], "extent": [5679, 2537], "depth": 2800.0}}},
     "scenery_intro_hobford": {"base": "hobford", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}, "spatial": {"sky": {"center": [0.0, 0.0], "extent": [6509, 3691], "depth": 3300.0}}},
     "scenery_intro_moor": {"base": "hobford", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}, "spatial": {"sky": {"center": [0.0, 0.0], "extent": [6419, 2779], "depth": 2600.0}}},
     "scenery_intro_barrow_cairnfield": {"base": "hobford", "layers": {"far_backplate": "none", "near_background": "none", "foreground_atmosphere": "none", "foreground": "none"}, "spatial": {"sky": {"center": [0.0, 0.0], "extent": [6119, 2701], "depth": 2400.0}}},

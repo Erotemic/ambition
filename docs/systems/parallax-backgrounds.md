@@ -341,11 +341,15 @@ wall. Put both on the play plane. For a view through an opening, draw
 the view first. Leave the opening clear in the wall art. See
 `intro_wake_room` in the
 [Hobford generator](../../game/ambition_map_assets/ambition_content/generators/intro/make_specs.py).
-The yard extends under the door frame. The wall covers the rest of the
-yard. Neither image moves relative to the frame when the camera moves.
+The wall sits just behind the jamb. The fence starts under the post.
+The [valley composition](../../tools/ambition_editor/scenes/workshop_western_falls.json)
+shows through all three windows and the doorway. Keep the cliff,
+falling water and pool at one depth. Use paint order for their overlap
+so a pan cannot separate the spray from the pool. Check the view from
+the cart and from both sides of the door in 2D and perspective.
 
-In the 2D view, `backdrop: true` on the prop sheet puts the prop behind
-terrain. Ordinary props draw in front of terrain. The sheet's `over`
+In the 2D view, `backdrop: true` on the prop sheet puts the prop in front
+of rear scenery cards and behind terrain. Ordinary props draw in front of terrain. The sheet's `over`
 setting and the placement's `Enclosure` setting can put a prop in front
 of bodies. Within a band, put the prop that must cover its neighbor
 later in the entity list. This changes their draw order without

@@ -22,6 +22,10 @@
         (cue: Some(Death), waveform: Saw, frequency: 140.0, frequency_end: 48.0, duration: 0.220, volume: 0.24, attack: 0.003, release: 0.045, noise: 0.18),
         (cue: Some(Respawn), waveform: Triangle, frequency: 440.0, frequency_end: 660.0, duration: 0.145, volume: 0.20, attack: 0.003, release: 0.045, noise: 0.0),
 
+        // Scout's display can start or lose power independently of locomotion.
+        (id: Some("scout.power_on"), waveform: Sine, frequency: 125.0, frequency_end: 523.25, duration: 1.20, volume: 0.10, attack: 0.055, release: 0.47, noise: 0.09),
+        (id: Some("scout.power_off"), waveform: Sine, frequency: 523.25, frequency_end: 72.0, duration: 0.90, volume: 0.11, attack: 0.018, release: 0.40, noise: 0.24),
+
         // The canonical robot protagonist's DRY SWING — the whiff every attack
         // fires from its move event, whether or not the blade connects. Authored
         // by id, like the host cues below, because it is not one of the typed

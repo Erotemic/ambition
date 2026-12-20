@@ -204,7 +204,10 @@ pub fn materialize(
             .get_resource::<ambition_platformer2d_construction::placements::PlacementLoweringRegistry>()
             .ok_or("the placement capability is not installed")?;
         let plan = registry.plan_room(&spec.id, &paths, &records).map_err(|error| error.to_string())?;
-        rows.extend(ambition_platformer2d_construction::placement_requests(&plan, spec, &paths, cast.as_ref()));
+        rows.extend(ambition_platformer2d_construction::placement_requests(
+            &plan, spec, &paths,
+            ambition_platformer2d_construction::PlacementStart::Entrance,
+        ));
     }
     if !bosses.is_empty() {
         let mut only = spec.clone();

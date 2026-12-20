@@ -2572,19 +2572,15 @@ fn conducting_rider(
     }
 }
 
-/// Turn a room's FROZEN placement-lowering decisions into construction rows —
-/// the Phase-4 migration for the placement family (hazard, interactable/NPC,
-/// pickup, chest, breakable, portal).
-///
-/// Each row carries the `(record, interpreter)` pair the lowering registry
-/// resolved at preparation, so commit repeats no lookup; the executor
-/// allocates the root and the interpreter populates it (`LoweringCtx::root`).
-/// Records that spawn NOTHING today are skipped rather than planned: a `Door`
-/// interactable is world-transition data, and the inner Chest/Pickup/Breakable
-/// interaction kinds plus an unparseable `Custom` payload have no spawning
-/// branch — planning them would turn a long-standing silent no-op into a fatal
-/// missing-row verdict. (Upgrading the unparseable-Custom case to a planning
-/// ERROR is deliberate future work; this slice is behavior-preserving.)
+/// A resident can settle before a room opens. A live entrance starts at
+/// the authored position so that gravity can act during the scene.
+#[derive(Clone, Copy)]
+pub enum PlacementStart<'a> {
+    Resident(Option<&'a ambition_characters::prepared::PreparedCharacterRegistry>),
+    Entrance,
+}
+
+/// Build the rows for the placements that the registry selected.
 pub fn placement_requests(
     placements: &ambition_platformer2d_world::placements::PlacementLoweringPlan<
         crate::placements::ActorPlacementContext,
@@ -2592,8 +2588,7 @@ pub fn placement_requests(
     // The room that the records are placed in.
     room: &ambition_platformer2d_world::rooms::RoomSpec,
     paths: &[(String, ambition_platformer2d_core::KinematicPath)],
-    // See [`staged_actor_requests`].
-    prepared: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
+    start: PlacementStart<'_>,
 ) -> Vec<ActorConstructionRequest> {
     use ambition_entity_catalog::placements::{InteractionKindSpec, PlacementSchema};
     let room_id = room.id.as_str();
@@ -2602,20 +2597,18 @@ pub fn placement_requests(
         let mut record = record.clone();
         if let PlacementSchema::Interactable(spec) = &record.schema {
             let spawns = match &spec.kind {
-                // A placed person starts on the ground as a placed enemy does
-                // (`placed_as_it_starts`). An `NpcSpawn` has no `grounding`
-                // field, so its character decides.
                 InteractionKindSpec::Npc { character_id, .. } => {
-                    let flies = character_id
-                        .as_deref()
-                        .and_then(|id| prepared.and_then(|cast| cast.get(id)))
-                        .and_then(|character| character.locomotion)
-                        .and_then(|locomotion| locomotion.baseline_free_flight)
-                        .unwrap_or(false);
-                    let grounding = ambition_platformer2d_world::rooms::SpawnGrounding::Auto;
-                    if grounding.puts_on_ground(flies) {
-                        if let Some(settled) = room.settled_on_ground(record.aabb) {
-                            record.aabb = settled;
+                    if let PlacementStart::Resident(prepared) = start {
+                        let flies = character_id
+                            .as_deref()
+                            .and_then(|id| prepared.and_then(|cast| cast.get(id)))
+                            .and_then(|character| character.locomotion)
+                            .and_then(|locomotion| locomotion.baseline_free_flight)
+                            .unwrap_or(false);
+                        if ambition_platformer2d_world::rooms::SpawnGrounding::Auto.puts_on_ground(flies) {
+                            if let Some(settled) = room.settled_on_ground(record.aabb) {
+                                record.aabb = settled;
+                            }
                         }
                     }
                     true

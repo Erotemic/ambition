@@ -799,7 +799,10 @@ fn build_spawned_bodies(
         let spec = home.spec();
         let paths = ambition_platformer2d_world::rooms::kinematic_path_lookup(&spec.kinematic_paths);
         match lowering.plan_room(&spec.id, &paths, std::slice::from_ref(&record)) {
-            Ok(plan) => rows.extend(ambition_platformer2d_construction::placement_requests(&plan, spec, &paths, prepared.get())),
+            Ok(plan) => rows.extend(ambition_platformer2d_construction::placement_requests(
+                &plan, spec, &paths,
+                ambition_platformer2d_construction::PlacementStart::Resident(prepared.get()),
+            )),
             Err(error) => bevy::log::error!("a guest could not plan the authored placement `{}`: {error}", record.id.0),
         }
     }

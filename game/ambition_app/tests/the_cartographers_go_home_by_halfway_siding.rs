@@ -175,9 +175,18 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
     assert!(flag(&app, "intro_departure_begun"));
     assert!(!flag(&app, "hobford_barrier_lifted"), "the service incline leads to their waiting places with the ring barrier shut");
     use ambition_platformer2d::characters::actor::BodyHealth;
-    let mut saw_the_bear = false;
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    let mut falling = false;
+    let mut landed = false;
     for frame in 0..1800 {
-        saw_the_bear |= bears(&mut app) > 0;
+        let smashed = flag(&app, "hobford_dial_smashed");
+        let world = app.world_mut();
+        if let Some((_, k)) = world.query::<(&CharacterForm, &BodyKinematics)>()
+            .iter(world).find(|(form, _)| form.id() == "npc_bear_mauler")
+        {
+            falling |= !smashed && k.vel.y > 0.0;
+            landed |= falling && smashed && k.vel.y == 0.0;
+        }
         if flag(&app, "intro_bear_fight_begun") && !a_scene_holds(&app) {
             break;
         }
@@ -187,7 +196,7 @@ fn the_bear_smashes_the_dial_as_the_cartographers_set_off() {
             app.update();
         }
     }
-    assert!(saw_the_bear, "a bear came down into the clearing");
+    assert!(landed, "the bear must fall before the dial breaks");
     assert!(flag(&app, "intro_bear_fight_begun"), "the bear goes for Scout");
     assert!(flag(&app, "hobford_dial_smashed"));
     assert!(flag(&app, "hobford_barrier_lifted"));

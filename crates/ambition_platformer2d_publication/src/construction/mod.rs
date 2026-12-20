@@ -650,7 +650,7 @@ impl RoomFeatureConstructionPlan {
             &placements,
             room,
             &paths,
-            construction.prepared,
+            ambition_platformer2d_construction::PlacementStart::Resident(construction.prepared),
         ));
         requests.extend(ambition_platformer2d_construction::authored_static_requests(room));
         // ⭐ AN AUTHORED ENEMY IS AN AUTHORED ACTOR, so it spends the same
@@ -826,7 +826,7 @@ impl RoomFeatureConstructionPlan {
                         &planned,
                         foreign,
                         &foreign_paths,
-                        construction.prepared,
+                        ambition_platformer2d_construction::PlacementStart::Resident(construction.prepared),
                     ));
                 }
                 for mut request in candidates {

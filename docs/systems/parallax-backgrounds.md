@@ -334,6 +334,36 @@ block/fixture artwork remains.
 
 ## Interior rooms and dressing skins
 
+### Draw order and camera movement
+
+Choose the motion first. A board fixed to a wall must move with the
+wall. Put both on the play plane. For a view through an opening, draw
+the view first. Leave the opening clear in the wall art. See
+`intro_wake_room` in the
+[Hobford generator](../../game/ambition_map_assets/ambition_content/generators/intro/make_specs.py).
+The yard extends under the door frame. The wall covers the rest of the
+yard. Neither image moves relative to the frame when the camera moves.
+
+In the 2D view, `backdrop: true` on the prop sheet puts the prop behind
+terrain. Ordinary props draw in front of terrain. The sheet's `over`
+setting and the placement's `Enclosure` setting can put a prop in front
+of bodies. Within a band, put the prop that must cover its neighbor
+later in the entity list. This changes their draw order without
+changing camera motion or collision.
+
+For adjacent boards or tunnel sections, set `draw` to `Structure` and
+give each prop the full frame dimensions in room units. This keeps
+the texture samples inside the frame. Match the color and slope at
+each joint. Continue the light of a nearby lamp across the joint.
+Check the result with a joint near the center of the view.
+
+For physical depth, see [spatial scenery](#spatial-scenery-cards).
+A spatial card has a numeric depth and a separate paint order.
+The optional `scenery_depth` of a prop controls its position in the
+spatial renderer. It does not move a prop between 2D draw bands.
+
+### Room surfaces
+
 A collision block takes its surface from the room's scenery theme. The engine
 resolves a theme's block art through content-library catalog entries keyed
 `room.dressing.<theme>.<part>`. A skin provides eight parts: the five

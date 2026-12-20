@@ -369,7 +369,20 @@ title: bob_survey_meeting
     <<jump bob_crypt>>
 <<endif>>
 <<present_speaker "npc_bob">>
-<<if verdict("world.flag_set", "bob_map_delivered") == "satisfied">>
+<<if verdict("world.flag_set", "hobford_survey_meeting_done") == "satisfied">>
+    <<if verdict("world.flag_set", "intro_barrow_king_fell") == "satisfied" and verdict("world.flag_set", "bob_fought_the_king") == "satisfied">>
+        Bob: Well, that's one way to get permission for a survey.
+    <<elseif verdict("world.flag_set", "bob_measured_the_vault") == "satisfied">>
+        Bob: Two seals between here and the tomb. The votive keepers had a spare bronze key. The crown key's in the reliquary, past the wheelworks.
+    <<elseif verdict("world.flag_set", "bob_entered_the_barrow") == "satisfied">>
+        Bob: See the family names on the stairs? I want to match them against the tally in the vault.
+    <<else>>
+        Bob: I'm heading east, over the gorge. Look for the big mound on the moor.
+    <<endif>>
+    -> Alice sent this map for you. <<if verdict("world.flag_set", "alice_errand_accepted") == "satisfied" and verdict("world.flag_set", "bob_map_delivered") == "not_satisfied">>
+        <<jump bob_survey_meeting__map>>
+    -> ‹go›
+<<elseif verdict("world.flag_set", "bob_map_delivered") == "satisfied">>
     Bob: I'm taking the public road east, past the farm and over the gorge. If you're going back, take the incline by the checkpoint sign.
     -> ‹go›
 <<else>>
@@ -393,12 +406,14 @@ title: bob_survey_meeting__map
 <<present_speaker "npc_bob">>
 Bob: Alice found the ford! Let me connect to your map. There, I've added our survey of the valley.
 <<command "world.set_flag" "bob_map_delivered" true>>
-<<present_speaker "npc_hobford_widdershins">>
-Widdershins: I was just telling Bob the road to the Barrows is clear. Inside is another matter. Mind the old stairs, both of you.
-Widdershins: And do come into Hobford. Tell Mrs. Tallow I sent you if you fancy something warm.
-<<present_speaker "npc_bob">>
-Bob: I'll try the old survey hatch next. I want to know where those lower passages come out.
-Bob: If you'd rather go back, I've put you on our survey pass. The service incline behind you goes up to the gate precinct.
+<<if verdict("world.flag_set", "hobford_survey_meeting_done") == "not_satisfied">>
+    <<present_speaker "npc_hobford_widdershins">>
+    Widdershins: I was just telling Bob the road to the Barrows is clear. Inside is another matter. Mind the old stairs, both of you.
+    Widdershins: And do come into Hobford. Tell Mrs. Tallow I sent you if you fancy something warm.
+    <<present_speaker "npc_bob">>
+    Bob: I'll try the old survey hatch next. I want to know where those lower passages come out.
+<<endif>>
+Bob: If you'd rather go back, I've put you on our survey pass. The service incline above the meadow goes up to the gate precinct.
 Bob: The west mail tram can drop you near Garrett's. Tell him I owe him a cup of tea.
 <<command "world.set_flag" "hobford_ga_survey_pass" true>>
 <<command "world.set_flag" "hobford_survey_meeting_done" true>>

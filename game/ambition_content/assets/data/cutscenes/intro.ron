@@ -117,6 +117,36 @@
         seen_flag: Some("intro_survey_meeting_ended"),
     ),
     (
+        id: "intro_bob_measures_the_vault",
+        starts_when: Some("world.flag_set bob_reached_barrow_survey and not world.flag_set intro_rest_requested and not world.flag_set intro_raid_ready"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.travel_to npc_bob intro_barrow_tally_vault bob_vault_survey goes_on_its_way bob_measured_the_vault"),
+        ],
+        seen_flag: Some("bob_entered_the_barrow"),
+    ),
+    (
+        id: "intro_bob_follows_the_open_passage",
+        starts_when: Some("world.flag_set bob_measured_the_vault and inventory.holds barrowwardkey and inventory.holds barrowcrownkey and not world.flag_set intro_rest_requested and not world.flag_set intro_raid_ready"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.travel_to npc_bob intro_barrow_royal_tomb bob_royal_survey goes_on_its_way bob_reached_royal_tomb"),
+        ],
+        seen_flag: Some("bob_entered_the_royal_passage"),
+    ),
+    (
+        id: "intro_bob_joins_the_vigil",
+        starts_in: ["intro_barrow_royal_tomb"],
+        starts_when: Some("world.flag_set bob_reached_royal_tomb and not world.flag_set intro_rest_requested and not world.flag_set intro_raid_ready and boss.engaged intro_barrow_king_vigil and actor.count_is npc_bob 1"),
+        roles: [("bob", Character("npc_bob"))],
+        holds: Cast,
+        beats: [
+            Say(role: "bob", text: "Mind that crown! I'll take the other side."),
+            Command(line: "actor.fight @bob barrow_king"),
+        ],
+        seen_flag: Some("bob_fought_the_king"),
+    ),
+    (
         id: "intro_alice_searches_for_bob",
         starts_when: Some("world.flag_set intro_creator_dead and world.flag_set alice_back_at_the_plough and not world.flag_set bob_cage_unlocked and not world.flag_set bob_freed and not world.flag_set bob_avoided_capture"),
         holds: Cast,
@@ -190,7 +220,12 @@
         starts_when: Some("boss.cleared intro_barrow_king_vigil"),
         roles: [("king", Character("barrow_king"))],
         holds: Cast,
-        beats: [Say(role: "king", text: "Next time...")],
+        beats: [
+            Branch(condition: "world.flag_set bob_fought_the_king and actor.count_is npc_bob 1 and not world.flag_set intro_raid_ready", then: [
+                Command(line: "actor.release npc_bob"),
+            ]),
+            Say(role: "king", text: "Next time..."),
+        ],
         seen_flag: Some("intro_barrow_king_fell"),
     ),
     (

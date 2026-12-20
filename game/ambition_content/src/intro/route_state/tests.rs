@@ -190,6 +190,8 @@ fn the_intro_world_authors_the_flag_that_opens_each_gated_wall() {
             ("hobford_eastern_pass_rockfall", "world.flag_set hobford_eastern_pass_open"),
             ("reliquary_screen", "encounter.cleared intro_barrow_reliquary_watch"),
             ("royal_treasury_grille", "boss.cleared intro_barrow_king_vigil"),
+            ("viaduct_east", "world.flag_set hobford_ga_survey_pass"),
+            ("viaduct_west", "world.flag_set hobford_ga_survey_pass"),
             ("wheel_lower_gate", "world.switch_on barrow_counterweight"),
             ("wheel_sluice_bolt", "world.switch_on barrow_sluice"),
             ("wheel_sluice_recess", "world.switch_on barrow_counterweight"),

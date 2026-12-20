@@ -16,7 +16,7 @@ to distinguish approved details from provisional content.
    before and during a join. Check both cast pairs.
 4. Go [right, down and left](act-zero.md#act0-mouth--enter-the-mountain-from-the-side)
    into the mine. Observe [the first rat](character-combat-quality.md#the-first-salt-mine-rat)
-   without helping. The present build still uses the arch prompt.
+   without helping. Walk left past the lamps without pressing Interact.
 5. Try the [early King victory](act-zero.md#4-let-the-first-day-change-bobs-fate)
    and the [joint bear fight](act-zero.md#7-fight-the-bear-together-and-break-the-dial-on-screen)
    as those changes land. Prior walkthroughs do not cover these targets.
@@ -103,11 +103,11 @@ route to the King with the starting kit. Keep unnoticed listening optional.
   (`657788937a`). Look along a platform at an angle. Each post must
   stay attached to its deck as the view moves (`50176f9768`).
 - Ask a party member at the Plough to visit the mine. Follow the party
-  to the arch below the workshop. Talk to one member on the road and
+  to the cave mouth below the workshop. Talk to one member on the road and
   again while the party waits. Check that all five stop before entry.
   Follow Cricket to the sample site. Use Interact at the ladder to reach
-  the woods. Return through the hatch and use the west arch to reach the
-  lane. Check the map separately. Door links can cross regions.
+  the woods. Return through the hatch. Go west through the workings,
+  climb the adit and turn east to reach the lane. Check the map separately. Door links can cross regions.
 
 Run these checks from the repository root. Check which tests ran.
 
@@ -464,7 +464,7 @@ Seen and left for a decision or a later pass:
 | Item | What |
 |---|---|
 | ACT0-START-BAG | Settled by Jon's 2026-10-30 ruling (everything unlocked by default): a new game keeps the development starter bag (`OwnedItems::starter`: five bombs, three health cells, held gadgets). The story's reward is still placed: the King's bomb bag and two bombs behind the grave goods grille. A story-only bag (the sword alone) is a later choice, not a gap. |
-| ACT0-PARTY-MINE | Ask for a trip or join the scheduled trip every third morning. The party waits for its five members at the arch. Check whether Scout can keep up with Cricket's light and hear each stage of the trip. Fall behind, leave the group, then join again. Check when the others wait, resume travel, or stop to help in a fight. |
+| ACT0-PARTY-MINE | Ask for a trip or join the scheduled trip every third morning. The party waits for its five members at the mine entrance. Check whether Scout can keep up with Cricket's light and hear each stage of the trip. Fall behind, leave the group, then join again. Check when the others wait, resume travel, or stop to help in a fight. |
 | ACT0-WOODS | The canopy is still the rangers' decks on posts; `fantasy_forest_bough` is published but drawn over the cast and not a walkable branch. |
 
 ## Independent engine defects (not new Act Zero prerequisites)

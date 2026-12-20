@@ -1526,7 +1526,7 @@ title: mine_guard_request
 <<if condition("expedition.active", "mine_escort")>>
     <<jump mine_guard_name>>
 <<else>>
-    I can't spare anyone just now. If you go alone, take the west road through the woods. Look for the arch below the workshop.
+    I can't spare anyone just now. If you go alone, take the west road through the woods. Go left into the cliff below the workshop. Follow the lamps.
 <<endif>>
 ===
 
@@ -1542,7 +1542,7 @@ title: mine_guard_name
 <<elseif condition("expedition.returning", "mine_escort")>>
     He should be on his way back to the Plough.
 <<else>>
-    West through the woods, as far as the arch. You'll have to go on alone from there.
+    West through the woods, as far as the mine entrance. You'll have to go on alone from there.
 <<endif>>
 ===
 
@@ -1553,7 +1553,7 @@ title: mine_guard_walk
 <<elseif condition("expedition.returning", "mine_escort")>>
     I'm heading back to the Plough. Want to walk back together?
 <<elseif condition("expedition.at_site", "mine_escort")>>
-    There's the arch. I'll keep watch here a little while. Mind your footing in there.
+    There's the mouth of the mine. I'll keep watch here a little while. Mind your footing in there.
 <<else>>
     West through the woods. I'll wait up if you fall behind.
 <<endif>>
@@ -1588,7 +1588,7 @@ title: salt_walk_gordon
 <<if condition("expedition.preparing", "salt_mine_check")>>
     Gordon: Four bandages, two dry socks. Oh, you're coming too? I'll get another pair!
 <<elseif condition("expedition.approaching", "salt_mine_check")>>
-    Gordon: I'll meet you by the arch. Do you think the spiders will be awake?
+    Gordon: I'll meet you by the mine sign. Do you think the spiders will be awake?
 <<elseif condition("expedition.gathering", "salt_mine_check")>>
     Gordon: Give me a moment. I'm counting heads. And trying not to count spider legs.
 <<elseif condition("expedition.outbound", "salt_mine_check")>>
@@ -1612,7 +1612,7 @@ title: salt_walk_duckworth
 <<if condition("expedition.preparing", "salt_mine_check")>>
     Duckworth: Oil, string, a little change for supper. Right. Let's go.
 <<elseif condition("expedition.approaching", "salt_mine_check")>>
-    Duckworth: West through the woods. We meet at the arch at the foot of the cliff.
+    Duckworth: West through the woods. Meet us by the lamps at the foot of the cliff.
 <<elseif condition("expedition.gathering", "salt_mine_check")>>
     Duckworth: Nobody goes in alone. When the last one's here, we'll take a breath and go together.
 <<elseif condition("expedition.outbound", "salt_mine_check")>>
@@ -1636,7 +1636,7 @@ title: salt_walk_cricket
 <<if condition("expedition.preparing", "salt_mine_check")>>
     Cricket: One last twist of the wick. You can share my light down there.
 <<elseif condition("expedition.approaching", "salt_mine_check")>>
-    Cricket: I'm taking the light to the arch under the workshop. See you there!
+    Cricket: I'm taking the light to the mine below the workshop. See you there!
 <<elseif condition("expedition.gathering", "salt_mine_check")>>
     Cricket: Let's wait for everyone. I hate going down those steps in the dark myself.
 <<elseif condition("expedition.outbound", "salt_mine_check")>>
@@ -1660,7 +1660,7 @@ title: salt_walk_jean_claude
 <<if condition("expedition.preparing", "salt_mine_check")>>
     Jean-Claude: I can get my boots on in ten seconds. Count!
 <<elseif condition("expedition.approaching", "salt_mine_check")>>
-    Jean-Claude: Race you to the arch under the workshop!
+    Jean-Claude: Race you to the cave mouth under the workshop!
 <<elseif condition("expedition.gathering", "salt_mine_check")>>
     Jean-Claude: Five little hops while we wait. Keeps my ankles warm. One, two...
 <<elseif condition("expedition.outbound", "salt_mine_check")>>

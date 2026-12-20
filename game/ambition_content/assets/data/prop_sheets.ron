@@ -960,7 +960,7 @@
     // Reusable bronze instruments, supports, and padded striker.
     "suspended_bell": (),
     "bell_stand": (),
-    "bell_with_stand": (),
+    "bell_with_stand": (integrated_control: true),
     "temple_gong": (),
     "gong_stand": (),
     "gong_with_stand": (),

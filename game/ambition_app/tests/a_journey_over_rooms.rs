@@ -408,3 +408,44 @@ fn scout_rests_before_her_visit_ends_and_the_night_waits_for_her() {
     assert!(gone_at.is_some(), "she walked out: {}", state(&mut app));
     assert!(app_flag(&app, "intro_raid_ready"), "and then the night fell");
 }
+
+/// Scout leaves the cottage while Alice walks through the destination.
+/// A position sample between preparation and publication must not cost
+/// Scout a second press or leave two copies of Alice in the village.
+#[test]
+fn one_crossing_while_a_traveler_walks_through_the_destination() {
+    use ambition_platformer2d::actors::body::journey::DORMANT_POSITION_TICKS;
+    use ambition_platformer2d::runtime::journey_dormancy::{advance_dormant_journeys, DormantJourneyPace};
+    use ambition_platformer2d::runtime::room_transition::{begin_room_transition_load_system, RoomTransitionLoadState};
+    use bevy::prelude::{IntoScheduleConfigs, Update, World};
+
+    let mut scenario = Scenario::in_room("hobford_cottage");
+    let sim = &mut scenario.sim;
+    sim.world_mut().insert_resource(DormantJourneyPace(8));
+    scenario.run(HOME).unwrap();
+    let sim = &mut scenario.sim;
+    let id = traveler(sim, "alice_back_at_the_plough");
+    let in_village = |world: &World| world.resource::<Journeys>().records.get(&id)
+        .and_then(|record| record.dormant.as_ref()).is_some_and(|leg| leg.room == VILLAGE);
+    for _ in 0..6000 {
+        if in_village(sim.world()) { break; }
+        advance_dormant_journeys(sim.world_mut());
+    }
+    assert!(in_village(sim.world()));
+    let mut sampled = false;
+    sim.app_mut().add_systems(Update, (move |world: &mut World| {
+        if !sampled && world.resource::<RoomTransitionLoadState>().active.as_ref()
+            .is_some_and(|load| load.target_room_id() == VILLAGE && load.construction_plan.is_some()) {
+            sampled = true;
+            for _ in 0..DORMANT_POSITION_TICKS {
+                advance_dormant_journeys(world);
+            }
+        }
+    }).after(begin_room_transition_load_system));
+    cross(&mut scenario, VILLAGE);
+    let sim = &mut scenario.sim;
+    let (walker, entered) = alice_live(sim).expect("Alice is in the village");
+    assert_eq!(walker, id);
+    sim.step_n(base(), 30);
+    assert!(alice_live(sim).is_some_and(|(_, feet)| feet.distance(entered) > 1.0), "Alice continues her walk");
+}

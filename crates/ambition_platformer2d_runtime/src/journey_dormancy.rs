@@ -103,6 +103,15 @@ pub fn advance_dormant_journeys(world: &mut World) {
             return;
         };
         let Some(occurrences) = occurrences else { return };
+        // A pinned destination will create its travelers at the selected
+        // positions. Keep their legs there until publication or withdrawal.
+        // Other rooms continue to run, including during peer preparation.
+        use ambition_platformer2d_session::{lifecycle_commit::PendingLifecycleCommit, room_preparation::CapturedRoomPreparation};
+        use ambition_platformer2d_shared_tangle::lifecycle::session_world_component;
+        let pinned = world.get_resource::<PendingLifecycleCommit>()
+            .and_then(PendingLifecycleCommit::peek)
+            .and_then(|operation| session_world_component::<CapturedRoomPreparation>(world)?.for_operation(operation))
+            .map(|preparation| preparation.admission().kind.target_room());
         let pace = world.get_resource::<DormantJourneyPace>().map_or(1, |pace| pace.0.max(1));
         let seconds_per_tick = period.map_or(1.0 / 60.0, |period| period.0) * pace as f32;
         let live: std::collections::BTreeSet<&SimId> = live_bodies.iter().collect();
@@ -114,11 +123,17 @@ pub fn advance_dormant_journeys(world: &mut World) {
             let step = if let Some(change) = rebind(specs.rooms(), record) {
                 Some(change)
             } else { match whereabouts_of(&occurrences, specs.rooms(), id) {
+                Whereabouts::At { room, .. } if pinned == Some(room.as_str()) => None,
                 Whereabouts::At { room, at } => dormant_step(&specs, &admission, record, &room, at, seconds_per_tick),
                 // Carried: it goes where it is carried, and walks on after.
                 Whereabouts::Held => None,
                 Whereabouts::Gone => Some(Step::End("the occurrence is gone")),
             }};
+            // A new arrival also changes the roster. Leave it at the
+            // previous exit so the next step can enter the live room.
+            if matches!(&step, Some(Step::Cross { room, .. }) if pinned == Some(room.as_str())) {
+                continue;
+            }
             if let Some(step) = step {
                 steps.push((id.clone(), step));
             }
@@ -377,7 +392,8 @@ impl Plugin for JourneyDormancyPlugin {
                 .chain()
                 .run_if(not(resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>))
                 .in_set(GameplayGated)
-                .after(ambition_platformer2d_actor::body::journey::keep_journey_records),
+                .after(ambition_platformer2d_actor::body::journey::keep_journey_records)
+                .before(ambition_platformer2d_session::room_preparation::capture_room_preparation_inputs),
         );
     }
 }

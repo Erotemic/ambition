@@ -41,7 +41,7 @@ pub(crate) fn sheet_package_inputs(pack: &ambition_content_pack::PreparedContent
     let Some(snapshot) = &pack.selected_libraries else { return Ok(out); };
     for (key, file) in snapshot.files.iter() {
         if *key != format!("content://{}/{}", file.library, file.logical)
-            || !file.logical.ends_with("_spritesheet.ron") { continue; }
+            || !(file.logical.ends_with("_spritesheet.ron") || file.logical.ends_with("_parts.ron")) { continue; }
         let bytes = file.read()?;
         let text = std::str::from_utf8(&bytes).map_err(|error| format!("{key}: {error}"))?;
         let images = ambition_sprite_sheet::inspection::sheet_images(key, text)

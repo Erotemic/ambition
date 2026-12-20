@@ -183,3 +183,46 @@ def test_published_music_products_resolve_from_the_manifest_directory(tmp_path, 
     inputs.library_files.remove(product)
     with pytest.raises(guard.AssetContractError, match=f"{cue}/{product_path}"):
         guard.build_contract(tmp_path, "android")
+
+
+def test_android_keeps_gameplay_records_and_only_replaces_complete_visual_sets(tmp_path, monkeypatch):
+    (tmp_path / guard.CONTENT_ASSET_ROOT).mkdir(parents=True)
+    manifest = tmp_path / "library.json"
+    manifest.write_text(json.dumps({
+        "schema": "ambition.content_library.v1", "id": "shared", "version": "1",
+        "asset_roots": {"authored": "art"},
+    }))
+    base = "sprites/full/hero_spritesheet.ron"
+    pack = guard.PackInputs(set(), {base: {"game:character/hero"}}, [manifest])
+    root = "__libraries/shared/"
+    def publish(logical):
+        path = tmp_path / "art" / logical
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"art")
+        key = "content://shared/" + logical
+        pack.library_files.append(guard.LibraryPackageFile("shared", logical, key, path))
+        return key
+
+    for tier in ("full", "half", "quarter", "potato"):
+        publish(f"backgrounds/parallax_layers/{tier}/sky.png")
+        for table in ("spritesheet", "parts"):
+            name = f"sprites/{tier}/hero_{table}"
+            source = publish(name + ".ron")
+            pack.resolved_metadata.add(root + name + ".ron")
+            for suffix in (".png", ".1.png") if tier == "full" else (".png",):
+                publish(name + suffix)
+                pack.dependencies[root + name + suffix] = {source}
+    pack.assets["sprites/full/hero_spritesheet.png"] = {"game:item/icon"}
+    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_: pack)
+    _, desktop = guard.build_contract(tmp_path, "steamdeck")
+    _, mobile = guard.build_contract(tmp_path, "android")
+    assert desktop.keys() - mobile.keys() == {
+        root + "sprites/full/hero_parts.png",
+        root + "sprites/full/hero_parts.1.png",
+        root + "sprites/full/hero_spritesheet.1.png",
+        root + "backgrounds/parallax_layers/full/sky.png",
+    }
+    assert root + base in mobile
+    pack.resolved_metadata.remove(root + "sprites/half/hero_parts.ron")
+    _, fallback = guard.build_contract(tmp_path, "android")
+    assert desktop.keys() - fallback.keys() == {root + "backgrounds/parallax_layers/full/sky.png"}

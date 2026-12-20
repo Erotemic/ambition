@@ -198,22 +198,9 @@ human_size() {
     fi
 }
 
-dir_size() {
-    local path=$1
-    if [[ -d "$path" ]]; then
-        du -sh "$path" | awk '{print $1}'
-    else
-        printf 'missing'
-    fi
-}
-
-file_bytes() {
-    local path=$1
-    if [[ -e "$path" ]]; then
-        wc -c < "$path" | tr -d ' '
-    else
-        printf '0'
-    fi
+apk_set_size() {
+    # Only the APKs go to the device. The output directory also holds audit files.
+    wc -c "$@" | awk 'END { printf "%.1f MiB", $1 / 1048576 }'
 }
 
 print_apk_size_report() {
@@ -868,7 +855,7 @@ python3 "$ROOT/scripts/package/android_apks.py" \
     --app-id "$APP_ID" --version-code "$VERSION_CODE" --build-type "$APK_BUILD_TYPE"
 APKS=("$OUT_DIR/base.apk" "$OUT_DIR"/assets-*.apk)
 log "APK set: $OUT_DIR"
-log "size summary: native=$(human_size "$SO_PATH")  APK set=$(dir_size "$OUT_DIR")"
+log "size summary: native=$(human_size "$SO_PATH")  APK set=$(apk_set_size "${APKS[@]}")"
 if [[ "$SIZE_REPORT" == true ]]; then
     for file in "${APKS[@]}"; do print_apk_size_report "$file"; done
     log "cargo-bloat hint: cargo bloat --profile $RUST_PROFILE --target aarch64-linux-android -p ambition_app --lib --no-default-features --features '${FEATURES}' --crates -n 40"

@@ -735,6 +735,61 @@ def report_absent_pack_assets(absent: Sequence[ContractEntry]) -> None:
     print("\n".join(lines), file=sys.stderr)
 
 
+def android_replaced_images(
+    files: dict[str, SourceFile], declarations: dict[str, set[str]], pack: PackInputs,
+) -> set[str]:
+    """Find full-size pages that Android can replace at every supported scale."""
+    tiers = ("half", "quarter", "potato")
+    selected = {item.logical_path: path for path, item in files.items() if item.logical_path}
+    page_tables = {owner for owners in pack.dependencies.values() for owner in owners}
+
+    def variants(logical: str):
+        root, tail = logical.split("/full/", 1)
+        return (f"{root}/{tier}/{tail}" for tier in tiers)
+
+    def address(logical: str) -> str:
+        return "content://" + logical.removeprefix("__libraries/")
+
+    def complete(table: str) -> bool:
+        # A smaller atlas can have a different page count. A parts-only sheet
+        # can have no sheet pages at all. The compiler reads each page list.
+        return all(
+            selected.get(variant) in pack.resolved_metadata
+            and (address(table) not in page_tables or address(variant) in page_tables)
+            for variant in variants(table)
+        )
+
+    scaled_tables = set()
+    for logical, path in selected.items():
+        if not logical.endswith("_spritesheet.ron") or path not in pack.resolved_metadata:
+            continue
+        relative = logical.split("/", 2)[2]
+        if not relative.startswith("sprites/full/"):
+            continue
+        owners = pack.assets.get(relative, set()) | pack.assets.get(logical, set())
+        if not owners or not all(":character/" in owner for owner in owners):
+            continue
+        parts = logical.removesuffix("_spritesheet.ron") + "_parts.ron"
+        tables = [logical, parts] if parts in selected else [logical]
+        if all(map(complete, tables)):
+            scaled_tables.update("metadata:" + address(table) for table in tables)
+
+    replaced = set()
+    for logical, path in selected.items():
+        if not logical.endswith(".png"):
+            continue
+        origins = declarations.get(path, set())
+        relative = logical.split("/", 2)[2]
+        if relative.startswith("sprites/full/"):
+            # A direct image reference or a second unscaled table needs the original.
+            if origins and origins <= scaled_tables:
+                replaced.add(path)
+        elif relative.startswith("backgrounds/parallax_layers/full/") and not origins:
+            if all(variant in selected for variant in variants(logical)):
+                replaced.add(path)
+    return replaced
+
+
 def build_contract(
     repo: Path,
     profile: str,
@@ -794,6 +849,11 @@ def build_contract(
         for entry in missing_source:
             del entries[entry.path]
 
+    # Select before deduplication. A retained image can share an omitted image's bytes.
+    if profile == "android" and pack is not None:
+        for path in android_replaced_images(source_files, declarations, pack):
+            del source_files[path]
+            del entries[path]
     packaged_files = package_sources(source_files, policy=policy)
     installed_entries: dict[str, ContractEntry] = {}
     for rel, entry in entries.items():

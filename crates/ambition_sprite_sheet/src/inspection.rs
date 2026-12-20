@@ -21,8 +21,12 @@ pub fn companion(path: &Path) -> Result<(), String> {
     } else { Ok(()) }
 }
 
-/// Read the image dependencies of a sheet with the runtime parser.
+/// Read the image dependencies of a sheet or a part table with the runtime parser.
 pub fn sheet_images(source: &str, text: &str) -> Result<Vec<String>, String> {
+    if source.ends_with("_parts.ron") {
+        let table = ambition_sprite_part_format::read_ron(text).map_err(|error| error.to_string())?;
+        return Ok(table.pages.iter().map(|page| crate::library::image_in(source, page)).collect());
+    }
     let records: Vec<crate::SheetRecord> = ron::from_str(text).map_err(|error| error.to_string())?;
     let mut images = Vec::new();
     for record in records {

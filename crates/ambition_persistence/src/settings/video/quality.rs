@@ -488,6 +488,20 @@ pub struct VisualQualityBudget {
 }
 
 impl VisualQualityBudget {
+    /// Apply the installed texture limit without changing the saved profile.
+    /// A sheet with no scaled art can still use its original pages.
+    fn limit_texture_scale(&mut self, limit: TextureResolutionScale) {
+        self.sprites.resolution_scale = self.sprites.effective_scale().min(limit);
+        self.sprites.prefer_scaled_variants = true;
+        self.backgrounds.resolution_scale = if self.backgrounds.prefer_scaled_variants {
+            self.backgrounds.resolution_scale.min(limit)
+        } else {
+            limit
+        };
+        self.backgrounds.prefer_scaled_variants = true;
+        self.parallax.resolution_scale = self.parallax.resolution_scale.min(limit);
+    }
+
     pub fn for_profile(profile: VisualQualityProfile) -> Self {
         match profile {
             // Potato: strip everything. One portal window at a time; no
@@ -778,28 +792,24 @@ pub struct ResolvedVisualQuality {
 
 impl Default for ResolvedVisualQuality {
     fn default() -> Self {
-        let (profile, mut budget) = match profile_override_from_env() {
-            Some(forced) => (forced, VisualQualityBudget::for_profile(forced)),
-            None => {
-                let settings = VisualQualitySettings::default();
-                (settings.profile, settings.resolved_budget())
-            }
-        };
-        budget.raster = budget.raster.with_env_overrides();
-        Self { profile, budget }
+        Self::resolve(&VisualQualitySettings::default())
     }
 }
 
 impl ResolvedVisualQuality {
     /// Resolve from the persisted settings, the override winning.
     pub fn from_settings(settings: &crate::settings::UserSettings) -> Self {
+        Self::resolve(&settings.video.quality)
+    }
+
+    fn resolve(settings: &VisualQualitySettings) -> Self {
         let (profile, mut budget) = match profile_override_from_env() {
             Some(forced) => (forced, VisualQualityBudget::for_profile(forced)),
-            None => (
-                settings.video.quality.profile,
-                settings.video.quality.resolved_budget(),
-            ),
+            None => (settings.profile, settings.resolved_budget()),
         };
+        if cfg!(target_os = "android") {
+            budget.limit_texture_scale(TextureResolutionScale::Half);
+        }
         budget.raster = budget.raster.with_env_overrides();
         Self { profile, budget }
     }
@@ -816,5 +826,20 @@ impl ResolvedVisualQuality {
             (None, Some(settings)) => std::borrow::Cow::Owned(Self::from_settings(settings)),
             (None, None) => std::borrow::Cow::Owned(Self::default()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mobile_textures_keep_smaller_tiers_and_limit_custom_full_requests() {
+        let mut budget = VisualQualityBudget::for_profile(VisualQualityProfile::Potato);
+        budget.sprites.prefer_scaled_variants = false;
+        budget.limit_texture_scale(TextureResolutionScale::Half);
+        assert_eq!(budget.sprites.effective_scale(), TextureResolutionScale::Half);
+        assert_eq!(budget.backgrounds.resolution_scale, TextureResolutionScale::Potato);
+        assert_eq!(budget.parallax.resolution_scale, TextureResolutionScale::Potato);
     }
 }

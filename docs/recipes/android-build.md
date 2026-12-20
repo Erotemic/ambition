@@ -66,6 +66,13 @@ split before either limit. It uses the [package guard](../tools/packaged-asset-g
 to select the same game files and libraries as the desktop package. Generate
 images and audio on the build host before packaging.
 
+Android requests at most half-resolution textures, the scale used by Medium.
+High and Ultra keep their other effects. A saved custom setting or a boot
+override uses the same texture limit. The packager keeps the original sheet
+and part records for geometry and animation. It omits full-size character
+pages and parallax layers only when smaller variants can supply them.
+Direct image references keep their original pixels.
+
 Android exposes all splits through one AssetManager. Each library keeps its
 `assets/__libraries/<library-id>/` paths. The packager checks the paths and
 SHA-256 hashes in the complete APK set. It rejects duplicate asset paths

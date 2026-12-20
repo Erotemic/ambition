@@ -101,7 +101,13 @@ Neither file is runtime game content.
 
 ## Profile differences
 
-Android packages the complete composed tree. Steam Deck uses the same tree but
-excludes `fonts/local/`, which is explicitly a local-machine fallback and not a
+Android checks the full publication. Before it merges identical PNGs, it
+removes full-size character atlas pages and parallax layers that have all
+three smaller tiers. The compiler reports the pages of each sheet and part
+table. Their page counts can differ. An independent image reference keeps
+the original page. The package retains full-size metadata, portraits,
+standalone images and fallback art. See [Android delivery](../recipes/android-build.md).
+
+Steam Deck excludes `fonts/local/`, which is explicitly a local-machine fallback and not a
 distributable font family. Any additional profile exclusion belongs in the
 guard's named profile, not as a second ad hoc copy rule in a deploy script.

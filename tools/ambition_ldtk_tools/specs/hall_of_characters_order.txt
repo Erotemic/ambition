@@ -70,6 +70,10 @@ npc_companion_dog
 npc_dog_honey
 npc_dog_roadie
 npc_dog_bezoar
+npc_dog_biscuit
+npc_dog_ink
+npc_dog_pepper
+npc_dog_frank
 npc_ninja_morinu
 
 [Scientists]

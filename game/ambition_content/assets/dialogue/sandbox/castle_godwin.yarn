@@ -154,6 +154,9 @@ Barnaby Bellows: HEAR YE, HEAR YE! By order of the castle: the moor is closed, t
     Barnaby Bellows: Decree Forty-Seven: smiling is compulsory on Tuesdays. Decree Forty-Eight: smiling on any other day is suspicious. Plan accordingly.
 -> What are the stocks for?
     Barnaby Bellows: Punishment for complaining. Last time I read the decree out, Mrs Mudge asked if we could move them into the shade.
+-> Why do your dogs wear boots indoors?
+    Barnaby Bellows: Dogs sweat through their paws. I had to read that out in the square. In front of my mother.
+    Barnaby Bellows: Eight little boots by the door now. Ink brings me his four. Frank brings me a sausage.
 -> Thank you, crier.
     Barnaby Bellows: Don't thank me. Thanking the crier was banned in Decree Twelve. I'll let it go. It's not Tuesday.
 ===
@@ -166,6 +169,9 @@ Prudence Crumb: Mind the flour. It gets everywhere. So does the castle.
     Prudence Crumb: The castle's inspectors check that I bake theirs. Nobody's ever thought to check what I bake second.
 -> Do you sell to the castle staff?
     Prudence Crumb: Mrs Hargreave comes down every morning for "the castle's order". It's twelve of ours. She says the guards don't notice. The guards say the cook's bread has got much better.
+-> Do Biscuit and Pepper help in the bakery?
+    Prudence Crumb: Last week the inspector found four damp footprints in the flour. He made me close the shop.
+    Prudence Crumb: Now they wear booties, even at home. He came back yesterday and found four little tread marks. Perfectly decent, he said.
 -> I'll take a loaf.
     Prudence Crumb: Tuesday or not, that's a smile I've earned. Here. Don't tell the crier.
 ===
@@ -236,4 +242,40 @@ Floyd: Is it nearly the end of my shift?
     Floyd: I prefer not to bring politics into the workplace. The pay is regular. I have a puzzle to finish at home.
 -> Bye, Floyd.
     Floyd: Yes, Doctor. Sorry. Habit.
+===
+
+title: godwin_biscuit
+---
+Biscuit: *offers one paw, then changes her mind and offers the other*
+-> Pet the dog.
+    <<pet>>
+-> Inspect the booties.
+    Biscuit: *The left front one squeaks. Biscuit has learned to play it.*
+===
+
+title: godwin_ink
+---
+Ink: *sniffs your fingers for news*
+-> Pet the dog.
+    <<pet>>
+-> Inspect the booties.
+    Ink: *There is a little bell on the buckle. Ink can cross the room without ringing it.*
+===
+
+title: godwin_pepper
+---
+Pepper: *tilts her head until one ear flops over*
+-> Pet the dog.
+    <<pet>>
+-> Inspect the booties.
+    Pepper: *There is a dusting of flour on all four soles.*
+===
+
+title: godwin_frank
+---
+Frank: *the front end greets you first. The back end is still coming round the corner*
+-> Pet the dog.
+    <<pet>>
+-> Inspect the booties.
+    Frank: *Someone has sewn FRONT on two of them. It is quite a way to the other two.*
 ===

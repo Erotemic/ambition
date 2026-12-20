@@ -1293,6 +1293,12 @@ Attack Hound: GRRRRRR.
     Attack Hound: *it shows every tooth it has*
 -> Can I see the tag?
     Attack Hound: *the tag has the regime's mark on it, and the dog will not let you closer*
+-> Put on the booties.
+    <<transform "npc_evil_attack_hound_booties">>
+    <<jump hall_npc_evil_attack_hound>>
+-> Take off the booties.
+    <<transform "npc_evil_attack_hound">>
+    <<jump hall_npc_evil_attack_hound>>
 ===
 
 title: hall_npc_evil_spectral_wolf
@@ -1718,6 +1724,12 @@ Companion Dog: *wags its tail*
     Companion Dog: Woof! *sniffs your hand*
 -> Watch the dog.
     Companion Dog: *takes a small hop and looks pleased*
+-> Put on the booties.
+    <<transform "npc_companion_dog_booties">>
+    <<jump hall_npc_companion_dog>>
+-> Take off the booties.
+    <<transform "npc_companion_dog">>
+    <<jump hall_npc_companion_dog>>
 ===
 
 title: hall_npc_dog_honey
@@ -1729,6 +1741,12 @@ Honey: *turns both large ears to you*
     Honey: Woof! *leans her grey muzzle on your hand*
 -> Watch the dog.
     Honey: *one ear tips to the side, and the other stays up*
+-> Put on the booties.
+    <<transform "npc_dog_honey_booties">>
+    <<jump hall_npc_dog_honey>>
+-> Take off the booties.
+    <<transform "npc_dog_honey">>
+    <<jump hall_npc_dog_honey>>
 ===
 
 title: hall_npc_dog_roadie
@@ -1740,6 +1758,12 @@ Roadie: *looks at you, and then behind you, for more of you to herd*
     Roadie: Wuff. *the white end of its tail goes left and right*
 -> Watch the dog.
     Roadie: *walks a half circle about you and waits for you to move*
+-> Put on the booties.
+    <<transform "npc_dog_roadie_booties">>
+    <<jump hall_npc_dog_roadie>>
+-> Take off the booties.
+    <<transform "npc_dog_roadie">>
+    <<jump hall_npc_dog_roadie>>
 ===
 
 title: hall_npc_dog_bezoar
@@ -1751,6 +1775,72 @@ Bezoar: *pants, with her tongue out, and smiles*
     Bezoar: Woof! *the tags on her collar ring*
 -> Watch the dog.
     Bezoar: *sits, and the ends of her ears flop forward*
+-> Put on the booties.
+    <<transform "npc_dog_bezoar_booties">>
+    <<jump hall_npc_dog_bezoar>>
+-> Take off the booties.
+    <<transform "npc_dog_bezoar">>
+    <<jump hall_npc_dog_bezoar>>
+===
+
+title: hall_npc_dog_biscuit
+---
+Biscuit: *offers one paw, then changes her mind and offers the other*
+-> Pet the dog.
+    <<pet>>
+-> Say hello.
+    Biscuit: Woof!
+-> Put on the booties.
+    <<transform "npc_dog_biscuit_booties">>
+    <<jump hall_npc_dog_biscuit>>
+-> Take off the booties.
+    <<transform "npc_dog_biscuit">>
+    <<jump hall_npc_dog_biscuit>>
+===
+
+title: hall_npc_dog_ink
+---
+Ink: *sniffs your fingers for news*
+-> Pet the dog.
+    <<pet>>
+-> Say hello.
+    Ink: Woof!
+-> Put on the booties.
+    <<transform "npc_dog_ink_booties">>
+    <<jump hall_npc_dog_ink>>
+-> Take off the booties.
+    <<transform "npc_dog_ink">>
+    <<jump hall_npc_dog_ink>>
+===
+
+title: hall_npc_dog_pepper
+---
+Pepper: *tilts her head until one ear flops over*
+-> Pet the dog.
+    <<pet>>
+-> Say hello.
+    Pepper: Woof!
+-> Put on the booties.
+    <<transform "npc_dog_pepper_booties">>
+    <<jump hall_npc_dog_pepper>>
+-> Take off the booties.
+    <<transform "npc_dog_pepper">>
+    <<jump hall_npc_dog_pepper>>
+===
+
+title: hall_npc_dog_frank
+---
+Frank: *the front end greets you first. The back end is still coming round the corner*
+-> Pet the dog.
+    <<pet>>
+-> Say hello.
+    Frank: Woof!
+-> Put on the booties.
+    <<transform "npc_dog_frank_booties">>
+    <<jump hall_npc_dog_frank>>
+-> Take off the booties.
+    <<transform "npc_dog_frank">>
+    <<jump hall_npc_dog_frank>>
 ===
 
 title: hall_npc_busy_beaver
@@ -1769,6 +1859,12 @@ Charley Beagle: Five years at sea. I filled notebooks faster than I understood t
     Charley Beagle: Beaks, shells, bones, where each specimen came from. I wrote it down because I did not trust my memory.
 -> Why did you wait so long to publish?
     Charley Beagle: I kept finding objections. Publication waited until I ran out of the serious ones.
+-> Put on the booties.
+    <<transform "npc_charley_beagle_svg_booties">>
+    <<jump hall_npc_charley_beagle_svg>>
+-> Take off the booties.
+    <<transform "npc_charley_beagle_svg">>
+    <<jump hall_npc_charley_beagle_svg>>
 ===
 
 title: hall_npc_niels_boar
@@ -7214,6 +7310,12 @@ Bolt: Inspection paused. Surface contact permitted.
     <<pet>>
 -> Say hello.
     Bolt: Acknowledged.
+-> Put on the booties.
+    <<transform "npc_robot_bolt_booties">>
+    <<jump hall_npc_robot_bolt>>
+-> Take off the booties.
+    <<transform "npc_robot_bolt">>
+    <<jump hall_npc_robot_bolt>>
 ===
 
 title: hall_npc_robot_fetch
@@ -7223,6 +7325,12 @@ Fetch: *wags its tail and looks up at you*
     <<pet>>
 -> Say hello.
     Fetch: *wags its tail*
+-> Put on the booties.
+    <<transform "npc_robot_fetch_booties">>
+    <<jump hall_npc_robot_fetch>>
+-> Take off the booties.
+    <<transform "npc_robot_fetch">>
+    <<jump hall_npc_robot_fetch>>
 ===
 
 title: hall_npc_robot_trek
@@ -7232,6 +7340,12 @@ Trek: Search and rescue unit ready.
     <<pet>>
 -> Say hello.
     Trek: Acknowledged.
+-> Put on the booties.
+    <<transform "npc_robot_trek_booties">>
+    <<jump hall_npc_robot_trek>>
+-> Take off the booties.
+    <<transform "npc_robot_trek">>
+    <<jump hall_npc_robot_trek>>
 ===
 title: hall_belle_bloom
 ---

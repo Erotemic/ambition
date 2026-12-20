@@ -68,7 +68,7 @@
         "evil_catacombs", "evil_crumbs_bakery",
     ]),
     (name: "The Lands of Godwin", subtitle: Some("The Evil Dimension"), rooms: [
-        "evil_gate_forest", "evil_searchlight_ridge", "evil_gallows_hill", "evil_lower_godwin",
+        "evil_gate_forest", "evil_searchlight_ridge", "evil_gallows_hill", "evil_lower_godwin", "evil_bellows_cottage", "evil_crumb_cottage",
         "evil_castle_allotments", "evil_searchlight_moor",
     ]),
 

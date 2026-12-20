@@ -47,6 +47,9 @@ def interpreter(family: str) -> str:
 
 def in_owner(family: str, arguments: list[str]) -> None:
     if os.environ.get("AMBITION_PRODUCER_OWNER") == family:
+        if family == "music":
+            config = library().manifest["producers"][family]
+            os.environ["AMBITION_MUSIC_ENCODING_PROFILES"] = json.dumps(config.get("encoding_profiles", {}), sort_keys=True)
         if tool := TOOLS.get(family):
             # Use the source tree that publication hashes. An editable install
             # can still point to a build tree that lacks newly added modules.
@@ -369,9 +372,10 @@ def refresh_music_registry(mode: BuildMode, status, rendering: bool) -> bool:
     return status is not None and (mode.includes(*status) or (rendering and mode != BuildMode.POSSIBLY_STALE))
 
 
-def accept_music(selected, store: Store, files: dict, records: dict, before: dict, hashes: Digests) -> dict:
+def accept_music(selected, store: Store, files: dict, records: dict, before: dict, hashes: Digests, profiles_root: Path) -> dict:
     cues = before["parameters"]["scope"]["cues"]
-    registry = selected.manifest["producers"]["music"]["registry"]
+    config = selected.manifest["producers"]["music"]
+    registry = config["registry"]
     groups = {cue: {} for cue in cues}
     registry_files = {}
     for name, item in files.items():
@@ -392,6 +396,15 @@ def accept_music(selected, store: Store, files: dict, records: dict, before: dic
         prefix = "audio/music/generated/" + cue
         if prefix + "/full.ogg" not in members:
             raise ValueError(f"Music made no full mix for {cue}")
+        media = {name.removeprefix(prefix + "/") for name, (_, role, _) in members.items() if role == "runtime"}
+        for profile in config.get("encoding_profiles", {}):
+            root = profiles_root / profile / cue
+            products = {path.relative_to(root).as_posix(): path for path in root.rglob("*") if path.is_file()}
+            if products.keys() != media:
+                raise ValueError(f"Music profile {profile} does not match the runtime products for {cue}: "
+                                 f"{sorted(products.keys() ^ media)}")
+            for logical, path in products.items():
+                members[f"profiles/{profile}/{prefix}/{logical}"] = (path, "runtime", "full")
         scoped = evidence("music", selected, hashes, scope={"cues": [cue]})
         unit = "producer:music:cue:" + cue
         result[unit] = store.accept(unit, members, {"owner": OWNER, "producer": "music", "generation": scoped}, roots=[prefix])
@@ -505,7 +518,7 @@ def accept_outputs(family: str, selected, store: Store, staging: Path, before: d
         if len(replacements) != len(params["scope"]["sources"]):
             raise ValueError("Variant worker did not generate all selected outputs")
     elif family == "music":
-        replacements = accept_music(selected, store, files, records, before, hashes)
+        replacements = accept_music(selected, store, files, records, before, hashes, staging / "music_profiles")
     else:
         if not any(role == "runtime" for _, role, _ in files.values()):
             raise ValueError(f"Producer {family} made no runtime products")
@@ -805,6 +818,8 @@ def run(family: str, arguments: list[str]) -> int:
                    AMBITION_GENERATION_ROOT=str(staging / "runtime/full"),
                    AMBITION_ART_PROVENANCE_ROOT=str(staging / "provenance"))
         env.pop("AMBITION_MUSIC_PUBLISH_ROOT", None)
+        if family == "music":
+            env["AMBITION_MUSIC_PROFILE_PUBLISH_ROOT"] = str(staging / "music_profiles")
         command = [str(ROOT / SCRIPTS[family]), *worker_arguments]
         if family == "music" and not scope["cues"]:
             command = [sys.executable, str(ROOT / "scripts/regen/regen_music_registry.py")]

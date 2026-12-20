@@ -18,8 +18,8 @@ git clone <this repository> ambition && cd ambition   # no --recurse-submodules 
 `./run_developer_setup.sh` runs the instrument step too, with everything else a
 developer machine needs.
 
-Nothing else is needed by hand beyond `git`, `python3` and
-[uv](https://docs.astral.sh/uv/). Before it renders, every `music.sh` run:
+Python setup uses `git`, `python3` and [uv](https://docs.astral.sh/uv/).
+Before it renders, every `music.sh` run:
 
 1. checks out `tools/ambition_music_renderer` and `tools/ambition_sprite2d_renderer`
    (which holds the publication store) at the commits this checkout pins, when
@@ -86,6 +86,23 @@ A cue in a loose bank does not prove that the game can play it. The selected
 library publication supplies the runtime bank. Inspect that selected bank when
 a cue is silent, then use `./scripts/regen/sfx.sh` to render and publish the
 complete active collection. A stale loose bank can also omit existing cues.
+
+## Android music quality
+
+The music producer's `encoding_profiles` in `game/ambition_content_library/library.json`
+sets Vorbis q4 for Android mixes and q3 for Android grouped layers. The
+renderer uses the same PCM, channel count, and sample rate as the desktop
+products. It encodes the Android radio mix after it joins sections in PCM.
+The encoder requires FFmpeg with libvorbis. The render fingerprint includes
+the profile settings and the encoder identity. Use the same renderer,
+instruments, and encoder build to reproduce the outputs.
+
+Run `./scripts/regen/music.sh` to make the Android and desktop products.
+The producer accepts both in one cue bundle. Android packaging and the
+Android static asset catalog select the Android products at the same logical cue
+addresses. A cue that predates the profile uses its desktop products until
+its next render. Use `./scripts/regen/music.sh --plan` to see which cues
+need a render.
 
 ## Music renderer
 

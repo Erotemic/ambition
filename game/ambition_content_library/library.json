@@ -54,6 +54,9 @@
     "music": {
       "tool": "ambition_music_renderer",
       "collection": "radio",
+      "encoding_profiles": {
+        "android": {"mix_quality": 4, "stem_quality": 3}
+      },
       "registry": "audio/music_registry.ron",
       "policy": "authored/music.json",
       "roots": [

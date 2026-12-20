@@ -415,7 +415,7 @@ def collect_sources_and_inputs(
 
     for logical, path in iter_regular_files(root, excludes=excludes):
         add(logical, path, source_relative_path(repo, root))
-    inputs = read_pack_inputs(repo, by_path)
+    inputs = read_pack_inputs(repo, by_path, profile=profile)
     from lib.content_libraries import read_libraries
     try:
         libraries = read_libraries(inputs.libraries if inputs else [])
@@ -539,7 +539,7 @@ def add_declaration(
     declarations[normalized].add(origin)
 
 
-def read_pack_inputs(repo: Path, source_files: dict[str, SourceFile]) -> PackInputs | None:
+def read_pack_inputs(repo: Path, source_files: dict[str, SourceFile], *, profile: str) -> PackInputs | None:
     """Ask the content compiler which files the content pack needs.
 
     `None` when the composed view holds no pack. The compiler does not check
@@ -557,7 +557,11 @@ def read_pack_inputs(repo: Path, source_files: dict[str, SourceFile]) -> PackInp
         file=sys.stderr,
     )
     try:
-        result = subprocess.run(command, cwd=repo, stdout=subprocess.PIPE, text=True)
+        env = dict(os.environ)
+        env.pop("AMBITION_PACKAGE_ASSET_PROFILE", None)
+        if profile == "android":
+            env["AMBITION_PACKAGE_ASSET_PROFILE"] = profile
+        result = subprocess.run(command, cwd=repo, stdout=subprocess.PIPE, text=True, env=env)
     except OSError as error:
         raise AssetContractError(
             f"cannot run the content compiler ({command[0]}): {error}\n"

@@ -32,6 +32,7 @@ pub struct ContentLibrary {
     pub root: PathBuf,
     pub catalog: crate::AssetManifest,
     embedded: Option<&'static [EmbeddedLibraryFile]>,
+    publication_profile: Option<String>,
 }
 
 pub struct EmbeddedLibrary {
@@ -235,9 +236,14 @@ impl ContentLibrary {
     pub fn same_choice(&self, other: &Self) -> bool {
         self.root == other.root && self.manifest == other.manifest
             && self.catalog == other.catalog && self.embedded == other.embedded
+            && self.publication_profile == other.publication_profile
     }
 
     pub fn read(path: impl AsRef<Path>) -> Result<Self, String> {
+        Self::read_for_profile(path, None)
+    }
+
+    pub fn read_for_profile(path: impl AsRef<Path>, profile: Option<&str>) -> Result<Self, String> {
         let path = path.as_ref();
         let manifest = LibraryManifest::read(path)?;
         let root = path.parent().unwrap_or(Path::new(".")).canonicalize()
@@ -248,7 +254,7 @@ impl ContentLibrary {
                 .map_err(|error| format!("{}: {error}", root.join(path).display()))?,
             None => crate::AssetManifest::default(),
         };
-        let library = Self { manifest, root, catalog, embedded: None };
+        let library = Self { manifest, root, catalog, embedded: None, publication_profile: profile.map(str::to_owned) };
         library.warn_once_if_ungenerated();
         Ok(library)
     }
@@ -262,7 +268,7 @@ impl ContentLibrary {
                 return Err(format!("Invalid or duplicate embedded library path: {}", file.path));
             }
         }
-        Ok(Self { manifest, root: PathBuf::new(), catalog, embedded: Some(library.files) })
+        Ok(Self { manifest, root: PathBuf::new(), catalog, embedded: Some(library.files), publication_profile: None })
     }
 
     pub fn is_embedded(&self) -> bool { self.embedded.is_some() }
@@ -348,12 +354,21 @@ impl ContentLibrary {
         let selected = self.selection()?;
         let mut files = self.loose_files(selected.as_ref())?;
         if let Some(selected) = selected {
-            for (logical, physical) in selected.entries() {
+            let profile_prefix = self.publication_profile.as_ref().map(|name| format!("profiles/{name}/"));
+            for (logical, mut physical) in selected.entries() {
+                if logical.starts_with("profiles/") { continue; }
                 if files.contains_key(logical) { return Err(format!("Authored asset {logical:?} collides with its published product")); }
+                let mut member = &selected.files[logical];
+                if let Some(variant) = profile_prefix.as_ref()
+                    .and_then(|prefix| selected.files.get(&format!("{prefix}{logical}")))
+                {
+                    member = variant;
+                    physical = self.publication_root().expect("selected publication").join(&member.path);
+                }
                 files.insert(logical.to_owned(), LibraryFile { library: self.manifest.id.clone(),
                     logical: logical.to_owned(), data: LibraryFileData::Native(physical), generation: selected.generation.clone(),
-                    sha256: Some(selected.files[logical].sha256.clone()),
-                    address: format!("content://{}/__art/{}", self.manifest.id, selected.files[logical].path) });
+                    sha256: Some(member.sha256.clone()),
+                    address: format!("content://{}/__art/{}", self.manifest.id, member.path) });
             }
         }
         Ok(files)
@@ -515,6 +530,49 @@ mod tests {
         assert_eq!(std::fs::read_to_string(second.files().unwrap()["body.ron"].native_path().unwrap()).unwrap(), "second");
         assert!(ContentLibraries::default().files().unwrap().is_empty());
         assert!(!first.files().unwrap().contains_key("content://second/body.ron"));
+    }
+
+    #[test]
+    fn profile_replaces_published_music_and_keeps_other_cues() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        let manifest = root.join("library.json");
+        let store = root.join("publication");
+        std::fs::create_dir(&store).unwrap();
+        std::fs::write(&manifest, serde_json::json!({
+            "schema": SCHEMA, "id": "shared", "version": "1",
+            "asset_roots": {}, "publication": "publication"
+        }).to_string()).unwrap();
+
+        let mut members = serde_json::Map::new();
+        for (logical, payload) in [
+            ("audio/music/cue/full.ogg", "desktop"),
+            ("audio/music/cue/cue.adaptive_manifest.json", "desktop description"),
+            ("profiles/android/audio/music/cue/full.ogg", "android"),
+            ("profiles/android/audio/music/cue/cue.adaptive_manifest.json", "android description"),
+            ("audio/music/old/full.ogg", "old cue"),
+        ] {
+            let path = format!("bundles/cue/runtime/full/{logical}");
+            let physical = store.join(&path);
+            std::fs::create_dir_all(physical.parent().unwrap()).unwrap();
+            std::fs::write(&physical, payload).unwrap();
+            members.insert(logical.into(), serde_json::json!({
+                "path": path, "sha256": "0".repeat(64), "role": "runtime", "tier": "full"
+            }));
+        }
+        std::fs::write(store.join("published.json"), serde_json::json!({
+            "schema": crate::art_publication::SCHEMA, "generation": "one", "files": members,
+        }).to_string()).unwrap();
+
+        let desktop = ContentLibrary::read(&manifest).unwrap().files().unwrap();
+        let android = ContentLibrary::read_for_profile(&manifest, Some("android")).unwrap().files().unwrap();
+        assert_eq!(desktop.keys().collect::<Vec<_>>(), android.keys().collect::<Vec<_>>());
+        assert_eq!(android.len(), 3);
+        assert_eq!(desktop["audio/music/cue/full.ogg"].read().unwrap(), b"desktop");
+        assert_eq!(android["audio/music/cue/full.ogg"].read().unwrap(), b"android");
+        assert_eq!(android["audio/music/cue/cue.adaptive_manifest.json"].read().unwrap(), b"android description");
+        assert_eq!(android["audio/music/old/full.ogg"].read().unwrap(), b"old cue");
+        assert!(android["audio/music/cue/full.ogg"].package_path().contains("/profiles/android/"));
     }
 
     #[test]

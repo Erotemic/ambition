@@ -214,7 +214,9 @@ impl LibrarySource {
     fn prepare(manifest: &Path, prepared: &Path, compilers: &[MetadataCompiler]) -> Self {
         use ambition_asset_manager::content_library::{ContentLibrary, LibraryFileData};
 
-        let library = ContentLibrary::read(manifest).unwrap_or_else(|error| panic!("{error}"));
+        let target = std::env::var("CARGO_CFG_TARGET_OS").ok();
+        let profile = (target.as_deref() == Some("android")).then_some("android");
+        let library = ContentLibrary::read_for_profile(manifest, profile).unwrap_or_else(|error| panic!("{error}"));
         println!("cargo:rerun-if-changed={}", manifest.display());
         if let Some(store) = library.publication_root() {
             let selection = store.join("published.json");

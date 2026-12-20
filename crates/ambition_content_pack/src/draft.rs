@@ -359,8 +359,9 @@ impl ContentPackDraft {
         use ambition_asset_manager::content_library::{ContentLibraries, ContentLibrary};
         let read = || -> Result<_, String> {
             let mut libraries = ContentLibraries::default();
+            let profile = std::env::var("AMBITION_PACKAGE_ASSET_PROFILE").ok();
             for path in &manifest.libraries {
-                libraries.insert(ContentLibrary::read(root.join(path))?)?;
+                libraries.insert(ContentLibrary::read_for_profile(root.join(path), profile.as_deref())?)?;
             }
             libraries.snapshot()
         };

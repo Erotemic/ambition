@@ -64,7 +64,7 @@ def test_a_pack_source_keeps_its_scope_when_a_library_has_the_same_name(tmp_path
     (library / "runtime/audio/sfx_registry.ron").write_text("library cues")
     manifest = library / "library.json"
     manifest.write_text('{"schema":"ambition.content_library.v1","id":"shared","version":"1","asset_roots":{"authored":"runtime"}}')
-    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_: guard.PackInputs(
+    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_, profile: guard.PackInputs(
         {"audio/sfx_registry.ron"}, {}, [manifest], [guard.LibraryPackageFile(
             "shared", "audio/sfx_registry.ron", "content://shared/audio/sfx_registry.ron",
             library / "runtime/audio/sfx_registry.ron",
@@ -84,7 +84,7 @@ def test_a_selected_game_packages_its_own_source_declarations(tmp_path, monkeypa
     other = tmp_path / "game" / "other" / "src"
     other.mkdir(parents=True)
     (other / "lib.rs").write_text('const OTHER_ASSET: &str = "unrelated.png";')
-    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_: None)
+    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_, profile: None)
     contract, _ = guard.build_contract(tmp_path, "web", pack_root=pack)
     assert set(contract.entries) == {"own.png"}
 
@@ -120,7 +120,7 @@ def test_a_package_uses_the_selected_bundle_and_excludes_old_loose_pages(tmp_pat
     ])
     inputs.assets["__libraries/shared/__art/" + png["path"]] = {"probe:publication_address"}
     inputs.assets["__libraries/shared/sprites/full/alternate.png"] = {"probe:logical_name"}
-    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_: inputs)
+    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_, profile: inputs)
     contract, files = guard.build_contract(tmp_path, profile, strict_pack_assets=True)
     assert set(files) == {packaged, "__libraries/shared/__art/" + selected["sprites/full/body_spritesheet.ron"]["path"]}
     assert {guard.PACK_ASSET_ORIGIN + name for name in ("probe:publication_address", "probe:logical_name")} <= contract.entries[packaged].origins
@@ -174,7 +174,7 @@ def test_published_music_products_resolve_from_the_manifest_directory(tmp_path, 
         guard.LibraryPackageFile("shared", logical, f'content://shared/__art/{row["path"]}', store.root / row["path"])
         for logical, row in store.selected()["files"].items()
     ])
-    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_: inputs)
+    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_, profile: inputs)
     contract, _ = guard.build_contract(tmp_path, "android")
     product = next(file for file in inputs.library_files if file.logical.endswith(product_path))
     packaged = guard.normalize_package_path(product.address)
@@ -213,7 +213,7 @@ def test_android_keeps_gameplay_records_and_only_replaces_complete_visual_sets(t
                 publish(name + suffix)
                 pack.dependencies[root + name + suffix] = {source}
     pack.assets["sprites/full/hero_spritesheet.png"] = {"game:item/icon"}
-    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_: pack)
+    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_, profile: pack)
     _, desktop = guard.build_contract(tmp_path, "steamdeck")
     _, mobile = guard.build_contract(tmp_path, "android")
     assert desktop.keys() - mobile.keys() == {

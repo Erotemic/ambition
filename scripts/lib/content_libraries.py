@@ -113,6 +113,8 @@ class Library:
                 raise ValueError(f"An authored file collides with a published product: {sorted(collision)}")
             store = self.publication_root()
             for logical, row in selected["files"].items():
+                if logical.startswith("profiles/"):
+                    continue
                 rows[logical] = SelectedFile(self.id, logical, store / relative(row["path"]), "published", selected["generation"])
         return rows
 

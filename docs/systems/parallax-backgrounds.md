@@ -109,8 +109,8 @@ preview with `--room-size 1360,640 --room-themes PATH` and the recipe name.
 ## Spatial scenery cards
 
 A room's spatial scenery is a list of flat illustrated cards at fixed
-room-space places (`RoomSpec::scenery`, the LDtk entity `SceneryCard`). A
-card has a prop-sheet `kind`, a box, a physical `depth`, a `plane` (`xy`,
+room-space places. The loader reads `<world>.scenery.json` by room ID
+into `RoomSpec::scenery`. A card has a prop-sheet `kind`, a box, a physical `depth`, a `plane` (`xy`,
 `xz` or `zy`), a paint order for cards at one depth, a tint, an opacity, a
 haze, a repeat, a clip and an optional idle loop. It is presentation only:
 it has no collision and no interaction, and its box can lie outside the
@@ -138,7 +138,7 @@ composition's origin. Run:
 
 ```sh
 scripts/regen/scenery.sh plan --room ROOM    # what the room receives, why a card is left out, and its cost
-scripts/regen/scenery.sh apply --room ROOM   # replace the room's SceneryCards
+scripts/regen/scenery.sh apply --room ROOM   # replace the room's saved cards
 scripts/regen/scenery.sh check               # rooms whose cards are not what apply writes now (exit 1)
 scripts/regen/scenery.sh audit               # cards whose foot shows in the air from a view of the room (exit 1)
 scripts/checks/prop_support.sh                # props whose foot rests on nothing (exit 1)
@@ -154,8 +154,8 @@ something only the room's art draws (a painted shelf) is listed there by
 platform or block (a surface across its top or inside it) and a foot sunk
 into the ground both pass.
 
-`apply` changes only the room's `SceneryCard` entities and, when the row
-has a `backdrop`, the room's `backdrop` field. A room generator keeps a
+`apply` updates the room's sidecar cards. It can also remove props
+listed in `replaces` and set the room's `backdrop` field. A room generator keeps a
 room's cards when it makes the room again. The bands of a composition that
 stand in for the room's own geometry, fixtures, doors, breakables and
 mechanisms are left out (`STAND_IN_BANDS`), and so is every card that a

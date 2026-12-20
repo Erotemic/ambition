@@ -286,6 +286,8 @@ slices. Only `queue.md` promotes them.
 
 ## Authoring and content reservoir
 
+- ▢ **[Edit room layout and scenery with Shift+F11](engine/in-game-room-editing.md).**
+  Select LDtk layers and entities, preview scenery changes and undo one save.
 - ▢ **Inspect and move rooms by ID.** Expose room dependencies on demand.
   Extend move preparation when a real relocation needs it. Close this
   entry when inspection and move preparation are complete. The broader

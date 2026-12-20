@@ -1,0 +1,291 @@
+# Edit LDtk layout and scenery together with Shift+F11
+
+**Open.** Start with the [current editor](../../recipes/editing-a-room-in-the-game.md).
+Keep the decision in the [level authoring study](level-authoring-loop.md).
+The game, web editor and agents use the same operations. LDtk owns layout.
+Keep generated scenery cards out of the LDtk editor. Do not add a second
+room format, a Rust world writer or a model benchmark.
+
+**First useful result.** In the running game, select a layer, paint a
+ledge, inspect the rock and plants that depend on it, move a lamp, and
+see the proposed result. Save one revision. Walk it, undo it, then reopen
+the room. The same edit through the CLI must give the same authored result.
+A normal LDtk save must also have a way to show what needs attention.
+
+## How large is the job?
+
+| Work | Size | Reason |
+|---|---|---|
+| Select an existing IntGrid and paint a rectangle | Small | The model already reads the layers. The writer accepts the layer name. The panel selects only Collision. |
+| Pick more authored entities and edit their fields | Medium | The writer already edits entities. The game lists a subset of the compiled room. Source identity, references and typed fields need care. |
+| Preview a layout edit and refit local scenery safely | Medium to large | Refitting exists. The fast save, preview, overrides, undo and game reload must agree about the affected files. |
+| Edit arbitrary LDtk artwork tiles | Separate, possibly large | A tile index is different from a collision value. Verify rendering and persistence before building a palette. |
+| Move a selection of cells, entities and cards as a unit | Later | First prove the three operations separately. Shared recipes and fitted placements need explicit scope. |
+
+Deliver the first three rows in small changes. The fourth row starts
+with a feasibility check. The first usable editor does not depend on
+tile set painting, free rotation, a new renderer or replacing LDtk.
+
+## What moves today?
+
+- The map submodule holds `<world>.ldtk` and `<world>.scenery.json`.
+  [The adapter](../../../tools/ambition_ldtk_tools/ambition_ldtk_tools/ldtk/scenery_file.py)
+  attaches cards by level identifier and local coordinates. The
+  [game loader](../../../crates/ambition_platformer2d_ldtk/src/scenery_file.rs)
+  also reads them. Moving a whole room on the world map preserves local
+  placement. Moving a floor or entity inside it does not carry a card.
+  A rename or change of world needs an [identity review](room-inspection-and-relocation.md).
+- [Room bindings](../../../tools/ambition_editor/scenes/room_scenery.json)
+  select a recipe and placement rules. The resolver can use an origin,
+  a fitted floor, support under individual cards, clipping, exclusions
+  and room dimensions. A refit can change the number of cards. A fixed
+  origin does not exclude all terrain effects. The resolver decides.
+- [Shift+F11](../../../game/ambition_app/src/dev/room_editor.rs) already
+  moves objects, edits fields, duplicates and deletes, adjusts card
+  depth, paints Collision and supports undo. Building moves can carry
+  doors. Side exits can move their partners. These are specific relations.
+  `move_card` edits a recipe, potentially for many rooms. `hide_card`
+  uses the local exclusion list. A repeated card's `@n` suffix identifies
+  a copy in the room.
+- The [server](../../../tools/ambition_editor/asset_index/server.py)
+  calls `dressing.fast_apply` for an ordinary save. The CLI, preview and
+  [script fallback](../../../scripts/regen/dress.sh) also use
+  [dressing.py](../../../tools/ambition_ldtk_tools/ambition_ldtk_tools/dressing.py).
+  Both preparation paths use `_stage_recipe_ops` to choose rooms to dress.
+  Layout alone does not select one. A reload can show the old cards over
+  a new floor. A room without a binding can have generator-owned cards,
+  ordinary props or both. Never infer a recipe from a prop name.
+
+**Reproduction at `010d3fd2b5`.** In `intro_hobford_lane`, the saved
+76 cards differed from the 83 produced by a fresh fit. In a memory copy,
+first fit the original room. Paint Collision value 1 in the pixel rectangle
+`[1200, 1152, 1600, 128]`. No card moved on paint. After a second fit,
+`east-rock-spur` moved from y 846 to 767. A smaller stroke at
+`[1600, 1216, 640, 64]` had no effect on the fit. These are observations,
+not permanent expected coordinates. Do not apply either stroke to the
+shipped room.
+
+## Work order and assignment
+
+Give Qwen4 one numbered task at a time. Read the linked implementation
+first. Reuse a capability if it has landed since this plan. For each
+change report the room, owner, operation, actual files changed, checks
+run and remaining limits. Use isolated fixture copies for writes. Place
+temporary history and output **outside** the live maps and recipes.
+When a task needs a new operation, implement its preview, fast save,
+generator replay and undo together before exposing it in the panel.
+
+### 1. Expose the source layers and inspect the gap — Qwen4
+
+1. Start at `room_model.room` in
+   [room_model.py](../../../tools/ambition_ldtk_tools/ambition_ldtk_tools/room_model.py).
+   Reuse `layers.collision` for all IntGrids, `entities`, `labels`,
+   `cards`, owner and overrides. Inspect `room_owners.py` and
+   `room_relationships.py` before adding queries. Keep large cell
+   arrays out of the global palette. Fetch the active layer on demand.
+2. Extend `dress_palette` and the game's palette reader. Return source
+   layer identity, type, grid, extents, offsets and value names from
+   the loaded world. Show the selected layer, owner, room and revision.
+   Show which cards have a recipe, how many rooms share it and which
+   cards belong to a generator. Keep labels distinct from cards.
+3. Verify `intro_wake_room` (fixed wall and yard props, no recipe),
+   `intro_hobford` (origin), `intro_hobford_lane` (follow floor)
+   and one shared recipe found in the binding table. Compare the list
+   with native LDtk and the game. A filtered or hidden layer must
+   remain in the source. This task writes no room files.
+
+### 2. Paint the chosen IntGrid — Qwen4
+
+1. In `RoomEditor`, `paint_section`, `grid`, `point`, `paint_rect`
+   and the drag overlay, replace the fixed Collision selection with the
+   active layer. Keep Collision as the initial selection when present.
+   Use each layer's own IDs, grid size, bounds and offsets. Erase is 0.
+   Clear the brush on a layer or room change. Show the current value
+   under the pointer. Ignore input captured by the panel.
+2. Send the existing operation, for example
+   `{"op":"paint","layer":"Water","value":0,"rect":[32,48,16,16]}`.
+   The rectangle is in room pixels. Convert the origin once. Verify the
+   convention in [intgrid.py](../../../tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/intgrid.py).
+   If offsets are unsupported, show that layer as read-only until the
+   shared conversion handles it. Never substitute another layer or
+   silently use a default grid for a missing definition.
+3. Reuse `_layout` → `cells` →
+   [room_overrides.apply_level](../../../tools/ambition_ldtk_tools/ambition_ldtk_tools/room_overrides.py).
+   Validate the layer and value at the operation boundary. Check how
+   each layer reaches the game. Start with Collision and Water. Add
+   Climbable and Structure where supported. A gesture gives one
+   operation batch and one undo. A canceled or empty stroke writes nothing.
+4. Check one click, a reverse drag, a boundary, zoom and pan, erase,
+   a second grid size, and two layers at the same spot. Verify the
+   untouched CSV, actual footing or water response, undo and regeneration.
+   Keep this first change local. Show that the scenery has not been
+   evaluated until task 3 is available.
+
+### 3. Resolve dependencies once and preview a refit — lead
+
+1. Factor a common planner from `prepare` and `_fast_apply`. Expand
+   exits and building doors, identify all touched rooms and source
+   owners, then stage layout before resolving any cards. Reuse
+   `dressing.redress` and [scenery.py](../../../tools/ambition_ldtk_tools/ambition_ldtk_tools/scenery.py).
+   Use the same fit, ground, exclusion, backdrop and superseded-prop
+   rules as `scenery apply`. Never implement the fit in Rust.
+2. Compare three versions by placement ID including copy suffixes.
+   **A** is the saved sidecar and backdrop. **B** is the current recipe
+   on unchanged layout. **C** is the same calculation on staged layout
+   and proposed edits. Show A→B as existing drift, B→C as the edit's
+   effect, and A→C as the actual write. Include additions, removals,
+   movement, depth, crop, coverage, backdrop and changes to LDtk fields
+   or props. Preserve unrelated rooms and the source recipe on a local
+   refit. Show missing art, orphan references and unchecked cues.
+3. Resolve only affected rooms on preview or stroke completion. Cache
+   unchanged inputs. Do no fitting per frame, per mouse sample or
+   during ordinary play. If A equals B, include necessary local refits
+   in the proposed save. If A differs from B, show the difference
+   before replacing it. Offer a reviewed refit, keep the layout with
+   scenery explicitly pending, or cancel. For a generator-owned card,
+   name its generator and show the supported regeneration route.
+4. For a shared recipe, list the affected rooms **before** the write.
+   A local floor change must not rewrite the shared recipe. For a local
+   card move, use an existing per-room transform if one exists. Otherwise
+   defer that action until a local transform or recipe fork has explicit
+   ownership and undo. Never convert a local drag into a global edit.
+5. Offer the same comparison after an external LDtk save and on reopen.
+   For an already saved layout, use the last known layout as B only
+   when available. Otherwise report saved versus resolved with unknown
+   cause. Do not claim the last stroke caused all drift. Check the
+   generated-room ownership status before overwriting hand edits.
+6. Prove the lane example, a stroke with no effect, an existing drift,
+   an excluded copy, an unrelated shared consumer and a room without
+   cards. A second refit on unchanged input must produce no changes.
+
+### 4. Save, reload and undo one revision — lead
+
+1. Trace `send`, the worker, `read_replies`, `Fetched`, the server's
+   `/api/dress` and `_ask_the_game_to_reload`. Keep the script fallback
+   on the same planner. If the source palette is unavailable, show how
+   to start the server. Disable edits that need the missing data.
+2. Give each request a room, revision and request ID. Include the
+   actual inputs to the plan in the revision. Check the map, sidecar,
+   overrides, generator record, bindings and recipes. Invalidate
+   `dressing._working` and the room model when any relevant input
+   changes. An LDtk file stamp alone cannot detect a recipe edit.
+   Recheck under the writer lock before publication. If a source changed,
+   retain the proposal and ask for a fresh preview. Do not replay a
+   relative move automatically after a timeout. Check the saved result.
+3. Use one `dressing.Stage` and one history entry for all affected
+   files. Prepare and validate all outputs first. Individual file
+   replacements can succeed separately. Save recovery data before the
+   first replacement. Restore earlier writes on failure, including
+   removal of files created by the failed save. Detect an interrupted
+   save on reopen. Undo must detect a later external edit before it
+   restores a file. Preserve unrelated edits.
+4. Coalesce file notifications for the batch. Publish the complete
+   room revision to the game only after the last write. Keep the
+   previous playable revision until collision, entities and art are
+   ready together. Distinguish saved, loaded and reload failed in the
+   panel. Allow a retry of the reload alone. A late reply must not
+   replace another room's palette or clear newer edits. Discard
+   removes the preview without changing the saved room.
+5. Exercise one mixed save and undo across a restart. Inject a failure
+   on the second replacement. Check all files and live state. Also try
+   an external save during preview, a lost reply, a room change and a
+   failed reload. Compare the fast path and CLI on identical copies.
+
+### 5. Inspect, move and edit simple entities — Qwen4
+
+1. Start with one existing light or label. Use the source layer and
+   entity IID for selection. List authored objects even when the game
+   does not draw them. Show the pivot, box, layer, type, optional
+   gameplay ID and fields. Use the existing selection cycle for overlaps.
+   Check a nonzero pivot and layer offset. Do not treat a runtime spawn
+   or a scenery card as a source entity.
+2. Extend the panel's `Kind` handling from the source definitions.
+   Read the world's field types, defaults, nullability, enum values
+   and limits. Start with scalar fields. Keep unsupported data visible
+   and read-only. Preserve unknown fields and untouched instances.
+3. Reuse `move_prop` and `set_prop` by IID where supported. Trace
+   `_layout`, `room_overrides.apply_level` and the LDtk tool's
+   `edit/entity_edit.py`, `edit/entity_layer_rules.py` and
+   `edit/set_field.py`. Validate against the selected world's definitions
+   in Python. Keep reference edits and size changes for task 6.
+4. Move one of two identical objects. Set a field, clear a nullable
+   field, reject an invalid value and undo. Reopen in LDtk and the
+   game. Confirm the other object and its IID did not change. Repeat
+   on a generated room after regeneration.
+
+### 6. Extend creation, resize and references — lead, then Qwen4 by type
+
+1. Inventory the existing `AddKind`, `add_prop`, duplicate, remove
+   and `move_exit` paths. Add only missing operations to the common
+   writer and override replay. Use legal layers, definition defaults,
+   size limits, pivot, grid and permitted resize axes. Save dimensions
+   as instance dimensions. Keep a stable new IID through replay.
+2. Resolve references before clone, ID change or removal. Check both
+   LDtk entity references and gameplay IDs across registered worlds.
+   Show inbound links and the proposed edits. Generate distinct IDs
+   for copies. Remap internal links in a copied group. Keep external
+   links explicit. Leave a destructive operation unavailable if its
+   reference type cannot yet be resolved.
+3. Keep the existing building and door relation and paired exit move.
+   Show all affected rooms. Move an explicitly selected door only
+   once. Preserve intentional one-way links. Check the
+   [connection rules](../../concepts/level-connections.md).
+4. Give Qwen4 one supported type per change after the reference rules
+   work. Verify create, resize, duplicate, remove, undo and regeneration
+   for each applicable action. Run a real crossing both ways for a
+   paired exit. Verify the destination and body position.
+
+### 7. Decide whether to paint artwork tiles — separate investigation
+
+The workshop and lane use 16 px IntGrids for Collision, Water, Structure
+and Climbable. They also have entity layers. Neither has a manual Tiles
+layer. First identify a room that needs individually selected artwork.
+
+1. Trace a manual tile from LDtk through
+   `crates/ambition_platformer2d_ldtk/src/project.rs` to a visible
+   draw. Reading `gridTiles` does not prove the game draws them.
+   The bulk conversion in `edit/tile_paint.py` is not a brush.
+   Distinguish manual tiles, derived `autoLayerTiles` and terrain
+   drawn by the game from collision. For derived art, edit its input.
+2. If needed, prove one manual tile survives save, reload, undo and
+   regeneration. Account for tileset UID, atlas spacing and padding,
+   source rectangle, flips, offsets, stacking and erase. Verify that
+   changing art alone leaves collision intact. If rendering is missing,
+   scope that work separately before adding a palette.
+3. After independent selection works, consider a group move. Translate
+   each selected source once, clear and paste overlapping cells from
+   a snapshot, then resolve dependents once. Preview clipping and
+   shared edits before publication. Do not shift every card in a room.
+
+## Verification and finish
+
+Use the [editor recipe](../../recipes/editing-a-room-in-the-game.md)
+for startup. From the repository root, inspect a room without writes.
+
+```sh
+scripts/regen/scenery.sh check --room intro_hobford_lane
+scripts/regen/scenery.sh plan --room intro_hobford_lane
+git -C game/ambition_map_assets status --short
+```
+
+A check exit of 1 can indicate existing drift. Record it before editing.
+Run the tool tests for the changed behavior in the LDtk tool environment
+(`tests/test_dressing.py`, `tests/test_room_overrides.py`,
+`tests/test_scenery_file.py`). Use the repository target storage check
+before Cargo. Run `cargo check -p ambition_app` for panel changes.
+For changed exits also run `python3 scripts/checks/check_world_graph_is_navigable.py`.
+Check that filtered tests actually ran.
+
+On the isolated map copy, use the LDtk tool's `diff semantic` against
+the starting revision. Inspect sidecar, recipe, override and generator
+record diffs separately. Open the result in native LDtk. In the game
+use the medium quality profile and confirm it in the log. Capture the
+same view before preview, after load and after undo. Walk the edited
+surface and check support, seams and occlusion while the camera moves.
+Record any unavailable check. Do not infer visual success from a file diff.
+
+Close the core work when tasks 1–6 pass for the supported layers and
+entity types, the editor recipe names the limits, and ordinary external
+LDtk changes can be reviewed without overwriting scenery. Record the
+tile decision separately. No model evaluation or human playtest is
+required to start or finish this work.

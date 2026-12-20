@@ -57,6 +57,22 @@ env PYTHONPATH=tools/ambition_ldtk_tools python3 -m ambition_ldtk_tools room vie
 python3 scripts/dev/room_tour.py --launch intro_hobford   # photographs as played
 ```
 
+## Check scenery after a layout edit
+
+Cards use room coordinates in `<world>.scenery.json`. Moving a floor
+or entity in LDtk or painting collision in the game leaves the saved
+cards in place. Compare the fit before and after a layout change.
+
+```sh
+scripts/regen/scenery.sh check --room intro_hobford_lane
+scripts/regen/scenery.sh plan --room intro_hobford_lane
+```
+
+Replace the room name with a room that has a scenery recipe. A difference
+can predate your edit. Review the proposed cards, backdrop and prop
+removals before you apply a fit. A recipe edit can affect several rooms.
+See the [editor plan](../planning/engine/in-game-room-editing.md).
+
 ## Check
 
 - `git -C game/ambition_map_assets diff --stat` names the files an edit wrote.

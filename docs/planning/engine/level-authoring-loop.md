@@ -8,6 +8,7 @@ promoted) and the editor gate (no new editor).
 [authoring tool survey](authoring-tool-survey.md),
 [tooling layout and Ambition Editor](tooling-layout-and-editor-consolidation.md),
 [inspection and workbench](inspection-diagnostics-and-workbench.md).
+The [Shift+F11 extension](in-game-room-editing.md) uses the existing editor.
 **Background research:** [level editors for humans and agents](../../related-work/level-editors-for-humans-and-agents.md)
 (2026-12-18): existing editors, LLM authoring evidence, generated-plus-manual patterns.
 

@@ -147,7 +147,6 @@ title: creator_intro__training
 <<command "world.set_flag" "intro_creator_greeted" true>>
 <<command "world.set_flag" "intro_returning_to_desk" false>>
 <<command "actor.release" "@talker">>
-<<command "actor.walk_to" "@talker" "intro_practice_station" "goes_on_its_way">>
 Garrett: Jump onto the low block under the arrow on the left. Hold Jump for more height.
 <<command "world.set_flag" "intro_greeting_started" false>>
 <<command "world.set_flag" "intro_training_active" true>>

@@ -106,6 +106,8 @@ fn lesson() {
         && abs(teacher.position[0] - stations[0].position[0]) <= global::TEACHING_STATION_RADIUS;
     state.visit = 0;
     if state.phase == 0 {
+        // A restored lesson can start without the invitation dialogue.
+        this.command("actor.walk_to npc_creator intro_practice_station goes_on_its_way");
         state.phase = 1;
     }
     if state.phase == 1 {

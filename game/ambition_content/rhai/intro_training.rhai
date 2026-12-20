@@ -56,10 +56,14 @@ fn visit(room, phase) {
             || abs(listener.position[0] - host.position[0]) > global::SPEAKING_DISTANCE
             || abs(listener.position[1] - host.position[1]) > 160.0 { continue; }
         if !("intro_workshop_welcomed" in room.flags) && !("alice_met_scout" in room.flags) {
-            this.scene("intro_workshop_welcome");
-            return phase;
+            if phase == 2 || !("intro_greeting_started" in room.flags) {
+                this.scene("intro_workshop_welcome");
+            }
+            return 3;
         }
         if !("intro_invited" in room.flags) && !("alice_met_scout" in room.flags) {
+            let side = if listener.position[0] < host.position[0] { "left" } else { "right" };
+            this.command("actor.face npc_creator " + side);
             this.scene("intro_workshop_invitation");
         }
         break;

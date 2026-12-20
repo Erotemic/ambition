@@ -445,6 +445,16 @@ fn the_workshop_welcome_can_be_joined_through_garrett() {
     let at = app.world().get::<BodyKinematics>(garrett).unwrap().pos;
     put_body_at(&mut app, body, at - ambition_platformer2d::engine_core::Vec2::new(90.0, 0.0));
     for _ in 0..600 {
+        if flag(&app, "intro_greeting_started") {
+            break;
+        }
+        app.update();
+    }
+    assert!(flag(&app, "intro_greeting_started"));
+    let host = app.world().get::<BodyKinematics>(garrett).unwrap();
+    let guest = app.world().get::<BodyKinematics>(alice).unwrap();
+    assert!(host.pos.x < guest.pos.x && host.facing > 0.0 && guest.facing < 0.0);
+    for _ in 0..600 {
         if flag(&app, "intro_invited") {
             break;
         }
@@ -452,9 +462,7 @@ fn the_workshop_welcome_can_be_joined_through_garrett() {
     }
     assert!(flag(&app, "intro_invited"));
     assert!(!flag(&app, "alice_met_scout"));
-    let host = app.world().get::<BodyKinematics>(garrett).unwrap();
-    let guest = app.world().get::<BodyKinematics>(alice).unwrap();
-    assert!(host.pos.x < guest.pos.x && host.facing > 0.0 && guest.facing < 0.0);
+    assert!(app.world().get::<BodyKinematics>(garrett).unwrap().facing < 0.0, "Garrett turns to Scout");
     converse(&mut app, "npc_creator", &["Not today.", "I'll stay here today.", "‹go›"]);
     assert!(flag(&app, "alice_met_scout"));
     let log = app.world().resource::<ambition_platformer2d::dialog::RecentDialogue>();

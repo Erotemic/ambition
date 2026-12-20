@@ -361,8 +361,6 @@
         0.5,
         0
       ],
-      "loop_frames": 8,
-      "frame_ms": 120,
       "paint": 3,
       "tint": "#b9ded8",
       "opacity": 0.84
@@ -387,8 +385,6 @@
         0.5,
         0
       ],
-      "loop_frames": 8,
-      "frame_ms": 120,
       "paint": 4,
       "tint": "#b9ded8",
       "opacity": 0.84

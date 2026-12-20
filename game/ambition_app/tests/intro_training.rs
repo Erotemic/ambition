@@ -158,6 +158,8 @@ fn the_raiders_wait_in_view_until_the_last_line_is_dismissed() {
     crate::common::walk::rest_for_the_night(&mut sim);
     let mut saw_raider = false;
     let mut charge_released = false;
+    let mut saw_bar = false;
+    let mut saw_breach = false;
     // No charge lies on the workshop floor: the raiders carry theirs.
     {
         let world = sim.world_mut();
@@ -175,6 +177,17 @@ fn the_raiders_wait_in_view_until_the_last_line_is_dismissed() {
             .collect();
         charge_released |= world.query::<(&SimId, &ambition_platformer2d::held_items::ReleasedAs)>()
             .iter(world).any(|(id, _)| bound.contains(id));
+        for (id, door) in world.query::<(&SimId, &ambition_platformer2d::breakables::BreakableFeature)>().iter(world) {
+            if *id == SimId::placement("intro_barn_door") {
+                if door.broken() {
+                    assert!(saw_bar && charge_released, "the blast must follow the throw");
+                    saw_breach = true;
+                } else {
+                    assert!(door.blast_only());
+                    saw_bar = true;
+                }
+            }
+        }
         let active = sim.world().resource::<ActiveCutscene>();
         let raider_speaks = active.iter().any(|playing| playing.presentation.speaker_character_id == "npc_lab_raider");
         if raider_speaks {
@@ -183,7 +196,7 @@ fn the_raiders_wait_in_view_until_the_last_line_is_dismissed() {
                 (creator.pos.x - 1060.0).abs() < 24.0,
                 "the Creator reaches the bench: {creator:?}"
             );
-            assert!(charge_released && !sim.world().resource::<AmbitionGameSave>().data().flag("intro_door_barred"),
+            assert!(saw_breach && !sim.world().resource::<AmbitionGameSave>().data().flag("intro_door_barred"),
                 "the charge broke the bar on the barn door");
             let world = sim.world_mut();
             let raiders: Vec<_> = world.query::<(&CharacterForm, &ae::BodyKinematics)>()

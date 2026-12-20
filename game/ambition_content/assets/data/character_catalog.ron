@@ -3875,10 +3875,10 @@
             standing_height: Some(59.7),
             composition: None,
             default_action_set: "goblin_brute_maul",
-            locomotion: Some((run_speed: 105.0, move_style: WalkHeavy)),
+            locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             autonomous_profile: Some((
                 template: MeleeBrute,
-                aggro_radius: 460.0,
+                aggro_radius: 1850.0,
                 attack_range: 44.0,
                 patrol_effort: 0.65,
                 chase_effort: 1.0,

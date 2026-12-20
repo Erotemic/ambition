@@ -553,40 +553,42 @@
             Dialogue(speaker_character_id: "npc_creator",
                 text: "Who's there? Scout, away from the door."),
             Command(line: "actor.walk_to @dennis intro_bench_station runs_where_sent"),
-            CameraPan(target: (1240.0, 284.0), seconds: 0.55),
+            Command(line: "actor.face @dennis right"),
+            CameraPan(target: (1180.0, 278.0), seconds: 0.48),
             SetFlag(id: "intro_raiders_coming", on: true),
             WaitUntil(condition: "actor.group_count npc_lab_raider 3 @dennis"),
-            // Garrett barred the door at nightfall (`intro_door_barred`). One
-            // raider steps up to it, draws the breach charge from its pouch
-            // and throws it; the charge breaks the bar (the flag is cleared
-            // after the blast), so the door is open from then on. A door that
-            // is already open is not breached again.
-            Branch(condition: "world.flag_set intro_door_barred", then: [
-                // Its walk answers when it ends; a walk that cannot end there
-                // still throws from where it stands.
-                Attempt(line: "actor.walk_to @breacher intro_breach_throw runs_where_sent", seconds_at_most: 4.0, if_late: Cancel),
-                Command(line: "actor.face @breacher left"),
+            // Start the run outside the shot. The other two stop clear of the charge.
+            Branch(condition: "world.flag_set intro_door_barred and not breakable.broken placement:intro_barn_door", then: [
+                Command(line: "actor.form_up npc_lab_raider intro_breach_throw 72 runs_where_sent"),
+                CameraPan(target: (1376.0, 280.0), seconds: 0.95),
+                WaitFor(condition: "actor.group_arrived npc_lab_raider @dennis", seconds_at_most: 3.5),
+                Command(line: "actor.face npc_lab_raider left"),
                 Attempt(line: "actor.draw @breacher bomb", seconds_at_most: 1.0, if_late: Cancel, then: [
+                    Wait(seconds: 0.24),
                     Attempt(line: "actor.throw_at @breacher intro_barn_door_aim", seconds_at_most: 2.0, if_late: Cancel, then: [
-                        Wait(seconds: 1.2),
+                        WaitFor(condition: "breakable.broken placement:intro_barn_door", seconds_at_most: 4.0),
                     ]),
                 ]),
-                SetFlag(id: "intro_door_barred", on: false),
+                Branch(condition: "not breakable.broken placement:intro_barn_door", then: [
+                    Fail(reason: "The breach charge did not break the workshop door."),
+                ]),
+                Wait(seconds: 0.28),
             ]),
+            SetFlag(id: "intro_door_barred", on: false),
             Command(line: "actor.form_up npc_lab_raider intro_raider_station -48 runs_where_sent"),
+            CameraPan(target: (1160.0, 282.0), seconds: 0.65),
             // Where they stand when they speak is staging, not a result the
             // story needs: a walk that fails must not hold the scene.
             WaitFor(condition: "actor.group_arrived npc_lab_raider @dennis", seconds_at_most: 5.0),
             WaitFor(condition: "actor.arrived @dennis", seconds_at_most: 3.0),
-            CameraPan(target: (1155.0, 282.0), seconds: 0.32),
             Command(line: "actor.face npc_lab_raider @dennis"),
             Command(line: "actor.face @dennis npc_lab_raider"),
             Dialogue(speaker_character_id: "npc_lab_raider",
-                text: "Told you. Authority gear."),
+                text: "Look at the casing. Authority work."),
             Dialogue(speaker_character_id: "npc_lab_raider",
-                text: "Grab the robot. Anything with a lock on it, too."),
+                text: "Pin them down. The boss wants that case."),
             Dialogue(speaker_character_id: "npc_creator",
-                text: "Leave Scout alone. Get out of my workshop."),
+                text: "Scout, with me. Keep them away from the bench!"),
             CameraRelease(seconds: 0.25),
             Command(line: "actor.release npc_lab_raider"),
             Command(line: "actor.release @dennis"),

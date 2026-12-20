@@ -188,7 +188,6 @@ fn the_intro_world_authors_the_flag_that_opens_each_gated_wall() {
             ("hobford_barrier", "world.flag_set hobford_barrier_lifted"),
             // Shut on purpose: no chapter opens the eastern pass yet.
             ("hobford_eastern_pass_rockfall", "world.flag_set hobford_eastern_pass_open"),
-            ("intro_barn_door", "not world.flag_set intro_door_barred"),
             ("reliquary_screen", "encounter.cleared intro_barrow_reliquary_watch"),
             ("royal_treasury_grille", "boss.cleared intro_barrow_king_vigil"),
             ("wheel_lower_gate", "world.switch_on barrow_counterweight"),

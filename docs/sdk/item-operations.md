@@ -81,7 +81,7 @@ roles: [("breacher", FirstOf("npc_lab_raider")),
 beats: [
     Attempt(line: "actor.draw @breacher bomb", seconds_at_most: 1.0, then: [
         Attempt(line: "actor.throw_at @breacher intro_barn_door_aim", seconds_at_most: 2.0, then: [
-            WaitFor(condition: "world.flag_set intro_barn_door_broken", seconds_at_most: 6.0),
+            WaitFor(condition: "breakable.broken placement:intro_barn_door", seconds_at_most: 4.0),
         ]),
     ]),
 ],

@@ -12,6 +12,13 @@ pub(super) fn convert_player_start(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissi
     Ok(RoomEmission::spawn(ctx.min + ctx.size * 0.5))
 }
 
+fn placement_presence(entity: &LdtkEntityInstance) -> Result<Option<ambition_platformer2d_world::placements::PresenceCondition>, String> {
+    field_text(entity, "present_when")
+        .map(|text| ambition_platformer2d_world::placements::PresenceCondition::parse(&text))
+        .transpose()
+        .map_err(|error| format!("{} `present_when`: {error}", entity.identifier))
+}
+
 /// Surface-shaped identifiers (`Solid`, `OneWayPlatform`, `BlinkWall`,
 /// `HazardBlock`, `PogoOrb`, `ReboundPad`, `BreakablePlatform`,
 /// `BreakablePogoOrb`) all share one typed parse → compile pipeline, so
@@ -25,6 +32,9 @@ pub(super) fn convert_surface(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, S
     let spec = parse_surface_spec(entity, min, size, name.clone())?;
     let compiled = compile_surface(&spec)?;
     let mut emission = RoomEmission::from_compiled(compiled);
+    for placement in &mut emission.placements {
+        placement.present_when = placement_presence(entity)?;
+    }
     if let Some(text) = field_string(entity, "color").map(|text| text.trim().to_string()).filter(|text| !text.is_empty()) {
         let color = parse_block_color(&text)
             .ok_or_else(|| format!("'{name}' authors color `{text}`, which is not a colour (#RRGGBB or #RRGGBBAA)"))?;
@@ -658,10 +668,7 @@ pub(super) fn convert_npc_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission,
         aabb,
     );
     record.name = name;
-    record.present_when = field_text(entity, "present_when")
-        .map(|text| ambition_platformer2d_world::placements::PresenceCondition::parse(&text))
-        .transpose()
-        .map_err(|error| format!("NpcSpawn `present_when`: {error}"))?;
+    record.present_when = placement_presence(entity)?;
     // A prize behind a stage door arrives behind the playable plane.
     record.arrives_in = spawn_plane(entity, "arrives_in", "NpcSpawn", &record.name)?;
     Ok(RoomEmission::placement(record))

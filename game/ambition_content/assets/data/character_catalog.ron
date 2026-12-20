@@ -15757,7 +15757,7 @@
         // included, as the house dogs count it) keeps it low beside them.
         "npc_evil_attack_hound": (
             display_name: "Attack Hound",
-            manifest: "sprites/full/evil_attack_hound_spritesheet.ron",
+            manifest: "sprites/full/evil_attack_hound_booties_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(50.0),
@@ -15776,10 +15776,10 @@
         ),
         hall_dialogue_id: Some("hall_npc_evil_attack_hound"),
         ),
-        "npc_evil_attack_hound_booties": (
+        "npc_evil_attack_hound_barefoot": (
             form_of: Some("npc_evil_attack_hound"),
-            display_name: "Attack Hound (booties)",
-            manifest: "sprites/full/evil_attack_hound_booties_spritesheet.ron",
+            display_name: "Attack Hound (barefoot)",
+            manifest: "sprites/full/evil_attack_hound_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(50.0),

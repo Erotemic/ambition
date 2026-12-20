@@ -1294,10 +1294,10 @@ Attack Hound: GRRRRRR.
 -> Can I see the tag?
     Attack Hound: *the tag has the regime's mark on it, and the dog will not let you closer*
 -> Put on the booties.
-    <<transform "npc_evil_attack_hound_booties">>
+    <<transform "npc_evil_attack_hound">>
     <<jump hall_npc_evil_attack_hound>>
 -> Take off the booties.
-    <<transform "npc_evil_attack_hound">>
+    <<transform "npc_evil_attack_hound_barefoot">>
     <<jump hall_npc_evil_attack_hound>>
 ===
 

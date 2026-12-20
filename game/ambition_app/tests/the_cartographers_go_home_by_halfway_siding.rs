@@ -31,7 +31,7 @@ fn after_the_bear() -> ambition_platformer2d::session::AmbitionGameSaveData {
 
 /// ⭐ THE SMASHED DIAL GOES ONE WAY, AND THEY ARRIVE. LEGAL is refused at
 /// the smashed dial, SIDING opens, and at Halfway Siding the arrival plays
-/// and both cartographers walk to the inn (`intro_arrived_siding`).
+/// and each cartographer reaches a cot at the inn.
 #[test]
 fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
     let mut sim = room_with(CLEARING, after_the_bear());
@@ -42,7 +42,7 @@ fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
 
     let flag = |sim: &mut ambition_app::Platformer2dSimHarness, id: &str| save(sim).flag(id);
     for frame in 0..60 * 180 {
-        if flag(&mut sim, "intro_arrived_siding") {
+        if flag(&mut sim, "intro_arrived_siding") && flag(&mut sim, "intro_bob_at_the_inn") {
             break;
         }
         sim.step(ambition_app::AgentAction { confirm: frame % 10 == 0, ..crate::common::base() });
@@ -62,9 +62,10 @@ fn the_smashed_dial_takes_the_cartographers_to_halfway_siding() {
             .join(" | ")
     };
     assert_eq!(
-        ["intro_departed", "intro_siding_arrival_seen", "intro_arrived_siding"].map(|id| flag(&mut sim, id)),
-        [true; 3],
-        "(came out, arrival played, at the inn) at Halfway Siding; journeys {journeys}; bodies {bodies}"
+        ["intro_departed", "intro_siding_arrival_seen", "intro_siding_walk_begun", "intro_arrived_siding", "intro_bob_at_the_inn"]
+            .map(|id| flag(&mut sim, id)),
+        [true; 5],
+        "(came out, arrival played, walk started, Alice at the inn, Bob at the inn) at Halfway Siding; journeys {journeys}; bodies {bodies}"
     );
     assert_eq!(room_id(&mut sim), STATION, "Scout stays where the ring put it");
 }

@@ -248,11 +248,12 @@ fn show_overheard_line(
     // A new line starts at zero. A pause or instant reveal has no typing interval.
     if let Some(mut sfx) = sound.filter(|_| policy.speech_blips && !new_line && time.delta_secs() > 0.0) {
         let previous = reveal.visible_chars(words.chars().count(), previous_elapsed);
-        if let Some(id) = ambition_dialog::typewriter_blip(
+        let cue = ambition_dialog::typewriter_blip(
             voice_catalog, speaker, &scene.id, ambition_dialog::DialogSpeechStyle::Normal,
             words, previous, body.chars().count(),
-        ) {
-            let pos = speaker_at(speaker)?.pos;
+        );
+        if let Some((id, source)) = cue.and_then(|id| speaker_at(speaker).map(|source| (id, source))) {
+            let pos = source.pos;
             sfx.in_space(room.map(|room| ambition_sfx::SfxSpace(room.ordinal())))
                 .write(ambition_sfx::SfxMessage::Play {
                     id,

@@ -10,7 +10,7 @@ to distinguish approved details from provisional content.
 
 1. [Leave the Plough and cottage](../engine/room-transition-loading.md#t0--keep-a-valid-crossing-when-its-destination-changes)
    while residents move through town. Check the first press.
-2. [Follow Duckworth through the mail tram](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
+2. [Follow Duckworth from the workshop](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
    Compare his feet and body with the two travelers on the surface.
 3. Listen to [overheard speech](act-zero.md#sound-for-nonblocking-dialogue)
    before and during a join. Check both cast pairs.
@@ -75,8 +75,8 @@ survey. Return to Alice after delivery, or decline twice, to learn about
 the charger. To end the day, select the night control at the charger or
 confirm the rest choice with Garrett. Alice must walk out before night.
 
-Bob's survey pass opens the Authority service incline and west mail tram.
-Both stops are on the public side of the ring barrier. Anyone who uses
+Bob's survey pass opens the Authority service incline and the viaduct.
+The high road stays outside the ring barrier. Anyone who uses
 the incline can reach the gate office before the ring is open. The public road stays open throughout.
 The lower Barrow gates currently require the raid. The target is an early
 route to the King with the starting kit. Keep unnoticed listening optional.
@@ -128,7 +128,7 @@ cargo test -p ambition_app --test app_it -- --ignored the_opening_is_played
    if Scout misses the meeting.
 3. Bob arranges access through the Gate Authority checkpoint. Make that
    access persist after a save and reload. Compare the public road with
-   the incline and west mail tram using the opening movement kit. The
+   the incline and viaduct using the opening movement kit. The
    lower public road stays open. The ring has its own operating rules.
    Show the river and canyon on the first trip. Leave the full lower
    route for later abilities.
@@ -164,10 +164,8 @@ both orders of rescue and news, and a reload during Alice's search or Bob's
 return. Verify that deferring passage leaves Scout free to explore and that
 accepting it leads through the bear encounter to Halfway Siding.
 
-The return-route check walked from the meeting to the workshop with the
-opening movement kit. The public road took 2,672 simulation frames
-(45 seconds). The service incline and mail tram took 967 frames
-(16 seconds). The route check excludes the map conversation.
+Run `the_survey_pass_opens_the_high_road` to walk both return routes
+from the survey meeting with the opening movement kit.
 
 The save checks cover the survey pass at the meadow checkpoint and Bob's
 return after rescue. Bob has the same saved identity at the meadow, in the
@@ -377,8 +375,7 @@ changed:
 - **The lane, second pass.** Its recipe's left-front plants and seedheads
   read as growing under the hill; they are hidden in the lane alone (the
   row's `exclude_ids`, by the new `hide_card` dress op), and Slatewater keeps
-  them. The WEST MAIL STOP board stood in front of the tram booth's door; a
-  MAIL TRAM slate is on the booth, as at the precinct end.
+  them.
 - **Hobford's day.** Gherkin keeps a day (stall; vegetables to the inn at
   noon; his cabbage at the commons, where the mayor walks) and Purl keeps
   one (mending at her stall; Kit's at noon; supper at the inn).

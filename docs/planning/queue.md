@@ -27,7 +27,7 @@ calling it done, and go on to the next.
 2. **Hobford polish (Jon, 2026-11-14; human playtest 2026-12-13).**
    Follow the [Act Zero production plan](game/act-zero.md) through the
    first playable Western arrival. Start with [the rejected Hobford exits](engine/room-transition-loading.md#t0--keep-a-valid-crossing-when-its-destination-changes)
-   and [Duckworth at the mail tram](engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
+   and [Duckworth at the workshop exit](engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
    Use the [playtest guide](game/act-zero-playtest.md) for current behavior
    and regression checks.
    [Hobford polish](game/hobford-polish.md)

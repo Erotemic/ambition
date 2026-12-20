@@ -14,7 +14,7 @@ applies are in the [level design guide](../../authoring/level-design-guide.md).
 
 Follow the [Act Zero production plan](act-zero.md) and [content decisions](../../authoring/content-decisions.md).
 The [playtest guide](act-zero-playtest.md) records the reunion fix.
-Start the next pass with travel out of town buildings and the mail tram.
+Start the next pass with travel out of town buildings and across the viaduct.
 Reassess the old layout, chest rewards and provisional sprites in play.
 
 ## Valley geography review
@@ -30,7 +30,8 @@ Salt mine ← adit ← foot of cliff       downtown              gorge
 Western Falls → Narrows ─────────────→ mill race ─────────→ clam banks
 ```
 
-The mail tram leaves from the upper landing. The mine returns to the
+Jump from the upper landing to the guarded road above the woods.
+Walk off the landing to reach the steps. The mine returns to the
 woods through the oak. Keep a clear view of a traveler on each stair.
 Check the foreground scenery in the gorge when the camera follows a fall.
 
@@ -56,7 +57,7 @@ and reach later. Check the view back on the return trip.
 
 | Area | What to establish in play |
 |---|---|
-| Workshop, ridge and woods | Show the source of the river and the mine mouth from the descent. Distinguish the high forest path from the road below. Check the sight line from the tram. |
+| Workshop, ridge and woods | Show the source of the river and the mine mouth from the descent. Distinguish the high forest path from the road below. Check the sight line from the high road. |
 | High meadow | Show how the shepherd and dog reach the flock. Keep the public road clear below the checkpoint. Check the route home after dark. |
 | Hobford and downtown | Match each street door to its interior and return. Find the school, Prudence's trade, the repair shop and the practice yard. Show where the people who work there live. Check the homes of Agnes and Kit, and Rusk and Pip. |
 | Mill and gorge | Locate Goose's cottage, the mill race, the clam workers' path and the dry dump. Check where the King can scavenge. A junk pile among the graves does not establish that route. |
@@ -215,7 +216,7 @@ Cumference can walk with the traveler to the arch, keep watch there,
 then return to the inn. The traveler can continue into the mine alone.
 A guard can refuse if the group needs to leave soon.
 
-Follow Duckworth through the [mail tram](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
+Follow Duckworth from the [workshop exit](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
 Give the party clear waiting places outside the new
 [side entrance](act-zero.md#act0-mouth--enter-the-mountain-from-the-side).
 Review [Sir Cumference against the first rat](character-combat-quality.md#the-first-salt-mine-rat).

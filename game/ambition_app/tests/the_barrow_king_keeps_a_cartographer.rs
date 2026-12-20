@@ -368,3 +368,42 @@ fn bob_comes_to_the_bars_when_scout_walks_up() {
     let lines = crate::alices_reading_reaches_bob::converse_walked(&mut app, "npc_bob", &["I'll get the key."]);
     assert!(lines.iter().any(|line| line.contains("Can you get me out of here?")), "Bob talks through the bars: {lines:?}");
 }
+
+/// A clear just before rest and a lost rematch after an earlier victory
+/// both send the original surveyor home without a rescue.
+#[test]
+fn bob_returns_uncaptured_after_an_early_victory() {
+    use ambition_app::{AmbitionSim as _, Platformer2dSimHarness};
+    use ambition_platformer2d::actors::body::journey::{canonical_occurrence, Journeys};
+    use ambition_platformer2d::persistence::save_data::PersistedEncounterState;
+    use crate::common::{base, fixed_60hz_room_options, walk::rest_for_the_night};
+
+    for rematch in [false, true] {
+        let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
+        save.set_flag("intro_wake_seen", true);
+        save.set_flag("alice_left_workshop", true);
+        save.set_flag("intro_barrow_king_fell", rematch);
+        save.set_boss("intro_barrow_king_vigil", if rematch {
+            PersistedEncounterState::Failed
+        } else {
+            PersistedEncounterState::Cleared
+        });
+        let options = fixed_60hz_room_options("intro_wake_room").with_save(save);
+        let mut sim = Platformer2dSimHarness::new_with_options(options).expect("the workshop opens");
+        sim.step_n(base(), 30);
+        let bob = canonical_occurrence(sim.world_mut(), "npc_bob").unwrap();
+        rest_for_the_night(&mut sim);
+        for _ in 0..1200 {
+            sim.step(base());
+            if sim.world().resource::<AmbitionGameSave>().data().flag("intro_raid_ready") {
+                break;
+            }
+        }
+        let save = sim.world().resource::<AmbitionGameSave>().data();
+        assert!(save.flag("intro_raid_ready") && save.flag("bob_avoided_capture"));
+        assert!(!save.flag("intro_bob_capture_pending") && !save.flag("bob_cage_unlocked"));
+        let home = sim.world().resource::<Journeys>().records.get(&bob);
+        assert!(save.flag("bob_back_at_the_plough") || home.is_some_and(|trip| trip.room == PLOUGH),
+            "Bob should head home on the first night, rematch={rematch}, journey={home:?}");
+    }
+}

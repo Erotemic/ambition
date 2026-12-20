@@ -894,6 +894,11 @@
   },
   {
    "room": "intro_fell",
+   "exclude_ids": [
+    "right-foreground-bank",
+    "right-front-plants",
+    "right-front-scrub"
+   ],
    "world": "fantasy.ldtk",
    "recipe": "fantasy_foothills_layered",
    "fit": {

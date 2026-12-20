@@ -279,7 +279,11 @@ title: alice_workshop
     <<elseif verdict("world.flag_set", "intro_recharge_ready") == "satisfied">>
         <<jump alice_workshop__charge>>
     <<elseif verdict("world.flag_set", "alice_errand_accepted") == "satisfied">>
-        Alice: Bob's meeting the mayor by the west end of Hobford. Follow the public road through the woods and across the meadow.
+        <<if verdict("world.flag_set", "hobford_survey_meeting_done") == "satisfied">>
+            Alice: If you've missed Bob at the meadow, try the Barrows. He wanted to count the steps down to the vault.
+        <<else>>
+            Alice: Bob's meeting the mayor by the west end of Hobford. Follow the public road through the woods and across the meadow.
+        <<endif>>
         -> I can't take the map after all.
             <<command "world.set_flag" "alice_errand_accepted" false>>
             <<jump alice_workshop__decline>>
@@ -294,7 +298,11 @@ title: alice_workshop
 title: alice_workshop__ask
 ---
 <<present_speaker "npc_alice">>
-Alice: Bob's meeting Mayor Widdershins just outside Hobford. Would you take him the map while I catch up with Garrett?
+<<if verdict("world.flag_set", "hobford_survey_meeting_done") == "satisfied">>
+    Alice: Bob wanted to survey the Barrows after he saw the mayor. If you go that way, would you take him this map?
+<<else>>
+    Alice: Bob's meeting Mayor Widdershins just outside Hobford. Would you take him the map while I catch up with Garrett?
+<<endif>>
 -> I'll take it.
     <<jump alice_workshop__map>>
 -> Not today.
@@ -343,7 +351,11 @@ title: alice_workshop__map
 ---
 <<present_speaker "npc_alice">>
 <<command "world.set_flag" "alice_errand_accepted" true>>
-Alice: Thank you. Take the public road through the woods and across the meadow. You'll see them before you get into town.
+<<if verdict("world.flag_set", "hobford_survey_meeting_done") == "satisfied">>
+    Alice: Thank you. The Barrows are east of Hobford, across the gorge. Look for the big mound.
+<<else>>
+    Alice: Thank you. Take the public road through the woods and across the meadow. You'll see them before you get into town.
+<<endif>>
 Alice: Let Bob connect to your map. He's been measuring the old roads.
 <<checkpoint>>
 ===
@@ -386,9 +398,13 @@ title: bob_survey_meeting
     Bob: I'm taking the public road east, past the farm and over the gorge. If you're going back, take the incline by the checkpoint sign.
     -> ‹go›
 <<else>>
-    <<command "world.set_flag" "survey_joined" true>>
     <<command "actor.face" "npc_bob" "@initiator">>
-    Bob: Hello. You're Scout, aren't you? Garrett said you might be out this way.
+    <<if verdict("world.flag_set", "survey_joined") == "satisfied">>
+        Bob: Here, have a look at this bend in the river.
+    <<else>>
+        Bob: Hello. You're Scout, aren't you? Garrett said you might be out this way.
+        <<command "world.set_flag" "survey_joined" true>>
+    <<endif>>
     <<if verdict("world.flag_set", "alice_errand_accepted") == "satisfied">>
         -> Alice sent this map for you.
             <<jump bob_survey_meeting__map>>
@@ -604,7 +620,11 @@ title: alice_clearing
 ---
 <<present_speaker "npc_alice">>
 <<if verdict("world.flag_set", "hobford_dial_smashed") == "satisfied">>
-    Alice: Try SIDING, Scout. If the barrier's still down, you'll need to lift it first.
+    <<if verdict("world.flag_set", "intro_bear_runs_seen") == "satisfied">>
+        Alice: Try SIDING, Scout. It's the only address the dial can still reach.
+    <<else>>
+        Alice: Stay clear of its paws!
+    <<endif>>
     -> ‹go›
 <<elseif verdict("world.flag_set", "intro_departure_begun") == "satisfied">>
     Alice: We'll meet you by the gate office, Scout.
@@ -685,14 +705,22 @@ title: bob_clearing
 ---
 <<present_speaker "npc_bob">>
 <<if verdict("world.flag_set", "hobford_dial_smashed") == "satisfied">>
-    Bob: We can dial LEGAL from Halfway Siding. We'll have to go that way.
+    <<if verdict("world.flag_set", "intro_bear_runs_seen") == "satisfied">>
+        Bob: We can dial LEGAL from Halfway Siding. We'll have to go that way.
+    <<else>>
+        Bob: I'll try to draw it away from the ring!
+    <<endif>>
     -> ‹go›
 <<elseif verdict("world.flag_set", "intro_departure_begun") == "satisfied">>
     Bob: I've got the instruments. I think that's everything.
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_knows_dennis") == "satisfied">>
     <<if verdict("world.flag_set", "intro_cartographers_informed") == "satisfied">>
-        Bob: Alice has our travel papers. Meet us both outside the gate office.
+        <<if verdict("world.flag_set", "alice_at_the_gate") == "satisfied" and verdict("world.flag_set", "bob_at_the_gate") == "satisfied">>
+            Bob: Alice has the travel papers. Tell her when you're ready.
+        <<else>>
+            Bob: Alice has our travel papers. Meet us both outside the gate office.
+        <<endif>>
         -> ‹go›
     <<else>>
         Bob: I'm finishing the instrument list. Alice has the report, if you want to speak to her.
@@ -1505,10 +1533,10 @@ title: moor_eli
 -> What's inside?
     Eli: Graves, mostly. Old ones. Some of them don't stay shut.
     Eli: The King lives at the bottom. He likes visitors more than they like him.
--> Did a man with a notebook go in? <<if verdict("world.flag_set", "intro_raid_ready") == "satisfied" and verdict("world.flag_set", "bob_freed") == "not_satisfied">>
+-> Did a man with a notebook go in? <<if verdict("world.flag_set", "intro_raid_ready") == "satisfied" and verdict("world.flag_set", "bob_freed") == "not_satisfied" and verdict("world.flag_set", "bob_avoided_capture") == "not_satisfied">>
     Eli: Measuring rods and a notebook? He asked me how deep it goes.
     Eli: I told him I never got to the bottom. He went in anyway.
--> Did my friend come out? <<if verdict("world.flag_set", "bob_freed") == "satisfied">>
+-> Did my friend come out? <<if verdict("world.flag_set", "bob_back_at_the_plough") == "satisfied" and verdict("world.flag_set", "bob_freed") == "satisfied">>
     Eli: The one with the notebook? Yes. He waved at me on his way past.
     Eli: People don't usually wave.
 -> ‹go›

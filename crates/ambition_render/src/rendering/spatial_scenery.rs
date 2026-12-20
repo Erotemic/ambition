@@ -125,14 +125,16 @@ fn batches_with(lead: &SceneryCardSpec, card: &SceneryCardSpec) -> bool {
         && lead.haze == card.haze
 }
 
+/// Keep the nearest background card behind the walls with window openings.
+pub(super) const BACK_CARD_FRONT: f32 = -10.5;
+
 /// The z band of the 2D view for a card at `depth`: behind the room's blocks
 /// for a card behind the play plane, in front of the cast for a card in front
 /// of it. A nearer card has a larger z.
 pub fn plane_z(depth: f32) -> f32 {
     use ambition_platformer2d_core::config::WORLD_Z_PLAYER;
-    // -14..-10 keeps a card in front of the parallax panels (-18..-15) and
-    // behind the room's backdrop props, water backdrop and blocks.
-    const BEHIND: (f32, f32) = (-14.0, -10.5);
+    // The farthest card stays in front of the parallax panels.
+    const BEHIND: (f32, f32) = (-14.0, BACK_CARD_FRONT);
     // In front of the cast's band and behind the parallax foreground (45).
     const FRONT: (f32, f32) = (WORLD_Z_PLAYER + 8.0, WORLD_Z_PLAYER + 20.0);
     if depth < 0.0 {

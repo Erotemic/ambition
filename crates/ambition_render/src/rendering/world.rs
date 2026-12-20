@@ -540,8 +540,8 @@ const _: () = assert!(OVER_BACKDROP_BODIES_Z_FRONT < super::primitives::feature_
 /// draws: behind the room's blocks and its back motes (`WORLD_Z_BLOCK - 1`
 /// and further), and the water backdrop (`WATER_BACKDROP_Z`), in front of
 /// the parallax (-18 through -15). In the room's order, as scenery.
-const BACKDROP_Z_BACK: f32 = -12.0;
-const BACKDROP_Z_FRONT: f32 = -10.0;
+const BACKDROP_Z_BACK: f32 = super::spatial_scenery::BACK_CARD_FRONT + 0.5;
+const BACKDROP_Z_FRONT: f32 = WATER_BACKDROP_Z - 0.5;
 /// Where a climbable draws: in front of all the scenery, behind the actors
 /// (`feature_z(Actor)`, `WORLD_Z_DUMMY + 5.0`).
 pub(super) const CLIMBABLE_Z: f32 = SCENERY_Z_FRONT + 0.02;

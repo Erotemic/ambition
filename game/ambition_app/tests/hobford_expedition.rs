@@ -324,3 +324,52 @@ fn a_guest_can_ask_for_one_guard_in_conversation() {
     ), ConditionOutcome::Satisfied), "{lines:?}");
     assert!(!trip_condition(world, "active"));
 }
+
+/// Follow Duckworth through the mail tram during the descent to the mine.
+/// A straight line from the upper station to the rally crosses the hill.
+#[test]
+#[ignore = "dev check: change the tram, the mine rally or traveler placement"]
+fn duckworth_stays_above_the_hill_when_scout_follows_the_tram() {
+    use ambition_platformer2d::actors::body::journey::{canonical_occurrence, send_unseen};
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use ambition_platformer2d::engine_core::{BodyKinematics, Vec2};
+    use ambition_platformer2d::platformer::lifecycle::session_world_component;
+    use ambition_platformer2d::world::rooms::{arrival_feet, body_fits, RoomSet};
+
+    let mut sim = fixed_60hz_room_sim(MOOR);
+    sim.step_n(base(), 10);
+    let world = sim.world_mut();
+    let rooms = session_world_component::<RoomSet>(world).unwrap();
+    let clearing = rooms.definition_by_id("intro_gate_clearing").unwrap();
+    let tram = rooms.transition_through(&clearing, "ga_mail_tram_to_lane").unwrap();
+    let start = Vec2::new(tram.arrival.x, arrival_feet(tram.arrival));
+    let lane = &tram.target.spec().world;
+    let id = canonical_occurrence(world, "npc_hobford_duckworth").unwrap();
+    assert!(world.resource_mut::<AuthoredOccurrences>().admit_crossing(id.clone(), LANE, start));
+    send_unseen(world, id.clone(), LANE, "@salt_mine_rally_0", "goes_on_its_way", None).unwrap();
+    sim.world_mut().insert_resource(DormantJourneyPace(4));
+    let mut followed = false;
+    for _ in 0..180 {
+        sim.step(base());
+        let world = sim.world();
+        let Some(leg) = world.resource::<Journeys>().records.get(&id).and_then(|r| r.dormant.as_ref()) else {
+            continue;
+        };
+        if leg.walked * 4 < leg.ticks {
+            continue;
+        }
+        let Some(OccurrenceWhereabouts::Placed { at, .. }) = world.resource::<AuthoredOccurrences>().whereabouts(&id) else {
+            panic!("Duckworth must have a placement on the lane");
+        };
+        assert!(at.x > start.x, "Duckworth has left the station");
+        assert!(body_fits(lane, *at - Vec2::Y * 0.5, Vec2::ONE));
+        followed = true;
+        break;
+    }
+    assert!(followed);
+    let scout = crate::common::walk::the_player(sim.world_mut());
+    crate::neighbor_prefetch_prepares_rooms::cross(sim.app_mut(), scout, PlayerSlot(0), LANE);
+    let duck = crate::alices_reading_reaches_bob::npc(sim.app_mut(), "npc_hobford_duckworth");
+    let body = sim.world().get::<BodyKinematics>(duck).unwrap();
+    assert!(body_fits(lane, body.pos, body.size()));
+}

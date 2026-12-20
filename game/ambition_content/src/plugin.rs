@@ -52,6 +52,14 @@ impl Plugin for AmbitionContentPlugin {
 
         // The prop sheets its rooms name (`data/prop_sheets.ron`).
         super::prop_sheets::register(app);
+        use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
+        let sim = app.sim_schedule();
+        app.add_systems(
+            sim,
+            crate::prop_sheets::sound_controls
+                .after(ambition_platformer2d_interaction::switches::SwitchActivationDrained)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated),
+        );
 
         // The gate portals its rooms hold (`data/gate_portals.ron`).
         super::gate_portals::register(app);

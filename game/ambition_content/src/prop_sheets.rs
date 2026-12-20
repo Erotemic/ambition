@@ -31,6 +31,27 @@ pub(super) fn register(app: &mut App) {
     }
 }
 
+/// Play the sound on the press. Loading the saved position is silent.
+pub(crate) fn sound_controls(
+    mut presses: bevy::prelude::MessageReader<ambition_platformer2d_interaction::switches::SwitchActivated>,
+    rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
+    sheets: bevy::prelude::Res<ambition_sprite_sheet::prop_sheets::PropSheets>,
+    mut sound: Option<ambition_sfx::SfxWriter>,
+) {
+    let Some(sound) = sound.as_mut() else { return };
+    for press in presses.read() {
+        let Some(room) = press.room.or_else(|| rooms.live().sole()) else { continue };
+        let Some(definition) = rooms.definition_in(room) else { continue };
+        let Some(cue) = sheets.control_at(&definition.spec().props, press.pos).and_then(|control| control.cue.as_deref()) else {
+            continue;
+        };
+        sound.in_space(ambition_vfx::sfx_space(Some(room))).write(ambition_sfx::SfxMessage::Play {
+            id: ambition_sfx::SfxId::new(cue),
+            emitter: press.pos.into(),
+        });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -93,7 +114,7 @@ mod tests {
         register(&mut app);
         app.register_prop_sheet(
             "super_mary_o_lift",
-            PropSheetSource { world_provider: None, target: "super_mary_o_lift".into(), tuning: Default::default(), packed: false, backdrop: false, integrated_control: false, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None },
+            PropSheetSource { world_provider: None, target: "super_mary_o_lift".into(), tuning: Default::default(), packed: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None },
         );
         let mut next = lowered_prop_sheets(crate::pack::shipped()).cloned().unwrap();
         next.remove("coconut_palm");
@@ -101,7 +122,7 @@ mod tests {
         let dropped = sheets.state(crate::AMBITION_CONTENT_PROVIDER, &next).expect("Ambition's own kinds");
         assert_eq!(dropped, ["coconut_palm"]);
         assert!(tuning_of(&sheets, "coconut_palm").is_none() && sheets.iter().any(|(kind, _)| kind == "super_mary_o_lift"));
-        next.insert("super_mary_o_lift".into(), ambition_sprite_sheet::prop_sheets::AuthoredPropSheet { scale: 1.0, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, integrated_control: false, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
+        next.insert("super_mary_o_lift".into(), ambition_sprite_sheet::prop_sheets::AuthoredPropSheet { scale: 1.0, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, integrated_control: None, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing, repeat_width: None });
         assert!(sheets.state(crate::AMBITION_CONTENT_PROVIDER, &next).is_err(), "another provider's kind");
     }
 

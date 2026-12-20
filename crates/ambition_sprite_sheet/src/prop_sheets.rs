@@ -23,13 +23,20 @@ pub const PROP_SHEET_ROW_SCHEMA: &str = "prop_sheet";
 /// The capability that owns the schema.
 pub const SPRITES_CAPABILITY: &str = "sprites";
 
+/// A switch built into a prop. Its sound plays at the point of use.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IntegratedControl {
+    pub cue: Option<String>,
+}
+
 /// How one prop kind's sheet is drawn.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthoredPropSheet {
     /// The art includes the control for a switch centered inside this prop.
     #[serde(default)]
-    pub integrated_control: bool,
+    pub integrated_control: Option<IntegratedControl>,
     /// The prop's box is multiplied by this to give the size it is drawn at.
     #[serde(default = "one")]
     pub scale: f32,
@@ -102,7 +109,7 @@ pub type PropSheetRows = BTreeMap<String, AuthoredPropSheet>;
 #[derive(Clone, Debug)]
 pub struct PropSheetSource {
     /// This sheet supplies the switch art.
-    pub integrated_control: bool,
+    pub integrated_control: Option<IntegratedControl>,
     /// World provider that owns this declaration. Shared declarations have no owner.
     pub world_provider: Option<String>,
     pub target: String,
@@ -126,6 +133,21 @@ pub struct PropSheetSource {
 pub struct PropSheets(Vec<(String, PropSheetSource)>, Vec<String>, std::collections::BTreeMap<String, Vec<String>>);
 
 impl PropSheets {
+    /// Use the same placement for the switch picture and its sound.
+    pub fn control_at(
+        &self,
+        props: &[ambition_platformer2d_world::rooms::PropSpec],
+        at: ambition_platformer2d_core::Vec2,
+    ) -> Option<&IntegratedControl> {
+        props.iter().find_map(|prop| {
+            let local = ambition_platformer2d_core::Vec2::from_angle(-prop.rotation_radians) * (at - prop.pos);
+            if !local.abs().cmple(prop.size * 0.5).all() {
+                return None;
+            }
+            self.iter().find(|(kind, _)| *kind == prop.kind)?.1.integrated_control.as_ref()
+        })
+    }
+
     /// The full-quality sheet and draw parameters for a placed prop.
     pub fn contact_frame<'a>(
         &self,
@@ -272,7 +294,7 @@ fn sprite_folder_row(world_provider: &str, kind: &str, row: &AuthoredPropSheet) 
         tuning: row.tuning(),
         packed: row.packed,
         backdrop: row.backdrop,
-        integrated_control: row.integrated_control,
+        integrated_control: row.integrated_control.clone(),
         over: row.over,
         repeat_width: row.repeat_width,
     }
@@ -483,7 +505,7 @@ mod tests {
 
     #[test]
     fn a_row_the_loader_cannot_draw_is_named_by_its_kind_and_field() {
-        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, integrated_control: false, over: PropOver::Nothing, repeat_width: None };
+        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, integrated_control: None, over: PropOver::Nothing, repeat_width: None };
         let good = PropSheetRows::from([("coconut_palm".to_string(), row(1.4))]);
         assert!(problems(&good).is_empty(), "{:?}", problems(&good));
         let bad = PropSheetRows::from([
@@ -535,7 +557,7 @@ fn a_prop_kind_has_one_sheet() {
         target: "a".to_string(),
         tuning: crate::character::SheetTuning::new(1.0, 0),
         packed: false,
-        backdrop: false, integrated_control: false,
+        backdrop: false, integrated_control: None,
         over: PropOver::Nothing,
         repeat_width: None,
     };

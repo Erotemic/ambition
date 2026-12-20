@@ -1,0 +1,140 @@
+"""Pack gallery exhibits from published sprite geometry."""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from .ldtk.paths import published_runtime_files
+from .ron_parse import load as ron_load
+
+GRID = 16
+GAP_X = 32
+GAP_Y = 32
+MIN_ROW_HEIGHT = 128
+
+
+def grid_up(value: float) -> int:
+    return math.ceil(value / GRID) * GRID
+
+
+@dataclass(frozen=True)
+class Exhibit:
+    id: str
+    width: int
+    height: int
+    spawn_width: int
+    spawn_height: int
+
+
+class SpriteSizes:
+    """Read the same catalog and published sheet metrics that size a body."""
+
+    def __init__(self, roster):
+        self.characters = {c.id: c for c in roster.characters.values()}
+        self.files = published_runtime_files()
+
+    @lru_cache(maxsize=None)
+    def record(self, character_id: str) -> dict:
+        character = self.characters[character_id]
+        manifest = character.get("manifest")
+        path = self.files.get(manifest) or character.pack.root / (manifest or "")
+        if not path.is_file():
+            raise ValueError(f"{character_id}: published sheet {manifest!r} is missing; run scripts/setup/generated_content.sh")
+        records = ron_load(path.read_text())
+        if not isinstance(records, list) or not records:
+            raise ValueError(f"{character_id}: {path} has no sheet record")
+        return records[0]
+
+    @lru_cache(maxsize=None)
+    def pose_box(self, character_id: str) -> dict:
+        record = self.record(character_id)
+        metrics = record.get("body_metrics") or {}
+        animations = metrics.get("animations") or {}
+        box = None
+        for row in record.get("rows") or []:
+            name = row.get("animation")
+            if name in {"idle", "rest", "opening", "front_idle", "side_idle"}:
+                box = ((animations.get(name) or {}).get("hurtbox") or {}).get("bbox")
+                if box:
+                    break
+        box = box or metrics.get("body_pixel_bbox")
+        if not box or not box.get("w") or not box.get("h"):
+            raise ValueError(f"{character_id}: published sheet has no body dimensions")
+        return box
+
+    @lru_cache(maxsize=None)
+    def body_pixels(self, character_id: str) -> tuple[float, float]:
+        metrics = self.record(character_id).get("body_metrics") or {}
+        parts = metrics.get("body_pixel_parts") or []
+        if parts:
+            return (max(p["x"] + p["w"] for p in parts) - min(p["x"] for p in parts),
+                    max(p["y"] + p["h"] for p in parts) - min(p["y"] for p in parts))
+        box = self.pose_box(character_id)
+        return float(box["w"]), float(box["h"])
+
+    def pose_pixels(self, character_id: str) -> tuple[float, float]:
+        box = self.pose_box(character_id)
+        return float(box["w"]), float(box["h"])
+
+    @lru_cache(maxsize=None)
+    def scale(self, character_id: str) -> float:
+        character = self.characters[character_id]
+        posed = character.get("posed_body")
+        body_w, body_h = self.pose_pixels(character_id) if posed else self.body_pixels(character_id)
+        if isinstance(posed, dict):
+            kind, args = next(iter(posed.items()))
+            if kind == "SameAs":
+                return self.scale(args[0])
+            if kind == "WorldPerPixel":
+                return float(args[0])
+            if kind == "Width":
+                return float(args[0]) / body_w
+            if kind == "TimesAsWideAs":
+                return float(args[0]) * self.pose_pixels(args[1])[0] * self.scale(args[1]) / body_w
+            raise ValueError(f"{character_id}: unknown body scale {posed!r}")
+        height = character.get("standing_height")
+        if height is None and character.get("body_kind", "Standard") == "Standard":
+            height = 48.0
+        if height is not None:
+            return float(height) / body_h
+        record = self.record(character_id)
+        placement = 48 if (character.get("tier") or "MainHall") == "MainHall" else 80
+        tuning = character.get("sprite_tuning") or {}
+        record_tuning = record.get("tuning") or {}
+        collision_scale = record_tuning.get("collision_scale", tuning.get("collision_scale", 1.5))
+        return placement * float(collision_scale) / max(float(record["frame_height"]), 1.0)
+
+    def exhibit(self, character_id: str) -> Exhibit:
+        character = self.characters[character_id]
+        record = self.record(character_id)
+        scale = self.scale(character_id)
+        frame_width = float(record["frame_width"])
+        metrics = record.get("body_metrics") or {}
+        if character.get("posed_body"):
+            box = self.pose_box(character_id)
+            anchor_x = float(box["x"]) + float(box["w"]) / 2
+        else:
+            anchor = metrics.get("feet_anchor_norm") or {}
+            anchor_x = frame_width * (0.5 + float(anchor.get("x", 0.0)))
+        width = grid_up(2 * max(anchor_x, frame_width - anchor_x) * scale + GAP_X)
+        height = grid_up(max(MIN_ROW_HEIGHT, float(record["frame_height"]) * scale + GAP_Y))
+        spawn = (32, 48) if (character.get("tier") or "MainHall") == "MainHall" else (48, 80)
+        return Exhibit(character_id, width, height, *spawn)
+
+
+def pack_rows(exhibits: list[Exhibit], available: int, first_available: int) -> list[list[Exhibit]]:
+    """Put similarly sized exhibits together and keep each row within its width."""
+    ordered = sorted(exhibits, key=lambda e: (math.ceil(e.height / 96),))
+    rows: list[list[Exhibit]] = [[]]
+    used = 0
+    for exhibit in ordered:
+        limit = first_available if len(rows) == 1 else available
+        if rows[-1] and used + exhibit.width > limit:
+            rows.append([])
+            used = 0
+        rows[-1].append(exhibit)
+        used += exhibit.width
+    return rows

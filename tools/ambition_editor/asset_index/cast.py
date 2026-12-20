@@ -58,7 +58,7 @@ TYPED_REFERENCES = {
 #: LDtk entity fields that place a character.
 PLACEMENT_FIELDS = {"NpcSpawn": "character_id", "EnemySpawn": "character_id"}
 
-#: The tiers the Hall seats, in the order it stacks them.
+#: The catalog tiers that the Hall admits.
 HALL_TIERS = ("MainHall", "Basement", "Giant")
 
 

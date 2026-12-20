@@ -185,30 +185,9 @@ fn each_foyer_door_leads_to_its_own_exhibit_and_back() {
     ] {
         assert_eq!(walk_through_the_door_to(&mut sim, passage), passage);
         walk_gallery_edge_to(&mut sim, wing, 1.0);
-        if wing == "hall_of_main_characters" || wing == "hall_of_boss_characters" {
-            let second = format!("{wing}_2");
-            walk_gallery_edge_to(&mut sim, &second, 1.0);
-            if wing == "hall_of_boss_characters" {
-                let third = format!("{wing}_3");
-                walk_gallery_edge_to(&mut sim, &third, 1.0);
-                walk_gallery_edge_to(&mut sim, &second, -1.0);
-            }
-            walk_gallery_edge_to(&mut sim, wing, -1.0);
-        }
         walk_gallery_edge_to(&mut sim, passage, -1.0);
         assert_eq!(walk_through_the_door_to(&mut sim, DESTINATION), DESTINATION);
     }
     let hub = crate::common::SANDBOX_HUB;
     assert_eq!(walk_through_the_door_to(&mut sim, hub), hub);
-}
-
-#[test]
-fn boss_gallery_rooms_are_walkable_in_both_directions() {
-    let mut sim = crate::common::fixed_60hz_room_sim("hall_of_boss_characters_passage");
-    walk_gallery_edge_to(&mut sim, "hall_of_boss_characters", 1.0);
-    walk_gallery_edge_to(&mut sim, "hall_of_boss_characters_2", 1.0);
-    walk_gallery_edge_to(&mut sim, "hall_of_boss_characters_3", 1.0);
-    walk_gallery_edge_to(&mut sim, "hall_of_boss_characters_2", -1.0);
-    walk_gallery_edge_to(&mut sim, "hall_of_boss_characters", -1.0);
-    walk_gallery_edge_to(&mut sim, "hall_of_boss_characters_passage", -1.0);
 }

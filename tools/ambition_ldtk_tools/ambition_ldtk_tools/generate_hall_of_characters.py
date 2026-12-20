@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate the character gallery from the character catalogs and art sources.
 
-The foyer has six doors. Each door leads to a short passage, and each
-passage leads to one exhibit room. The hub entrance is in sandbox.ldtk.
+Each foyer door leads through a passage to one exhibit room. The hub
+entrance is in sandbox.ldtk.
 """
 
 from __future__ import annotations
@@ -14,12 +14,12 @@ import os
 import shutil
 import sys
 import tempfile
-from collections.abc import Iterator
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from ambition_ldtk_tools.ldtk.paths import default_hall_ldtk  # noqa: E402
+from ambition_ldtk_tools.hall_packing import Exhibit, MIN_ROW_HEIGHT, SpriteSizes, grid_up, pack_rows
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CATALOG_PATH = (
@@ -61,22 +61,11 @@ def hosted_roster() -> "cast.Roster":
     """Every character row the hub's games declare."""
     return cast.roster(REPO_ROOT, "hosted")
 
-# --- Layout dimensions ---
-# The hall GROWS to fit its roster: the number of main-hall floors and basement
-# rows is derived from the character counts (`main_floors_for` /
-# `basement_rows_for`), so ANY number of characters is accommodated — there is no
-# fixed capacity cap, and adding characters simply makes the hall taller.
-HALL_WIDTH_PX = 1280
+HALL_WIDTH_PX = 2048
 EXHIBIT_LEFT = 32
-STAIR_X = 1072
-MAIN_SLOT_WIDTH_PX = 160
-MAIN_SLOT_HEIGHT_PX = 256
-BASEMENT_SLOT_WIDTH_PX = 896
-BASEMENT_SLOT_HEIGHT_PX = 704
-GIANT_SLOT_WIDTH_PX = 1792
-GIANT_SLOT_HEIGHT_PX = 992
 CEILING_PX = 16
 FLOOR_THICKNESS_PX = 16
+STAIR_LANE = 208
 HALL_WORLD_X = 100000
 HALL_WORLD_Y = 0
 FOYER_ID = "character_gallery_foyer"
@@ -96,90 +85,21 @@ class Wing:
     category: str
     room: str
     name: str
-    world_x: int
-    slot_width: int = MAIN_SLOT_WIDTH_PX
-    slot_height: int = MAIN_SLOT_HEIGHT_PX
-    basement_bay: tuple[int, int] = (BASEMENT_SLOT_WIDTH_PX, BASEMENT_SLOT_HEIGHT_PX)
-    giant_bay: tuple[int, int] = (GIANT_SLOT_WIDTH_PX, GIANT_SLOT_HEIGHT_PX)
-    flight_lane: bool = False
-    width: int = HALL_WIDTH_PX
-
-    @property
-    def stair_x(self) -> int:
-        return self.width - (288 if self.flight_lane else 208)
-
-    def bays_per_row(self, width: int) -> int:
-        return (self.stair_x - EXHIBIT_LEFT) // width
-
-    @property
-    def slots_per_floor(self) -> int:
-        return self.bays_per_row(self.slot_width)
-
-    @property
-    def entry_slots(self) -> int:
-        return (self.stair_x - EXHIBIT_LEFT - ENTRY_CLEAR_WIDTH) // self.slot_width
 
     @property
     def passage(self) -> str:
         return f"{self.room}_passage"
 
 
-MAIN_CAST = Wing("main", "hall_of_main_characters", "Developed Characters", HALL_WORLD_X, 160, 256)
-ANIMALS = Wing("animals", "hall_of_animals", "Ordinary Animals", HALL_WORLD_X,
-               slot_width=160, slot_height=208, basement_bay=(288, 304), giant_bay=(640, 400), flight_lane=True)
-PREHISTORIC = Wing("prehistoric", "hall_of_prehistoric_animals", "Prehistoric Animals", HALL_WORLD_X,
-                   slot_width=160, slot_height=208, basement_bay=(288, 304), giant_bay=(640, 400), flight_lane=True)
-CHARGEN = Wing("chargen", "hall_of_chargen_characters", "People and Communities", HALL_WORLD_X)
-FANTASY = Wing("fantasy", "hall_of_fantasy_creatures", "Fantasy and Supernatural", HALL_WORLD_X,
-               slot_width=160, slot_height=208, basement_bay=(288, 304), giant_bay=(640, 400), flight_lane=True)
-MACHINES = Wing("machines", "hall_of_machines", "Machines and Constructed Beings", HALL_WORLD_X)
-MISC = Wing("adversaries", "hall_of_characters", "Adversaries", HALL_WORLD_X)
-BOSSES = Wing("bosses", "hall_of_boss_characters", "Bosses", HALL_WORLD_X,
-              slot_width=352, slot_height=256, basement_bay=(416, 384), giant_bay=(1216, 704), flight_lane=True)
+MAIN_CAST = Wing("main", "hall_of_main_characters", "Developed Characters")
+ANIMALS = Wing("animals", "hall_of_animals", "Ordinary Animals")
+PREHISTORIC = Wing("prehistoric", "hall_of_prehistoric_animals", "Prehistoric Animals")
+FANTASY = Wing("fantasy", "hall_of_fantasy_creatures", "Fantasy and Supernatural")
+CHARGEN = Wing("chargen", "hall_of_chargen_characters", "People and Communities")
+MACHINES = Wing("machines", "hall_of_machines", "Machines and Constructed Beings")
+MISC = Wing("adversaries", "hall_of_characters", "Adversaries")
+BOSSES = Wing("bosses", "hall_of_boss_characters", "Bosses")
 WINGS = (MAIN_CAST, ANIMALS, PREHISTORIC, FANTASY, CHARGEN, MACHINES, MISC, BOSSES)
-
-
-def main_floors_for(main_count: int, wing: Wing = MISC) -> int:
-    """Allow space for the entrance on the first floor."""
-    remaining = max(0, main_count - wing.entry_slots)
-    return 1 - (-remaining // wing.slots_per_floor)
-
-
-def basement_rows_for(basement_count: int, wing: Wing = MISC) -> int:
-    """Return the number of rows for the lower exhibits."""
-    return -(-basement_count // wing.bays_per_row(wing.basement_bay[0])) if basement_count else 0
-
-
-def giant_rows_for(giant_count: int, wing: Wing = MISC) -> int:
-    """Return the number of rows for the largest exhibits."""
-    return -(-giant_count // wing.bays_per_row(wing.giant_bay[0])) if giant_count else 0
-
-
-def fit_bays(wing: Wing, basement_count: int, giant_count: int) -> Wing:
-    """Keep each requested bay inside the exhibit area."""
-    required = max(wing.slot_width, wing.basement_bay[0] if basement_count else 0,
-                   wing.giant_bay[0] if giant_count else 0)
-    width = max(wing.width, required + (320 if wing.flight_lane else 240))
-    return replace(wing, width=(width + 15) // 16 * 16)
-
-
-def derived_dims(main_count: int, basement_count: int, giant_count: int = 0, *, wing: Wing = MISC) -> tuple[int, int]:
-    """Return (pxWid, pxHei) sized to seat exactly `main_count` main-hall,
-    `basement_count` basement and `giant_count` giant pedestals. The hall grows
-    to fit any roster; there is no fixed floor/row cap."""
-    wing = fit_bays(wing, basement_count, giant_count)
-    width = wing.width
-    main_section = main_floors_for(main_count, wing) * wing.slot_height
-    basement_section = basement_rows_for(basement_count, wing) * wing.basement_bay[1]
-    giant_section = giant_rows_for(giant_count, wing) * wing.giant_bay[1]
-    height = (
-        CEILING_PX
-        + main_section
-        + FLOOR_THICKNESS_PX
-        + (basement_section + FLOOR_THICKNESS_PX if basement_section else 0)
-        + (giant_section + FLOOR_THICKNESS_PX if giant_section else 0)
-    )
-    return width, height
 
 
 def make_entity(
@@ -204,238 +124,64 @@ def loading_zone(
     })
 
 
-def build_spec(
-    main_ids: list[str],
-    basement_ids: list[str],
-    hall_dialogue_ids: dict[str, str] | None = None,
-    giant_ids: list[str] | None = None,
-    *,
-    wing: Wing = MISC,
-    previous: str | None = None,
-    following: str | None = None,
-    world_y: int = HALL_WORLD_Y,
-) -> dict:
-    hall_dialogue_ids = hall_dialogue_ids or {}
-    giant_ids = giant_ids or []
-    wing = fit_bays(wing, len(basement_ids), len(giant_ids))
-    # Floors/rows are SIZED to the roster (grows to fit any character count).
-    main_floors = main_floors_for(len(main_ids), wing)
-    basement_rows = basement_rows_for(len(basement_ids), wing)
-    giant_rows = giant_rows_for(len(giant_ids), wing)
-    px_wid, px_hei = derived_dims(len(main_ids), len(basement_ids), len(giant_ids), wing=wing)
-
-    # --- Compute slot positions ---
-    # Floor 1 is the lowest main floor (hub entry); Floor N is the
-    # top floor (newest / overflow). We lay out floors top to bottom
-    # in screen-space (y=0 is top).
-    main_section_top = CEILING_PX
-    basement_section_top = (
-        main_section_top + main_floors * wing.slot_height + FLOOR_THICKNESS_PX
-    )
-    giant_section_top = basement_section_top
-    if basement_rows:
-        giant_section_top += basement_rows * wing.basement_bay[1] + FLOOR_THICKNESS_PX
-
-    def row_left(width: int, count: int) -> int:
-        # Keep short rows near the stairs and the flight lane.
-        return wing.stair_x - width * count
-
-    # Floor index 0 is top (Floor N), floor index main_floors - 1 is bottom (Floor 1).
-    # We pack main_ids starting at Floor 1 (bottom-most), left to right,
-    # so the first catalog entry sits at the hub-entry floor.
-    def main_slot_world_xy(slot_index: int) -> tuple[int, int, int, int]:
-        """Return (px_x, px_y, px_w, px_h) for slot # slot_index."""
-        if slot_index < wing.entry_slots:
-            floor_from_bottom, col_in_floor = 0, slot_index
-            left = EXHIBIT_LEFT + ENTRY_CLEAR_WIDTH
-        else:
-            rows_above, col_in_floor = divmod(slot_index - wing.entry_slots, wing.slots_per_floor)
-            floor_from_bottom = rows_above + 1
-            first = wing.entry_slots + rows_above * wing.slots_per_floor
-            left = row_left(wing.slot_width, min(wing.slots_per_floor, len(main_ids) - first))
-        floor_index_from_top = main_floors - 1 - floor_from_bottom
-        slot_top_y = main_section_top + floor_index_from_top * wing.slot_height
-        slot_left_x = left + col_in_floor * wing.slot_width
-        return (slot_left_x, slot_top_y, wing.slot_width, wing.slot_height)
-
-    def lower_pedestals(
-        ids: list[str], bay: tuple[int, int], top: int,
-    ) -> Iterator[tuple[str, tuple[int, int, int, int]]]:
-        width, height = bay
-        per_row = wing.bays_per_row(width)
-        for i, cid in enumerate(ids):
-            row, column = divmod(i, per_row)
-            count = min(per_row, len(ids) - row * per_row)
-            yield cid, (row_left(width, count) + column * width, top + row * height, width, height)
-
-    entities: list[dict] = []
-
-    # --- Outer geometry ---
-    # Top ceiling.
-    entities.append(
-        make_entity(
-            "Solid",
-            (0, 0),
-            (px_wid, CEILING_PX),
-            {"name": "hall_ceiling"},
-        )
-    )
-    # Open the west wall on the entry floor.
-    entry_floor = main_section_top + main_floors * wing.slot_height
+def build_spec(exhibits: list[Exhibit], hall_dialogue_ids: dict[str, str] | None = None,
+               *, wing: Wing = MISC, entry_world_y: int = 0) -> dict:
+    """Build one room with rows sized to the exhibits on each floor."""
+    dialogue = hall_dialogue_ids or {}
+    width = grid_up(max(HALL_WIDTH_PX, max((e.width for e in exhibits), default=0)
+                        + STAIR_LANE + EXHIBIT_LEFT + ENTRY_CLEAR_WIDTH))
+    stair_x = width - STAIR_LANE
+    rows = pack_rows(exhibits, stair_x - EXHIBIT_LEFT,
+                     stair_x - EXHIBIT_LEFT - ENTRY_CLEAR_WIDTH)
+    heights = [max((exhibit.height for exhibit in row), default=MIN_ROW_HEIGHT) for row in rows]
+    entry_floor = CEILING_PX + sum(heights)
+    room_height = entry_floor + FLOOR_THICKNESS_PX
     opening_top = entry_floor - ENTRY_HEIGHT
-    entities.extend([
+    entities = [
+        make_entity("Solid", (0, 0), (width, CEILING_PX), {"name": "hall_ceiling"}),
         make_entity("Solid", (0, 0), (16, opening_top), {"name": "hall_west_wall_above"}),
-        make_entity("Solid", (0, entry_floor), (16, px_hei - entry_floor), {"name": "hall_west_wall_below"}),
-    ])
-    if following:
-        entities.extend([
-            make_entity("Solid", (px_wid - 16, 0), (16, opening_top), {"name": "hall_right_wall_above"}),
-            make_entity("Solid", (px_wid - 16, entry_floor), (16, px_hei - entry_floor), {"name": "hall_right_wall_below"}),
-            loading_zone("east_exit", "next gallery", (px_wid - EDGE_WIDTH, opening_top),
-                         (EDGE_WIDTH, ENTRY_HEIGHT), following, "west_exit", "EdgeExit"),
-        ])
-    else:
-        entities.append(make_entity("Solid", (px_wid - 16, 0), (16, px_hei), {"name": "hall_right_wall"}))
-
-    rows = [
-        (f"floor_platform_{i}", main_section_top + i * wing.slot_height, "OneWayPlatform")
-        for i in range(1, main_floors)
-    ] + [("floor_1_solid", entry_floor, "Solid")] + [
-        (f"basement_row_{row + 1}_floor", basement_section_top + (row + 1) * wing.basement_bay[1], "Solid")
-        for row in range(basement_rows)
-    ] + [
-        (f"giant_row_{row + 1}_floor", giant_section_top + (row + 1) * wing.giant_bay[1], "Solid")
-        for row in range(giant_rows)
+        make_entity("Solid", (0, entry_floor), (16, room_height - entry_floor), {"name": "hall_west_wall_below"}),
+        make_entity("Solid", (width - 16, 0), (16, room_height), {"name": "hall_right_wall"}),
     ]
-    for index, (name, floor_y, kind) in enumerate(rows):
-        terminal = index == len(rows) - 1
-        end = px_wid - 16 if terminal else wing.stair_x
-        suffix = "" if terminal else "_left"
-        if wing.flight_lane and not terminal:
-            kind = "OneWayPlatform"
-        entities.append(make_entity(kind, (16, floor_y), (end - 16, 16), {"name": name + suffix}))
-
-    if following and (basement_rows or giant_rows):
-        entities.append(make_entity("OneWayPlatform", (wing.stair_x, entry_floor),
-                                    (px_wid - 16 - wing.stair_x, 16), {"name": "entry_bridge"}))
-
-    # Keep the steps outside the exhibit area and within one jump of each other.
-    for (_, upper, _), (_, lower, _) in zip(rows, rows[1:]):
+    floor_y = CEILING_PX
+    floors = []
+    for index in reversed(range(len(rows))):
+        floor_y += heights[index]
+        floors.append(floor_y)
+        terminal = index == 0
+        end = width - 16 if terminal else stair_x
+        entities.append(make_entity("Solid" if terminal else "OneWayPlatform", (16, floor_y),
+                                    (end - 16, FLOOR_THICKNESS_PX), {"name": f"floor_{index + 1}"}))
+        row = rows[index]
+        left = EXHIBIT_LEFT + ENTRY_CLEAR_WIDTH if terminal else stair_x - sum(e.width for e in row)
+        for exhibit in row:
+            center_x = left + exhibit.width // 2
+            entities.append(make_entity("NpcSpawn", (center_x - exhibit.spawn_width // 2, floor_y - exhibit.spawn_height),
+                                        (exhibit.spawn_width, exhibit.spawn_height), {
+                "character_id": exhibit.id, "prompt": "Inspect", "dialogue_id": dialogue.get(exhibit.id, ""),
+                "patrol_radius": 0, "brain_override": "stand_still",
+            }))
+            left += exhibit.width
+    for upper, lower in zip(floors, floors[1:]):
         intervals = -(-(lower - upper) // 64)
         for step in range(1, intervals):
             y = 16 * round((lower - step * (lower - upper) / intervals) / 16)
-            if wing.flight_lane:
-                x, width = wing.stair_x + ((step - 1) % 2) * 80, 96
-            else:
-                x, width = wing.stair_x + 4 + ((step - 1) % 2) * 88, 100
-            entities.append(make_entity("OneWayPlatform", (x, y), (width, 8), {"name": f"stair_{y}"}))
-
-    # --- PlayerStart at the hub-entry floor (left side) ---
-    entities.append(
-        make_entity(
-            "PlayerStart",
-            (96, entry_floor - 48),
-            (28, 46),
-            {"name": "hall_spawn"},
-        )
-    )
-
-    entities.append(
-        loading_zone(
-            "west_exit", "to the gallery passage", (0, opening_top),
-            (EDGE_WIDTH, ENTRY_HEIGHT), previous or wing.passage, "east_exit", "EdgeExit",
-        ),
-    )
-
-    # --- NPC pedestals for each MainHall entry ---
-    # No capacity cap: `main_floors` was sized to hold every entry, so the hall
-    # grows to fit the roster rather than dropping trailing characters.
-    for slot_index, cid in enumerate(main_ids):
-        x, y, w, h = main_slot_world_xy(slot_index)
-        center_x = x + w // 2
-        foot_y = y + h
-        npc_w, npc_h = 32, 48
-        entities.append(
-            make_entity(
-                "NpcSpawn",
-                (center_x - npc_w // 2, foot_y - npc_h),
-                (npc_w, npc_h),
-                {
-                    "character_id": cid,
-                    "prompt": "Inspect",
-                    "dialogue_id": hall_dialogue_ids.get(cid, ""),
-                    "patrol_radius": 0,
-                    # Every Hall pedestal is a REAL NPC instance frozen by an
-                    # EXPLICIT stand-still brain override — not a Hall room flag or
-                    # inferred placement behaviour. This is why peaceful wanderers
-                    # (puppy slugs) hold still on their pedestal while keeping their
-                    # full identity/body/dialogue and the ability to be switched
-                    # back to their default brain later.
-                    "brain_override": "stand_still",
-                },
-            )
-        )
-
-    # --- Basement and giant pedestals ---
-    for cid, (x, y, w, h) in (
-        *lower_pedestals(basement_ids, wing.basement_bay, basement_section_top),
-        *lower_pedestals(giant_ids, wing.giant_bay, giant_section_top),
-    ):
-        center_x = x + w // 2
-        foot_y = y + h
-        npc_w, npc_h = 48, 80
-        entities.append(
-            make_entity(
-                "NpcSpawn",
-                (center_x - npc_w // 2, foot_y - npc_h),
-                (npc_w, npc_h),
-                {
-                    "character_id": cid,
-                    "prompt": "Inspect",
-                    "dialogue_id": hall_dialogue_ids.get(cid, ""),
-                    "patrol_radius": 0,
-                    # Explicit stand-still override (see the main-hall pedestal note).
-                    "brain_override": "stand_still",
-                },
-            )
-        )
-
-    # --- Single full-room camera zone ---
-    entities.append(
-        make_entity(
-            "CameraZone",
-            (0, 0),
-            (px_wid, px_hei),
-            {
-                "id": f"{wing.room}_camera",
-                "name": f"{wing.room}_camera",
-                "mode": "Default",
-            },
-        )
-    )
-
-    spec = {
-        "id": wing.room,
-        "level_id": wing.room,
-        "world_x": wing.world_x,
-        "world_y": world_y,
-        "px_wid": px_wid,
-        "px_hei": px_hei,
-        "fill_collision": "empty",
-        "bg_color": "#0F121A",
-        "biome": "hall",
-        "music_track": "burn_rate_bossa",
-        "ambient_profile": "hum",
-        "visual_theme": "default",
-        # The engine keys "Hall bark pool + gallery policy" off this generic
-        # `gallery` flag, not a hardcoded room id (C1). The `gallery` levelField
-        # def is registered in sandbox.ldtk (cloned into this file on a fresh
-        # scaffold) via `ambition_ldtk_tools level add-field-def`.
-        "gallery": True,
-        "entity_identity_fields": {"NpcSpawn": "character_id"},
-        "entities": entities,
+            x = stair_x + 4 + ((step - 1) % 2) * 88
+            entities.append(make_entity("OneWayPlatform", (x, y), (100, 8), {"name": f"stair_{y}"}))
+    entities.extend([
+        make_entity("PlayerStart", (96, entry_floor - 48), (28, 46), {"name": "hall_spawn"}),
+        loading_zone("west_exit", "to the gallery passage", (0, opening_top),
+                     (EDGE_WIDTH, ENTRY_HEIGHT), wing.passage, "east_exit", "EdgeExit"),
+        make_entity("CameraZone", (0, 0), (width, room_height),
+                    {"id": f"{wing.room}_camera", "name": f"{wing.room}_camera", "mode": "Default"}),
+    ])
+    return {
+        "id": wing.room, "level_id": wing.room, "world_x": HALL_WORLD_X,
+        "world_y": entry_world_y - entry_floor, "px_wid": width, "px_hei": room_height,
+        "fill_collision": "empty", "bg_color": "#0F121A", "biome": "hall",
+        "music_track": "burn_rate_bossa", "ambient_profile": "hum", "visual_theme": "default",
+        "gallery": True, "entity_identity_fields": {"NpcSpawn": "character_id"}, "entities": entities,
     }
-    return spec
 
 
 HEADER = "// Generated by generate_hall_of_characters.py.\n\n"
@@ -461,7 +207,7 @@ def gallery_room(room: str, x: int, y: int, width: int, *, east_open: bool = Fal
 
 def build_gallery_specs(
     main: list[str], basement: list[str], giants: list[str], dialogue: dict[str, str],
-    categories: dict[str, str],
+    categories: dict[str, str], sizes: SpriteSizes,
 ) -> list[dict]:
     """Seat each exhibit once and link the foyer to each exhibit room."""
     first_door, door_spacing = 256, 224
@@ -473,35 +219,16 @@ def build_gallery_specs(
         make_entity("PlayerStart", (112, 98), (28, 46), {"name": "gallery_start"}),
     ])
     specs = [foyer]
+    ordered, _ = cast.order_by_wings(main + basement + giants, cast.parse_wings(ORDER_PATH.read_text()))
+    entry_world_y = HALL_WORLD_Y
     for index, wing in enumerate(WINGS):
-        groups = [[cid for cid in ids if categories[cid] == wing.category]
-                  for ids in (main, basement, giants)]
-        chunks = []
-        for tier, (ids, cap) in enumerate(zip(groups, (wing.entry_slots + 2 * wing.slots_per_floor,
-                                                        2 * wing.bays_per_row(wing.basement_bay[0]), 1))):
-            for offset in range(0, len(ids), cap):
-                chunk = [[], [], []]
-                chunk[tier] = ids[offset:offset + cap]
-                chunks.append(chunk)
-        if not chunks:
-            chunks = [[[], [], []]]
-        names = [wing.room if i == 0 else f"{wing.room}_{i + 1}" for i in range(len(chunks))]
-        entry_world_y = HALL_WORLD_Y + index * 20000
-        x = wing.world_x
-        exhibits = []
-        for i, (normal, lower, giant) in enumerate(chunks):
-            required = wing.giant_bay[0] if giant else wing.basement_bay[0] if lower else wing.slot_width
-            width = max(HALL_WIDTH_PX, required + (320 if wing.flight_lane else 240))
-            width = (width + 15) // 16 * 16
-            current = replace(wing, room=names[i], world_x=x, width=width)
-            entry_floor = CEILING_PX + main_floors_for(len(normal), current) * current.slot_height
-            exhibit = build_spec(normal, lower, dialogue, giant, wing=current,
-                                 previous=names[i - 1] if i else wing.passage,
-                                 following=names[i + 1] if i + 1 < len(names) else None,
-                                 world_y=entry_world_y - entry_floor)
-            exhibits.append(exhibit)
-            x += width
-        passage = gallery_room(wing.passage, wing.world_x - PASSAGE_WIDTH,
+        exhibits = [sizes.exhibit(cid) for cid in ordered if categories[cid] == wing.category]
+        exhibit = build_spec(exhibits, dialogue, wing=wing)
+        entry_floor = exhibit["px_hei"] - FLOOR_THICKNESS_PX
+        if index:
+            entry_world_y += entry_floor + 2048
+        exhibit["world_y"] = entry_world_y - entry_floor
+        passage = gallery_room(wing.passage, HALL_WORLD_X - PASSAGE_WIDTH,
                                entry_world_y - ENTRY_HEIGHT - 16, PASSAGE_WIDTH, east_open=True)
         foyer["entities"].append(
             loading_zone(wing.room, wing.name, (first_door + index * door_spacing, 48), (48, 96),
@@ -513,7 +240,7 @@ def build_gallery_specs(
             loading_zone("east_exit", wing.name, (PASSAGE_WIDTH - EDGE_WIDTH, 16),
                          (EDGE_WIDTH, ENTRY_HEIGHT), wing.room, "west_exit", "EdgeExit"),
         ])
-        specs.extend([passage, *exhibits])
+        specs.extend([passage, exhibit])
     return specs
 
 
@@ -559,7 +286,7 @@ def main(argv: list[str] | None = None) -> int:
     chargen, bosses = cast.hall_wing_sources(roster, args.chargen_sources, args.boss_profiles, args.boss_sheets)
     categories = {c.id: cast.hall_category(c, chargen, bosses) for c in roster.characters.values()}
     main_ids, basement_ids, giant_ids, hall_dialogue_ids = plan.main, plan.basement, plan.giants, plan.dialogue
-    specs = build_gallery_specs(main_ids, basement_ids, giant_ids, hall_dialogue_ids, categories)
+    specs = build_gallery_specs(main_ids, basement_ids, giant_ids, hall_dialogue_ids, categories, SpriteSizes(roster))
     if not args.spec_only:
         if not regenerate_world(args.ldtk, specs, args.overwrite_hand_edits):
             return 1

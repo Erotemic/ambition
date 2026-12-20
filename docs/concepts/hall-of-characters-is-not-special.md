@@ -28,14 +28,15 @@ engine that owns the work.
 The Characters door in the Hub opens into a foyer. Its doors lead to
 Developed Characters, Ordinary Animals, Prehistoric Animals, Fantasy and
 Supernatural, People and Communities, Machines and Constructed Beings,
-Adversaries, and Bosses. Each door leads to a passage. Edge exits connect the
-short exhibit rooms in each wing. Steps connect the floors in each room.
+Adversaries, and Bosses. Each door leads through a passage to one room.
+Steps connect the floors in each room.
 
 Run `python -m ambition_ldtk_tools.generate_hall_of_characters` to update the
 gallery. The generator uses the catalog's cast importance and tags and the
 boss profiles and sheets. A `developed` tag identifies a character with
 substantial story development. Bosses have priority over this tag. Each
-character has one seat. Larger exhibits use larger bays.
+character has one seat. The published sprite dimensions set the width of each
+seat and the height of each floor.
 
 ## A character with a transform stands once (2026-10-13)
 

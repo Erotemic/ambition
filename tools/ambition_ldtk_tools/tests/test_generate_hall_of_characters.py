@@ -8,7 +8,6 @@ deterministic."""
 from __future__ import annotations
 
 import sys
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -16,21 +15,10 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "tools" / "ambition_ldtk_tools"))
 
-from ambition_ldtk_tools.generate_hall_of_characters import (
-    EXHIBIT_LEFT,  # noqa: E402
-    MISC,
-    STAIR_X,
-    BASEMENT_SLOT_HEIGHT_PX,
-    BASEMENT_SLOT_WIDTH_PX,
-    HALL_WIDTH_PX,
-    MAIN_SLOT_HEIGHT_PX,
-    MAIN_SLOT_WIDTH_PX,
-    basement_rows_for,
-    build_spec,
-    derived_dims,
-    main_floors_for,
-    make_entity,
+from ambition_ldtk_tools.generate_hall_of_characters import (  # noqa: E402
+    MISC, build_spec, make_entity,
 )
+from ambition_ldtk_tools.hall_packing import Exhibit, SpriteSizes, pack_rows  # noqa: E402
 from asset_index import cast  # noqa: E402  (the generator put its directory on the path)
 
 
@@ -51,42 +39,31 @@ def _plan(repo: Path, catalogs: dict[str, str], order: str = "") -> "cast.HallPl
     return cast.hall_plan(cast.roster(repo, "hosted", games=list(catalogs)), order)
 
 
-def test_display_bays_leave_the_stairs_clear():
-    assert EXHIBIT_LEFT + MAIN_SLOT_WIDTH_PX * MISC.slots_per_floor <= STAIR_X
-    assert EXHIBIT_LEFT + BASEMENT_SLOT_WIDTH_PX * MISC.bays_per_row(BASEMENT_SLOT_WIDTH_PX) <= STAIR_X
+def test_packing_uses_each_exhibits_size():
+    small = Exhibit("small", 96, 128, 32, 48)
+    medium = Exhibit("medium", 176, 160, 48, 80)
+    large = Exhibit("large", 1504, 896, 48, 80)
+    rows = pack_rows([large, small, medium], 1808, 1680)
+    assert rows == [[small, medium], [large]]
+    spec = build_spec([large, small, medium])
+    positions = {e["fields"]["character_id"]: e for e in spec["entities"] if e["type"] == "NpcSpawn"}
+    assert positions["small"]["px"][1] + positions["small"]["size"][1] == positions["medium"]["px"][1] + positions["medium"]["size"][1]
+    assert spec["px_hei"] == 16 + 160 + 896 + 16
+    floors = sorted(e["px"][1] for e in spec["entities"] if e["fields"].get("name", "").startswith("floor_"))
+    steps = sorted(e["px"][1] for e in spec["entities"] if e["fields"].get("name", "").startswith("stair_"))
+    route = [floors[0], *steps, floors[-1]]
+    assert max(b - a for a, b in zip(route, route[1:])) <= 64
 
 
-def test_floors_and_rows_grow_to_fit_any_count():
-    first = MISC.entry_slots
-    exact = first + 5 * MISC.slots_per_floor
-    assert main_floors_for(0) == 1
-    assert main_floors_for(first) == 1
-    assert main_floors_for(first + 1) == 2
-    assert main_floors_for(exact) == 6
-    assert main_floors_for(exact + 1) == 7
-    assert basement_rows_for(0) == 0
-    basement_slots = MISC.bays_per_row(BASEMENT_SLOT_WIDTH_PX)
-    assert basement_rows_for(3 * basement_slots) == 3
-    assert basement_rows_for(3 * basement_slots + 1) == 4
-
-
-def test_derived_dims_sizes_to_the_roster():
-    """`derived_dims(main, basement)` returns (width, height) sized to seat
-    exactly the given counts + chrome — the hall grows taller as the roster
-    grows, never capping."""
-    main_count, basement_count = 106, 11
-    width, height = derived_dims(main_count, basement_count)
-    assert width == HALL_WIDTH_PX
-    expected = (
-        16
-        + (main_floors_for(main_count) * MAIN_SLOT_HEIGHT_PX)
-        + 16
-        + (basement_rows_for(basement_count) * BASEMENT_SLOT_HEIGHT_PX)
-        + 16
-    )
-    assert height == expected
-    _, taller = derived_dims(main_count + MISC.slots_per_floor, basement_count)
-    assert taller > height
+def test_morinu_uses_her_published_body_instead_of_a_basement_bay():
+    from ambition_ldtk_tools.generate_hall_of_characters import hosted_roster
+    sizes = SpriteSizes(hosted_roster())
+    morinu = sizes.exhibit("npc_ninja_morinu")
+    giant = sizes.exhibit("npc_giant_gnu_whole")
+    assert morinu.width < 256
+    assert morinu.height < 256
+    assert giant.width > 3 * morinu.width
+    assert giant.height > 3 * morinu.height
 
 
 def test_provider_exhibits_follow_the_first_games_and_bind_their_conversations(tmp_path):
@@ -110,7 +87,7 @@ def test_every_pedestal_gets_the_explicit_stand_still_override():
     `brain_override: "stand_still"`. That explicit preset — not a Hall room flag or
     inferred placement behaviour — is why a peaceful wanderer (a puppy slug) holds
     still on its pedestal. The Hall stays fully explicit."""
-    spec = build_spec(["alpha", "beta", "gamma"], ["boss_one"], {})
+    spec = build_spec([Exhibit(cid, 96, 128, 32, 48) for cid in ("alpha", "beta", "gamma", "boss_one")])
     npc_entities = [e for e in spec["entities"] if e["type"] == "NpcSpawn"]
     # 3 main-hall + 1 basement pedestal.
     assert len(npc_entities) == 4
@@ -175,31 +152,6 @@ def test_make_entity_shape():
     }
 
 
-def test_a_giant_stands_in_its_own_row_below_the_basement():
-    """The giant gnu's horns are 760 px above the floor and it draws ~700 px
-    wide. On a 128x192 main-hall pedestal it covered eight neighbours and
-    several floors; a basement slot is too short for it. A `Giant` gets a row
-    of its own at the very bottom, as tall as its horns."""
-    spec = build_spec(["alpha"], ["boss_one"], {}, ["npc_giant_gnu"])
-    npcs = {e["fields"]["character_id"]: e for e in spec["entities"] if e["type"] == "NpcSpawn"}
-    assert set(npcs) == {"alpha", "boss_one", "npc_giant_gnu"}
-
-    def feet(cid):
-        e = npcs[cid]
-        return e["px"][1] + e["size"][1]
-
-    assert feet("npc_giant_gnu") > feet("boss_one"), "below the basement"
-    floors = {e["fields"]["name"]: e for e in spec["entities"] if e["type"] == "Solid"}
-    assert feet("npc_giant_gnu") == floors["giant_row_1_floor"]["px"][1], "on the giant row's floor"
-    # Clear height above the giant's feet: up to the basement floor over its row.
-    over = floors["basement_row_1_floor_left"]
-    clear = feet("npc_giant_gnu") - (over["px"][1] + over["size"][1])
-    assert clear >= 780, clear
-    # The basement's last row now drops through to the giants.
-    assert "basement_row_1_floor" not in floors
-    assert spec["px_hei"] == derived_dims(1, 1, 1)[1]
-
-
 def test_an_unknown_tier_is_refused_not_dropped(tmp_path):
     catalog = """
 (
@@ -254,6 +206,7 @@ def test_the_committed_hall_is_the_one_the_catalogs_generate():
         CHARGEN_SOURCES,
         FOYER_ID,
         HEADER,
+        HALL_LDTK_PATH,
         ORDER_PATH,
         SPEC_PATH,
         WINGS,
@@ -268,7 +221,7 @@ def test_the_committed_hall_is_the_one_the_catalogs_generate():
     assert not plan.unnamed, f"give these exhibits a wing in {ORDER_PATH.name}: {plan.unnamed}"
     chargen, bosses = cast.hall_wing_sources(roster, CHARGEN_SOURCES, BOSS_PROFILES, BOSS_SHEETS)
     categories = {c.id: cast.hall_category(c, chargen, bosses) for c in roster.characters.values()}
-    specs = build_gallery_specs(main, basement, giants, dialogue_ids, categories)
+    specs = build_gallery_specs(main, basement, giants, dialogue_ids, categories, SpriteSizes(roster))
     expected = HEADER + ron_dumps(specs)
     assert SPEC_PATH.read_text() == expected, "the Hall is stale: regenerate it"
 
@@ -282,23 +235,25 @@ def test_the_committed_hall_is_the_one_the_catalogs_generate():
         passage = by_id[wing.passage]
         exits = [e for e in passage["entities"] if e["type"] == "LoadingZone"]
         assert {e["fields"]["target_room"] for e in exits} == {FOYER_ID, wing.room}
-        rooms = [by_id[wing.room]]
-        while True:
-            east = next((e for e in rooms[-1]["entities"] if e["type"] == "LoadingZone" and e["fields"]["id"] == "east_exit"), None)
-            if east is None:
-                break
-            nxt = by_id[east["fields"]["target_room"]]
-            west = next(e for e in nxt["entities"] if e["type"] == "LoadingZone" and e["fields"]["id"] == "west_exit")
-            assert west["fields"]["target_room"] == rooms[-1]["id"]
-            assert rooms[-1]["world_x"] + rooms[-1]["px_wid"] == nxt["world_x"]
-            assert rooms[-1]["world_y"] + east["px"][1] == nxt["world_y"] + west["px"][1]
-            rooms.append(nxt)
-        for exhibit in rooms:
-            seated = [e["fields"]["character_id"] for e in exhibit["entities"] if e["type"] == "NpcSpawn"]
-            assert seated
-            assert all(categories[cid] == wing.category for cid in seated)
-            seats.extend(seated)
+        exhibit = by_id[wing.room]
+        seated = [e["fields"]["character_id"] for e in exhibit["entities"] if e["type"] == "NpcSpawn"]
+        assert seated
+        assert all(categories[cid] == wing.category for cid in seated)
+        assert passage["world_x"] + passage["px_wid"] == exhibit["world_x"]
+        east = next(e for e in exits if e["fields"]["id"] == "east_exit")
+        west = next(e for e in exhibit["entities"] if e["type"] == "LoadingZone")
+        assert passage["world_y"] + east["px"][1] == exhibit["world_y"] + west["px"][1]
+        seats.extend(seated)
     assert sorted(seats) == sorted(main + basement + giants)
+    rooms = {wing.category: wing.room for wing in WINGS}
+    actual = cast.hall_seats(HALL_LDTK_PATH)
+    assert actual == {cid: [rooms[categories[cid]]] for cid in seats}
+    assert len(specs) == 1 + 2 * len(WINGS)
+    developed = by_id["hall_of_main_characters"]
+    actors = [e for e in developed["entities"] if e["type"] == "NpcSpawn"]
+    morinu = next(e for e in actors if e["fields"]["character_id"] == "npc_ninja_morinu")
+    floor = morinu["px"][1] + morinu["size"][1]
+    assert sum(e["px"][1] + e["size"][1] == floor for e in actors) > 1
 
 
 def test_the_hall_seats_its_wings_in_order_and_the_unnamed_last():
@@ -336,9 +291,10 @@ def test_authored_hall_conversations_resolve():
     }
     missing = [cid for cid, title in dialogue_ids.items() if title not in titles]
     assert not missing, f"write or bind Hall conversations for: {missing}"
+    sizes = SpriteSizes(hosted_roster())
     pedestals = {
         entity["fields"]["character_id"]: entity["fields"]["dialogue_id"]
-        for entity in build_spec(main, basement, dialogue_ids, giants, wing=replace(MISC, width=2048))["entities"]
+        for entity in build_spec([sizes.exhibit(cid) for cid in seats], dialogue_ids)["entities"]
         if entity["type"] == "NpcSpawn"
     }
     assert pedestals == {cid: dialogue_ids.get(cid, "") for cid in seats}

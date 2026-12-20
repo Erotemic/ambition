@@ -12,12 +12,9 @@ use ambition_platformer2d_core as ae;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// What tier a character occupies in the Hall of Characters and other
-/// gallery rooms. Drives layout: `MainHall` characters get 128×192 slots,
-/// `Basement` characters 512×384, and `Giant`s a 1024×512 row at the very
-/// bottom. The hall generator (`generate_hall_of_characters.py`) reads this and
-/// nothing else about a character's size, so a body that outgrows its slot
-/// must say so here.
+/// Legacy gallery placement size. A character with no authored body scale
+/// uses the placement box to size its sprite. The Hall packs the published
+/// sprite dimensions instead of allocating a fixed bay for each tier.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 pub enum CharacterTier {
     #[default]
@@ -26,8 +23,7 @@ pub enum CharacterTier {
     Giant,
 }
 
-/// Footprint hint. Today it only influences gallery layout; the
-/// runtime physics footprint still comes from the sheet spec.
+/// Body kind. It supplies a default standing height for standard bodies.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 pub enum CharacterBodyKind {
     #[default]

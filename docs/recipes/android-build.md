@@ -1,6 +1,6 @@
 ---
 status: current
-last_verified: 2026-10-31
+last_verified: 2026-12-20
 ---
 
 # Android build and sideload
@@ -22,7 +22,7 @@ Gradle, and `adb`. Re-run `--doctor` after shell/environment changes.
 ## Common workflows
 
 ```bash
-# Build a debug-signed APK with the default release Rust profile.
+# Build a debug-signed APK set with the default release Rust profile.
 ./build_for_android.sh
 
 # Build, install, launch, and follow filtered logs on an attached device.
@@ -41,35 +41,36 @@ Use `./build_for_android.sh --help` for current ABI, SDK, feature, profile,
 static-asset, logging, and output options. Do not manually maintain a parallel
 Gradle recipe in documentation.
 
-## Assets: one selected package tree
+## Install the complete APK set
 
-`scripts/package/package_asset_guard.py` selects the game's files and the content
-libraries that its pack declares. It uses the same library inventory as the
-desktop package. Game files keep their relative paths. Library files use
-`__libraries/<library-id>/` under `app/src/main/assets/`. The runtime resolves
-`content://<library-id>/...` through the APK AssetManager at that package path.
+The build writes `base.apk`, `assets-*.apk`, and the asset contract to
+`target/android/apks/ambition_platformer2d_actor-<build-type>-<abi>/`.
+Keep the APKs together. Use `--install` or `--run` to install them in one
+transaction. To install an existing debug build, run this command in its
+output directory.
 
-The generated Gradle project replaces Android's default asset filter. The
-default excludes directories that start with `_`, including `__libraries/`.
-The replacement matches only the current directory (`<dir>.`), so Gradle keeps
-all files that the package guard selects. An empty ignore list restores the
-Android defaults and must not be used to disable the filter.
+```bash
+adb install-multiple -r base.apk assets-*.apk
+```
 
-Generated images and audio are ignored by Git but must be present on the build
-host. Before Rust compilation, the package guard writes the selected tree and
-a path-and-SHA-256 contract. It asks the content compiler for pack declarations.
-See [the package guard guide](../tools/packaged-asset-guard.md) for validation
-rules and the policy for absent pack assets.
+Gradle builds the base APK with the activity and native code. The asset
+packager signs the debug splits with the Android debug key and checks each
+certificate against the base. The `--apk-release` output is unsigned.
+Sign all APKs with the same key before installation.
 
-After Gradle finishes, the build script opens the final APK and checks every
-contracted file under `assets/`. It checks both paths and bytes. A correct
-staging directory does not prove that the APK contains those files.
+## Asset delivery
 
-The generated project sets `android.experimental.forceDeterministicApk=true`.
-Changed package inputs produce a fresh APK. This avoids an integer overflow in
-incremental ZIP updates when entry offsets differ by more than 2 GiB. Rust,
-asset compression, and Java build outputs remain cached. The build script
-requests Gradle stack traces for packaging failures.
+A single ZIP32 archive can run out of entry numbers or byte offsets. The
+[Android packager](../../scripts/package/android_apks.py) starts a new asset
+split before either limit. It uses the [package guard](../tools/packaged-asset-guard.md)
+to select the same game files and libraries as the desktop package. Generate
+images and audio on the build host before packaging.
+
+Android exposes all splits through one AssetManager. Each library keeps its
+`assets/__libraries/<library-id>/` paths. The packager checks the paths and
+SHA-256 hashes in the complete APK set. It rejects duplicate asset paths
+across splits. A change to the size or number of assets needs no manual
+change to the split list.
 
 ## Architecture rules
 
@@ -94,4 +95,6 @@ maintaining a parallel manual build procedure.
 
 If installation fails, the build script reports the device's free space on
 `/data` and recent installer messages. Native libraries are compressed in the
-APK. Android needs space for their extracted files as well as the APK.
+base APK. Android needs space for the installed app and the staged update.
+The script gives new emulators a 24 GiB data partition. It leaves existing
+emulators unchanged.

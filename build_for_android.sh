@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build an Android APK for the Ambition sandbox.
+# Build an Android APK set for the Ambition sandbox.
 #
 # This script follows Bevy's current Android path: build the Rust crate as an
 # Android shared library with cargo-ndk, place it under a generated Gradle
-# project's app/src/main/jniLibs/, copy runtime assets into app/src/main/assets/,
-# then ask Gradle to assemble an installable debug APK.
+# project's app/src/main/jniLibs/, and ask Gradle to build the base APK.
+# The asset APKs and the base APK install as one app.
 #
 # Default: Rust release build + Android debug APK (debug-signed, easy to adb
 # install, but the native library is optimized enough to test gameplay).
@@ -16,7 +16,7 @@ usage() {
 Usage: ./build_for_android.sh [options]
 
 Options:
-  --install              Install the APK on an attached Android device with adb.
+  --install              Install the APK set on an attached Android device with adb.
   --fresh-install        Uninstall the app for the current user before installing.
   --run                  Install, launch, and follow filtered logcat by default.
   --logs                 Follow filtered logcat after --run / --install.
@@ -248,6 +248,9 @@ create_android_avd() {
     else
         log "creating AVD: $name"
         printf 'no\n' | "$avdmanager" create avd --force --name "$name" --package "$package" --device "pixel_6"
+        # Android needs room for the installed app and the next APK set.
+        local avd_home=${ANDROID_AVD_HOME:-${ANDROID_EMULATOR_HOME:-${ANDROID_USER_HOME:-$HOME/.android}}/avd}
+        sed -i 's/^disk.dataPartition.size=.*/disk.dataPartition.size=24G/' "$avd_home/$name.avd/config.ini"
     fi
 }
 
@@ -547,9 +550,7 @@ rustup target add "$RUST_TARGET" >/dev/null
 PROJECT_DIR="$ROOT/target/android/ambition_platformer2d_actor_android"
 APP_DIR="$PROJECT_DIR/app"
 JNI_OUT="$APP_DIR/src/main/jniLibs"
-ASSETS_OUT="$APP_DIR/src/main/assets"
-ASSET_CONTRACT="$PROJECT_DIR/asset-contract.android.json"
-ASSET_HASH_MANIFEST="$PROJECT_DIR/asset-contract.android.sha256"
+VERSION_CODE=1
 ANDROID_NATIVE_LIB_NAME="ambition_app"
 ANDROID_ICON_SRC="$ROOT/assets/icons/android_icon2.png"
 # Adaptive icon (mipmap-anydpi-v26): the launcher composites a
@@ -619,16 +620,12 @@ android {
         applicationId '$APP_ID'
         minSdk $MIN_SDK
         targetSdk $TARGET_SDK
-        versionCode 1
+        versionCode $VERSION_CODE
         versionName '0.1.0'
     }
 
-    androidResources {
-        // The package contract selects all asset files. Keep __libraries/.
-        // An empty list restores Android's defaults, which exclude _* folders.
-        // Match only the current directory, which is never a package entry.
-        ignoreAssetsPattern = '<dir>.'
-    }
+    // Only the asset splits supply game files. Ignore old staging trees.
+    sourceSets.main.assets.srcDirs = []
 
     packagingOptions {
         jniLibs { useLegacyPackaging = true }
@@ -670,7 +667,7 @@ EOF
 
 cat > "$APP_DIR/src/main/AndroidManifest.xml" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:isSplitRequired="true">
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x00400000" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
@@ -803,17 +800,6 @@ cat > "$APP_DIR/src/main/res/values/styles.xml" <<'EOF'
 </resources>
 EOF
 
-# The pack and its selected libraries form one AssetManager tree. The shared
-# package guard selects its files and checks paths, ownership, and bytes.
-log "composing and auditing runtime assets for Android"
-python3 "$ROOT/scripts/package/package_asset_guard.py" compose \
-    --repo "$ROOT" \
-    --profile android \
-    --output "$ASSETS_OUT" \
-    --contract "$ASSET_CONTRACT" \
-    --hash-manifest "$ASSET_HASH_MANIFEST"
-log "APK asset tree size: $(dir_size "$ASSETS_OUT")"
-
 rm -rf "$JNI_OUT/$TARGET_ABI"
 # `rustc --crate-type cdylib`: the manifest declares an rlib only (see its
 # `[lib]`), and Gradle packages the shared library.
@@ -874,24 +860,17 @@ APK_DIR="$APP_DIR/build/outputs/apk/$APK_BUILD_TYPE"
 APK=$(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' | sort | tail -1)
 [[ -n "$APK" ]] || fatal "Gradle finished but no APK was found under $APK_DIR"
 
-OUT_DIR="$ROOT/target/android/apks"
-mkdir -p "$OUT_DIR"
-OUT_APK="$OUT_DIR/ambition_platformer2d_actor-${APK_BUILD_TYPE}-${TARGET_ABI}.apk"
-cp "$APK" "$OUT_APK"
-
-# The staging directory is not proof that Gradle included the files. Read the
-# finished APK as a ZIP and verify every asset path and byte against the exact
-# contract generated before compilation.
-log "verifying final APK asset contract"
-python3 "$ROOT/scripts/package/package_asset_guard.py" audit-zip \
-    --contract "$ASSET_CONTRACT" \
-    --archive "$OUT_APK" \
-    --prefix assets/
-
-log "APK: $OUT_APK"
-log "size summary: native=$(human_size "$SO_PATH")  apk=$(human_size "$OUT_APK")  apk-assets=$(dir_size "$ASSETS_OUT")"
+OUT_DIR="$ROOT/target/android/apks/ambition_platformer2d_actor-${APK_BUILD_TYPE}-${TARGET_ABI}"
+log "building asset splits and verifying the APK set"
+python3 "$ROOT/scripts/package/android_apks.py" \
+    --repo "$ROOT" --base "$APK" --output "$OUT_DIR" --sdk "$SDK_ROOT" \
+    --compile-sdk "$COMPILE_SDK" --min-sdk "$MIN_SDK" --target-sdk "$TARGET_SDK" \
+    --app-id "$APP_ID" --version-code "$VERSION_CODE" --build-type "$APK_BUILD_TYPE"
+APKS=("$OUT_DIR/base.apk" "$OUT_DIR"/assets-*.apk)
+log "APK set: $OUT_DIR"
+log "size summary: native=$(human_size "$SO_PATH")  APK set=$(dir_size "$OUT_DIR")"
 if [[ "$SIZE_REPORT" == true ]]; then
-    print_apk_size_report "$OUT_APK"
+    for file in "${APKS[@]}"; do print_apk_size_report "$file"; done
     log "cargo-bloat hint: cargo bloat --profile $RUST_PROFILE --target aarch64-linux-android -p ambition_app --lib --no-default-features --features '${FEATURES}' --crates -n 40"
 fi
 
@@ -907,10 +886,10 @@ if [[ "$INSTALL" == true ]]; then
         adb "${ADB_ARGS[@]}" shell cmd package uninstall --user 0 "$APP_ID" >/dev/null 2>&1 || true
         adb "${ADB_ARGS[@]}" uninstall "$APP_ID" >/dev/null 2>&1 || true
     fi
-    log "installing APK via adb"
-    adb "${ADB_ARGS[@]}" install -r -d --install-location 0 "$OUT_APK" || {
+    log "installing APK set via adb"
+    adb "${ADB_ARGS[@]}" install-multiple -r -d --install-location 0 "${APKS[@]}" || {
         install_status=$?
-        warn "install failed for $OUT_APK"
+        warn "install failed for $OUT_DIR"
         log "Android /data space after the install attempt"
         adb "${ADB_ARGS[@]}" shell df -h /data >&2 || true
         log "recent Android package and native library messages"

@@ -620,8 +620,8 @@ prepare_auto_symfs() {
         echo "no unstripped $symbol_lib_name candidate found" > "$out_dir/auto-symfs.stderr"
         return 0
     fi
-    pkg_path="$(${adb_cmd[@]} shell pm path "$package" 2>/dev/null | tr -d '
-' | sed -n 's/^package://p' | head -1 || true)"
+    pkg_path="$("${adb_cmd[@]}" shell pm path "$package" 2>/dev/null \
+        | tr -d '\r' | sed -n 's|^package:\(.*/base\.apk\)$|\1|p' || true)"
     if [[ -z "$pkg_path" ]]; then
         log "could not determine installed package path for auto symfs"
         echo "could not determine installed package path" > "$out_dir/auto-symfs.stderr"

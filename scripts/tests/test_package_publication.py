@@ -2,12 +2,32 @@
 import json
 from pathlib import Path
 import sys
+import zipfile
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.package import package_asset_guard as guard
 from lib.art_publication import Store
+
+
+def test_android_checks_one_asset_tree_across_apks(tmp_path):
+    root = tmp_path / guard.CONTENT_ASSET_ROOT
+    root.mkdir(parents=True)
+    (root / "sky.png").write_bytes(b"sky")
+    contract, _ = guard.build_contract(tmp_path, "android")
+    base, split = tmp_path / "base.apk", tmp_path / "assets.apk"
+    with zipfile.ZipFile(base, "w") as apk:
+        apk.writestr("classes.dex", b"code")
+    with zipfile.ZipFile(split, "w") as apk:
+        apk.writestr("assets/sky.png", b"sky")
+    guard.audit_zip(contract, base, "assets/", splits=[split])
+    with pytest.raises(guard.AssetContractError, match="missing"):
+        guard.audit_zip(contract, base, "assets/")
+    with zipfile.ZipFile(base, "a") as apk:
+        apk.writestr("assets/sky.png", b"sky")
+    with pytest.raises(guard.AssetContractError, match="duplicate"):
+        guard.audit_zip(contract, base, "assets/", splits=[split])
 
 
 def test_ldtk_requires_runtime_images_but_skips_editor_pictures(tmp_path):

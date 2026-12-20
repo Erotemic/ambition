@@ -33,7 +33,7 @@ A package build fails when:
 - an absolute path, root escape, or non-canonical package path is declared;
 - a symlink or non-regular file reaches the composed package tree;
 - a copied file differs from its source byte-for-byte;
-- Gradle omits or changes an asset in the finished APK;
+- the Android APK set omits, duplicates or changes an asset;
 - Steam Deck deployment changes or omits a contracted file.
 
 The content CLI uses the runtime sheet parser to export page-image dependencies.

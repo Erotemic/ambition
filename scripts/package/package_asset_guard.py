@@ -951,43 +951,39 @@ def normalize_zip_prefix(prefix: str) -> str:
     return value + "/" if value else ""
 
 
-def audit_zip(contract: AssetContract, archive: Path, prefix: str) -> None:
+def audit_zip(contract: AssetContract, archive: Path, prefix: str, *, splits: Sequence[Path] = ()) -> None:
+    """Check the installed asset namespace across the base and all splits."""
     prefix = normalize_zip_prefix(prefix)
-    if not archive.is_file():
-        raise AssetContractError(f"package archive does not exist: {archive}")
-    with zipfile.ZipFile(archive) as zfile:
-        members: dict[str, zipfile.ZipInfo] = {}
-        for info in zfile.infolist():
-            name = info.filename.replace("\\", "/")
-            if not name.startswith(prefix) or name.endswith("/"):
-                continue
-            rel = name[len(prefix) :]
-            normalized = normalize_package_path(rel)
-            if normalized != rel:
-                raise AssetContractError(f"non-canonical asset entry in {archive}: {name}")
-            mode = (info.external_attr >> 16) & 0xFFFF
-            if stat.S_ISLNK(mode):
-                raise AssetContractError(f"symlink asset entry in {archive}: {name}")
-            if rel in members:
-                raise AssetContractError(f"duplicate asset entry in {archive}: {name}")
-            members[rel] = info
-        assert_no_case_collisions(members, label=f"{archive}!/{prefix}")
-
-        missing = sorted(set(contract.entries) - set(members))
-        mismatched: list[str] = []
-        for rel in sorted(set(contract.entries) & set(members)):
-            expected = contract.entries[rel]
-            if expected.sha256 is None:
-                continue
-            with zfile.open(members[rel]) as file:
-                digest = hashlib.sha256()
-                for chunk in iter(lambda: file.read(1024 * 1024), b""):
-                    digest.update(chunk)
-            actual_hash = digest.hexdigest()
-            if actual_hash != expected.sha256:
-                mismatched.append(
-                    f"{rel}: expected {expected.sha256}, found {actual_hash}"
-                )
+    members: set[str] = set()
+    mismatched: list[str] = []
+    for path in (archive, *splits):
+        if not path.is_file():
+            raise AssetContractError(f"package archive does not exist: {path}")
+        with zipfile.ZipFile(path) as zfile:
+            for info in zfile.infolist():
+                name = info.filename.replace("\\", "/")
+                if not name.startswith(prefix) or name.endswith("/"):
+                    continue
+                rel = name[len(prefix) :]
+                if normalize_package_path(rel) != rel:
+                    raise AssetContractError(f"non-canonical asset entry in {path}: {name}")
+                if stat.S_ISLNK(info.external_attr >> 16):
+                    raise AssetContractError(f"symlink asset entry in {path}: {name}")
+                if rel in members:
+                    raise AssetContractError(f"duplicate asset entry in {path}: {name}")
+                members.add(rel)
+                expected = contract.entries.get(rel)
+                if expected is None or expected.sha256 is None:
+                    continue
+                with zfile.open(info) as file:
+                    digest = hashlib.sha256()
+                    for chunk in iter(lambda: file.read(1024 * 1024), b""):
+                        digest.update(chunk)
+                actual_hash = digest.hexdigest()
+                if actual_hash != expected.sha256:
+                    mismatched.append(f"{rel}: expected {expected.sha256}, found {actual_hash}")
+    assert_no_case_collisions(members, label=f"{archive}!/{prefix}")
+    missing = sorted(contract.entries.keys() - members)
     problems: list[str] = []
     if missing:
         problems.append("assets missing from final package:\n" + "\n".join(f"  - {path}" for path in missing))

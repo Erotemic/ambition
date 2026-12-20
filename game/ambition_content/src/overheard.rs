@@ -121,6 +121,8 @@ pub(crate) fn play_overheard_scenes(
     selection: Option<Res<InteractSelection>>,
     history: Option<ResMut<ambition_dialog::RecentDialogue>>,
     scenes: Res<OverheardScenes>,
+    voice_catalog: Option<Res<ambition_sfx::voice::DialogueVoiceCatalog>>,
+    sound: Option<ambition_sfx::SfxWriter>,
     mut playback: ResMut<OverheardPlayback>,
     mut view: ResMut<OverheardView>,
     player: Query<
@@ -138,7 +140,7 @@ pub(crate) fn play_overheard_scenes(
     }
     let shown = show_overheard_line(
         &time, &scenes, &mut playback, &player, &bodies, conversation.as_deref(), &cast, &settings,
-        save.as_deref(), selection.as_deref(), history,
+        save.as_deref(), selection.as_deref(), history, voice_catalog.as_deref(), sound,
     );
     let shown = shown.unwrap_or_default();
     if *view != shown {
@@ -163,6 +165,8 @@ fn show_overheard_line(
     save: Option<&AmbitionGameSave>,
     selection: Option<&InteractSelection>,
     history: Option<ResMut<ambition_dialog::RecentDialogue>>,
+    voice_catalog: Option<&ambition_sfx::voice::DialogueVoiceCatalog>,
+    sound: Option<ambition_sfx::SfxWriter>,
 ) -> Option<OverheardView> {
     let (player_entity, me, my_room) = player.iter().next()?;
     let room = my_room.map(|room| room.0);
@@ -172,7 +176,8 @@ fn show_overheard_line(
         playback.playing = None;
         return None;
     }
-    let reveal = settings.of(player_entity).copied().unwrap_or_default().text_reveal;
+    let policy = settings.of(player_entity).copied().unwrap_or_default();
+    let reveal = policy.text_reveal;
     let speaker_at = |id: &str| {
         bodies
             .iter()
@@ -206,6 +211,7 @@ fn show_overheard_line(
     }
     let mut playing = playback.playing.take()?;
     let scene = &scenes.0[playing.scene];
+    let previous_elapsed = playing.elapsed;
     playing.elapsed += time.delta_secs();
     let new_line = playing.line.is_none() || playing.elapsed >= playing.seconds;
     if new_line {
@@ -239,6 +245,21 @@ fn show_overheard_line(
         .and_then(|s| bodies.get(s.target?).ok())
         .is_some_and(|(form, _, _)| scene.speakers.iter().any(|id| id == form.id()));
     let body = reveal.visible_text(words, playing.elapsed).to_owned();
+    // A new line starts at zero. A pause or instant reveal has no typing interval.
+    if let Some(mut sfx) = sound.filter(|_| policy.speech_blips && !new_line && time.delta_secs() > 0.0) {
+        let previous = reveal.visible_chars(words.chars().count(), previous_elapsed);
+        if let Some(id) = ambition_dialog::typewriter_blip(
+            voice_catalog, speaker, &scene.id, ambition_dialog::DialogSpeechStyle::Normal,
+            words, previous, body.chars().count(),
+        ) {
+            let pos = speaker_at(speaker)?.pos;
+            sfx.in_space(room.map(|room| ambition_sfx::SfxSpace(room.ordinal())))
+                .write(ambition_sfx::SfxMessage::Play {
+                    id,
+                    emitter: ambition_sfx::SfxEmitter::point(Vec2::new(pos.x, pos.y)),
+                });
+        }
+    }
     playback.playing = Some(playing);
     Some(OverheardView(ambition_sim_view::DialogView {
         active: true,

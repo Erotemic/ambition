@@ -444,6 +444,36 @@ fn the_workshop_welcome_can_be_joined_through_garrett() {
     let alice = npc(&mut app, "npc_alice");
     use ambition_platformer2d::actors::body::direction::Posed;
     approach_exchange(&mut app, body, garrett, "workshop_crossing", "npc_creator");
+    use ambition_platformer2d::sfx::{OwnedSfxMessage, SfxId, SfxMessage};
+    use bevy::ecs::message::Messages;
+    let mut cursor = app.world().resource::<Messages<OwnedSfxMessage>>().get_cursor_current();
+    let mut voices = Vec::new();
+    for _ in 0..600 {
+        app.update();
+        let view = &app.world().resource::<ambition_content::overheard::OverheardView>().0;
+        assert!(view.active && !dialog_active(&app));
+        let mut ticks = 0;
+        for cue in cursor.read(app.world().resource::<Messages<OwnedSfxMessage>>()) {
+            if let SfxMessage::Play { id, .. } = &cue.request {
+                let voice = match view.speaker_character_id.as_str() {
+                    "npc_creator" => "dialogue.blip.creator",
+                    "npc_alice" => "dialogue.blip.alice",
+                    _ => continue,
+                };
+                if *id == SfxId::new(voice) {
+                    assert!(cue.space.is_some());
+                    assert!(!view.body.is_empty());
+                    ticks += 1;
+                    if voices.last() != Some(&voice) {
+                        voices.push(voice);
+                    }
+                }
+            }
+        }
+        assert!(ticks <= 1);
+        if voices.len() == 2 { break; }
+    }
+    assert_eq!(voices, ["dialogue.blip.creator", "dialogue.blip.alice"]);
     let host = app.world().get::<BodyKinematics>(garrett).unwrap();
     let guest = app.world().get::<BodyKinematics>(alice).unwrap();
     assert!(host.pos.x < guest.pos.x && host.facing > 0.0 && guest.facing < 0.0);

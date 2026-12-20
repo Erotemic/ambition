@@ -211,7 +211,7 @@
         starts_when: Some("world.flag_set bob_cage_unlocked"),
         roles: [("bob", Character("npc_bob"))],
         beats: [
-            Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "Thank you, Scout."),
+            Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "Thank you. I thought I was going to spend the winter in there."),
             Dialogue(speaker: "Bob", speaker_character_id: "npc_bob",
                 text: "Some cartographer I am. I had half the valley left to survey, and all I've managed to see is the inside of this crypt."),
             Dialogue(speaker: "Bob", speaker_character_id: "npc_bob", text: "I suppose that makes me a cryptographer."),

@@ -256,7 +256,7 @@ title: alice_workshop
 <<present_speaker "npc_alice">>
 <<portrait_clip "speaking">>
 <<if verdict("world.flag_set", "alice_at_the_workshop") == "not_satisfied">>
-    Alice: Hello, Scout. Is Garrett still in the workshop? I'll catch up with you there.
+    Alice: Hello there. Is Garrett still in the workshop? I'll catch up with you there.
     -> ‹go›
 <<else>>
     <<command "actor.face" "npc_alice" "@initiator">>
@@ -395,7 +395,7 @@ Bob: Alice found the ford! Let me connect to your map. There, I've added our sur
 <<command "world.set_flag" "bob_map_delivered" true>>
 <<present_speaker "npc_hobford_widdershins">>
 Widdershins: I was just telling Bob the road to the Barrows is clear. Inside is another matter. Mind the old stairs, both of you.
-Widdershins: And do come into Hobford, Scout. Tell Mrs. Tallow I sent you if you fancy something warm.
+Widdershins: And do come into Hobford. Tell Mrs. Tallow I sent you if you fancy something warm.
 <<present_speaker "npc_bob">>
 Bob: I'll try the old survey hatch next. If it still opens, I can unbar the lower passages from inside.
 Bob: If you'd rather go back, I've put you on our survey pass. The service incline behind you goes up to the gate precinct.
@@ -420,6 +420,9 @@ title: bob_crypt
     <<stop>>
 <<endif>>
 <<present_speaker "npc_bob">>
+<<if verdict("world.flag_set", "survey_joined") == "not_satisfied" and verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
+    Bob: Is someone there? I'm Bob, the surveyor. In here, behind the bars!
+<<endif>>
 <<if verdict("inventory.holds", "barrowcryptkey") == "satisfied">>
     <<if verdict("world.flag_set", "bob_met_in_crypt") == "not_satisfied">>
         <<command "world.set_flag" "bob_met_in_crypt" true>>
@@ -460,7 +463,7 @@ title: bob_on_the_road
     Bob: I need to see Alice. She'll be at the inn.
     -> ‹go›
 <<elseif verdict("world.flag_set", "bob_knows_dennis") == "not_satisfied">>
-    Bob: Thank you again, Scout. I'm going back to the inn.
+    Bob: Thank you again. I'm going back to the inn.
     -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<jump bob_crypt__dennis>>
     -> ‹go›
@@ -493,13 +496,13 @@ Bob: Garrett? What happened?
     Bob: Alice doesn't know. She has to hear it from one of us.
     Bob: We need to get back to HQ, the both of us. And here I am, stuck behind these bars.
     <<if verdict("inventory.holds", "barrowcryptkey") == "satisfied">>
-        Bob: You've got the key. Please, Scout. Let me out.
+        Bob: You've got the key. Please, let me out.
         -> ‹unlock the cell›
             <<jump bob_crypt__unlock>>
         -> ‹not yet›
             Bob: Don't be long.
     <<elseif verdict("inventory.holds", "barrowcryptkey") == "not_satisfied">>
-        Bob: Please, Scout. Get that key and get me out of here.
+        Bob: Please. Get that key and get me out of here.
     <<endif>>
 <<endif>>
 ===
@@ -656,7 +659,7 @@ title: bob_clearing
         <<jump alice_clearing>>
     -> ‹go›
 <<else>>
-    Bob: Hello, Scout. Good to see you again.
+    Bob: Good to see you again.
     -> Garrett is dead. <<if verdict("world.flag_set", "intro_creator_dead") == "satisfied">>
         <<jump cartographers_hear_together>>
     -> ‹go›
@@ -794,7 +797,7 @@ Goose: Hello. Had a good walk?
 title: hobford_anvil
 ---
 <<present_speaker "npc_hobford_anvil">>
-Anvil: Morning, Scout.
+Anvil: Morning. Mind the line, would you?
 -> Do you fish here often?
     Anvil: Goose and I come down when the water's clear. Half the time we forget to put bait on.
 -> Did you work at the forge?

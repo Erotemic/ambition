@@ -23,7 +23,7 @@
     ),
     (
         cue: "dialogue.blip.creator",
-        exact: ["dennis", "npc_creator", "hall_npc_creator"],
+        exact: ["dennis", "garrett", "npc_creator", "hall_npc_creator"],
     ),
     (
         cue: "dialogue.blip.dark_lord",

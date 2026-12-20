@@ -1,7 +1,8 @@
 # Level 1: Hobford
 
-See the [Act Zero plan](act-zero-playtest.md) for playtest checks and
-open design decisions.
+This page describes the current build. Use the [Act Zero production plan](act-zero.md)
+for changes to first-night capture, the mine, the gate meeting and the
+joint bear fight. Use the [playtest guide](act-zero-playtest.md) for checks.
 
 **State:** OPEN. The intro generator (`generators/intro/make_specs.py`) builds
 Hobford and its routes. The workshop, Alice, the freight raid and Bob's camp
@@ -228,6 +229,13 @@ downtown. The road continues east to the farm pond, where Goose and Anvil
 can meet for a morning's fishing.
 
 ### The salt mine (`intro_salt_run`)
+
+**Next map revision.** Follow [ACT0-MOUTH](act-zero.md#act0-mouth--enter-the-mountain-from-the-side).
+Move right from the workshop, descend, then go left through the side
+of the mountain. Replace the current cliff Door with a pair of side
+exits. Keep the hollow oak hatch. Check the first rat with a healthy
+party and [record the fight](character-combat-quality.md#the-first-salt-mine-rat).
+The route below describes the build before this revision.
 
 Ask an adventurer at the Plough to go to the mine. The five adventurers
 also leave on their own every third morning. They meet at the stone arch

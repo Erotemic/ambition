@@ -28,6 +28,39 @@ Related owners: [enemy patterns](enemy-patterns.md), [goblin combat](goblin-comb
 [moveset observatory](../moveset-inspector.md), and
 [actors, brains and content](../../systems/actors-brains-and-character-content.md).
 
+## The first salt mine rat
+
+[Act Zero](act-zero.md) has a small, urgent party combat case. Jon saw
+Sir Cumference die too easily to `salt_run_rat` (`giant_rat`) in
+`intro_salt_run`. Keep the adventurers mortal. Their modest living
+depends on their ability to handle ordinary mine wildlife.
+
+1. Follow a healthy party from the arch. Keep the first encounter live
+   and let Scout observe without attacking. Record Sir Cumference's
+   health on entry, the rat's approach, first perception and first
+   reachable attack for each member, target changes, active hit regions,
+   damage sources, repeated contacts, stagger, time to aid and any route
+   order that takes priority over defense. Check what each person can
+   actually reach on level ground and a step.
+2. Separate unobserved danger, a strike passing over the rat, repeated
+   damage from one move, crowding, poor spacing and late aid. Compare
+   Sir Cumference alone and with the party. Check both approach orders,
+   a returning group, and following through the tram. Check with a low
+   foe elsewhere before changing shared combat. Correct the first faulty
+   decision or move. Give a fighter a readable low attack, dodge, block
+   or opening to help where the kit needs it. Tune recovery and damage
+   against the actual contact windows. Avoid a special rat exception,
+   global health inflation, scripted hits and invulnerability.
+3. Watch varied unassisted runs. A fit group should usually defeat the
+   first rat, regroup and continue. A clean hit can cost health. A badly
+   hurt member should prompt aid or retreat. A separated, overwhelmed
+   or reckless member can die. Exercise a real loss and a reload. Release
+   the fallen member's stop and claims. Survivors must account for the
+   loss, regroup or turn back and avoid a false full-party report. Check
+   future invitations and travel with a missing member. Do not resurrect
+   a resident to fill an outing or wait forever for an empty place.
+   Keep the departure bear's story survival policy local to that fight.
+
 ## Fia's rotational techniques
 
 Give Fia the same stance and weight transfer before and after the Void.

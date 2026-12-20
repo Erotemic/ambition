@@ -2,6 +2,11 @@
 
 **State:** OPEN. Maintainer direction, 2026-11-24. This plan updates the workshop part of [Level 1](level-1.md). It also gives concrete customers for [story sequences](../engine/story-sequences.md). The reference source was `d49467d5b877`; the maintainer has since applied input and naming changes. Use the current actor crate name (`ambition_platformer2d_actor`) when working in the renamed tree.
 
+Use the [Act Zero production plan](act-zero.md#5-make-the-raid-and-its-aftermath-convincing)
+for the raid outcome and craft review. Older notes below use Dennis for
+Garrett. Keep Garrett in player-facing text. The raid must show the case
+theft, the brute's final bomb and the changed workshop on return.
+
 ## Scope and decisions
 
 - The sandbox hub (`central_hub_complex`) is the intentional development entry room. Do not change it as an intro repair. Start `intro_wake_room` explicitly for development and tests. The release start is a separate decision.

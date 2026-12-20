@@ -355,6 +355,47 @@ matching item. Preserve its result; require an exact accepted occurrence
 or a unique scoped resolution before calling that selection exact. Do not
 make ECS iteration order choose the target.
 
+### XR2A — Duckworth below the mail tram
+
+**Open.** During the [Act Zero opening](../game/act-zero.md), the party
+used the mail tram and Scout followed. Two of the three visible travelers
+moved along the ground. Duckworth's sprite **appeared** stuck about
+100–200 pixels below the surface. The direction, body position and exact
+offset are unknown. This report does not establish a failed transfer.
+
+1. Open the survey pass. Follow the mine party from the inn through the
+   precinct. Record the actual hops. Cover `ga_mail_tram_to_lane` in
+   `intro_gate_clearing` and `lane_to_gate_mail_tram` in
+   `intro_hobford_lane` in both directions. Cross immediately behind
+   Duckworth, a few ticks before him, then after his next leg starts.
+   Keep the destination live with a second seat on one run. On another
+   run let the party enter it unseen and follow partway through the walk.
+   Repeat from a save in transit. Keep real travel speed for the witness.
+2. Capture the last source tick, the transfer, first visible frame and
+   first movement after arrival. Compare Duckworth with a traveler who
+   landed correctly. Follow each SimId through live room instance,
+   occurrence position, route and hop, saved feet, body size, collision
+   bounds and support surface. Draw the body and floor over the image.
+   Compare the actor root, sprite parent, foot pivot, pose, interpolation
+   history and camera transform in the same coordinate system.
+3. If the body is wrong, trace `crossing::admit_crossing_arrival`,
+   `journey_dormancy.rs` (`Step::Cross`, `Step::Enter` and intermediate
+   `DormantLeg` positions), construction and `resume_journeys`. Check
+   whether a point between two valid stops lies inside the hill.
+   Resolve feet and clearance for the actual body on the correct
+   traversable surface before it becomes live. Keep the next route
+   reachable. If the body is correct, trace the view binding through
+   retirement and recreation, rig origins and motion history. Check
+   Duckworth's ordinary walk away from the tram as a control.
+4. Fix the first owner that diverges. Do not move the tram, apply a
+   Duckworth offset or snap every traveler to the nearest floor. Preserve
+   intended airborne arrivals. Verify one body and view per traveler,
+   feet on the same visible surface as the collider after landing, no
+   penetration or freeze, continued progress to the arch and the return
+   trip. Keep a focused regression for the fault and a Medium clip of the
+   group crossing. Recheck during a renewed destination preparation
+   [after a continuity change](room-transition-loading.md#t0--keep-a-valid-crossing-when-its-destination-changes).
+
 ### Arrival is another admission input
 
 Both direct crossing paths call `transit_body` at the transition's nominal

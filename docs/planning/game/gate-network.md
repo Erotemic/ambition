@@ -1,7 +1,9 @@
 # The gate network
 
 **State:** built core. The interdimensional gate system and authored destinations are built and
-tested; only the future expansions below remain in planning.
+tested. The [Act Zero encounter](act-zero.md#7-fight-the-bear-together-and-break-the-dial-on-screen)
+still needs visible damage at impact, active allies and a working freight
+selector on the broken terminal. Keep dialing and crossing separate.
 Rules for the engine: `ambition_platformer2d_world::rooms::gate_network`.
 Ambition's catalog: `game/ambition_content/assets/data/gate_network.ron`.
 

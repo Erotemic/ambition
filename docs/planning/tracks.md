@@ -487,6 +487,10 @@ These are opportunities, not migration work.
 
 ## Game/customer reservoir
 
+The [Act Zero production plan](game/act-zero.md) owns the opening through
+Halfway Siding. It is [selected work](queue.md). Use the reservoir below
+for the work beyond that first crossing.
+
 - ▢ **Ambition open-world production.** Primary product driver. Owners:
   [`game/open-world-roadmap.md`](game/open-world-roadmap.md) and
   [`game/systemic-progression.md`](game/systemic-progression.md).

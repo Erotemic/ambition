@@ -77,7 +77,8 @@ links to.
 
 ### Game (`game/`)
 
-- [Act Zero human playtest revision](game/act-zero-playtest.md) — progression blocker, level revisions, dialogue and asset defects.
+- [Act Zero production plan](game/act-zero.md) — opening route, story branches, travel fixes, art, combat and acceptance through Halfway Siding.
+- [Act Zero playtest guide](game/act-zero-playtest.md) — observations, prior fixes and checks in the current build.
 - [`game/vision.md`](game/vision.md) — Ambition game vision.
 - [`game/ambition.md`](game/ambition.md) — Ambition as the flagship engine
   customer.

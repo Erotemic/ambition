@@ -1,15 +1,25 @@
 # Act Zero: human playtest revision
 
-**State:** open for the next maintainer playtest. The 2026-12-13 playtest
-findings came from `038930e96991` and its dialogue overlays. The new valley
-and opening are in the current build. Use a fresh save to see the workshop
-visit and survey meeting before the raid.
+Use the [Act Zero production plan](act-zero.md) for priorities and
+acceptance through Halfway Siding. Continue the work without waiting for
+another maintainer session. This guide records the current build and
+earlier observations. Use [content decisions](../../authoring/content-decisions.md)
+to distinguish approved details from provisional content.
 
-This is the focused owner for the open Act Zero revision. The earlier
-[Level Zero report](level-zero-report.md) describes automated route results,
-not the current human experience. The [content decisions](../../authoring/content-decisions.md)
-registry states what to preserve and what is freely revisable. Do not use the
-older report as approval of geometry, sprite assignments or rewards.
+## Current playtest priorities
+
+1. [Leave the Plough and cottage](../engine/room-transition-loading.md#t0--keep-a-valid-crossing-when-its-destination-changes)
+   while residents move through town. Check the first press.
+2. [Follow Duckworth through the mail tram](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
+   Compare his feet and body with the two travelers on the surface.
+3. Listen to [overheard speech](act-zero.md#sound-for-nonblocking-dialogue)
+   before and during a join. Check both cast pairs.
+4. Go [right, down and left](act-zero.md#act0-mouth--enter-the-mountain-from-the-side)
+   into the mine. Observe [the first rat](character-combat-quality.md#the-first-salt-mine-rat)
+   without helping. The present build still uses the arch prompt.
+5. Try the [early King victory](act-zero.md#4-let-the-first-day-change-bobs-fate)
+   and the [joint bear fight](act-zero.md#7-fight-the-bear-together-and-break-the-dial-on-screen)
+   as those changes land. Prior walkthroughs do not cover these targets.
 
 ## An hour in Act Zero (playtest guide)
 
@@ -58,9 +68,8 @@ confirm the rest choice with Garrett. Alice must walk out before night.
 Bob's survey pass opens the Authority service incline and west mail tram.
 Both stops are on the public side of the ring barrier. Anyone who uses
 the incline can reach the gate office before the ring is open. The public road stays open throughout.
-Bob opens the lower Barrow gates during the survey. A player can visit the
-entrance before the raid. The early dash and unnoticed listening remain
-open design decisions.
+The lower Barrow gates currently require the raid. The target is an early
+route to the King with the starting kit. Keep unnoticed listening optional.
 
 ### Workshop checks
 
@@ -130,11 +139,9 @@ cargo test -p ambition_app --test app_it -- --ignored the_opening_is_played
    key, Bob's walk out, and the reunion after both cartographers arrive.
 2. Once they have reunited and heard the news, Alice and Bob close the survey
    and prepare to report the raid. Have them offer Scout passage while they
-   are still in town. If Scout defers, they can pack or attend to their own
-   affairs and Scout can ask again. Acceptance starts their walk to the gate.
-   Specify what they do after an explicit refusal before authoring a departure
-   without Scout. Keep the bear and the Halfway Siding detour as the arrival
-   path for Scout who accepts.
+   are still in town. In the planned revision they pack, travel to the
+   gate office and wait indefinitely. Scout accepts at the gate. Check
+   a delay, a return and a conversation with each cartographer.
 
 ### Build and playtest order
 
@@ -249,8 +256,8 @@ In progress (2026-12-14), each still waiting for a person's play:
   precinct just past the barrier, goes for Scout (heavy swipes, 3 damage,
   armored while it rears, poise 3 so a jab does not stagger it, 16 health) and runs off down the freight track
   at half health, over the dial (`intro_bear_runs`). Landed on the dial,
-  530 from Scout at the talk, it did not come for Scout: it stood still. Alice and Bob do not
-  join in (their health is 4, and a death keeps): a provisional choice.
+  530 from Scout at the talk, it did not come for Scout: it stood still. This recorded solo fight is superseded by the
+  [joint boss plan](act-zero.md#7-fight-the-bear-together-and-break-the-dial-on-screen).
   The barrier still stands across the road, and its lever is on the road's
   side, so the way to the Barrows stays open.
 - ACT0-WOODS (the canopy only): the canopy ledges were planks in the sky.
@@ -294,7 +301,7 @@ Goose, Widdershins, Cricket) swing with `bare_hands` or `striker_swipe`,
 existing kits, until they get their own (the handoff's pan, crook, hoe, cane
 and so on). The dev check `hobfords_residents_defend_themselves_when_struck`
 strikes each resident on the street: all seven turn and land a swing.
-Alice and Bob are not in it: they do not fight back (a death keeps).
+Alice and Bob were outside that check. Verify both in the joint boss fight.
 
 ACT0-FROG-INTERACT and ACT0-FROG-HIT (2026-12-14): in the shipped woods
 the brook frogs were built hostile, so Interact offered them nothing. The

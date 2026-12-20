@@ -12,7 +12,10 @@ applies are in the [level design guide](../../authoring/level-design-guide.md).
 
 ## Latest human playtest (2026-12-13)
 
-Use the [Act Zero revision owner](act-zero-playtest.md) and [content decisions](../../authoring/content-decisions.md). The rescue-to-reunion softlock is the first actionable defect. The old layout, chest rewards and provisional sprite choices are not approvals.
+Follow the [Act Zero production plan](act-zero.md) and [content decisions](../../authoring/content-decisions.md).
+The [playtest guide](act-zero-playtest.md) records the reunion fix.
+Start the next pass with travel out of town buildings and the mail tram.
+Reassess the old layout, chest rewards and provisional sprites in play.
 
 ## Resident routines
 
@@ -113,6 +116,13 @@ A traveler can ask for one guard at the Plough. Duckworth or Sir
 Cumference can walk with the traveler to the arch, keep watch there,
 then return to the inn. The traveler can continue into the mine alone.
 A guard can refuse if the group needs to leave soon.
+
+Follow Duckworth through the [mail tram](../engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
+Give the party clear waiting places outside the new
+[side entrance](act-zero.md#act0-mouth--enter-the-mountain-from-the-side).
+Review [Sir Cumference against the first rat](character-combat-quality.md#the-first-salt-mine-rat).
+Adventurers can die. Check survivor behavior, speech and later offers
+with fewer than five people.
 
 Use the [shared activity and journey
 contract](../engine/radiant-npc-planning.md#shared-activities-and-expeditions)

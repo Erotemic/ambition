@@ -25,7 +25,11 @@ calling it done, and go on to the next.
    waits on Q189 (2026-12-15): every review row has landed, and the
    reflection camera policy is the maintainer's to name.
 2. **Hobford polish (Jon, 2026-11-14; human playtest 2026-12-13).**
-   [ACT0-REUNION and remaining playtest defects](game/act-zero-playtest.md): first resolve the reported rescue-to-reunion softlock; then revise the geometry and content. Keep unrelated engine defects at their owners.
+   Follow the [Act Zero production plan](game/act-zero.md) through the
+   first playable Western arrival. Start with [the rejected Hobford exits](engine/room-transition-loading.md#t0--keep-a-valid-crossing-when-its-destination-changes)
+   and [Duckworth at the mail tram](engine/cross-room-travel-and-custody.md#xr2a--duckworth-below-the-mail-tram).
+   Use the [playtest guide](game/act-zero-playtest.md) for current behavior
+   and regression checks.
    [Hobford polish](game/hobford-polish.md)
    with [LEVEL-1](#level-1--the-lab-raid-and-the-first-level-after-it) and [LEVEL-TRUTH](#level-truth--authored-level-data-in-the-map-submodule-one-owner-per-room) for the level data. Story
    sequences SS1–SS8 (SS7/SS8 landed 2026-11-21) and dark rooms and tunnels

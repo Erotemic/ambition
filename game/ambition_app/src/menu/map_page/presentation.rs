@@ -96,6 +96,14 @@ fn draw_passages(model: &mut MapModel, view: &MapBrowserView, palette: &MapLook)
     for &[from, to] in &view.links {
         let a = chart_point(from);
         let b = chart_point(to);
+        // The line runs under the tiles. A short passage can fit entirely
+        // under two adjacent tiles, so mark both ends above their borders.
+        for end in [a, b] {
+            let rim = Rect::from_center_size(end, Vec2::splat(0.94)).intersect(chart);
+            let tab = Rect::from_center_size(end, Vec2::splat(0.60)).intersect(chart);
+            layer_rect(model, rim, colour(palette.stroke), None, tier::DOOR - 0.01);
+            layer_rect(model, tab, colour(palette.brass), None, tier::DOOR);
+        }
         let middle = (a.y + b.y) * 0.5;
         let route = [a, Vec2::new(a.x, middle), Vec2::new(b.x, middle), b];
         for leg in route.windows(2) {
@@ -242,7 +250,10 @@ fn draw_entries(
         let mut anchor = inner.center();
         if landmark {
             anchor.y = inner.min.y + (inner.height() - 1.7).max(font) * 0.45;
-        } else if !group && !view.links.is_empty() {
+        } else if !group && inner.height() >= font * 3.0 && view.links.iter().flatten().any(|&point| {
+            let end = chart_point(point);
+            inner.contains(end) && (end.y - anchor.y).abs() < font
+        }) {
             anchor.y = inner.min.y + font * 1.26;
         }
         let label = Rect::from_center_size(

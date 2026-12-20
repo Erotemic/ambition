@@ -124,7 +124,6 @@ pub fn map_room_node(level: &ambition_platformer2d_ldtk::LdtkLevel) -> MapRoomNo
     let mut title = None;
     let mut label = None;
     let mut edge_exits = Vec::new();
-    let mut secret_exits = Vec::new();
     let mut doors = Vec::new();
     let mut pins = Vec::new();
     let middle = |entity: &ambition_platformer2d_ldtk::LdtkEntityInstance| {
@@ -145,14 +144,22 @@ pub fn map_room_node(level: &ambition_platformer2d_ldtk::LdtkLevel) -> MapRoomNo
             }
             "LoadingZone" => {
                 let Some(target) = text(fields, "target_room") else { continue };
+                let zone = text(fields, "id").unwrap_or(&entity.iid);
+                let mut exit = super::view::MapDoor {
+                    zone: zone.to_string(),
+                    target_zone: text(fields, "target_zone").unwrap_or_default().to_string(),
+                    target_room: target.to_string(),
+                    secret: zone.starts_with(ambition_platformer2d_world::rooms::SECRET_ZONE_PREFIX),
+                    at: middle(entity),
+                };
                 match text(fields, "activation") {
                     Some("EdgeExit") => {
-                        edge_exits.push(target.to_string());
-                        if text(fields, "id").is_some_and(|id| id.starts_with(ambition_platformer2d_world::rooms::SECRET_ZONE_PREFIX)) {
-                            secret_exits.push(target.to_string());
+                        if entity.height >= entity.width {
+                            exit.at.y += entity.height as f32 * 0.5;
                         }
+                        edge_exits.push(exit);
                     }
-                    Some("Door") => doors.push(super::view::MapDoor { at: middle(entity), target_room: target.to_string() }),
+                    Some("Door") => doors.push(exit),
                     _ => {}
                 }
             }
@@ -180,7 +187,6 @@ pub fn map_room_node(level: &ambition_platformer2d_ldtk::LdtkLevel) -> MapRoomNo
         world_min: Vec2::new(level.world_x as f32, level.world_y as f32),
         world_size: Vec2::new(level.px_wid as f32, level.px_hei as f32),
         edge_exits,
-        secret_exits,
         doors,
         pins,
     }

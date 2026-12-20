@@ -187,7 +187,9 @@ pub(crate) fn two_room_map(app: &mut App) -> [ambition_platformer2d::platformer:
     map.rooms = ["alpha", "beta"].into_iter().enumerate().map(|(index, id)| MapRoomNode {
         id: id.into(), title: id.to_uppercase(), world: "fixture".into(),
         world_min: ae::Vec2::new(index as f32 * 400.0, 0.0), world_size: ae::Vec2::splat(400.0),
-        edge_exits: vec![if index == 0 { "beta" } else { "alpha" }.into()],
+        edge_exits: vec![ambition_platformer2d::menu::map::view::MapDoor {
+            target_room: if index == 0 { "beta" } else { "alpha" }.into(), ..Default::default()
+        }],
         ..Default::default()
     }).collect();
     app.insert_resource(map);

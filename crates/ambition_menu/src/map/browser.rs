@@ -524,7 +524,7 @@ impl MapBrowser {
         let tools = self.tools(&level, access.can_travel);
         let mut doors = Vec::new();
         let mut pins = Vec::new();
-        let links = if entry.parent != ROOT && entry.room().is_none() {
+        let links = if level.id != ROOT && entry.room().is_none() {
             level.links().map(|[from, to]| [point(from), point(to)]).collect()
         } else {
             Vec::new()
@@ -807,38 +807,37 @@ impl Level<'_> {
         for visible in self.entries.iter().filter(|entry| entry.visited) {
             let source = &self.atlas.entries[visible.id.0];
             for room in &source.pieces {
-                for door in &room.doors {
-                    let Some(target) = self.atlas.find_room(&door.target_room) else { continue };
-                    let (a, b) = (visible.id.0.min(target.0), visible.id.0.max(target.0));
-                    if a == b || !rooms.contains(&target.0) || !linked.insert((a, b)) {
+                // On the world map a door marks a building. Its interior
+                // can occupy a distant part of the editor canvas.
+                let interior = self.atlas.entries[self.id.0].parent != ROOT;
+                for exit in room.doors.iter().filter(|_| interior).chain(&room.edge_exits) {
+                    let Some(target) = self.atlas.find_room(&exit.target_room) else { continue };
+                    if visible.id == target || !rooms.contains(&target.0)
+                        || (exit.secret && !self.entries.iter().any(|entry| entry.id == target && entry.visited))
+                    {
                         continue;
                     }
                     let other = &self.atlas.entries[target.0];
-                    let from = room.world_min + door.at;
-                    let to = other.pieces.iter().flat_map(|piece| piece.doors.iter().filter_map(|door| {
-                        (self.atlas.find_room(&door.target_room) == Some(visible.id))
-                            .then_some(piece.world_min + door.at)
-                    }))
-                    .min_by(|a, b| a.distance_squared(from).total_cmp(&b.distance_squared(from)))
-                    .or_else(|| other.room_bounds().map(|rect| rect.center()));
-                    links.extend(to.map(|to| [from, to]));
-                }
-                // Rooms that touch are joined at their edges, not by doors:
-                // link the piece to the nearest piece of the room it opens
-                // onto. A secret exit is linked once its room is visited.
-                for exit in &room.edge_exits {
-                    let Some(target) = self.atlas.find_room(exit) else { continue };
-                    let (a, b) = (visible.id.0.min(target.0), visible.id.0.max(target.0));
-                    let hidden = room.secret_exits.contains(exit)
-                        && !self.entries.iter().any(|entry| entry.id == target && entry.visited);
-                    if a == b || hidden || !rooms.contains(&target.0) || !linked.insert((a, b)) {
-                        continue;
+                    let from = room.world_min + exit.at;
+                    // Two rooms can have several passages at different heights.
+                    // Prefer the named landing even if another return is closer.
+                    let to = other.pieces.iter().flat_map(|piece| {
+                        piece.doors.iter().chain(&piece.edge_exits).filter_map(|back| {
+                            let exact = !exit.target_zone.is_empty() && back.zone == exit.target_zone;
+                            (exact || self.atlas.find_room(&back.target_room) == Some(visible.id))
+                                .then_some((!exact, piece.world_min + back.at))
+                        })
+                    }).min_by(|(a, p), (b, q)| a.cmp(b).then_with(|| p.distance_squared(from).total_cmp(&q.distance_squared(from))))
+                        .map(|(_, point)| point)
+                        .or_else(|| other.room_bounds().map(|rect| rect.center()));
+                    if let Some(to) = to {
+                        let mut ends = [(visible.id.0, from.x.to_bits(), from.y.to_bits()),
+                                        (target.0, to.x.to_bits(), to.y.to_bits())];
+                        ends.sort_unstable();
+                        if linked.insert(ends) {
+                            links.push([from, to]);
+                        }
                     }
-                    let from = room_rect(room).center();
-                    let to = self.atlas.entries[target.0].pieces.iter()
-                        .map(|piece| room_rect(piece).center())
-                        .min_by(|a, b| a.distance_squared(from).total_cmp(&b.distance_squared(from)));
-                    links.extend(to.map(|to| [from, to]));
                 }
             }
         }
@@ -908,6 +907,34 @@ mod tests {
             world_min: min,
             world_size: Vec2::splat(300.0),
             ..Default::default()
+        }
+    }
+
+    #[test]
+    fn two_passages_on_one_side_keep_their_own_landings() {
+        use crate::map::view::MapDoor;
+        let mut west = room("west", "valley", Vec2::ZERO);
+        let mut east = room("east", "valley", Vec2::new(300.0, 0.0));
+        for (id, y) in [("ridge", 50.0), ("mine", 250.0)] {
+            west.edge_exits.push(MapDoor {
+                zone: format!("west_{id}"), target_zone: format!("east_{id}"),
+                target_room: east.id.clone(), at: Vec2::new(292.0, y), secret: false,
+            });
+            east.edge_exits.push(MapDoor {
+                zone: format!("east_{id}"), target_zone: format!("west_{id}"),
+                target_room: west.id.clone(), at: Vec2::new(8.0, y), secret: false,
+            });
+        }
+        let rooms = [west, east, room("hub", "sandbox", Vec2::ZERO)];
+        let atlas = MapAtlas::new(&rooms, None);
+        let access = MapAccess {
+            current_room: Some("west"), visited: &BTreeSet::new(), reveal_all: true, can_travel: false,
+        };
+        let map = MapBrowser::default().view(&atlas, access, 1.7);
+        assert_eq!(map.links.len(), 2);
+        assert_ne!(map.links[0][0].y, map.links[1][0].y);
+        for [from, to] in map.links {
+            assert_eq!(from.y, to.y);
         }
     }
 
@@ -998,10 +1025,10 @@ mod tests {
     fn a_dungeon_chart_opens_at_its_entrance_and_owns_its_rooms() {
         use crate::map::view::MapDoor;
         let mut moor = room("Moor", "Country", Vec2::ZERO);
-        moor.doors.push(MapDoor { at: Vec2::new(172.0, 205.0), target_room: "Vestibule".into() });
+        moor.doors.push(MapDoor { at: Vec2::new(172.0, 205.0), target_room: "Vestibule".into(), ..default() });
         let mut vestibule = room("Vestibule", "Country", Vec2::new(9000.0, 500.0));
         vestibule.group_path = vec!["Barrows".into()];
-        vestibule.doors.push(MapDoor { at: Vec2::new(200.0, 210.0), target_room: "Crypt".into() });
+        vestibule.doors.push(MapDoor { at: Vec2::new(200.0, 210.0), target_room: "Crypt".into(), ..default() });
         let mut crypt = room("Crypt", "Country", Vec2::new(9400.0, 950.0));
         crypt.group_path = vestibule.group_path.clone();
         let rooms = [moor, vestibule, crypt, room("Hub", "Sandbox", Vec2::ZERO)];

@@ -370,7 +370,7 @@ fn map_over_rooms(
                 world_size: Vec2::new(640.0, 480.0),
                 // The rooms of a world side by side, joined by side exits:
                 // one region.
-                edge_exits: nodes.iter().filter(|(other, w, _)| other != id && w == world).map(|(other, ..)| other.to_string()).collect(),
+                edge_exits: nodes.iter().filter(|(other, w, _)| other != id && w == world).map(|(other, ..)| crate::map::view::MapDoor { target_room: other.to_string(), ..Default::default() }).collect(),
                 ..Default::default()
             })
             .collect(),
@@ -484,9 +484,8 @@ mod view_tests {
             world: "w".to_string(),
             world_min: Vec2::new(x, y),
             world_size: Vec2::new(w, h),
-            edge_exits: edges.iter().map(|e| e.to_string()).collect(),
-            secret_exits: Vec::new(),
-            doors: doors.iter().map(|(t, at)| MapDoor { at: Vec2::new(*at, 50.0), target_room: t.to_string() }).collect(),
+            edge_exits: edges.iter().map(|e| MapDoor { target_room: e.to_string(), ..Default::default() }).collect(),
+            doors: doors.iter().map(|(t, at)| MapDoor { at: Vec2::new(*at, 50.0), target_room: t.to_string(), ..Default::default() }).collect(),
             pins: vec![MapPin { at: Vec2::new(w * 0.5, h * 0.5), kind: MapPinKind::Resident }],
             ..Default::default()
         }
@@ -536,8 +535,8 @@ mod view_tests {
         let mut map = town(&["street"]);
         // The field is behind a false wall of the street: secret from both
         // sides.
-        map.rooms[0].secret_exits.push("field".to_string());
-        map.rooms[1].secret_exits.push("street".to_string());
+        map.rooms[0].edge_exits[0].secret = true;
+        map.rooms[1].edge_exits[0].secret = true;
         let shown = |map: &MapMenuState| -> Vec<String> {
             map_view(map, "street", 1.5).unwrap().rooms.iter().map(|r| r.id.clone()).collect()
         };
@@ -576,8 +575,8 @@ mod view_tests {
     #[test]
     fn the_developer_map_shows_the_whole_dimension_unlocked() {
         let mut map = town(&[]);
-        map.rooms[1].secret_exits.push("street".to_string());
-        map.rooms[0].secret_exits.push("field".to_string());
+        map.rooms[1].edge_exits[0].secret = true;
+        map.rooms[0].edge_exits[0].secret = true;
         // A room of another dimension (world) is not drawn.
         let mut elsewhere = node("elsewhere", 0.0, 0.0, 100.0, 100.0, &[], &[]);
         elsewhere.world = "other".to_string();

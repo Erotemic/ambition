@@ -22,7 +22,10 @@ use super::{MapMenuState, MapRoomNode};
 /// A door in a room, and the room it leads to.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MapDoor {
-    /// The door's middle, in the room's own coordinates.
+    pub zone: String,
+    pub target_zone: String,
+    pub secret: bool,
+    /// Position in this room. For a tall side exit, use the path height.
     pub at: Vec2,
     pub target_room: String,
 }
@@ -101,8 +104,7 @@ fn find(rooms: &[MapRoomNode], id: &str) -> Option<usize> {
 }
 
 pub(super) fn open_edge(from: &MapRoomNode, to: &MapRoomNode) -> bool {
-    let names = |target: &String| *target == to.id || *target == to.area;
-    from.edge_exits.iter().any(names) && !from.secret_exits.iter().any(names)
+    from.edge_exits.iter().any(|exit| !exit.secret && (exit.target_room == to.id || exit.target_room == to.area))
 }
 
 /// The rooms joined to `start` by edge exits, `start` first. An exit joins
@@ -114,9 +116,9 @@ pub fn region(rooms: &[MapRoomNode], start: usize) -> Vec<usize> {
     while let Some(index) = queue.pop_front() {
         order.push(index);
         let room = &rooms[index];
-        let forward = room.edge_exits.iter().filter_map(|target| find(rooms, target));
+        let forward = room.edge_exits.iter().filter_map(|exit| find(rooms, &exit.target_room));
         let backward = rooms.iter().enumerate().filter(|(_, other)| {
-            other.world == room.world && other.edge_exits.iter().any(|target| *target == room.id || *target == room.area)
+            other.world == room.world && other.edge_exits.iter().any(|exit| exit.target_room == room.id || exit.target_room == room.area)
         });
         for next in forward.chain(backward.map(|(i, _)| i)).collect::<Vec<_>>() {
             if rooms[next].world == room.world && rooms[next].group_path == room.group_path && seen.insert(next) {
@@ -132,7 +134,7 @@ pub fn region(rooms: &[MapRoomNode], start: usize) -> Vec<usize> {
 ///
 /// Fog of war: a visited room is drawn; an unvisited room an edge exit leads
 /// to from a visited one is drawn as not yet visited, unless the only ways to
-/// it are secret (`MapRoomNode::secret_exits`); the rest of the region is not
+/// it are secret (`MapDoor::secret`); the rest of the region is not
 /// drawn. The current room counts as visited.
 ///
 /// The developer map (`MapMenuState::reveal_all`) has no fog: it draws every

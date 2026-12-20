@@ -119,7 +119,8 @@ impl FeatureHitWriters<'_, '_> {
             |_| Default::default(),
             |(floor, turns, fight, _)| {
                 let mut floor = floor.copied().unwrap_or_default();
-                if fight.is_some_and(|fight| fight.role != super::direction::FightRole::Ordinary) {
+                use super::direction::FightRole;
+                if fight.is_some_and(|fight| matches!(fight.role, FightRole::Survivor | FightRole::RetreatingBoss)) {
                     floor.0 = floor.0.max(1);
                 }
                 (floor, turns.copied().unwrap_or_default())

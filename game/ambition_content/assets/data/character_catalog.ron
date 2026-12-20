@@ -6249,19 +6249,15 @@
             // that changing it is now one number.
             standing_height: Some(72.6),
             composition: None,
-            // It falls out of the sky onto the Hobford dial and fights Scout
-            // until it is hurt enough to run (`intro_bear_on_the_dial`): the
-            // scene provokes it (`actor.fight`). Its placement stands it still
-            // until then.
+            // The fall ends at the dial. The scene starts the fight on contact.
             default_brain: "stand_still",
             default_action_set: "bear_mauler_swipe",
-            // A jab does not stagger the bear; a heavier blow does. Without poise
-            // Scout's chain kept it in hitstun, and it never landed a swipe.
-            poise: Some(3),
+            // Light blows from three attackers must leave time for a swipe.
+            poise: Some(5),
             locomotion: Some((run_speed: 120.0, move_style: WalkHeavy)),
             abilities: Some([Walk, Attack]),
             provoked_profile: Some("bear_mauler_brute"),
-            max_health: Some(32),
+            max_health: Some(112),
             mass: Some(8.0),
             tags: ["boss", "bear"],
         barks: (

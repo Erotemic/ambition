@@ -143,6 +143,9 @@
         beats: [
             Say(role: "bob", text: "Mind that crown! I'll take the other side."),
             Command(line: "actor.fight_to_yield @bob barrow_king"),
+            Branch(condition: "actor.listener_in intro_barrow_royal_tomb and not actor.count_is player_robot_v3 0", then: [
+                Command(line: "actor.join_fight player_robot_v3 barrow_king"),
+            ]),
         ],
         seen_flag: Some("bob_fought_the_king"),
     ),
@@ -223,6 +226,9 @@
         beats: [
             Branch(condition: "world.flag_set bob_fought_the_king and actor.count_is npc_bob 1 and not world.flag_set intro_raid_ready", then: [
                 Command(line: "actor.stand_down npc_bob"),
+                Branch(condition: "actor.in_directed_fight player_robot_v3 and actor.listener_in intro_barrow_royal_tomb and not actor.count_is player_robot_v3 0", then: [
+                    Command(line: "actor.stand_down player_robot_v3"),
+                ]),
             ]),
             Say(role: "king", text: "Next time..."),
         ],
@@ -334,9 +340,14 @@
             Wait(seconds: 0.38),
             Dialogue(speaker_character_id: "npc_bob", text: "Good God!"),
             Branch(condition: "not world.flag_set hobford_barrier_lifted", then: [
-                Dialogue(speaker_character_id: "npc_alice", text: "I'll get the barrier. Bob, take the other side!"),
+                Dialogue(speaker_character_id: "npc_alice", text: "I'll lift the barrier. Bob, cover me!"),
                 SetFlag(id: "hobford_barrier_lifted", on: true),
             ]),
+            Command(line: "actor.walk_to @alice alice_gate_defense runs_where_sent"),
+            Command(line: "actor.walk_to @bob bob_gate_defense runs_where_sent"),
+            WaitFor(condition: "actor.arrived @alice and actor.arrived @bob", seconds_at_most: 2.5),
+            Command(line: "actor.release @alice"),
+            Command(line: "actor.release @bob"),
             CameraRelease(seconds: 0.3),
             Dialogue(speaker_character_id: "npc_alice", text: "Scout, look out!"),
         ],
@@ -352,11 +363,24 @@
         holds: Cast,
         beats: [
             SetFlag(id: "intro_bear_retreating", on: false),
-            Command(line: "actor.fight_as_boss @bear player_robot_v3"),
+            Command(line: "actor.fight_as_boss @bear @alice"),
+            Branch(condition: "actor.listener_in intro_gate_clearing and not actor.count_is player_robot_v3 0", then: [
+                Command(line: "actor.join_fight player_robot_v3 @bear"),
+            ]),
             Command(line: "actor.fight_to_yield @alice @bear"),
             Command(line: "actor.fight_to_yield @bob @bear"),
             SetFlag(id: "intro_bear_fight_begun", on: true),
             Say(role: "bob", text: "I'll keep him busy!"),
+        ],
+    ),
+    (
+        // Another traveler can keep the clearing live while Scout returns.
+        id: "intro_bear_rejoin",
+        starts_in: ["intro_gate_clearing"],
+        starts_when: Some("world.flag_set intro_bear_fight_begun and not world.flag_set intro_bear_retreating and actor.listener_in intro_gate_clearing and actor.in_directed_fight npc_bear_mauler and not actor.count_is player_robot_v3 0 and not actor.in_directed_fight player_robot_v3"),
+        holds: Cast,
+        beats: [
+            Command(line: "actor.join_fight player_robot_v3 npc_bear_mauler"),
         ],
     ),
     (
@@ -366,6 +390,9 @@
         roles: [("bear", FirstOf("npc_bear_mauler"))],
         beats: [
             SetFlag(id: "intro_bear_retreating", on: true),
+            Branch(condition: "actor.in_directed_fight player_robot_v3 and actor.listener_in intro_gate_clearing and not actor.count_is player_robot_v3 0", then: [
+                Command(line: "actor.stand_down player_robot_v3"),
+            ]),
             Command(line: "actor.stand_down npc_alice"),
             Command(line: "actor.stand_down npc_bob"),
             Attempt(line: "actor.exit_through @bear clearing_to_siding runs_where_sent", seconds_at_most: 18.0, if_late: Cancel, otherwise: [

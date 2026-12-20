@@ -85,6 +85,7 @@ use ambition_platformer2d_shared_tangle::authored_logic::{
     ParamKind, ParamSpec, PublishCommand, PublishCondition, WhyNot,
 };
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveBodyId, LiveRoomInstance};
+use ambition_combat::targeting::MatchTeam;
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use bevy::ecs::system::SystemState;
 use bevy::prelude::{App, Commands, Component, Entity, Query, Res, World};
@@ -136,6 +137,8 @@ pub enum FightRole {
     Ordinary,
     Survivor,
     RetreatingBoss,
+    /// Join the side that fights this foe. Keep the current controller.
+    Independent,
 }
 
 /// Track a directed fight until a participant falls or leaves, or a new
@@ -148,6 +151,18 @@ pub struct Fighting {
 }
 
 impl Fighting {
+    fn side(&self) -> MatchTeam {
+        MatchTeam::new(format!("opposed-to:{}", self.foe.as_str()))
+    }
+
+    fn finish(mut entity: bevy::ecs::world::EntityWorldMut<'_>) {
+        if let Some(fight) = entity.take::<Fighting>() {
+            if fight.role != FightRole::Ordinary && entity.get::<MatchTeam>() == Some(&fight.side()) {
+                entity.remove::<MatchTeam>();
+            }
+        }
+    }
+
     /// One number for the rollback probe.
     pub fn probe(&self) -> u64 {
         ae::navigation::mix(ae::snapshot::checksum_bytes(self.foe.as_str().as_bytes()) ^ self.role as u64)
@@ -161,8 +176,9 @@ impl Fighting {
 pub fn settle_fights(
     mut commands: Commands,
     mut fighters: Query<(Entity, &mut Fighting)>,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     bodies: Query<(
-        &SimId,
+        Entity, &SimId,
         &ambition_characters::actor::BodyHealth,
         Option<&ambition_combat::components::CombatCapabilities>,
     )>,
@@ -172,12 +188,12 @@ pub fn settle_fights(
         !health.alive() || caps.and_then(|caps| caps.beaten_at).is_some_and(|floor| health.health.current <= floor)
     };
     for (body, mut fighting) in &mut fighters {
-        let foe = bodies.iter().find(|(id, ..)| **id == fighting.foe);
+        let foe = bodies.iter().find(|(other, id, ..)| **id == fighting.foe && rooms.of(*other) == rooms.of(body));
         let ended = match (bodies.get(body).ok(), foe) {
             (None, _) => (ActionStage::Canceled, "fighter_gone"),
-            (Some((_, health, caps)), _) if down(health, caps) => (ActionStage::Failed, "fighter_beaten"),
+            (Some((_, _, health, caps)), _) if down(health, caps) => (ActionStage::Failed, "fighter_beaten"),
             (_, None) => (ActionStage::Canceled, "foe_gone"),
-            (_, Some((_, health, caps))) if down(health, caps) => (ActionStage::Applied, "foe_beaten"),
+            (_, Some((_, _, health, caps))) if down(health, caps) => (ActionStage::Applied, "foe_beaten"),
             _ => continue,
         };
         if let Some(reply) = fighting.reply.take() {
@@ -186,7 +202,7 @@ pub fn settle_fights(
                     world, Some(&reply), ended.0, true, ended.1, "", Vec::new());
             });
         }
-        commands.entity(body).remove::<Fighting>();
+        commands.entity(body).queue(Fighting::finish);
     }
 }
 
@@ -676,6 +692,15 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_deferred_command(
         CommandDescriptor {
+            id: CommandId::new("actor", "join_fight"),
+            summary: "join the fighters against a foe without changing control or defeat rules",
+            params: &[CHARACTER, TARGET],
+        },
+        |world, args, context| direct_fight(world, args, context, FightRole::Independent),
+        Deferred { outcomes: outcomes::FIGHT, cancel: DeferredCancel::Owner(cancel_directed_work) },
+    );
+    app.publish_deferred_command(
+        CommandDescriptor {
             id: CommandId::new("actor", "fight_as_boss"),
             summary: "show the fighter's health and keep it alive for a directed retreat",
             params: &[CHARACTER, TARGET],
@@ -1140,11 +1165,20 @@ fn bind_direction(entity: &mut bevy::ecs::world::EntityWorldMut<'_>) {
 fn cancel_replaced(world: &mut World, body: Entity) {
     super::errand::cancel_replaced(world, body);
     let leave = world.get_mut::<Leaving>(body).and_then(|mut leaving| leaving.reply.take());
-    let fight = world.get_mut::<Fighting>(body).and_then(|mut fighting| fighting.reply.take());
-    for (reply, code) in [(leave, "leave_replaced"), (fight, "fight_replaced")] {
-        let Some(reply) = reply else { continue };
+    if let Some(reply) = leave {
         ambition_platformer2d_shared_tangle::action_results::publish_action_result(world, Some(&reply),
-            ambition_extension_sdk::action::ActionStage::Canceled, true, code, "", Vec::new());
+            ambition_extension_sdk::action::ActionStage::Canceled, true, "leave_replaced", "", Vec::new());
+    }
+    cancel_fight(world, body);
+}
+
+/// An independent fighter keeps its journey and the answer it owes for it.
+fn cancel_fight(world: &mut World, body: Entity) {
+    let reply = world.get_mut::<Fighting>(body).and_then(|mut fighting| fighting.reply.take());
+    Fighting::finish(world.entity_mut(body));
+    if let Some(reply) = reply {
+        ambition_platformer2d_shared_tangle::action_results::publish_action_result(world, Some(&reply),
+            ambition_extension_sdk::action::ActionStage::Canceled, true, "fight_replaced", "", Vec::new());
     }
 }
 
@@ -1160,7 +1194,7 @@ fn take_over(world: &mut World, body: Entity, sim_id: &SimId) {
     super::journey::end_journey_of(world, sim_id);
     let mut entity = world.entity_mut(body);
     bind_direction(&mut entity);
-    entity.remove::<(Errand, Departed, Fighting, super::journey::Journey, Visit, Leaving)>();
+    entity.remove::<(Errand, Departed, super::journey::Journey, Visit, Leaving)>();
     // Where direction takes the body, the world keeps.
     entity.insert(ambition_platformer2d_shared_tangle::lifecycle::KeepsItsWhereabouts);
     if let Some(mut life) = entity.get_mut::<super::life::Life>() {
@@ -1356,9 +1390,11 @@ fn stand_down(
         Err(why) => return CommandOutcome::refused(why),
     };
     for (body, id, room) in cast {
-        cancel_replaced(world, body);
-        world.entity_mut(body).remove::<Fighting>();
-        world.write_message(super::ReleaseProvocation::new(LiveBodyId::new(id, room)));
+        let independent = world.get::<Fighting>(body).is_some_and(|fight| fight.role == FightRole::Independent);
+        cancel_fight(world, body);
+        if !independent {
+            world.write_message(super::ReleaseProvocation::new(LiveBodyId::new(id, room)));
+        }
     }
     CommandOutcome::Done
 }
@@ -1377,7 +1413,7 @@ fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
         super::journey::end_journey_of(world, &sim_id);
         let mut entity = world.entity_mut(body);
         let from = entity.take::<DirectedFrom>();
-        entity.remove::<(Visit, Leaving, Posed, Errand, Departed, Fighting, super::journey::Journey)>();
+        entity.remove::<(Visit, Leaving, Posed, Errand, Departed, super::journey::Journey)>();
         let target = LiveBodyId::new(sim_id, at);
         // What the scene took it from, when that was a preset of its own (a
         // placement's override); otherwise its default, as before.
@@ -1744,6 +1780,13 @@ fn direct_fight(
             return CommandOutcome::refused("`actor.fight` found no bodies to set on");
         };
         for (body, _, at) in &cast {
+            if role == FightRole::Independent {
+                if let Some((foe, ..)) = foes.iter().find(|(foe, room, _)| room == at && foe != body) {
+                    set_on.push((*body, *foe));
+                    set += 1;
+                }
+                continue;
+            }
             let Ok((kinematics, worn, mut aggression, mut disposition, repertoire, config, identity, abilities)) =
                 bodies.get_mut(*body)
             else {
@@ -1783,13 +1826,21 @@ fn direct_fight(
         return CommandOutcome::refused(format!("no body of {character} has a provoked mind to fight with"));
     }
     for (body, foe) in set_on {
-        cancel_replaced(world, body);
-        world.entity_mut(body).remove::<Fighting>();
+        if role == FightRole::Independent {
+            cancel_fight(world, body);
+        } else {
+            cancel_replaced(world, body);
+        }
         if role != FightRole::Ordinary || context.reply.is_some() {
             let Some(foe) = world.get::<SimId>(foe).cloned() else {
                 return CommandOutcome::refused("the foe has no identity to follow the fight by");
             };
-            world.entity_mut(body).insert(Fighting { foe, role, reply: context.reply.clone() });
+            let fight = Fighting { foe, role, reply: context.reply.clone() };
+            let mut entity = world.entity_mut(body);
+            if role != FightRole::Ordinary && !entity.contains::<MatchTeam>() {
+                entity.insert(fight.side());
+            }
+            entity.insert(fight);
         }
     }
     if context.reply.is_some() { CommandOutcome::Queued } else { CommandOutcome::Done }

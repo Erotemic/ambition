@@ -518,35 +518,53 @@ fn the_party_drives_off_the_bear() {
     cross(&mut app, body, PlayerSlot(0), CLEARING);
     assert!(take_beats(&mut app, |app| flag(app, "intro_bear_fight_begun") && !a_scene_holds(app), 600));
     assert!(flag(&app, "hobford_dial_smashed"));
-    repel_bear(&mut app);
+    // In ordinary play Scout has just spoken to Alice at the office.
+    crate::alices_reading_reaches_bob::put_body_at(&mut app, body, Vec2::new(1112.0, 648.0));
+    let attackers = repel_bear(&mut app);
+    for member in ["player_robot_v3", "npc_alice", "npc_bob"] {
+        assert!(attackers.iter().any(|id| id == member), "{member} must land a blow alongside {attackers:?}");
+    }
     assert!(flag(&app, "gate.known.SIDING"));
     use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
     let world = app.world_mut();
-    let mut cast = world.query::<(&CharacterForm, &BodyHealth)>();
+    use ambition_platformer2d::combat::targeting::MatchTeam;
+    let mut members = world.query::<(&CharacterForm, &MatchTeam)>();
+    assert!(!members.iter(world).any(|(form, _)| matches!(form.id(), "player_robot_v3" | "npc_bob" | "npc_alice")));
+    use ambition_platformer2d::damage::wounds::WoundedBy;
+    use ambition_platformer2d::platformer::sim_id::SimId;
+    let scout = world.get::<SimId>(body).unwrap().clone();
+    let mut cast = world.query::<(&CharacterForm, &BodyHealth, Option<&WoundedBy>)>();
     for ally in ["npc_alice", "npc_bob"] {
-        assert!(cast.iter(world).any(|(form, hp)| form.id() == ally && hp.alive()), "{ally} survived");
+        let (_, hp, wounds) = cast.iter(world).find(|(form, ..)| form.id() == ally).unwrap();
+        assert!(hp.alive(), "{ally} survived");
+        assert!(!wounds.is_some_and(|record| record.by(&scout)), "Scout struck {ally}");
     }
-    assert!(!cast.iter(world).any(|(form, _)| form.id() == "npc_bear_mauler"));
+    assert!(!cast.iter(world).any(|(form, ..)| form.id() == "npc_bear_mauler"));
 }
 
-fn repel_bear(app: &mut App) {
-    // The bear fights until it is hurt to half its health, then runs.
+fn repel_bear(app: &mut App) -> Vec<String> {
+    use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
+    use ambition_platformer2d::damage::wounds::WoundedBy;
+    use ambition_platformer2d::platformer::sim_id::SimId;
+
     fight_here(
         app,
         &["npc_bear_mauler"],
         |world| world.resource::<AmbitionGameSave>().data().flag("intro_bear_retreating"),
         Vec2::new(1900.0, 672.0),
     );
-    {
-        use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
-        use ambition_platformer2d::damage::wounds::WoundedBy;
-        let world = app.world_mut();
-        let mut cast = world.query::<(&CharacterForm, &BodyHealth, Option<&WoundedBy>)>();
-        for (form, health, wounds) in cast.iter(world) {
-            if matches!(form.id(), "npc_bear_mauler" | "npc_alice" | "npc_bob" | "player_robot_v3") {
-                eprintln!("[opening] {} at retreat, {} HP, hit by {wounds:?}", form.id(), health.current());
+    let world = app.world_mut();
+    let mut cast = world.query::<(&CharacterForm, &SimId, &BodyHealth, Option<&WoundedBy>)>();
+    let bear = cast.iter(world).find(|(form, ..)| form.id() == "npc_bear_mauler").unwrap();
+    let mut attackers = Vec::new();
+    for (form, id, health, wounds) in cast.iter(world) {
+        if matches!(form.id(), "npc_bear_mauler" | "npc_alice" | "npc_bob" | "player_robot_v3") {
+            eprintln!("[opening] {} at retreat, {} HP, hit by {wounds:?}", form.id(), health.current());
+            if bear.3.is_some_and(|record| record.by(id)) {
+                attackers.push(form.id().to_owned());
             }
         }
     }
     assert!(take_beats(app, |app| flag(app, "intro_bear_runs_seen") && !a_scene_holds(app), 60 * 60), "the bear leaves the clearing");
+    attackers
 }

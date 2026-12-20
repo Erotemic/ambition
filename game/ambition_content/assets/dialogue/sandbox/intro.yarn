@@ -1136,7 +1136,7 @@ title: valley_innkeeper__dennis
 Mrs. Tallow: What? Garrett from up the hill?
 Mrs. Tallow: Oh, dear. He always sat over by the window with that little book of his.
 Mrs. Tallow: I'm sorry, love.
-<<if verdict("world.flag_set", "intro_departure_begun") == "satisfied">>
+<<if verdict("world.flag_set", "intro_cartographers_departure_sent") == "satisfied">>
     Mrs. Tallow: Alice and Bob have already set off for the gate.
 <<elseif verdict("world.flag_set", "intro_alice_search_begun") == "satisfied" and verdict("world.flag_set", "alice_back_at_the_plough") == "not_satisfied">>
     Mrs. Tallow: Alice went east to the Barrows to look for Bob. She said she'd come back here.
@@ -1589,7 +1589,7 @@ title: salt_party_invitation
     <<present_speaker "npc_hobford_jean_claude">>
     Jean-Claude: Yes! I call first kick at the slug!
     <<present_speaker "npc_hobford_cricket">>
-    Cricket: I'll bring the light. Meet us at the stone arch under Garrett's workshop, west of the woods.
+    Cricket: I'll bring the light. Meet us at the mine sign below Garrett's workshop, west of the woods.
     <<present_speaker "npc_hobford_duckworth">>
     Duckworth: Down through the brine, out under the oak, then back here for supper. Six of us this time!
     Duckworth: We'll wait if you fall behind. Just say if you want us to go on without you.

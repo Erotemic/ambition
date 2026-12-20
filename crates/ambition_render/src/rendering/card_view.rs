@@ -387,6 +387,15 @@ impl CardDepth {
         Self { plane: PLAY_PLANE_Z, ..self }
     }
 
+    fn on_fixture(self, fixture: Option<&super::world::FixturePlane>) -> Self {
+        use super::world::FixturePlane;
+        match fixture {
+            Some(FixturePlane::Water) => self.on_play_plane(),
+            Some(FixturePlane::Deck) => Self { plane: TURF_DEPTH, ..self },
+            None => self,
+        }
+    }
+
     fn place(self, transform: &Transform) -> Transform {
         sprite_card_place(transform, self.plane)
     }
@@ -1872,7 +1881,7 @@ pub(super) fn realize_card_scenery(
             &Transform, &GlobalTransform,
             &InheritedVisibility, Option<&MovingPlatformVisual>, Has<AnimatedWorldSpriteTint>,
             Option<&PresentationOf>, Option<&WornGearVisual>, Option<&SlingString>,
-            Has<DashAfterimage>, Has<super::world::WaterPlane>,
+            Has<DashAfterimage>, Option<&super::world::FixturePlane>,
         ),
         (
             With<WorldSprite>,
@@ -1905,7 +1914,7 @@ pub(super) fn realize_card_scenery(
     by_source.reconcile(&mut commands, |source| scenery.contains(*source));
     let footprints = outputs.card_footprints();
     reported.0 = reported.0.saturating_add(1);
-    for (entity, art, local, global, visibility, platform, animated_tint, subject, gear, string, afterimage, water) in &scenery {
+    for (entity, art, local, global, visibility, platform, animated_tint, subject, gear, string, afterimage, fixture) in &scenery {
         let gear_depth = gear.and_then(|gear| depths.gear_depth(gear.order, gear.layer));
         // A card drawn from a plane sprite: the scenery has no prepared frame
         // (RV3's remainder), reported once per name once the room settles.
@@ -1960,7 +1969,7 @@ pub(super) fn realize_card_scenery(
                 };
                 depths.scenery(z, room)
             });
-            let depth = if water { depth.on_play_plane() } else { depth };
+            let depth = depth.on_fixture(fixture);
             (depth.place(&place), depth.paint)
         };
         let card = by_source.get(&entity).and_then(|card| cards.get_mut(*card).ok());

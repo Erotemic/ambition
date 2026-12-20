@@ -701,10 +701,13 @@ pub(super) fn spawn_feature_prop(
 /// collision/world surfaces (0). It is not a camera or overlay layer.
 const WATER_BACKDROP_Z: f32 = -8.0;
 
-/// Keep the water boundary on the play plane in an oblique view.
+/// Keep attached parts on one physical plane. Their paint order can differ.
 #[derive(Component, Clone, Copy)]
 #[cfg_attr(feature = "portal_render", require(PortalFixedScenery = PortalFixedScenery))]
-pub(super) struct WaterPlane;
+pub(super) enum FixturePlane {
+    Water,
+    Deck,
+}
 
 /// Render a water region in its room's coordinates.
 ///
@@ -764,7 +767,7 @@ fn spawn_water_region(
             super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(body_color, render)).with_plane(),
             Transform::from_translation(world_to_bevy(world, region.aabb.center(), WORLD_Z_PLAYER + 5.0)),
             Name::new(format!("Water body ({:?})", region.kind)),
-            WaterPlane,
+            FixturePlane::Water,
             WorldSprite,
             RoomVisual,
         ),
@@ -792,7 +795,7 @@ fn spawn_water_region(
             super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(strip_color, strip_size)).with_plane(),
             Transform::from_translation(world_to_bevy(world, strip_center, strip_z)),
             Name::new(format!("Water surface ({:?})", region.kind)),
-            WaterPlane,
+            FixturePlane::Water,
             WorldSprite,
             RoomVisual,
         ),
@@ -1051,6 +1054,7 @@ fn spawn_structure_part(
             super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(colour, render)).with_plane(),
             Transform::from_translation(world_to_bevy(world, center, z)),
             Name::new(format!("Structure ({kind:?})")),
+            FixturePlane::Deck,
             WorldSprite,
             RoomVisual,
         ),

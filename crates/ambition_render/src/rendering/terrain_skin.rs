@@ -1773,11 +1773,11 @@ pub fn dress_themed_fixtures(
         *sprite = frame.raster.clone();
         commands.entity(entity).try_insert(frame);
         let frame = liquid_frame(time.as_deref());
-        let liquid = motion.is_some();
         commands.queue(move |world: &mut World| {
             let Ok(mut body) = world.get_entity_mut(entity) else {
                 return;
             };
+            let plane = body.get::<super::world::FixturePlane>().copied();
             body.despawn_related::<Children>();
             body.with_children(|parent| {
                 for (mut sprite, at) in pieces {
@@ -1792,8 +1792,8 @@ pub fn dress_themed_fixtures(
                         FixtureArtPiece,
                         Name::new("Fixture art piece"),
                     ));
-                    if liquid {
-                        child.insert(super::world::WaterPlane);
+                    if let Some(plane) = plane {
+                        child.insert(plane);
                     }
                     if let Some(motion) = motion {
                         child.insert(motion);

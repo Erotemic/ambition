@@ -78,7 +78,7 @@ pub struct StandSurface {
     pub right: f32,
     /// The top of the surface, on the fall axis.
     pub top: f32,
-    /// Each block of the surface is one-way: a body can come up through it.
+    /// Try vertical passage on a mixed deck. The movement probe checks the actual contact.
     pub one_way: bool,
     /// Root positions with at least one foot on the support, before clearance cuts.
     pub(super) foot_band: Option<[f32; 2]>,
@@ -600,7 +600,7 @@ fn standing_with_flats(
         match stretches.last_mut() {
             Some(last) if (last.0 - top.0).abs() < 0.5 && top.1 <= last.2 + 1.0 => {
                 last.2 = last.2.max(top.2);
-                last.3 &= top.3;
+                last.3 |= top.3;
             }
             _ => stretches.push(top),
         }

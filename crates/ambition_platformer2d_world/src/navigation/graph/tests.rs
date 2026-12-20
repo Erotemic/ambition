@@ -18,6 +18,22 @@ fn walker() -> BodyClusterScratch {
 }
 
 #[test]
+fn a_solid_abutment_does_not_block_passage_through_the_deck() {
+    let body = walker();
+    let world = World::new("bridge", Vec2::new(1200.0, 2500.0), Vec2::ZERO, vec![
+        Block::solid("bank", Vec2::new(0.0, FLOOR - 72.0), Vec2::new(300.0, 160.0)),
+        Block::one_way("deck", Vec2::new(300.0, FLOOR - 72.0), Vec2::new(900.0, 16.0)),
+        Block::solid("floor", Vec2::new(300.0, FLOOR), Vec2::new(900.0, 64.0)),
+    ]);
+    let graph = NavGraph::build(&world, &body, normal_frame()).unwrap();
+    let crossing = Fixture { world, body, graph };
+    let high = Vec2::new(160.0, FLOOR - 72.0);
+    let low = Vec2::new(760.0, FLOOR);
+    crossing.travel(high, low).unwrap();
+    crossing.travel(low, high).unwrap();
+}
+
+#[test]
 fn a_paired_walker_jumps_via_a_perch_narrower_than_its_foot_span() {
     use ae::frame::{EnvironmentalProfile, PairedSupport};
     let mut body = walker();

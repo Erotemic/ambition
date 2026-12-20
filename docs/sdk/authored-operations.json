@@ -250,6 +250,110 @@
       "summary": "set each body of a character on the nearest body of another character, as a provocation does; asked for a result (one body), it answers when the fight ends"
     },
     {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.fight_as_boss",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "foe_beaten",
+          "meaning": "the foe is at its beaten floor or down",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "fighter_beaten",
+          "meaning": "the fighter is at its beaten floor or down",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "foe_gone",
+          "meaning": "the foe is no longer there to fight",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fighter_gone",
+          "meaning": "the fighter is no longer there",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fight_replaced",
+          "meaning": "another direction of the body replaced the fight",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "show the fighter's health and keep it alive for a directed retreat"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.fight_to_yield",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "foe_beaten",
+          "meaning": "the foe is at its beaten floor or down",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "fighter_beaten",
+          "meaning": "the fighter is at its beaten floor or down",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "foe_gone",
+          "meaning": "the foe is no longer there to fight",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fighter_gone",
+          "meaning": "the fighter is no longer there",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fight_replaced",
+          "meaning": "another direction of the body replaced the fight",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "fight a foe and keep at least one health until the fight ends"
+    },
+    {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.form_up",
@@ -309,6 +413,32 @@
     {
       "answers": "at once",
       "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.group_exit",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Name",
+          "name": "zone",
+          "summary": "a loading zone of the body's room (an edge or a door)"
+        },
+        {
+          "kind": "Name",
+          "name": "brain",
+          "summary": "the brain preset the body walks with (`keeps_to_its_tasks` walks)"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "send the group out through a zone for good and answer when the order is given"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
       "id": "actor.hand_over",
       "kind": "command",
       "outcomes": [],
@@ -326,6 +456,58 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/direction/items.rs",
       "summary": "a body gives the object in its hand to another body's empty hand"
+    },
+    {
+      "answers": "later",
+      "cancel": "its native owner stops it and gives back what it held before answering, or refuses",
+      "id": "actor.join_fight",
+      "kind": "command",
+      "outcomes": [
+        {
+          "code": "foe_beaten",
+          "meaning": "the foe is at its beaten floor or down",
+          "stage": "Applied",
+          "terminal": true
+        },
+        {
+          "code": "fighter_beaten",
+          "meaning": "the fighter is at its beaten floor or down",
+          "stage": "Failed",
+          "terminal": true
+        },
+        {
+          "code": "foe_gone",
+          "meaning": "the foe is no longer there to fight",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fighter_gone",
+          "meaning": "the fighter is no longer there",
+          "stage": "Canceled",
+          "terminal": true
+        },
+        {
+          "code": "fight_replaced",
+          "meaning": "another direction of the body replaced the fight",
+          "stage": "Canceled",
+          "terminal": true
+        }
+      ],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        },
+        {
+          "kind": "Individual",
+          "name": "target",
+          "summary": "a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "join the fighters against a foe without changing control or defeat rules"
     },
     {
       "answers": "at once",
@@ -556,6 +738,22 @@
       ],
       "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
       "summary": "move one dormant resident to a named place in an unloaded room after an offscreen event"
+    },
+    {
+      "answers": "at once",
+      "cancel": "nothing to cancel: it is answered when it runs",
+      "id": "actor.stand_down",
+      "kind": "command",
+      "outcomes": [],
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "clear the fight and restore the peaceful character's own policy"
     },
     {
       "answers": "at once",
@@ -1453,6 +1651,37 @@
       "summary": "the named body has custody of this exact physical item"
     },
     {
+      "id": "actor.in_directed_fight",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "character",
+          "summary": "a character id (every body of it in the asking room), or `@role`: the one body the invocation bound"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "a body of the character still has a directed fight"
+    },
+    {
+      "id": "actor.landed_at",
+      "kind": "condition",
+      "params": [
+        {
+          "kind": "Individual",
+          "name": "anchor",
+          "summary": "a bound role in the live room to check"
+        },
+        {
+          "kind": "Name",
+          "name": "place",
+          "summary": "a name in the body's room: a sign, a placement, a prop or a zone"
+        }
+      ],
+      "published_at": "crates/ambition_platformer2d_actor/src/body/direction.rs",
+      "summary": "the bound body stands on the ground over the named floor mark"
+    },
+    {
       "id": "actor.listener_in",
       "kind": "condition",
       "params": [
@@ -2027,8 +2256,8 @@
     "crates/ambition_encounter/src/authored_commands.rs": "7c61f8c9d3e05ae3",
     "crates/ambition_encounter_features/src/conditions.rs": "728e6ac2c2df3a1c",
     "crates/ambition_held_items/src/lib.rs": "e9d9b896dd4a157c",
-    "crates/ambition_platformer2d_actor/src/body/direction.rs": "a123de915ea2f4cc",
-    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "c0f6a9d97548185d",
+    "crates/ambition_platformer2d_actor/src/body/direction.rs": "acfb74b61b1f25fc",
+    "crates/ambition_platformer2d_actor/src/body/direction/items.rs": "eba9a5db02917e59",
     "crates/ambition_platformer2d_actor/src/body/expedition.rs": "27584cdd6a27b99e",
     "crates/ambition_platformer2d_actor/src/body/social.rs": "ff326f47f02031c3",
     "crates/ambition_platformer2d_items/src/conditions.rs": "d6145ad3509e5497",

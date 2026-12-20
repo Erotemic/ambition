@@ -74,6 +74,32 @@ set each body of a character on the nearest body of another character, as a prov
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<target>` (Individual): a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body
 
+### `actor.fight_as_boss <character> <target>`
+
+show the fighter's health and keep it alive for a directed retreat
+
+- answers: later; cancel: its native owner stops it and gives back what it held before answering, or refuses
+- `foe_beaten` (Applied): the foe is at its beaten floor or down
+- `fighter_beaten` (Failed): the fighter is at its beaten floor or down
+- `foe_gone` (Canceled): the foe is no longer there to fight
+- `fighter_gone` (Canceled): the fighter is no longer there
+- `fight_replaced` (Canceled): another direction of the body replaced the fight
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<target>` (Individual): a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body
+
+### `actor.fight_to_yield <character> <target>`
+
+fight a foe and keep at least one health until the fight ends
+
+- answers: later; cancel: its native owner stops it and gives back what it held before answering, or refuses
+- `foe_beaten` (Applied): the foe is at its beaten floor or down
+- `fighter_beaten` (Failed): the fighter is at its beaten floor or down
+- `foe_gone` (Canceled): the foe is no longer there to fight
+- `fighter_gone` (Canceled): the fighter is no longer there
+- `fight_replaced` (Canceled): another direction of the body replaced the fight
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<target>` (Individual): a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body
+
 ### `actor.form_up <character> <place> <spacing> <brain>`
 
 walk bodies to separate points from a named place, in simulation identity order
@@ -93,6 +119,15 @@ give each named body this many of an item, into its own goods (no participant's 
 - `<item>` (Name): an item id of the game's item catalog (`bomb`, `healthcell`, ...)
 - `<count>` (Number): how many, a whole number of at least 1
 
+### `actor.group_exit <character> <zone> <brain>`
+
+send the group out through a zone for good and answer when the order is given
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<zone>` (Name): a loading zone of the body's room (an edge or a door)
+- `<brain>` (Name): the brain preset the body walks with (`keeps_to_its_tasks` walks)
+
 ### `actor.hand_over <character> <recipient>`
 
 a body gives the object in its hand to another body's empty hand
@@ -100,6 +135,19 @@ a body gives the object in its hand to another body's empty hand
 - answers: at once; cancel: nothing to cancel: it is answered when it runs
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<recipient>` (Individual): `@role`: the one body that takes it, or a character id with one live body in the room
+
+### `actor.join_fight <character> <target>`
+
+join the fighters against a foe without changing control or defeat rules
+
+- answers: later; cancel: its native owner stops it and gives back what it held before answering, or refuses
+- `foe_beaten` (Applied): the foe is at its beaten floor or down
+- `fighter_beaten` (Failed): the fighter is at its beaten floor or down
+- `foe_gone` (Canceled): the foe is no longer there to fight
+- `fighter_gone` (Canceled): the fighter is no longer there
+- `fight_replaced` (Canceled): another direction of the body replaced the fight
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+- `<target>` (Individual): a character id (the nearest live body of it in the room is aimed at), or `@role`: one bound body
 
 ### `actor.launch <character> <vx> <vy> <seconds>`
 
@@ -175,6 +223,13 @@ move one dormant resident to a named place in an unloaded room after an offscree
 - `<character>` (Name): the character id of the resident
 - `<room>` (Name): the authored id of the destination room
 - `<place>` (Name): an authored sign, placement, prop, or zone in the destination room
+
+### `actor.stand_down <character>`
+
+clear the fight and restore the peaceful character's own policy
+
+- answers: at once; cancel: nothing to cancel: it is answered when it runs
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 
 ### `actor.stow <character>`
 
@@ -498,6 +553,19 @@ the named body has custody of this exact physical item
 
 - `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
 - `<item>` (Individual): `@role` bound to one physical item, or the stable placement id of a physical item
+
+### `actor.in_directed_fight <character>`
+
+a body of the character still has a directed fight
+
+- `<character>` (Individual): a character id (every body of it in the asking room), or `@role`: the one body the invocation bound
+
+### `actor.landed_at <anchor> <place>`
+
+the bound body stands on the ground over the named floor mark
+
+- `<anchor>` (Individual): a bound role in the live room to check
+- `<place>` (Name): a name in the body's room: a sign, a placement, a prop or a zone
 
 ### `actor.listener_in <room>`
 

@@ -77,6 +77,8 @@ pub struct CombatCapabilities {
     /// Damage stops at this much health: the body is beaten, not killed. See
     /// [`ambition_characters::actor::CharacterDeathTraits::beaten_at`].
     pub beaten_at: Option<i32>,
+    /// Minimum health for the last live body of this character in an encounter.
+    pub last_survivor_at: Option<i32>,
     /// Whether the corpse leaves what the body was HOLDING as a wieldable
     /// `GroundItem` — the "steal the enemy's weapon" rule.
     ///
@@ -150,6 +152,7 @@ impl From<&ambition_characters::actor::CharacterDeathTraits> for CombatCapabilit
             charge_crash_explodes,
             never_dies,
             beaten_at,
+            last_survivor_at,
             drops_held_item,
             death_sound,
             corpse,
@@ -161,6 +164,7 @@ impl From<&ambition_characters::actor::CharacterDeathTraits> for CombatCapabilit
             charge_crash_explodes: *charge_crash_explodes,
             never_dies: *never_dies,
             beaten_at: *beaten_at,
+            last_survivor_at: *last_survivor_at,
             drops_held_item: *drops_held_item,
             death_sound: death_sound.clone(),
             corpse: *corpse,

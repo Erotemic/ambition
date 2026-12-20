@@ -581,6 +581,15 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
         },
         form_up,
     );
+    // A group accepts one order. Each body then crosses on its own tick.
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "group_exit"),
+            summary: "send the group out through a zone for good and answer when the order is given",
+            params: &[CHARACTER, ZONE, BRAIN],
+        },
+        |world, args, context| send(world, args, context.room, "group_exit", Some(true), 0.0, None),
+    );
     app.publish_deferred_command(
         CommandDescriptor {
             id: CommandId::new("actor", "walk_to"),

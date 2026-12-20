@@ -87,6 +87,11 @@ pub struct FeatureHitWriters<'w, 's> {
     /// Which character a struck body IS right now, by entity — the gameplay
     /// identity a bark speaks in, which a runtime re-wear changes.
     pub worn: Query<'w, 's, &'static ambition_characters::actor::CharacterForm>,
+    encounter_bodies: Query<'w, 's, (
+        Entity,
+        &'static ambition_combat::components::EncounterMob,
+        &'static ambition_characters::actor::CharacterForm,
+    )>,
     /// What a body's owner holds about how it takes a hit: the least health a
     /// hit can leave it and whether it turns blows. Read by entity, for every
     /// victim.
@@ -539,6 +544,20 @@ pub fn apply_feature_hit_events(
         // emits on every active frame only damages each target once.
         let mut landed_keys: Vec<String> = Vec::new();
         let mut actor_hit_this_event = false;
+        // Resolve each hit against the health left by the previous hit. A
+        // single blast can strike the last two members in the same tick.
+        let survivor_floor = actor_target.and_then(|victim| {
+            let (.., cluster, _) = actors.get(victim).ok()?;
+            let floor = cluster.caps.last_survivor_at?;
+            let (_, encounter, form) = writers.encounter_bodies.get(victim).ok()?;
+            let room = rooms.of(victim);
+            let has_peer = writers.encounter_bodies.iter().any(|(other, group, worn)| {
+                other != victim && group == encounter && worn.id() == form.id()
+                    && rooms.of(other) == room
+                    && actors.get(other).is_ok_and(|(.., peer, _)| peer.health.alive())
+            });
+            (!has_peer).then_some(floor)
+        });
         let mut body_targets = actors.iter_many_mut(actor_target);
         while let Some((
             actor_entity,
@@ -585,6 +604,7 @@ pub fn apply_feature_hit_events(
             };
             if apply_actor_hit(
                 event_for_body,
+                survivor_floor,
                 catalogs.prepared.get(),
                 actor_entity,
                 *disposition,

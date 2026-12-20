@@ -134,6 +134,7 @@ mod death_flag_tests {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn apply_actor_hit(
     event: &HitEvent,
+    survivor_floor: Option<i32>,
     cast: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
     actor_entity: Entity,
     disposition: ActorDisposition,
@@ -326,7 +327,8 @@ pub(crate) fn apply_actor_hit(
             (Some(scene), Some(held)) => Some(scene.max(held)),
             (scene, held) => scene.or(held),
         }
-        .or(caps.beaten_at);
+        .or(caps.beaten_at)
+        .max(survivor_floor);
         let damage = match floor {
             Some(floor) if !left_the_world => event.damage.min((em.health.current() - floor).max(0)),
             _ => event.damage,

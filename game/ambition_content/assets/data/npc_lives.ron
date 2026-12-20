@@ -399,6 +399,7 @@
         "millstream_inn_visit": (
             otherwise: Some("$fishing_bank"),
             windows: [
+                (id: "home_at_night", hours: (21, 5), activity: Visit("$home"), remain: Some("$home")),
                 (id: "morning_fishing", hours: (7, 10), at: Some("$pond"),
                  activity: Work(["goose_pond_rod"]), requires: Some("npc_hobford_anvil"),
                  then: Some("$fishing_bank")),
@@ -454,6 +455,7 @@
         "tailor_day": (
             otherwise: Some("$stall"),
             windows: [
+                (id: "home_at_night", hours: (20, 5), activity: Visit("$home"), remain: Some("$home")),
                 (id: "opened_stall", hours: (7, 12), activity: Visit("$stall"), remain: Some("$stall")),
                 (id: "thanked_kit", hours: (12, 13), at: Some("$repairer"),
                  activity: Visit("kit_repair_pickup"), requires: Some("npc_hobford_kit"),
@@ -482,6 +484,7 @@
         "miller_day": (
             otherwise: Some("$mill"),
             windows: [
+                (id: "home_at_night", hours: (19, 5), activity: Visit("$home"), remain: Some("$home")),
                 (id: "milled_morning", hours: (6, 10), activity: Visit("$mill"), remain: Some("$mill")),
                 (id: "delivered_flour", hours: (10, 12), at: Some("$inn"),
                  activity: Visit("inn_common_arrival"), requires: Some("npc_valley_innkeeper"),
@@ -596,7 +599,7 @@
         "npc_valley_miller": (
             domain: "miller_day",
             dormant_brain: Some("keeps_to_its_tasks"),
-            places: {"mill": "rusk_mill", "inn": "drovers_rest"},
+            places: {"home": "@mill_kitchen", "mill": "rusk_mill", "inn": "drovers_rest"},
             lines: {"flour": "Six sacks, Tallow. The good flour, for the bread."},
             activity_rows: {"use": "interact"},
         ),
@@ -610,7 +613,7 @@
         "npc_hobford_purl": (
             domain: "tailor_day",
             dormant_brain: Some("keeps_to_its_tasks"),
-            places: {"stall": "purl_tailor_stall", "repairer": "kit_shop", "inn": "drovers_rest"},
+            places: {"home": "@tailor_hearth", "stall": "purl_tailor_stall", "repairer": "kit_shop", "inn": "drovers_rest"},
             lines: {"sewing_tool": "Kit. The winder you fixed winds. That is all I wanted from it."},
             activity_rows: {"use": "interact"},
         ),
@@ -622,7 +625,7 @@
         ),
         "npc_hobford_goose": (
             domain: "millstream_inn_visit",
-            places: {"fishing_bank": "goose_bank", "inn": "drovers_rest", "pond": "farm_pond",
+            places: {"home": "@goose_kitchen", "fishing_bank": "goose_bank", "inn": "drovers_rest", "pond": "farm_pond",
                      "anvil_home": "$npc_hobford_anvil.home"},
             dormant_brain: Some("goes_on_its_way"),
             activity_rows: {"work": "tend_fishing_line"},

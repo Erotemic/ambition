@@ -201,11 +201,29 @@ fn each_hobford_street_door_can_be_entered_and_left() {
     sim.step_n(base(), 30);
     let mut pad = Pad::new(&mut sim);
     crate::common::walk::the_designed_kit(&mut pad);
-    for interior in ["hobford_cottage", "hobford_gate_goods", "hobford_plough",
+    for interior in ["hobford_rented_home", "hobford_cottage", "hobford_mayor_home",
+                     "hobford_gate_goods", "hobford_plough", "hobford_town_office",
                      "hobford_weather_house", "hobford_guild_reception", "hobford_watch_house",
                      "intro_guild_trophy_room"] {
         walk_through(&mut pad, interior).unwrap_or_else(|why| panic!("enter {interior}: {why}"));
         walk_through(&mut pad, "intro_hobford").unwrap_or_else(|why| panic!("leave {interior}: {why}"));
+    }
+}
+
+#[test]
+#[ignore = "dev check: walk the doors under Hobford and along the millstream"]
+fn the_lower_street_and_millstream_doors_lead_both_ways() {
+    for (street, interiors) in [
+        ("hobford_downtown", &["hobford_schoolhouse", "hobford_tailor_home", "hobford_practice_yard"][..]),
+        ("intro_millstream", &["millstream_goose_cottage", "millstream_mill"][..]),
+    ] {
+        let mut sim = fixed_60hz_room_sim(street);
+        sim.step_n(base(), 30);
+        let mut pad = Pad::new(&mut sim);
+        for interior in interiors {
+            walk_through(&mut pad, interior).unwrap_or_else(|why| panic!("enter {interior}: {why}"));
+            walk_through(&mut pad, street).unwrap_or_else(|why| panic!("leave {interior}: {why}"));
+        }
     }
 }
 

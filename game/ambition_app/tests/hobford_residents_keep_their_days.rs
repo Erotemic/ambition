@@ -48,6 +48,13 @@ fn gherkin_takes_vegetables_to_the_inn_and_his_cabbage_to_the_commons() {
 }
 
 #[test]
+fn the_lower_street_and_mill_workers_go_home_after_dark() {
+    keeps("hobford_downtown", "npc_hobford_purl", 22.0, "home_at_night", "@tailor_hearth");
+    keeps("intro_millstream", "npc_valley_miller", 22.0, "home_at_night", "@mill_kitchen");
+    keeps("intro_millstream", "npc_hobford_goose", 22.0, "home_at_night", "@goose_kitchen");
+}
+
+#[test]
 fn purl_mends_at_her_stall_thanks_kit_and_sups_at_the_inn() {
     keeps("hobford_downtown", "npc_hobford_purl", 9.0, "opened_stall", "@hobford_tailor_workshop");
     keeps("hobford_downtown", "npc_hobford_purl", 12.5, "thanked_kit", "@kit_repair_pickup");

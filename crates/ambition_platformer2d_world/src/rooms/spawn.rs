@@ -378,8 +378,8 @@ mod spawn_tests {
     #[test]
     fn the_path_sets_the_crossing_height_and_a_second_path_stops_the_seam() {
         let world = world_with(vec![
-            ae::Block::solid("shelf", ae::Vec2::new(0.0, 160.0), ae::Vec2::new(128.0, 192.0)),
-            ae::Block::solid("floor", ae::Vec2::new(0.0, 320.0), ae::Vec2::new(400.0, 400.0)),
+            ae::Block::solid("shelf", ae::Vec2::new(0.0, 160.0), ae::Vec2::new(128.0, 32.0)),
+            ae::Block::solid("floor", ae::Vec2::new(0.0, 320.0), ae::Vec2::new(400.0, 80.0)),
         ]);
         let exit = |name: &str, x, y, half| LoadingZone {
             presentation: Default::default(),

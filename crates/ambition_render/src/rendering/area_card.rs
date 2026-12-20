@@ -139,8 +139,8 @@ pub fn show_area_card(
             subjects.push((Some(view), subject.0.or_else(|| primary.single().ok()), rect_of(placement)));
         }
     }
-    // Let the title fade while the pause menu covers the view.
-    let paused = mode.is_some_and(|mode| *mode.get() == GameMode::Paused);
+    // Let the title fade behind menus and conversations.
+    let covered = mode.is_some_and(|mode| matches!(mode.get(), GameMode::Paused | GameMode::Dialogue));
     let dt = time.delta_secs();
     let mut wanted: Vec<(AreaCardRoot, f32, Option<(Vec2, Vec2)>)> = Vec::new();
     for (view, body, rect) in subjects {
@@ -160,7 +160,7 @@ pub fn show_area_card(
             (std::collections::hash_map::Entry::Vacant(_), None) => continue,
         };
         let alpha = shown(*age);
-        if !paused && alpha > 0.0 {
+        if !covered && alpha > 0.0 {
             wanted.push((AreaCardRoot { card: card.clone(), view }, alpha, rect));
         }
     }
